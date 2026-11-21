@@ -98,10 +98,10 @@ class LoopTests(unittest.TestCase):
         _rel(self, a['dead_time_s'], 0.1154, 1e-3)
         _rel(self, a['crossover_rad_s'], 3.180, 1e-3)
         _rel(self, a['crossover_hz'], 0.506, 1e-3)
-        _rel(self, a['phase_margin_deg'], 61.4, 1e-3)
+        _rel(self, a['phase_margin_deg'], 61.53, 1e-3)     # refined (round 11)
         _rel(self, a['gain_margin'], 3.34, 2e-3)
-        _rel(self, a['phase_crossover_rad_s'], 10.08, 1e-3)
-        _rel(self, a['attenuates_below_hz'], 0.521, 1e-3)
+        _rel(self, a['phase_crossover_rad_s'], 10.06, 1e-3)
+        _rel(self, a['attenuates_below_hz'], 0.516, 1e-3)
         _rel(self, a['peak_sensitivity'], 1.565, 1e-3)
         _rel(self, a['peak_sensitivity_hz'], 1.132, 1e-3)
         f_rev = U * H1 / H0 / (math.pi * 1.0)
@@ -269,10 +269,14 @@ class ScanStartTests(unittest.TestCase):
         ref = {'phase_margin_deg': 61.5304122159703, 'gain_crossover_rad_s': 3.1627690664300916,
                'gain_margin': 3.337835412309002, 'phase_crossover_rad_s': 10.059105797152679,
                'attenuates_below_hz': 0.5160147277052062}
+        # round 11: the scan samples moved under "scan"; the top-level keys are the refined
         for k, v in want.items():
-            self.assertAlmostEqual(a[k], v, places=10, msg=k)
+            self.assertAlmostEqual(a['scan'][k] if k in a['scan'] else a[k], v, places=10,
+                                   msg=k)
         for k, v in ref.items():
             self.assertAlmostEqual(a['refined'][k], v, places=10, msg=k)
+            self.assertAlmostEqual(a[k], v, places=10, msg=k)
+        self.assertEqual(a['stability_status'], 'STABLE')
         self.assertIs(a['stable'], True)
         self.assertFalse(a['crossover_below_scan_start'])
         self.assertFalse(a['phase_crossover_below_scan_start'])

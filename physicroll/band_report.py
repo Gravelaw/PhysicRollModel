@@ -3214,7 +3214,11 @@ def _foil_gauge_block(s):
     out.append(f'<p>Loop: dead time {_f(lp.get("dead_time_s"), digits=4)} s, crossover '
                f'{_f(lp.get("crossover_rad_s"), digits=4)} rad/s ({_e(lp.get("crossover_source"))}), '
                f'phase margin {_f(lp.get("phase_margin_deg"), digits=3)} degrees, gain margin '
-               f'{_f(lp.get("gain_margin"), digits=3)}; {_e(attenuation_text(lp))}; peak amplification '
+               f'{_f(lp.get("gain_margin"), digits=3)}'
+               + (' (<strong>marginally stable</strong>: a phase margin below 10 degrees or a '
+                  'gain margin below 1.5)' if lp.get('stability_status') == 'MARGINALLY_STABLE'
+                  else '')
+               + f'; {_e(attenuation_text(lp))}; peak amplification '
                f'{_f(lp.get("peak_sensitivity"), digits=3)} at '
                f'{_f(lp.get("peak_sensitivity_hz"), digits=3)} Hz.</p>')
     rows = [[_e(x['name']), _f(x['frequency_hz'], digits=4), _f(x['magnitude'], digits=4),

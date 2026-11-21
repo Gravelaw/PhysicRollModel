@@ -41,11 +41,18 @@ delay). So ``e = G_lag*spot*exp(-s*theta)*d + G_lag*M``, and with
 ``y = d - (w_c/s)*P_T*e``, hence ``S = 1 - spot*T1*exp(-s*theta)``, ``T1 = L1/(1 + L1)``.
 The error sees only ``L1``: margins, the crossover and the phase come from ``L1``
 (``open_loop``), ``w_c = 0.5/(tau_g + 1/w_T)``; the spot only filters what the loop is told.
-Without a spot this is the earlier ``S = 1 - T0*exp(-s*theta)`` unchanged. Margins, the frequency below which ``|S| < 1`` and the peak of ``|S|``
-from a scan of 1200 frequencies ``0.01*1.01^i`` rad/s (1 % resolution; crossovers refined by
-bisection are reported beside; a crossing below the first scan point is bracketed below it,
-down to 1e-9 rad/s, and flagged ``*_below_scan_start``). Time domain (limits make it non-linear): explicit steps
-``dt = min(1 ms, theta/40)`` for 20 s; delay as a FIFO; gauge filter and tension loop as
+Without a spot this is the earlier ``S = 1 - T0*exp(-s*theta)`` unchanged. Margins, the
+frequency below which ``|S| < 1`` and the peak of ``|S|``: a scan of 1200 frequencies
+``0.01*1.01^i`` rad/s (1 % resolution) brackets each, bisection (golden section for the peak)
+refines it, and the REFINED values are the ones reported, used for ``stable`` and quoted in
+every text (review round 11; the scan samples stay beside under ``scan``); a crossing below
+the first scan point is bracketed below it, down to 1e-9 rad/s, and flagged
+``*_below_scan_start``. ``stability_status``: ``STABLE``, ``MARGINALLY_STABLE`` (stable with a
+phase margin below 10 degrees or a gain margin below 1.5, analyst choices: flagged, the time
+runs are made), ``UNSTABLE`` (no time run) or ``NOT_ASSESSED``. The gauge spot is centred on
+the gauge, so it may be at most twice the gauge distance (``check_spot``). Time domain (limits make it non-linear): explicit steps
+``dt = theta/max(40, ceil(theta/1 ms))`` (at most 1 ms, the dead time a whole number of steps)
+for 20 s; delay as a FIFO; gauge filter and tension loop as
 first-order lags; the trim clipped at ``+-limit*entry tension``; while the trim is held at its
 limit the speed moves at the entered ramp limit in the direction that relieves it.
 """
@@ -64,7 +71,7 @@ OPTIONAL = ('effective_mill_modulus_n_m', 'kiss_stiffness_n_m', 'gauge_time_cons
 CROSSOVER_RULE_FACTOR = 0.5            # [D, SPEC19 analyst design] w_c*T_total, ~60 degrees
 SCAN_START_RAD_S, SCAN_RATIO, SCAN_POINTS = 0.01, 1.01, 1200
 BELOW_SCAN_LIMIT_RAD_S = 1e-9         # [D] lowest frequency searched below the scan start
-TIME_STEP_MAX_S = 1e-3                 # [D] explicit step, also <= theta/40
+TIME_STEP_MAX_S = 1e-3                 # [D] explicit step at most, also <= theta/40
 DELAY_STEPS_MIN = 40
 PLAIN_STRUCTURE = 'integral_trim_on_delayed_spot_averaged_lagged_gauge'
 SMITH_STRUCTURE = ('smith_predictor_internal_model_tension_loop_and_gauge_lag_only_'
@@ -87,11 +94,17 @@ FLAG_TRIM_SATURATES = 'TENSION_TRIM_SATURATES_FOR_ONE_PERCENT_ENTRY_GAUGE'
 FLAG_PLACEHOLDER_SPEED = 'SPEED_EFFECT_FROM_PLACEHOLDER_FRICTION_SLOPE'
 FLAG_KISS_ZERO = 'KISS_STIFFNESS_NOT_MODELLED_ZERO_USED'
 FLAG_UNSTABLE = 'UNSTABLE_LOOP_SETTINGS'
+FLAG_MARGINAL = 'MARGINALLY_STABLE_LOOP_SETTINGS'
+MARGINAL_PHASE_MARGIN_DEG = 10.0       # [D, analyst choice] below 10 degrees phase margin, or
+MARGINAL_GAIN_MARGIN = 1.5             # [D, analyst choice] a gain margin below 1.5 (3.5 dB):
+                                       # stable on paper, a long ringing response in practice
+STATUS_STABLE, STATUS_MARGINAL = 'STABLE', 'MARGINALLY_STABLE'
+STATUS_UNSTABLE, STATUS_NOT_ASSESSED = 'UNSTABLE', 'NOT_ASSESSED'
 FLAG_NO_TRIM_RANGE = 'FOIL_GAUGE_NO_TENSION_TRIM_RANGE'
 FLAG_TRIM_NOT_ASSESSABLE = 'FOIL_GAUGE_TENSION_TRIM_NOT_ASSESSABLE'
 FLAGS = (FLAG_SIMULATED, FLAG_STRIP_SETS_GAUGE, FLAG_COIL_AMPLIFIED, FLAG_TRIM_SATURATES,
          FLAG_PLACEHOLDER_SPEED, FLAG_KISS_ZERO, FLAG_UNSTABLE, FLAG_NO_TRIM_RANGE,
-         FLAG_TRIM_NOT_ASSESSABLE)
+         FLAG_TRIM_NOT_ASSESSABLE, FLAG_MARGINAL)
 NO_RANGE_REASON = ('no entry tension to trim: the tension trim cannot compensate for this '
                    'disturbance')
 NO_LEVER_REASON = ('the gauge does not respond to entry tension here: the tension trim is not '
@@ -128,13 +141,16 @@ BASIS = {
             'Smith predictor: internal model = tension loop and gauge lag (no spot), '
             'S = 1 - spot*T1*exp(-s*theta), T1 = L1/(1 + L1), L1 = (w_c/s)*P_T*G_lag; the time '
             'run implements the same structure',
-    'margins': 'scan of 1200 frequencies 0.01*1.01^i rad/s (1 % resolution); refined values by '
-               'bisection beside',
+    'margins': 'scan of 1200 frequencies 0.01*1.01^i rad/s (1 % resolution) brackets each '
+               'crossing, bisection refines it; the margins, crossovers, attenuation edge and '
+               'stability are the refined values, the scan samples stay beside under "scan"',
     'status_rules': 'SETTLED: within 5 % of the first value for the last 5 s; OSCILLATING: last '
                     '5 s peak-to-peak above 20 % of the first value; TRIM_SATURATED_*: the trim '
                     'reached its limit (held by speed when the speed brought the error within '
-                    '5 %); UNSTABLE_LOOP_SETTINGS: phase margin <= 0 or gain margin <= 1, no '
-                    'time run (analyst choices)'}
+                    '5 %); UNSTABLE_LOOP_SETTINGS: refined phase margin <= 0 or gain margin '
+                    '<= 1, no time run; MARGINALLY_STABLE_LOOP_SETTINGS: stable, but a refined '
+                    'phase margin below 10 degrees or a gain margin below 1.5, time runs made '
+                    '(analyst choices)'}
 LIMITATIONS = (
     'No closed-gap load path: the sensitivities are those of the open-gap foil bite at constant '
     'force (or position) and constant tension; the roll-to-roll (kiss) stiffness is an input, '
@@ -196,6 +212,10 @@ def validate(section, thickness_gauge=None):
                                                             1e13)
     out['gauge_distance_m'] = _num(f'{w}.gauge_distance_m', section['gauge_distance_m'], 0.0,
                                    20.0, lo_open=True)
+    if thickness_gauge is not None:
+        check_spot(thickness_gauge['spot_length_m'], out['gauge_distance_m'],
+                   'measurement.thickness_gauge.spot_length_m and '
+                   f'{w}.gauge_distance_m')
     tg = section.get('gauge_time_constant_s')
     if tg is None:
         if thickness_gauge is None:
@@ -271,6 +291,18 @@ def speed_sensitivity(dh_dfriction_m, dmu_du_per_m_s, dh_dflow_stress_m_per_pa=0
 
 
 # ============================================================================= loop
+def check_spot(spot_length_m, gauge_distance_m, where='the thickness gauge'):
+    """The gauge head sits ``gauge_distance_m`` downstream of the bite and averages its spot
+    centred there: a spot longer than twice the distance would reach upstream past the bite,
+    a geometry that cannot exist. Raises ValueError naming both lengths (review round 11)."""
+    if spot_length_m > 2 * gauge_distance_m * (1 + 1e-12):
+        raise ValueError(
+            f'{where}: the spot length {spot_length_m:g} m is more than twice the gauge '
+            f'distance {gauge_distance_m:g} m: a spot centred on the gauge would reach back past '
+            'the roll gap; give a spot of at most twice the distance from the roll gap to the '
+            'gauge')
+
+
 class Loop:
     """The analyst loop of the module docstring (frequency domain)."""
 
@@ -283,6 +315,7 @@ class Loop:
         self.w_t = 2 * math.pi * tension_loop_bandwidth_hz
         self.smith = bool(smith_predictor)
         self.spot = spot_length_m or 0.0
+        check_spot(self.spot, gauge_distance_m)
         if integral_crossover_rad_s is None:
             total = self.tau + 1 / self.w_t + (0.0 if self.smith else self.theta)
             self.w_c, self.w_c_source = CROSSOVER_RULE_FACTOR / total, 'rule'
@@ -364,8 +397,46 @@ def _below_scan(f, start=None):
     return None
 
 
+def _refine_peak(f, ws, k, fk, n=60):
+    """Golden-section refinement of the largest scan sample ``ws[k]`` of ``f`` between its
+    neighbours (log frequency); ``(w, f(w))``, never below the scan sample."""
+    if k == 0 or k == len(ws) - 1:
+        return ws[k], fk
+    a, b = math.log(ws[k - 1]), math.log(ws[k + 1])
+    g = (math.sqrt(5) - 1) / 2
+    c, d = b - g * (b - a), a + g * (b - a)
+    fc, fd = f(math.exp(c)), f(math.exp(d))
+    for _ in range(n):
+        if fc > fd:
+            b, d, fd = d, c, fc
+            c = b - g * (b - a)
+            fc = f(math.exp(c))
+        else:
+            a, c, fc = c, d, fd
+            d = a + g * (b - a)
+            fd = f(math.exp(d))
+    w = math.exp((a + b) / 2)
+    fw = f(w)
+    return (w, fw) if fw >= fk else (ws[k], fk)
+
+
+def stability_status(stable, phase_margin_deg, gain_margin):
+    """``STABLE``, ``MARGINALLY_STABLE`` (stable, but a phase margin below
+    ``MARGINAL_PHASE_MARGIN_DEG`` or a gain margin below ``MARGINAL_GAIN_MARGIN``),
+    ``UNSTABLE`` or ``NOT_ASSESSED`` (no gain crossover found)."""
+    if stable is None:
+        return STATUS_NOT_ASSESSED
+    if not stable:
+        return STATUS_UNSTABLE
+    if phase_margin_deg < MARGINAL_PHASE_MARGIN_DEG or (
+            gain_margin is not None and gain_margin < MARGINAL_GAIN_MARGIN):
+        return STATUS_MARGINAL
+    return STATUS_STABLE
+
+
 def analyse_loop(loop):
-    """Margins, attenuation band and peak of ``|S|`` (scan, refined values beside). A crossing
+    """Margins, attenuation band and peak of ``|S|``: the refined values at the top level and
+    under ``refined``, the scan samples under ``scan``. A crossing
     that lies below the first scan point (a slow loop) is bracketed below the scan
     (``_below_scan``) and its refined value reported in both the scan and the refined keys,
     with ``*_below_scan_start`` true; a crossing not found within the bound is None and the
@@ -424,20 +495,32 @@ def analyse_loop(loop):
         peak_ws = extra + ws
         peak_s = [abs(loop.sensitivity(w)) for w in extra] + s_mag
     k = max(range(len(peak_ws)), key=lambda i: peak_s[i])
-    if pm is None:
+    peak_w, peak = _refine_peak(lambda w: abs(loop.sensitivity(w)), peak_ws, k, peak_s[k])
+    # review round 11: stability and every quoted margin from the REFINED crossings (the scan
+    # sample after a crossing can lie on the other side of the boundary); the scan values
+    # stay beside as ``scan``
+    if pm_ref is None:
         stable = None      # the gain crossover was not found: stability not assessed
     else:
-        stable = pm > 0 and (gm is None or gm > 1)
+        stable = pm_ref > 0 and (gm_ref is None or gm_ref > 1)
     out.update({
-        'phase_margin_deg': pm, 'gain_crossover_rad_s': wg,
-        'gain_margin': gm, 'phase_crossover_rad_s': wp,
-        'attenuates_below_hz': att, 'peak_sensitivity': peak_s[k],
-        'peak_sensitivity_hz': peak_ws[k] / (2 * math.pi),
+        'phase_margin_deg': pm_ref, 'gain_crossover_rad_s': wg_ref,
+        'gain_margin': gm_ref, 'phase_crossover_rad_s': wp_ref,
+        'attenuates_below_hz': att_ref, 'peak_sensitivity': peak,
+        'peak_sensitivity_hz': peak_w / (2 * math.pi),
         'refined': {'phase_margin_deg': pm_ref, 'gain_crossover_rad_s': wg_ref,
                     'gain_margin': gm_ref, 'phase_crossover_rad_s': wp_ref,
                     'attenuates_below_hz': att_ref},
+        'scan': {'phase_margin_deg': pm, 'gain_crossover_rad_s': wg,
+                 'gain_margin': gm, 'phase_crossover_rad_s': wp,
+                 'attenuates_below_hz': att, 'peak_sensitivity': peak_s[k],
+                 'peak_sensitivity_hz': peak_ws[k] / (2 * math.pi)},
         'stable': stable,
-        'instability_frequency_hz': None if stable or wg is None else wg / (2 * math.pi),
+        'stability_status': stability_status(stable, pm_ref, gm_ref),
+        'marginal_thresholds': {'phase_margin_deg': MARGINAL_PHASE_MARGIN_DEG,
+                                'gain_margin': MARGINAL_GAIN_MARGIN},
+        'instability_frequency_hz': (None if stable or wg_ref is None
+                                     else wg_ref / (2 * math.pi)),
         'crossover_below_scan_start': g_below,
         'phase_crossover_below_scan_start': p_below,
         'attenuation_edge_below_scan_start': a_below})
@@ -471,11 +554,11 @@ def simulate(loop, dh_dentry_tension_m_per_pa, disturbance, *, horizon_s=HORIZON
     g = dh_dentry_tension_m_per_pa
     if g == 0:
         raise ValueError('dh/d(entry tension) is zero: the tension trim cannot act')
-    dt = min(TIME_STEP_MAX_S, loop.theta / DELAY_STEPS_MIN)
+    dt, nd = time_step(loop)
     n = int(round(horizon_s / dt))
-    nd = max(1, int(round(loop.theta / dt)))
     nh = int(round(loop.spot / loop.u / dt / 2))            # half window of the spot average
-    nh = min(nh, nd)
+    if nh > nd:      # cannot happen after check_spot (round is monotonic); never clamp silently
+        raise ValueError('the spot window reaches past the roll gap')
     size = nd + nh + 1
     buf_y, buf_m = [0.0] * size, [0.0] * size
     yf = mf = mdf = trim = act = du = 0.0
@@ -560,9 +643,21 @@ def simulate(loop, dh_dentry_tension_m_per_pa, disturbance, *, horizon_s=HORIZON
     return out
 
 
+def time_step(loop):
+    """``(dt, nd)`` of the time run: ``nd = max(40, ceil(theta/1 ms))`` steps make up the
+    dead time EXACTLY, ``dt = theta/nd`` (at most 1 ms; review round 11: before, ``dt`` was
+    ``min(1 ms, theta/40)`` and the delay ``round(theta/dt)`` steps, up to half a step off)."""
+    nd = max(DELAY_STEPS_MIN, int(math.ceil(loop.theta / TIME_STEP_MAX_S - 1e-9)))
+    return loop.theta / nd, nd
+
+
 def time_run_steps(loop, horizon_s=HORIZON_S):
-    """Steps of one time run of ``simulate`` (its step ``min(1 ms, theta/40)``)."""
-    return int(round(horizon_s / min(TIME_STEP_MAX_S, loop.theta / DELAY_STEPS_MIN)))
+    """Steps of one time run of ``simulate`` (its step ``time_step``)."""
+    return int(round(horizon_s / time_step(loop)[0]))
+
+
+def _g(v):
+    return 'not found' if v is None else f'{v:.4g}'
 
 
 def _clean(run):
@@ -668,6 +763,8 @@ def foil_gauge_section(case, fgc, bite, forces, *, stand_mill_modulus_n_m, frict
         flags.append(FLAG_COIL_AMPLIFIED)
     if lp['stable'] is False:
         flags.append(FLAG_UNSTABLE)
+    elif lp['stability_status'] == STATUS_MARGINAL:
+        flags.append(FLAG_MARGINAL)      # reported plainly; the time runs are still made
     # disturbances
     g_se = sel['dh_dentry_tension_m_per_pa']
     limit_pa = fgc['tension_trim_limit_fraction'] * se
@@ -737,9 +834,9 @@ def foil_gauge_section(case, fgc, bite, forces, *, stand_mill_modulus_n_m, frict
     else:
         step = {'status': FLAG_UNSTABLE, 'not_run': True,
                 'reason': f'the loop settings are unstable (phase margin '
-                          f'{lp["phase_margin_deg"]}, gain margin {lp["gain_margin"]}); '
-                          'instability at about '
-                          f'{lp["instability_frequency_hz"]} Hz; no time run'}
+                          f'{_g(lp["phase_margin_deg"])} degrees, gain margin '
+                          f'{_g(lp["gain_margin"])}); instability at about '
+                          f'{_g(lp["instability_frequency_hz"])} Hz; no time run'}
     # package 14: reels and run-out; pass chaining
     if fgc['reels'] is None:
         reels = {'status': 'NOT_SUPPLIED', 'not_supplied': True,

@@ -1480,7 +1480,8 @@ sheet or the level-2 configuration, optional narrower `edge_zone_width_m` with
 `neighbour_spreading_fraction` (0-0.25, keep 0 unless the vendor states it),
 `resolution_i_units` (null unless the vendor gives one; then the tool's 2 I-unit band
 threshold is used) and `provenance`. `thickness_gauge` (SPEC17 package 5, section 11.6):
-`spot_length_m` along the strip (0-1 m) and `time_constant_s` of the first-order response
+`spot_length_m` along the strip (0-1 m; with `foil_gauge_control` at most twice its
+`gauge_distance_m`, the spot being centred on the gauge) and `time_constant_s` of the first-order response
 (0-10 s) from the gauge data sheet, optional `sample_interval_s`, `position_m` on the barrel
 (null = strip centre), `spot_width_m` across the width, and `provenance`. Section 7.6.
 
@@ -4057,8 +4058,14 @@ in `tests/test_model_cross_checks.py`). Without a spot this is the earlier
 `S = 1 - T0*exp(-s*theta)`; before review round 10 the frequency results put the spot inside
 the design loop while the time run did not (at 0.5 Hz, `|S|` 1.958 reported against 1.628
 simulated for a 1 m spot). Margins, the band
-the loop reduces and the peak of `|S|` from a scan of 1200 frequencies (1 % resolution;
-bisection-refined values beside). A slow loop whose crossing lies below the first scan point
+the loop reduces and the peak of `|S|`: a scan of 1200 frequencies (1 % resolution) brackets
+each crossing and the peak, bisection (golden section for the peak) refines it, and the REFINED
+values are the ones reported at the top level of `loop`, used for `stable` and quoted in the
+report, the app card and every flag or reason text; the scan samples stay beside under
+`loop.scan` (review round 11: before, `stable` and the quoted margins were the scan sample after
+each crossing, which near the boundary can lie on the other side of it:
+`Loop(1, 1, 0, 5, integral_crossover_rad_s=1.524)` was called unstable with a phase margin of
+-0.852 degrees while its refined margins are +0.0095 degrees and 1.0001). A slow loop whose crossing lies below the first scan point
 (0.01 rad/s) is bracketed below it (down by decades to 1e-9 rad/s, then the same bisection): the
 refined value is then given in both the scan and the refined keys, with
 `crossover_below_scan_start` (likewise `phase_crossover_below_scan_start`,
@@ -4069,20 +4076,34 @@ reason "the gain crossover was not found". Three numbers the plant must supply: 
 (`gauge_distance_m`), how fast it reads (`gauge_time_constant_s`, under 10 ms [TM-LC24 VP]),
 and how fast and how far the tension can be trimmed (`tension_loop_bandwidth_hz`,
 `tension_trim_limit_fraction`). Battery-foil case pass, gauge 1.5 m at 13 m/s, 10 ms, tension
-loop 5 Hz (assumed): `theta` 0.1154 s, `w_c` 3.180 rad/s (0.506 Hz), phase margin 61.4
-degrees, gain margin 3.34 at 10.08 rad/s; `|S| < 1` below 0.521 Hz; peak 1.565 at 1.132 Hz.
+loop 5 Hz (assumed): `theta` 0.1154 s, `w_c` 3.180 rad/s (0.506 Hz), phase margin 61.5
+degrees, gain margin 3.34 at 10.06 rad/s; `|S| < 1` below 0.516 Hz; peak 1.565 at 1.13 Hz
+(refined; the scan samples 61.4 degrees, 10.08 rad/s, 0.521 Hz).
 **Finding 8**: at the entry coil's once-per-revolution frequency (7.8 m/s, 1.0 m: 2.483 Hz) the
 loop amplifies a tension ripple 1.123 times (a 20 s time run: 1.13); a ripple from 0.1 mm of
 coil run-out (93966 Pa, SPEC19 package 14, an input here) gives 0.0172 % gauge ripple open loop,
 0.019 % with the loop (`foil_gauge.tension_ripple_gauge`). A 1 % entry gauge step (0.5 um)
 gives 0.2199 um at the exit at first, within 5 % after 0.54 s with 4 % overshoot without
 limits, and needs 4.00 MPa of trim, 114 % of a 10 % limit on 35 MPa: the trim saturates.
-Time runs: explicit steps `dt = min(1 ms, theta/40)` for 20 s (at most `TIME_RUN_MAX_STEPS`
+Time runs: explicit steps `dt = theta/max(40, ceil(theta/1 ms))` (at most 1 ms and the dead
+time a whole number of steps; before round 11 `min(1 ms, theta/40)` with the delay rounded to
+the nearest step) for 20 s (at most `TIME_RUN_MAX_STEPS`
 = 200000 steps: a dead time below 4 ms gives `TIME_RUN_NOT_MADE_TOO_MANY_STEPS` and no time run,
 the frequency results kept); statuses `SETTLED`,
 `TRIM_SATURATED_HELD_BY_SPEED`, `TRIM_SATURATED_ERROR_REMAINS`, `OSCILLATING`,
-`NOT_SETTLED_WITHIN_HORIZON`; settings with phase margin at or below 0 (or gain margin at or
-below 1) are reported as `UNSTABLE_LOOP_SETTINGS` with the crossover frequency and not run.
+`NOT_SETTLED_WITHIN_HORIZON`; settings with a refined phase margin at or below 0 (or gain
+margin at or below 1) are reported as `UNSTABLE_LOOP_SETTINGS` with the crossover frequency and
+not run. `loop.stability_status` is `STABLE`, `MARGINALLY_STABLE`, `UNSTABLE` or `NOT_ASSESSED`:
+a stable loop with a phase margin below 10 degrees or a gain margin below 1.5 (3.5 dB; analyst
+choices `MARGINAL_PHASE_MARGIN_DEG`, `MARGINAL_GAIN_MARGIN`) is stable on paper and rings for a
+long time in practice; it carries `MARGINALLY_STABLE_LOOP_SETTINGS` ("The entered gauge-loop
+settings are stable, but only just ...") and the report and the app card say so, and its time
+runs ARE made. The gauge spot is centred on the gauge, so with the gauge control it may be at
+most twice `gauge_distance_m`: a longer spot would reach back past the roll gap, a geometry that
+cannot exist, and validation refuses it naming both lengths (`foil_gauge.check_spot`, also in
+`Loop` for direct callers). Before round 11 the time run silently shortened such a spot to
+twice the distance while the frequency results kept it (a 1 m spot at 0.1 m: `|S|` 1.0 at 1 Hz
+reported, 1.113 simulated).
 With no entry tension (or a zero trim fraction) the trim range is zero: each disturbance row
 has `trim_share_of_limit` null, `trim_saturates` true whenever a trim is needed and the reason
 "no entry tension to trim: the tension trim cannot compensate for this disturbance", flag
@@ -4938,7 +4959,7 @@ real mill.
 | flatness loop in the engine / `tests/test_band_flatness_loop.py`, `tests/test_band_flatness_demos.py`, `tests/test_band_flatness_demos_lengthwise.py` | short roll (0.6 m, 8 nozzles, 4 control zones, 600 s): the reading operator equals the direct route to 1e-9, the influence diagonal is negative, a healthy header makes no valve change, a weak nozzle with 5 % valves trims with the error more than halved and with on / off valves does not settle, predicted events account for every valve change, zone outcome words, a supplied actuator removes a parabolic target, validation messages, NOT_ASSESSABLE without shape inputs; a coarse diagnosis with and without the key (everything else identical, events identical, report); both demos at full numerics with the pinned outcomes of the table in 7.12, and the planner's prototype variant reproducing 65 / 1382 s / 2.46-2.56 / 59.07 |
 | ironing roll, air, coil temperature / `tests/test_wound_roll.py` (`CoilTemperature`), `tests/test_band_coil_temperature.py`; allocation sensitivity / `tests/test_band_coil_winding.py` | series and parallel conductivities (7.63 and 0.415 W/mK); slab alone and cylinder alone against their lumped limit at small Biot number (2 %); the product against an independent 2-D solve (1 %); monotone cooling; nip tension and its cap; the demo coil's entrained film; a per-layer air gap softens the stack; in the engine the two air bounds (the entrained case softer), the coil temperature with and without package 1, limit rows with their sources, absent keys and `thermal_check` unchanged, report, validation; the softest stack's 1 um lane not decided, the verdict rules |
 | lateral stress in spans (SPEC19 package 12) / `tests/test_strip_shape.py` (`SpanLateralStressTests`), `tests/test_band_foil.py` (`SpanAlignmentEvidenceTests`), `tests/test_benchmarks.py` | the beam solution meets its four conditions and `V = 2*E*I*theta/a^2`; every worked number of section 7.2 to its quoted digit and 1e-4 against the closed forms; `theta_cr` inserted forward returns the threshold (1e-9); taper equals a misalignment `m*a`; small-shear limit `-tau^2/sigma_x`; roller deflection beam quantities; flags, foil factor, limitations, rejections. In the engine: 1 mm/m on the exit span gives `TROUGHS_EXPECTED` and the item `SUPPORTS` weak (one point), 0.1 mm/m `NEUTRAL`, a supplied plant stress gives the branches of before with the computed value compared beside it, without the key every result identical; report columns and lines; validation messages in mm per metre; `SS-V14` reference only (factors 15 and 7-10), `SS-V15` not encoded |
-| foil gauge control (SPEC19 package 13) / `tests/test_foil_gauge.py` | the sensitivity table of section 9.5 (1e-4) from the committed battery-foil bite; an infinite mill modulus gives `dh/dS -> 1` and every `g_X -> 0`; a kiss stiffness lowers every `g_X`; signs; the rate term; the loop numbers (1e-3), `|S|` 1.123 at the entry coil frequency, the tension-ripple input (0.0172 %); `S -> j*w/w_c` at low frequency; the pure delay-integrator margins against their closed forms; the Smith identity at zero delay; the gauge transfer equals `band_sensors`; a time run equals the frequency response for a sinusoid (2 %; `tests/test_model_cross_checks.py`: eight loops with and without the Smith predictor and the spot, two gauge lags, three frequencies, amplitude and phase within 2 %, measured worst 1.15 %, first order in the step; at the stability limit the time run decays 5 % below and grows 5 % above the critical gain, oscillating at the phase crossover within 3 %; `span_tension_response` against an RK4 integration of the span equations, 0.2 %); the step response (0.54 s, 4 %, 4.00 MPa), the trim clip, speed relief; unstable settings reported and not run. Reels (`ReelTests`, `ReelEngineTests`): the reel worked numbers (1e-3); an undamped resonance at `w_n` without bite response and regulator; the held reel and `J -> inf` against `(E/L)*v_d/sqrt(w^2 + lam^2)`; the regulator gain `w/sqrt(w^2 + w_b^2)`; the sweep monotonic in frequency and pitch, a lightly damped case flagged; the chain (product of `g_hin` with `|S| = 1`, pitch stretching, a pass without a bite ends the chain, a stand resonance met); in the engine both blocks, the chained passes, hypotheses, chatter, schedule sweep and bite derivations unchanged, the report tables. Engine: section present with the bite model and closure named, absent key identical, hypotheses and bite derivations unchanged, unstable settings, report block only with the section, v1 results not supplied with byte-identical HTML, validation; `tests/test_benchmarks.py`: `BT-G13-SPEED-EFFECT` reference only |
+| foil gauge control (SPEC19 package 13) / `tests/test_foil_gauge.py` | the sensitivity table of section 9.5 (1e-4) from the committed battery-foil bite; an infinite mill modulus gives `dh/dS -> 1` and every `g_X -> 0`; a kiss stiffness lowers every `g_X`; signs; the rate term; the loop numbers (1e-3), `|S|` 1.123 at the entry coil frequency, the tension-ripple input (0.0172 %); `S -> j*w/w_c` at low frequency; the pure delay-integrator margins against their closed forms; the Smith identity at zero delay; the gauge transfer equals `band_sensors`; a time run equals the frequency response for a sinusoid (2 %; `tests/test_model_cross_checks.py`: eight loops with and without the Smith predictor and the spot, two gauge lags, three frequencies, amplitude and phase within 2 %, measured worst 1.15 %, first order in the step; at the stability limit the time run decays 5 % below and grows 5 % above the critical gain, oscillating at the phase crossover within 3 %; `span_tension_response` against an RK4 integration of the span equations, 0.2 %; spots at and just below twice the gauge distance within 1 %); `tests/test_foil_gauge_margins.py`: the refined margins decide `stable` (the reviewer's loop at `w_c` 1.524 is stable and `MARGINALLY_STABLE`, 1.53 is unstable), the thresholds, a comfortable loop pinned, the refined peak, the dead time in whole steps, a marginal loop in the engine flagged, run and named in the report and app card, a spot past the roll gap refused naming both lengths; the step response (0.54 s, 4 %, 4.00 MPa), the trim clip, speed relief; unstable settings reported and not run. Reels (`ReelTests`, `ReelEngineTests`): the reel worked numbers (1e-3); an undamped resonance at `w_n` without bite response and regulator; the held reel and `J -> inf` against `(E/L)*v_d/sqrt(w^2 + lam^2)`; the regulator gain `w/sqrt(w^2 + w_b^2)`; the sweep monotonic in frequency and pitch, a lightly damped case flagged; the chain (product of `g_hin` with `|S| = 1`, pitch stretching, a pass without a bite ends the chain, a stand resonance met); in the engine both blocks, the chained passes, hypotheses, chatter, schedule sweep and bite derivations unchanged, the report tables. Engine: section present with the bite model and closure named, absent key identical, hypotheses and bite derivations unchanged, unstable settings, report block only with the section, v1 results not supplied with byte-identical HTML, validation; `tests/test_benchmarks.py`: `BT-G13-SPEED-EFFECT` reference only |
 | winding by lanes / `tests/test_band_coil_winding.py` | allocation: uniform lanes get the mean (1e-9), force balance (1e-9), a longer lane less, slack, yield cap and plastic strain; a uniform profile reproduces the single-lane model; the planner's table with the layer-top allocation; the specification's mid-layer values pinned; orderings (factor below 1, tension stops rising for soft stacks, softer stack smaller factor); the engine section beside the linear criterion; absent key changes nothing; report; validation; flag sentences |
 | winding model / `tests/test_wound_roll.py` | the closed form (radial stress within 0.5 % at 100 layers and 0.12 % at 400 at four radii; first-layer hoop within 2 and 0.5 MPa); first-order convergence (error ratio 200 -> 400 layers 1.7-2.3); outer and core conditions of the increment (1e-9); a soft core lowers the core pressure; a softer stack lowers the inner pressure and the lowest hoop stress (5.779 MPa, -2.98 MPa at `E_t/100`); the Pfeiffer modulus rises with pressure; air layer (no gap equals no air, a gap softens, it closes under pressure); taper; the film constant 0.6430 and the two films (1e-3); the stack law required with the press-test message; rejections; JSON safety |
 | spray header options / `tests/test_spray_header_options.py` | the defaults give the same floats as the old weight formula for both v2 demos' headers (equality); the parabola integrates to the top hat's total and a healthy parabolic header averages to 1 away from the ends; one blocked nozzle at 1.43 pitches: deficit peak 1.05 and half-width 1.0 pitch against 0.70 and 1.43 for the top hat, 0.47 against 0.31 at 3.21 pitches (2 %); `s^n` 0.49-0.62 for s = 0.45; validation (offset 70 degrees, profile, width, exponent); one width property for the layout, the coverage check and the thermal model; the realistic-header artifact equals a regeneration and its blocked nozzle is deeper and narrower than the battery-foil demo's |

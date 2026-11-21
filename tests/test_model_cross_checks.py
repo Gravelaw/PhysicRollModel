@@ -53,6 +53,18 @@ class SensitivityAgainstTimeRun(unittest.TestCase):
                         self.assertLess(err, self.TOL, msg=(tau, smith, spot, f))
         self.assertGreater(worst, 1e-4)      # a real comparison, not the same numbers
 
+    def test_spot_at_and_just_below_twice_the_gauge_distance(self):
+        # round 11: the spot window reaches the roll gap at spot = 2*distance; both domains
+        # use the supplied length (measured worst 0.43 %)
+        for smith in (False, True):
+            for spot in (0.2, 0.19):
+                lp = fg.Loop(0.1, 1, 0, 5, integral_crossover_rad_s=None if smith else 1,
+                             smith_predictor=smith, spot_length_m=spot)
+                for f in (0.5, 1.0, 3.0):
+                    got = _time_run_sensitivity(lp, f)
+                    want = lp.sensitivity(2 * math.pi * f)
+                    self.assertLess(abs(got - want) / abs(want), 0.01, msg=(smith, spot, f))
+
     def test_reviewer_case(self):
         # reviewer: Loop(1, 1, 0, 5, smith, spot 1 m) at 0.5 Hz: frequency 1.958, time 1.628
         lp = fg.Loop(1, 1, 0, 5, smith_predictor=True, spot_length_m=1)
@@ -85,9 +97,14 @@ class SensitivityAgainstTimeRun(unittest.TestCase):
                  1.9975291697692816))
         for kw, pm, gm, peak in pins:
             a = fg.analyse_loop(fg.Loop(1, 1, 0.05, 5, **kw))
-            self.assertAlmostEqual(a['phase_margin_deg'], pm, places=9)
-            self.assertAlmostEqual(a['gain_margin'], gm, places=9)
-            self.assertAlmostEqual(a['peak_sensitivity'], peak, places=9)
+            # round 11: these scan samples moved under "scan"; the top level is refined
+            self.assertAlmostEqual(a['scan']['phase_margin_deg'], pm, places=9)
+            self.assertAlmostEqual(a['scan']['gain_margin'], gm, places=9)
+            self.assertAlmostEqual(a['scan']['peak_sensitivity'], peak, places=9)
+            self.assertLess(abs(a['phase_margin_deg'] - pm), 0.5)
+            self.assertLess(abs(a['gain_margin'] / gm - 1), 0.01)
+            self.assertGreaterEqual(a['peak_sensitivity'], peak)
+            self.assertLess(a['peak_sensitivity'] / peak - 1, 1e-4)
             self.assertEqual(a['loop_structure'], fg.SMITH_STRUCTURE if kw.get('smith_predictor')
                              else fg.PLAIN_STRUCTURE)
 

@@ -1023,7 +1023,8 @@ MEASUREMENT_QUESTIONS = (
     _meas('gauge_spot_length', 'measurement.thickness_gauge.spot_length_m', 'number',
           'The thickness gauge: spot length along the strip',
           'The length of strip the gauge looks at, along the rolling direction. From the gauge '
-          'data sheet.', unit='mm'),
+          'data sheet. With the gauge control it can be at most twice the distance from the '
+          'roll gap to the gauge (the spot is centred on the gauge).', unit='mm'),
     _meas('gauge_time_constant', 'measurement.thickness_gauge.time_constant_s', 'number',
           'The thickness gauge: response time',
           'The time constant of its signal (foil gauges respond in under about 10 ms, a vendor '
@@ -1305,7 +1306,8 @@ PHASE2_QUESTIONS = (
                    ('position', 'Held gap position'),
                    ('supplied_modulus', 'With a mill stiffness I enter'))),
     _meas('gauge_distance', 'foil_gauge_control.gauge_distance_m', 'number',
-          'Distance from the roll gap to the thickness gauge', 'Measured along the strip.',
+          'Distance from the roll gap to the thickness gauge', 'Measured along the strip, to '
+          'the centre of the gauge spot (at least half the spot length).',
           unit='m'),
     _meas('gauge_response', 'foil_gauge_control.gauge_time_constant_s', 'number',
           'Response time of the gauge signal used by the control',
@@ -3133,6 +3135,11 @@ FLAGS = {
     'UNSTABLE_LOOP_SETTINGS': (
         'The entered gauge-loop settings are unstable; the loop was not simulated.',
         'Lower the loop gain or check the gauge distance and speed.'),
+    'MARGINALLY_STABLE_LOOP_SETTINGS': (
+        'The entered gauge-loop settings are stable, but only just (a phase margin below 10 '
+        'degrees or a gain margin below 1.5): a disturbance rings for a long time. The loop was '
+        'simulated.',
+        'Lower the loop gain for a usable margin, or check the gauge distance and speed.'),
     'FOIL_GAUGE_NO_TENSION_TRIM_RANGE': (
         'The entry tension is zero (or no trim was allowed), so there is no tension to trim: '
         'the tension trim cannot correct a gauge change here.',
@@ -5105,6 +5112,11 @@ def _gauge_loop_view(result):
         # is not a "no")
         loop_text = ('The coil\'s once-per-revolution frequency was not checked: no coil '
                      'diameter was entered.')
+    if lp.get('stability_status') == 'MARGINALLY_STABLE':
+        loop_text = ('The loop settings are stable, but only just (phase margin '
+                     f'{_f3(lp.get("phase_margin_deg"))} degrees, gain margin '
+                     f'{_f3(lp.get("gain_margin"))}): a disturbance rings for a long time. '
+                     + loop_text)
     if sr.get('not_run'):
         settled_text = ('The 1 % entry gauge step was not simulated: '
                         + clean(sr.get('reason') or 'no time run') + '.')
