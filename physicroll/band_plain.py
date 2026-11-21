@@ -978,6 +978,11 @@ MILL_QUESTIONS = (
 MEASURE_GROUP = 'Flatness and gauge measurement'
 
 
+EVENT_OIL_WORDS = {
+    'held': 'No, the oil keeps coming (a lubrication row stays on, or oil stays on the roll)',
+    'follows_valves': 'Yes, the oil on that lane stops at once with the cooling'}
+
+
 def _meas(id_, key, kind, wording, help_, **kw):
     kw.setdefault('unknown', 'null')
     return _q(id_, 'mill', MEASURE_GROUP, key, kind, wording, help_, **kw)
@@ -1222,6 +1227,11 @@ PHASE2_QUESTIONS = (
     _meas('oil_flow_per_nozzle', 'width_model.local_coupling.oil_flow_per_nozzle_m3_s', 'number',
           'Oil flow of one spray nozzle', 'From the spray header data or the pump flow divided '
           'by the number of nozzles.', unit='l_min'),
+    _meas('event_oil_supply', 'width_model.local_coupling.event_oil_supply', 'choice',
+          'When a spray zone closes, does the oil on that lane stop too?',
+          'If you do not know, leave it: the tool then keeps the oil as before and still shows '
+          'both answers for the valve events. It matters only with an oil flow per nozzle.',
+          choices=_choices(('held', 'follows_valves'), EVENT_OIL_WORDS)),
     # the coil: build-up, stack press test, ironing roll, cooling
     _meas('stack_law_kind', 'width_model.coil_winding.radial_law.kind', 'choice',
           'How stiff a stack of your foil is (from a press test)',
@@ -1317,7 +1327,9 @@ PHASE2_QUESTIONS = (
     _meas('reel_core_radius', 'foil_gauge_control.reels.entry.core_radius_m', 'number',
           'Entry coil: core diameter', 'Of the coil being unwound.', unit='mm_dia'),
     _meas('reel_motor_inertia', 'foil_gauge_control.reels.entry.motor_inertia_kg_m2', 'number',
-          'Entry reel: motor and mandrel inertia', 'From the drive data sheet.', unit='kg_m2'),
+          'Entry reel: motor and mandrel inertia', 'From the drive data sheet, at the motor '
+          'shaft (the mandrel\'s own inertia divided by the gear ratio squared).',
+          unit='kg_m2'),
     _meas('reel_runout', 'foil_gauge_control.reels.entry.runout_m', 'number',
           'Entry coil: run-out', 'How far the coil surface moves in and out per turn, from a '
           'dial gauge.', unit='mm'),
@@ -1362,7 +1374,7 @@ ADDON_GROUPS = (
      ('oil_viscosity_table', 'oil_pressure_law', 'oil_roelands_z', 'oil_eyring_stress',
       'oil_eyring_coefficient', 'oil_limiting_shear', 'oil_limiting_shear_coefficient',
       'oil_flash_point', 'oil_supply_temperature_cap', 'inlet_weight', 'softening_per_kelvin',
-      'oil_flow_per_nozzle', 'friction_stripes')),
+      'oil_flow_per_nozzle', 'event_oil_supply', 'friction_stripes')),
     ('sprays', 'The spray nozzles: data sheet and where they hit the roll',
      'The nozzle maker\'s data (fan pattern, pattern width, how cooling follows flow) and '
      'where around the roll the sprays hit: the header drawing and the roll surface within one '
@@ -3268,6 +3280,16 @@ FLAGS = {
         'Besides the roll growth, the page shows what a hot roll stripe does through the oil '
         'film, the softer metal and the strip temperature, each on its own and summed; it '
         'changes no score.', 'Read the signs of the parts, not the digits of the sum.'),
+    'LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND': (
+        'Whether the band after a spray zone closes is loose or tight depends on whether the oil '
+        'on that lane stops with the cooling: the two bounds (oil held, oil following the '
+        'valves) give opposite signs.',
+        'A valve-state log beside the strip flatness, or the header drawing (does a lubrication '
+        'row stay on?), would decide it.'),
+    'REEL_SPAN_NEGATIVELY_DAMPED_BY_BITE': (
+        'At this reel the roll gap feeds the span instead of damping it: the coil-on-span '
+        'resonance is not held by the bite in this linear screen.',
+        'Check the bite\'s response to tension and the reel regulator.'),
     'LOCAL_NET_SIGN_DEPENDS_ON_INLET_WEIGHT': (
         'Whether the sum makes the strip loose or tight depends on how much of the roll '
         'temperature reaches the oil, which nobody has measured.',
@@ -4802,13 +4824,39 @@ def _hot_stripe_view(result, case=None):
     if not rows:
         return {'available': False}
     r0 = max(rows, key=lambda r: abs(r['used']))         # the largest band
+    # events with both oil-supply bounds: the net as a range (held / following the valves)
+    ev_rows = []
+    for e in ls.get('events') or []:
+        nb = (e.get('net_bounds_i_units') or {}).get('at_20_s')
+        if not isinstance(nb, dict):
+            continue
+        ev_rows.append({'label': f'{e.get("label") or "event"}, 20 s after the switch',
+                        'low': nb['smallest_over_weights_0_to_1_i_units'],
+                        'high': nb['largest_over_weights_0_to_1_i_units'],
+                        'used': nb['held_i_units'], 'follows': nb['following_valves_i_units'],
+                        'hot': None, 'event': True, 'terms': {},
+                        'sign_depends': bool(e.get('sign_depends_on_oil_supply_bound'))})
+    band_text = (f'The roll, the oil film and the softer metal together give between '
+                 f'{_f3(r0["low"])} and {_f3(r0["high"])} I-units at the largest band '
+                 f'({r0["label"]}), depending on how much the roll warms the oil.')
+    if ev_rows:
+        e0 = ev_rows[0]
+        text = (f'{e0["label"][0].upper() + e0["label"][1:]}: the net lies between '
+                f'{_f3(e0["low"])} and {_f3(e0["high"])} I-units, from {_f3(e0["used"])} with '
+                f'the oil held as before to {_f3(e0["follows"])} with the oil following the '
+                'valves, depending also on how much the roll warms the oil. ' + band_text)
+    else:
+        text = band_text
+    rows = ev_rows + rows
     return {'available': True, 'rows': rows,
-            'text': (f'The roll, the oil film and the softer metal together give between '
-                     f'{_f3(r0["low"])} and {_f3(r0["high"])} I-units at the largest band '
-                     f'({r0["label"]}), depending on how much the roll warms the oil.'),
-            'sign_text': ('The sign of the fast part depends on an assumption about the oil '
-                          'temperature.' if any(r['sign_depends'] for r in rows) else
-                          'The sign is the same at both ends of that assumption.'),
+            'text': text,
+            'sign_text': (('Whether it is loose or tight after a zone closes depends on whether '
+                           'the oil on that lane stops too. ' if any(
+                               r['sign_depends'] for r in ev_rows) else '')
+                          + ('The sign of the fast part depends on an assumption about the oil '
+                             'temperature.' if any(r['sign_depends'] for r in rows
+                                                   if not r.get('event')) else
+                             'The sign is the same at both ends of that assumption.')),
             'caveat': 'Read the signs, not the digits: each effect rests on an assumption.'}
 
 
@@ -4933,26 +4981,46 @@ def _coil_view(result):
                              cw['nip'].get('wound_in_tension_pa') is not None else None))
     if _good(ct) and ct.get('winding_temperature_k') is not None:
         cool = ct.get('cooling') or []
+        regime = ct.get('regime') or 'cooling'
+        wc = ct['winding_temperature_k'] - 273.15
+        if regime == 'warming':
+            # colder than its surroundings: the coldest lap is the one that matters
+            text = (f'The coil is wound at {_f3(wc)} °C, colder than its surroundings, and warms '
+                    'up: its coldest lap reaches '
+                    + (f'{_f3(cool[-1]["coldest_k"] - 273.15)} °C after '
+                       f'{_f3(cool[-1]["time_s"] / 3600)} h.' if cool else 'an unknown value.'))
+        elif regime == 'at_ambient':
+            text = (f'The coil is wound at {_f3(wc)} °C, already the surrounding temperature: it '
+                    'neither cools nor warms.')
+        else:
+            text = (f'The coil is wound at no more than {_f3(wc)}'
+                    ' °C (an upper bound: the strip exit temperature) and its hottest lap '
+                    'falls to ' + (f'{_f3(cool[-1]["hottest_k"] - 273.15)} °C after '
+                                   f'{_f3(cool[-1]["time_s"] / 3600)} h.' if cool else
+                                   'an unknown value.'))
         out['temperature'] = {
-            'available': True, 'winding_c': ct['winding_temperature_k'] - 273.15,
-            'times': [{'hours': c['time_s'] / 3600, 'hottest_c': c['hottest_k'] - 273.15}
+            'available': True, 'winding_c': wc, 'regime': regime,
+            'times': [{'hours': c['time_s'] / 3600, 'hottest_c': c['hottest_k'] - 273.15,
+                       'coldest_c': (c['coldest_k'] - 273.15 if c.get('coldest_k') is not None
+                                     else None)}
                       for c in cool if c.get('hottest_k') is not None],
             'limits': [{'label': LIMIT_WORDS.get(r['limit'], r['limit']),
                         'c': r['limit_k'] - 273.15, 'at_winding': r.get('at_winding'),
                         'fall_text': _fall_below_words(r)}
                        for r in ct.get('limit_rows') or []],
-            'text': (f'The coil is wound at no more than '
-                     f'{_f3(ct["winding_temperature_k"] - 273.15)}'
-                     ' °C (an upper bound: the strip exit temperature) and its hottest lap '
-                     'falls to ' + (f'{_f3(cool[-1]["hottest_k"] - 273.15)} °C after '
-                                    f'{_f3(cool[-1]["time_s"] / 3600)} h.' if cool else
-                                    'an unknown value.'))}
+            'text': text}
     return out
 
 
 def _fall_below_words(r):
     """When the hottest lap falls below a coil limit, in plain words (one per outcome)."""
     t, st = r.get('time_to_fall_below_s'), r.get('time_to_fall_below_status')
+    if st == 'COIL_WARMS_NOT_COOLS':
+        return ('The coil is colder than its surroundings and warms up: a time to fall below '
+                'this limit does not apply.')
+    if st == 'AT_AMBIENT_ALREADY':
+        return ('The coil is already at the surrounding temperature: a time to fall below this '
+                'limit does not apply.')
     if st == 'BELOW_AT_WINDING' or (st is None and t == 0):
         return 'The coil is already below this limit when it is wound.'
     if isinstance(t, (int, float)):
@@ -5457,10 +5525,15 @@ def _phase2_cards(views):
             'temperature.',
             _rng([{'label': r['label'], 'low': r['low'], 'high': r['high'],
                    'points': [{'id': 'used', 'value': r['used'],
-                               'tip': f'{r["label"]}: {_f3(r["used"])} I-units at the inlet '
-                                      'weight used'}]
+                               'tip': (f'{r["label"]}: {_f3(r["used"])} I-units at the inlet '
+                                       'weight used'
+                                       + (f' with the oil held as before; {_f3(r["follows"])} '
+                                          'with the oil following the valves (the bar spans '
+                                          'both and the inlet weights 0 to 1)'
+                                          if r.get('follows') is not None else ''))}]
                    + ([{'id': 'hot', 'value': r['hot'], 'tip': f'{r["label"]}: '
-                        f'{_f3(r["hot"])} I-units read hot'}] if r['hot'] is not None else [])}
+                        f'{_f3(r["hot"])} I-units read hot'}] if r['hot'] is not None else [])
+                  }
                   for r in v['rows']],
                  {'title': 'net of the roll, oil film and softer metal (negative = tight)',
                   'unit': 'I-units'},
@@ -5472,9 +5545,11 @@ def _phase2_cards(views):
                  meaning='where it lies depends on how much the roll warms the oil'),
             [v['sign_text']] + [f'{r["label"]}: ' + ', '.join(
                 f'{k} {_f3(x)}' for k, x in r['terms'].items() if x is not None) + ' I-units'
-                for r in v['rows']],
+                for r in v['rows'] if r['terms']],
             [f'{r["label"]}: between {_f3(r["low"])} and {_f3(r["high"])} I-units, '
-             f'{_f3(r["used"])} at the weight used' for r in v['rows']], caveat=v['caveat']))
+             + (f'{_f3(r["used"])} with the oil held, {_f3(r["follows"])} with it following '
+                'the valves' if r.get('event') else f'{_f3(r["used"])} at the weight used')
+             for r in v['rows']], caveat=v['caveat']))
     v = views['feedback_check_view']
     if v.get('available'):
         pts, words = [], {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five'}
@@ -5553,7 +5628,33 @@ def _phase2_cards(views):
             caveat='The answer turns on the stack stiffness you entered; no measured value for '
                    'oily aluminium foil was found.'))
     t = (views['coil_view'] or {}).get('temperature') or {}
-    if t.get('available') and t['times']:
+    if t.get('available') and t['times'] and t.get('regime') in ('warming', 'at_ambient'):
+        warm = t['regime'] == 'warming'
+        cold = [x['coldest_c'] for x in t['times'] if x.get('coldest_c') is not None]
+        hi = max(cold + [t['winding_c']])
+        cards.append(_card(
+            'coiltemp', 'How the coil warms' if warm else 'The coil after winding', 'coil',
+            (f'The coldest lap lies between {_f3(t["winding_c"])} and {_f3(hi)} °C over the '
+             'hold times: the coil is colder than its surroundings and warms up.' if warm else
+             t['text']),
+            'The dashed lines are the published limits.',
+            _rng([{'label': 'coldest lap', 'low': t['winding_c'], 'high': hi,
+                   'points': [{'id': 'time', 'value': x['coldest_c'],
+                               'tip': f'the coldest lap after {_f3(x["hours"])} h: '
+                                      f'{_f3(x["coldest_c"])} °C'} for x in t['times']
+                              if x.get('coldest_c') is not None]}],
+                 {'title': 'temperature of the coldest lap', 'unit': '°C'},
+                 [_mk(*RANGE_MARK), _mk('time', 'after a hold time', 'circle', 'solid',
+                                        'purple')],
+                 [_ref_at(f'limit{k}', x['label'], x['c']) for k, x in enumerate(t['limits'])],
+                 meaning='from the winding temperature up over the hold times'),
+            [t['text']] + [f'{x["label"][0].upper() + x["label"][1:]} '
+                           f'({_f3(x["c"])} °C): {x["fall_text"]}' for x in t['limits']
+                           if x.get('fall_text')],
+            [f'after {_f3(x["hours"])} h: {_f3(x["coldest_c"])} °C' for x in t['times']
+             if x.get('coldest_c') is not None],
+            caveat='The winding temperature is the strip exit temperature, an upper bound.'))
+    elif t.get('available') and t['times']:
         lo = min(x['hottest_c'] for x in t['times'])
         cards.append(_card(
             'coiltemp', 'How the coil cools', 'coil',
@@ -5750,6 +5851,7 @@ QUESTION_GROUP_WORDS = {'oil_viscosity_table': 'viscosity table', 'oil_pressure_
                         'inlet_weight': 'oil and metal across the width',
                         'softening_per_kelvin': 'oil and metal across the width',
                         'oil_flow_per_nozzle': 'oil and metal across the width',
+                        'event_oil_supply': 'oil and metal across the width',
                         'oil_flash_point': 'flash point', 'oil_supply_temperature_cap':
                         'site limit'}
 

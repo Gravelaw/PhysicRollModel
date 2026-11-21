@@ -1709,6 +1709,12 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
             out.append(starts[k] + st[gov]['met']['time_of_peak_s'])
         return out
 
+    def levels_at(t):
+        """Nozzle levels at time ``t`` of the timeline: a valve counts as switched from its
+        start to its end inclusive (the snapshot at the end shows the switched state)."""
+        return _event_levels(th, [e for e, s in zip(events, starts)
+                                  if s - 1e-9 <= t <= s + e['duration_s'] + 1e-9])
+
     sim = run(records)
     missing = [t for t in peak_times(sim)
                if not any(abs(s['time_s'] - t) <= SNAPSHOT_TIME_TOL_S for s in sim['snapshots'])]
@@ -1805,7 +1811,8 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
             row['local_sources'] = local({
                 'snapshots': sim['snapshots'], 'peak_snapshot': snap, 'start_s': ts,
                 'duration_s': e['duration_s'], 'x': x, 'base_radius': base,
-                'base_surface': actual['surface_temperature_k']})
+                'base_surface': actual['surface_temperature_k'],
+                'levels_at': levels_at})
         hist = [i for i, t in enumerate(times) if t >= ts - 1e-9]
         stride = max(1, int(math.ceil(len(hist) / HISTORY_MAX_POINTS)))
         keep = hist[::stride]
@@ -3729,6 +3736,33 @@ def _predicted_events(timeline, groups, initial, dt, horizon):
 
 
 SHAPE_FLAG_OUTSIDE_RANGE = 'STRIP_SHAPE_OUTSIDE_MODEL_RANGE'
+def _oil_mode(w):
+    return (w.get('local_coupling') or {}).get('event_oil_supply') or 'held'
+
+
+def oil_supply_note(w, local):
+    """Which oil-supply bound a transient with local terms used (``event_oil_supply``), and
+    the other bound's note; None without local terms."""
+    if local is None:
+        return None
+    mode = _oil_mode(w)
+    has_flow = (local.get('params') or {}).get('supply') is not None
+    out = {'event_oil_supply': mode,
+           'basis': ('oil supply held as before the valve change' if mode == 'held' else
+                     'oil supply following the valves at once (steady supply model, no '
+                     'carry-over, single-row header)'),
+           'other_bound_run': False}
+    if has_flow and mode == 'held':
+        out['note'] = ('with the supply following the valves a closed zone would also starve '
+                       'the film; run with event_oil_supply follows_valves to see that bound')
+    elif has_flow:
+        out['note'] = ('the lower bound (supply held) was not run; run with event_oil_supply '
+                       'held to see it')
+    else:
+        out['note'] = 'no oil flow entered: the two bounds are the same'
+    return out
+
+
 FC_MIN_ZONES = 2      # a zone reading is relative to the strip mean: one zone reads zero
 
 
@@ -3795,13 +3829,17 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
             zs, [x * 1e-3 for x in r], sp, True)] for r, _ in bsn.zone_weight_rows(
             zs, a0, a1, edges)]
         lsens, lparams = local['sens'], local['params']
+        supply_of = local.get('supply_of')
+    now = {'levels': None}               # the nozzle levels of the state being read
 
     def extra_means(surface):
         if not hot:
             return None
         from . import band_local
         dtr = [surface[i] - ref_s[i] for i in idx]
-        ch = band_local.local_changes(zs, dtr, lparams)
+        # the oil supply held as at the start, or following the valves (event_oil_supply)
+        p_now = band_local.supply_params(lparams, supply_of, now['levels'], _oil_mode(w))
+        ch = band_local.local_changes(zs, dtr, p_now)
         dp = [lsens['dforce_per_width_dfriction_n_m'] * d for d in ch['friction_change']]
         if ch.get('flow_stress_change_fraction') is not None:
             dp = [a + lsens['dforce_per_width_dflow_stress_m'] * lsens['flow_stress_pa'] * b
@@ -3819,8 +3857,13 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         return op.readings(dev, extra_means(state['surface_temperature_k']))
 
     def readings_at(u):
-        st = th.steady(nozzle_levels(u))
+        now['levels'] = nozzle_levels(u)
+        st = th.steady(now['levels'])
         return readings_of(st)
+
+    def advance(lv, d, dt):
+        now['levels'] = nozzle_levels(lv)
+        return run.advance(now['levels'], d, dt)
     weights = [c if r is not None else 0.0 for r, c in zip(op.m, op.cov)]
     # a zone reads its mean minus the strip mean, and the low-order part (order p) is removed
     # before the gain acts: with fewer than max(2, p + 2) zones over the strip nothing is left
@@ -3864,7 +3907,8 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
     def on_step(t, shown, res, levels):
         timeline.append((t, list(levels)))
         zhist.append((t, shown, res))
-    out = flc.run_loop(lambda lv, d, dt: run.advance(nozzle_levels(lv), d, dt), readings_of,
+    now['levels'] = nozzle_levels(u0)
+    out = flc.run_loop(advance, readings_of,
                        ctrl, horizon_s=fc['horizon_s'], control_interval_s=ci, time_step_s=ts,
                        delay_intervals=delay,
                        display_time_constant_s=fc['display_time_constant_s'], on_step=on_step)
@@ -4014,7 +4058,8 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         'outcome_sensitivity': (FC_SENSITIVITY_NOTE if out['status'] in (
             'SETTLED', 'TRIMMING_WITHIN_BAND') else None),
         'status_vocabulary': list(flc.LOOP_STATUSES), 'model_status': FC_STATUS,
-        'flags': flags, 'limitations': list(FC_LIMITATIONS) + list(out['limitations'])})
+        'flags': flags, 'limitations': list(FC_LIMITATIONS) + list(out['limitations']),
+        **({'oil_supply': oil_supply_note(w, local)} if hot else {})})
     return out
 
 
@@ -4134,6 +4179,7 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
         force_rows = [None if r is None else [v * 1e3 for v in band_local._force_i_units(
             zs, [q * 1e-3 for q in r], sp, True)] for r, _ in rows_w]
         lp, ls_ = local['params'], local['sens']
+        lp_sw = band_local.supply_params(lp, local.get('supply_of'), lv, _oil_mode(w))
     cov = [c for _, c in rows_w]
 
     def reading(means):
@@ -4154,7 +4200,8 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                for r, _ in rows_w]
         surf_rel.append(bsn.readings(list(zip(sm_, cov)), edges, 0.0)[1][j])
         if have_local:
-            ch = band_local.local_changes(zs, dtr, lp)
+            # the oil supply held as before the switch, or following it (event_oil_supply)
+            ch = band_local.local_changes(zs, dtr, lp_sw)
             dp = [ls_['dforce_per_width_dfriction_n_m'] * d for d in ch['friction_change']]
             if ch.get('flow_stress_change_fraction') is not None:
                 dp = [a + ls_['dforce_per_width_dflow_stress_m'] * ls_['flow_stress_pa'] * b
@@ -4286,7 +4333,8 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                                      'formulas) of the surface change at each step',
                       'fit': '[D, SPEC19: least squares on a fixed grid; no plant fitting '
                              'protocol is recorded]'},
-            'flags': flags, 'limitations': list(ZT_LIMITATIONS)}
+            'flags': flags, 'limitations': list(ZT_LIMITATIONS),
+            **({'oil_supply': oil_supply_note(w, local)} if have_local else {})}
 
 # ======================================== winding by lanes (SPEC19 package 10, G9; I7; X8)
 CW_STATUS = 'UNVALIDATED_LANE_WINDING_MODEL_BESIDE_THE_LINEAR_CRITERION'
@@ -4812,6 +4860,14 @@ CT_KEYS = ('surface_htc_w_m2k', 'ambient_temperature_k', 'strip_conductivity_w_m
            'interlayer_gap_m', 'hold_times_s', 'provenance')
 CT_STATUS = 'UNVALIDATED_COIL_COOLING_ESTIMATE'
 CT_FLAG_UPPER = 'COIL_WINDING_TEMPERATURE_TAKEN_AS_STRIP_EXIT_UPPER_BOUND'
+CT_REGIME_WORDS = {
+    'cooling': 'the coil is hotter than its surroundings and cools down',
+    'warming': 'the coil is colder than its surroundings and warms up',
+    'at_ambient': 'the coil is already at the surrounding temperature and stays there'}
+CT_WARMING_WORDS = ('the coil is colder than its surroundings and warms up toward {ta:.5g} K: '
+                    'a time to fall below a limit does not apply')
+CT_AT_AMBIENT_WORDS = ('the coil is already at the surrounding temperature: it neither cools '
+                       'nor warms, so a time to fall below a limit does not apply')
 CT_FLAG_STRESS = 'COIL_COOLING_STRESS_REACHES_YIELD'
 CT_TOP_FLAGS = (CT_FLAG_UPPER, CT_FLAG_STRESS)
 CT_DEFAULT_HOLD_TIMES_S = (3600.0, 14400.0, 86400.0)
@@ -4923,8 +4979,14 @@ def coil_temperature_section(case, result):
 
     def temp(theta):
         return ta + theta * (t_wind - ta)
-    rows = [{'time_s': r['time_s'], 'hottest_k': temp(r['hottest']), 'mean_k': temp(r['mean']),
-             'outer_surface_mid_width_k': temp(r['outer_surface_mid_width'])}
+    # theta is the normalised excess over ambient (1 at winding, 0 at ambient): its largest
+    # value is the hottest point only while the coil is hotter than its surroundings
+    regime = ('cooling' if t_wind > ta else 'warming' if t_wind < ta else 'at_ambient')
+    rows = [{'time_s': r['time_s'],
+             'hottest_k': max(temp(r['hottest']), temp(r['coldest'])),
+             'mean_k': temp(r['mean']),
+             'outer_surface_mid_width_k': temp(r['outer_surface_mid_width']),
+             'coldest_k': min(temp(r['hottest']), temp(r['coldest']))}
             for r in cool['rows']]
     flags = [CT_FLAG_UPPER]
     tc = result.get('thermal_check') if isinstance(result.get('thermal_check'), dict) else {}
@@ -4944,13 +5006,22 @@ def coil_temperature_section(case, result):
             fall_status = ('BELOW_AT_WINDING' if not above else
                            'LIMIT_BELOW_AMBIENT' if theta is None or theta <= 0 else
                            'FOUND' if tfall is not None else 'NOT_REACHED_WITHIN_LONGEST_HOLD')
+            fall_time = 0.0 if not above else tfall
+            reason = None
+            if regime != 'cooling':
+                # the coil does not cool: "time to fall below" does not apply
+                fall_status, fall_time = ('COIL_WARMS_NOT_COOLS' if regime == 'warming'
+                                          else 'AT_AMBIENT_ALREADY'), None
+                reason = (CT_WARMING_WORDS.format(ta=ta) if regime == 'warming' else
+                          CT_AT_AMBIENT_WORDS)
             st = srcs.get(key)
             limit_rows.append({'limit': key, 'limit_k': lim_k,
                                'source': None if st is None else list(st.sources),
                                'at_winding': 'ABOVE' if above else 'BELOW',
-                               'time_to_fall_below_s': 0.0 if not above else tfall,
+                               'time_to_fall_below_s': fall_time,
                                'time_to_fall_below_status': fall_status,
-                               'longest_hold_time_s': max(ct['hold_times_s'])})
+                               'longest_hold_time_s': max(ct['hold_times_s']),
+                               **({'reason': reason} if reason else {})})
     lane_stress, per_lane = None, None
     ls = width.get('local_state') if isinstance(width.get('local_state'), dict) else {}
     lanes = cws.get('lanes') if cws else None
@@ -4990,6 +5061,7 @@ def coil_temperature_section(case, result):
                               'basis': 'k_r = (h + g)/(h/k_s + g/k_g) (series), k_z = k_s*h/(h + '
                                        'g) (parallel), rho*c of aluminium times h/(h + g) [D, '
                                        'SPEC19; k_r << k_z: gap A8, TM-LA33 EX, TM-LA32 EX]'},
+           'regime': regime, 'regime_words': CT_REGIME_WORDS[regime],
            'time_scales': cool['time_scales'], 'cooling': rows, 'limit_rows': limit_rows,
            'lane_stress_on_cooling_pa': lane_stress,
            'basis': {'cooling': cool['method'] + ' (exact product for a uniform start, core side '
@@ -5687,7 +5759,8 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         out['thermal_events'] = not_supplied('no width_model.events')
     # SPEC19 package 4: a closed spray loop with the tool's own control law (never evidence)
     try:
-        lp = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx']}
+        lp = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
+               'supply_of': local_ctx.get('supply_of')}
               if local_ctx and local_sens is not None else None)
         out['flatness_control'] = flatness_control_section(case, w, th, sp, healthy, actual, lp)
     except SECTION_ERRORS as exc:
@@ -5697,7 +5770,8 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
               if f in FC_TOP_FLAGS and f not in flags]
     # SPEC19 package 5: zone step test emulation (never evidence)
     try:
-        lz = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx']}
+        lz = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
+               'supply_of': local_ctx.get('supply_of')}
               if local_ctx and local_sens is not None else None)
         out['zone_step_test'] = zone_step_test_section(case, w, th, sp, actual, lz, bite)
     except SECTION_ERRORS as exc:

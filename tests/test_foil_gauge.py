@@ -538,6 +538,39 @@ class ReelTests(unittest.TestCase):
         # chain: static relative ratio |g_hin|*h0/h1 of the case pass
         self.assertAlmostEqual(abs(self.g['dh_dentry_thickness']) * H0 / H1, 0.733, places=3)
 
+    def test_gear_ratio_uses_the_reel_shaft_inertia(self):
+        # before: the motor-shaft inertia in the reel-shaft equations, 8.294 Hz at ratio 2
+        one, two = self._row(), self._row(dict(REEL, gear_ratio=2.0))
+        _rel(self, one['coil_on_span_hz'], 4.925, 1e-3)              # ratio 1 unchanged
+        self.assertEqual(one['reel_inertia_kg_m2'], one['inertia_at_motor_shaft_kg_m2'])
+        _rel(self, two['coil_on_span_hz'], 4.147, 1e-3)
+        j_coil = math.pi * 2700.0 * WIDTH * (0.5 ** 4 - 0.15 ** 4) / 2
+        _rel(self, two['reel_inertia_kg_m2'], 4 * 50.0 + j_coil, 1e-12)
+        _rel(self, two['inertia_at_motor_shaft_kg_m2'], 50.0 + j_coil / 4, 1e-12)
+        # energy: motor at N*w_reel, coil at w_reel; the same in either frame
+        w_reel = U * H1 / H0 / 0.5
+        e_parts = 0.5 * 50.0 * (2 * w_reel) ** 2 + 0.5 * j_coil * w_reel ** 2
+        self.assertAlmostEqual(0.5 * two['reel_inertia_kg_m2'] * w_reel ** 2 / e_parts, 1,
+                               places=12)
+        self.assertAlmostEqual(0.5 * two['inertia_at_motor_shaft_kg_m2'] * (2 * w_reel) ** 2
+                               / e_parts, 1, places=12)
+
+    def test_negative_bite_damping_is_named(self):
+        # a bite whose strip speed rises with the span tension (k > 0 on the entry side)
+        reels = {'entry': dict(REEL), 'exit': None, 'strip_density_kg_m3': 2700.0}
+        kw = dict(exit_speed_m_s=U, width_m=WIDTH, modulus_pa=70e9, entry_span_m=3.0,
+                  exit_span_m=3.0)
+        g = self.g['dh_dentry_tension_m_per_pa']
+        normal = fg.reel_section(reels, self.bite, g, g, self.loop, **kw)
+        self.assertNotIn(fg.FLAG_NEGATIVE_DAMPING, normal['flags'])
+        with mock.patch.object(fg, 'bite_speed_response', lambda *a, **k: 1e-8):
+            neg = fg.reel_section(reels, self.bite, g, g, self.loop, **kw)
+        self.assertIn(fg.FLAG_NEGATIVE_DAMPING, neg['flags'])
+        self.assertLess(neg['entry']['damping_ratio'], 0)
+        self.assertIn('does not damp this span', neg['entry']['negative_damping_note'])
+        from physicroll import band_plain as bpl
+        self.assertIn(fg.FLAG_NEGATIVE_DAMPING, bpl.FLAGS)
+
     def test_closed_forms(self):
         c, area, r = 70e9 / 3.0, WIDTH * H0, 0.5
         j = fg.reel_inertia_kg_m2(50.0, 2700.0, WIDTH, r, 0.15)

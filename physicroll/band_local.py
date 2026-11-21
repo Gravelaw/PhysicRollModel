@@ -60,7 +60,7 @@ STATUS = 'SCREENING_RESULT_NOT_PLANT_VALIDATED'
 WHERE = 'width_model.local_coupling'
 LOCAL_KEYS = ('inlet_roll_temperature_weight', 'flow_stress_temperature_coefficient_per_k',
               'strip_roll_temperature_coupling', 'oil_flow_per_nozzle_m3_s',
-              'oil_capture_fraction')
+              'oil_capture_fraction', 'event_oil_supply')
 DEFAULT_INLET_WEIGHT = 0.5          # [D, SPEC19: analyst choice] two-surface mean
 DEFAULT_CAPTURE_FRACTION = 1.0      # [D, SPEC19] all oil of the nozzle reaches the roll
 LAMBDA_FLOOR = 1e-6                 # [SPEC19 formula 6] Lambda <= 0 evaluated here
@@ -142,6 +142,14 @@ def validate_local_coupling(lc):
                'oil_capture_fraction',
                lc.get('oil_capture_fraction', DEFAULT_CAPTURE_FRACTION), 0.0, 1.0, True),
            'provenance': prov}
+    mode = lc.get('event_oil_supply', 'held')
+    if mode is None:
+        mode = 'held'
+    if mode not in EVENT_SUPPLY_OPTIONS:
+        raise ValueError(f'{WHERE}.event_oil_supply must be "held" (the oil supply stays as '
+                         'before a valve change; the default) or "follows_valves" (it follows '
+                         'the valves at once)')
+    out['event_oil_supply'] = mode
     for key, lo, hi, lo_open in (('flow_stress_temperature_coefficient_per_k', 0.0, 0.01, False),
                                  ('strip_roll_temperature_coupling', 0.0, 1.5, False),
                                  ('oil_flow_per_nozzle_m3_s', 0.0, 0.1, True)):
@@ -243,7 +251,8 @@ def local_params(case, w, trib, lub, closure, surface, bite, heat_row, friction_
         if len(spray_weight) != len(z_strip) or len(nozzle_level) != len(z_strip):
             raise ValueError('the supply profile needs one weight and level per strip sample')
         healthy_sup = q_unit / u_bar
-        supply = {'q_per_length_m2_s': [q_unit * wt for wt in spray_weight],
+        supply = {'q_unit_m2_s': q_unit,
+                  'q_per_length_m2_s': [q_unit * wt for wt in spray_weight],
                   'nozzle_level': list(nozzle_level),
                   'healthy_supplied_film_m': healthy_sup,
                   'ratio_to_smooth_film': healthy_sup / h_ref,
@@ -391,8 +400,20 @@ def local_state_section(case, w, th, steady, trib, bite, heat_row, friction_row,
     dtr = [act[i] - hea[i] for i in idx]
     ch = local_changes(z, dtr, params)
     if context is not None:
+        def supply_of(levels):
+            """The steady supply profile of other nozzle levels (None without a supply)."""
+            sup = params['supply']
+            if sup is None:
+                return None
+            z_all = steady['z_m']
+            wts = th.header.weight_profile(z_all, levels)
+            pos = th.positions
+            near = [levels[min(range(len(pos)), key=lambda k: abs(pos[k] - z_all[i]))]
+                    for i in idx]
+            return dict(sup, q_per_length_m2_s=[sup['q_unit_m2_s'] * wts[i] for i in idx],
+                        nozzle_level=near)
         context.update(params=params, changes=ch, z=z, idx=idx, dtr=dtr,
-                       z_full=list(steady['z_m']))
+                       z_full=list(steady['z_m']), supply_of=supply_of)
     flags = list(params['flags']) + ch['flags']
     flags += [f for f in params['closure_flags'] if f not in flags]
     j = max(range(len(z)), key=lambda k: abs(dtr[k]))
@@ -475,8 +496,9 @@ SRC_FLAG_REVERSE = 'LOCAL_SOURCES_REVERSE_A_BAND'
 SRC_FLAG_LINEAR = 'LOCAL_SOURCES_SUMMED_ON_LINEAR_PROFILE_SATURATION_NOT_APPLIED'
 # added at the coordinator's request (not in SPEC19): a term of the net could not be evaluated
 SRC_FLAG_MISSING = 'LOCAL_NET_INCOMPLETE_TERM_MISSING'
+SRC_FLAG_SUPPLY = 'LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND'
 SOURCE_FLAGS = (SRC_FLAG_COMPUTED, SRC_FLAG_WEIGHT, SRC_FLAG_REVERSE, SRC_FLAG_LINEAR,
-                SRC_FLAG_MISSING)
+                SRC_FLAG_MISSING, SRC_FLAG_SUPPLY)
 SIGN_NOTE = ('Roll growth makes the strip thinner and the fibre loose. A thinner oil film raises '
              'friction and force, makes the strip thicker and the fibre tight. Softer metal '
              'lowers the force and makes it loose. A hotter fibre reads loose while hot and that '
@@ -630,24 +652,63 @@ def _changes_for_terms(ch, params):
     return c
 
 
+EVENT_HELD_BASIS = ('oil supply held as before the event (oil already on the roll and strip; a '
+                    'lubrication flow that stays on)')
+EVENT_FOLLOWS_BASIS = ('as if the supply under the closed nozzles had already stopped (steady '
+                       'supply model of the nozzle levels at the snapshot, no carry-over, '
+                       'single-row header)')
+EVENT_FOLLOWS_LIMITATION = (
+    'Upper bound of the film effect: the oil supply under a switched nozzle follows the valve '
+    'at once (steady supply model); the oil already on the roll and strip and a lubrication '
+    'row or minimum flow that stays on are not modelled (no carry-over time is known; '
+    'single-row header). The lower bound holds the supply as before the event.')
+EVENT_SUPPLY_OPTIONS = ('held', 'follows_valves')
+
+
+def supply_params(params, supply_of, levels, mode):
+    """``params`` with the oil supply of ``levels`` when ``mode`` is ``'follows_valves'`` and a
+    supply is modelled; else ``params`` (the supply held as built from the starting levels)."""
+    if mode != 'follows_valves' or params['supply'] is None or supply_of is None or \
+            levels is None:
+        return params
+    return dict(params, supply=supply_of(levels))
+
+
+def _bounds(held, follows, weight):
+    """Net bounds of one snapshot (held and following supply) and whether the sign words of
+    the two bounds differ at any of the reported inlet weights."""
+    keys_ = ('mechanical_net_at_weight_0_i_units', 'mechanical_net_i_units',
+             'mechanical_net_at_weight_1_i_units')
+    vals = [held[k] for k in keys_] + [follows[k] for k in keys_]
+    differs = any(sign_word(held[k]) != sign_word(follows[k]) for k in keys_)
+    return {'held_i_units': held['mechanical_net_i_units'],
+            'following_valves_i_units': follows['mechanical_net_i_units'],
+            'inlet_weight': weight, 'smallest_over_weights_0_to_1_i_units': min(vals),
+            'largest_over_weights_0_to_1_i_units': max(vals)}, differs
+
+
 def event_sources(context, sp, sens, th):
     """Callback for ``band_width._events_section``: the local sources of one event at the
     snapshot nearest ``start + min(20 s, duration)`` and at its peak snapshot (surface and
     radius differences from the starting steady state, circumferential mean), reported at the
-    event's monitor position."""
+    event's monitor position. Two bounds of the film effect: the main keys hold the oil supply
+    as before the event (lower bound); ``with_supply_following_valves`` lets the supply follow
+    the valves at once (upper bound), when an oil flow is entered and the event switches a
+    nozzle level."""
     from . import band_width as bw
     params, z, idx = context['params'], context['z'], context['idx']
+    supply_of = context.get('supply_of')
 
-    def one(snap, base_r, base_s, ts, x):
+    def one(snap, base_r, base_s, ts, x, p):
         dtr = [snap['surface_temperature_k'][i] - base_s[i] for i in idx]
         dev = [g - b for g, b in zip(snap['radius_growth_m'], base_r)]
         fb = bw._tsf(context['z_full'], dev, sp, True)
         roll = bw._linear_feedback_i_units(fb, sp)
         if len(roll) != len(z):
             raise ValueError('the shape grid differs from the strip samples')
-        ch = local_changes(z, dtr, params)
+        ch = local_changes(z, dtr, p)
         terms = source_terms(z, _changes_for_terms(ch, params), sp, sens)
-        wf = _weight_films(z, dtr, params, sp, sens)
+        wf = _weight_films(z, dtr, p, sp, sens)
         j = min(range(len(z)), key=lambda k: abs(z[k] - x))
         row = point_row(j, z, roll, terms, wf, terms['missing_terms'],
                         params['inlet_roll_temperature_weight'])
@@ -660,15 +721,45 @@ def event_sources(context, sp, sens, th):
         snaps, ts, dur, x = ev['snapshots'], ev['start_s'], ev['duration_s'], ev['x']
         target = ts + min(FAST_PATH_TIME_S, dur)
         s20 = min(snaps, key=lambda s: (abs(s['time_s'] - target), s['time_s']))
+        peak = ev['peak_snapshot']
+        lv_at = ev.get('levels_at')
+        base = (ev['base_radius'], ev['base_surface'], ts, x)
         try:
-            return {'status': STATUS, 'not_supplied': False,
-                    'at_20_s': one(s20, ev['base_radius'], ev['base_surface'], ts, x),
-                    'at_peak': one(ev['peak_snapshot'], ev['base_radius'], ev['base_surface'],
-                                   ts, x),
-                    'fast_path_time_s': FAST_PATH_TIME_S, 'monitor_position_m': x,
-                    'basis': 'surface temperature and radius growth of the snapshot minus the '
-                             'starting steady state (circumferential mean), on the whole strip; '
-                             'terms as width.local_sources, read at the monitor position'}
+            out = {'status': STATUS, 'not_supplied': False,
+                   'at_20_s': one(s20, *base, params),
+                   'at_peak': one(peak, *base, params),
+                   'fast_path_time_s': FAST_PATH_TIME_S, 'monitor_position_m': x,
+                   'basis': 'surface temperature and radius growth of the snapshot minus the '
+                            'starting steady state (circumferential mean), on the whole strip; '
+                            'terms as width.local_sources, read at the monitor position',
+                   'oil_supply_basis': EVENT_HELD_BASIS}
+            start = None if lv_at is None else lv_at(-1e30)
+            switched = lv_at is not None and any(
+                lv_at(s['time_s']) != start for s in (s20, peak)) or (
+                lv_at is not None and lv_at(ts) != start)
+            if params['supply'] is None or supply_of is None:
+                out['with_supply_following_valves_reason'] = (
+                    'no oil flow entered (width_model.local_coupling.oil_flow_per_nozzle_m3_s): '
+                    'the film follows the temperature only')
+            elif not switched:
+                out['with_supply_following_valves_reason'] = (
+                    'the event changes no nozzle level: the supply is the same in both bounds')
+            else:
+                rows = {}
+                for key, snap in (('at_20_s', s20), ('at_peak', peak)):
+                    p = supply_params(params, supply_of, lv_at(snap['time_s']),
+                                      'follows_valves')
+                    rows[key] = one(snap, *base, p)
+                out['with_supply_following_valves'] = dict(
+                    rows, basis=EVENT_FOLLOWS_BASIS, limitations=[EVENT_FOLLOWS_LIMITATION])
+                nb, differs = {}, False
+                for key in ('at_20_s', 'at_peak'):
+                    nb[key], d = _bounds(out[key], rows[key],
+                                         params['inlet_roll_temperature_weight'])
+                    differs = differs or d
+                out['net_bounds_i_units'] = nb
+                out['sign_depends_on_oil_supply_bound'] = differs
+            return out
         except (ValueError, ArithmeticError) as exc:
             return {'status': 'FAILED', 'not_supplied': False, 'error': f'local_sources: {exc}'}
     return run
@@ -740,13 +831,19 @@ def local_sources_section(case, w, context, sp, sens, shape_steady, th, events_r
     for e in events_rows or []:
         ls = e.get('local_sources') if isinstance(e, dict) else None
         if isinstance(ls, dict) and ls.get('status') == STATUS:
-            ev_rows.append({'index': e['index'], 'label': e['label'],
-                            'monitor_position_m': ls['monitor_position_m'],
-                            'at_20_s': ls['at_20_s'], 'at_peak': ls['at_peak']})
+            row = {'index': e['index'], 'label': e['label'],
+                   'monitor_position_m': ls['monitor_position_m'],
+                   'at_20_s': ls['at_20_s'], 'at_peak': ls['at_peak']}
+            for k in ('with_supply_following_valves', 'net_bounds_i_units',
+                      'sign_depends_on_oil_supply_bound'):     # keys only when computed
+                if k in ls:
+                    row[k] = ls[k]
+            ev_rows.append(row)
     if any(r['sign_depends_on_inlet_weight'] for r in at_bands) or any(
             e[k]['sign_depends_on_inlet_weight'] for e in ev_rows for k in ('at_20_s',
                                                                              'at_peak')):
         flags.append(SRC_FLAG_WEIGHT)
+    supply_flag = any(e.get('sign_depends_on_oil_supply_bound') for e in ev_rows)
 
     def peak(series_):
         return None if series_ is None else max(series_, key=abs)
@@ -817,5 +914,5 @@ def local_sources_section(case, w, context, sp, sens, shape_steady, th, events_r
                                     'BELOW_REPORTING_THRESHOLD',
                       'fast_path': f'events: the snapshot nearest start + min({FAST_PATH_TIME_S:g}'
                                    ' s, duration) [D, SPEC19: analyst choice]'},
-            'flags': flags,
+            'flags': flags + ([SRC_FLAG_SUPPLY] if supply_flag else []),
             'limitations': list(LIMITATIONS) + list(SOURCE_LIMITATIONS)}

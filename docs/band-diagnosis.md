@@ -1538,7 +1538,10 @@ difference that reaches the oil at the inlet; an assumption, no measurement exis
 of your alloy at 20 and 100 C), `strip_roll_temperature_coupling` ([0, 1.5] or null = computed
 from the bite heat partition), `oil_flow_per_nozzle_m3_s` ((0, 0.1] m3/s or null = no supply
 check; the oil flow per zone from the coolant system display divided by the nozzles of the
-zone), `oil_capture_fraction` ((0, 1], default 1) and `provenance`. It changes no score.
+zone), `oil_capture_fraction` ((0, 1], default 1), `event_oil_supply` (`"held"`, the default:
+the oil supply stays as before a valve change; `"follows_valves"`: it follows the valves at once;
+used by the zone step test and the flatness loop, events always report both) and `provenance`.
+It changes no score.
 
 ## 6. Hypotheses and evidence rules
 
@@ -2278,7 +2281,23 @@ With `width_model.local_coupling` each event row also carries
 roll-growth term at the snapshot nearest `start + min(20 s, duration)` (the fast path,
 `FAST_PATH_TIME_S` [D, SPEC19: analyst choice; the surface time scale is 8-25 s]) and at the
 peak snapshot, from the surface temperature and radius differences against the starting steady
-state; the simulation and every other event value are the same with and without the key.
+state; the simulation and every other event value are the same with and without the key. The
+oil supply after a valve change is not known (the oil already on the roll and strip, a
+lubrication row that may stay on; single-row header only), so an event gives two bounds of the
+film effect. The main values hold the supply as before the event (`oil_supply_basis`, lower
+bound). With `oil_flow_per_nozzle_m3_s` and an event that changes a nozzle level,
+`with_supply_following_valves` gives the same terms with the supply of the nozzle levels at the
+snapshot's time (a valve counts as switched from its start to its end inclusive; steady supply
+model, no carry-over: upper bound), `net_bounds_i_units` the two nets at the entered inlet weight
+and the smallest and largest over weights 0 to 1, and `sign_depends_on_oil_supply_bound` whether
+the bounds' sign words differ (flag `LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND`: "Whether the band
+after a spray zone closes is loose or tight depends on whether the oil on that lane stops with the
+cooling"). Realistic-header demo, 20 s after the zone closes: +21.5 I-units held, -224 following
+the valves (range -224 to +48.4 I-units over the inlet weights and both bounds); the battery-foil demo's two bounds are
+equal (the neighbours still supply more than the smooth film). The zone step test and the flatness
+loop with `include_local_sources` (with its influence matrix) use one bound,
+`width_model.local_coupling.event_oil_supply` (`"held"`, the default, or `"follows_valves"`),
+and say which in `oil_supply`, with a note that the other bound was not run.
 These are integration choices of `band_width.py` [D]:
 
 - **Stripes.** Each connected group of adjacent switched nozzles is one stripe with its own
@@ -3361,7 +3380,12 @@ adiabatic, convection on the outer surface and both end faces) as the product of
 axial 1-D solution, exact for this start and these conditions [D, classical]; backward Euler on 40
 cells, integrated hold time by hold time: 400 equal steps from each hold time to the next (from 0 to
 the first), so a step ends exactly on every hold time and a row does not depend on which later hold
-times are asked for (`COOLING_STEPS`; with one hold time, 400 equal steps to it). Rows per hold time: hottest point, coil mean,
+times are asked for (`COOLING_STEPS`; with one hold time, 400 equal steps to it). The solution is
+of the normalised excess over ambient; the physical hottest and coldest points are taken after
+conversion, and `regime` says which way the coil goes (`cooling`, `warming` when the surroundings
+are hotter than the winding temperature, `at_ambient`, with `regime_words`); in the warming and
+at-ambient regimes the limit rows carry `COIL_WARMS_NOT_COOLS` or `AT_AMBIENT_ALREADY` and a reason
+instead of a time. Rows per hold time: hottest point, coil mean,
 outer surface at mid width; `limit_rows` against the published coil limits read from
 `thermal_check.coil_limits_c` (75 C entering the final pass, 80 C leaving it, 90 C elongation
 decay, with their sources): above or below at winding and the time for the hottest point to fall
@@ -4024,15 +4048,19 @@ which then points to it.
 
 **Reels and coil run-out** (SPEC19 package 14, gap C2; `foil_gauge_control.reels`) [D,
 re-derived in SPEC19]. The strip spans of the chatter model end at constant-speed nodes and
-stay so; this block adds, beside them, what is at the far end: the reel with its inertia
-`J = mill_dynamics.reel_inertia_kg_m2` (it changes with the coil radius), the span as a
+stay so; this block adds, beside them, what is at the far end: the reel with its inertia on the
+reel shaft, `J = N^2*J_motor + J_coil` (`mill_dynamics.reel_inertia_kg_m2`, which is at the motor
+shaft, times `N^2`, N = motor speed / reel speed = `gear_ratio`; it changes with the coil
+radius; `motor_inertia_kg_m2` is entered at the motor shaft), the span as a
 spring, the bite as a damper and coil run-out `e_c` as the input. Entry side (the exit side
 with its own signs, the exit gauge and the exit slip sensitivity):
 `s_e' = (E/L_e)*(du_e - R*dw - v_d)`, `du_e = k_e*s_e`,
 `k_e = u_e*((f_se + f_h*g_se)/(1 + f) + g_se/h1)` (negative: the bite gives way),
 `J*dw' = A*R*s_e - dM`, `v_d = w_rev*e_c*sin(w_rev*t)`, `w_rev = u_e/R`, so
 `s_e(jw)/v_d = -(E/L_e)/(jw + lam_b + (E/L_e)*A*R^2/(J*jw))`, `lam_b = -(E/L_e)*k_e`,
-coil-on-span frequency `w_n = sqrt((E*A/L_e)*R^2/J)`, damping ratio `lam_b/(2*w_n)`, gauge
+coil-on-span frequency `w_n = sqrt((E*A/L_e)*R^2/J)`, damping ratio `lam_b/(2*w_n)` (a bite
+whose strip speed rises with the span tension gives a negative ratio: reported as
+`REEL_SPAN_NEGATIVELY_DAMPED_BY_BITE` with `negative_damping_note`, not refused), gauge
 ripple `|g_se|*|s_e|*|S(j*w_rev)|`. The regulator is the tool's own: `"none"` or `"direct"`, an
 ideal high-pass `s/(s + w_b)` on the tension with the entered bandwidth [D: the simplest form
 of "cannot attenuate a once-per-revolution disturbance near its own bandwidth"]. A resonance

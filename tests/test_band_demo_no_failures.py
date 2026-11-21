@@ -73,6 +73,24 @@ class CommittedDemosHaveNoFailedSection(unittest.TestCase):
         html = (ART / 'realistic-header-demo.report.html').read_text(encoding='utf-8')
         self.assertIn('not assessed: at this gauge the strip would stretch unevenly', html)
 
+    def test_realistic_header_event_has_both_oil_supply_bounds(self):
+        from physicroll import band_plain as bpl
+        r = json.loads((ART / 'realistic-header-demo.result.json').read_text(encoding='utf-8'))
+        for f in ('LOCAL_NET_SIGN_DEPENDS_ON_INLET_WEIGHT',
+                  'LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND'):
+            self.assertIn(f, r['flags'])
+            self.assertIn(f, bpl.FLAGS)
+        ls = r['width']['thermal_events']['events'][0]['local_sources']
+        nb = ls['net_bounds_i_units']['at_20_s']
+        self.assertAlmostEqual(nb['held_i_units'], ls['at_20_s']['mechanical_net_i_units'])
+        self.assertGreater(nb['held_i_units'], 0)                 # loose with the oil held
+        self.assertLess(nb['following_valves_i_units'], 0)        # tight with it following
+        self.assertTrue(ls['sign_depends_on_oil_supply_bound'])
+        html = (ART / 'realistic-header-demo.report.html').read_text(encoding='utf-8')
+        self.assertIn('with the oil following the valves', html)
+        v = bpl._hot_stripe_view(r)
+        self.assertLess(v['text'].index('the net lies between'), v['text'].index('largest band'))
+
     def test_the_check_sees_a_failed_section(self):
         r = {'width': {'zone_step_test': {'status': 'FAILED', 'error': 'zone_step_test: '
                                           'TypeError: x'}, 'failures': ['zone_step_test: x']}}

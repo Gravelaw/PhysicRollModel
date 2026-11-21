@@ -235,7 +235,7 @@ class ValidationTests(unittest.TestCase):
                                'flow_stress_temperature_coefficient_per_k': None,
                                'strip_roll_temperature_coupling': None,
                                'oil_flow_per_nozzle_m3_s': None, 'oil_capture_fraction': 1.0,
-                               'provenance': 'x'})
+                               'provenance': 'x', 'event_oil_supply': 'held'})
         self.assertIsNone(bl.validate_local_coupling(None))
         self.assertIsNone(bd.validate_case(_load('lengthwise_bands', 'case'))[
             'width_model']['local_coupling'])

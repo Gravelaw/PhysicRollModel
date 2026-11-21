@@ -738,7 +738,8 @@ def foil_gauge_section(case, fgc, bite, forces, *, stand_mill_modulus_n_m, frict
 # exit quantities):
 #   s_e' = (E/L_e)*(du_e - R*dw - v_d)            span as a spring between bite and reel
 #   du_e = k_e*s_e, k_e = u_e*((f_se + f_h*g_se)/(1 + f) + g_se/h1)  (< 0: the bite gives way)
-#   J*dw' = A*R*s_e - dM                          reel; A = width*h0; J = reel_inertia_kg_m2
+#   J*dw' = A*R*s_e - dM                          reel shaft; A = width*h0; J = N^2*J_motor +
+#                                                 J_coil (reel_inertia_kg_m2 times N^2)
 #   v_d = w_rev*e_c*sin(w_rev*t), w_rev = u_e/R   run-out e_c of the coil radius
 # Exit side: s_x' = (E/L_x)*(R*dw - du_x - v_d), du_x = k_x*s_x, k_x = V_r*(f_sx + f_h*g_sx),
 # V_r = u_x/(1 + f), J*dw' = -A*R*s_x + dM, A = width*h1. Both give
@@ -759,7 +760,13 @@ FLAG_RESONANCE = 'COIL_ON_SPAN_RESONANCE_CROSSED_DURING_COIL'
 FLAG_GROWS = 'RELATIVE_RIPPLE_GROWS_FROM_PASS_TO_PASS'
 FLAG_NEAR_STAND = 'ENTRY_RIPPLE_NEAR_STAND_RESONANCE'
 FLAG_NEAR_LOOP = 'ENTRY_RIPPLE_NEAR_TENSION_LOOP_PEAK'
-REEL_FLAGS = (FLAG_REEL, FLAG_RESONANCE, FLAG_GROWS, FLAG_NEAR_STAND, FLAG_NEAR_LOOP)
+FLAG_NEGATIVE_DAMPING = 'REEL_SPAN_NEGATIVELY_DAMPED_BY_BITE'
+REEL_NEGATIVE_DAMPING_WORDS = (
+    'The roll gap does not damp this span here: its strip speed rises with the span tension, so '
+    'the damping ratio is negative and the coil-on-span resonance would grow (a linear '
+    'screen: read it as "this span is not held by the bite").')
+REEL_FLAGS = (FLAG_REEL, FLAG_RESONANCE, FLAG_GROWS, FLAG_NEAR_STAND, FLAG_NEAR_LOOP,
+              FLAG_NEGATIVE_DAMPING)
 FLAGS = FLAGS + REEL_FLAGS
 BAND_CONNECTION = (
     'A tension ripple the regulator cannot remove writes a gauge mark locked to the coil: one '
@@ -883,8 +890,12 @@ def reel_side(side, reel, bite, g_s, loop, *, exit_speed_m_s, width_m, modulus_p
     r = reel['coil_radius_m'] if radius_m is None else radius_m
     area = width_m * (h0 if side == 'entry' else h1)
     speed = exit_speed_m_s * h1 / h0 if side == 'entry' else exit_speed_m_s
-    j = reel_inertia_kg_m2(reel['motor_inertia_kg_m2'], strip_density_kg_m3, width_m, r,
-                           reel['core_radius_m'], reel['gear_ratio'])
+    # mill_dynamics gives the inertia at the MOTOR shaft (J_motor + J_coil/N^2); the span and
+    # reel equations here are written on the REEL shaft (torque A*R*s, reel speed u/R), so
+    # they take N^2*J_motor + J_coil, the same value times N^2 (gear ratio 1: identical)
+    j_motor = reel_inertia_kg_m2(reel['motor_inertia_kg_m2'], strip_density_kg_m3, width_m, r,
+                                 reel['core_radius_m'], reel['gear_ratio'])
+    j = j_motor * reel['gear_ratio'] ** 2
     k = bite_speed_response(side, bite, g_s, exit_speed_m_s)
     c = modulus_pa / span_length_m
     lam = -c * k if side == 'entry' else c * k
@@ -900,6 +911,8 @@ def reel_side(side, reel, bite, g_s, loop, *, exit_speed_m_s, width_m, modulus_p
     open_ = abs(g_s) * s_amp
     pitch = 2 * math.pi * r * (h0 / h1 if side == 'entry' else 1.0)
     return {'side': side, 'coil_radius_m': r, 'reel_inertia_kg_m2': j,
+            'reel_inertia_frame': 'reel shaft (N^2*J_motor + J_coil)',
+            'inertia_at_motor_shaft_kg_m2': j_motor,
             'bite_speed_response_m_s_per_pa': k, 'bite_leak_rate_per_s': lam,
             'once_per_revolution_hz': w_rev / (2 * math.pi), 'coil_on_span_hz':
             w_n / (2 * math.pi), 'damping_ratio': lam / (2 * w_n),
@@ -940,6 +953,13 @@ def reel_section(reels, bite, g_se, g_sx, loop, *, exit_speed_m_s, width_m, modu
         row['regulator_label'] = 'the tool\'s own ideal regulator, not the plant\'s'
         if any(a['resonance_crossing'] for a in sweep):
             flags.append(FLAG_RESONANCE)
+        if row['bite_leak_rate_per_s'] < 0 or any(a['bite_leak_rate_per_s'] < 0
+                                                  for a in sweep):
+            # the bite feeds the span instead of damping it (it speeds up with tension):
+            # reported by name, not validated away
+            row['negative_damping_note'] = REEL_NEGATIVE_DAMPING_WORDS
+            if FLAG_NEGATIVE_DAMPING not in flags:
+                flags.append(FLAG_NEGATIVE_DAMPING)
         out[side] = row
     flags.insert(0, FLAG_REEL)
     out.update({'status': 'COMPUTED', 'not_supplied': False, 'band_connection': BAND_CONNECTION,

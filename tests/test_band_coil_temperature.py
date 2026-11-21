@@ -148,6 +148,54 @@ class Sections(unittest.TestCase):
                                                'strip_end_m': 1.2})
         self.assertEqual(idx, want)
 
+    def test_three_regimes(self):
+        # cooling (the case), warming (ambient above the winding temperature: before, the
+        # "hottest" column held the coldest point, 331.12 K under a mean of 333.74 K and an
+        # outer surface of 349.45 K) and at ambient (no division by zero)
+        case = bd.validate_case(self.on['inputs'])
+        ct0 = self.on['width']['coil_temperature']
+        self.assertEqual(ct0['regime'], 'cooling')
+        for r in ct0['cooling']:
+            self.assertGreaterEqual(r['hottest_k'], max(r['mean_k'], r['outer_surface_mid_width_k']))
+            self.assertLessEqual(r['coldest_k'], min(r['mean_k'], r['outer_surface_mid_width_k']))
+
+        def run(t_wind, ambient):
+            res = copy.deepcopy(self.on)
+            res['process']['heating']['operating']['exit_temperature_k'] = t_wind
+            c = copy.deepcopy(case)
+            c['width_model']['coil_thermal']['ambient_temperature_k'] = ambient
+            c['width_model']['coil_thermal']['hold_times_s'] = [3600.0]
+            return bw.coil_temperature_section(c, res)
+        warm = run(330.0, 400.0)
+        self.assertEqual(warm['regime'], 'warming')
+        self.assertIn('colder than its surroundings and warms up', warm['regime_words'])
+        row = warm['cooling'][0]
+        self.assertTrue(330.0 < row['coldest_k'] < row['mean_k'] < row['hottest_k'] < 400.0, row)
+        self.assertGreaterEqual(row['hottest_k'], row['outer_surface_mid_width_k'])
+        for lr in warm['limit_rows']:
+            self.assertEqual(lr['time_to_fall_below_status'], 'COIL_WARMS_NOT_COOLS')
+            self.assertIsNone(lr['time_to_fall_below_s'])
+            self.assertIn('does not apply', lr['reason'])
+        same = run(330.0, 330.0)
+        self.assertEqual(same['regime'], 'at_ambient')
+        r0 = same['cooling'][0]
+        for k in ('hottest_k', 'coldest_k', 'mean_k', 'outer_surface_mid_width_k'):
+            self.assertAlmostEqual(r0[k], 330.0, places=9)
+        for lr in same['limit_rows']:
+            self.assertEqual(lr['time_to_fall_below_status'], 'AT_AMBIENT_ALREADY')
+        # readers
+        for sec, words in ((warm, 'warms up'), (same, 'already the surrounding temperature')):
+            res = copy.deepcopy(self.on)
+            res['width']['coil_temperature'] = sec
+            view = bpl._coil_view(res)['temperature']
+            self.assertIn(words, view['text'])
+            html = render_band_report(res)
+            self.assertIn(sec['regime_words'], html)
+        # the cooling case's numbers are those of the formula before the regimes
+        cool = run(ct0['winding_temperature_k'], CT['ambient_temperature_k'])
+        for a, b in zip(cool['cooling'], ct0['cooling']):
+            self.assertAlmostEqual(a['hottest_k'], b['hottest_k'], places=9)
+
     def test_coil_temperature_without_package_1(self):
         ct = self.no_local['width']['coil_temperature']
         self.assertEqual(ct['status'], bw.CT_STATUS)

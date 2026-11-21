@@ -205,6 +205,119 @@ class TerseNullsWorded(unittest.TestCase):
         self.assertIsNotNone(brp)
 
 
+class EventOilSupply(unittest.TestCase):
+    """A valve event under a supplied oil flow: two bounds of the film effect (the supply held
+    as before the event, the main values; the supply following the valves)."""
+
+    @staticmethod
+    def _event(oil, weight=0.0):
+        from tests.test_band_local import LOCAL, _coarse
+        c = _coarse(dict(LOCAL, inlet_roll_temperature_weight=weight,
+                         oil_flow_per_nozzle_m3_s=oil))
+        c['width_model']['events'] = [{'start_s': 0.0, 'duration_s': 20.0,
+                                       'nozzle_indices': [18, 19], 'level': 0.0}]
+        return bd.diagnose(c)
+
+    def test_two_bounds_where_the_closed_pair_starves(self):
+        from physicroll import band_local as bl
+        r = self._event(3e-8)
+        ls = r['width']['thermal_events']['events'][0]['local_sources']
+        held, fv = ls['at_20_s'], ls['with_supply_following_valves']['at_20_s']
+        # held bound = the values before the fix (oil held): no film term at inlet weight 0
+        self.assertEqual(held['film_i_units'], 0.0)
+        self.assertAlmostEqual(held['mechanical_net_i_units'], 23.615862271950434, places=9)
+        self.assertEqual(ls['oil_supply_basis'], bl.EVENT_HELD_BASIS)
+        self.assertGreater(fv['friction_change'], 0)           # the starved film: more friction
+        self.assertLess(fv['film_i_units'], -1.0)
+        nb = ls['net_bounds_i_units']['at_20_s']
+        self.assertEqual(nb['held_i_units'], held['mechanical_net_i_units'])
+        self.assertEqual(nb['following_valves_i_units'], fv['mechanical_net_i_units'])
+        self.assertLessEqual(nb['smallest_over_weights_0_to_1_i_units'],
+                             min(nb['held_i_units'], nb['following_valves_i_units']))
+        self.assertEqual(ls['with_supply_following_valves']['basis'], bl.EVENT_FOLLOWS_BASIS)
+        # both nets loose here: the signs agree, no flag
+        self.assertFalse(ls['sign_depends_on_oil_supply_bound'])
+        self.assertNotIn(bl.SRC_FLAG_SUPPLY, r['flags'])
+        events = r['width']['local_sources']['events'][0]
+        self.assertIn('net_bounds_i_units', events)
+
+    def test_flag_exactly_when_the_signs_differ(self):
+        from physicroll import band_local as bl
+        held = {'mechanical_net_at_weight_0_i_units': 5.0, 'mechanical_net_i_units': 3.0,
+                'mechanical_net_at_weight_1_i_units': 2.5}
+        same = dict(held, mechanical_net_i_units=2.1)
+        flip = dict(held, mechanical_net_at_weight_1_i_units=-4.0)
+        self.assertFalse(bl._bounds(held, same, 0.5)[1])
+        self.assertTrue(bl._bounds(held, flip, 0.5)[1])
+        nb = bl._bounds(held, flip, 0.5)[0]
+        self.assertEqual((nb['smallest_over_weights_0_to_1_i_units'],
+                          nb['largest_over_weights_0_to_1_i_units']), (-4.0, 5.0))
+
+    def test_without_an_oil_flow_no_second_bound(self):
+        ls = self._event(None)['width']['thermal_events']['events'][0]['local_sources']
+        self.assertEqual(ls['at_20_s']['film_i_units'], 0.0)
+        self.assertNotIn('with_supply_following_valves', ls)
+        self.assertIn('no oil flow entered', ls['with_supply_following_valves_reason'])
+
+
+class SupplyInsideTheLoopAndTheStepTest(unittest.TestCase):
+    """The zone step test and the flatness loop use one bound, chosen by
+    width_model.local_coupling.event_oil_supply (default held), and say which."""
+
+    @staticmethod
+    def _local(oil, mode=None):
+        out = {'provenance': 'unit test', 'inlet_roll_temperature_weight': 0.0,
+               'oil_flow_per_nozzle_m3_s': oil, 'oil_capture_fraction': 1.0,
+               'strip_roll_temperature_coupling': 1.0}
+        if mode:
+            out['event_oil_supply'] = mode
+        return out
+
+    def _step(self, mode):
+        from tests.test_band_lengthwise import TRIBOLOGY
+        c = _case()
+        c['tribology'] = dict(TRIBOLOGY)
+        c['width_model']['local_coupling'] = self._local(3e-8, mode)
+        c['width_model']['zone_step_test'] = {'nozzle_indices': [3, 4], 'hold_s': 60.0,
+                                              'provenance': 'unit test'}
+        r = bd.diagnose(c)
+        zt = r['width']['zone_step_test']
+        s = zt['series']
+        d = [a - b for a, b in zip(s['mechanical_net']['reading_i_units'],
+                                   s['roll_growth_only']['reading_i_units'])]
+        return zt, d
+
+    def test_step_test_uses_the_chosen_bound(self):
+        zt, d = self._step(None)                     # default: held, the earlier numbers
+        self.assertEqual(zt['oil_supply']['event_oil_supply'], 'held')
+        self.assertFalse(zt['oil_supply']['other_bound_run'])
+        self.assertIn('run with event_oil_supply follows_valves', zt['oil_supply']['note'])
+        self.assertEqual(max(abs(x) for x in d), 0.0)
+        zt, d = self._step('follows_valves')
+        self.assertEqual(zt['oil_supply']['event_oil_supply'], 'follows_valves')
+        self.assertLess(min(d), -10.0)
+
+    def test_flatness_loop_uses_the_chosen_bound(self):
+        from tests.test_band_lengthwise import TRIBOLOGY
+        diag = {}
+        for mode in ('held', 'follows_valves'):
+            c = _short(include_local_sources=True)
+            c['tribology'] = dict(TRIBOLOGY)
+            c['width_model']['local_coupling'] = self._local(3e-8, mode)
+            f = bd.diagnose(c)['width']['flatness_control']
+            self.assertEqual(f['oil_supply']['event_oil_supply'], mode)
+            diag[mode] = [d['i_units_per_unit_level'] for d in f['set_up']['influence_diagonal']]
+        self.assertGreater(abs(diag['held'][0] - diag['follows_valves'][0]), 1.0)
+
+    def test_validation_names_the_two_values(self):
+        c = _case()
+        c['width_model']['local_coupling'] = self._local(None, 'sometimes')
+        with self.assertRaises(ValueError) as cm:
+            bd.validate_case(c)
+        self.assertIn('"held"', str(cm.exception))
+        self.assertIn('"follows_valves"', str(cm.exception))
+
+
 def _fg_slow():
     from tests.test_foil_gauge import FGC, _case as fg_case
     return fg_case(FGC, integral_crossover_rad_s=0.005)

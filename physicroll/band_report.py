@@ -620,6 +620,8 @@ def fall_below_text(r):
     """When the hottest point of the coil falls below a limit, one phrase per outcome of
     ``width.coil_temperature.limit_rows[*].time_to_fall_below_status``."""
     t, st = r.get('time_to_fall_below_s'), r.get('time_to_fall_below_status')
+    if st in ('COIL_WARMS_NOT_COOLS', 'AT_AMBIENT_ALREADY'):
+        return r.get('reason') or 'the coil does not cool: no time to fall below'
     if _ok(t) and (st in (None, 'FOUND') or t > 0):
         return f'falls below after {_f(t / 3600, digits=3)} h'
     if st == 'BELOW_AT_WINDING' or (_ok(t) and t == 0):
@@ -1495,6 +1497,9 @@ def _cw_extra(cw):
     return ''.join(f'<p>{_e(x)}</p>' for x in out)
 
 
+CT_REGIME_FALLBACK = 'the coil is hotter than its surroundings and cools down'
+
+
 def _coil_temperature_block(w):
     ct = w.get('coil_temperature')
     if not isinstance(ct, dict):
@@ -1512,7 +1517,8 @@ def _coil_temperature_block(w):
                    f'winding; {_e(fall_below_text(r))}</li>' for r in ct.get('limit_rows') or [])
     return (head + f'<p>Winding temperature {_f(ct["winding_temperature_k"] - 273.15)} °C: the '
             'modelled strip exit temperature of the case pass, an upper bound (no loss between '
-            'the roll gap and the coil). Radial conductivity '
+            'the roll gap and the coil); '
+            + _e(ct.get('regime_words') or CT_REGIME_FALLBACK) + '. Radial conductivity '
             f'{_f(ct["conductivities"]["radial_w_mk"])} W/mK, axial '
             f'{_f(ct["conductivities"]["axial_w_mk"])} W/mK.</p><table><tr><th>after</th>'
             '<th>hottest</th><th>mean</th><th>outer surface</th></tr>' + rows + '</table>'
@@ -2004,14 +2010,31 @@ def _local_block(w):
     else:
         out.append('<p>No band of the roll-growth term or of the mechanical net.</p>')
     texts = [b.get('net_text') for b in ls.get('at_bands') or [] if b.get('net_text')]
-    erows = []
+    erows, ranges = [], []
     for e in ls.get('events') or []:
+        fv = e.get('with_supply_following_valves') or {}
         for key, what in (('at_20_s', 'after about 20 s'), ('at_peak', 'at its peak')):
             x = e.get(key) or {}
             erows.append(_local_row(f'{e.get("label")} {what} '
                                     f'({_f(x.get("time_after_start_s"), 1, 3)} s)', x))
+            if fv.get(key):
+                erows.append(_local_row(f'{e.get("label")} {what}, oil following the valves',
+                                        fv[key]))
             if x.get('net_text'):
                 texts.append(f'{e.get("label")} {what}: {x["net_text"]}')
+        nb = (e.get('net_bounds_i_units') or {}).get('at_20_s')
+        if isinstance(nb, dict):
+            # the range first: the two oil-supply bounds and the inlet weights 0 to 1
+            ranges.append(
+                f'{e.get("label")} after about 20 s: the net lies between '
+                f'{_f(nb["smallest_over_weights_0_to_1_i_units"], 1, 3)} and '
+                f'{_f(nb["largest_over_weights_0_to_1_i_units"], 1, 3)} I-units over both '
+                'oil-supply bounds and inlet weights 0 to 1: '
+                f'{_f(nb["held_i_units"], 1, 3)} with the oil held as before the event, '
+                f'{_f(nb["following_valves_i_units"], 1, 3)} with the oil following the valves'
+                + (' (opposite signs)' if e.get('sign_depends_on_oil_supply_bound') else '')
+                + '.')
+    texts = ranges + texts
     if erows:
         out.append('<p>Valve events, at the event\'s monitor position:</p>'
                    + _table(head, erows, 'wrapall'))

@@ -571,7 +571,8 @@ def coil_cooling(*, inner_radius_m, outer_radius_m, width_m, surface_htc_w_m2k, 
         tr, tz = rprof[t], zprof[t]
         mean_r = sum(v * m for v, m in zip(tr, rvol)) / sum(rvol)
         mean_z = sum(v * m for v, m in zip(tz, zvol)) / sum(zvol)
-        rows.append({'time_s': t, 'hottest': max(tr) * max(tz), 'mean': mean_r * mean_z,
+        rows.append({'time_s': t, 'hottest': max(tr) * max(tz), 'coldest': min(tr) * min(tz),
+                     'mean': mean_r * mean_z,
                      'outer_surface_mid_width': tr[-1] * tz[0],
                      'theta_r': tr, 'theta_z': tz})
     hottest = [(t, a * b) for (t, a), (_, b) in zip(rhot, zhot)]

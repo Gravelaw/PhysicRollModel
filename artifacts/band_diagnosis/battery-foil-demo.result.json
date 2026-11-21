@@ -4845,6 +4845,7 @@
       "incoming_ridges": [],
       "lateral_compressive_stress_pa": null,
       "local_coupling": {
+        "event_oil_supply": "held",
         "flow_stress_temperature_coefficient_per_k": 0.0015,
         "inlet_roll_temperature_weight": 0.5,
         "oil_capture_fraction": 1.0,
@@ -28887,7 +28888,84 @@
           },
           "index": 0,
           "label": "zone 18-19 valve closed 20 s",
-          "monitor_position_m": 1.01
+          "monitor_position_m": 1.01,
+          "net_bounds_i_units": {
+            "at_20_s": {
+              "following_valves_i_units": 9.470509409674182,
+              "held_i_units": 9.470509409674182,
+              "inlet_weight": 0.5,
+              "largest_over_weights_0_to_1_i_units": 19.50247848551619,
+              "smallest_over_weights_0_to_1_i_units": -0.21054279265303344
+            },
+            "at_peak": {
+              "following_valves_i_units": 9.470509409674182,
+              "held_i_units": 9.470509409674182,
+              "inlet_weight": 0.5,
+              "largest_over_weights_0_to_1_i_units": 19.50247848551619,
+              "smallest_over_weights_0_to_1_i_units": -0.21054279265303344
+            }
+          },
+          "sign_depends_on_oil_supply_bound": false,
+          "with_supply_following_valves": {
+            "at_20_s": {
+              "as_measured_hot_at_weight_0_i_units": 30.52107765721963,
+              "as_measured_hot_at_weight_1_i_units": 10.80805637905041,
+              "as_measured_hot_i_units": 20.489108581377625,
+              "as_measured_hot_sign": "LOOSE",
+              "film_i_units": -10.031969075842007,
+              "film_i_units_compliance_only": -1285.4161288424589,
+              "flow_stress_i_units": 1.5377245247564344,
+              "flow_stress_i_units_compliance_only": 197.12755578232816,
+              "friction_change": 0.001018929082072087,
+              "mechanical_net_at_weight_0_i_units": 19.50247848551619,
+              "mechanical_net_at_weight_1_i_units": -0.21054279265303344,
+              "mechanical_net_i_units": 9.470509409674182,
+              "mechanical_terms_size_i_units": 29.534447561358196,
+              "mechanical_terms_size_over_net": 3.1185701089308435,
+              "missing_terms": [],
+              "net_sign": "LOOSE",
+              "net_sign_at_weight_0": "LOOSE",
+              "net_sign_at_weight_1": "BELOW_REPORTING_THRESHOLD",
+              "net_text": "Mechanical net +9.47 I-units (loose) = roll growth +18 + oil film -10 + softer metal +1.54 (inlet weight 0.5); with inlet weight 0 / 1 the net is +19.5 / -0.211. The mechanical terms add to 29.5 I-units in size, 3.12 times the net. Read while hot: +20.5 with the strip temperature term +11.",
+              "position_m": 1.0075,
+              "roll_growth_i_units": 17.964753960759754,
+              "roll_surface_temperature_change_k": 6.472132650441836,
+              "sign_depends_on_inlet_weight": true,
+              "strip_temperature_i_units": 11.018599171703443,
+              "time_after_start_s": 20.0
+            },
+            "at_peak": {
+              "as_measured_hot_at_weight_0_i_units": 30.52107765721963,
+              "as_measured_hot_at_weight_1_i_units": 10.80805637905041,
+              "as_measured_hot_i_units": 20.489108581377625,
+              "as_measured_hot_sign": "LOOSE",
+              "film_i_units": -10.031969075842007,
+              "film_i_units_compliance_only": -1285.4161288424589,
+              "flow_stress_i_units": 1.5377245247564344,
+              "flow_stress_i_units_compliance_only": 197.12755578232816,
+              "friction_change": 0.001018929082072087,
+              "mechanical_net_at_weight_0_i_units": 19.50247848551619,
+              "mechanical_net_at_weight_1_i_units": -0.21054279265303344,
+              "mechanical_net_i_units": 9.470509409674182,
+              "mechanical_terms_size_i_units": 29.534447561358196,
+              "mechanical_terms_size_over_net": 3.1185701089308435,
+              "missing_terms": [],
+              "net_sign": "LOOSE",
+              "net_sign_at_weight_0": "LOOSE",
+              "net_sign_at_weight_1": "BELOW_REPORTING_THRESHOLD",
+              "net_text": "Mechanical net +9.47 I-units (loose) = roll growth +18 + oil film -10 + softer metal +1.54 (inlet weight 0.5); with inlet weight 0 / 1 the net is +19.5 / -0.211. The mechanical terms add to 29.5 I-units in size, 3.12 times the net. Read while hot: +20.5 with the strip temperature term +11.",
+              "position_m": 1.0075,
+              "roll_growth_i_units": 17.964753960759754,
+              "roll_surface_temperature_change_k": 6.472132650441836,
+              "sign_depends_on_inlet_weight": true,
+              "strip_temperature_i_units": 11.018599171703443,
+              "time_after_start_s": 20.0
+            },
+            "basis": "as if the supply under the closed nozzles had already stopped (steady supply model of the nozzle levels at the snapshot, no carry-over, single-row header)",
+            "limitations": [
+              "Upper bound of the film effect: the oil supply under a switched nozzle follows the valve at once (steady supply model); the oil already on the roll and strip and a lubrication row or minimum flow that stays on are not modelled (no carry-over time is known; single-row header). The lower bound holds the supply as before the event."
+            ]
+          }
         }
       ],
       "film_i_units": [
@@ -41180,8 +41258,86 @@
             "basis": "surface temperature and radius growth of the snapshot minus the starting steady state (circumferential mean), on the whole strip; terms as width.local_sources, read at the monitor position",
             "fast_path_time_s": 20.0,
             "monitor_position_m": 1.01,
+            "net_bounds_i_units": {
+              "at_20_s": {
+                "following_valves_i_units": 9.470509409674182,
+                "held_i_units": 9.470509409674182,
+                "inlet_weight": 0.5,
+                "largest_over_weights_0_to_1_i_units": 19.50247848551619,
+                "smallest_over_weights_0_to_1_i_units": -0.21054279265303344
+              },
+              "at_peak": {
+                "following_valves_i_units": 9.470509409674182,
+                "held_i_units": 9.470509409674182,
+                "inlet_weight": 0.5,
+                "largest_over_weights_0_to_1_i_units": 19.50247848551619,
+                "smallest_over_weights_0_to_1_i_units": -0.21054279265303344
+              }
+            },
             "not_supplied": false,
-            "status": "SCREENING_RESULT_NOT_PLANT_VALIDATED"
+            "oil_supply_basis": "oil supply held as before the event (oil already on the roll and strip; a lubrication flow that stays on)",
+            "sign_depends_on_oil_supply_bound": false,
+            "status": "SCREENING_RESULT_NOT_PLANT_VALIDATED",
+            "with_supply_following_valves": {
+              "at_20_s": {
+                "as_measured_hot_at_weight_0_i_units": 30.52107765721963,
+                "as_measured_hot_at_weight_1_i_units": 10.80805637905041,
+                "as_measured_hot_i_units": 20.489108581377625,
+                "as_measured_hot_sign": "LOOSE",
+                "film_i_units": -10.031969075842007,
+                "film_i_units_compliance_only": -1285.4161288424589,
+                "flow_stress_i_units": 1.5377245247564344,
+                "flow_stress_i_units_compliance_only": 197.12755578232816,
+                "friction_change": 0.001018929082072087,
+                "mechanical_net_at_weight_0_i_units": 19.50247848551619,
+                "mechanical_net_at_weight_1_i_units": -0.21054279265303344,
+                "mechanical_net_i_units": 9.470509409674182,
+                "mechanical_terms_size_i_units": 29.534447561358196,
+                "mechanical_terms_size_over_net": 3.1185701089308435,
+                "missing_terms": [],
+                "net_sign": "LOOSE",
+                "net_sign_at_weight_0": "LOOSE",
+                "net_sign_at_weight_1": "BELOW_REPORTING_THRESHOLD",
+                "net_text": "Mechanical net +9.47 I-units (loose) = roll growth +18 + oil film -10 + softer metal +1.54 (inlet weight 0.5); with inlet weight 0 / 1 the net is +19.5 / -0.211. The mechanical terms add to 29.5 I-units in size, 3.12 times the net. Read while hot: +20.5 with the strip temperature term +11.",
+                "position_m": 1.0075,
+                "roll_growth_i_units": 17.964753960759754,
+                "roll_surface_temperature_change_k": 6.472132650441836,
+                "sign_depends_on_inlet_weight": true,
+                "strip_temperature_i_units": 11.018599171703443,
+                "time_after_start_s": 20.0
+              },
+              "at_peak": {
+                "as_measured_hot_at_weight_0_i_units": 30.52107765721963,
+                "as_measured_hot_at_weight_1_i_units": 10.80805637905041,
+                "as_measured_hot_i_units": 20.489108581377625,
+                "as_measured_hot_sign": "LOOSE",
+                "film_i_units": -10.031969075842007,
+                "film_i_units_compliance_only": -1285.4161288424589,
+                "flow_stress_i_units": 1.5377245247564344,
+                "flow_stress_i_units_compliance_only": 197.12755578232816,
+                "friction_change": 0.001018929082072087,
+                "mechanical_net_at_weight_0_i_units": 19.50247848551619,
+                "mechanical_net_at_weight_1_i_units": -0.21054279265303344,
+                "mechanical_net_i_units": 9.470509409674182,
+                "mechanical_terms_size_i_units": 29.534447561358196,
+                "mechanical_terms_size_over_net": 3.1185701089308435,
+                "missing_terms": [],
+                "net_sign": "LOOSE",
+                "net_sign_at_weight_0": "LOOSE",
+                "net_sign_at_weight_1": "BELOW_REPORTING_THRESHOLD",
+                "net_text": "Mechanical net +9.47 I-units (loose) = roll growth +18 + oil film -10 + softer metal +1.54 (inlet weight 0.5); with inlet weight 0 / 1 the net is +19.5 / -0.211. The mechanical terms add to 29.5 I-units in size, 3.12 times the net. Read while hot: +20.5 with the strip temperature term +11.",
+                "position_m": 1.0075,
+                "roll_growth_i_units": 17.964753960759754,
+                "roll_surface_temperature_change_k": 6.472132650441836,
+                "sign_depends_on_inlet_weight": true,
+                "strip_temperature_i_units": 11.018599171703443,
+                "time_after_start_s": 20.0
+              },
+              "basis": "as if the supply under the closed nozzles had already stopped (steady supply model of the nozzle levels at the snapshot, no carry-over, single-row header)",
+              "limitations": [
+                "Upper bound of the film effect: the oil supply under a switched nozzle follows the valve at once (steady supply model); the oil already on the roll and strip and a lubrication row or minimum flow that stays on are not modelled (no carry-over time is known; single-row header). The lower bound holds the supply as before the event."
+              ]
+            }
           },
           "manifest_threshold_m": 5.889257532858432e-06,
           "monitor_position_m": 1.01,
@@ -47821,6 +47977,12 @@
         19
       ],
       "nozzle_mean_position_m": 1.01,
+      "oil_supply": {
+        "basis": "oil supply held as before the valve change",
+        "event_oil_supply": "held",
+        "note": "with the supply following the valves a closed zone would also starve the film; run with event_oil_supply follows_valves to see that bound",
+        "other_bound_run": false
+      },
       "provenance": "synthetic: the zone of the demo's valve event; 2 m to the shapemeter and a 1 s display filter assumed",
       "published": {
         "note": "first-order flatness response to one cooling zone, identified on a plant; test length, zone width and filter not recorded in the project",
