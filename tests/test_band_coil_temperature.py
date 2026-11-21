@@ -196,6 +196,32 @@ class Sections(unittest.TestCase):
         for a, b in zip(cool['cooling'], ct0['cooling']):
             self.assertAlmostEqual(a['hottest_k'], b['hottest_k'], places=9)
 
+    def test_lane_cooling_stress_is_force_free(self):
+        E = 70e9
+        H = 30e-6
+        # reviewer: five 50 mm lanes at 300 K and a last 10 mm lane at 360 K; the unweighted
+        # mean (310 K) put a mean stress of -12.7 MPa on the coil
+        lanes = [{'width_m': 0.05, 'thickness_m': H}] * 5 + [{'width_m': 0.01, 'thickness_m': H}]
+        temps = [300.0] * 5 + [360.0]
+        ref, d = bw.lane_cooling_stress(lanes, temps, E)
+        self.assertAlmostEqual(ref, 302.3077, places=4)
+        force = sum(x['width_m'] * x['thickness_m'] * s for x, s in zip(lanes, d))
+        self.assertLess(abs(force), 1e-9 * max(abs(v) for v in d) * 0.26 * H)
+        # equal lanes: the plain mean, as before (pinned)
+        eq = [{'width_m': 0.05, 'thickness_m': H}] * 3
+        ref, d = bw.lane_cooling_stress(eq, [300.0, 310.0, 320.0], E)
+        self.assertEqual(ref, 310.0)
+        for got, want in zip(d, (-16.52e6, 0.0, 16.52e6)):
+            self.assertAlmostEqual(got, want, delta=1e-3)
+        # splitting a lane into two half lanes at its temperature changes nothing
+        split = lanes[:4] + [{'width_m': 0.025, 'thickness_m': H}] * 2 + lanes[5:]
+        ref2, d2 = bw.lane_cooling_stress(split, [300.0] * 6 + [360.0], E)
+        self.assertAlmostEqual(ref2, 302.3077, places=4)
+        self.assertAlmostEqual(d2[-1], bw.lane_cooling_stress(lanes, temps, E)[1][-1], delta=1e-6)
+        # thinner lanes count less
+        thin = [{'width_m': 0.05, 'thickness_m': H}, {'width_m': 0.05, 'thickness_m': H / 2}]
+        self.assertAlmostEqual(bw.lane_cooling_stress(thin, [300.0, 330.0], E)[0], 310.0)
+
     def test_coil_temperature_without_package_1(self):
         ct = self.no_local['width']['coil_temperature']
         self.assertEqual(ct['status'], bw.CT_STATUS)

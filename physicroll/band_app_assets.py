@@ -2280,7 +2280,7 @@ APP_JS = r''''use strict';
     function X(t) { return l + (t - t0) / (t1 - t0) * (w - l - r); }
     var s = lg.s + '<text x="4" y="' + (top - 8) + '" font-size="12" class="axis-title" data-axis="y">valve (control zone), 1 at the top</text>';
     for (var z = 0; z < n; z++) {
-      var k0 = 0;
+      var k0 = 0, dead = !!(c.no_authority && c.no_authority[z]);
       for (var k = 1; k <= c.time_s.length; k++) {
         if (k === c.time_s.length || c.levels[k][z] !== c.levels[k0][z]) {
           var lev = c.levels[k0][z], xa = X(k0 ? c.time_s[k0 - 1] : t0), xb = X(c.time_s[k - 1]);
@@ -2289,12 +2289,13 @@ APP_JS = r''''use strict';
           var op = 0.1 + 0.9 * Math.pow(lev, 2.2);
           s += '<rect class="valve-outline" x="' + xa + '" y="' + (top + z * rowH) + '" width="' + Math.max(1, xb - xa) + '" height="' + (rowH - 1) + '"/>';
           s += markG(barRect(mv, xa, top + z * rowH, xb - xa, rowH - 1).replace('/>', ' fill-opacity="' + op.toFixed(2) + '"/>'),
-            'Valve ' + (z + 1) + ': ' + Math.round(lev * 100) + ' % open from ' + Math.round(k0 ? c.time_s[k0 - 1] : 0) + ' s to ' + Math.round(c.time_s[k - 1]) + ' s');
+            'Valve ' + (z + 1) + (dead ? ': no authority (blocked), held at ' : ': ') + Math.round(lev * 100) + ' % open from ' + Math.round(k0 ? c.time_s[k0 - 1] : 0) + ' s to ' + Math.round(c.time_s[k - 1]) + ' s');
           if (k < c.time_s.length) { s += '<line class="valve-change" x1="' + xb + '" x2="' + xb + '" y1="' + (top + z * rowH) + '" y2="' + (top + z * rowH + rowH - 1) + '"/>'; }
           k0 = k;
         }
       }
       if (w >= 600 || z % Math.max(1, Math.ceil(n / 7)) === 0) { s += '<text x="' + (l - 4) + '" y="' + (top + z * rowH + rowH - 1) + '" font-size="10" text-anchor="end">' + (z + 1) + '</text>'; }
+      if (dead) { s += '<text x="' + (l + 4) + '" y="' + (top + z * rowH + rowH - 2) + '" font-size="' + Math.min(10, rowH - 1) + '">no authority (blocked)</text>'; }
     }
     var e = c.error || {}, ey = top + mapH + gap, emax = Math.max.apply(null, (e.i_units || [1]).concat([1]));
     function Y(v) { return ey + errH - v / emax * errH; }

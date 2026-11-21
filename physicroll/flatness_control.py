@@ -182,6 +182,32 @@ def influence_matrix(readings_at, base_levels, groups, *, step=0.2):
     return [[cols[k][j] for k in range(len(u))] for j in range(len(r0))]
 
 
+AUTHORITY_REL_TOL = 1e-9    # a column below this share of the largest weighted column norm
+                            # has no authority (its nozzles are blocked or reach no zone)
+
+
+class NoAuthorityError(ValueError):
+    """No control zone has any effect on the weighted reading zones."""
+
+
+class DependentZonesError(ValueError):
+    """The gain cannot be formed: control zones not independent over the reading zones."""
+
+    def __init__(self, message, zones):
+        super().__init__(message)
+        self.zones = zones
+
+
+def authority(influence, weights):
+    """Per control zone: True when its influence column is not zero over the weighted
+    reading zones (weighted norm above ``AUTHORITY_REL_TOL`` of the largest column)."""
+    nk = len(influence[0]) if influence else 0
+    norms = [math.sqrt(sum(w * row[k] ** 2 for row, w in zip(influence, weights)))
+             for k in range(nk)]
+    top = max(norms, default=0.0)
+    return [top > 0 and n > AUTHORITY_REL_TOL * top for n in norms]
+
+
 def regularised_gain(influence, weights, regularisation_fraction=DEFAULT_REGULARISATION_FRACTION):
     """``G = (B^T W B + lam*I)^-1 B^T W``, ``lam = fraction*max_k (B^T W B)_kk``; returns
     ``G[k][j]`` (control zones x reading zones)."""
@@ -271,7 +297,20 @@ class ZoneController:
         centres = zone_centres_m if zone_centres_m is not None else list(range(nz))
         self.basis = low_order_basis(centres, self.w, low_order)
         self.low_order = low_order
-        self.gain = regularised_gain(self.b, self.w, regularisation_fraction)
+        # zones without authority get a zero gain row: they are held at their start
+        self.authority = authority(self.b, self.w)
+        live = [k for k in range(nk) if self.authority[k]]
+        if not live:
+            raise NoAuthorityError('no control zone has an effect on the measured zones')
+        try:
+            g_live = regularised_gain([[row[k] for k in live] for row in self.b], self.w,
+                                      regularisation_fraction)
+        except ValueError as exc:
+            raise DependentZonesError(str(exc), live) from None
+        nz_ = len(self.w)
+        self.gain = [[0.0] * nz_ for _ in range(nk)]
+        for i, k in enumerate(live):
+            self.gain[k] = g_live[i]
         self.b_max = [max(abs(self.b[j][k]) for j in range(nz)) for k in range(nk)]
         self.demand = [min(max(init, self.lo), self.hi)] * nk
         start = self._nearest(self.demand[0])

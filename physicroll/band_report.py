@@ -3751,10 +3751,11 @@ def _valve_map(fc):
     c = [f'<svg viewBox="0 0 {W} {bot + MB}" role="img" xmlns="http://www.w3.org/2000/svg" '
          'class="chart" aria-label="valve levels of the control zones against time"><title>'
          'Valve map: control zones against time, darker = more coolant</title>']
+    dead = {x['control_zone']: x for x in fc.get('control_zones_without_authority') or []}
     for k in range(nk):
         y0 = top + k * rowh
         c.append(f'<text x="{ML - 6}" y="{y0 + rowh - 2}" text-anchor="end" class="tick">'
-                 f'{k}</text>')
+                 f'{k}{" (no authority)" if k in dead else ""}</text>')
         i = 0
         while i < len(t) - 1:                      # one rectangle per run of equal levels
             v = lv[i][k]
@@ -3772,7 +3773,11 @@ def _valve_map(fc):
     c.append(f'<text x="{(ML + W - MR) / 2:.1f}" y="{bot + 34}" text-anchor="middle" '
              'class="axis">time [s]; rows: control zones; darker = valve more open</text>')
     c.append('</svg>')
-    return _wide(''.join(c))
+    note = ''.join(f'<p class="note">Control zone {k}: no authority '
+                   f'({_e(x["reason"])}, nozzles {_e(", ".join(str(i) for i in x["nozzle_indices"]))}'
+                   '): held at its starting level, not a valve the loop chose to leave.</p>'
+                   for k, x in sorted(dead.items()))
+    return _wide(''.join(c)) + note
 
 
 def _flatness_loop_block(r):

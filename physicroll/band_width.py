@@ -3604,7 +3604,8 @@ FC_FLAG_LOW_ORDER = 'LOW_ORDER_FLATNESS_LEFT_TO_BENDING_NOT_MODELLED'
 FC_FLAG_COARSE = 'FLATNESS_LOOP_ON_COARSE_GRID'
 FC_TOP_FLAGS = (FC_FLAG_SIMULATED, FC_FLAG_NOT_SETTLED, FC_FLAG_TRIMMING,
                 'CONTROL_INCREASES_RESIDUAL', 'CONTROL_ZONE_AT_LIMIT', FC_FLAG_MADE,
-                FC_FLAG_LOW_ORDER, FC_FLAG_COARSE)
+                FC_FLAG_LOW_ORDER, FC_FLAG_COARSE, 'CONTROL_ZONE_WITHOUT_AUTHORITY')
+FC_FLAG_NO_AUTHORITY = 'CONTROL_ZONE_WITHOUT_AUTHORITY'
 FC_LOW_ORDER_SENTENCE = ('This part is left to the bender and the tilt, which this tool does not '
                          'model.')
 FC_WHAT_IT_IS = ('What such a loop would do with these settings on this model: the control law '
@@ -3890,11 +3891,30 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         j = min(range(len(centres)), key=lambda q: abs(centres[q] - xk))
         diag.append({'control_zone': k, 'shapemeter_zone': j, 'i_units_per_unit_level':
                      infl[j][k]})
-    ctrl = flc.ZoneController(
-        infl, weights, groups, fc['valve_levels'], init, fc['minimum_on_time_s'],
-        fc['minimum_off_time_s'], fc['dead_band_i_units'], integral_gain=fc['integral_gain'],
-        low_order=fc['low_order_removed'], targets=fc['target_i_units'],
-        supplied_actuators=fc['supplied_actuators'], zone_centres_m=centres)
+    def why_dead(g):
+        return ('blocked' if all(th.levels[i] == 0 for i in g) else
+                'no effect on the measured zones')
+    try:
+        ctrl = flc.ZoneController(
+            infl, weights, groups, fc['valve_levels'], init, fc['minimum_on_time_s'],
+            fc['minimum_off_time_s'], fc['dead_band_i_units'], integral_gain=fc['integral_gain'],
+            low_order=fc['low_order_removed'], targets=fc['target_i_units'],
+            supplied_actuators=fc['supplied_actuators'], zone_centres_m=centres)
+    except flc.NoAuthorityError:
+        blocked = all(why_dead(g) == 'blocked' for g in groups)
+        return not_assessable(
+            'the selected spray zones have no effect: their nozzles are blocked' if blocked
+            else 'the selected spray zones have no effect on the measured zones (their nozzles '
+                 'are blocked or reach no zone over the strip)')
+    except flc.DependentZonesError as exc:
+        return not_assessable(
+            'the control zones are not independent over the measured zones: zones '
+            + ', '.join(str(k + 1) for k in exc.zones) + ' (nozzles '
+            + '; '.join(', '.join(str(i + 1) for i in groups[k]) for k in exc.zones)
+            + ') act alike, so no gain separates them')
+    dead = [k for k, a in enumerate(ctrl.authority) if not a]
+    no_authority = [{'control_zone': k, 'nozzle_indices': groups[k], 'reason': why_dead(groups[k]),
+                     'held_at_level': init} for k in dead]
     ts = min(th.numerics['time_step_s'], fc['control_interval_s'])
     ci = max(1, int(round(fc['control_interval_s'] / ts))) * ts
     u_exit = case['pass']['exit_speed_m_s']
@@ -4003,6 +4023,8 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         flags.append(FC_FLAG_MADE)
     if th.numerics['axial_cell_m'] > sm['zone_width_m'] / 4:
         flags.append(FC_FLAG_COARSE)
+    if no_authority:
+        flags.append(FC_FLAG_NO_AUTHORITY)
     if out['status'] == 'SETTLED':
         sentence = FC_STATUS_WORDS['SETTLED'].format(t=f'{out["last_valve_change_s"] or 0:.4g}')
     elif out['status'] == 'TRIMMING_WITHIN_BAND':
@@ -4044,6 +4066,14 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
                          'delay_intervals': delay}},
         'valve_changes_per_control_zone': per_zone,
         'valve_map': vmap, 'zone_histories': zone_hist,
+        **({'control_zones_without_authority': no_authority,
+            'control_zones_without_authority_note': (
+                'control zone ' + ', '.join(str(x['control_zone'] + 1) for x in no_authority)
+                + ' has no authority (' + '; '.join(
+                    f'nozzles {", ".join(str(i + 1) for i in x["nozzle_indices"])}: '
+                    f'{x["reason"]}' for x in no_authority)
+                + '): it is held at its starting level and the loop runs with the others')}
+           if no_authority else {}),
         'predicted_events': ev[:PREDICTED_EVENTS_MAX], 'predicted_event_count': len(ev),
         'predicted_events_note': ('predicted by the flatness loop with the tool\'s own control '
                                   'law; not a log of what happened. In the key names of '
@@ -4396,8 +4426,11 @@ def _cw_lane_numbers(res, lanes):
     """Effective compaction factor, yielding length share and peak stress per lane."""
     wl, nl = res['lanes'], res['laps_per_layer']
     nlayers = len(wl[0].wound_on)
-    h_mean = sum(x['thickness_m'] for x in lanes) / len(lanes)
-    outer_mean = sum(ln.outer_radius_m for ln in wl) / len(wl)
+    # width-weighted means: a narrower last lane counts by its width, so the reference of the
+    # compaction factor does not depend on how the strip is cut into lanes
+    wsum = math.fsum(x['width_m'] for x in lanes)
+    h_mean = math.fsum(x['width_m'] * x['thickness_m'] for x in lanes) / wsum
+    outer_mean = math.fsum(x['width_m'] * ln.outer_radius_m for x, ln in zip(lanes, wl)) / wsum
     out = []
     for x, ln in zip(lanes, wl):
         lengths = [0.5 * (ln.r[k] + ln.r[k + 1]) for k in range(nlayers)]
@@ -4514,6 +4547,18 @@ def validate_coil_winding(cw, coil):
             raise ValueError(f'{where}: give air_gap_m or an entrained air film, not both')
     out['air'] = air
     return out
+
+
+def lane_cooling_stress(lanes, temps, youngs_modulus_pa,
+                        expansion_per_k=ss.ALUMINIUM_EXPANSION_PER_K):
+    """(reference temperature, stress change per lane) on cooling to a common temperature.
+    The reference is the mean weighted by lane cross-section (width x thickness): the stress
+    changes then carry no net force (sum of area x stress = 0), they only redistribute stress
+    at the existing mean tension. An unweighted mean would put a spurious mean stress on the
+    coil whenever a lane is narrower (the last lane) or thinner."""
+    area = [x['width_m'] * x['thickness_m'] for x in lanes]
+    ref = math.fsum(a * t for a, t in zip(area, temps)) / math.fsum(area)
+    return ref, [youngs_modulus_pa * expansion_per_k * (t - ref) for t in temps]
 
 
 def _lane_mean(z, v, a, b):
@@ -4659,8 +4704,11 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
     pick = sorted({int(round(k * (nlayers - 1) / (CW_MAX_RADII - 1)))
                    for k in range(CW_MAX_RADII)}) if nlayers > CW_MAX_RADII else list(range(nlayers))
     mean_r = [sum(0.5 * (ln.r[k] + ln.r[k + 1]) for ln in wl) / len(wl) for k in pick]
-    h_mean = sum(x['thickness_m'] for x in lanes) / len(lanes)
-    outer_mean = sum(ln.outer_radius_m for ln in wl) / len(wl)
+    # width-weighted means: a narrower last lane counts by its width, so the reference of the
+    # compaction factor does not depend on how the strip is cut into lanes
+    wsum = math.fsum(x['width_m'] for x in lanes)
+    h_mean = math.fsum(x['width_m'] * x['thickness_m'] for x in lanes) / wsum
+    outer_mean = math.fsum(x['width_m'] * ln.outer_radius_m for x, ln in zip(lanes, wl)) / wsum
     laps = nl * nlayers
     per_lane, wound, hoop, press, plast = [], [], [], [], []
     for x, ln in zip(lanes, wl):
@@ -5022,7 +5070,7 @@ def coil_temperature_section(case, result):
                                'time_to_fall_below_status': fall_status,
                                'longest_hold_time_s': max(ct['hold_times_s']),
                                **({'reason': reason} if reason else {})})
-    lane_stress, per_lane = None, None
+    lane_stress, per_lane, mean_t = None, None, None
     ls = width.get('local_state') if isinstance(width.get('local_state'), dict) else {}
     lanes = cws.get('lanes') if cws else None
     if lanes and isinstance(ls.get('strip_exit_temperature_k'), list) and \
@@ -5031,9 +5079,8 @@ def coil_temperature_section(case, result):
         for x in lanes:
             a, b = x['centre_m'] - x['width_m'] / 2, x['centre_m'] + x['width_m'] / 2
             temps.append(_lane_mean(ls['z_m'], ls['strip_exit_temperature_k'], a, b))
-        mean_t = sum(temps) / len(temps)
         E = case['material']['youngs_modulus_pa']
-        dsig = [E * ss.ALUMINIUM_EXPANSION_PER_K * (t - mean_t) for t in temps]
+        mean_t, dsig = lane_cooling_stress(lanes, temps, E)
         per_lane = [{'centre_m': x['centre_m'], 'winding_temperature_k': t}
                     for x, t in zip(lanes, temps)]
         lane_stress = []
@@ -5064,6 +5111,9 @@ def coil_temperature_section(case, result):
            'regime': regime, 'regime_words': CT_REGIME_WORDS[regime],
            'time_scales': cool['time_scales'], 'cooling': rows, 'limit_rows': limit_rows,
            'lane_stress_on_cooling_pa': lane_stress,
+           'lane_reference_temperature_k': mean_t,
+           'lane_reference_basis': ('mean of the lane temperatures weighted by lane width x '
+                                    'thickness (the stress changes carry no net force)'),
            'basis': {'cooling': cool['method'] + ' (exact product for a uniform start, core side '
                                                  'adiabatic, convection on the outer surface and '
                                                  'both end faces) [D, classical]',

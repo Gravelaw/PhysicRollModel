@@ -1522,7 +1522,11 @@ roll-stack model; not modelled here), `horizon_s`, `shapemeter_distance_m`,
 `display_time_constant_s`, `include_local_sources` and `provenance`. The loop needs at least
 max(2, p + 2) shapemeter zones over the strip (p = `low_order_removed`; 4 for the default 2) and
 a supplied actuator with an effect on some zone; otherwise it is `NOT_ASSESSABLE` (a zone reads
-its mean minus the strip mean; with fewer zones nothing is left to control). The valve steps, dead band
+its mean minus the strip mean; with fewer zones nothing is left to control). A control group
+whose nozzles are all blocked has no authority: it is held at its starting level, the loop runs
+with the others (`control_zones_without_authority`, flag `CONTROL_ZONE_WITHOUT_AUTHORITY`, "no
+authority (blocked)" in the valve map); with no group of authority, or groups that act alike over
+the measured zones, the loop is not assessed and the reason names them. The valve steps, dead band
 and minimum times are in the flatness control system's parameter list or commissioning report;
 the grouping of nozzles into zones in the coolant piping drawing.
 `width_model.zone_step_test` (SPEC19 package 5, section 7.1; null = none; needs
@@ -3312,7 +3316,9 @@ largest model band: the linear status, critical height and factor beside the lan
 `COIL_WINDING_MODEL_REPORTED_BESIDE_LINEAR_CRITERION`, `WINDING_LANE_YIELDS`, `WINDING_LANE_SLACK`,
 `WINDING_INNER_LAPS_IN_HOOP_COMPRESSION`, `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND`.
 Cost: lanes x layers single-lane solves, about 0.5 s for 24 lanes of 150 layers (budget 2 s); the
-quick profile leaves it as it is.
+quick profile leaves it as it is. The effective compaction factor of a lane is its outer radius
+minus the lanes' mean, over laps x its thickness minus the lanes' mean, both means weighted by lane
+width (a narrower last lane counts by its width; equal lanes: the plain mean).
 
 Worked case (24 lanes of 50 mm, 30 um, coil 0.15 -> 0.6 m, 30 MPa, yield 165 MPa, 150 layers of
 100 laps, one lane thicker; `tests/test_band_coil_winding.py`). Effective compaction factor and
@@ -3393,7 +3399,9 @@ below, with `time_to_fall_below_status` (`FOUND`, `BELOW_AT_WINDING`, `LIMIT_BEL
 limit is under the surrounding temperature and is never reached, `NOT_REACHED_WITHIN_LONGEST_HOLD`
 beside `longest_hold_time_s`), each worded on its own in the report and the app. `thermal_check` gains `coil_temperature_beside` with these rows; its verdicts, which
 compare the strip exit temperature, are unchanged. Stress between lanes on cooling to a common
-temperature: `E*alpha*(T_j - mean T)` (1.652 MPa per K), added to the lane's hoop stress of the
+temperature: `E*alpha*(T_j - T_ref)` (1.652 MPa per K; `T_ref` the lane temperatures' mean
+weighted by lane width x thickness, `lane_reference_temperature_k`, so the changes carry no net
+force: a narrower last lane does not shift it), added to the lane's hoop stress of the
 winding section and compared with yield (`COIL_COOLING_STRESS_REACHES_YIELD`), an upper bound.
 Worked numbers (30 um, `k_s` 200 W/mK): oil gap 0.5 um, `k_r` 7.63 W/mK; air gap 2 um, 0.415 W/mK.
 Coil 0.15 -> 0.6 m, 1.2 m wide, 8 W/m2K, oil: radial time scale 17.6 h, axial 1.22 h, lumped

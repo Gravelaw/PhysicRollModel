@@ -435,6 +435,56 @@ class TooFewZonesTests(unittest.TestCase):
         self.assertEqual(zt['status'], 'NOT_ASSESSABLE')
         self.assertIn('needs at least two shapemeter zones', zt['reason'])
 
+class BlockedControlZones(unittest.TestCase):
+    """A control group whose nozzles are all blocked has a zero influence column (before: the
+    whole section FAILED with "singular matrix in the gain")."""
+
+    @staticmethod
+    def _fc(groups):
+        lv = [1.0] * 8
+        lv[3] = 0.0                                  # nozzle 3 (0-based) blocked
+        c = _short(levels=lv, control_zone_nozzles=groups)
+        r = bd.diagnose(c)
+        return r, r['width']['flatness_control']
+
+    def test_only_a_blocked_group(self):
+        _, f = self._fc([[3]])
+        self.assertEqual(f['status'], 'NOT_ASSESSABLE')
+        self.assertIn('the selected spray zones have no effect: their nozzles are blocked',
+                      f['reason'])
+        self.assertNotIn('singular', json.dumps(f))
+
+    def test_one_of_two_groups_blocked(self):
+        from physicroll import band_plain as bpl
+        r, f = self._fc([[3], [4]])
+        self.assertNotIn(f['status'], ('FAILED', 'NOT_ASSESSABLE'))
+        dead = f['control_zones_without_authority']
+        self.assertEqual([(x['control_zone'], x['reason']) for x in dead], [(0, 'blocked')])
+        self.assertIn(bw.FC_FLAG_NO_AUTHORITY, f['flags'])
+        self.assertIn(bw.FC_FLAG_NO_AUTHORITY, r['flags'])
+        self.assertIn(bw.FC_FLAG_NO_AUTHORITY, bpl.FLAGS)
+        self.assertEqual({lv[0] for lv in f['valve_map']['levels']}, {1.0})   # held
+        v = bpl._control_loop_view(r)
+        self.assertEqual(v['no_authority'], [True, False])
+        self.assertIn('no authority (blocked)', v['no_authority_text'])
+        self.assertIn('no authority', render_band_report(r))
+
+    def test_identical_or_dependent_zones_are_named(self):
+        from unittest import mock
+        from physicroll import flatness_control as flc
+        # two identical columns: the regularised gain still forms (no numerical failure)
+        g = flc.regularised_gain([[1.0, 1.0], [-1.0, -1.0], [0.5, 0.5]], [1.0, 1.0, 1.0])
+        self.assertAlmostEqual(g[0][0], g[1][0], places=12)
+        # if the solve still fails, the section names the zones instead of a matrix message
+        def boom(*a, **k):
+            raise ValueError('singular matrix in the gain (add regularisation)')
+        with mock.patch.object(flc, 'regularised_gain', boom):
+            _, f = self._fc([[2], [4]])
+        self.assertEqual(f['status'], 'NOT_ASSESSABLE')
+        self.assertIn('the control zones are not independent over the measured zones: zones 1, '
+                      '2', f['reason'])
+        self.assertNotIn('singular', f['reason'])
+
 EVENT = [{'start_s': 0.0, 'duration_s': 20.0, 'nozzle_indices': [12], 'level': 0.0}]
 
 

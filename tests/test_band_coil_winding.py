@@ -264,6 +264,27 @@ class UniformLanes(unittest.TestCase):
         self.assertIn('same thickness', v['text'])
         bpl.plain_summary(r)
 
+class LaneReference(unittest.TestCase):
+    def test_compaction_reference_is_width_weighted(self):
+        # a lane split into two half lanes with the same radius and thickness changes no
+        # compaction factor (before: an unweighted mean over lanes moved the reference)
+        import types
+
+        def lane(outer):
+            return types.SimpleNamespace(r=[0.3, 0.31], wound_on=[1e6], plastic_strain=[0.0],
+                                         outer_radius_m=outer)
+        H = 30e-6
+        lanes = [{'width_m': 0.05, 'thickness_m': H + 1e-7}, {'width_m': 0.05, 'thickness_m': H},
+                 {'width_m': 0.01, 'thickness_m': H}]
+        wl = [lane(0.3101), lane(0.3100), lane(0.3100)]
+        split = [lanes[0], {'width_m': 0.025, 'thickness_m': H},
+                 {'width_m': 0.025, 'thickness_m': H}, lanes[2]]
+        wl2 = [wl[0], lane(0.3100), lane(0.3100), wl[2]]
+        a = bw._cw_lane_numbers({'lanes': wl, 'laps_per_layer': 100.0}, lanes)
+        b = bw._cw_lane_numbers({'lanes': wl2, 'laps_per_layer': 100.0}, split)
+        self.assertAlmostEqual(a[0]['effective_compaction_factor'],
+                               b[0]['effective_compaction_factor'], places=9)
+
 class AllocationSensitivity(unittest.TestCase):
     """Decision after package 10: the other allocation point beside the chosen one; a verdict
     that flips, or a peak within 5 % of yield, is not reported as a plain yes or no."""

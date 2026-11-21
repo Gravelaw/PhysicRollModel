@@ -3230,6 +3230,10 @@ FLAGS = {
     'CONTROL_INCREASES_RESIDUAL': (
         'In this simulation the flatness error at the end is larger than at the start.',
         'Check the valve steps and minimum times you entered.'),
+    'CONTROL_ZONE_WITHOUT_AUTHORITY': (
+        'At least one spray zone of the flatness control has no effect (its nozzles are '
+        'blocked): it is held where it started and the loop runs with the other zones.',
+        'Clear the blocked nozzles, or leave that zone out of the control groups.'),
     'CONTROL_ZONE_AT_LIMIT': (
         'In this simulation at least one spray zone ends fully open or fully closed.',
         'That zone cannot correct further; check the spray capacity there.'),
@@ -4736,7 +4740,17 @@ def _control_loop_view(result):
     removed = [z['zone'] + 1 for z in fc.get('zone_outcomes') or [] if z.get('outcome') ==
                'REMOVED']
     hist = fc.get('history') or {}
+    dead = fc.get('control_zones_without_authority') or []
+    nk = len((fc['valve_map'].get('levels') or [[]])[0])
+    dead_ix = {x['control_zone'] for x in dead}
     return {'available': True, 'status_text': clean(fc.get('status_sentence')),
+            'no_authority': [k in dead_ix for k in range(nk)],
+            'no_authority_text': ('; '.join(
+                f'Control zone {x["control_zone"] + 1} (nozzles '
+                f'{", ".join(str(i + 1) for i in x["nozzle_indices"])}): no authority '
+                f'({"blocked" if x["reason"] == "blocked" else x["reason"]}), held where it '
+                'started, not a valve the loop chose to leave' for x in dead) + '.')
+            if dead else None,
             'valve_changes': fc.get('valve_changes'), 'horizon_s': fc.get('horizon_s'),
             'error_text': (f'The zone error went from {_f3(ini.get("max_abs_residual_i_units"))} '
                            f'to {_f3(fin.get("max_abs_residual_i_units"))} I-units.'),
@@ -5463,14 +5477,16 @@ def _phase2_cards(views):
                                 if v['valve_changes'] is not None else ''),
             'A zone that keeps switching shows as a row that keeps changing shade.',
             _spec({'type': 'valve_map', 'time_s': v['valve_map']['time_s'],
-                   'levels': v['valve_map']['levels'], 'error': v['error']},
+                   'levels': v['valve_map']['levels'], 'error': v['error'],
+                   'no_authority': v['no_authority']},
                   {'title': 'time', 'unit': 's'}, {'title': 'valve', 'unit': None,
                                                    'categories': True},
                   [_mk('level', 'valve level (pale = closed, dark = open)', 'bar', 'solid',
                        'blue'),
                    _mk('error', 'largest zone error, I-units', 'line', 'solid', 'orange')]),
-            [v['error_text'], v['zones_text'], v['depends_text'], v['end_text'],
-             v['fixed'][1], v['low_order_text']],
+            [x for x in (v['no_authority_text'],) if x]
+            + [v['error_text'], v['zones_text'], v['depends_text'], v['end_text'],
+               v['fixed'][1], v['low_order_text']],
             [v['error_text'], v['zones_text'], f'{v["valve_changes"]} valve changes.'],
             caveat=v['fixed'][0]))
     v = views['step_test_view']
