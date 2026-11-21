@@ -29,9 +29,19 @@ limited), per unit of gauge error, without limits:
 ``w_T = 2*pi*tension_loop_bandwidth``, ``G_gauge`` the thickness-gauge transfer of
 ``band_sensors.gauge_transfer`` (first-order lag; with a described gauge also its spot
 average), ``w_c`` entered or ``0.5/(theta + tau_g + 1/w_T)`` (about 60 degrees phase margin).
-``S = 1/(1 + L)`` is the gauge error left of a disturbance. Smith predictor (perfect model):
-``L0 = L`` without the delay, ``w_c = 0.5/(tau_g + 1/w_T)``, ``S = 1 - T0*exp(-s*theta)``,
-``T0 = L0/(1 + L0)``. Margins, the frequency below which ``|S| < 1`` and the peak of ``|S|``
+``S = 1/(1 + L)`` is the gauge error left of a disturbance. Smith predictor (perfect model,
+review round 10), block by block as the time run implements it: actual exit gauge
+``y = d + M``, actuator effect ``M = P_T*g*trim`` (``P_T = 1/(1 + s/w_T)``), trim
+``= -(w_c/(g*s))*e``; measured gauge ``ym = G_lag*spot*exp(-s*theta)*y``; the internal model
+adds ``G_lag*M`` (lag only: a spot average CENTRED on the gauge position needs samples from
+the future of the undelayed model, so it is not realisable there) and removes the delayed,
+spot-averaged ``G_lag*spot*exp(-s*theta)*M`` (realisable: the spot window lies inside the
+delay). So ``e = G_lag*spot*exp(-s*theta)*d + G_lag*M``, and with
+``L1 = (w_c/s)*P_T*G_lag`` (no delay, no spot): ``e = G_lag*spot*exp(-s*theta)*d/(1 + L1)``,
+``y = d - (w_c/s)*P_T*e``, hence ``S = 1 - spot*T1*exp(-s*theta)``, ``T1 = L1/(1 + L1)``.
+The error sees only ``L1``: margins, the crossover and the phase come from ``L1``
+(``open_loop``), ``w_c = 0.5/(tau_g + 1/w_T)``; the spot only filters what the loop is told.
+Without a spot this is the earlier ``S = 1 - T0*exp(-s*theta)`` unchanged. Margins, the frequency below which ``|S| < 1`` and the peak of ``|S|``
 from a scan of 1200 frequencies ``0.01*1.01^i`` rad/s (1 % resolution; crossovers refined by
 bisection are reported beside; a crossing below the first scan point is bracketed below it,
 down to 1e-9 rad/s, and flagged ``*_below_scan_start``). Time domain (limits make it non-linear): explicit steps
@@ -56,6 +66,9 @@ SCAN_START_RAD_S, SCAN_RATIO, SCAN_POINTS = 0.01, 1.01, 1200
 BELOW_SCAN_LIMIT_RAD_S = 1e-9         # [D] lowest frequency searched below the scan start
 TIME_STEP_MAX_S = 1e-3                 # [D] explicit step, also <= theta/40
 DELAY_STEPS_MIN = 40
+PLAIN_STRUCTURE = 'integral_trim_on_delayed_spot_averaged_lagged_gauge'
+SMITH_STRUCTURE = ('smith_predictor_internal_model_tension_loop_and_gauge_lag_only_'
+                   'spot_in_delayed_branch')
 HORIZON_S = 20.0
 TIME_RUN_MAX_STEPS = 200000            # [D, analyst choice] cost cap of one time run (20 s at
                                        # 0.1 ms: a dead time of at least 4 ms; the frequency
@@ -111,7 +124,10 @@ BASIS = {
     'loop': '[D, SPEC19: analyst design] integral entry-tension trim, first-order tension loop, '
             'transport delay, thickness-gauge transfer (band_sensors.gauge_transfer); speed '
             'relieves a trim held at its limit at the ramp limit; crossover rule '
-            'w_c = 0.5/(theta + tau_g + 1/w_T) (0.5/(tau_g + 1/w_T) with a Smith predictor)',
+            'w_c = 0.5/(theta + tau_g + 1/w_T) (0.5/(tau_g + 1/w_T) with a Smith predictor); '
+            'Smith predictor: internal model = tension loop and gauge lag (no spot), '
+            'S = 1 - spot*T1*exp(-s*theta), T1 = L1/(1 + L1), L1 = (w_c/s)*P_T*G_lag; the time '
+            'run implements the same structure',
     'margins': 'scan of 1200 frequencies 0.01*1.01^i rad/s (1 % resolution); refined values by '
                'bisection beside',
     'status_rules': 'SETTLED: within 5 % of the first value for the last 5 s; OSCILLATING: last '
@@ -273,29 +289,50 @@ class Loop:
         else:
             self.w_c, self.w_c_source = integral_crossover_rad_s, 'entered'
 
+    @property
+    def structure(self):
+        """The loop structure the frequency results and the time run share (JSON-safe)."""
+        return SMITH_STRUCTURE if self.smith else PLAIN_STRUCTURE
+
     def plant(self, w):
         """Tension loop times gauge transfer (no delay) at ``w`` rad/s."""
         return (1 / complex(1.0, w / self.w_t)
                 * band_sensors.gauge_transfer(self.spot, self.tau, w / (2 * math.pi), self.u))
 
+    def spot_transfer(self, w):
+        """The gauge spot average alone (real, ``sin(x)/x``; 1 without a spot)."""
+        return band_sensors.gauge_transfer(self.spot, 0.0, w / (2 * math.pi), self.u)
+
+    def model_plant(self, w):
+        """The Smith predictor's internal model without delay: tension loop times the gauge
+        LAG only (a centred spot average needs future samples, so the model has none)."""
+        return 1 / complex(1.0, w / self.w_t) / complex(1.0, w * self.tau)
+
     def open_loop(self, w):
-        """``L(jw)``; with the Smith predictor the delay-free design loop ``L0``."""
-        lo = self.w_c / (1j * w) * self.plant(w)
-        return lo if self.smith else lo * cmath.exp(-1j * w * self.theta)
+        """``L(jw)``; with the Smith predictor the delay-free design loop
+        ``L1 = (w_c/s)*model_plant`` (no delay, no spot), the loop the error sees."""
+        if self.smith:
+            return self.w_c / (1j * w) * self.model_plant(w)
+        return self.w_c / (1j * w) * self.plant(w) * cmath.exp(-1j * w * self.theta)
 
     def sensitivity(self, w):
-        """``S(jw)``: gauge error left of a disturbance at ``w`` rad/s."""
+        """``S(jw)``: gauge error left of a disturbance at ``w`` rad/s. With the Smith
+        predictor ``S = 1 - spot(jw)*T1(jw)*exp(-jw*theta)``, ``T1 = L1/(1 + L1)`` (module
+        docstring)."""
         if self.smith:
-            l0 = self.w_c / (1j * w) * self.plant(w)
-            return 1 - l0 / (1 + l0) * cmath.exp(-1j * w * self.theta)
+            l1 = self.open_loop(w)
+            return 1 - self.spot_transfer(w) * l1 / (1 + l1) * cmath.exp(-1j * w * self.theta)
         return 1 / (1 + self.open_loop(w))
 
     def phase_deg(self, w):
-        """Unwrapped phase of ``open_loop`` [deg]."""
+        """Unwrapped phase of ``open_loop`` [deg] (with the Smith predictor: no delay and no
+        spot term, as ``open_loop``)."""
+        if self.smith:
+            return -90.0 - math.degrees(math.atan(w / self.w_t) + math.atan(w * self.tau))
         x = math.pi * self.spot * w / (2 * math.pi) / self.u
         spot = -180.0 * math.floor(x / math.pi) if x > 0 else 0.0
         return (-90.0 - math.degrees(math.atan(w / self.w_t) + math.atan(w * self.tau))
-                - (0.0 if self.smith else math.degrees(w * self.theta)) + spot)
+                - math.degrees(w * self.theta) + spot)
 
 
 def _bisect(f, a, b, n=80):
@@ -337,7 +374,8 @@ def analyse_loop(loop):
     mags = [abs(loop.open_loop(w)) for w in ws]
     out = {'dead_time_s': loop.theta, 'crossover_rad_s': loop.w_c,
            'crossover_hz': loop.w_c / (2 * math.pi), 'crossover_source': loop.w_c_source,
-           'smith_predictor': loop.smith, 'tension_loop_rad_s': loop.w_t,
+           'smith_predictor': loop.smith, 'loop_structure': loop.structure,
+           'tension_loop_rad_s': loop.w_t,
            'gauge_time_constant_s': loop.tau, 'gauge_spot_length_m': loop.spot}
     ig = next((i for i, m in enumerate(mags) if m < 1), None)
     g_below = ig == 0
@@ -461,7 +499,9 @@ def simulate(loop, dh_dentry_tension_m_per_pa, disturbance, *, horizon_s=HORIZON
         else:
             yf += min(1.0, a) * (ym - yf)
         e = yf
-        if loop.smith:   # perfect model: add the undelayed model output, remove the delayed one
+        if loop.smith:   # perfect model: add the undelayed model output (tension loop and
+            # gauge lag, no spot: a centred spot would need future samples), remove the
+            # delayed, spot-averaged one (Loop.sensitivity: S = 1 - spot*T1*exp(-s*theta))
             segm = buf_m[:2 * nh + 1] if nh else [buf_m[0]]
             md = sum(segm) / len(segm)
             if loop.tau == 0:

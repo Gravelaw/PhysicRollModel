@@ -308,13 +308,26 @@ class SprayHeader:
         return [first + i * pitch for i in range(count)]
 
     def weight_profile(self, z_cells, levels):
-        """Cell-averaged spray weight at cell centres ``z_cells`` [m].
+        """Cell-averaged spray COOLING weight at cell centres ``z_cells`` [m]: "how strongly
+        the spray cools". Each nozzle enters with ``nozzle_weight(level)`` (``level**n``).
 
         The cells are contiguous and cover the barrel ``[0, B]``: their edges are the midpoints
         between centres, the outer edges mirror the neighbouring half-width, and ``B`` is the
         outer edge of the last cell. ``levels``: None (all 1.0) or one level in [0, 1] per
         nozzle. A healthy header averages to 1 away from the barrel ends.
         """
+        return self._profile(z_cells, levels, self.nozzle_weight)
+
+    def flow_profile(self, z_cells, levels):
+        """Cell-averaged spray FLOW (liquid volume) profile at cell centres ``z_cells`` [m]:
+        "how much liquid lands". Same cells and footprint geometry as ``weight_profile``, but
+        each nozzle enters with its flow level itself (volume is linear in the flow level; the
+        heat-transfer exponent ``htc_flow_exponent`` does not apply). Equals ``weight_profile``
+        for n = 1."""
+        return self._profile(z_cells, levels, float)
+
+    def _profile(self, z_cells, levels, per_nozzle):
+        """The one footprint-geometry profile builder; ``per_nozzle(level)`` -> nozzle weight."""
         self.validate()
         z = [_num(f'z_cells[{i}]', v) for i, v in enumerate(_seq('z_cells', z_cells))]
         if len(z) < 2 or any(b <= a for a, b in zip(z, z[1:])):
@@ -328,7 +341,7 @@ class SprayHeader:
         lv = _levels(levels, len(positions))
         w_eff = self.effective_footprint_width_m
         height = self.nozzle_pitch_m / w_eff
-        wts = [self.nozzle_weight(s) for s in lv]
+        wts = [per_nozzle(s) for s in lv]
         parabolic = self.footprint_profile == 'parabolic'
         out = []
         for a, b in zip(edges, edges[1:]):

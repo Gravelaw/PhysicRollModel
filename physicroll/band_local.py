@@ -205,8 +205,9 @@ def local_params(case, w, trib, lub, closure, surface, bite, heat_row, friction_
 
     ``lub``, ``closure``, ``surface``: the case's ``Lubricant``, ``FrictionClosure`` and
     ``SurfaceFinish``; ``cycle``: ``width.roll_surface_cycle`` (or None). ``z_strip``,
-    ``spray_weight`` and ``nozzle_level`` (keyword-only, on the strip samples: the spray weight
-    of the actual levels and the level of the nearest nozzle) give the supply profile; without
+    ``spray_weight`` and ``nozzle_level`` (keyword-only, on the strip samples: the spray FLOW
+    profile of the actual levels, ``SprayHeader.flow_profile`` -- linear in the flow level, not
+    the cooling weight -- and the level of the nearest nozzle) give the supply profile; without
     them the supply check is off. Raises ValueError when an input is missing."""
     lc = w['local_coupling']
     p = case['pass']
@@ -360,7 +361,9 @@ def not_assessable(reason):
 def _strip_samples(th, steady):
     z_all = steady['z_m']
     idx = ss.strip_sample_indices(z_all, th.centre, th.width)
-    weights = th.header.weight_profile(z_all, th.levels)
+    # the oil SUPPLY reads how much liquid lands: the flow profile (linear in the level),
+    # not the cooling weight (level**n)
+    weights = th.header.flow_profile(z_all, th.levels)
     pos = th.positions
     near = []
     for i in idx:
@@ -412,7 +415,7 @@ def local_state_section(case, w, th, steady, trib, bite, heat_row, friction_row,
             if sup is None:
                 return None
             z_all = steady['z_m']
-            wts = th.header.weight_profile(z_all, levels)
+            wts = th.header.flow_profile(z_all, levels)
             pos = th.positions
             near = [levels[min(range(len(pos)), key=lambda k: abs(pos[k] - z_all[i]))]
                     for i in idx]

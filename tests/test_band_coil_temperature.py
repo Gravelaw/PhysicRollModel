@@ -143,7 +143,8 @@ class Sections(unittest.TestCase):
         self.assertEqual(bw._inside(z, c, w), want)
         th = types.SimpleNamespace(centre=c, width=w, positions=[0.6], levels=[1.0],
                                    header=types.SimpleNamespace(
-                                       weight_profile=lambda zz, lv: [1.0] * len(zz)))
+                                       weight_profile=lambda zz, lv: [1.0] * len(zz),
+                                       flow_profile=lambda zz, lv: [1.0] * len(zz)))
         idx, zs, _, _ = bl._strip_samples(th, {'z_m': z, 'strip_start_m': 0.0,
                                                'strip_end_m': 1.2})
         self.assertEqual(idx, want)
