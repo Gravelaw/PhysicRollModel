@@ -448,7 +448,7 @@ def wind_lanes(*, core_radius_m, outer_radius_m, thicknesses_m, widths_m, length
                core_stiffness_pa=None, layers=150, air_gap_m=0.0, tension_taper=None,
                allocation_radius='mid_layer', air_gap_of=None) -> dict:
     """Lanes wound together: the same number of laps per layer in every lane (laps from the
-    nominal thickness, the mean of ``thicknesses_m``), each lane its own WoundLane, coupled only
+    nominal thickness, the width-weighted mean of ``thicknesses_m``), each lane its own WoundLane, coupled only
     through ``allocate_tension`` per layer. ``radial_law`` is REQUIRED."""
     law = validate_radial_law(radial_law)
     if allocation_radius not in ALLOCATION_RADII:
@@ -467,7 +467,11 @@ def wind_lanes(*, core_radius_m, outer_radius_m, thicknesses_m, widths_m, length
     sy = _num('yield_stress_pa', yield_stress_pa, positive=True, hi=5e9)
     E = _num('hoop_modulus_pa', hoop_modulus_pa, positive=True, hi=1e13)
     tw = _num('winding_tension_pa', winding_tension_pa, lo=0.0, hi=5e9)
-    h_nom = sum(thicknesses_m) / n
+    # width-weighted means over the lanes: the strip's mean thickness sets the physical lap
+    # count, and the mean mid radius the taper and air-gap radius; a narrower lane counts by
+    # its width, so cutting an unchanged strip into other lanes changes nothing
+    wsum = math.fsum(widths_m)
+    h_nom = math.fsum(w_ * h_ for w_, h_ in zip(widths_m, thicknesses_m)) / wsum
     used, nl = layers_for((R - rc) / h_nom, layers)
     lanes = [WoundLane(core_radius_m=rc, thickness_m=h, laps_per_layer=nl, hoop_modulus_pa=E,
                        poisson_ratio=poisson_ratio, radial_law=law,
@@ -479,7 +483,7 @@ def wind_lanes(*, core_radius_m, outer_radius_m, thicknesses_m, widths_m, length
     try:
         for k in range(used):
             mids = [ln.outer_radius_m + ln.d * frac for ln in lanes]
-            smean = sum(mids) / n
+            smean = math.fsum(w_ * m_ for w_, m_ in zip(widths_m, mids)) / wsum
             t = tw if tension_taper is None else _taper(tension_taper, smean)
             s0, alloc = allocate_tension(mids, thicknesses_m, widths_m, e, t,
                                          youngs_modulus_pa=E, yield_stress_pa=sy)

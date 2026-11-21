@@ -4808,7 +4808,8 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         lmean.append(sum(L * ep for L, ep in zip(lengths, ln.plastic_strain)) / sum(lengths))
 
     def centred(v):
-        m = sum(v) / len(v)
+        # the width-weighted mean over the lanes (a narrow lane counts by its width)
+        m = math.fsum(wd * a for wd, a in zip(lane_w, v)) / math.fsum(lane_w)
         return [(a - m) * 1e5 for a in v]
     mech = [x['length_excess_i_units'] for x in lanes]
     after = {}
@@ -4874,8 +4875,15 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
                     flags.append(CW_FLAG_DISAGREES)
         beside.append(row)
     extra = {}
-    gaps = [g for ln in wl for g in ln.gap_under_pressure_m()]
-    extra['mean_air_gap_under_pressure_m'] = (sum(gaps) / len(gaps)) if gaps else 0.0
+    # the coil's mean air gap: weighted by lane width x lap length (the area of each layer of
+    # each lane), so neither the lane grid nor the layer count changes it
+    gw, gs = [], []
+    for x, ln in zip(lanes, wl):
+        for k, g in enumerate(ln.gap_under_pressure_m()):
+            gw.append(x['width_m'] * 0.5 * (ln.r[k] + ln.r[k + 1]))
+            gs.append(g)
+    extra['mean_air_gap_under_pressure_m'] = (math.fsum(a * b for a, b in zip(gw, gs))
+                                              / math.fsum(gw)) if gs else 0.0
     extra['air_mode'] = run_mode
     if capped and CW_FLAG_CAPPED not in flags:
         flags.append(CW_FLAG_CAPPED)

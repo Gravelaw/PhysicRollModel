@@ -3302,7 +3302,11 @@ law.
 Lanes: equal lanes across the strip (the last one shortened, at least four); per lane the exit
 thickness plus the lane mean of `width.shape.steady.local_thickness_change_m` (with feedback)
 plus the exit ridge height of every incoming ridge over the lane, and a natural-length excess
-`1e-5` times the lane mean of `i_units_linear_feedback`. Tension allocation `[D, re-derived in
+`1e-5` times the lane mean of `i_units_linear_feedback`. Every mean over the lanes is weighted by
+lane width (the strip's mean thickness, which sets the lap count `(R - r_c)/h`; the mean mid
+radius for the taper and the air gap; the radius, compaction and unwinding references) and the
+coil's mean air gap by lane width x lap length, so cutting an unchanged strip into other lanes
+changes no result (`tests/test_band_coil_lane_invariance.py`). Tension allocation `[D, re-derived in
 SPEC19: the "relaxation radius" of the pseudo-2D models, SS-S44 AB, SS-S45 EX, written as a
 strain allocation]`: a new layer lies on lane `j` at mid radius `s_j`; all lanes of one lap share
 the unstrained circumference `2*pi*s0` apart from their length excess, so
