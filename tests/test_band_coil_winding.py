@@ -246,6 +246,8 @@ class ThinCoil(unittest.TestCase):
         self.assertGreater(cw['radius_m'][-1], top - 0.42e-3)
         view = bpl._coil_view(self.r)
         self.assertIn('available', view)
+        for pl, hs in zip(cw['per_lane'], cw['hoop_stress_pa']):    # all 20 layers sampled
+            self.assertEqual(pl['max_hoop_stress_pa'], max(hs))
         render_band_report(self.r)
         json.loads(bd.result_json(self.r))
 
@@ -284,6 +286,32 @@ class LaneReference(unittest.TestCase):
         b = bw._cw_lane_numbers({'lanes': wl2, 'laps_per_layer': 100.0}, split)
         self.assertAlmostEqual(a[0]['effective_compaction_factor'],
                                b[0]['effective_compaction_factor'], places=9)
+
+class IroningRollWithoutWebTension(unittest.TestCase):
+    def test_film_estimate_does_not_discard_the_winding(self):
+        # before: the air-film estimate raised on the zero baseline tension and the completed
+        # winding result became FAILED
+        c = _case(layers=20, thickness_profile={'positions_m': [0.0, 0.75, 1.5],
+                                                'thickness_deviation_m': [0.0, 0.0, 0.0]},
+                  ironing_roll={'load_per_width_n_m': 500.0, 'traction_coefficient': 0.1})
+        c['width_model']['coil']['winding_tension_pa'] = 0.0
+        r = bd.diagnose(c)
+        cw = r['width']['coil_winding']
+        self.assertEqual(cw['status'], bw.CW_STATUS)
+        self.assertGreater(cw['nip']['wound_in_tension_pa'], 0)
+        self.assertTrue(cw['per_lane'])
+        ae = cw['air_entrainment']
+        self.assertEqual(ae['status'], 'NOT_ASSESSABLE')
+        self.assertIn('no web tension at the wrap', ae['reason'])
+        render_band_report(r)
+        bpl.plain_summary(r)
+
+    def test_film_uses_the_web_tension(self):
+        r = bd.diagnose(_case(layers=20, ironing_roll={'load_per_width_n_m': 500.0,
+                                                       'traction_coefficient': 0.1}))
+        ae = r['width']['coil_winding']['air_entrainment']
+        self.assertEqual(ae['tension_used_pa'], 20e6)          # the baseline, not the nip's
+        self.assertIn('web tension at the wrap', ae['tension_basis'])
 
 class AllocationSensitivity(unittest.TestCase):
     """Decision after package 10: the other allocation point beside the chosen one; a verdict

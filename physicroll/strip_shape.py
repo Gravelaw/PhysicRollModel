@@ -2093,6 +2093,9 @@ def stress_development_fraction(distance_m, wavelength_m, poisson_ratio,
 
 def distance_to_development(fraction, wavelength_m, poisson_ratio, closure=KERNEL_CLOSURE):
     """Distance after the bite at which ``fraction`` of the far-field change is reached."""
+    if not 0 < fraction < 1:
+        raise ValueError('fraction must be in (0, 1): the far-field change is reached only '
+                         'asymptotically')
     lo, hi = 0.0, 1.0
     while stress_development_fraction(hi * wavelength_m, wavelength_m, poisson_ratio,
                                       closure) < fraction:

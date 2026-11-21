@@ -811,6 +811,7 @@ def survey_row(p, mills, index, override=None, override_source='overrides file')
 CHATTER_STATES = {
     'UNSTABLE_ABOVE_CRITICAL_SPEED': 'CRITICAL_SPEED',          # crossing inside the scan
     'CROSSING_FOUND': 'CRITICAL_SPEED',
+    'CROSSING_BRACKETED_NOT_REFINED': 'CRITICAL_SPEED',          # an estimate in its bracket
     'STABLE_OVER_SCANNED_RANGE': 'STABLE_OVER_SCAN',
     'NO_CROSSING_IN_SCAN': 'STABLE_OVER_SCAN',
     'UNSTABLE_AT_LOWEST_SCANNED_SPEED': 'ALREADY_UNSTABLE',

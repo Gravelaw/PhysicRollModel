@@ -318,6 +318,40 @@ class SupplyInsideTheLoopAndTheStepTest(unittest.TestCase):
         self.assertIn('"follows_valves"', str(cm.exception))
 
 
+class SearchesSayWhenTheyStop(unittest.TestCase):
+    """Round six scan: a search that stops early says so."""
+
+    def test_illinois_reports_an_unclosed_bracket(self):
+        from physicroll import band_process as bp
+        f = lambda u: u - 10.0
+        root, brk = bp._illinois(f, 5.0, -5.0, 20.0, 10.0)
+        self.assertIsNone(brk)
+        self.assertAlmostEqual(root, 10.0, delta=0.01)
+        calls = []
+
+        def rejects(u):
+            calls.append(u)
+            return None                       # the bite rejects every point inside
+        root, brk = bp._illinois(rejects, 5.0, -5.0, 20.0, 10.0)
+        self.assertAlmostEqual(brk[0], 5.0, places=9)
+        self.assertAlmostEqual(brk[1], 20.0, places=9)
+        self.assertTrue(5.0 <= root <= 20.0)
+
+    def test_development_fraction_must_be_below_one(self):
+        from physicroll import strip_shape as ss
+        with self.assertRaises(ValueError):
+            ss.distance_to_development(1.0, 0.1, 0.33)
+        self.assertGreater(ss.distance_to_development(0.9, 0.1, 0.33), 0)
+
+    def test_voce_fit_at_the_grid_end_is_flagged(self):
+        import math
+        from physicroll import bite_tribology as bt
+        r = bt.fit_voce_to_pass_strengths(
+            [2e-3, 1e-3, 0.5e-3],
+            [150e6, 150e6 + 50e6 * math.log(2), 150e6 + 50e6 * math.log(4)],
+            reference_thickness_m=2e-3)
+        self.assertIn(bt.FIT_EC_AT_LIMIT, r['flags'])
+
 def _fg_slow():
     from tests.test_foil_gauge import FGC, _case as fg_case
     return fg_case(FGC, integral_crossover_rad_s=0.005)

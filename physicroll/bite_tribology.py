@@ -1514,6 +1514,7 @@ FIT_STRENGTH_KINDS = ('as_rolled_tensile', 'flow_stress')
 FIT_UNDERDETERMINED = 'UNDERDETERMINED_FEWER_POINTS_THAN_PARAMETERS'
 FIT_SINGULAR = 'UNDERDETERMINED_SINGULAR_NORMAL_EQUATIONS'
 FIT_EC_NOT_DETERMINED = 'FIT_CHARACTERISTIC_STRAIN_NOT_DETERMINED'
+FIT_EC_AT_LIMIT = 'FIT_CHARACTERISTIC_STRAIN_AT_SEARCH_LIMIT'
 FIT_FLAT_RELATIVE = 1e-9               # |d| at most this share of the strengths: no Voce rise
 FIT_PARABOLA_STEPS = 8              # [D] repeated parabola (deviation, see the fit)
 FIT_PARABOLA_TOL = 1e-6             # [D] in ln(eps_c)
@@ -1638,6 +1639,10 @@ def fit_voce_to_pass_strengths(gauges_m, strengths_pa, *, reference_thickness_m,
         flags.append('TENSILE_STRENGTH_USED_AS_FLOW_STRESS')
     if th4 < 0:
         flags.append(NEGATIVE_SLOPE_FLAG)
+    if ec in (grid[0], grid[-1]):
+        # the best characteristic strain is an end of the searched grid: the fit did not find
+        # a minimum inside it (reported, flagged)
+        flags.append(FIT_EC_AT_LIMIT)
     params = {'initial_stress_pa': s0, 'saturation_stress_pa': s0 + d,
               'characteristic_strain': ec, 'stage_iv_slope_pa': th4}
     try:

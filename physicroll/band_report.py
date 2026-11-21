@@ -1488,12 +1488,19 @@ def _cw_extra(cw):
                    + a['entrained_film']['words'] + '. ' + cw.get('air_cases_note', ''))
     if cw.get('air_entrainment'):
         e = cw['air_entrainment']
-        out.append(f'Entrained air film {_um(e["film_at_core_m"])} at the core and '
-                   f'{_um(e["film_at_outer_radius_m"])} at the outer radius ({e["note"]}).')
+        if 'film_at_core_m' in e:
+            out.append(f'Entrained air film {_um(e["film_at_core_m"])} at the core and '
+                       f'{_um(e["film_at_outer_radius_m"])} at the outer radius ({e["note"]}).')
+        else:
+            out.append('Entrained air film: not assessed: '
+                       + str(e.get('reason') or e.get('error') or '') + '.')
     if cw.get('deflector_roll'):
         d = cw['deflector_roll']
-        out.append(f'Deflector roll: air film {_um(d["film_m"])}; traction '
-                   f'{_txt(d.get("traction"))}.')
+        if 'film_m' in d:
+            out.append(f'Deflector roll: air film {_um(d["film_m"])}; traction '
+                       f'{_txt(d.get("traction"))}.')
+        else:
+            out.append('Deflector roll air film: not assessed: ' + str(d.get('error')) + '.')
     return ''.join(f'<p>{_e(x)}</p>' for x in out)
 
 

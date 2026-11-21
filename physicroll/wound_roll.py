@@ -382,7 +382,9 @@ def entrained_air_film_m(radius_m, surface_speed_sum_m_s, tension_per_width_n_m,
 # apart from their own length excess e_j, so eps_j = (s_j - s0)/s0 - e_j,
 # sigma_j = min(max(E*eps_j, 0), sigma_y) (a web carries no compression; yield cap),
 # eps_p,j = max(0, eps_j - sigma_y/E), and s0 balances the force:
-# sum_j w_j*h_j*sigma_j = T_w*sum_j w_j*h_j (bisection, 80 halvings).
+# sum_j w_j*h_j*sigma_j = T_w*sum_j w_j*h_j (bisection between the exact ends: every lane slack
+# at max_j s_j/(1 + e_j), every lane at yield at min_j s_j/(1 + e_j + sigma_y/E); the bracket
+# is checked before and the force residual after, ALLOCATION_FORCE_TOL; zero tension: zero).
 ALLOCATION_BASIS = ('[D, re-derived in SPEC19] relaxation-radius allocation as a strain '
                     'allocation (SS-S44 AB, SS-S45 EX): eps_j = (s_j - s0)/s0 - e_j at the '
                     'layer mid radius, sigma_j = min(max(E*eps_j, 0), sigma_y), force balance '
@@ -390,6 +392,7 @@ ALLOCATION_BASIS = ('[D, re-derived in SPEC19] relaxation-radius allocation as a
 # Where a new layer's strain is taken: the specification's mid layer, or the planner
 # prototype's layer top (kept to reproduce the prototype's table) [D, analyst choice]
 ALLOCATION_RADII = ('mid_layer', 'layer_top')
+ALLOCATION_FORCE_TOL = 1e-9    # force residual of the allocation, share of the yield force
 FLAG_LANE_YIELDS = 'WINDING_LANE_YIELDS'
 FLAG_LANE_SLACK = 'WINDING_LANE_SLACK'
 
@@ -400,21 +403,39 @@ def allocate_tension(mid_radii_m, thicknesses_m, widths_m, length_excess, mean_t
     E, sy = youngs_modulus_pa, yield_stress_pa
     if mean_tension_pa >= sy:
         raise ValueError('the mean winding tension must be below the yield stress')
+    if mean_tension_pa < 0:
+        raise ValueError('the mean winding tension must not be negative')
     s, h, w, e = list(mid_radii_m), list(thicknesses_m), list(widths_m), list(length_excess)
-    target = mean_tension_pa * sum(a * b for a, b in zip(w, h))
+    if any(not ej > -1 for ej in e):
+        raise ValueError('a lane length excess must be above -1 (the lane would have no length)')
+    area = math.fsum(a * b for a, b in zip(w, h))
+    target = mean_tension_pa * area
 
     def total(s0):
-        return sum(wj * hj * min(max(E * ((sj - s0) / s0 - ej), 0.0), sy)
-                   for wj, hj, sj, ej in zip(w, h, s, e))
-    hi = max(s) * (1 + max(0.0, -min(e)) + 1e-9)
-    lo = min(s) / (1 + 2 * sy / E + max(max(e), 0.0) + 1e-6)
-    for _ in range(80):
+        return math.fsum(wj * hj * min(max(E * ((sj - s0) / s0 - ej), 0.0), sy)
+                         for wj, hj, sj, ej in zip(w, h, s, e))
+    # exact ends from the lane equations: lane j is unstrained at s0 = s_j/(1 + e_j) and at
+    # yield at s0 = s_j/(1 + e_j + sigma_y/E); above the largest unstrained radius every lane is
+    # slack (total 0), below the smallest yield radius every lane is at yield (total sigma_y*A)
+    hi = max(sj / (1 + ej) for sj, ej in zip(s, e)) * (1 + 1e-12)
+    lo = min(sj / (1 + ej + sy / E) for sj, ej in zip(s, e)) * (1 - 1e-12)
+    if mean_tension_pa == 0:
+        return hi, [(0.0, 0.0) for _ in s]
+    if not total(lo) >= target >= total(hi):
+        raise ValueError('the tension allocation has no bracket: the lanes cannot carry the mean '
+                         'winding tension between all slack and all at yield')
+    for _ in range(200):
         mid = 0.5 * (lo + hi)
         if total(mid) > target:
             lo = mid
         else:
             hi = mid
+        if hi - lo <= 1e-15 * hi:
+            break
     s0 = 0.5 * (lo + hi)
+    if abs(total(s0) - target) > ALLOCATION_FORCE_TOL * sy * area:
+        raise ValueError('the tension allocation did not balance the winding force (residual '
+                         f'{abs(total(s0) - target) / area:.3g} Pa against the mean tension)')
     out = []
     for sj, ej in zip(s, e):
         eps = (sj - s0) / s0 - ej
@@ -466,7 +487,7 @@ def wind_lanes(*, core_radius_m, outer_radius_m, thicknesses_m, widths_m, length
             for ln, (sig, ep) in zip(lanes, alloc):
                 ln.add_layer(sig, ep, gap)
             rows.append({'layer': k + 1, 'laps': (k + 1) * nl, 'relaxation_radius_m': s0})
-    except ArithmeticError as exc:
+    except (ArithmeticError, ValueError) as exc:     # a solve or allocation that fails
         status, reason = 'SOLVE_FAILED', str(exc)
     flags = [FLAG_STACK_LAW, FLAG_LUMPED]
     out = {'status': status, 'laps_per_layer': nl, 'layers_wound': len(rows), 'layers': layers,
@@ -519,7 +540,12 @@ def _cool_1d(edges, area_of, volume_of, k, rho_c, htc, area_out, times, inner_ad
     COOLING_STEPS equal steps from 0 to it).
     Returns (cell centres, cell heat capacities, profile at each requested time, the hottest
     value after every step of every segment with its time, monotone in time and starting at
-    (0, 1))."""
+    (0, 1), the surface factor). The surface factor turns the last cell-centre value into the
+    value AT the convective boundary with the same two resistances the scheme uses between
+    them: ``theta_s = theta_cell*R_conv/(R_conv + R_cond)``, ``R_conv = 1/(h*A)``,
+    ``R_cond = (edge - x_c)/(k*A)``, i.e. ``theta_s = theta_cell/(1 + h*(edge - x_c)/k)``.
+    The first cell's centre lies half a cell from the adiabatic edge (zero gradient there), so
+    its value equals the boundary value to second order in the cell size."""
     n = len(edges) - 1
     xc = [0.5 * (edges[i] + edges[i + 1]) for i in range(n)]
     vol = [volume_of(edges[i], edges[i + 1]) * rho_c for i in range(n)]
@@ -550,7 +576,8 @@ def _cool_1d(edges, area_of, volume_of, k, rho_c, htc, area_out, times, inner_ad
             hottest.append((t_start + step * dt, max(theta)))
         out[target] = list(theta)
         t_start = target
-    return xc, vol, out, hottest
+    surface = 1.0 / (1.0 + htc * (edges[-1] - xc[-1]) / k)
+    return xc, vol, out, hottest, surface
 
 
 def coil_cooling(*, inner_radius_m, outer_radius_m, width_m, surface_htc_w_m2k, k_radial_w_mk,
@@ -561,20 +588,28 @@ def coil_cooling(*, inner_radius_m, outer_radius_m, width_m, surface_htc_w_m2k, 
     ri, ro, w = inner_radius_m, outer_radius_m, width_m
     redges = [ri + (ro - ri) * i / COOLING_CELLS for i in range(COOLING_CELLS + 1)]
     zedges = [w / 2 * i / COOLING_CELLS for i in range(COOLING_CELLS + 1)]   # mid width -> face
-    rx, rvol, rprof, rhot = _cool_1d(redges, lambda r: 2 * math.pi * r,
+    rx, rvol, rprof, rhot, rsurf = _cool_1d(redges, lambda r: 2 * math.pi * r,
                                      lambda a, b: math.pi * (b * b - a * a), k_radial_w_mk,
                                      rho_c_j_m3k, surface_htc_w_m2k, 2 * math.pi * ro, hold_times_s)
-    zx, zvol, zprof, zhot = _cool_1d(zedges, lambda z: 1.0, lambda a, b: b - a, k_axial_w_mk,
+    zx, zvol, zprof, zhot, zsurf = _cool_1d(zedges, lambda z: 1.0, lambda a, b: b - a, k_axial_w_mk,
                                      rho_c_j_m3k, surface_htc_w_m2k, 1.0, hold_times_s)
     rows = []
     for t in sorted(hold_times_s):
         tr, tz = rprof[t], zprof[t]
         mean_r = sum(v * m for v, m in zip(tr, rvol)) / sum(rvol)
         mean_z = sum(v * m for v, m in zip(tz, zvol)) / sum(zvol)
-        rows.append({'time_s': t, 'hottest': max(tr) * max(tz), 'coldest': min(tr) * min(tz),
+        # boundary values: the outer surface (radially) and the end face (axially), each
+        # reconstructed from its last cell through the boundary resistances; the mid width
+        # and the core side are symmetry / adiabatic planes, where the first cell's value is
+        # the boundary value to second order
+        r_s, z_s = tr[-1] * rsurf, tz[-1] * zsurf
+        rows.append({'time_s': t, 'hottest': max(tr) * max(tz),
+                     'coldest': min(tr + [r_s]) * min(tz + [z_s]),
                      'mean': mean_r * mean_z,
-                     'outer_surface_mid_width': tr[-1] * tz[0],
-                     'theta_r': tr, 'theta_z': tz})
+                     'outer_surface_mid_width': r_s * tz[0],
+                     'outer_surface_cell_centre_mid_width': tr[-1] * tz[0],
+                     'theta_r': tr, 'theta_z': tz,
+                     'theta_r_outer_surface': r_s, 'theta_z_end_face': z_s})
     hottest = [(t, a * b) for (t, a), (_, b) in zip(rhot, zhot)]
     v = math.pi * (ro * ro - ri * ri) * w
     area = 2 * math.pi * ro * w + 2 * math.pi * (ro * ro - ri * ri)
@@ -585,6 +620,13 @@ def coil_cooling(*, inner_radius_m, outer_radius_m, width_m, surface_htc_w_m2k, 
               'biot_axial': surface_htc_w_m2k * (w / 2) / k_axial_w_mk}
     return {'radius_m': rx, 'z_from_mid_width_m': zx, 'rows': rows, 'hottest_history': hottest,
             'time_scales': scales,
+            'surface_values': ('surface values are reconstructed at the boundary: the outer '
+                               'surface and the end face from the last cell through the '
+                               'boundary resistances (theta_cell/(1 + h*half cell/k)); the '
+                               'hottest point (core side, mid width: adiabatic and symmetry '
+                               'planes) is the first cell centre, equal to the boundary value '
+                               'to second order; the coldest point (outer corner) is the '
+                               'product of the two boundary values'),
             'method': (f'product of two 1-D solutions, backward Euler, {COOLING_CELLS} cells, '
                        f'{COOLING_STEPS} equal steps from each hold time to the next '
                        '(from 0 to the first)')}

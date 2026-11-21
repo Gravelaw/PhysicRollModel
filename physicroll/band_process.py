@@ -1323,7 +1323,7 @@ def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bi
         return -math.inf if uc is None else u - uc
 
     speeds = _logspace(*SPEED_CONSISTENT_SCAN_M_S, SPEED_CONSISTENT_POINTS)
-    roots, lowest = {}, {}
+    roots, lowest, unrefined = {}, {}, {}
     for key in ('critical_exit_speed_m_s', 'critical_exit_speed_without_bite_damping_m_s'):
         vals = [(u, g(u, key)) for u in speeds]
         vals = [(u, v) for u, v in vals if v is not None]
@@ -1338,8 +1338,11 @@ def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bi
         else:
             for (ua, va), (ub, vb) in zip(vals, vals[1:]):
                 if va < 0 <= vb:
-                    root, status = _illinois(lambda u: g(u, key), ua, va, ub, vb), \
-                        'CROSSING_FOUND'
+                    root, brk = _illinois(lambda u: g(u, key), ua, va, ub, vb)
+                    status = 'CROSSING_FOUND'
+                    if brk is not None:      # not refined to the tolerance: say so
+                        status = 'CROSSING_BRACKETED_NOT_REFINED'
+                        unrefined[key] = list(brk)
                     break
         roots[key] = (root, status)
     scan = [memo[u] for u in sorted(memo)]
@@ -1349,6 +1352,8 @@ def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bi
               'scan_note': 'speeds below the lowest assessable one have no roll bite with the '
                            "operating bite's model (see scan[].rejected)"}
              if lowest else {})          # keys only then
+    if unrefined:                        # keys only then
+        extra['crossing_bracket_m_s'] = {names[k]: v for k, v in unrefined.items()}
     if is_load_sharing(trib):            # keys only then: default results unchanged
         extra['friction_closure'] = 'load_sharing_curve'
         extra['closure_note'] = ('The load-sharing closure supplies the slope (the '
@@ -1376,13 +1381,18 @@ def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bi
 
 
 def _illinois(fun, a, fa, b, fb):
-    """Root of fun in log(u) between a (fa < 0) and b (fb >= 0): Illinois regula falsi."""
+    """Root of fun in log(u) between a (fa < 0) and b (fb >= 0): Illinois regula falsi.
+    Returns (root, bracket): ``bracket`` is None when the bracket closed to the tolerance,
+    else the last bracket ``(a, b)`` (the bite rejected a point inside it, or the iteration
+    limit came first): the root is then an estimate inside that bracket."""
     la, lb = math.log(a), math.log(b)
     if math.isinf(fa):
         fa = -b          # 'stable over the scan' at a: treat as far below the root
     side = 0
+    closed = False
     for _ in range(SPEED_CONSISTENT_MAX_ITERATIONS):
         if lb - la <= math.log1p(SPEED_CONSISTENT_REL_TOL):
+            closed = True
             break
         lc = (la * fb - lb * fa) / (fb - fa)
         lc = min(max(lc, la + 0.02 * (lb - la)), lb - 0.02 * (lb - la))
@@ -1401,7 +1411,10 @@ def _illinois(fun, a, fa, b, fb):
             if side == -1:
                 fb /= 2
             side = -1
-    return math.exp((la * fb - lb * fa) / (fb - fa)) if fb != fa else math.exp(lb)
+    else:
+        closed = lb - la <= math.log1p(SPEED_CONSISTENT_REL_TOL)
+    root = math.exp((la * fb - lb * fa) / (fb - fa)) if fb != fa else math.exp(lb)
+    return root, (None if closed else (math.exp(la), math.exp(lb)))
 
 
 def _crit(c, scan_range):

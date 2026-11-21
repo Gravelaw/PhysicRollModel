@@ -4703,7 +4703,9 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
     nlayers = len(wl[0].wound_on)
     pick = sorted({int(round(k * (nlayers - 1) / (CW_MAX_RADII - 1)))
                    for k in range(CW_MAX_RADII)}) if nlayers > CW_MAX_RADII else list(range(nlayers))
-    mean_r = [sum(0.5 * (ln.r[k] + ln.r[k + 1]) for ln in wl) / len(wl) for k in pick]
+    lane_w = [x['width_m'] for x in lanes]
+    mean_r = [math.fsum(wd * 0.5 * (ln.r[k] + ln.r[k + 1]) for wd, ln in zip(lane_w, wl))
+              / math.fsum(lane_w) for k in pick]           # width-weighted, as below
     # width-weighted means: a narrower last lane counts by its width, so the reference of the
     # compaction factor does not depend on how the strip is cut into lanes
     wsum = math.fsum(x['width_m'] for x in lanes)
@@ -4722,6 +4724,7 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         per_lane.append({
             'centre_m': x['centre_m'], 'max_wound_on_tension_pa': max(ln.wound_on),
             'min_hoop_stress_pa': min(ln.hoop_stress),
+            'max_hoop_stress_pa': max(ln.hoop_stress),     # over every layer, not the sample
             'max_pressure_pa': max(-v for v in ln.radial_stress),
             'first_yield_radius_m': None if first is None else 0.5 * (ln.r[first]
                                                                      + ln.r[first + 1]),
@@ -4862,18 +4865,56 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         flags.append(CW_FLAG_CAPPED)
     if nip is not None:
         extra['nip'] = nip
+    # supplementary estimates: each one's failure is its own block's status, never the
+    # winding result's
     if cw.get('air') is not None or cw.get('ironing_roll') is not None:
-        ri, ro = coil['inner_radius_m'], coil['outer_radius_m']
-        f0 = wr.entrained_air_film_m(ri, 2 * u_exit, coil['winding_tension_pa'] * h0, visc)
-        f1 = wr.entrained_air_film_m(ro, 2 * u_exit, coil['winding_tension_pa'] * h0, visc)
-        extra['air_entrainment'] = {
-            'film_at_core_m': f0, 'film_at_outer_radius_m': f1,
+        try:
+            extra['air_entrainment'] = _cw_air_entrainment(coil, h0, u_exit, visc,
+                                                           nip is not None)
+            f1 = extra['air_entrainment'].get('film_at_outer_radius_m')
+            if f1 is not None and f1 > h0 and CW_FLAG_FILM_THICK not in flags:
+                flags.append(CW_FLAG_FILM_THICK)
+        except SECTION_ERRORS as exc:
+            extra['air_entrainment'] = failed('air_entrainment', exc)
+    try:
+        _cw_deflector(case, w, cw, h0, u_exit, visc, extra)
+    except SECTION_ERRORS as exc:
+        extra['deflector_roll'] = failed('deflector_roll', exc)
+    return dict(base, status=CW_STATUS, radius_m=mean_r, wound_on_tension_pa=wound,
+                hoop_stress_pa=hoop, pressure_pa=press, plastic_strain=plast,
+                per_lane=per_lane, after_unwinding=after, beside_linear_criterion=beside,
+                allocation_sensitivity=allocation_sensitivity, **extra, flags=flags)
+
+
+def _cw_air_entrainment(coil, h0, u_exit, visc, with_nip):
+    """The foil-bearing air film where the strip wraps the coil. The film is set by the WEB
+    tension at the wrap (the baseline winding tension): an ironing roll adds its traction at
+    the nip, after the wrap, and presses air out there. With no web tension the foil-bearing
+    estimate does not apply (the strip is not pulled onto the coil at the wrap)."""
+    from . import wound_roll as wr
+    t_web = coil['winding_tension_pa']
+    basis = ('foil-bearing film h0 = C*R*(6*mu*U/T)^(2/3) with T the web tension at the wrap '
+             '(the baseline winding tension; an ironing roll adds its traction at the nip, '
+             'after the wrap) [D, re-derived in SPEC19; SS-S58 EX/AB]')
+    if not t_web > 0:
+        return {'status': 'NOT_ASSESSABLE', 'not_supplied': False,
+                'reason': ('no web tension at the wrap (coil.winding_tension_pa is zero'
+                           + ('; the ironing roll alone presses the strip on' if with_nip
+                              else '') + '): the foil-bearing film estimate does not apply'),
+                'tension_used_pa': 0.0, 'basis': basis, 'note': CW_AIR_NOTE}
+    ri, ro = coil['inner_radius_m'], coil['outer_radius_m']
+    f0 = wr.entrained_air_film_m(ri, 2 * u_exit, t_web * h0, visc)
+    f1 = wr.entrained_air_film_m(ro, 2 * u_exit, t_web * h0, visc)
+    return {'film_at_core_m': f0, 'film_at_outer_radius_m': f1,
             'film_over_strip_thickness': [f0 / h0, f1 / h0],
             'surface_speed_sum_m_s': 2 * u_exit, 'viscosity_pa_s': visc,
-            'basis': ('foil-bearing film h0 = C*R*(6*mu*U/T)^(2/3) at the winding tension '
-                      '[D, re-derived in SPEC19; SS-S58 EX/AB]'), 'note': CW_AIR_NOTE}
-        if f1 > h0 and CW_FLAG_FILM_THICK not in flags:
-            flags.append(CW_FLAG_FILM_THICK)
+            'tension_used_pa': t_web,
+            'tension_basis': 'the web tension at the wrap (baseline winding tension)',
+            'basis': basis, 'note': CW_AIR_NOTE}
+
+
+def _cw_deflector(case, w, cw, h0, u_exit, visc, extra):
+    from . import wound_roll as wr
     dr = w.get('deflector_roll_radius_m')
     if dr is not None and (cw.get('air') is not None or cw.get('ironing_roll') is not None):
         t_exit = case['pass']['exit_tension_pa'] * h0
@@ -4892,10 +4933,6 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
             block['traction_reason'] = ('needs tribology.surface_finish.strip_roughness_rq_m '
                                         'and width_model.deflector_roll_roughness_rq_m')
         extra['deflector_roll'] = block
-    return dict(base, status=CW_STATUS, radius_m=mean_r, wound_on_tension_pa=wound,
-                hoop_stress_pa=hoop, pressure_pa=press, plastic_strain=plast,
-                per_lane=per_lane, after_unwinding=after, beside_linear_criterion=beside,
-                allocation_sensitivity=allocation_sensitivity, **extra, flags=flags)
 
 
 def wr_poisson():
@@ -5089,7 +5126,9 @@ def coil_temperature_section(case, result):
             final = None
             hs = cws.get('hoop_stress_pa')
             j = lanes.index(x)
-            if hs:
+            if pl.get('max_hoop_stress_pa') is not None:
+                final = pl['max_hoop_stress_pa'] + d       # the largest over every layer
+            elif hs:
                 final = max(hs[j]) + d
             lane_stress.append({'centre_m': x['centre_m'], 'stress_change_pa': d,
                                 'final_hoop_stress_with_cooling_pa': final})

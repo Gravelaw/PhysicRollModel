@@ -172,6 +172,19 @@ class Sections(unittest.TestCase):
         row = warm['cooling'][0]
         self.assertTrue(330.0 < row['coldest_k'] < row['mean_k'] < row['hottest_k'] < 400.0, row)
         self.assertGreaterEqual(row['hottest_k'], row['outer_surface_mid_width_k'])
+        # the warming regime's hottest point is the outer corner AT the boundary
+        from physicroll import wound_roll as wr
+        cond = warm['conductivities']
+        coil = self.on['inputs']['width_model']['coil']
+        cc = wr.coil_cooling(inner_radius_m=coil['inner_radius_m'],
+                             outer_radius_m=coil['outer_radius_m'],
+                             width_m=self.on['inputs']['pass']['width_m'],
+                             surface_htc_w_m2k=CT['surface_htc_w_m2k'],
+                             k_radial_w_mk=cond['radial_w_mk'], k_axial_w_mk=cond['axial_w_mk'],
+                             rho_c_j_m3k=cond['volumetric_heat_capacity_j_m3k'],
+                             hold_times_s=[3600.0])['rows'][0]
+        corner = cc['theta_r_outer_surface'] * cc['theta_z_end_face']
+        self.assertAlmostEqual(row['hottest_k'], 400.0 + corner * (330.0 - 400.0), places=9)
         for lr in warm['limit_rows']:
             self.assertEqual(lr['time_to_fall_below_status'], 'COIL_WARMS_NOT_COOLS')
             self.assertIsNone(lr['time_to_fall_below_s'])

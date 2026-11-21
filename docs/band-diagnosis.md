@@ -3301,7 +3301,10 @@ SPEC19: the "relaxation radius" of the pseudo-2D models, SS-S44 AB, SS-S45 EX, w
 strain allocation]`: a new layer lies on lane `j` at mid radius `s_j`; all lanes of one lap share
 the unstrained circumference `2*pi*s0` apart from their length excess, so
 `eps_j = (s_j - s0)/s0 - e_j`, `sigma_j = min(max(E*eps_j, 0), sigma_y)` (no compression, yield
-cap), `eps_p,j = max(0, eps_j - sigma_y/E)`, and `s0` balances the force (bisection, 80 halvings).
+cap), `eps_p,j = max(0, eps_j - sigma_y/E)`, and `s0` balances the force (bisection between
+the exact ends, every lane slack at `max s_j/(1 + e_j)` and every lane at yield at
+`min s_j/(1 + e_j + sigma_y/E)`; the bracket is checked before and the force residual after, at
+1e-9 of the yield force, `ALLOCATION_FORCE_TOL`; a zero mean tension gives zero in every lane).
 Self-check: a uniform profile gives the mean tension in every lane and reproduces the single-lane
 result. Section: lanes, wound-on tension, hoop stress, pressure and plastic strain per lane at up
 to 60 radii, per lane the largest wound-on tension, lowest hoop stress, largest pressure, first
@@ -3366,7 +3369,11 @@ entrained film), and `air_cases` gives both (`AIR_CASES_BRACKET_THE_NIP_EFFECT`)
 profile across the width, or a measured air content of the wound coil, would narrow them. The
 section also gives `air_entrainment` (film at the core and the outer radius, over the strip
 thickness; `ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS`; 20.6 and 82.4 um at the battery-foil
-coil, 13 m/s and 900 N/m, 0.69 to 2.7 strip thicknesses) and `deflector_roll` (film on
+coil, 13 m/s and 900 N/m, 0.69 to 2.7 strip thicknesses; set by the web tension at the wrap, the
+baseline winding tension, `tension_used_pa`: an ironing roll adds its traction at the nip, after
+the wrap; with no web tension `NOT_ASSESSABLE` with the reason, and the winding results stay;
+each of these two supplementary blocks fails on its own, never the winding result) and
+`deflector_roll` (film on
 `deflector_roll_radius_m`; with the strip roughness and the new
 `width_model.deflector_roll_roughness_rq_m` the traction is `LIKELY_LOST` above three times the
 combined roughness [SS-S58 EX/AB], else `KEPT`; without them `NOT_ASSESSABLE`).
@@ -3391,7 +3398,12 @@ of the normalised excess over ambient; the physical hottest and coldest points a
 conversion, and `regime` says which way the coil goes (`cooling`, `warming` when the surroundings
 are hotter than the winding temperature, `at_ambient`, with `regime_words`); in the warming and
 at-ambient regimes the limit rows carry `COIL_WARMS_NOT_COOLS` or `AT_AMBIENT_ALREADY` and a reason
-instead of a time. Rows per hold time: hottest point, coil mean,
+instead of a time. Surface values are reconstructed at the boundary: the outer surface and the
+end face from the last cell through the same two resistances the scheme uses
+(`theta_s = theta_cell/(1 + h*half cell/k)`); the hottest point (core side and mid width,
+adiabatic and symmetry planes) is the first cell centre, equal to the boundary value to second
+order; the coldest point (outer corner) is the product of the two boundary values. Rows per hold
+time: hottest point, coil mean,
 outer surface at mid width; `limit_rows` against the published coil limits read from
 `thermal_check.coil_limits_c` (75 C entering the final pass, 80 C leaving it, 90 C elongation
 decay, with their sources): above or below at winding and the time for the hottest point to fall
@@ -3751,7 +3763,8 @@ with fewer than 3 points it refuses (`NOT_FITTED`, outcome
 `UNDERDETERMINED_FEWER_POINTS_THAN_PARAMETERS`) and returns no number. When the fitted saturation
 stress equals the initial one (identical strengths: no rise) the characteristic strain has no
 effect: it is null, flag `FIT_CHARACTERISTIC_STRAIN_NOT_DETERMINED` with
-`characteristic_strain_reason`, and `law_rejected_by_validation` says so. Nothing is written into
+`characteristic_strain_reason`, and `law_rejected_by_validation` says so. A best characteristic
+strain at an end of the searched grid (0.05 or 5) carries `FIT_CHARACTERISTIC_STRAIN_AT_SEARCH_LIMIT`. Nothing is written into
 a case.
 
 ### 8.4 Speed-consistent chatter critical speed
@@ -3764,7 +3777,9 @@ the operating bite. The perturbed
 bites use the operating bite's model (review fix; section 10.2); scan speeds that model cannot
 solve are rejected rows, and when the lowest assessable speed is already unstable the status
 is `UNSTABLE_AT_LOWEST_ASSESSABLE_SPEED` with `lowest_assessable_exit_speed_m_s` (the crossing
-lies at or below it), never a crossing. Lengthwise demo (`chatter.speed_consistent`): the
+lies at or below it), never a crossing. A crossing whose refinement stops before its bracket
+closes to the tolerance (a rejected speed inside it, or the iteration limit) is
+`CROSSING_BRACKETED_NOT_REFINED` with the estimate and `crossing_bracket_m_s`. Lengthwise demo (`chatter.speed_consistent`): the
 higher placeholder friction below the operating speed makes Hitchcock reject the slow scan
 speeds, and at the lowest assessable speed, 19.9 m/s, the pass is already unstable with
 and without bite damping, so no speed-consistent critical speed is given (fixed friction

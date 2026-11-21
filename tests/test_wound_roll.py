@@ -274,12 +274,18 @@ class CoilTemperature(unittest.TestCase):
         # values of the solver before segment-by-segment stepping (400 equal steps to the time)
         r = self._at(10.0, [10.0])
         self.assertAlmostEqual(r['mean'], 0.9902552878566271, places=14)
-        self.assertAlmostEqual(r['outer_surface_mid_width'], 0.9571814812217477, places=14)
+        # the solver is unchanged: the cell-centre value as before; the reported surface value
+        # is now the boundary value (round six: 0.9571814812217477 -> 0.9547944949842873)
+        self.assertAlmostEqual(r['outer_surface_cell_centre_mid_width'], 0.9571814812217477,
+                               places=14)
+        self.assertAlmostEqual(r['outer_surface_mid_width'], 0.9547944949842873, places=12)
         c = self._cool(hold_times_s=[86400.0])
         row = c['rows'][0]
         self.assertAlmostEqual(row['hottest'], 0.28027454527752993, places=14)
         self.assertAlmostEqual(row['mean'], 0.2517311309063244, places=14)
-        self.assertAlmostEqual(row['outer_surface_mid_width'], 0.22189127525023664, places=14)
+        self.assertAlmostEqual(row['outer_surface_cell_centre_mid_width'], 0.22189127525023664,
+                               places=14)
+        self.assertAlmostEqual(row['outer_surface_mid_width'], 0.22059028405984438, places=12)
         self.assertEqual(len(c['hottest_history']), 1 + wr.COOLING_STEPS)
         t, v = c['hottest_history'][137]
         self.assertAlmostEqual(t, 29592.0, places=6)
@@ -333,6 +339,64 @@ class CoilTemperature(unittest.TestCase):
                               (30992232.999339223, 65217431.3476771, 21543903.201102853)):
             self.assertAlmostEqual(lane.outer_radius_m, r, places=13)
             self.assertAlmostEqual(max(lane.wound_on), t, delta=1e-4)
+
+    REVIEW = dict(inner_radius_m=0.15, outer_radius_m=0.6, width_m=1.2, surface_htc_w_m2k=20.0,
+                  k_radial_w_mk=0.1, k_axial_w_mk=220.0, rho_c_j_m3k=2.43e6,
+                  hold_times_s=[3600.0])
+
+    def test_surface_value_at_the_boundary(self):
+        from unittest import mock
+        # reviewer: the last cell centre (0.450) was reported as the outer surface (0.212)
+        r = wr.coil_cooling(**self.REVIEW)['rows'][0]
+        self.assertLess(abs(r['outer_surface_mid_width'] / 0.212 - 1), 0.01)
+        self.assertAlmostEqual(r['outer_surface_cell_centre_mid_width'], 0.4497, places=3)
+        self.assertLessEqual(r['coldest'], r['outer_surface_mid_width'])
+        self.assertAlmostEqual(r['coldest'], r['theta_r_outer_surface'] * r['theta_z_end_face'],
+                               places=12)
+        # grid refinement: the reconstructed value is nearer the fine grid than the cell centre
+        vals = {}
+        for n in (20, 40, 80, 160):
+            with mock.patch.object(wr, 'COOLING_CELLS', n):
+                x = wr.coil_cooling(**self.REVIEW)['rows'][0]
+            vals[n] = (x['outer_surface_mid_width'], x['outer_surface_cell_centre_mid_width'])
+        fine = vals[160][0]
+        for n in (20, 40, 80):
+            rec, cell = vals[n]
+            self.assertLess(abs(rec - fine), abs(cell - fine), n)
+            self.assertLess(abs(rec / fine - 1), 0.04, n)
+        # a well-conducting coil: surface and cell centre agree
+        good = wr.coil_cooling(**dict(self.REVIEW, k_radial_w_mk=200.0))['rows'][0]
+        self.assertLess(abs(good['outer_surface_mid_width']
+                            / good['outer_surface_cell_centre_mid_width'] - 1), 1e-3)
+
+    def test_allocation_bracket_and_force_balance(self):
+        import random
+        E, SY = 70e9, 165e6
+        # reviewer: a shorter lane (negative excess) left the linearised bracket; 10 kPa and 0
+        # both returned 157 kPa
+        for m, want in ((10e3, [40e3, 0.0, 0.0, 0.0]), (0.0, [0.0] * 4)):
+            _, al = wr.allocate_tension([0.3] * 4, [30e-6] * 4, [0.05] * 4,
+                                        [-0.003, 0.001, 0.001, 0.001], m,
+                                        youngs_modulus_pa=E, yield_stress_pa=SY)
+            for (sig, _), w_ in zip(al, want):
+                self.assertAlmostEqual(sig, w_, delta=1e-3)
+        rnd = random.Random(20261121)
+        for _ in range(300):
+            n = rnd.randint(2, 30)
+            s = [0.3 * (1 + rnd.uniform(-0.01, 0.01)) for _ in range(n)]
+            h = [30e-6 * rnd.uniform(0.8, 1.2) for _ in range(n)]
+            wd = [0.05 * rnd.uniform(0.2, 1.0) for _ in range(n)]
+            e = [rnd.uniform(-0.005, 0.005) for _ in range(n)]
+            m = rnd.uniform(0.0, 0.95) * SY
+            _, al = wr.allocate_tension(s, h, wd, e, m, youngs_modulus_pa=E, yield_stress_pa=SY)
+            area = sum(a * b for a, b in zip(wd, h))
+            force = sum(a * b * x[0] for a, b, x in zip(wd, h, al))
+            self.assertLessEqual(abs(force - m * area),
+                                 wr.ALLOCATION_FORCE_TOL * SY * area, (n, m))
+            self.assertTrue(all(0.0 <= x[0] <= SY for x in al))
+        with self.assertRaises(ValueError):
+            wr.allocate_tension([0.3, 0.3], [H, H], [0.05, 0.05], [-1.0, 0.0], 1e6,
+                                youngs_modulus_pa=E, yield_stress_pa=SY)
 
     def test_nip_tension_and_cap(self):
         t, capped = wr.wound_in_tension_pa(30e6, H, 500.0, 0.1, 165e6)
