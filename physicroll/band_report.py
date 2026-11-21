@@ -1980,19 +1980,20 @@ def _local_block(w):
         sup = st.get('supply') or {}
         fs = a.get('flow_stress_change_fraction')
         out.append(
-            '<p>Local state as differences from a healthy header '
+            '<p>Local state relative to a healthy, fully supplied header (a uniform lane at '
+            'the smooth film of the pass), not a change from the starting state '
             f'({_e(st.get("roll_surface_temperature_basis"))}). At the largest roll surface '
             f'difference, {_f(a.get("roll_surface_temperature_change_k"), 1, 3)} K at '
             f'{_f(a.get("z_m"), 1, 4)} m: inlet oil {_f(a.get("inlet_temperature_change_k"), 1, 3)}'
             f' K warmer (inlet weight {_f(cp.get("inlet_roll_temperature_weight"), 1, 3)}, '
             'assumed), viscosity ratio '
             f'{_f(a.get("viscosity_ratio"), 1, 6)}, film ratio {_f(a.get("film_ratio"), 1, 4)}, '
-            f'friction change {_f(a.get("friction_change"), 1, 3)} '
+            f'friction difference {_f(a.get("friction_change"), 1, 3)} '
             f'({_f(100 * (a.get("friction_change_fraction") or 0), 1, 3)} % of the pass '
-            'friction), flow stress change '
+            'friction), flow stress difference '
             + (f'{_f(100 * fs, 1, 3)} %' if _ok(fs) else
                'not evaluated (' + _e(st.get('flow_stress_change_reason')) + ')')
-            + ', strip exit temperature change '
+            + ', strip exit temperature difference '
             f'{_f(a.get("strip_exit_temperature_change_k"), 1, 3)} K (strip-to-roll coupling '
             f'{_f(cp.get("strip_roll_temperature_coupling"), 1, 3)}).'
             + (' Oil supply of a healthy nozzle: a film of '
@@ -2013,7 +2014,8 @@ def _local_block(w):
     rows = [_local_row('band of ' + _txt(b.get('band_of')), b) for b in ls.get('at_bands') or []]
     if rows:
         out.append('<p>At every band of the roll-growth term and of the mechanical net '
-                   '[I-units, + loose, - tight]:</p>' + _table(head, rows, 'wrapall'))
+                   '[I-units, + loose, - tight; relative to a healthy, fully supplied header]:'
+                   '</p>' + _table(head, rows, 'wrapall'))
     else:
         out.append('<p>No band of the roll-growth term or of the mechanical net.</p>')
     texts = [b.get('net_text') for b in ls.get('at_bands') or [] if b.get('net_text')]
@@ -2043,7 +2045,8 @@ def _local_block(w):
                 + '.')
     texts = ranges + texts
     if erows:
-        out.append('<p>Valve events, at the event\'s monitor position:</p>'
+        out.append('<p>Valve events, at the event\'s monitor position (changes from the '
+                   'starting steady state):</p>'
                    + _table(head, erows, 'wrapall'))
     out.append(_ul([_e(t) for t in texts]))
     co = ls.get('compliance_only') or {}

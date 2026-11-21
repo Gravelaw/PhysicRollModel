@@ -633,12 +633,30 @@ def point_row(j, z, roll, terms, weight_film, missing, entered_weight):
     return row
 
 
-def _weight_films(z, dtr, params, sp, sens):
+def _weight_films(z, dtr, params, sp, sens, start_friction=None):
+    """Film terms at inlet weights 0 and 1; ``start_friction`` (a change over time): the
+    friction change of the starting state, subtracted (at no surface change the inlet weight
+    does not matter, so one starting profile serves both weights)."""
     out = []
     for wt in (0.0, 1.0):
         ch = local_changes(z, dtr, dict(params, inlet_roll_temperature_weight=wt))
+        dmu = ch['friction_change'] if start_friction is None else [
+            a - b for a, b in zip(ch['friction_change'], start_friction)]
         out.append(_force_i_units(z, [sens['dforce_per_width_dfriction_n_m'] * d
-                                      for d in ch['friction_change']], sp, True))
+                                      for d in dmu], sp, True))
+    return out
+
+
+def against_start(ch, start):
+    """Local changes of a later state minus those of the starting state (``local_changes``
+    is relative to a fully supplied, uniform lane): the friction terms are differenced; the
+    temperature terms are differences from the start already (``d_surface`` from the start;
+    the strip temperature term is relative to its own mean)."""
+    out = dict(ch)
+    out['friction_change'] = [a - b for a, b in zip(ch['friction_change'],
+                                                   start['friction_change'])]
+    out['friction_change_fraction'] = [a - b for a, b in zip(
+        ch['friction_change_fraction'], start['friction_change_fraction'])]
     return out
 
 
@@ -698,6 +716,7 @@ def event_sources(context, sp, sens, th):
     from . import band_width as bw
     params, z, idx = context['params'], context['z'], context['idx']
     supply_of = context.get('supply_of')
+    start = local_changes(z, [0.0] * len(z), params)
 
     def one(snap, base_r, base_s, ts, x, p):
         dtr = [snap['surface_temperature_k'][i] - base_s[i] for i in idx]
@@ -706,9 +725,11 @@ def event_sources(context, sp, sens, th):
         roll = bw._linear_feedback_i_units(fb, sp)
         if len(roll) != len(z):
             raise ValueError('the shape grid differs from the strip samples')
-        ch = local_changes(z, dtr, p)
+        # a change from the starting steady state: minus the start's own local state (no
+        # surface change, the starting supply), so an event that changes nothing gives zero
+        ch = against_start(local_changes(z, dtr, p), start)
         terms = source_terms(z, _changes_for_terms(ch, params), sp, sens)
-        wf = _weight_films(z, dtr, p, sp, sens)
+        wf = _weight_films(z, dtr, p, sp, sens, start_friction=start['friction_change'])
         j = min(range(len(z)), key=lambda k: abs(z[k] - x))
         row = point_row(j, z, roll, terms, wf, terms['missing_terms'],
                         params['inlet_roll_temperature_weight'])

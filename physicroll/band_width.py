@@ -3752,6 +3752,12 @@ def oil_supply_note(w, local):
            'basis': ('oil supply held as before the valve change' if mode == 'held' else
                      'oil supply following the valves at once (steady supply model, no '
                      'carry-over, single-row header)'),
+           'local_terms_basis': (
+               'every local term is a change from the starting steady state (its own local '
+               'state, at no surface change and the starting supply, subtracted term by term)'
+               + ('' if mode == 'held' else
+                  '; the difference between the switched and the starting supply appears as a '
+                  'step at the first sample')),
            'other_bound_run': False}
     if has_flow and mode == 'held':
         out['note'] = ('with the supply following the valves a closed zone would also starve '
@@ -4214,6 +4220,25 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
 
     def reading(means):
         return bsn.readings(list(zip(means, cov)), edges, spread)[0][j]
+
+    def local_readings(ch):
+        """(force term, strip temperature term) readings of one set of local changes."""
+        dp = [ls_['dforce_per_width_dfriction_n_m'] * d for d in ch['friction_change']]
+        if ch.get('flow_stress_change_fraction') is not None:
+            dp = [a + ls_['dforce_per_width_dflow_stress_m'] * ls_['flow_stress_pa'] * b
+                  for a, b in zip(dp, ch['flow_stress_change_fraction'])]
+        r_ff_ = reading([None if r is None else math.fsum(a * b for a, b in zip(r, dp))
+                         for r in force_rows])
+        r_t_ = 0.0
+        if ch.get('strip_exit_temperature_k') is not None:
+            it = ss.thermal_flatness_term(zs, ch['strip_exit_temperature_k'])['i_units']
+            r_t_ = reading([m for m, _ in bsn.zone_means(zs, it, a0, a1, edges)])
+        return r_ff_, r_t_
+    if have_local:
+        # the local terms of the STARTING steady state (no surface change, the starting oil
+        # supply): local_changes is relative to a fully supplied, uniform lane, so every step
+        # is taken minus this, term by term; a series is then a change from the start
+        r_ff0, r_t0 = local_readings(band_local.local_changes(zs, [0.0] * len(zs), lp))
     times = [0.0]
     ser = {k: [0.0] for k in ZT_SERIES}
     surf, surf_rel = [0.0], [0.0]
@@ -4231,17 +4256,8 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
         surf_rel.append(bsn.readings(list(zip(sm_, cov)), edges, 0.0)[1][j])
         if have_local:
             # the oil supply held as before the switch, or following it (event_oil_supply)
-            ch = band_local.local_changes(zs, dtr, lp_sw)
-            dp = [ls_['dforce_per_width_dfriction_n_m'] * d for d in ch['friction_change']]
-            if ch.get('flow_stress_change_fraction') is not None:
-                dp = [a + ls_['dforce_per_width_dflow_stress_m'] * ls_['flow_stress_pa'] * b
-                      for a, b in zip(dp, ch['flow_stress_change_fraction'])]
-            r_ff = reading([None if r is None else math.fsum(a * b for a, b in zip(r, dp))
-                            for r in force_rows])
-            r_t = 0.0
-            if ch.get('strip_exit_temperature_k') is not None:
-                it = ss.thermal_flatness_term(zs, ch['strip_exit_temperature_k'])['i_units']
-                r_t = reading([m for m, _ in bsn.zone_means(zs, it, a0, a1, edges)])
+            r_ff, r_t = local_readings(band_local.local_changes(zs, dtr, lp_sw))
+            r_ff, r_t = r_ff - r_ff0, r_t - r_t0
             ser['roll_growth_plus_strip_temperature'].append(r_roll + r_t)
             ser['mechanical_net'].append(r_roll + r_ff)
             ser['as_measured_hot'].append(r_roll + r_ff + r_t)

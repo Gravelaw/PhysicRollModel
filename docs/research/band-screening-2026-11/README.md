@@ -30,6 +30,7 @@ Maintained documents built from these reports:
 | [phase1-equations.md](phase1-equations.md) (2026-11-19) | Equations and constants the gap reports cite without giving | `E` (ids `E1`-`E19`) |
 | [roll-grinding.md](roll-grinding.md) (2026-11-20) | Roll grinding for foil and thin-strip mills: ground camber, accuracy and roughness, grinding marks that print, wear, open data | `RG` (ids `RG1`-`RG51`) |
 | [spray-nozzles.md](spray-nozzles.md) (2026-11-20) | Coolant nozzles and spray headers on aluminium cold and foil mills: nozzle types, rows and pitch, zone control and valves, flow and pressure, footprint and heat transfer, the basis of published coefficients | `SN` |
+| [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md) (2026-11-21) | Research for Phase 3, before it is built: the four-high roll stack, the closed gap (roll kiss), the width-coupled strip model, edge drop and roll ends, spray rows, mill limits, published cases to check against, and a ranked plan | `P3` |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.
@@ -55,6 +56,16 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 - "as printed": transcribed although it looks wrong, with the reason given beside it.
 
 ## Statements later corrected
+
+- **Found by the Phase 3 research, not yet corrected in the guide or the register** (to be
+  corrected with the Phase 3 strip-coupling work; see part 4 of
+  [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md)): the guide (7.14)
+  and register rows L-SHAPE-02 and L-SHAPE-19 say the literature neither supports nor
+  contradicts the pointwise exit-tension feedback; three published roll-stack models use it in
+  that form, although none validates its size for a narrow band at foil gauge. The gap study
+  (G2) and guide 3.2 overstate what is lost at closed gap (bender and screw-down still act in
+  part), and the quoted 22 % load share is at extreme decrease bending. Closed gap is not set
+  by gauge alone: it depends on ground camber, bending and strip width.
 
 - **8011 minimum strength.** The first battery-foil report grouped 8011 with the high-strength
   grades of the collector-foil standard, at about 220–230 MPa or more. The grade report found the

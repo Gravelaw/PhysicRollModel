@@ -4850,9 +4850,10 @@ def _hot_stripe_view(result, case=None):
                         'used': nb['held_i_units'], 'follows': nb['following_valves_i_units'],
                         'hot': None, 'event': True, 'terms': {},
                         'sign_depends': bool(e.get('sign_depends_on_oil_supply_bound'))})
-    band_text = (f'The roll, the oil film and the softer metal together give between '
-                 f'{_f3(r0["low"])} and {_f3(r0["high"])} I-units at the largest band '
-                 f'({r0["label"]}), depending on how much the roll warms the oil.')
+    band_text = (f'Compared with a healthy, fully supplied header, the roll, the oil film and '
+                 f'the softer metal together give between {_f3(r0["low"])} and '
+                 f'{_f3(r0["high"])} I-units at the largest band ({r0["label"]}), depending on '
+                 'how much the roll warms the oil.')
     if ev_rows:
         e0 = ev_rows[0]
         text = (f'{e0["label"][0].upper() + e0["label"][1:]}: the net lies between '

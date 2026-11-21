@@ -47980,6 +47980,7 @@
       "oil_supply": {
         "basis": "oil supply held as before the valve change",
         "event_oil_supply": "held",
+        "local_terms_basis": "every local term is a change from the starting steady state (its own local state, at no surface change and the starting supply, subtracted term by term)",
         "note": "with the supply following the valves a closed zone would also starve the film; run with event_oil_supply follows_valves to see that bound",
         "other_bound_run": false
       },

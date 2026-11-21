@@ -2761,9 +2761,15 @@ strip sample of the steady thermal grid. **It makes no band** (SPEC19 package 2 
 changes into I-units) and feeds nothing back into the bite, the heat row or the roll
 temperature.
 
-**Difference method.** Every quantity is a difference from the healthy header at the same pass,
-as the radius stripes are (section 7.1): a healthy header gives zero everywhere, and the levels
-(the pass friction, the inlet temperature, the film of the friction row) stay those of the pass.
+**Difference method.** Every quantity of the steady local state and the steady local sources is
+relative to a healthy, fully supplied header at the same pass (a uniform lane at the smooth film
+of the pass), as the radius stripes are (section 7.1): a healthy header gives zero everywhere, and
+the levels (the pass friction, the inlet temperature, the film of the friction row) stay those of
+the pass. These are not changes from the case's starting state: a lane already starved at the
+start shows its starvation here. Where the local terms are turned into a change over time (valve
+events, the zone step test) the starting state's own local state is subtracted term by term, so
+a change of nothing reads zero; the flatness loop reads deviations from the healthy, fully
+supplied header, as its mechanical reading does.
 
 The nine formulas, per strip sample `z` (`ref` = healthy header):
 
