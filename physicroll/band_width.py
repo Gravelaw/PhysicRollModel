@@ -3827,6 +3827,10 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
     op = _ReadingOperator(zs, sp, a0, a1, edges, sm['neighbour_spreading_fraction'])
     ref_g = [ref['radius_growth_m'][i] for i in idx]
     ref_s = ref['surface_temperature_k']
+    # local_changes takes differences from the HEALTHY header (band_local contract); the
+    # mechanical reading's reference (ref, the header at the initial level) is the healthy one
+    # whenever that level is the top level
+    healthy_s = healthy['surface_temperature_k']
     hot = fc['include_local_sources']
     compensated = bool(sm.get('temperature_compensated'))
     force_rows = None
@@ -3843,7 +3847,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         if not hot:
             return None
         from . import band_local
-        dtr = [surface[i] - ref_s[i] for i in idx]
+        dtr = [surface[i] - healthy_s[i] for i in idx]
         # the oil supply held as at the start, or following the valves (event_oil_supply)
         p_now = band_local.supply_params(lparams, supply_of, now['levels'], _oil_mode(w))
         ch = band_local.local_changes(zs, dtr, p_now)
@@ -4235,10 +4239,14 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
             r_t_ = reading([m for m, _ in bsn.zone_means(zs, it, a0, a1, edges)])
         return r_ff_, r_t_
     if have_local:
-        # the local terms of the STARTING steady state (no surface change, the starting oil
-        # supply): local_changes is relative to a fully supplied, uniform lane, so every step
-        # is taken minus this, term by term; a series is then a change from the start
-        r_ff0, r_t0 = local_readings(band_local.local_changes(zs, [0.0] * len(zs), lp))
+        # every step is a change from the STARTING steady state: both states are evaluated
+        # against the healthy-header reference (the start at d0, the step at d0 + dtr) and
+        # subtracted (band_local.change_between); d0 from the local state, else one healthy
+        # steady solve
+        d0 = local.get('d0')
+        if d0 is None:
+            hs = th.steady([1.0] * th.count)['surface_temperature_k']
+            d0 = [actual['surface_temperature_k'][i] - hs[i] for i in idx]
     times = [0.0]
     ser = {k: [0.0] for k in ZT_SERIES}
     surf, surf_rel = [0.0], [0.0]
@@ -4256,8 +4264,8 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
         surf_rel.append(bsn.readings(list(zip(sm_, cov)), edges, 0.0)[1][j])
         if have_local:
             # the oil supply held as before the switch, or following it (event_oil_supply)
-            r_ff, r_t = local_readings(band_local.local_changes(zs, dtr, lp_sw))
-            r_ff, r_t = r_ff - r_ff0, r_t - r_t0
+            r_ff, r_t = local_readings(band_local.change_between(
+                zs, d0, [a + b for a, b in zip(d0, dtr)], lp, lp_sw))
             ser['roll_growth_plus_strip_temperature'].append(r_roll + r_t)
             ser['mechanical_net'].append(r_roll + r_ff)
             ser['as_measured_hot'].append(r_roll + r_ff + r_t)
@@ -5884,7 +5892,7 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
     # SPEC19 package 5: zone step test emulation (never evidence)
     try:
         lz = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
-               'supply_of': local_ctx.get('supply_of')}
+               'supply_of': local_ctx.get('supply_of'), 'd0': local_ctx.get('d0')}
               if local_ctx and local_sens is not None else None)
         out['zone_step_test'] = zone_step_test_section(case, w, th, sp, actual, lz, bite)
     except SECTION_ERRORS as exc:

@@ -122,5 +122,73 @@ class ChangesFromTheStart(unittest.TestCase):
                 self.assertLess(abs(a - b), 0.01)
 
 
+class ChangeBetweenStates(unittest.TestCase):
+    """Both states against the healthy-header reference, then subtracted (round nine)."""
+
+    def test_reviewer_step_from_a_partly_closed_start(self):
+        # nozzles 3-4 at 0.2, inlet weight 1, no coupling, no oil supply: a 60 s step to 1;
+        # 54.71 s when the step was evaluated as if the start were the healthy reference
+        from tests.test_band_lengthwise import TRIBOLOGY
+        c = _short(levels=[1, 1, 1, 0.2, 0.2, 1, 1, 1])
+        c['tribology'] = dict(TRIBOLOGY)
+        c['width_model']['flatness_control'] = None
+        c['width_model']['local_coupling'] = {'provenance': 'x',
+                                              'inlet_roll_temperature_weight': 1.0,
+                                              'strip_roll_temperature_coupling': 0.0}
+        c['width_model']['zone_step_test'] = {'nozzle_indices': [3, 4], 'level': 1.0,
+                                              'hold_s': 60.0, 'fit_windows_s': [60],
+                                              'provenance': 'x'}
+        f = bd.diagnose(c)['width']['zone_step_test']['series']['mechanical_net']['fits'][0]
+        self.assertLess(abs(f['time_constant_s'] / 50.65 - 1), 0.01)
+
+    def test_linear_for_a_small_step_and_second_order_for_a_large_one(self):
+        from physicroll import band_local as bl
+        from tests.test_band_local import LOCAL, _params
+        p = _params(dict(LOCAL, inlet_roll_temperature_weight=1.0,
+                         oil_flow_per_nozzle_m3_s=None))
+        z = [0.5, 0.6, 0.7]
+        d0 = [-20.0, 0.0, 15.0]                    # a start displaced from the reference
+        u = [1.0, 1.0, 1.0]
+
+        def fric(start, step):
+            return bl.change_between(z, start, [a + step * b for a, b in zip(start, u)],
+                                     p, p)['friction_change']
+        # identical states: exact zero
+        self.assertEqual(fric(d0, 0.0), [0.0] * 3)
+        # linear for a small step: twice the step, twice the change
+        a, b = fric(d0, 0.01), fric(d0, 0.02)
+        for x, y in zip(a, b):
+            self.assertAlmostEqual(y / x, 2.0, delta=1e-3)
+        # for a large step D the difference from the old evaluation f(D) - f(0) is the
+        # curvature times d0 times D (second order): f''(0)*d0*D, from a central difference
+        D = 10.0
+        new = fric(d0, D)
+        old = fric([0.0] * 3, D)
+        for i in range(3):
+            def f(t):
+                return bl.local_changes(z, [t] * 3, p)['friction_change'][i]
+            h = 1.0
+            fpp = (f(h) - 2 * f(0.0) + f(-h)) / h ** 2
+            pred = fpp * d0[i] * D
+            got = new[i] - old[i]
+            if d0[i] == 0:
+                self.assertAlmostEqual(got, 0.0, places=12)
+            else:
+                self.assertLess(abs(got / pred - 1), 0.25, (i, got, pred))
+
+    def test_flow_stress_and_strip_temperature_terms_are_linear(self):
+        from physicroll import band_local as bl
+        from tests.test_band_local import LOCAL, _params
+        p = _params(dict(LOCAL, strip_roll_temperature_coupling=1.0,
+                         oil_flow_per_nozzle_m3_s=None))
+        z = [0.5, 0.6, 0.7]
+        d0, d1 = [-20.0, 0.0, 15.0], [-12.0, 3.0, 25.0]
+        ch = bl.change_between(z, d0, d1, p, p)
+        direct = bl.local_changes(z, [b - a for a, b in zip(d0, d1)], p)
+        for k in ('flow_stress_change_fraction', 'strip_exit_temperature_change_k',
+                  'inlet_temperature_change_k'):
+            for x, y in zip(ch[k], direct[k]):
+                self.assertAlmostEqual(x, y, places=12)
+
 if __name__ == '__main__':
     unittest.main()

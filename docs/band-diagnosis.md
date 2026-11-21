@@ -2766,10 +2766,13 @@ relative to a healthy, fully supplied header at the same pass (a uniform lane at
 of the pass), as the radius stripes are (section 7.1): a healthy header gives zero everywhere, and
 the levels (the pass friction, the inlet temperature, the film of the friction row) stay those of
 the pass. These are not changes from the case's starting state: a lane already starved at the
-start shows its starvation here. Where the local terms are turned into a change over time (valve
-events, the zone step test) the starting state's own local state is subtracted term by term, so
-a change of nothing reads zero; the flatness loop reads deviations from the healthy, fully
-supplied header, as its mechanical reading does.
+start shows its starvation here. `band_local.local_changes` takes temperature differences from the
+healthy-header reference; where the local terms are turned into a change over time (valve
+events, the zone step test) both states are evaluated against that reference and subtracted
+(`band_local.change_between`: the start at `d0` = starting surface minus healthy surface, the
+later state at `d0 + dT`), because the film response is non-linear in temperature; a change of
+nothing reads zero. The flatness loop reads deviations from the healthy, fully supplied header,
+as its mechanical reading does, so its local terms take the surface minus the healthy surface.
 
 The nine formulas, per strip sample `z` (`ref` = healthy header):
 

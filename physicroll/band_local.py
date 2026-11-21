@@ -275,7 +275,13 @@ def local_params(case, w, trib, lub, closure, surface, bite, heat_row, friction_
 
 def local_changes(z_strip, d_surface_temperature_k, params):
     """Formulas 2-9 for a roll-surface temperature difference profile (steady or a snapshot)
-    on the strip samples ``z_strip``. Returns the profiles and the conditional flags."""
+    on the strip samples ``z_strip``. Returns the profiles and the conditional flags.
+
+    CONTRACT: temperature differences are from the HEALTHY-HEADER REFERENCE STATE (the pass's
+    inlet temperature and smooth film, a fully supplied, uniform lane); every returned change
+    is relative to that state, and the film response is non-linear in temperature. A caller
+    that wants a change between two states evaluates both against the reference and subtracts:
+    ``change_between`` does exactly that and is the one place that does it."""
     z = list(z_strip)
     dtr = [float(x) for x in d_surface_temperature_k]
     if len(dtr) != len(z):
@@ -412,8 +418,13 @@ def local_state_section(case, w, th, steady, trib, bite, heat_row, friction_row,
                     for i in idx]
             return dict(sup, q_per_length_m2_s=[sup['q_unit_m2_s'] * wts[i] for i in idx],
                         nozzle_level=near)
+        # the starting state's roll surface FROM THE HEALTHY-HEADER REFERENCE on the strip
+        # samples (circumferential mean, the surface the transients start from): transients
+        # take their changes from it (change_between)
+        d0 = [steady['surface_temperature_k'][i] - steady['healthy_surface_temperature_k'][i]
+              for i in idx]
         context.update(params=params, changes=ch, z=z, idx=idx, dtr=dtr,
-                       z_full=list(steady['z_m']), supply_of=supply_of)
+                       z_full=list(steady['z_m']), supply_of=supply_of, d0=d0)
     flags = list(params['flags']) + ch['flags']
     flags += [f for f in params['closure_flags'] if f not in flags]
     j = max(range(len(z)), key=lambda k: abs(dtr[k]))
@@ -633,30 +644,46 @@ def point_row(j, z, roll, terms, weight_film, missing, entered_weight):
     return row
 
 
-def _weight_films(z, dtr, params, sp, sens, start_friction=None):
-    """Film terms at inlet weights 0 and 1; ``start_friction`` (a change over time): the
-    friction change of the starting state, subtracted (at no surface change the inlet weight
-    does not matter, so one starting profile serves both weights)."""
+def _weight_films(z, dtr, params, sp, sens, d_start=None, params_start=None):
+    """Film terms at inlet weights 0 and 1. ``dtr`` is a difference from the healthy-header
+    reference; with ``d_start`` (a change between two states) each weight's film is the change
+    from the starting state (``change_between``)."""
     out = []
     for wt in (0.0, 1.0):
-        ch = local_changes(z, dtr, dict(params, inlet_roll_temperature_weight=wt))
-        dmu = ch['friction_change'] if start_friction is None else [
-            a - b for a, b in zip(ch['friction_change'], start_friction)]
+        p_end = dict(params, inlet_roll_temperature_weight=wt)
+        if d_start is None:
+            ch = local_changes(z, dtr, p_end)
+        else:
+            ch = change_between(z, d_start, dtr, dict(params_start or params,
+                                                      inlet_roll_temperature_weight=wt), p_end)
         out.append(_force_i_units(z, [sens['dforce_per_width_dfriction_n_m'] * d
-                                      for d in dmu], sp, True))
+                                      for d in ch['friction_change']], sp, True))
     return out
 
 
-def against_start(ch, start):
-    """Local changes of a later state minus those of the starting state (``local_changes``
-    is relative to a fully supplied, uniform lane): the friction terms are differenced; the
-    temperature terms are differences from the start already (``d_surface`` from the start;
-    the strip temperature term is relative to its own mean)."""
-    out = dict(ch)
-    out['friction_change'] = [a - b for a, b in zip(ch['friction_change'],
-                                                   start['friction_change'])]
-    out['friction_change_fraction'] = [a - b for a, b in zip(
-        ch['friction_change_fraction'], start['friction_change_fraction'])]
+DIFFERENCED_KEYS = ('friction_change', 'friction_change_fraction', 'inlet_temperature_change_k',
+                    'flow_stress_change_fraction', 'strip_exit_temperature_change_k',
+                    'mid_bite_strip_temperature_change_k', 'roll_surface_temperature_change_k')
+
+
+def change_between(z_strip, d_start, d_end, params_start, params_end):
+    """Local changes from a starting state to a later state: both evaluated by
+    ``local_changes`` against the healthy-header reference (``d_start``, ``d_end``: roll
+    surface temperature differences of each state FROM THAT REFERENCE; ``params_*``: each
+    state's parameters, e.g. its oil supply) and subtracted. The friction, inlet, flow-stress
+    and strip-temperature changes are differences; the strip exit temperature profile is the
+    reference plus the change (its flatness term is linear in it); film ratio, viscosity and
+    film thickness are those of the later state. Identical states give exact zeros."""
+    end = local_changes(z_strip, d_end, params_end)
+    start = local_changes(z_strip, d_start, params_start)
+    out = dict(end)
+    for k in DIFFERENCED_KEYS:
+        a, b = end.get(k), start.get(k)
+        out[k] = None if a is None or b is None else [x - y for x, y in zip(a, b)]
+    if out.get('strip_exit_temperature_k') is not None:
+        t_ref = params_end['strip_exit_temperature_ref_k']
+        out['strip_exit_temperature_k'] = (None if t_ref is None else
+                                           [t_ref + x for x in out['strip_exit_temperature_change_k']])
     return out
 
 
@@ -716,7 +743,7 @@ def event_sources(context, sp, sens, th):
     from . import band_width as bw
     params, z, idx = context['params'], context['z'], context['idx']
     supply_of = context.get('supply_of')
-    start = local_changes(z, [0.0] * len(z), params)
+    d0 = context.get('d0') or [0.0] * len(z)     # the start, from the healthy reference
 
     def one(snap, base_r, base_s, ts, x, p):
         dtr = [snap['surface_temperature_k'][i] - base_s[i] for i in idx]
@@ -725,11 +752,12 @@ def event_sources(context, sp, sens, th):
         roll = bw._linear_feedback_i_units(fb, sp)
         if len(roll) != len(z):
             raise ValueError('the shape grid differs from the strip samples')
-        # a change from the starting steady state: minus the start's own local state (no
-        # surface change, the starting supply), so an event that changes nothing gives zero
-        ch = against_start(local_changes(z, dtr, p), start)
+        # a change from the starting steady state: both states against the healthy-header
+        # reference (the start at d0, the snapshot at d0 + dtr) and subtracted
+        d_end = [a + b for a, b in zip(d0, dtr)]
+        ch = change_between(z, d0, d_end, params, p)
         terms = source_terms(z, _changes_for_terms(ch, params), sp, sens)
-        wf = _weight_films(z, dtr, p, sp, sens, start_friction=start['friction_change'])
+        wf = _weight_films(z, d_end, p, sp, sens, d_start=d0, params_start=params)
         j = min(range(len(z)), key=lambda k: abs(z[k] - x))
         row = point_row(j, z, roll, terms, wf, terms['missing_terms'],
                         params['inlet_roll_temperature_weight'])

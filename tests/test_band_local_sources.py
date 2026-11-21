@@ -241,6 +241,9 @@ class BatteryFoilArtifactTests(unittest.TestCase):
 
 
 PINS = (     # the implementation's own values (whole profiles, mean removed)
+    # the event values are changes from the starting state with both states evaluated against
+    # the healthy-header temperature reference (band_local.change_between); before that the
+    # film term was 5e-6 larger in magnitude
     ('steady', 'roll_growth_i_units', 25.088755219209194),
     ('steady', 'film_i_units', -3.7325725867970356),
     ('steady', 'flow_stress_i_units', 0.5657019897486425),
@@ -249,12 +252,12 @@ PINS = (     # the implementation's own values (whole profiles, mean removed)
     ('steady', 'as_measured_hot_i_units', 25.977588051150647),
     ('steady', 'mechanical_net_at_weight_1_i_units', 18.237098849489662),
     ('event', 'roll_growth_i_units', 17.964753960759754),
-    ('event', 'film_i_units', -10.031969075842007),
+    ('event', 'film_i_units', -10.031918709809743),
     ('event', 'flow_stress_i_units', 1.5377245247564344),
     ('event', 'strip_temperature_i_units', 11.018599171703443),
-    ('event', 'mechanical_net_i_units', 9.470509409674182),
-    ('event', 'as_measured_hot_i_units', 20.489108581377625),
-    ('event', 'mechanical_net_at_weight_1_i_units', -0.21054279265303344))
+    ('event', 'mechanical_net_i_units', 9.470559775706446),
+    ('event', 'as_measured_hot_i_units', 20.48915894740989),
+    ('event', 'mechanical_net_at_weight_1_i_units', -0.21034276601465884))
 # the planner's peak estimates (SPEC19 package 2 table); 15 % except the flow-stress term of
 # the steady row (0.566 against 0.7): the prototype used dY = -c_T*w*dT_r, the brief's
 # formula 7 0.5*eta_x*dT_r (0.422 against 0.5 of dT_r), which accounts for 16 % of the 19 %
