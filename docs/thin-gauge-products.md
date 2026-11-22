@@ -550,6 +550,53 @@ Plane-strain factor (plane-strain yield / uniaxial yield) under Hill's 1948 crit
 
 Hill-type criteria are known to be poor for aluminium [M, from memory, as in the report]. The engine keeps the isotropic 2/sqrt(3); no bite uses these factors.
 
+## Recipe rules: pinhole limits by gauge and softening onsets
+
+Two rule tables read by `physicroll/recipe_rules.py` (the case section `recipe_checks`). Look-ups only: no pinhole model, no softening or recovery model.
+
+### Pinhole acceptance limits by gauge and grade
+
+Maximum pinholes per m², as the standards state them: the limit the product must meet at this gauge; the tool does not predict pinholes. Bands are closed at both ends; a gauge on the end shared by two bands belongs to the LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst choice].
+
+| Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |
+|---|---|---|---|---|---|---|
+| GB/T 3198-2020 | 6.0 µm | 500 | 1000 | 1500 | PK-S14 | V |
+| GB/T 3198-2020 | 6.5-7 µm | 150 | 300 | 500 | PK-S14 | V |
+| GB/T 3198-2020 | 7-9 µm | 100 | 150 | 200 | PK-S14 | V |
+| GB/T 3198-2020 | 9-12 µm | 20 | 50 | 100 | PK-S14 | V |
+| GB/T 3198-2020 | 20-40 µm | 0 | 5 | 10 | PK-S14 | V |
+| GB/T 33143-2022 | up to 10 µm | 15 | 20 | 30 | BF-S2 | EX |
+| GB/T 33143-2022 | 10-13 µm | 6 | 10 | 15 | BF-S2 | EX |
+| GB/T 33143-2022 | 13-15 µm | 3 | 5 | 10 | BF-S2 | EX |
+| GB/T 33143-2022 | 15-20 µm | 0 | 3 | not captured | BF-S2 | EX |
+| T/ZZB 2638-2022 | 8-10 µm | 20 (one limit for every grade) |  |  | BG-G3 | FT |
+| T/ZZB 2638-2022 | 10-13 µm | 10 (one limit for every grade) |  |  | BG-G3 | FT |
+| T/ZZB 2638-2022 | 13-15 µm | 5 (one limit for every grade) |  |  | BG-G3 | FT |
+| T/ZZB 2638-2022 | 15-20 µm | 0 (one limit for every grade) |  |  | BG-G3 | FT |
+
+- GB/T 3198-2020, aluminium and aluminium-alloy foil (packaging and household foil): the standard text was read as excerpts [F]; the pinhole table is a third-party transcription [V]: the standard itself was not seen for it. Not covered: below 6.0 µm; between 6.0 and 6.5 µm; between 12 and 20 µm (not in the transcription); above 40 µm.
+- GB/T 33143-2022, aluminium foil for lithium-ion batteries (collector foil): a draft English translation with tables, read as long excerpts (tables partly garbled in the report's read); the ordinary grade at 15-20 µm was not captured. Not covered: above 20 µm (the standard stops at 20 µm).
+- T/ZZB 2638-2022, battery collector foil (a group standard): full text read by the second battery report; one limit per gauge band. Not covered: below 8 µm; above 20 µm.
+- Missing in every source: any table relating pinhole count to gauge for a given stock, alloy or oil filtration grade, and any filtration-grade data. The rule states the applicable acceptance limit; it does not predict pinholes.
+- Foreign particles of 10-70 µm perforate 40 µm foil; Al-Fe particles of 2-3 µm do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15]
+
+### Softening onsets by alloy group
+
+Published onsets: the onsets come from heating tests, not from a coil cooling down: a rough guide, not a limit.
+
+| Alloy group | Temper | Kind | Onset as stated | Onset [K] | Heating condition | Source | Read |
+|---|---|---|---|---|---|---|---|
+| 8079 and 8021 | any | published test | softening start 200-220 °C | 473.15-493.15 | as-rolled 50 µm foil of an industrial route without intermediate anneal (1050, 1200, 8079, 8021); the heating rate and time of the test are not given in the report | TM-LB6 | EX (figure values partly unreadable) |
+| 1050 | any | published test | softening start above 260 °C (the upper end is not stated) | above 533.15 | as-rolled 50 µm foil of an industrial route without intermediate anneal (1050, 1200, 8079, 8021); the heating rate and time of the test are not given in the report | TM-LB6 | EX (figure values partly unreadable) |
+| 8021 foil, 40 µm | any | published test | softening from 180 °C when heated at 40 °C/h | 453.15 | heated at 40 °C/h; 40 µm foil after 92 % cold reduction, 47.6 HV as rolled; heated at 10 °C/h it softens from the start (no onset temperature) | TM-LB18 | EX |
+| 1235-H18 (a vendor statement) | H18 | vendor statement | softens fast above 220 °C (one vendor page) | above 493.15 | one vendor page on 1235-H18 foil; no test, heating rate or time given; the report lists it under "not found" (recrystallisation temperature by alloy for hard foil) | BG-G43 | VP |
+
+- Battery foil (1060, also 1235 and 1100, 13 µm): strength and elongation were tracked for days after rolling at coil temperatures of 80-110 °C; elongation drops at 90 °C and above (also written "above 90 °C"), by over 20 % at worst; a 98 °C coil decays for over 60 days; coils at or below 80 °C settle in 16-20 days. [PT-T1 PT-T2; EX; figures not seen by the report] Threshold used: 363.15 K.
+- Missing in every source: a time-temperature limit per alloy for a coil. Only the battery-foil 90 °C statement has a time scale, and its figures were not seen. The check compares temperatures only; it has no softening or recovery kinetics.
+- Strip inside the roll gap: "above 200 °C needed before softening shows" (the report names no alloy for this statement). Context only, not used by the rule. [PT-T4]
+- Recovery of 1050 rolled 99.6 %: measured at 140-220 °C from 1 min; activation energy 131 rising to 186 kJ/mol. Context only: a time-temperature model from it is not built. [PT-T32]
+- 1100-H18 tested hot after holding up to 10 000 h: 165 / 150 MPa (tensile / yield) at room temperature; 145 / 130 at 100 °C; 125 at 150 °C; 40 at 205 °C. Context only. [PT-T31, PT-T39]
+
 ## 1. Li-ion cathode current-collector foil (`battery_collector_foil`)
 
 Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 µm 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9–20 µm; below 9 µm high-strength foil is "difficult" single, and pack rolling covers 5–20 µm. The Mino battery finishing mill minimum is 1×12 µm or 2×6 µm. [BF-S4, BF-S11, BF-S12, BF-S13, BF-S14, BF-S15, BF-S16, BF-S17, BF-S18, BF-S25]

@@ -32,7 +32,8 @@ python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_asperity_contact tests.test_band_friction_identification \
   tests.test_band_rate_temperature tests.test_band_heat_partition tests.test_roll_skin \
   tests.test_band_spray_calibration \
-  tests.test_roll_stack_full tests.test_roll_stack_full_refinement tests.test_band_roll_stack_full > "$S/e.txt" 2>&1 &
+  tests.test_roll_stack_full tests.test_roll_stack_full_refinement tests.test_band_roll_stack_full \
+  tests.test_recipe_rules > "$S/e.txt" 2>&1 &
 wait
 for f in a b c d e; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
 python scripts/smoke.py > "$S/smoke.txt" 2>&1; echo "smoke exit $?"

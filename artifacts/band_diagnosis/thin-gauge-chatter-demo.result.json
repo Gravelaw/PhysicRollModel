@@ -3927,6 +3927,7 @@
       "work_roll_radius_m": 0.2
     },
     "provenance": "SYNTHETIC demonstration, not plant data. Single-stand four-high aluminium cold mill (work roll 0.40 m, backup roll 1.15 m, half-stack masses 3000/22000 kg, K_wb 4e10 N/m, K_h 1.4e10 N/m, 3 % modal damping, strip E 70 GPa, 4 m spans). Final pass 0.30 -> 0.21 mm, mean flow stress 270 MPa, friction 0.03, tensions 25/30 MPa, run at 16 m/s; schedule 2.2 -> 0.21 mm in six passes with flow stress 190/220/240/255/265/270 MPa, friction 0.08/0.07/0.06/0.05/0.04/0.03 and exit speed 3/5/7.5/10/13/16 m/s, chosen so every pass derives with max_radius_ratio 1.5 (final pass ratio about 1.46; friction 0.05 on the final pass is rejected at ratio about 1.66). Observations were GENERATED FROM THE MODEL ITSELF: pitch = u / dominant model frequency at 14.5 and 16 m/s (cells 256, beta 0.5), onset speed = model critical speed rounded, gauge variation detected, both faces, worse at thinner gauge. The case therefore tests the screening logic, not the physics.",
+    "recipe_checks": null,
     "schedule": [
       {
         "entry_tension_pa": 15000000.0,
@@ -4200,6 +4201,11 @@
     "status": "NOT_SUPPLIED"
   },
   "provenance": "SYNTHETIC demonstration, not plant data. Single-stand four-high aluminium cold mill (work roll 0.40 m, backup roll 1.15 m, half-stack masses 3000/22000 kg, K_wb 4e10 N/m, K_h 1.4e10 N/m, 3 % modal damping, strip E 70 GPa, 4 m spans). Final pass 0.30 -> 0.21 mm, mean flow stress 270 MPa, friction 0.03, tensions 25/30 MPa, run at 16 m/s; schedule 2.2 -> 0.21 mm in six passes with flow stress 190/220/240/255/265/270 MPa, friction 0.08/0.07/0.06/0.05/0.04/0.03 and exit speed 3/5/7.5/10/13/16 m/s, chosen so every pass derives with max_radius_ratio 1.5 (final pass ratio about 1.46; friction 0.05 on the final pass is rejected at ratio about 1.66). Observations were GENERATED FROM THE MODEL ITSELF: pitch = u / dominant model frequency at 14.5 and 16 m/s (cells 256, beta 0.5), onset speed = model critical speed rounded, gauge variation detected, both faces, worse at thinner gauge. The case therefore tests the screening logic, not the physics.",
+  "recipe_checks": {
+    "not_supplied": true,
+    "reason": "recipe_checks is null or absent",
+    "status": "NOT_SUPPLIED"
+  },
   "recommended_next_measurements": [
     "Stone the strip and measure the mark pitch at two steady speeds: pitch should scale with speed (fixed frequency near the loaded symmetric mode); confirm thickness variation on the exit gauge or X-ray trace at that frequency during a slow speed ramp.",
     "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous lubricant.",

@@ -78,6 +78,7 @@ from . import band_width as bw
 from . import band_sensors
 from . import foil_gauge
 from . import mill_limits
+from . import recipe_rules
 from . import band_roll_stack
 from . import closed_gap_wording as cgw
 from .chatter import (BitePass, BiteResponse, StandModel, StripSpans, critical_speed,
@@ -368,7 +369,8 @@ TOP_REQUIRED = ('case_schema', 'name', 'synthetic', 'provenance', 'pass', 'mater
                 'spans', 'kinematics', 'lubrication', 'coolant', 'model_options', 'observation')
 TOP_OPTIONAL = ('notes', 'schedule')
 V2_SECTIONS = ('width_model', 'tribology', 'hardening', 'gauge_control', 'drive',
-               'incoming_variation', 'measurement', 'foil_gauge_control', 'mill_limits')
+               'incoming_variation', 'measurement', 'foil_gauge_control', 'mill_limits',
+               'recipe_checks')
 
 
 def _speed_value(where, value):
@@ -631,6 +633,8 @@ def _validate_v2_sections(case, out):
     res['foil_gauge_control'] = foil_gauge.validate(sec['foil_gauge_control'], tg)
     res['mill_limits'] = (None if sec['mill_limits'] is None      # SPEC23 package 1
                           else mill_limits.validate(sec['mill_limits']))
+    res['recipe_checks'] = (None if sec['recipe_checks'] is None    # SPEC23 package 10
+                            else recipe_rules.validate(sec['recipe_checks']))
     for i, rec in enumerate((res['measurement'] or {}).get('pass_records') or []):
         h0 = rec['entry_thickness_m'] or out['pass']['entry_thickness_m']
         h1 = rec['exit_thickness_m'] or out['pass']['exit_thickness_m']
@@ -2712,6 +2716,17 @@ def _mill_limits(eff, result, bite, bite_error, cache):
         return bp.failed('mill_limits', exc)
 
 
+def _recipe_checks(eff, result):
+    """SPEC23 package 10: the two recipe rules (look-ups against published limits; after
+    thermal_check and width.coil_temperature; evidence-neutral)."""
+    if eff.get('recipe_checks') is None:
+        return bp.not_supplied('recipe_checks is null or absent')
+    try:
+        return recipe_rules.section(eff, result)
+    except bp.SECTION_ERRORS as exc:
+        return bp.failed('recipe_checks', exc)
+
+
 def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, roll_freqs,
                         cache=None):
     fgc = eff.get('foil_gauge_control')
@@ -4076,6 +4091,11 @@ def diagnose(case):
                      and f not in flags)
         if isinstance(tc, dict) and ctsec.get('status') == bw.CT_STATUS:
             tc['coil_temperature_beside'] = bw.coil_temperature_beside_thermal_check(ctsec)
+    # SPEC23 package 10: softening of the coil and the pinhole limit by gauge (rule checks
+    # against published limits; no model; evidence-neutral)
+    result['recipe_checks'] = _recipe_checks(eff, result)
+    flags.extend(f for f in (result['recipe_checks'].get('flags') or [])
+                 if f in recipe_rules.TOP_FLAGS and f not in flags)
     if result['foil_regime'] is not None:
         note = open_gap_note((result.get('width') or {}).get('roll_stack')
                              if isinstance(result.get('width'), dict) else None)

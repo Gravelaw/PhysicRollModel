@@ -3723,6 +3723,22 @@ FLAGS = {
         'entered: the rows that stay on keep supplying it.',
         'The value with the oil held as before the switch (oil carried over on the roll) is '
         'still shown beside it.'),
+    # SPEC23 package 10: two recipe rules (published limits, no model)
+    'RECIPE_RULES_CHECKED': (
+        'The coil temperature and the final gauge were checked against published limits: '
+        'softening temperatures and pinhole limits of the product standards.',
+        'Read the recipe rules table; these are published limits, not a prediction.'),
+    'COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE': (
+        'The coil stays above 90 C, where published battery-foil elongation falls with time.',
+        'Cool the coil faster or lower its temperature, and test elongation some days after '
+        'rolling.'),
+    'COIL_ABOVE_PUBLISHED_SOFTENING_ONSET': (
+        'The coil temperature reaches a published softening temperature for this alloy.',
+        'Treat it as a rough guide: the published values come from heating tests, not from a '
+        'cooling coil.'),
+    'FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE': (
+        'No published pinhole limit was found for this final gauge in at least one standard.',
+        'Agree the pinhole limit with the customer; no limit is assumed.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

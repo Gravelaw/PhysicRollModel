@@ -157,6 +157,15 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   default). `screens.spray_coverage` is `NOT_ASSESSED_HEADER_OF_ROWS` when rows are entered. The
   mill-data demo carries no rows (they would move the stack numbers pinned by packages 3 to 8).
 
+- **A11, package 10 as built (holds for package 11).** `physicroll/recipe_rules.py`, the
+  optional section `recipe_checks`, the tables in `band_products.py` (generated into the product
+  guide). Pinhole acceptance limits from three standards; softening onsets per alloy, including
+  the vendor statement for 1235-H18 (applied only when the case enters that temper; otherwise
+  `ONSET_STATED_FOR_ANOTHER_TEMPER`); the battery 90 C statement. One strict comparison for
+  every published maximum (`band_products.exceeds_published_maximum`): a coil at exactly the
+  limit reads as within, and the basis says the source does not define the boundary. The
+  mill-data demo has no coil temperature, so its softening check is not assessable and says so.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

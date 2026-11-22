@@ -5683,7 +5683,9 @@ def coil_temperature_section(case, result):
         for key, lim_c in tc['coil_limits_c'].items():
             lim_k = lim_c + 273.15
             theta = (lim_k - ta) / (t_wind - ta) if t_wind != ta else None
-            above = t_wind > lim_k
+            # the one rule for a published maximum (strict; shared with thermal_check and
+            # recipe_checks): band_products.exceeds_published_maximum, in degrees Celsius
+            above = bpr.exceeds_published_maximum(t_wind - 273.15, lim_c)
             tfall = (None if not above or theta is None or theta <= 0 else
                      wr.time_to_fall_below(cool['hottest_history'], theta))
             # the null time has two meanings: the coil never gets below a limit under the

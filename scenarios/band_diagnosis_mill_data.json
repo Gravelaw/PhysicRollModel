@@ -16,7 +16,8 @@
     "width_model.strip_temperature (SPEC17, synthetic): +3 K at the partly blocked nozzle, an assumption, not a model output; it shows how the strip-temperature term changes the flatness a shapemeter measures hot.",
     "width_model.local_coupling (SPEC19, synthetic): inlet temperature weight 0.5 (the mean of roll and strip surface, an assumption), softening 0.15 %/K (derived from 1100-H18 strengths at 20 and 100 C [PT-T31, PT-T39]) and 10 l/min of oil per nozzle (assumed); it shows the oil viscosity, film, friction, flow stress and strip exit temperature across the width as differences from a healthy header, and changes no score.",
     "width_model.roll_stack (SPEC23 package 3, synthetic): the roll stack of this mill at both feedback levels, beside the shape chain; bearing and bending centres 2.2 and 2.0 m are ASSUMED (the research prototype's values), the rolls are taken as ground flat, the backup barrel equals the work barrel (1.5 m; the research prototype used 1.45 m), the bender is reacted by the housing and no bending is in use. It shows whether the work rolls would touch outside the strip on such a mill and what bending would take out the slow overall shape; it is not a statement about any plant and changes no score.",
-    "SPEC23 package 6 (synthetic): the incoming 50 um strip carries an ASSUMED parabolic crown of 1 um (centre minus edge; the planner's worked case), so that the roll stack shows how much of it the strip keeps (crown heredity out of the model); the pointwise feedback with the entry-tension term is shown as a third level beside the two; width_model.lateral_flow switches on the lateral-flow filter with beta 0.05, the one published value, which is for steel. These are not plant data, and they change no score."
+    "SPEC23 package 6 (synthetic): the incoming 50 um strip carries an ASSUMED parabolic crown of 1 um (centre minus edge; the planner's worked case), so that the roll stack shows how much of it the strip keeps (crown heredity out of the model); the pointwise feedback with the entry-tension term is shown as a third level beside the two; width_model.lateral_flow switches on the lateral-flow filter with beta 0.05, the one published value, which is for steel. These are not plant data, and they change no score.",
+    "recipe_checks (SPEC23 package 10): the two recipe rules with nothing entered but the provenance. Softening: the demo has no coil temperature (none entered and no width_model.coil_thermal), so the softening check reports that it is not assessable and what it needs; the alloy 1235 has no published softening onset in the sources. Pinholes: the standards follow from material.product (battery collector foil: GB/T 33143-2022 and T/ZZB 2638-2022) and the final gauge is the smallest exit gauge of the pass list (ALT2, 12 um); every grade is listed. These are the acceptance limits the product must meet, not a prediction."
   ],
   "pass": {
     "entry_thickness_m": 5e-05,
@@ -483,5 +484,13 @@
     "max_coil_outer_diameter_m": null,
     "spool_diameters_m": null,
     "provenance": "synthetic: values of one second-hand foil mill listing [P3-M1 VP] (force, bending 'per side', speed 1500 m/min, main drive 650 kW, unwind 1125-4355 N, rewind 1875-2485 N, width 700-1400 mm) and the work-roll range of six listings [P3 section 1.6 VP]; not this mill"
+  },
+  "recipe_checks": {
+    "coil_temperature_k": null,
+    "hold_time_s": null,
+    "pinhole_standard": null,
+    "pinhole_grade": null,
+    "final_gauge_m": null,
+    "provenance": "mill-data demo: nothing entered; the coil temperature, the standard and the final gauge are left to the rules (material.product, the pass list)"
   }
 }

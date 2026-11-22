@@ -271,6 +271,32 @@ Hitchcock model keeps its own 20 um floor, so `"hitchcock"` rejects a thinner pa
 strip stiffness, the exit-tension force sensitivity and the bite half-length of your pass,
 supply them in `width_model.shape_inputs` (section 3.4).
 
+**Pinhole limits by product (a recipe rule, SPEC23 package 10).** With the optional case section
+`recipe_checks` (section 5.3) the result section `recipe_checks.pinholes` states the pinhole
+ACCEPTANCE limit the product must meet at the final gauge, by product standard and grade: the
+limit the product must meet at this gauge; the tool does not predict pinholes. The final gauge
+is the one entered (`final_gauge_m`) or the smallest exit gauge of the pass list (the case pass,
+then the schedule rows; the first such row at a tie). The standard is the one entered
+(`pinhole_standard`) or follows `material.product`: battery collector foil (the products whose
+coil limits the thermal check applies) gets GB/T 33143-2022 [BF-S2 EX, a draft English
+translation read as excerpts] and T/ZZB 2638-2022 [BG-G3 FT]; packaging and household foil
+gets GB/T 3198-2020 [PK-S14: the standard text read as excerpts, the pinhole table a
+third-party transcription, V]; any other product has no table. The tables (per m², as the
+standards state them) are printed in `docs/thin-gauge-products.md` ("Recipe rules"). Look-up
+[D, SPEC23: analyst choice]: the band whose closed range holds the gauge within 1e-12 m; at an
+end shared by two bands the LOWER band (10 um is in 8-10 um of T/ZZB 2638, 7 um in 6.5-7 um of
+GB/T 3198). Each row has a status: `LIMIT_FOUND`; `GAUGE_NOT_COVERED_BY_TABLE` (a gauge in no
+band, for example 6.0-6.5 um and 12-20 um, which the GB/T 3198 transcription does not give, or
+above 20 um for the battery standards: no published limit for this gauge, never extrapolated,
+flag `FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE`); `GRADE_NOT_CAPTURED_IN_SOURCE` (the ordinary
+grade at 15-20 um of GB/T 33143 as read). With no grade entered every grade is listed;
+T/ZZB 2638 has one limit for every grade. **This is a limit of the sources, not a choice**: no
+source relates pinhole count to gauge for a given stock, alloy or oil filtration grade, and no
+filtration-grade data was found, so the rule states the applicable limit and does not predict
+pinholes (open point O16; register L-DATA-13). On the mill-data demo (product battery collector
+foil, smallest exit gauge 12 um at the ALT2 row) the limits are 6 / 10 / 15 per m² (ultra-high /
+high / ordinary, GB/T 33143-2022, band 10-13 um) and 10 per m² (T/ZZB 2638-2022).
+
 ### 3.2 Closed-gap rolling
 
 In closed-gap rolling the work rolls touch each other outside the strip width, so part of the
@@ -1198,6 +1224,55 @@ bands or white streaks.
 product): coil temperature before and after the final pass (<= 75 / <= 80 C), oil supply
 temperature against 38-45 C, dyne at 0 h and 24 h.
 
+**Softening of the coil (a recipe rule beside the coil limits, SPEC23 package 10).** With the
+optional case section `recipe_checks` (section 5.3) the result section
+`recipe_checks.softening` compares a coil temperature with published temperatures; the coil
+limits of the thermal check and of `width.coil_temperature` and their verdicts are unchanged.
+The coil temperature is the one entered (`coil_temperature_k`, with an optional `hold_time_s` at
+that temperature), else the highest temperature of `width.coil_temperature` (the winding
+temperature of a cooling coil, an upper bound, its flag repeated; the hottest point at the
+longest hold time of a coil that warms), else the check is `NOT_ASSESSABLE` and says that it
+needs a coil temperature (entered, or `width_model.coil_thermal`). Two rows, each with a status
+and a sentence:
+
+- Battery collector foil (`thermal_check.battery_coil_limits_apply`): above 90 C
+  `ABOVE_90_C_ELONGATION_DECAY_REPORTED` with the published magnitudes (elongation falls with
+  time above 90 C, by over 20 % at worst; a 98 C coil decays for over 60 days; coils at
+  or below 80 C settle in 16-20 days [PT-T1 PT-T2 EX; the report did not see the figures]; flag
+  `COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE`), else `NOT_ABOVE_90_C`; the time above 90 C is the
+  entered hold time, or the computed cooling curve's time to fall below 90 C (its own status
+  when the coil warms, is at ambient, sits in surroundings at or above 90 C, or is still above at
+  the longest hold time). The statement gives no minimum time: a hold time of zero still reports
+  the statement. Other products: `NOT_APPLICABLE_NOT_BATTERY_FOIL`. The boundary itself is not
+  defined by the source: the same report writes "above 90 C" and "elongation drops at >= 90 C",
+  beside the limit "<= 90 C at the least" [PT-T1 PT-T2]. A coil at exactly 90 C is therefore
+  read as within, by the one rule that the thermal check, the coil temperature section and this
+  row share (`band_products.exceeds_published_maximum`: strictly above, relative tolerance
+  1e-9), so the three never judge the same limit differently.
+- Softening onset of the alloy group of `material.alloy` (`band_products.SOFTENING_ONSETS`):
+  200-220 C for 8079 / 8021 and above 260 C for 1050 [TM-LB6 EX, figure values partly
+  unreadable], 180 C for 8021 foil of 40 um heated at 40 C/h (heated at 10 C/h it softens from
+  the start) [TM-LB18 EX]; and 1235-H18 "softens fast above 220 C", **a vendor statement**
+  [BG-G43 VP] (listed by the second battery report under "not found"), applied only when the
+  case enters temper H18 (another or no temper: `ONSET_STATED_FOR_ANOTHER_TEMPER`, the statement
+  is not stretched; with `material.alloy_temper_stated` false the row says that the alloy and
+  temper are a literature proposal). Per row `BELOW_PUBLISHED_SOFTENING_ONSET`,
+  `INSIDE_PUBLISHED_ONSET_RANGE` (inside a range, at a single published temperature, or above an
+  onset given as "above" a temperature) or `ABOVE_PUBLISHED_SOFTENING_ONSET`; the alloy's status
+  is the highest of its rows (flag `COIL_ABOVE_PUBLISHED_SOFTENING_ONSET` inside or above); an
+  alloy with nothing in the research (3104, for example) gets `NO_PUBLISHED_ONSET_FOR_THIS_ALLOY`,
+  never a pass. The heating condition of each source is printed beside it: the onsets come from
+  heating tests, not from a coil cooling down, so they are a rough guide, not a limit.
+
+**This is a limit of the sources, not a choice**: only onset temperatures and the 90 C battery
+statement are published, and no source gives a time-temperature limit per alloy for a coil, so
+the check has no kinetics (no recovery or softening model, no equivalent time from the
+activation energy of PT-T32; open point O17; register L-MAT-11). The mill-data demo has no coil
+temperature (none entered and no `width_model.coil_thermal`): its softening check is
+`NOT_ASSESSABLE`, the battery row says that it needs a coil temperature, and the onset row lists
+the 1235-H18 vendor statement (above 220 C [BG-G43 VP]; the demo's H18 is a literature proposal)
+as not compared for want of a coil temperature.
+
 ### 3.13 Mill limits and pass margins
 
 A recipe check asks, per pass, whether the mill can do it. The opt-in case section
@@ -1521,6 +1596,18 @@ product survey; a diagnosis checks every pass against it.
 | `work_roll_diameter_range_m`, `backup_roll_diameter_range_m` | scrap size to new size | roll drawings, roll shop |
 | `strip_width_range_m`, `max_entry_thickness_m`, `min_exit_thickness_m` | the product range | data sheet ("width", "entry gauge", "exit gauge") |
 | `max_coil_mass_kg`, `max_coil_outer_diameter_m`, `spool_diameters_m` | coil limits and the spool (core) sizes the reels take | data sheet ("coil weight", "coil OD", "sleeve" or "spool") |
+
+**(a2b) Two recipe rules (`recipe_checks`, optional, SPEC23 package 10, sections 3.1 and
+3.12).** Rule checks against published limits, no model; nothing changes a score.
+
+| key | what it is | where a mill engineer finds it |
+|---|---|---|
+| `provenance` | required: where the values come from | - |
+| `coil_temperature_k` | null or 250-600 K: the coil temperature to check (null = the winding temperature of `width_model.coil_thermal` when given, else not assessable) | a contact probe on the coil after the final pass |
+| `hold_time_s` | null or 0 to 1e8 s: the time the coil stays at the entered temperature (needs `coil_temperature_k`) | the coil temperature log |
+| `pinhole_standard` | null (by `material.product`) or `"GB/T 3198-2020"`, `"GB/T 33143-2022"`, `"T/ZZB 2638-2022"` | the customer's specification |
+| `pinhole_grade` | null (every grade listed) or `ultra_high`, `high`, `ordinary` | the customer's specification |
+| `final_gauge_m` | null (the smallest exit gauge of the pass list) or (0, 1e-3] m | the order |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -5697,6 +5784,7 @@ case". Sections of the lengthwise demo report
 | Hypotheses | every hypothesis grouped by family (observed family first) with standing, score, evidence items and confirming test |
 | Transverse-band (chatter) screening: supporting detail | Key model numbers, What the model predicts on the strip, Chatter stability, Pass-schedule sweep, Frequency-speed map, Forced response and time trace, Levers (with coolant spray coverage and other screens) |
 | Process: friction, flow stress, pass heating | section 8: friction against speed, flow stress per pass (supplied, computed, used), pass heating, speed-consistent critical speed; with pass records, the block "Friction from your pass records" (section 8.5: one row per record with the friction from force, slip and torque and their first-order intervals, the joint value, the agreement, the load and slip exponents; the summary sentence; the implied contact friction; a warning that nothing is applied); with `mill_limits`, the block "Mill limits" (section 3.13: one table with the passes as columns, the roll-gap model, force, torque, slip, roll speed, roll and motor power and reel tensions, then every check as a word (within, above the limit, below the minimum, no limit entered, ...) and the pass status; a table of the roll, strip and coil checks with their reasons; the flags and limitations of the section) |
+| Recipe rules: softening of the coil, pinhole limit by gauge | with `recipe_checks` (sections 3.1 and 3.12): the coil temperature and where it comes from; a table of the battery 90 C row, the alloy's softening-onset status and each published onset row (status in words and the plain sentence); the pinhole limits at the final gauge per standard and grade (gauge band, maximum per m², status, source and read tag, sentence); what the sources do not give; flags and limitations. Nothing without the section |
 | Gauge control, drive and incoming variation | section 9 |
 | Limitations and sources | result limitations, known disagreements in the literature, sources |
 
@@ -5902,6 +5990,7 @@ real mill.
 | grinding rules / `tests/test_band_grinding.py` | feed-mark ceiling (45 and 53 mm support weakly, 70 mm neutral, an irregular spacing stays neutral; the criterion string and its plain entry; the feed note's tags); grinder chatter: a 6 mm pitch on a 280 mm work roll without grinder data is neutral with the flag, the backup roll and implied counts of 10 or 300 keep the old rule, a count computed from wheel and roll speed (146.6, not rounded) supports and a non-fitting computed count contradicts (never neutral), vibration frequency in place of the wheel, validation messages naming the entry, the catalogue order, the app round trip in r/min; the cosine crown (0.660 um after order 2 within 10 % of 0.68, 0.006 um after order 4, no band with the default order); the 21-station grid flag and the observed band width as reference |
 | local sources / `tests/test_band_local_sources.py` | a single sinusoid of friction gives `-1e5*xi*G(lam)*M_mu*dmu/h` to 1e-9 with the feedback and compliance only (compliance only larger); signs (more friction tight, softer metal loose, hotter fibre loose); zero changes give zero terms and the net equals the roll term; sums; a missing term named and "the net is incomplete"; the sign words; on a coarse case with a valve event: the section, event rows with the key and not-supplied rows without it, event histories and every other result identical, the report block only with the key and without `nan`; the battery-foil artifact against the planner's peaks (15 %, the flow-stress term 20 %) and pinned to 1e-6 |
 | mill limits / `tests/test_mill_limits.py` | validation of every key (a zero maximum refused with its reason, a zero minimum accepted, unordered ranges, a non-increasing power curve, a curve point of zero power); `equipment_limits()` returns a validated `EquipmentLimits` with the six shared values; checks on hand tables (equality is within, a zero minimum forms no fraction, negative torque, a speed above the curve and below its first point, a pass without a roll gap, the large-slip rule, coil, spools, case-wide statuses); the mill-data demo against the planner's table (half a unit of its last digit) and its statuses; roll power equals the dissipation minus the net tension power to 1e-4 on every demo pass; every sentence for every status is plain; the v1 demos carry the not-supplied entry and render the same page; one coarse diagnose with and without the record differs only by the entry and its flags (hypotheses and bite derivations identical); a supplied roll gap is not read; an error stays in the section |
+| recipe rules (SPEC23 package 10) / `tests/test_recipe_rules.py` | the two tables row by row against the research text (values, source ids, read tags); units converted once (1 per dm² = 100 per m²; Celsius to kelvin); every worked look-up of the brief; the lower band at the shared ends 10, 13 and 15 um and the tolerance either side; a gauge in a gap, a grade not captured, a single-limit standard; the product mapping and the final gauge (first row at a tie); the onset statuses at 179, 181, 205, 221 and 265 C for 8021, 8079, 1050 and an alloy with nothing in the research (3104), and at the range ends; the 1235-H18 vendor statement for H18 (at and above 220 C), for another temper and for none; the battery 90 C row from an entered temperature and hold time (a hold time of zero, a coil already below), and 90 C exactly read as within both in the rule and in the coil temperature section and the thermal check (one shared helper) and from the computed cooling curve (time equal to `wound_roll.time_to_fall_below` to 1e-12; a coil that warms, at ambient, in surroundings above 90 C); no coil temperature as its own status; every sentence for every status plain (no None, null or n/a); the report block; validation; the generated product guide; the mill-data demo; the v1 demos render the same; one coarse diagnose with and without the section differs only by the entry and its flags; an error stays in the section |
 | roll stack in the engine (SPEC23 package 3) / `tests/test_band_roll_stack.py` | validation messages name the key; at function level on the mill-data demo pass with the default layout the planner's table within 3 % (onsets within 2 %, the bending within 3 kN per chock) and pinned against the committed artifact (1e-6); the quick layout within 3 % of the default for the kiss force and 1 kN per chock for the bending; time budgets (three times the planner's); every status of the kiss stiffness, the bending influence, the bending search and the three onsets reached on a hand case or a stub, each with its own sentence and none with n/a, None or null; the bracket check (a root outside the range gives a status, never a value); the change helper gives exactly zero on one state and a zero bending step zero influence; positive bending lowers the kiss force; kernel level `NOT_DEFINED` with supplied shape inputs while the pointwise level runs; no bite and no thermal state `NOT_ASSESSABLE` (an off-centre strip: the half model alone, as the loop's tangent check uses it, refuses it; the section takes it since package 7); an error is the section's own `FAILED`; the held quantity from `foil_gauge_control.gap_mode` and as entered; the default bending range and its flag; the crown rows beside an unchanged supplied heredity; flags in `band_plain.FLAGS` and the register; one coarse `diagnose` of the mill-data scenario (no schedule, quick layout) with and one without the input: section, foil block, crown rows and mill-limit rows per level present, everything else equal, hypotheses and leaders identical, the report shows both levels without `nan`; the battery-foil artifact carries `kiss_onset_basis` and a not-supplied `roll_kiss` |
 | full-length roll stack (SPEC23 package 7) / `tests/test_roll_stack_full.py`, `tests/test_roll_stack_full_refinement.py`, `tests/test_band_roll_stack_full.py` | with symmetric inputs the full-length model reproduces the half model at both levels (gauge 1e-12 m, kiss force 1e-9, crown, edge drop, gauges by position, screw load and position; measured below 1e-16 m and 2.3e-13); mirror identity of a tilt of +-t and a strip offset of +-e; force and moment balance of both rolls to 1e-9 of the screw load with either bender reaction; a uniform camber does not turn the rolls; the three held quantities give one state; the planner's tilt and off-centre numbers within 2 % (measured to the printed digit); the sign conventions (a positive tilt opens the far end: far edge thicker, less kiss and load there; a positive offset moves the strip to the far side); refinement 20 against 10 mm (0.94 / 1.04 % in the kiss per side with a tilt; 2.0 / 1.3 % off centre, the default layout 0.07 / 0.09 %) and invariance of the cut; a strip edge off the barrel refused by name; one state below 3 s at the default layout; in the engine: validation by name, the half-model blocks unchanged by a tilt and `full_length` not supplied without one, the state, tilt influence and tilt search at both levels with a tilt, an entry wedge and an off-centre strip (levels `FULL_LENGTH_ONLY`), every status of the tilt search on a stub with its own plain sentence, the flags, the mill-limit tilt row (within, outside, undecided, no model, not entered), a failure of the block that keeps the level, the report form, the time budget |
 | roll ends and strip edges (SPEC23 package 8) / `tests/test_roll_ends.py`, `tests/test_roll_thermal.py` (`RollEndsDefaultTests`) | the default is bit-identical: without ends, with zero ends, a zero-power heater and an end coefficient of 1e-300 every float of the steady state, the transient and the controlled run equals the adiabatic one, and on both demo headers the committed artifacts' healthy radius growth and surface temperature (Python 3.12 and later); the energy ledger with an end loss and a heater (transient to 1e-9 relative, steady to its stop rule); a large end coefficient holds the end face at the end temperature (below 1e-3 K at 1e8 W/m2K); an end that gains heat; a null end temperature is the coolant; a heater puts exactly its power into its zone, raises its zone and decays outside no slower than the fall-off formula (and at its length within 3 %); a heater stronger than the bite heat; refusals by name; `beta` against the planner's three values (1e-5) and both limits, the root verified; the planner's two-point fit on the solver (88.8 / 60.5 mm, within 2 % of R/beta); the result's fit within 1 % (500 W/m2K) and 4 % (3400, measured 3.4 %); 5 against 10 mm cells (0.04 / 0.12 %); the overhang statuses; the engine input by name and its plumbing; the edge indicator (section 7.16): the planner's numbers, refinement, invariance, the full-length against the half model, weighted means, every status and sentence, the flags; the report forms of both blocks for every status |
@@ -5927,6 +6016,7 @@ guide's own list.
 - **No plant validation.** Synthetic, uncalibrated stand, spans, bite, thermal and shape
   parameters; every demo's observations were generated from the model.
 - **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; the bending range is checked only with the roll stack (`width_model.roll_stack`), the tilt range only with the full-length roll stack (a tilt, an entry wedge or an off-centre strip entered). The mill-data demo's record is synthetic, from sales listings.
+- **Recipe rules: published limits, not models** (SPEC23 package 10, sections 3.1 and 3.12; register L-MAT-11, L-DATA-13, L-MAT-10). Softening: onset temperatures from heating tests and the battery-foil 90 C statement only, no kinetics (no time-temperature limit per alloy for a coil is published); a coil below an onset is not shown to be safe. Pinholes: the acceptance limit by gauge and grade of three product standards (one table a third-party transcription, one a draft translation read as excerpts), not a prediction; no stock, alloy cleanliness or filtration data is published. A gauge or grade outside the tables gets its own status.
 - **Strip-edge tension indicator** (SPEC23 package 8, section 7.16; register L-SHAPE-27). A mean over the last 25 mm of the strip (an analyst choice: a value at the edge does not settle with the slice width); the tension is the pointwise form at both levels; no lateral metal flow, which is where the edge flows, so the values are upper values; the uniform-patch half-space has an edge singularity; an edge the linear model takes below zero tension is reported as slack, outside the model, with no tension given; a tension limit is an input without a default (without it the edge is reported and not judged). On the mill-data demo the edge is slack at every level.
 - **Multi-row spray header and the oil-supply bound** (SPEC23 package 9, sections 7.1 and 7.11; register L-HEAT-16, L-FRIC-10). Rows as entered, without a default layout; no interaction between rows or banks, no valve dynamics, pulse timing or minimum on and off time; the side and arc of a row are not resolved. A header of rows takes the steady supply of its rows (the rows that stay on keep supplying; no carry-over of the oil already on the roll, which is the held bound reported beside it); that rows stay on rests on vendor and patent descriptions [P3-LEC VP; P3-WEN EX; P3-EP237 EX], none for a named foil mill; a single-row header keeps both bounds until the plant says which header it has. The single-row coverage check of the screens is not assessed for a header of rows.
 - **Roll stack, beside the shape chain** (SPEC23 packages 2, 3 and 7, section 7.16; register L-SHAPE-21 to L-SHAPE-26). The half model needs a symmetric mill and a centred strip; with a tilt, an entry wedge or an off-centre strip the full-length model runs (the zero of the tilt is the equal-load state, the housing stiffness is split equally between the sides, the tool does not know the drive side, the loop has no tilt actuator); top and bottom alike; strip law linear about the case bite; no lateral metal flow; half-space kernel without the barrel-end correction; the WR-BUR constant of one of two disagreeing sources; the bender reaction as entered; the gauge known at slice centres only; not compared with a mill. In the engine (opt-in): the case pass only, at both feedback levels and neither chosen; the cambers as entered plus the healthy-header thermal camber (the stripes stay with the shape chain); the held quantity is an input and changes every sensitivity; step sizes and search ranges are analyst choices; the kiss onset is defined on the open-gap model and reported as a camber, a bending and a width, never a gauge; nothing feeds back into the bite, the thermal model, the shape chain or the shortlist.
@@ -6338,6 +6428,17 @@ Mill limits (section 3.13; ids of the Phase 3 research report
 as printed there): P3-M1 to P3-M8, sales listings and vendor pages of foil and thin-strip
 mills, one mill each [VP]; P3-MAS83 and P3-IHI09 for roll sizes, bending ranges and tensions
 in use [FT]. The demo record uses P3-M1 and the work-roll range of six listings.
+
+Recipe rules (sections 3.1 and 3.12; ids of the product reports, tags as printed there): pinhole
+limits GB/T 3198-2020 [PK-S14: standard text F as excerpts, the pinhole table a third-party
+transcription V], GB/T 33143-2022 [BF-S2 EX, a draft English translation], T/ZZB 2638-2022
+[BG-G3 FT]; softening PT-T1 and PT-T2 [EX; figures not seen] (battery-foil 90 C statement),
+TM-LB6 [EX, figure values partly unreadable] and TM-LB18 [EX] (onsets), BG-G43 [VP] (1235-H18
+above 220 C, a vendor statement); context only, not used:
+PT-T4 (above 200 C before softening shows, the strip in the roll gap, no alloy named), PT-T32
+(recovery kinetics of 1050), PT-T31 and PT-T39 (1100-H18 after long holding), TM-LB15 (particles
+that perforate foil). Not found: a time-temperature limit per alloy for a coil; a pinhole table
+by stock, alloy or filtration grade; 12-20 um in the GB/T 3198 transcription.
 
 Roll stack and roll kiss (section 7.16; ids of the same Phase 3 report, sections 1.1 and 1.2, tags as printed there): P3-JIA11 Jiang (2011), "Mechanics of cold rolling of thin strip", InTech [FT for sections 1-3 and Table 2, equation operators partly lost; EX for 4.2-5] (beam influence eq. 4, WR-BUR approach eq. 16-17, work-roll balance eq. 21); P3-OGA91 Ogawa et al. (1991) ISIJ Int. 31:599 [FT for pp. 600-603 and 605; EX for the rest] (half-space kernel eq. 6, contact rule p.600); P3-IHI09 Tazoe et al. (2009) IHI Engineering Review 42(1) [FT] (WR-BUR approach eq. 14, tension feedback eq. 17); P3-MAS83 Masui et al. (1983) Trans. ISIJ 23:846 [FT for pp. 849 and 852; EX for the rest] (the foil-mill geometry of the damped-restart check); P3-WEI23 Wei et al. (2023) steel research int. [EX] (edge drop at 115 and 15 mm); P3-ZHA23 Zhang et al. (2023) Appl. Sci. 13:6781 [EX] (the bite-exit stress taken equal to the far-field stress); P3-MAS83 Fig. 18 [FT] (the load still moves the thickness at closed gap) and p.852 (the 22 % kiss share at -40 tf). Benchmarks of the stack (sections 7.16, 13): P3-JIA11 Table 2 [FT] and P3-MAS83 Fig. 17 with p.852 [FT] (model outputs of the papers, not measurements; neither reproduced); not encoded: the indentation case of P3-OGA91 (figures), the gauge cases of P3-IHI09 (tables garbled in the extraction) and P3-LEE14 Lee et al. (2014) Adv. Mech. Eng. art. 312382 [EX] (six-high copper foil, figures only). Disagreement: the constant of the WR-BUR approach (P3-IHI09 against P3-JIA11 as extracted, smaller by ln 4; Johnson's form from memory) and the kiss contact law (one kernel here; P3-JIA11 a pointwise cylinder approach; P3-OGA91 a second kernel matrix).
 Roll ends and strip edges (sections 7.1 and 7.16; ids of the same Phase 3 report, section 1.4, tags as printed there): the fall-off length is derived in SPEC23 package 8 (the research's fin length and strong-cooling limit are its two limits); P3-EP199 EP 1991375 A1, "Application of induction heating to control sheet flatness in cold rolling mills" [EX] (tight edges over 1000 psi, under 500 psi with edge heating: context of the edge indicator, never a default); P3-PRI and P3-LEC [VP] (edge inductors and hot-edge sprays as vendor statements); SS-S21 (lateral flow at the edge, the reason the edge values are upper values). Not found: the power, temperature rise or distance from the edge of any hot-edge system, a neck or chock loss, a published strip-edge tension limit.

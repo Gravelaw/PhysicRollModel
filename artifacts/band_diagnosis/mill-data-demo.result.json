@@ -773,6 +773,7 @@
     "MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD",
     "MODEL_STEADY_THERMAL_STRIPES_PRESENT",
     "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP",
+    "RECIPE_RULES_CHECKED",
     "REEL_TENSION_BELOW_MINIMUM_IN_A_PASS",
     "ROLL_KISS_IN_STACK_MODEL",
     "ROLL_STACK_COMPUTED",
@@ -4737,7 +4738,8 @@
       "width_model.strip_temperature (SPEC17, synthetic): +3 K at the partly blocked nozzle, an assumption, not a model output; it shows how the strip-temperature term changes the flatness a shapemeter measures hot.",
       "width_model.local_coupling (SPEC19, synthetic): inlet temperature weight 0.5 (the mean of roll and strip surface, an assumption), softening 0.15 %/K (derived from 1100-H18 strengths at 20 and 100 C [PT-T31, PT-T39]) and 10 l/min of oil per nozzle (assumed); it shows the oil viscosity, film, friction, flow stress and strip exit temperature across the width as differences from a healthy header, and changes no score.",
       "width_model.roll_stack (SPEC23 package 3, synthetic): the roll stack of this mill at both feedback levels, beside the shape chain; bearing and bending centres 2.2 and 2.0 m are ASSUMED (the research prototype's values), the rolls are taken as ground flat, the backup barrel equals the work barrel (1.5 m; the research prototype used 1.45 m), the bender is reacted by the housing and no bending is in use. It shows whether the work rolls would touch outside the strip on such a mill and what bending would take out the slow overall shape; it is not a statement about any plant and changes no score.",
-      "SPEC23 package 6 (synthetic): the incoming 50 um strip carries an ASSUMED parabolic crown of 1 um (centre minus edge; the planner's worked case), so that the roll stack shows how much of it the strip keeps (crown heredity out of the model); the pointwise feedback with the entry-tension term is shown as a third level beside the two; width_model.lateral_flow switches on the lateral-flow filter with beta 0.05, the one published value, which is for steel. These are not plant data, and they change no score."
+      "SPEC23 package 6 (synthetic): the incoming 50 um strip carries an ASSUMED parabolic crown of 1 um (centre minus edge; the planner's worked case), so that the roll stack shows how much of it the strip keeps (crown heredity out of the model); the pointwise feedback with the entry-tension term is shown as a third level beside the two; width_model.lateral_flow switches on the lateral-flow filter with beta 0.05, the one published value, which is for steel. These are not plant data, and they change no score.",
+      "recipe_checks (SPEC23 package 10): the two recipe rules with nothing entered but the provenance. Softening: the demo has no coil temperature (none entered and no width_model.coil_thermal), so the softening check reports that it is not assessable and what it needs; the alloy 1235 has no published softening onset in the sources. Pinholes: the standards follow from material.product (battery collector foil: GB/T 33143-2022 and T/ZZB 2638-2022) and the final gauge is the smallest exit gauge of the pass list (ALT2, 12 um); every grade is listed. These are the acceptance limits the product must meet, not a prediction."
     ],
     "observation": {
       "appearance": "loose_or_buckle",
@@ -4787,6 +4789,14 @@
       "work_roll_radius_m": 0.135
     },
     "provenance": "SYNTHETIC demonstration, not plant data: a copy of the battery-foil demo (same mill, pass, schedule, material, observations and planted causes) with ONE addition, a mill-limit record (mill_limits). MILL LIMITS: synthetic: the values of one second-hand foil mill listing and the work-roll range of six listings, sales listings and vendor pages [P3-M1 VP; P3 section 1.6 VP]; not this mill and not a data sheet of any mill. SYNTHETIC demonstration, not plant data, for EV battery cathode current-collector foil. MATERIAL: 1235-H18 is the LITERATURE PROPOSAL (standard grade) of the catalogue's grade table for the final gauges of this case (>15-20 um band for 18 um, >10-13 um band for 12 um; band_products.proposed_material), to be confirmed or corrected by the plant: alloy and temper are NOT a plant statement (material.alloy_temper_stated false). ROUTE FROM THE PLANT (plant statements): the foil mill takes a 50 um input and reaches final gauge in TWO single-sheet passes; the final gauge is usually 17-19 um and can go down to 12 um. The intermediate gauge, the alloy and the temper were NOT stated: 30 um (50 -> 30 -> 18 um, 40 % per pass; published 34 -> 20 and 32 -> 17 um passes are its neighbours) is ASSUMED for the usual product and 25 um (50 -> 25 -> 12 um, 50 % then 52 %, matching the published 50 -> 25 -> 15 and 55 -> 25 -> 12 um passes) for the thinnest [battery report, catalogue product battery_collector_foil]. Every mill and material number below remains synthetic. Foil mill: single-stand four-high, work roll 0.27 m diameter (230-330 mm reported, 260-280 typical [V S8]), backup roll 0.75 m (2.8 x the work roll; 2.4-2.8 x reported [V S8]), barrel 1.5 m, strip 1.2 m centred. Half-stack masses and stiffnesses are planner ESTIMATES scaled from the sheet demo mill [D]: work roll 1100 kg (steel barrel pi*0.135^2*1.5*7850 = 674 kg plus necks and chocks), backup roll 9000 kg (barrel 5200 kg plus necks and chocks), work/backup contact 2.0e10 N/m (shorter, smaller-diameter contact than the sheet mill 4e10), housing 6.0e9 N/m (lighter foil stand; sheet mill 1.4e10); 3 m free spans. Schedule: S1-S3 0.26 -> 0.135 -> 0.085 -> 0.050 mm is an ASSUMED stock route down to the plant's 50 um input (48 %, 37 %, 41 %), then the plant's two passes F1 0.050 -> 0.030 mm (the case pass) and F2 0.030 -> 0.018 mm (final), then the thinnest product's ALTERNATIVE route ALT1 0.050 -> 0.025 mm and ALT2 0.025 -> 0.012 mm (52 %, inside the extended 65 % reduction domain). F2 and ALT2 lie below 20 um exit gauge: their roll bites come from the experimental mattress model in its extended domain (flag EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN; order of magnitude only; a bite whose force lies outside the range reported for battery-foil passes is marked not credible). The plant rolls the final pass single-sheet (material.final_pass_doubled false). material.product is battery_collector_foil (product check, evidence-neutral). Supplied mean flow stress 150 / 160 / 168 / 175 / 180 MPa along S1-F2 and 178 / 185 MPa for ALT1 / ALT2, inside the ranges of the standard proposal 1235-H18 (finished tensile strength 175-220 MPa at >15-20 um, at least 180 MPa at >10-13 um, 170-200 MPa at >20-30 um in the grade table; used as an indicator of flow stress only; no hardening law), so they are unchanged, friction 0.03 on every pass, tensions 30-38 / 35-42 MPa (entry 29-49, exit 34-44 MPa reported [V S3]), exit speeds 9.5 / 10.5 / 11.5 / 13 m/s on S1-F1 and ALT1 (570-780 m/min, inside the 550-1000 m/min published for earlier passes) and 10 m/s (600 m/min) on the single-sheet final passes F2 and ALT2 (inside the 450-650 m/min published for them), bite_model auto (Hitchcock solves S1-S3; it rejects the case pass and the experimental mattress model solves it, 0.96 kN/mm of width, inside the 0.9-2.3 kN/mm reported [V S3, S4]; the mattress model also gives F2, ALT1 and ALT2). Oil 1.6 mPa s (1.8-2.1 mm2/s at about 0.8 kg/l [V S3, S4]), work-roll Rq 0.15 um (Ra 0.11-0.125 um [V S3, S4] x 1.25 [D]), strip Rq 0.2 um. Neat-oil spray header: 28 nozzles at 52 mm pitch, mean spray coefficient 3.4 kW/m2K, the middle of the SIMULATED 2.5-4.3 kW/m2K for kerosene on a work roll [PT-T18, read as an excerpt of a garbled mirror; no measured value on a roll was found] (2 kW/m2K before SPEC14). HEAT PARTITION: strip share 0.22 of the bite heat (each work roll 0.39), the middle of the only MEASURED foil-mill partition, strip 0.11-0.33 / rolls 0.67-0.89 [PT-T16, read as an ABSTRACT ONLY; a net balance, not necessarily the split inside the bite] (0.84 before SPEC14, as in the sheet demo). width.thermal_sensitivity (model_options.thermal_sensitivity full) keeps 0.84 and 2 kW/m2K as rows. PLANTED CAUSES: nozzle 11 (0.62 m) PARTLY blocked at flow level 0.45, and a 20 s closure of the zone valve of nozzles 18-19. Observations were GENERATED FROM THE MODEL ITSELF at the case pass F1 (cells 256, default thermal numerics): band positions = model steady stripe peak and event stripe peak rounded to 1 mm (0.623, 0.988 m); the model bands are LATENT under the 40 MPa mill tension and MANIFEST after tension release, so visible_only_after_tension_release is true and the appearance loose_or_buckle; intermittent duration = model visible time of the event band after tension release rounded to 10 s (310 s at the SPEC14 heat partition and spray coefficient; it was 80 s at strip share 0.84 and 2 kW/m2K: at foil gauge the after-release threshold is about 0.2 um of stripe, so even a 20 s valve closure leaves a band for minutes); continuity both; positions repeat across coils and do not move after a work-roll change; the bands change with coolant zone switching; they do not change after roll wiper cleaning and do not track speed changes (a thermal stripe follows heat input slowly). worse_at_thinner_gauge is left NULL: on this mill the model gauge trend does NOT reproduce it (the onset heights rise toward the thin pass). The case therefore tests the screening logic at foil gauge, not the physics.",
+    "recipe_checks": {
+      "coil_temperature_k": null,
+      "final_gauge_m": null,
+      "hold_time_s": null,
+      "pinhole_grade": null,
+      "pinhole_standard": null,
+      "provenance": "mill-data demo: nothing entered; the coil temperature, the standard and the final gauge are left to the rules (material.product, the pass list)"
+    },
     "schedule": [
       {
         "entry_tension_pa": 30000000.0,
@@ -11953,6 +11963,188 @@
     "temper_used": "H18"
   },
   "provenance": "SYNTHETIC demonstration, not plant data: a copy of the battery-foil demo (same mill, pass, schedule, material, observations and planted causes) with ONE addition, a mill-limit record (mill_limits). MILL LIMITS: synthetic: the values of one second-hand foil mill listing and the work-roll range of six listings, sales listings and vendor pages [P3-M1 VP; P3 section 1.6 VP]; not this mill and not a data sheet of any mill. SYNTHETIC demonstration, not plant data, for EV battery cathode current-collector foil. MATERIAL: 1235-H18 is the LITERATURE PROPOSAL (standard grade) of the catalogue's grade table for the final gauges of this case (>15-20 um band for 18 um, >10-13 um band for 12 um; band_products.proposed_material), to be confirmed or corrected by the plant: alloy and temper are NOT a plant statement (material.alloy_temper_stated false). ROUTE FROM THE PLANT (plant statements): the foil mill takes a 50 um input and reaches final gauge in TWO single-sheet passes; the final gauge is usually 17-19 um and can go down to 12 um. The intermediate gauge, the alloy and the temper were NOT stated: 30 um (50 -> 30 -> 18 um, 40 % per pass; published 34 -> 20 and 32 -> 17 um passes are its neighbours) is ASSUMED for the usual product and 25 um (50 -> 25 -> 12 um, 50 % then 52 %, matching the published 50 -> 25 -> 15 and 55 -> 25 -> 12 um passes) for the thinnest [battery report, catalogue product battery_collector_foil]. Every mill and material number below remains synthetic. Foil mill: single-stand four-high, work roll 0.27 m diameter (230-330 mm reported, 260-280 typical [V S8]), backup roll 0.75 m (2.8 x the work roll; 2.4-2.8 x reported [V S8]), barrel 1.5 m, strip 1.2 m centred. Half-stack masses and stiffnesses are planner ESTIMATES scaled from the sheet demo mill [D]: work roll 1100 kg (steel barrel pi*0.135^2*1.5*7850 = 674 kg plus necks and chocks), backup roll 9000 kg (barrel 5200 kg plus necks and chocks), work/backup contact 2.0e10 N/m (shorter, smaller-diameter contact than the sheet mill 4e10), housing 6.0e9 N/m (lighter foil stand; sheet mill 1.4e10); 3 m free spans. Schedule: S1-S3 0.26 -> 0.135 -> 0.085 -> 0.050 mm is an ASSUMED stock route down to the plant's 50 um input (48 %, 37 %, 41 %), then the plant's two passes F1 0.050 -> 0.030 mm (the case pass) and F2 0.030 -> 0.018 mm (final), then the thinnest product's ALTERNATIVE route ALT1 0.050 -> 0.025 mm and ALT2 0.025 -> 0.012 mm (52 %, inside the extended 65 % reduction domain). F2 and ALT2 lie below 20 um exit gauge: their roll bites come from the experimental mattress model in its extended domain (flag EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN; order of magnitude only; a bite whose force lies outside the range reported for battery-foil passes is marked not credible). The plant rolls the final pass single-sheet (material.final_pass_doubled false). material.product is battery_collector_foil (product check, evidence-neutral). Supplied mean flow stress 150 / 160 / 168 / 175 / 180 MPa along S1-F2 and 178 / 185 MPa for ALT1 / ALT2, inside the ranges of the standard proposal 1235-H18 (finished tensile strength 175-220 MPa at >15-20 um, at least 180 MPa at >10-13 um, 170-200 MPa at >20-30 um in the grade table; used as an indicator of flow stress only; no hardening law), so they are unchanged, friction 0.03 on every pass, tensions 30-38 / 35-42 MPa (entry 29-49, exit 34-44 MPa reported [V S3]), exit speeds 9.5 / 10.5 / 11.5 / 13 m/s on S1-F1 and ALT1 (570-780 m/min, inside the 550-1000 m/min published for earlier passes) and 10 m/s (600 m/min) on the single-sheet final passes F2 and ALT2 (inside the 450-650 m/min published for them), bite_model auto (Hitchcock solves S1-S3; it rejects the case pass and the experimental mattress model solves it, 0.96 kN/mm of width, inside the 0.9-2.3 kN/mm reported [V S3, S4]; the mattress model also gives F2, ALT1 and ALT2). Oil 1.6 mPa s (1.8-2.1 mm2/s at about 0.8 kg/l [V S3, S4]), work-roll Rq 0.15 um (Ra 0.11-0.125 um [V S3, S4] x 1.25 [D]), strip Rq 0.2 um. Neat-oil spray header: 28 nozzles at 52 mm pitch, mean spray coefficient 3.4 kW/m2K, the middle of the SIMULATED 2.5-4.3 kW/m2K for kerosene on a work roll [PT-T18, read as an excerpt of a garbled mirror; no measured value on a roll was found] (2 kW/m2K before SPEC14). HEAT PARTITION: strip share 0.22 of the bite heat (each work roll 0.39), the middle of the only MEASURED foil-mill partition, strip 0.11-0.33 / rolls 0.67-0.89 [PT-T16, read as an ABSTRACT ONLY; a net balance, not necessarily the split inside the bite] (0.84 before SPEC14, as in the sheet demo). width.thermal_sensitivity (model_options.thermal_sensitivity full) keeps 0.84 and 2 kW/m2K as rows. PLANTED CAUSES: nozzle 11 (0.62 m) PARTLY blocked at flow level 0.45, and a 20 s closure of the zone valve of nozzles 18-19. Observations were GENERATED FROM THE MODEL ITSELF at the case pass F1 (cells 256, default thermal numerics): band positions = model steady stripe peak and event stripe peak rounded to 1 mm (0.623, 0.988 m); the model bands are LATENT under the 40 MPa mill tension and MANIFEST after tension release, so visible_only_after_tension_release is true and the appearance loose_or_buckle; intermittent duration = model visible time of the event band after tension release rounded to 10 s (310 s at the SPEC14 heat partition and spray coefficient; it was 80 s at strip share 0.84 and 2 kW/m2K: at foil gauge the after-release threshold is about 0.2 um of stripe, so even a 20 s valve closure leaves a band for minutes); continuity both; positions repeat across coils and do not move after a work-roll change; the bands change with coolant zone switching; they do not change after roll wiper cleaning and do not track speed changes (a thermal stripe follows heat input slowly). worse_at_thinner_gauge is left NULL: on this mill the model gauge trend does NOT reproduce it (the onset heights rise toward the thin pass). The case therefore tests the screening logic at foil gauge, not the physics.",
+  "recipe_checks": {
+    "basis": [
+      "Rule checks against published values, no model: a coil temperature against the published battery-foil 90 C statement and the published softening onsets; the final gauge against the published pinhole acceptance limits.",
+      "Coil temperature: the one entered (recipe_checks.coil_temperature_k); else the highest coil temperature of width.coil_temperature (the winding temperature of a cooling coil, an upper bound; the hottest point at the longest hold time of a coil that warms); else not assessable.",
+      "Battery 90 C row: above 90 C the published elongation decay is reported [PT-T1 PT-T2 EX]. The boundary value itself is not defined by the source (the same report writes \"above 90 C\" and \">= 90 C\", beside the limit \"<= 90 C at the least\"): a coil at exactly 90 C is within, by the one rule the thermal check and the coil temperature section use (band_products.exceeds_published_maximum, strict, relative tolerance 1e-9). The time above 90 C is the entered hold time (with an entered temperature) or the cooling curve's time to fall below 90 C (width.coil_temperature); the published statement gives no minimum time.",
+      "Softening onset: per published row of the alloy group (material.alloy without an AA or EN AW prefix, matched exactly): below the onset, inside its range (a single published temperature counts as a range of one point; an onset given as \"above\" a temperature has no upper end), or above it; the group status is the highest of its rows. A row stated for one temper (1235-H18, a vendor statement [BG-G43 VP]) applies only when the case enters that temper.",
+      "Pinhole look-up [D, SPEC23: analyst choice]: the band whose closed range contains the final gauge within 1e-12 m; at an end shared by two bands the LOWER band (10 um is in 8-10 um of T/ZZB 2638); a gauge in no band is not covered (never extrapolated).",
+      "Final gauge: the one entered (recipe_checks.final_gauge_m); else the smallest exit gauge of the pass list (the case pass, then the schedule rows in order; the first such row at a tie).",
+      "Standard: the one entered (recipe_checks.pinhole_standard); else by material.product: battery collector foil (the products whose coil limits the thermal check applies: battery_collector_foil, battery_thick_collector_foil, battery_carbon_coated_base_foil) -> GB/T 33143-2022 and T/ZZB 2638-2022; packaging and household foil (family packaging_household) -> GB/T 3198-2020; any other product has no table here.",
+      "Units: gauges in metres (the standards state micrometres), temperatures in kelvin (the sources state Celsius), pinhole limits per square metre as all three standards state them."
+    ],
+    "flags": [
+      "RECIPE_RULES_CHECKED"
+    ],
+    "limitations": [
+      "Rule checks only: no softening, recovery or pinhole model; nothing here changes a pass, an evidence item or a hypothesis score.",
+      "Softening: onset temperatures and the battery-foil 90 C statement only, with no kinetics; the onsets come from heating tests, not from a coil cooling down (a rough guide, not a limit); a temperature below an onset is not shown to be safe.",
+      "Pinholes: the acceptance limit the product must meet at the final gauge, by standard and grade; the tool does not predict pinholes, and no stock, alloy cleanliness or oil filtration enters (none is published).",
+      "The GB/T 3198-2020 pinhole table is a third-party transcription [PK-S14 V]; the GB/T 33143-2022 table is a draft English translation read as excerpts [BF-S2 EX]."
+    ],
+    "missing": [
+      "Missing in every source: a time-temperature limit per alloy for a coil. Only the battery-foil 90 \u00b0C statement has a time scale, and its figures were not seen. The check compares temperatures only; it has no softening or recovery kinetics.",
+      "Missing in every source: any table relating pinhole count to gauge for a given stock, alloy or oil filtration grade, and any filtration-grade data. The rule states the applicable acceptance limit; it does not predict pinholes."
+    ],
+    "not_supplied": false,
+    "note": "Rule checks against published limits: no model, no score; neither rule touches an evidence item or a hypothesis.",
+    "pinholes": {
+      "final_gauge": {
+        "basis": "smallest exit gauge of the pass list",
+        "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",
+        "row_index": 7,
+        "sentence": "Final gauge 12 \u00b5m: the smallest exit gauge of the pass list (row \"ALT2 0.025->0.012 mm (thinnest product, alternative final pass)\")."
+      },
+      "final_gauge_m": 1.2e-05,
+      "grade_entered": null,
+      "sentence": "Pinhole acceptance limits at 12 \u00b5m (smallest exit gauge of the pass list) from GB/T 33143-2022 and T/ZZB 2638-2022 (material.product battery_collector_foil); every grade listed (no grade entered).",
+      "standard_basis": "material.product battery_collector_foil",
+      "standards": [
+        {
+          "band": {
+            "high_m": 1.3e-05,
+            "label": "10-13 \u00b5m",
+            "low_m": 1e-05
+          },
+          "gauge_status": "IN_BAND",
+          "read_note": "a draft English translation with tables, read as long excerpts (tables partly garbled in the report's read); the ordinary grade at 15-20 \u00b5m was not captured",
+          "read_tag": "EX",
+          "rows": [
+            {
+              "band": {
+                "high_m": 1.3e-05,
+                "label": "10-13 \u00b5m",
+                "low_m": 1e-05
+              },
+              "grade": "ultra_high",
+              "limit_per_m2": 6.0,
+              "read_tag": "EX",
+              "sentence": "GB/T 33143-2022, ultra-high grade, band 10-13 \u00b5m: at most 6 pinholes per m\u00b2, the limit the product must meet at this gauge; the tool does not predict pinholes [BF-S2 EX].",
+              "source": "BF-S2",
+              "standard": "GB/T 33143-2022",
+              "status": "LIMIT_FOUND",
+              "unit_as_stated": "per_m2"
+            },
+            {
+              "band": {
+                "high_m": 1.3e-05,
+                "label": "10-13 \u00b5m",
+                "low_m": 1e-05
+              },
+              "grade": "high",
+              "limit_per_m2": 10.0,
+              "read_tag": "EX",
+              "sentence": "GB/T 33143-2022, high grade, band 10-13 \u00b5m: at most 10 pinholes per m\u00b2, the limit the product must meet at this gauge; the tool does not predict pinholes [BF-S2 EX].",
+              "source": "BF-S2",
+              "standard": "GB/T 33143-2022",
+              "status": "LIMIT_FOUND",
+              "unit_as_stated": "per_m2"
+            },
+            {
+              "band": {
+                "high_m": 1.3e-05,
+                "label": "10-13 \u00b5m",
+                "low_m": 1e-05
+              },
+              "grade": "ordinary",
+              "limit_per_m2": 15.0,
+              "read_tag": "EX",
+              "sentence": "GB/T 33143-2022, ordinary grade, band 10-13 \u00b5m: at most 15 pinholes per m\u00b2, the limit the product must meet at this gauge; the tool does not predict pinholes [BF-S2 EX].",
+              "source": "BF-S2",
+              "standard": "GB/T 33143-2022",
+              "status": "LIMIT_FOUND",
+              "unit_as_stated": "per_m2"
+            }
+          ],
+          "scope": "aluminium foil for lithium-ion batteries (collector foil)",
+          "source": "BF-S2",
+          "standard": "GB/T 33143-2022",
+          "uncovered": [
+            "above 20 \u00b5m (the standard stops at 20 \u00b5m)"
+          ]
+        },
+        {
+          "band": {
+            "high_m": 1.3e-05,
+            "label": "10-13 \u00b5m",
+            "low_m": 1e-05
+          },
+          "gauge_status": "IN_BAND",
+          "read_note": "full text read by the second battery report; one limit per gauge band",
+          "read_tag": "FT",
+          "rows": [
+            {
+              "band": {
+                "high_m": 1.3e-05,
+                "label": "10-13 \u00b5m",
+                "low_m": 1e-05
+              },
+              "grade": "single_limit",
+              "limit_per_m2": 10.0,
+              "read_tag": "FT",
+              "sentence": "T/ZZB 2638-2022, every grade (one limit), band 10-13 \u00b5m: at most 10 pinholes per m\u00b2, the limit the product must meet at this gauge; the tool does not predict pinholes [BG-G3 FT].",
+              "source": "BG-G3",
+              "standard": "T/ZZB 2638-2022",
+              "status": "LIMIT_FOUND",
+              "unit_as_stated": "per_m2"
+            }
+          ],
+          "scope": "battery collector foil (a group standard)",
+          "source": "BG-G3",
+          "standard": "T/ZZB 2638-2022",
+          "uncovered": [
+            "below 8 \u00b5m",
+            "above 20 \u00b5m"
+          ]
+        }
+      ],
+      "status": "CHECKED"
+    },
+    "provenance": "mill-data demo: nothing entered; the coil temperature, the standard and the final gauge are left to the rules (material.product, the pass list)",
+    "softening": {
+      "battery_90_c": {
+        "applies_basis": "thermal_check.battery_coil_limits_apply",
+        "read_tag": "EX; figures not seen by the report",
+        "sentence": "Battery foil 90 \u00b0C row not assessable: no coil temperature (enter recipe_checks.coil_temperature_k, or width_model.coil_thermal for a computed one).",
+        "source": "PT-T1 PT-T2",
+        "statement": "Battery foil (1060, also 1235 and 1100, 13 \u00b5m): strength and elongation were tracked for days after rolling at coil temperatures of 80-110 \u00b0C; elongation drops at 90 \u00b0C and above (also written \"above 90 \u00b0C\"), by over 20 % at worst; a 98 \u00b0C coil decays for over 60 days; coils at or below 80 \u00b0C settle in 16-20 days.",
+        "status": "NOT_ASSESSABLE_NO_COIL_TEMPERATURE",
+        "threshold_k": 363.15,
+        "time_above_90_c": null
+      },
+      "coil_temperature": {
+        "sentence": "No coil temperature: the check needs one, entered (recipe_checks.coil_temperature_k) or computed (width_model.coil_thermal).",
+        "status": "MISSING",
+        "value_k": null
+      },
+      "onset": {
+        "alloy": "AA1235",
+        "designation": "1235",
+        "rows": [
+          {
+            "as_stated": "softens fast above 220 \u00b0C (one vendor page)",
+            "condition": "one vendor page on 1235-H18 foil; no test, heating rate or time given; the report lists it under \"not found\" (recrystallisation temperature by alloy for hard foil)",
+            "group": "1235-H18 (a vendor statement)",
+            "kind": "vendor statement",
+            "onset_high_k": null,
+            "onset_low_k": 493.15,
+            "read_tag": "VP",
+            "sentence": "1235-H18 (a vendor statement): softens fast above 220 \u00b0C (one vendor page) [BG-G43 VP; a vendor statement]; not compared: no coil temperature. The case's alloy and temper are a literature proposal, not a plant statement (material.alloy_temper_stated is false).",
+            "source": "BG-G43",
+            "status": "NOT_ASSESSABLE_NO_COIL_TEMPERATURE",
+            "temper": "H18"
+          }
+        ],
+        "sentence": "Softening onset of alloy AA1235 not compared: no coil temperature (enter recipe_checks.coil_temperature_k, or width_model.coil_thermal for a computed one).",
+        "status": "NOT_ASSESSABLE_NO_COIL_TEMPERATURE",
+        "temper": "H18"
+      },
+      "reason": "needs a coil temperature (entered, or width_model.coil_thermal)",
+      "status": "NOT_ASSESSABLE"
+    },
+    "status": "RULE_CHECK_AGAINST_PUBLISHED_LIMITS_NOT_A_MODEL"
+  },
   "recommended_next_measurements": [
     "Spray footprint check (pattern paper or water test) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
     "Log the coolant valve states against the shapemeter zones and the band appearance times; compare the band duration with the valve-off intervals.",

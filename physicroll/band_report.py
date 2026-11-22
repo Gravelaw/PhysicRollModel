@@ -4041,6 +4041,75 @@ def _tc_rows(fs, label_key='item'):
     return rows
 
 
+RC_WORDS = {
+    'ABOVE_90_C_ELONGATION_DECAY_REPORTED': 'AT OR ABOVE 90 °C',
+    'NOT_ABOVE_90_C': 'below 90 °C',
+    'NOT_APPLICABLE_NOT_BATTERY_FOIL': 'not battery foil',
+    'NOT_ASSESSABLE_NO_COIL_TEMPERATURE': 'no coil temperature',
+    'BELOW_PUBLISHED_SOFTENING_ONSET': 'below the published onset',
+    'INSIDE_PUBLISHED_ONSET_RANGE': 'INSIDE THE PUBLISHED ONSET RANGE',
+    'ABOVE_PUBLISHED_SOFTENING_ONSET': 'ABOVE THE PUBLISHED ONSET',
+    'NO_PUBLISHED_ONSET_FOR_THIS_ALLOY': 'no published onset for this alloy',
+    'ONSET_STATED_FOR_ANOTHER_TEMPER': 'stated for another temper',
+    'LIMIT_FOUND': 'limit found',
+    'GAUGE_NOT_COVERED_BY_TABLE': 'NO PUBLISHED LIMIT AT THIS GAUGE',
+    'GRADE_NOT_CAPTURED_IN_SOURCE': 'not captured in the source',
+    'CHECKED': 'checked', 'NOT_ASSESSABLE': 'not assessable',
+    'NO_TABLE_FOR_PRODUCT': 'no table for this product',
+    'NO_PRODUCT_ENTERED': 'no product entered'}
+
+
+def _recipe_block(r):
+    """SPEC23 package 10: the two recipe rules (nothing when the case has no recipe_checks):
+    each row a status in words and its plain sentence."""
+    rc = r.get('recipe_checks')
+    if not isinstance(rc, dict) or rc.get('not_supplied'):
+        return ''
+    head = '<section><h2>Recipe rules: softening of the coil, pinhole limit by gauge</h2>'
+    if _bad(rc):
+        return head + _state_p(_bad(rc)) + '</section>'
+    out = [head, '<p class="warn"><strong>Rule checks against published limits, not a '
+           'model.</strong> ' + _e(rc.get('note') or '') + f' Inputs from: '
+           f'{_e(rc.get("provenance") or "")}.</p>']
+    sf = rc.get('softening') or {}
+    out.append('<h3>Softening of the coil</h3>')
+    out.append(f'<p>{_e((sf.get("coil_temperature") or {}).get("sentence") or "")}</p>')
+    rows = []
+    bt = sf.get('battery_90_c') or {}
+    rows.append(['battery foil, 90 °C statement [' + _e(bt.get('source') or '') + ']',
+                 _e(RC_WORDS.get(bt.get('status'), '')), _e(bt.get('sentence') or '')])
+    on = sf.get('onset') or {}
+    rows.append([_e(f'softening onset, alloy {on.get("alloy") or ""}'),
+                 _e(RC_WORDS.get(on.get('status'), '')), _e(on.get('sentence') or '')])
+    for x in on.get('rows') or []:
+        rows.append([_e(f'{x["group"]} [{x["source"]}; {x["read_tag"]}]'),
+                     _e(RC_WORDS.get(x.get('status'), '')), _e(x.get('sentence') or '')])
+    out.append(_table(('row', 'status', 'what it means'), rows, 'wrapall'))
+    pn = rc.get('pinholes') or {}
+    out.append('<h3>Pinhole acceptance limit at the final gauge</h3>')
+    out.append(f'<p>{_e(pn.get("sentence") or "")} '
+               f'{_e((pn.get("final_gauge") or {}).get("sentence") or "")}</p>')
+    prow = []
+    for s in pn.get('standards') or []:
+        for x in s.get('rows') or []:
+            band = (x.get('band') or {}).get('label') or 'none'
+            lim = x.get('limit_per_m2')
+            prow.append([_e(s['standard']), _e(x['grade'].replace('_', ' ')), _e(band),
+                         _e(f'{lim:g}') if _ok(lim) else '',
+                         _e(RC_WORDS.get(x.get('status'), '')),
+                         _e(f'{x["source"]}; {x["read_tag"]}'), _e(x.get('sentence') or '')])
+    if prow:
+        out.append(_table(('standard', 'grade', 'gauge band', 'maximum per m²', 'status',
+                           'source', 'what it means'), prow, 'wrapall'))
+    out.append('<h3>What the sources do not give</h3>')
+    out.append(_ul([_e(t) for t in rc.get('missing') or []]))
+    flags = rc.get('flags') or []
+    if flags:
+        out.append(f'<p>Flags: {_e(", ".join(flags))}.</p>')
+    out.append(_ul([_e(t) for t in rc.get('limitations') or []]))
+    return ''.join(out) + '</section>'
+
+
 def _thermal_block(r):
     """SPEC14 Part 2: process temperatures against the literature (and the sensitivity)."""
     tc = r.get('thermal_check')
@@ -5095,7 +5164,8 @@ def render_band_report(result):
         transverse += _levers_blocks(r)
         new = [_width_section(r), _measurement_section(r), _events_section(r),
                _gauge_section(r)]
-        tail = [_process_section(r), _thermal_block(r), _dynamics_section(r)]
+        tail = [_process_section(r), _thermal_block(r), _recipe_block(r),
+                _dynamics_section(r)]
         if lengthwise:
             s += new
             s.append(_hyp_section(r, fam or ''))
