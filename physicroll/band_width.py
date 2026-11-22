@@ -153,7 +153,10 @@ WIDTH_DEFAULTS = {
     # SPEC23 package 3 (G1, G2, BT-G2, G15): the roll stack at both feedback levels, beside
     'roll_stack': None,
     # SPEC23 package 6 (G3): the lateral-flow filter of P3-OGA91 eq. 18, an option beside xi
-    'lateral_flow': None}
+    'lateral_flow': None,
+    # SPEC23 package 8 (G7, A7): end loss and surface heaters of the roll thermal model, and the
+    # plant's strip-edge tension limit for the edge indicator of the roll stack
+    'roll_ends': None}
 CONTINUITY = ('continuous', 'intermittent', 'both')
 APPEARANCES = ('gloss_or_shade', 'loose_or_buckle', 'tight', 'stain', 'crease_or_flute')
 OBS_V2_BOOL = ('positions_repeat_across_coils', 'positions_change_after_work_roll_change',
@@ -662,6 +665,7 @@ def validate_width_model(w, pass_):
                                                  entry_crown_m=out['entry_crown_m'],
                                                  strip_centre_m=out['strip_centre_m'])
     out['lateral_flow'] = validate_lateral_flow(w.get('lateral_flow'))
+    out['roll_ends'] = validate_roll_ends(w.get('roll_ends'), roll['barrel_length_m'])
     out['previous_strip_widths_m'] = num_list('width_model.previous_strip_widths_m',
                                               w.get('previous_strip_widths_m', []),
                                               positive=True)
@@ -705,6 +709,74 @@ def validate_lateral_flow(lf):
         raise ValueError('width_model.lateral_flow.provenance must be a nonempty text (where '
                          'beta comes from)')
     return {'beta': beta, 'provenance': prov}
+
+
+RE_WHERE = 'width_model.roll_ends'
+RE_KEYS = ('end_htc_w_m2k', 'end_temperature_k', 'heaters', 'edge_tension_limit_pa')
+
+
+def validate_roll_ends(re_, barrel_length_m):
+    """SPEC23 package 8: ``width_model.roll_ends`` = null or ``{"end_htc_w_m2k": number or
+    [z = 0, z = L] (default 0: adiabatic), "end_temperature_k": null (the coolant temperature) or
+    a number, "heaters": [{"start_m", "end_m", "power_w"}] (barrel coordinate; W into ONE work
+    roll's surface over the zone, circumferential mean; at most 4, inside the barrel, not
+    overlapping), "edge_tension_limit_pa": null or > 0 (the largest edge tension ABOVE the mean
+    exit tension the plant accepts; no default), "provenance": text}``."""
+    if re_ is None:
+        return None
+    w = RE_WHERE
+    keys(w, re_, ('provenance',), RE_KEYS)
+    prov = re_['provenance']
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{w}.provenance must be a nonempty text (where the end data come from)')
+    hv = re_.get('end_htc_w_m2k', 0.0)
+    if isinstance(hv, list):
+        if len(hv) != 2:
+            raise ValueError(f'{w}.end_htc_w_m2k must be one number or two numbers [z = 0, '
+                             'z = L]')
+        pair = [num(f'{w}.end_htc_w_m2k[{i}]', v, nonnegative=True, hi=rt.END_HTC_MAX_W_M2K)
+                for i, v in enumerate(hv)]
+    else:
+        v = num(f'{w}.end_htc_w_m2k', hv, nonnegative=True, hi=rt.END_HTC_MAX_W_M2K)
+        pair = [v, v]
+    te = opt_num(f'{w}.end_temperature_k', re_.get('end_temperature_k'), lo=200.0, hi=600.0)
+    hs = re_.get('heaters', [])
+    if not isinstance(hs, list) or len(hs) > rt.END_HEATERS_MAX:
+        raise ValueError(f'{w}.heaters must be a list of at most {rt.END_HEATERS_MAX} heaters')
+    heaters = []
+    for i, h in enumerate(hs):
+        hw = f'{w}.heaters[{i}]'
+        keys(hw, h, rt.HEATER_KEYS)
+        a = num(f'{hw}.start_m', h['start_m'], nonnegative=True)
+        b = num(f'{hw}.end_m', h['end_m'], positive=True)
+        pw = num(f'{hw}.power_w', h['power_w'], nonnegative=True, hi=rt.HEATER_POWER_MAX_W)
+        if b <= a:
+            raise ValueError(f'{hw}.end_m must exceed start_m (a heater zone has a length)')
+        if b > barrel_length_m * (1 + 1e-12):
+            raise ValueError(f'{hw} must lie on the barrel: end_m {b:.6g} m is beyond the barrel '
+                             f'end at {barrel_length_m:.6g} m')
+        heaters.append({'start_m': a, 'end_m': b, 'power_w': pw})
+    order = sorted(range(len(heaters)), key=lambda i: heaters[i]['start_m'])
+    for i, j in zip(order, order[1:]):
+        if heaters[j]['start_m'] < heaters[i]['end_m']:
+            raise ValueError(f'{w}.heaters[{i}] and heaters[{j}] overlap '
+                             f'({heaters[i]["start_m"]:.6g} to {heaters[i]["end_m"]:.6g} m and '
+                             f'{heaters[j]["start_m"]:.6g} to {heaters[j]["end_m"]:.6g} m)')
+    lim = opt_num(f'{w}.edge_tension_limit_pa', re_.get('edge_tension_limit_pa'), positive=True,
+                  hi=1e9)
+    return {'end_htc_w_m2k': pair, 'end_temperature_k': te, 'heaters': heaters,
+            'edge_tension_limit_pa': lim, 'provenance': prov}
+
+
+def roll_ends_object(w):
+    """``roll_thermal.RollEnds`` of a validated width model, or None without
+    ``width_model.roll_ends`` (then every thermal call is the adiabatic one, bit for bit)."""
+    re_ = w.get('roll_ends')
+    if re_ is None:
+        return None
+    return rt.RollEnds(end_htc_w_m2k=tuple(re_['end_htc_w_m2k']),
+                       end_temperature_k=re_['end_temperature_k'],
+                       heaters=tuple(dict(h) for h in re_['heaters']))
 
 
 SPAN_ALIGNMENT_SPAN_KEYS = ('misalignment_m_per_m', 'taper_radius_difference_m',
@@ -1398,6 +1470,11 @@ class _Thermal:
         self.numerics = num_
         self.kw = {'axial_cell_m': num_['axial_cell_m'], 'radial_cells': num_['radial_cells'],
                    'expansion_constraint': w['roll']['expansion_constraint']}
+        # SPEC23 package 8: every thermal call (steady, healthy, events, loop, step test) gets
+        # the entered ends; without width_model.roll_ends the calls are unchanged
+        self.ends = roll_ends_object(w)
+        if self.ends is not None:
+            self.kw['ends'] = self.ends
         base = list(w['nozzle_levels']) if w['nozzle_levels'] is not None else [1.0] * self.count
         for i in w['blocked_nozzle_indices']:
             base[i] = 0.0
@@ -1494,6 +1571,14 @@ def _steady_section(th, sp):
         notes.append(FP_EXPONENT_NOTE)
     if notes:
         out['footprint_notes'] = notes
+    # SPEC23 package 8: the fall-off beyond the strip edges (always; its own FAILED status, L6)
+    try:
+        out['edge_falloff'] = rt.edge_falloff(actual, th.roll, th.centre, th.width,
+                                              th.ends.heater_list if th.ends else ())
+    except SECTION_ERRORS as exc:
+        out['edge_falloff'] = failed('thermal_steady.edge_falloff', exc)
+    if th.ends is not None:
+        out['roll_ends'] = actual.get('ends')
     return out, healthy, actual, dev
 
 

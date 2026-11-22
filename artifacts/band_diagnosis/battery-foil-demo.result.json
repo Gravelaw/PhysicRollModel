@@ -4903,6 +4903,7 @@
         "poisson_ratio": 0.3,
         "specific_heat_j_kgk": 470.0
       },
+      "roll_ends": null,
       "roll_ground_profile": null,
       "roll_heat_fraction_per_roll": null,
       "roll_stack": null,
@@ -45145,6 +45146,54 @@
     },
     "thermal_steady": {
       "blocked_nozzle_indices": [],
+      "edge_falloff": {
+        "basis": [
+          "Closed form [derived in SPEC23 package 8]: the slowest steady axial mode beyond the strip edge, T ~ J0(beta r/R) exp(-x/l), beta J1(beta) = Bi J0(beta), Bi = h R/k_r, l = (R/beta) sqrt(k_z/k_r); h = the mean mantle coefficient over the overhang, weighted by cell width; Bi -> 0 gives the fin length sqrt(k R/(2h)), Bi -> infinity gives R/2.4048.",
+          "Fitted length: weighted least squares of ln(radius growth) against the distance beyond the strip edge between 0.5 l and 2.5 l, weighted by the cell length inside that window; it reads the solver's own field (end loss, a non-uniform coefficient and heaters included)."
+        ],
+        "edges": {
+          "far": {
+            "beta": 2.1597674623254433,
+            "biot": 9.127129283644908,
+            "decay_length_m": 0.06250672924512167,
+            "fin_length_small_biot_m": 0.031597423389397604,
+            "fit_cells": 0,
+            "fit_status": "OVERHANG_SHORTER_THAN_FIT_WINDOW",
+            "fit_window_beyond_edge_m": [
+              0.031253364622560835,
+              0.15626682311280418
+            ],
+            "fitted_decay_length_m": null,
+            "large_biot_limit_m": 0.05613712793760921,
+            "mantle_htc_w_m2k": 2704.334602561454,
+            "overhang_m": 0.1499999999999999,
+            "side": "far",
+            "status": "COMPUTED",
+            "strip_edge_z_m": 1.35
+          },
+          "near": {
+            "beta": 2.1597674623254433,
+            "biot": 9.127129283644903,
+            "decay_length_m": 0.06250672924512167,
+            "fin_length_small_biot_m": 0.03159742338939762,
+            "fit_cells": 0,
+            "fit_status": "OVERHANG_SHORTER_THAN_FIT_WINDOW",
+            "fit_window_beyond_edge_m": [
+              0.031253364622560835,
+              0.15626682311280418
+            ],
+            "fitted_decay_length_m": null,
+            "large_biot_limit_m": 0.05613712793760921,
+            "mantle_htc_w_m2k": 2704.334602561453,
+            "overhang_m": 0.15000000000000002,
+            "side": "near",
+            "status": "COMPUTED",
+            "strip_edge_z_m": 0.15000000000000002
+          }
+        },
+        "frame": "near edge: the strip edge toward the barrel end z = 0 (mill coordinate x < 0); far edge: toward z = L; distances counted from the strip edge outward",
+        "status": "COMPUTED"
+      },
       "effective_footprint_width_m": 0.16667942237639766,
       "expansion_factor": 1.0,
       "flags": [

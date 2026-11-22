@@ -1559,6 +1559,23 @@ published value, 0.05, is for steel [P3-OGA91 FT eq. 18], and none is known for 
 With it the steady profile is also shown with sideways metal flow in the roll gap
 (`width.shape.lateral_flow`); nothing else changes.
 
+**(a5) Roll ends, edge heaters and the strip-edge tension limit (`width_model.roll_ends`,
+optional, SPEC23 package 8, sections 7.1 and 7.16).** Null, or
+
+| key | what it is | where a mill engineer finds it |
+|---|---|---|
+| `end_htc_w_m2k` (default 0 = insulated) | heat-transfer coefficient over the end face of the work-roll barrel, one number or `[near end z = 0, far end z = L]`, W/m2K | a roll temperature scan past the strip edge to the barrel end; there is no published value for a roll neck and chock path |
+| `end_temperature_k` (default null = the coolant temperature) | temperature the end faces exchange heat with, K | the chock or neck temperature |
+| `heaters` (default none; at most 4) | hot-edge inductors or other surface heat inputs: `{"start_m", "end_m", "power_w"}`, zone in the barrel coordinate `z` (from the near barrel end), the power entering ONE work roll's surface over the zone (circumferential mean), W; inside the barrel, not overlapping | the edge-heater data sheet and setting: the power AT THE ROLL (the tool has no efficiency model), the zone length along the barrel and its distance from the strip edge |
+| `edge_tension_limit_pa` (default null: none) | the largest strip-edge tension ABOVE the mean exit tension the plant accepts, Pa; without it the edge indicator is reported and not judged | the plant's break or edge-crack experience; one patent quotes tight edges "in excess of 1000 psi" (6.9 MPa) above the body, as context only [P3-EP199 EX] |
+| `provenance` | where these come from | - |
+
+Without the key every roll temperature, camber and flatness number is unchanged, bit for bit.
+Hot-edge SPRAY rows (oil up to 120 C in 26 mm zones [P3-LEC VP]) are a separate option of the
+multi-row header (package 9), not a heater. No published hot-edge system gives its power,
+temperature rise or distance from the edge (research 1.4); a roll temperature scan past the
+strip edge (the fall-off of section 7.1) is the data that would check the end loss.
+
 **(b) The product and the pass.** `pass` gauges (`entry_thickness_m`, `exit_thickness_m`),
 `mean_flow_stress_pa`, `entry_tension_pa`, `exit_tension_pa`, `exit_speed_m_s`; `material`
 (alloy, temper, yield stress, modulus, Lüders strain, magnesium, grain size,
@@ -1962,7 +1979,7 @@ barrel length `B`; `z` along the barrel, `r` radial [V: Yamaguchi et al. 2016; L
 ```
 rho*c*dT/dt = k_r*(1/r)*d/dr(r*dT/dr) + k_z*d2T/dz2                      [V]
 r = R:   -k_r*dT/dr = h(z,t)*(T - T_coolant) - q(z,t)                    [V]
-r = 0:   symmetry;   z = 0, B: adiabatic (neck and chock losses ignored, flagged)   [V]
+r = 0:   symmetry;   z = 0, B: adiabatic unless an end loss is entered (below)   [V]
 q = roll_heat_fraction_per_roll * bite_heat_per_width / (2*pi*R)         [D] (under the strip only)
 h = background_htc + spray_mean_htc * weight(z,t)                        [D]
 ```
@@ -2067,6 +2084,72 @@ toward the surface), Peaceman-Rachford ADI with a backward-Euler start-up after 
 discontinuity, internal step capped at `dz^2/a_z`; steady state by the same ADI operator
 used as an iterative solver. Energy is conserved exactly by the scheme; the demo steady
 solution has a relative energy residual of 9.4e-10 and the event simulation 5.7e-13.
+
+**Barrel ends and surface heaters (SPEC23 package 8, gap rows A7 and G7; opt-in).** By default
+the barrel ends are insulated (`BARREL_ENDS_ADIABATIC`). `width_model.roll_ends` (and the
+argument `ends=RollEnds(...)` of `steady_state`, `simulate` and `ControlledRun`) adds two things;
+without it, and with both end coefficients zero and no heater, the code path and every number are
+the adiabatic ones, bit for bit (a test compares the floats of both demo headers with the
+committed artifacts):
+
+- an end loss: the end face of the first and last axial cell column exchanges
+  `h_end*(T_s - T_end)` per unit area through the series conductance of the half cell,
+  `1/(1/h_end + dz/(2*k_z))` (the rule the module already uses on the mantle) [D];
+  `end_htc_w_m2k` is one number or `[z = 0, z = L]` (0 = insulated); `end_temperature_k` null is
+  the coolant temperature. An end warmer than the roll heats it (the heat into the roll is
+  positive, `end_heat_into_roll_near_w`/`_far_w`). Neck and chock conduction paths are not
+  modelled (`BARREL_END_LOSS_ENTERED`);
+- surface heaters (hot-edge inductors): up to 4 zones `{"start_m", "end_m", "power_w"}` in the
+  barrel coordinate `z` (from the near end `z = 0`, the side `x < 0` of the roll stack), inside
+  the barrel and not overlapping; `power_w` is the power entering ONE work roll's surface over
+  the zone, circumferential mean, uniform over the zone, so the flux is
+  `power_w/(2*pi*R*(end_m - start_m))`, cell-averaged at the zone ends [D]. No inductor
+  efficiency is modelled: the power is entered at the roll (`ROLL_SURFACE_HEATERS_ENTERED`).
+  The published hot-edge systems give no power, temperature rise or distance from the edge
+  (research 1.4, "not found"; edge inductors "90 % efficiency", "<10 % of the energy used by hot
+  edge sprays" are vendor statements [P3-PRI VP]).
+
+The energy ledger includes both: `heat_in` is the surface heat (bite and heaters), `heat_out`
+the mantle loss minus the heat into the roll through the end faces; a transient run closes to
+round-off (7e-14 relative in the tests), a steady run to its stop rule (below 3e-8).
+
+*Fall-off beyond the strip edge* [derived in SPEC23 package 8]. Heat enters the roll only under
+the strip; beyond the edge the growth falls off along the barrel. In a steady field away from
+heat input the separable mode `T ~ J0(beta*r/R)*exp(-x/l)` satisfies the conduction equation
+with the mantle condition `-k_r*dT/dr = h*T` when
+
+```
+beta*J1(beta) = Bi*J0(beta),   Bi = h*R/k_r,   l = (R/beta)*sqrt(k_z/k_r)        [derived in SPEC23]
+Bi -> 0:  beta^2 -> 2*Bi,  l -> sqrt(k*R/(2*h))  (the fin length of the research, the lumped limit)
+Bi -> inf: beta -> 2.404826 (first zero of J0),  l -> R/2.4048
+```
+
+`beta` is the smallest positive root in `(0, 2.404826)` (bracket verified, bisection to 1e-12,
+residual checked; `J0`, `J1` by their power series). For `R` 0.135 m and `k` 40 W/mK
+(`tests/test_roll_ends.py`):
+
+| mantle coefficient W/m2K | Biot | beta | decay length (closed form) | fin length (small Biot) | strong-cooling limit |
+|---|---|---|---|---|---|
+| 50 | 0.169 | 0.56891 | 237.3 mm | 232.4 mm | 56.1 mm |
+| 500 | 1.69 | 1.51569 | 89.1 mm | 73.5 mm | 56.1 mm |
+| 3400 | 11.5 | 2.20655 | 61.2 mm | 28.2 mm | 56.1 mm |
+
+So whether the roll beyond the strip is sprayed decides whether the camber falls off over about
+60 mm or over about 240 mm. The research's 232 mm is the small-Biot limit and its 56 mm the
+strong-cooling limit; at the demo's Biot the length is about 61 mm. The steady solver agrees: on
+a 2 m barrel with a 0.6 m strip and 5 mm cells two points 50 and 250 mm beyond the edge give
+88.8 and 60.5 mm (within 1.2 %); the result's own fit (below) is 0.3 % short at 500 and 3.4 %
+short at 3400 W/m2K, because at Biot 11.5 the second radial mode is still present at half a
+decay length. `width.thermal_steady.edge_falloff` reports per strip edge (`near`: toward
+`z = 0`, `far`: toward `z = L`) the overhang, the mean mantle coefficient over it (weighted by
+cell length), the Biot number, `beta`, the closed-form decay length and a fitted one (least
+squares of the logarithm of the radius growth between 0.5 and 2.5 decay lengths beyond the edge,
+weighted by the cell length inside that window; it reads the solver's field, end loss and
+heaters included). Statuses: `NO_OVERHANG`, `NO_MANTLE_COOLING_ON_OVERHANG` (no decay length);
+fit `OVERHANG_SHORTER_THAN_FIT_WINDOW` (the barrel ends first; the battery-foil and mill-data
+demos: 150 mm of roll beyond the edge against 2.5 x 62.5 mm), `FITTED_HEAT_INPUT_IN_WINDOW` (a
+heater in the window: the fit is not the closed form's). On the battery-foil demo the mean
+coefficient beyond the edge is 2704 W/m2K, Biot 9.13, decay length 62.5 mm.
 
 **Growth rate after a spray change, and the correction it forced.** Radius growth follows
 the radial heat integral. Differentiating the growth formula and using the heat balance of
@@ -4090,6 +4173,43 @@ A strip 30 mm off centre gives kiss 60.06 / 18.14 kN (pointwise) and a tilt of -
 default layout with the three levels of the mill-data demo (7.8 s without it), 2.9 s with the
 quick layout and two levels. All inputs but the bite are assumptions.
 
+*Edge tension indicator* (SPEC23 package 8, gap row G7; `band_roll_stack.edge_tension`). Per
+level (`levels.<level>.edge_tension`, from the base state; with the full-length model also
+`levels.<level>.full_length.edge_tension`, from its state) and per strip edge (`near`: toward the
+barrel end `z = 0`, `x < 0`; `far`: toward `z = L`; the half model's two edges are mirror images,
+reported as such): the width-weighted MEAN over the last 25 mm of the strip (weighted by the part
+of each slice inside that band) of the stack's I-units, of the exit tension deviation in the
+pointwise form `dsigma = -E_strip*1e-5*I` (positive = tighter than the mean exit tension; the
+pointwise form at the kernel level too) and of the line load over the line load at the strip
+centre (linear at the strip centre in both models, so they agree on a centred strip). The 25 mm
+mean is an analyst choice [D, SPEC23]: a point value 5 mm from the edge does not settle with the
+slice width (169.7 / 178.8 / 157.1 I-units at 10 / 5 / 2.5 mm edge slices [computed,
+p3a/edge.py]); the mean does (143.1 / 147.2 / 149.2, pointwise). Statuses per edge: `TIGHT_EDGE`
+(`dsigma > 0`), `TIGHT_EDGE_ABOVE_ENTERED_LIMIT` (above `width_model.roll_ends.edge_tension_limit_pa`,
+the largest edge tension ABOVE the mean exit tension the plant accepts; flag
+`STRIP_EDGE_TIGHT_ABOVE_LIMIT`), `EDGE_AT_MEAN_TENSION`, `LOOSE_EDGE` (`-sigma_x < dsigma < 0`) and
+`EDGE_SLACK_OUTSIDE_LINEAR_MODEL` (`dsigma <= -sigma_x`, the mean exit tension: the edge would
+carry no tension, which the linear feedback cannot describe; NO tension is given, only the
+I-units, the bound `sigma_x/(E_strip*1e-5)` and the line load; flag
+`STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL`, "At the strip edge the model's tension falls below zero;
+the edge would be slack, which this model cannot describe."). `limit_status` says separately
+whether a limit was entered (`NO_LIMIT_ENTERED`: reported, not judged), met or exceeded; no limit
+has a default. Context printed beside, never a default: tight edges "in excess of 1000 psi" (6.9
+MPa) above the body, "approximately 500 psi or less" with edge induction heating [P3-EP199 EX].
+On the mill-data demo pass (`artifacts/band_diagnosis/mill-data-demo.result.json`) the mean over
+the last 25 mm is 143.1 I-units at the pointwise level, 1343 at the kernel level and 87.2 with
+the entry-tension term, all beyond the 57.1 I-units at which the 40 MPa edge would go slack, so
+every level reports `EDGE_SLACK_OUTSIDE_LINEAR_MODEL`; the line load there is 2.39 / 2.36 / 2.39
+times the centre value. Limitations: no lateral metal flow, and the edge is where the metal flows
+[SS-S21], so these are upper values; the uniform-patch half-space has an edge singularity;
+pointwise tension form at the kernel level. Checks (`tests/test_roll_ends.py`): the planner's
+numbers within 5 % (measured to the printed digit at 10 mm, 0.1 % at 5 and 2.5 mm), 10 mm
+against 2.5 mm edge slices within 5 % (measured 4.1 % pointwise, 4.0 % kernel), the same strip
+cut with a longer edge zone, coarser body or overhang slices (below 0.01 %, 0.13 %, 0.05 % in the
+I-units; 0.8 % in the line-load ratio with 30 mm body slices), the full-length model on a centred
+strip against the half model (1e-6 I-units), the weighted mean on graded slices, every status on
+hand profiles with its sentence.
+
 **Left out.** Top and bottom roll pairs that differ (open point O11), a tilt actuator in the
 flatness loop (open point O4); a strip law beyond its
 tangent; lateral metal flow; the barrel-end correction of the half-space kernel `2.4*(1 -
@@ -5446,6 +5566,7 @@ case". Sections of the lengthwise demo report
 | Measured roll profile (SPEC20 additions) | inside the width section: the bands with de-trending orders 2 and 4 and the largest difference, the warning "subtract the grinder's target curve before entering the profile, or state the curve" with `ROLL_PROFILE_BANDS_DEPEND_ON_DETREND_ORDER`, and "this profile cannot show a mark narrower than X mm" with `ROLL_PROFILE_GRID_TOO_COARSE`; `GRINDER_CHATTER_NOT_EXCLUDED_NO_GRINDER_DATA` appears in the flag list when a work-roll pitch fits no simple count but a grinder pattern |
 | What the rolls do (SPEC23 package 3) | inside the width section, only with `width_model.roll_stack`: how to read the two levels, the held quantity and its source, one chart of the exit gauge across the strip at both feedback levels, a table with both levels side by side (feedback stiffness, screw load, strip and kiss force, kiss share and length, crown, edge drop, kiss stiffness, share of a load step to the strip, bending for a flat low-order profile, the three kiss onsets with the side on which the rolls touch, or the status in words), the sentences of every step and search per level, and the transfer note; one level is never printed without the other (mill-data demo report) |
 | Full length: tilt, entry wedge, off-centre strip (SPEC23 package 7) | inside "What the rolls do", only when a level carries a computed `full_length` block: the strip centre, tilt and wedge as entered with the frame, a table per level (status, screw load and kiss force per side, gauge at the strip centre, exit wedge, crown at each edge, work-roll rotation, tilt influence on the order-1 flatness, tilt for a level strip or the search status in words) and the sentences of the state, the tilt influence and the tilt search per level; nothing is drawn when the half model applies (test fixture in `tests/test_band_roll_stack_full.py`) |
+| Roll ends and strip edges (SPEC23 package 8) | in the width section after the steady stripes, "Roll growth beyond the strip edges" in every v2 report with a steady roll temperature: a sentence on the barrel ends (insulated, or the end coefficients, heater power and heat through the ends as entered) and a table per strip edge (roll beyond the edge, mean cooling there, Biot number, decay length from the closed form, fitted decay length or the fit status in words); in "What the rolls do" four rows per level (the mean I-units over the last 25 mm, the edge tension above the mean exit tension or "not given (slack edge)", the line load over the centre value, the edge status in words), the edge sentence per level, a note with the published context and whether a limit was entered, and in the full-length table the same per edge (near / far) (mill-data demo report; render tests in `tests/test_roll_ends.py`) |
 | Strip coupling (SPEC23 package 6) | in the width-coupling paragraph: the pointwise feedback with the entry-tension term and the span check (a table of `kappa x span` per span and wavelength, with its sentence); with `width_model.lateral_flow` a block "Sideways metal flow in the roll gap": how to read it, the finding, the peaks with and without the filter at the linear-feedback and the kernel level (or the reason the kernel level is not formed), the single-cosine band ratios per level, the limitations; in "What the rolls do" a third column for the entry-tension level when it is on, and with an entry profile the rows entry crown, exit crown change, proportional crown and effective heredity coefficient with their sentences (mill-data demo report) |
 | A hot stripe: roll growth, oil film, softer metal, strip temperature | only with `width_model.local_coupling` (inside the width section, after the friction-stripe block): the local state at the largest roll surface difference and the oil supply, a chart of the four terms and both sums, the band and event tables (both transfer levels, the net at inlet weights 0 / entered / 1 and the sign words), one sentence per row, the force sensitivities with their bite model and time scales, the sign note, and the warning "Read the signs, not the digits." |
 | Short-lived bands (cooling-zone switching events) | per event: radius deviation against time with the in-mill, after-release and reporting thresholds, and the event table of 7.4 (rows for the stripes of an event with several groups of adjacent nozzles, and for attribution flags, appear only when present; a fade beyond the attribution window reads "not attributable after ... s: a later event switches nozzles in the same neighbourhood"); the growth-rate note and the open discrepancy |
@@ -5660,6 +5781,7 @@ real mill.
 | mill limits / `tests/test_mill_limits.py` | validation of every key (a zero maximum refused with its reason, a zero minimum accepted, unordered ranges, a non-increasing power curve, a curve point of zero power); `equipment_limits()` returns a validated `EquipmentLimits` with the six shared values; checks on hand tables (equality is within, a zero minimum forms no fraction, negative torque, a speed above the curve and below its first point, a pass without a roll gap, the large-slip rule, coil, spools, case-wide statuses); the mill-data demo against the planner's table (half a unit of its last digit) and its statuses; roll power equals the dissipation minus the net tension power to 1e-4 on every demo pass; every sentence for every status is plain; the v1 demos carry the not-supplied entry and render the same page; one coarse diagnose with and without the record differs only by the entry and its flags (hypotheses and bite derivations identical); a supplied roll gap is not read; an error stays in the section |
 | roll stack in the engine (SPEC23 package 3) / `tests/test_band_roll_stack.py` | validation messages name the key; at function level on the mill-data demo pass with the default layout the planner's table within 3 % (onsets within 2 %, the bending within 3 kN per chock) and pinned against the committed artifact (1e-6); the quick layout within 3 % of the default for the kiss force and 1 kN per chock for the bending; time budgets (three times the planner's); every status of the kiss stiffness, the bending influence, the bending search and the three onsets reached on a hand case or a stub, each with its own sentence and none with n/a, None or null; the bracket check (a root outside the range gives a status, never a value); the change helper gives exactly zero on one state and a zero bending step zero influence; positive bending lowers the kiss force; kernel level `NOT_DEFINED` with supplied shape inputs while the pointwise level runs; no bite and no thermal state `NOT_ASSESSABLE` (an off-centre strip: the half model alone, as the loop's tangent check uses it, refuses it; the section takes it since package 7); an error is the section's own `FAILED`; the held quantity from `foil_gauge_control.gap_mode` and as entered; the default bending range and its flag; the crown rows beside an unchanged supplied heredity; flags in `band_plain.FLAGS` and the register; one coarse `diagnose` of the mill-data scenario (no schedule, quick layout) with and one without the input: section, foil block, crown rows and mill-limit rows per level present, everything else equal, hypotheses and leaders identical, the report shows both levels without `nan`; the battery-foil artifact carries `kiss_onset_basis` and a not-supplied `roll_kiss` |
 | full-length roll stack (SPEC23 package 7) / `tests/test_roll_stack_full.py`, `tests/test_roll_stack_full_refinement.py`, `tests/test_band_roll_stack_full.py` | with symmetric inputs the full-length model reproduces the half model at both levels (gauge 1e-12 m, kiss force 1e-9, crown, edge drop, gauges by position, screw load and position; measured below 1e-16 m and 2.3e-13); mirror identity of a tilt of +-t and a strip offset of +-e; force and moment balance of both rolls to 1e-9 of the screw load with either bender reaction; a uniform camber does not turn the rolls; the three held quantities give one state; the planner's tilt and off-centre numbers within 2 % (measured to the printed digit); the sign conventions (a positive tilt opens the far end: far edge thicker, less kiss and load there; a positive offset moves the strip to the far side); refinement 20 against 10 mm (0.94 / 1.04 % in the kiss per side with a tilt; 2.0 / 1.3 % off centre, the default layout 0.07 / 0.09 %) and invariance of the cut; a strip edge off the barrel refused by name; one state below 3 s at the default layout; in the engine: validation by name, the half-model blocks unchanged by a tilt and `full_length` not supplied without one, the state, tilt influence and tilt search at both levels with a tilt, an entry wedge and an off-centre strip (levels `FULL_LENGTH_ONLY`), every status of the tilt search on a stub with its own plain sentence, the flags, the mill-limit tilt row (within, outside, undecided, no model, not entered), a failure of the block that keeps the level, the report form, the time budget |
+| roll ends and strip edges (SPEC23 package 8) / `tests/test_roll_ends.py`, `tests/test_roll_thermal.py` (`RollEndsDefaultTests`) | the default is bit-identical: without ends, with zero ends, a zero-power heater and an end coefficient of 1e-300 every float of the steady state, the transient and the controlled run equals the adiabatic one, and on both demo headers the committed artifacts' healthy radius growth and surface temperature (Python 3.12 and later); the energy ledger with an end loss and a heater (transient to 1e-9 relative, steady to its stop rule); a large end coefficient holds the end face at the end temperature (below 1e-3 K at 1e8 W/m2K); an end that gains heat; a null end temperature is the coolant; a heater puts exactly its power into its zone, raises its zone and decays outside no slower than the fall-off formula (and at its length within 3 %); a heater stronger than the bite heat; refusals by name; `beta` against the planner's three values (1e-5) and both limits, the root verified; the planner's two-point fit on the solver (88.8 / 60.5 mm, within 2 % of R/beta); the result's fit within 1 % (500 W/m2K) and 4 % (3400, measured 3.4 %); 5 against 10 mm cells (0.04 / 0.12 %); the overhang statuses; the engine input by name and its plumbing; the edge indicator (section 7.16): the planner's numbers, refinement, invariance, the full-length against the half model, weighted means, every status and sentence, the flags; the report forms of both blocks for every status |
 | roll stack into the flatness loop and the gauge section (SPEC23 package 4) / `tests/test_band_stack_couplings.py` | validation messages (no roll stack, no bending range, the bending in use outside it, a supplied actuator named bending, not a boolean); the bender's influence equals package 3's pointwise vector (and the kernel vector beside it) to 1e-9 and a direct re-solved stack step to 1e-6; on a synthetic short-roll loop a parabolic error is removed by the bender with the right sign (an error of +K x influence needs -K kN per chock), the limits are taken about the bending in use and a bending beyond them is clipped and counted; a bender without authority gives the loop without it exactly (rel/abs 0); a stack without a pointwise influence runs the loop without it, sentences without n/a, None or null; the tangent check in the result below (an exact stand-in: `WITHIN_THRESHOLD`, no flag) and above
 the threshold (a 1.5 times stand-in: miss 1/3, flag, indicative wording), and on the demo equal to
 the direct re-solve; both report blocks rendered for every status without n/a, None, nan or a
@@ -5681,6 +5803,7 @@ guide's own list.
 - **No plant validation.** Synthetic, uncalibrated stand, spans, bite, thermal and shape
   parameters; every demo's observations were generated from the model.
 - **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; the bending range is checked only with the roll stack (`width_model.roll_stack`), the tilt range only with the full-length roll stack (a tilt, an entry wedge or an off-centre strip entered). The mill-data demo's record is synthetic, from sales listings.
+- **Strip-edge tension indicator** (SPEC23 package 8, section 7.16; register L-SHAPE-27). A mean over the last 25 mm of the strip (an analyst choice: a value at the edge does not settle with the slice width); the tension is the pointwise form at both levels; no lateral metal flow, which is where the edge flows, so the values are upper values; the uniform-patch half-space has an edge singularity; an edge the linear model takes below zero tension is reported as slack, outside the model, with no tension given; a tension limit is an input without a default (without it the edge is reported and not judged). On the mill-data demo the edge is slack at every level.
 - **Roll stack, beside the shape chain** (SPEC23 packages 2, 3 and 7, section 7.16; register L-SHAPE-21 to L-SHAPE-26). The half model needs a symmetric mill and a centred strip; with a tilt, an entry wedge or an off-centre strip the full-length model runs (the zero of the tilt is the equal-load state, the housing stiffness is split equally between the sides, the tool does not know the drive side, the loop has no tilt actuator); top and bottom alike; strip law linear about the case bite; no lateral metal flow; half-space kernel without the barrel-end correction; the WR-BUR constant of one of two disagreeing sources; the bender reaction as entered; the gauge known at slice centres only; not compared with a mill. In the engine (opt-in): the case pass only, at both feedback levels and neither chosen; the cambers as entered plus the healthy-header thermal camber (the stripes stay with the shape chain); the held quantity is an input and changes every sensitivity; step sizes and search ranges are analyst choices; the kiss onset is defined on the open-gap model and reported as a camber, a bending and a width, never a gauge; nothing feeds back into the bite, the thermal model, the shape chain or the shortlist.
 - **Strip coupling as far as Phase 3a goes** (SPEC23 package 6, sections 7.2, 7.14, 7.16; register L-SHAPE-15, L-SHAPE-19, L-SHAPE-25). The entry profile and entry flatness pass through the linear strip law of the stack (crown heredity comes out of the model, at both feedback levels, neither chosen); at the kernel level the entry flatness is in its pointwise form. The entry-tension term is a third level beside the two. The lateral-flow filter is the published relation for steel ("ad hoc" in its source), an option without a default strength, linear, and at the kernel level it can leave the kernel's range for short components. Finite spans are checked, not built (the boundary condition at a roller was not derived); a per-fibre non-linear bite is left to Phase 3b. None of this settles which feedback level holds, and the ten-fold spread of the local stripe transfer between the levels stays: it is reported, not closed.
 - **Foil gauge control: an analyst loop on open-gap sensitivities** (SPEC19 package 13, C1,
@@ -5769,7 +5892,7 @@ guide's own list.
   candidate causes the literature adds (X5); it is not tested here.
 - **The roll thermal model** is circumferentially averaged, with top-hat footprints by default
   (the nozzle-pattern ripple is of unknown size; a parabolic profile is a stand-in), one row of
-  identical nozzles per roll (several rows, valve types and hot-edge sprays are Phase 3), adiabatic barrel ends, constant properties, per-station
+  identical nozzles per roll (several rows, valve types and hot-edge sprays are Phase 3), adiabatic barrel ends unless an end loss is entered (SPEC23 package 8: the end face through a half-cell conductance; no neck or chock path; heaters as the power entered at the roll, no inductor model; register L-HEAT-01, L-HEAT-17), constant properties, per-station
   expansion with a source-dependent factor (1 or 1 + nu), and no coupling of roll temperature
   back into the bite heat.
 - **The tension feedback is not checked for its size** (section 7.14): published mill models
@@ -6092,6 +6215,7 @@ mills, one mill each [VP]; P3-MAS83 and P3-IHI09 for roll sizes, bending ranges 
 in use [FT]. The demo record uses P3-M1 and the work-roll range of six listings.
 
 Roll stack and roll kiss (section 7.16; ids of the same Phase 3 report, sections 1.1 and 1.2, tags as printed there): P3-JIA11 Jiang (2011), "Mechanics of cold rolling of thin strip", InTech [FT for sections 1-3 and Table 2, equation operators partly lost; EX for 4.2-5] (beam influence eq. 4, WR-BUR approach eq. 16-17, work-roll balance eq. 21); P3-OGA91 Ogawa et al. (1991) ISIJ Int. 31:599 [FT for pp. 600-603 and 605; EX for the rest] (half-space kernel eq. 6, contact rule p.600); P3-IHI09 Tazoe et al. (2009) IHI Engineering Review 42(1) [FT] (WR-BUR approach eq. 14, tension feedback eq. 17); P3-MAS83 Masui et al. (1983) Trans. ISIJ 23:846 [FT for pp. 849 and 852; EX for the rest] (the foil-mill geometry of the damped-restart check); P3-WEI23 Wei et al. (2023) steel research int. [EX] (edge drop at 115 and 15 mm); P3-ZHA23 Zhang et al. (2023) Appl. Sci. 13:6781 [EX] (the bite-exit stress taken equal to the far-field stress); P3-MAS83 Fig. 18 [FT] (the load still moves the thickness at closed gap) and p.852 (the 22 % kiss share at -40 tf). Benchmarks of the stack (sections 7.16, 13): P3-JIA11 Table 2 [FT] and P3-MAS83 Fig. 17 with p.852 [FT] (model outputs of the papers, not measurements; neither reproduced); not encoded: the indentation case of P3-OGA91 (figures), the gauge cases of P3-IHI09 (tables garbled in the extraction) and P3-LEE14 Lee et al. (2014) Adv. Mech. Eng. art. 312382 [EX] (six-high copper foil, figures only). Disagreement: the constant of the WR-BUR approach (P3-IHI09 against P3-JIA11 as extracted, smaller by ln 4; Johnson's form from memory) and the kiss contact law (one kernel here; P3-JIA11 a pointwise cylinder approach; P3-OGA91 a second kernel matrix).
+Roll ends and strip edges (sections 7.1 and 7.16; ids of the same Phase 3 report, section 1.4, tags as printed there): the fall-off length is derived in SPEC23 package 8 (the research's fin length and strong-cooling limit are its two limits); P3-EP199 EP 1991375 A1, "Application of induction heating to control sheet flatness in cold rolling mills" [EX] (tight edges over 1000 psi, under 500 psi with edge heating: context of the edge indicator, never a default); P3-PRI and P3-LEC [VP] (edge inductors and hot-edge sprays as vendor statements); SS-S21 (lateral flow at the edge, the reason the edge values are upper values). Not found: the power, temperature rise or distance from the edge of any hot-edge system, a neck or chock loss, a published strip-edge tension limit.
 
 Known disagreements:
 

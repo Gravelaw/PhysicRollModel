@@ -393,6 +393,114 @@ class ThermalSegment:
         return self
 
 
+# --------------------------------------------------------------------------- SPEC23 package 8
+# Barrel ends and surface heat inputs (opt-in). Frames: ``z`` is the barrel coordinate of this
+# module (0 at the NEAR barrel end, the end the width model's ``x = z - L/2 < 0`` side ends at;
+# ``L`` the far end). Heat INTO the roll is positive. Everything is per work roll (one roll of
+# the pair). A heater's ``power_w`` is the total power entering this roll's surface over its zone
+# ``[start_m, end_m]`` (circumferential mean, uniform over the zone), in W; the flux it adds is
+# ``power_w/(2*pi*R*(end_m - start_m))`` W/m2, cell-averaged at the zone ends (the bite-heat
+# rule) [D]. The end face of the first and last axial cell column exchanges
+# ``h_end*(T_s - T_end)`` per unit area with the series conductance of the half cell,
+# ``1/(1/h_end + dz/(2*k_z))`` (the surface-node rule of the mantle) [D]; ``T_end`` is
+# ``end_temperature_k`` or, when null, the segment's coolant temperature.
+END_HEATERS_MAX = 4                     # SPEC23 package 8: at most 4 heaters
+END_HTC_MAX_W_M2K = 1e9                 # input range (1e9 is a held end temperature in effect)
+HEATER_POWER_MAX_W = 1e7                # input range of one heater's power
+HEATER_KEYS = ('start_m', 'end_m', 'power_w')
+
+
+def _end_pair(value):
+    if isinstance(value, (list, tuple)):
+        if len(value) != 2:
+            raise ValueError('ends.end_htc_w_m2k must be one number or two numbers [z = 0, z = L]')
+        pair = list(value)
+    else:
+        pair = [value, value]
+    return tuple(_num(f'ends.end_htc_w_m2k[{i}]', v, nonnegative=True, hi=END_HTC_MAX_W_M2K)
+                 for i, v in enumerate(pair))
+
+
+@dataclass(frozen=True)
+class RollEnds:
+    """End loss at the two barrel ends and surface heaters (SPEC23 package 8; frames above).
+
+    ``end_htc_w_m2k``: one number (both ends) or ``(h0, h1)`` at ``z = 0`` and ``z = L``, >= 0
+    (0 = adiabatic, the default condition). ``end_temperature_k``: None = the coolant
+    temperature. ``heaters``: up to 4 ``{'start_m', 'end_m', 'power_w'}`` zones inside the
+    barrel, not overlapping, power >= 0. With both end coefficients zero and no heater the
+    model's code path is the adiabatic one, bit for bit."""
+    end_htc_w_m2k: tuple | list | float = (0.0, 0.0)
+    end_temperature_k: float | None = None
+    heaters: tuple | list = ()
+
+    def validate(self, barrel_length_m=None):
+        _end_pair(self.end_htc_w_m2k)
+        if self.end_temperature_k is not None:
+            _num('ends.end_temperature_k', self.end_temperature_k, lo=200.0, hi=600.0)
+        hs = _seq('ends.heaters', self.heaters)
+        if len(hs) > END_HEATERS_MAX:
+            raise ValueError(f'ends.heaters takes at most {END_HEATERS_MAX} heaters')
+        zones = []
+        for i, h in enumerate(hs):
+            where = f'ends.heaters[{i}]'
+            if not isinstance(h, dict) or set(h) != set(HEATER_KEYS):
+                raise ValueError(f'{where} must be an object with exactly the keys '
+                                 f'{list(HEATER_KEYS)}')
+            a = _num(f'{where}.start_m', h['start_m'], nonnegative=True, hi=10.0)
+            b = _num(f'{where}.end_m', h['end_m'], positive=True, hi=10.0)
+            _num(f'{where}.power_w', h['power_w'], nonnegative=True, hi=HEATER_POWER_MAX_W)
+            if b <= a:
+                raise ValueError(f'{where}.end_m must exceed start_m (a heater zone has a length)')
+            if barrel_length_m is not None and b > barrel_length_m * (1 + 1e-12):
+                raise ValueError(f'{where} must lie on the barrel: end_m {b:.6g} m is beyond the '
+                                 f'barrel end at {barrel_length_m:.6g} m')
+            zones.append((a, b, i))
+        zones.sort()
+        for (a0, b0, i0), (a1, b1, i1) in zip(zones, zones[1:]):
+            if a1 < b0:
+                raise ValueError(f'ends.heaters[{i0}] and ends.heaters[{i1}] overlap '
+                                 f'({a0:.6g} to {b0:.6g} m and {a1:.6g} to {b1:.6g} m)')
+        return self
+
+    @property
+    def end_htc_pair(self):
+        return _end_pair(self.end_htc_w_m2k)
+
+    @property
+    def heater_list(self):
+        return [dict(h) for h in _seq('ends.heaters', self.heaters)]
+
+    @property
+    def active(self):
+        """False when the model's code path is the adiabatic one (both ends 0, no heater)."""
+        return any(h > 0.0 for h in self.end_htc_pair) or bool(self.heater_list)
+
+    def describe(self):
+        return {'end_htc_w_m2k': list(self.end_htc_pair),
+                'end_temperature_k': self.end_temperature_k, 'heaters': self.heater_list,
+                'frame': ENDS_FRAME}
+
+
+ENDS_FRAME = ('barrel coordinate z from the near barrel end (z = 0; the side x < 0 of the mill '
+              'coordinate) to the far end (z = L); heat into the roll positive; per work roll; '
+              'heater power in W into this roll\'s surface over its zone (circumferential mean, '
+              'uniform over the zone); end coefficients in W/m2K over the end face of the barrel')
+ENDS_LIMITATION = ('Barrel ends: the end loss as entered (the end face exchanges heat through the '
+                   'half-cell conductance); neck and chock conduction paths are not modelled; '
+                   'constant properties.')
+HEATER_LIMITATION = ('Surface heaters: the power entered at the roll surface, circumferential '
+                     'mean, uniform over the zone; no inductor efficiency or field model.')
+
+
+def _check_ends(ends, roll):
+    if ends is None:
+        return None
+    if not isinstance(ends, RollEnds):
+        raise ValueError('ends must be RollEnds or None')
+    return ends.validate(roll.barrel_length_m)
+
+
 # --------------------------------------------------------------------------- grid / problem
 class _Grid:
     def __init__(self, roll, axial_cell_m, radial_cells):
@@ -437,7 +545,7 @@ class _Grid:
 class _Problem:
     """Discrete operators for one piecewise-constant segment."""
 
-    def __init__(self, roll, header, segment, grid):
+    def __init__(self, roll, header, segment, grid, ends=None):
         self.g = grid
         radius, length = roll.radius_m, roll.barrel_length_m
         rho_c = roll.density_kg_m3 * roll.specific_heat_j_kgk
@@ -457,6 +565,29 @@ class _Problem:
         a, b = centre - width / 2, centre + width / 2
         dz = grid.dz
         self.q = [q0 * _overlap(j * dz, (j + 1) * dz, a, b) / dz for j in range(grid.nz)]
+        # SPEC23 package 8: end exchange and heaters only when entered (else the code path and
+        # every float are the adiabatic ones)
+        self.end, self.heaters, self.ends = None, [], None
+        if ends is not None and ends.active:
+            ends.validate(length)
+            self.ends = ends
+            self.heaters = ends.heater_list
+            if self.heaters:
+                qh = [0.0] * grid.nz
+                for h in self.heaters:
+                    flux = h['power_w'] / (2 * math.pi * radius * (h['end_m'] - h['start_m']))
+                    for j in range(grid.nz):
+                        ov = _overlap(j * dz, (j + 1) * dz, h['start_m'], h['end_m'])
+                        if ov > 0.0:
+                            qh[j] += flux * ov / dz
+                self.q = [q + v for q, v in zip(self.q, qh)]
+            pair = ends.end_htc_pair
+            if any(h > 0.0 for h in pair):
+                k_z = roll.conductivity_w_mk
+                ge = [0.0 if h == 0.0 else 1.0 / (1.0 / h + dz / (2.0 * k_z)) for h in pair]
+                t_end = (segment.coolant_temperature_k if ends.end_temperature_k is None
+                         else float(ends.end_temperature_k))
+                self.end = {'ge': ge, 'ce': [g / (rho_c * dz) for g in ge], 't_end': t_end}
         positions = header.nozzle_positions(length)
         levels = segment.nozzle_levels
         self.levels = _levels(levels, len(positions))
@@ -483,6 +614,20 @@ class _Problem:
         hin = area * sum(self.q)
         hout = area * sum(h * (t - self.tc) for h, t in zip(self.h, ts))
         return hin, hout
+
+    def end_heat_in(self, rows):
+        """(near, far) heat rates INTO the roll through the two barrel end faces [W] at the
+        state ``rows`` (zero without an entered end loss)."""
+        if self.end is None:
+            return 0.0, 0.0
+        ge, te, vol = self.end['ge'], self.end['t_end'], self.g.vol
+        near = 2 * math.pi * ge[0] * math.fsum(v * (te - r[0]) for v, r in zip(vol, rows))
+        far = 2 * math.pi * ge[1] * math.fsum(v * (te - r[-1]) for v, r in zip(vol, rows))
+        return near, far
+
+    def end_total(self, rows):
+        near, far = self.end_heat_in(rows)
+        return near + far
 
     # ---- factorisations (cached per implicit coefficient omega)
     def rsolver(self, omega):
@@ -517,6 +662,13 @@ class _Problem:
         nz, c = self.g.nz, omega * self.cz
         diag = [1 + 2 * c] * nz
         diag[0] = diag[-1] = 1 + c
+        end = None
+        if self.end is not None:            # SPEC23 package 8: end exchange in the z operator
+            a0, a1 = omega * self.end['ce'][0], omega * self.end['ce'][1]
+            diag[0] += a0
+            diag[-1] += a1
+            te = self.end['t_end']
+            end = (a0, a1, a0 * te, a1 * te)
         m = [0.0] * nz
         inv = [0.0] * nz
         piv = diag[0]
@@ -525,7 +677,10 @@ class _Problem:
             m[j] = -c / piv
             piv = diag[j] - m[j] * (-c)
             inv[j] = 1 / piv
-        return {'m': m, 'inv': inv, 'off': -c, 'c': c}
+        out = {'m': m, 'inv': inv, 'off': -c, 'c': c}
+        if end is not None:
+            out['end'] = end
+        return out
 
 
 def _r_implicit(rs, rows, source=True):
@@ -566,9 +721,12 @@ def _r_explicit(rs, rows):
     return out
 
 
-def _z_implicit(zs, rows):
+def _z_implicit(zs, rows, source=True):
     m, inv, off = zs['m'], zs['inv'], zs['off']
     nz = len(m)
+    end = zs.get('end')
+    if end is not None and source:      # SPEC23 package 8: omega*ce*T_end at the end cells
+        rows = [[r[0] + end[2]] + r[1:-1] + [r[-1] + end[3]] for r in rows]
     out = []
     rng = range(nz - 2, -1, -1)
     for row in rows:
@@ -594,6 +752,11 @@ def _z_explicit(zs, rows):
         left = [row[0]] + row[:-1]
         right = row[1:] + [row[-1]]
         out.append([e * t + c * (a + b) for t, a, b in zip(row, left, right)])
+    end = zs.get('end')
+    if end is not None:                 # SPEC23 package 8: omega*ce*(T_end - T) at the ends
+        for o, row in zip(out, rows):
+            o[0] += end[2] - end[0] * row[0]
+            o[-1] += end[3] - end[1] * row[-1]
     return out
 
 
@@ -623,7 +786,7 @@ class _Stepper:
         (very stiff in the lumped-limit test hook) is removed within the same step."""
         w = dt / 2
         rs, zs = self._get('r', w), self._get('z', w)
-        d1 = _z_implicit(zs, [[w * x for x in row] for row in _rate(self.p, rows)])
+        d1 = _z_implicit(zs, [[w * x for x in row] for row in _rate(self.p, rows)], False)
         star = [[a + b for a, b in zip(r, d)] for r, d in zip(rows, d1)]
         d2 = _r_implicit(rs, [[w * x for x in row] for row in _rate(self.p, star)], False)
         return [[a + b for a, b in zip(r, d)] for r, d in zip(star, d2)]
@@ -661,6 +824,12 @@ def _rate(prob, rows):
             g0, g1 = cond[k - 1] / ck, cond[k] / ck
             out.append([cz * (a + b - 2 * t) + g0 * (p - t) + g1 * (n - t)
                         for t, a, b, p, n in zip(row, left, right, rows[k - 1], rows[k + 1])])
+    if prob.end is not None:            # SPEC23 package 8: end exchange of the end columns
+        c0, c1 = prob.end['ce']
+        te = prob.end['t_end']
+        for o, row in zip(out, rows):
+            o[0] += c0 * (te - row[0])
+            o[-1] += c1 * (te - row[-1])
     return out
 
 
@@ -764,26 +933,59 @@ def _base_flags(prob, header):
         flags.append('TOP_HAT_FOOTPRINTS_GIVE_PITCH_PERIODIC_HTC')
     if w_eff < header.nozzle_pitch_m:
         flags.append('NO_NOMINAL_OVERLAP_GAPS_BETWEEN_FANS')
+    if prob.end is not None:            # SPEC23 package 8 (only with entered ends)
+        flags[0] = 'BARREL_END_LOSS_ENTERED'
+    if prob.heaters:
+        flags.append('ROLL_SURFACE_HEATERS_ENTERED')
     return flags
+
+
+def _limitations(probs):
+    """The module limitations; with entered ends the adiabatic-end sentence is replaced and the
+    heater sentence added (SPEC23 package 8)."""
+    out = list(_LIMITATIONS)
+    if any(p.end is not None for p in probs):
+        out[3] = ENDS_LIMITATION
+    if any(p.heaters for p in probs):
+        out.append(HEATER_LIMITATION)
+    return out
+
+
+def _ends_block(ends, probs, end_in, unit):
+    """The ``ends`` block of a result (only when ``ends`` was given): inputs, frame and the heat
+    through the end faces (``end_in`` = (near, far), into the roll positive, in ``unit``).
+    ``end_temperature_used_k`` is null exactly when no end coefficient is above zero."""
+    p = probs[-1]
+    out = ends.describe()
+    out['active'] = ends.active
+    out['heater_power_w'] = math.fsum(h['power_w'] for h in ends.heater_list)
+    out['end_temperature_used_k'] = p.end['t_end'] if p.end is not None else None
+    out[f'end_heat_into_roll_near_{unit}'] = end_in[0]
+    out[f'end_heat_into_roll_far_{unit}'] = end_in[1]
+    return out
 
 
 # --------------------------------------------------------------------------- public API
 def steady_state(roll, header, segment, *, axial_cell_m=0.005, radial_cells=16,
-                 expansion_constraint='axially_free', reference_temperature_k=None):
+                 expansion_constraint='axially_free', reference_temperature_k=None, ends=None):
     """Steady roll temperature and thermal radius profile for one operating segment.
 
     ``segment.duration_s`` is ignored. ``reference_temperature_k`` (default: the coolant
     temperature) is the zero of the radius growth. Rates are reported as ``heat_in_w``,
-    ``heat_out_w``, ``residual_w`` (the steady energy ledger).
+    ``heat_out_w``, ``residual_w`` (the steady energy ledger). ``ends`` (SPEC23 package 8,
+    ``RollEnds`` or None): end loss and surface heaters; with ends, ``heat_in_w`` is the surface
+    heat (bite and heaters), ``heat_out_w`` the mantle loss minus the heat into the roll through
+    the end faces, and the result gains an ``ends`` block.
     """
     grid, factor = _common(roll, header, axial_cell_m, radial_cells, expansion_constraint)
     if not isinstance(segment, ThermalSegment):
         raise ValueError('segment must be ThermalSegment')
     segment.validate()
+    ends = _check_ends(ends, roll)
     t_ref = (segment.coolant_temperature_k if reference_temperature_k is None else
              _num('reference_temperature_k', reference_temperature_k, lo=200.0, hi=600.0))
     t0 = time.perf_counter()
-    prob = _Problem(roll, header, segment, grid)
+    prob = _Problem(roll, header, segment, grid, ends)
     if max(prob.h) <= 0:
         raise ValueError('steady state needs a positive heat-transfer coefficient somewhere')
     # spectrum bounds for the pseudo-time sequence
@@ -793,6 +995,8 @@ def steady_state(roll, header, segment, *, axial_cell_m=0.005, radial_cells=16,
                         for k in range(grid.nr - 1)) * 2,
                     max((prob.cond[-1] + gs) / prob.cap[-1] for gs in prob.gs) * 2)
     lam_max = lam_r_max + 4 * prob.cz
+    if prob.end is not None:            # SPEC23 package 8: the end exchange widens the spectrum
+        lam_max += max(prob.end['ce'])
     cooling = sum(prob.gs) / (grid.nz * sum(prob.cap))
     lam_min = 0.5 * min(cooling, k_r / rho_c * 5.78 / roll.radius_m ** 2)
     ratio = 4.0
@@ -823,13 +1027,28 @@ def steady_state(roll, header, segment, *, axial_cell_m=0.005, radial_cells=16,
     wall = time.perf_counter() - t0
     mean, growth, surface = _profiles(prob, rows, t_ref, factor, roll)
     hin, hout = prob.heat_rates(rows[-1])
+    end_in = prob.end_heat_in(rows)
+    if prob.end is not None:
+        hout -= end_in[0] + end_in[1]
     flags = _base_flags(prob, header)
     if not converged:
         flags.append('STEADY_STATE_NOT_CONVERGED')
     elif stagnated:
         flags.append('STEADY_RESIDUAL_AT_ROUND_OFF_FLOOR')
     crown = _crown(grid.z, growth, prob.strip_centre, prob.strip_width)
-    return _checked({
+    out = _steady_dict(prob, grid, rows, surface, mean, growth, crown, t_ref,
+                       expansion_constraint, factor, hin, hout, iterations, count, omegas,
+                       residual, rms, stagnated, lam_min, converged, wall, flags)
+    if ends is not None:
+        out['ends'] = _ends_block(ends, [prob], end_in, 'w')
+        out['limitations'] = _limitations([prob])
+    return _checked(out)
+
+
+def _steady_dict(prob, grid, rows, surface, mean, growth, crown, t_ref, expansion_constraint,
+                 factor, hin, hout, iterations, count, omegas, residual, rms, stagnated, lam_min,
+                 converged, wall, flags):
+    return ({
         'status': STATUS_STEADY if converged else STATUS_STEADY_FAILED,
         'z_m': list(grid.z), 'surface_temperature_k': surface, 'mean_temperature_k': mean,
         'radius_growth_m': growth, 'htc_w_m2k': list(prob.h), 'heat_flux_w_m2': list(prob.q),
@@ -889,7 +1108,7 @@ def history_metrics(time_s, values):
 
 def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1.0,
              axial_cell_m=0.005, radial_cells=16, record_times_s=(), monitor_positions_m=(),
-             expansion_constraint='axially_free', reference_temperature_k=None):
+             expansion_constraint='axially_free', reference_temperature_k=None, ends=None):
     """Transient roll temperature / thermal radius for a sequence of operating segments.
 
     ``initial``: 'uniform_coolant' (first segment's coolant temperature) or a previous
@@ -898,9 +1117,12 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
     exactly on segment boundaries and ``record_times_s``). Snapshots are taken at
     ``record_times_s``; monitor histories (every step, linear interpolation between cell
     centres) at ``monitor_positions_m``. ``reference_temperature_k`` (default: first
-    segment's coolant temperature) is the zero of the radius growth.
+    segment's coolant temperature) is the zero of the radius growth. ``ends`` (SPEC23 package
+    8): as ``steady_state``; ``heat_out_j`` is then the mantle loss minus the heat into the roll
+    through the end faces, and the result gains an ``ends`` block.
     """
     grid, factor = _common(roll, header, axial_cell_m, radial_cells, expansion_constraint)
+    ends = _check_ends(ends, roll)
     segs = _seq('segments', segments)
     if not segs:
         raise ValueError('segments must be a nonempty list of ThermalSegment')
@@ -918,7 +1140,7 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
     t_ref = (tc0 if reference_temperature_k is None else
              _num('reference_temperature_k', reference_temperature_k, lo=200.0, hi=600.0))
     rows = _initial_rows(initial, grid, tc0)
-    probs = [_Problem(roll, header, s, grid) for s in segs]
+    probs = [_Problem(roll, header, s, grid, ends) for s in segs]
     # PR leaves modes stiff in r AND z undamped when (dt/2)*4*a_z/dz^2 >> 1; cap the step
     # at (dt/2)*4*a_z/dz^2 <= 2 (amplification of such modes <= 1/3)
     a_z = roll.conductivity_w_mk / (roll.density_kg_m3 * roll.specific_heat_j_kgk)
@@ -930,6 +1152,7 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
     mon_s = [[] for _ in monitors]
     stored0 = _stored_energy_j(probs[0], rows)
     heat_in = heat_out = 0.0
+    end_near = end_far = 0.0           # SPEC23 package 8: heat into the roll through the ends
     steps = startup = 0
     seg_info = []
 
@@ -974,13 +1197,23 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
                         _, hout = prob.heat_rates(star)
                         heat_in += sub * q_rate
                         heat_out += sub * hout
+                        if prob.end is not None:      # z part implicit: the new state
+                            e_n, e_f = prob.end_heat_in(rows)
+                            end_near += sub * e_n
+                            end_far += sub * e_f
                     startup += 1
                     first = False
                 else:
+                    old_rows = rows
                     rows, star = stepper.pr_step(rows, dt)
                     _, hout = prob.heat_rates(star)
                     heat_in += dt * q_rate
                     heat_out += dt * hout
+                    if prob.end is not None:          # z halves: old and new state
+                        a_n, a_f = prob.end_heat_in(old_rows)
+                        b_n, b_f = prob.end_heat_in(rows)
+                        end_near += dt / 2 * (a_n + b_n)
+                        end_far += dt / 2 * (a_f + b_f)
                 now += dt
                 steps += 1
                 seg_steps += 1
@@ -995,6 +1228,8 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
     last = probs[-1]
     mean, growth, surface = _profiles(last, rows, t_ref, factor, roll)
     stored = _stored_energy_j(last, rows) - stored0
+    if any(p.end is not None for p in probs):
+        heat_out -= end_near + end_far
     residual = stored - (heat_in - heat_out)
     scale = max(abs(stored), abs(heat_in), abs(heat_out), 1e-300)
     mon_out = []
@@ -1011,7 +1246,7 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
     if dt_max > step_cap:
         flags.append('TIME_STEP_SUBDIVIDED_FOR_ADI_DAMPING')
     crown = _crown(grid.z, growth, last.strip_centre, last.strip_width)
-    return _checked({
+    out = {
         'status': STATUS_TRANSIENT, 'end_time_s': now,
         'z_m': list(grid.z), 'surface_temperature_k': surface, 'mean_temperature_k': mean,
         'radius_growth_m': growth, 'htc_w_m2k': list(last.h),
@@ -1032,7 +1267,11 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
         'flags': flags, 'limitations': list(_LIMITATIONS),
         'threshold_basis': _threshold_basis(),
         'sources': [SOURCES['yamaguchi_2016'], SOURCES['li_2024'], SOURCES['dohmae_2012'],
-                    SOURCES['lloyd_2010'], SOURCES['tucker_2006']]})
+                    SOURCES['lloyd_2010'], SOURCES['tucker_2006']]}
+    if ends is not None:
+        out['ends'] = _ends_block(ends, probs, (end_near, end_far), 'j')
+        out['limitations'] = _limitations(probs)
+    return _checked(out)
 
 
 
@@ -1050,13 +1289,16 @@ class ControlledRun:
     no record times) it reproduces ``simulate`` to float rounding. The energy ledger is the
     one of ``simulate``. Operators are cached per level set (rounded to 6 decimals), the
     oldest dropped beyond ``max_cached_level_sets``. ``result()`` returns what ``simulate``
-    returns at its end, without snapshots, monitors and wall time.
+    returns at its end, without snapshots, monitors and wall time. ``ends`` (SPEC23 package 8):
+    as ``simulate``.
     """
 
     def __init__(self, roll, header, base_segment, *, initial, axial_cell_m=0.005,
                  radial_cells=16, expansion_constraint='axially_free',
-                 reference_temperature_k=None, max_cached_level_sets=512):
+                 reference_temperature_k=None, max_cached_level_sets=512, ends=None):
         grid, factor = _common(roll, header, axial_cell_m, radial_cells, expansion_constraint)
+        self._ends = _check_ends(ends, roll)
+        self._end_in = [0.0, 0.0]
         if not isinstance(base_segment, ThermalSegment):
             raise ValueError('base_segment must be ThermalSegment')
         base_segment.validate()
@@ -1096,7 +1338,7 @@ class ControlledRun:
                 strip_width_m=self._base.strip_width_m,
                 coolant_temperature_k=self._base.coolant_temperature_k,
                 strip_centre_m=self._base.strip_centre_m, nozzle_levels=list(lv))
-            prob = _Problem(self._roll, self._header, seg, self._grid)
+            prob = _Problem(self._roll, self._header, seg, self._grid, self._ends)
             ent = (prob, _Stepper(prob))
             while len(self._cache) >= self._cap:
                 self._cache.pop(next(iter(self._cache)))
@@ -1130,13 +1372,23 @@ class ControlledRun:
                     _, hout = prob.heat_rates(star)
                     self._heat_in += sub * q_rate
                     self._heat_out += sub * hout
+                    if prob.end is not None:          # SPEC23 package 8 (as simulate)
+                        e_n, e_f = prob.end_heat_in(rows)
+                        self._end_in[0] += sub * e_n
+                        self._end_in[1] += sub * e_f
                 self._startup += 1
                 self._key = key
             else:
+                old_rows = rows
                 rows, star = stepper.pr_step(rows, dt)
                 _, hout = prob.heat_rates(star)
                 self._heat_in += dt * q_rate
                 self._heat_out += dt * hout
+                if prob.end is not None:
+                    a_n, a_f = prob.end_heat_in(old_rows)
+                    b_n, b_f = prob.end_heat_in(rows)
+                    self._end_in[0] += dt / 2 * (a_n + b_n)
+                    self._end_in[1] += dt / 2 * (a_f + b_f)
             self._steps += 1
         self._rows, self._prob = rows, prob
         self.time_s += span
@@ -1149,20 +1401,23 @@ class ControlledRun:
         prob, rows, grid = self._prob, self._rows, self._grid
         mean, growth, surface = _profiles(prob, rows, self._t_ref, self._factor, self._roll)
         stored = _stored_energy_j(prob, rows) - self._stored0
-        residual = stored - (self._heat_in - self._heat_out)
-        scale = max(abs(stored), abs(self._heat_in), abs(self._heat_out), 1e-300)
+        heat_out = self._heat_out
+        if prob.end is not None:
+            heat_out = heat_out - (self._end_in[0] + self._end_in[1])
+        residual = stored - (self._heat_in - heat_out)
+        scale = max(abs(stored), abs(self._heat_in), abs(heat_out), 1e-300)
         flags = sorted(self._flags)
         if self._subdivided:
             flags.append('TIME_STEP_SUBDIVIDED_FOR_ADI_DAMPING')
         crown = _crown(grid.z, growth, prob.strip_centre, prob.strip_width)
-        return _checked({
+        out = {
             'status': STATUS_TRANSIENT, 'end_time_s': self.time_s,
             'z_m': list(grid.z), 'surface_temperature_k': surface, 'mean_temperature_k': mean,
             'radius_growth_m': growth, 'htc_w_m2k': list(prob.h),
             'heat_flux_w_m2': list(prob.q), 'nozzle_levels': list(prob.levels),
             'thermal_crown_m': crown, 'reference_temperature_k': self._t_ref,
             'expansion_constraint': self._constraint, 'expansion_factor': self._factor,
-            'stored_j': stored, 'heat_in_j': self._heat_in, 'heat_out_j': self._heat_out,
+            'stored_j': stored, 'heat_in_j': self._heat_in, 'heat_out_j': heat_out,
             'residual_j': residual, 'relative_energy_residual': residual / scale,
             'field': _field(grid, rows), 'grid': grid.describe(),
             'solver': {'method': 'PEACEMAN_RACHFORD_ADI_WITH_BACKWARD_EULER_STARTUP',
@@ -1176,7 +1431,11 @@ class ControlledRun:
             'flags': flags, 'limitations': list(_LIMITATIONS),
             'threshold_basis': _threshold_basis(),
             'sources': [SOURCES['yamaguchi_2016'], SOURCES['li_2024'], SOURCES['dohmae_2012'],
-                        SOURCES['lloyd_2010'], SOURCES['tucker_2006']]})
+                        SOURCES['lloyd_2010'], SOURCES['tucker_2006']]}
+        if self._ends is not None:
+            out['ends'] = _ends_block(self._ends, [prob], tuple(self._end_in), 'j')
+            out['limitations'] = _limitations([prob])
+        return _checked(out)
 
 def _legendre(x, order):
     out = [1.0, x]
@@ -1323,3 +1582,182 @@ def local_stripes(z_m, radius_growth_m, strip_centre_m, strip_width_m, *, thresh
         'threshold_basis': 'Threshold and polynomial degree are analyst choices '
                            '(default 5e-8 m, degree 4; None = no de-trending) [D].',
         'sources': [SOURCES['lloyd_2010'], SOURCES['tucker_2006']]})
+
+
+# --------------------------------------------------------------------------- SPEC23 package 8
+# Fall-off of the roll temperature beyond the strip edge [derived in SPEC23 package 8;
+# p3a/ends.py]. In a steady field away from heat input the separable mode
+# ``T ~ J0(beta*r/R)*exp(-x/l)`` satisfies the conduction equation with the mantle condition
+# ``-k_r*dT/dr = h*T`` when ``beta*J1(beta) = Bi*J0(beta)``, ``Bi = h*R/k_r``, and
+# ``l = (R/beta)*sqrt(k_z/k_r)``. Limits: ``Bi -> 0``: ``beta**2 -> 2*Bi``,
+# ``l -> sqrt(k*R/(2*h))`` (the research's fin length, the module's lumped limit);
+# ``Bi -> inf``: ``beta -> 2.404826`` (the first zero of J0).
+BESSEL_J0_FIRST_ZERO = 2.404825557695773
+BESSEL_SERIES_MAX_ARGUMENT = 3.0        # the power series is used below this argument only
+FALLOFF_BETA_TOLERANCE = 1e-12          # SPEC23 package 8: bisection to 1e-12 in beta
+FALLOFF_FIT_WINDOW = (0.5, 2.5)         # SPEC23 package 8: fit between 0.5*l and 2.5*l
+FALLOFF_STATUSES = ('COMPUTED', 'NO_OVERHANG', 'NO_MANTLE_COOLING_ON_OVERHANG')
+FALLOFF_FIT_STATUSES = ('FITTED', 'FITTED_HEAT_INPUT_IN_WINDOW',
+                        'OVERHANG_SHORTER_THAN_FIT_WINDOW', 'TOO_FEW_CELLS_IN_FIT_WINDOW',
+                        'GROWTH_CHANGES_SIGN_IN_FIT_WINDOW', 'GROWTH_DOES_NOT_DECAY_IN_FIT_WINDOW',
+                        'NOT_FORMED_NO_DECAY_LENGTH')
+FALLOFF_BASIS = (
+    'Closed form [derived in SPEC23 package 8]: the slowest steady axial mode beyond the strip '
+    'edge, T ~ J0(beta r/R) exp(-x/l), beta J1(beta) = Bi J0(beta), Bi = h R/k_r, '
+    'l = (R/beta) sqrt(k_z/k_r); h = the mean mantle coefficient over the overhang, weighted by '
+    'cell width; Bi -> 0 gives the fin length sqrt(k R/(2h)), Bi -> infinity gives R/2.4048.',
+    'Fitted length: weighted least squares of ln(radius growth) against the distance beyond the '
+    'strip edge between 0.5 l and 2.5 l, weighted by the cell length inside that window; it '
+    'reads the solver\'s own field (end loss, a non-uniform coefficient and heaters included).')
+FALLOFF_FRAME = ('near edge: the strip edge toward the barrel end z = 0 (mill coordinate x < 0); '
+                 'far edge: toward z = L; distances counted from the strip edge outward')
+
+
+def _bessel_series(order, x):
+    """J0 or J1 by the power series (exact to about 1e-15 for |x| < 3)."""
+    xx = _num('x', x)
+    if abs(xx) >= BESSEL_SERIES_MAX_ARGUMENT:
+        raise ValueError(f'the Bessel series is used for |x| < {BESSEL_SERIES_MAX_ARGUMENT:g} '
+                         'only')
+    term = 1.0 if order == 0 else xx / 2
+    parts, k = [], 0
+    while True:
+        parts.append(term)
+        k += 1
+        term *= -(xx / 2) ** 2 / (k * (k + order))
+        if abs(term) < 1e-18 and k > 2:
+            break
+    return math.fsum(parts)
+
+
+def bessel_j0(x):
+    """Bessel J0 by its power series (|x| < 3)."""
+    return _bessel_series(0, x)
+
+
+def bessel_j1(x):
+    """Bessel J1 by its power series (|x| < 3)."""
+    return _bessel_series(1, x)
+
+
+def falloff_beta(biot):
+    """Smallest positive root of ``beta*J1(beta) = Bi*J0(beta)`` in ``(0, 2.404826)``: the
+    bracket is verified (a sign change at both ends), bisection to 1e-12, the residual checked
+    (L3). ``Bi`` must be > 0 (zero mantle cooling has no decay length)."""
+    bi = _num('biot', biot, positive=True, hi=1e9)
+
+    def f(b):
+        return b * bessel_j1(b) - bi * bessel_j0(b)
+    lo, hi = 0.0, BESSEL_J0_FIRST_ZERO
+    f_lo, f_hi = f(lo), f(hi)
+    if not (f_lo < 0.0 < f_hi):
+        raise ArithmeticError(f'fall-off root: no sign change on (0, {hi:.7g}) for Biot {bi:.4g} '
+                              f'(f = {f_lo:.3g} and {f_hi:.3g})')
+    while hi - lo > FALLOFF_BETA_TOLERANCE:
+        mid = 0.5 * (lo + hi)
+        if f(mid) < 0.0:
+            lo = mid
+        else:
+            hi = mid
+    beta = 0.5 * (lo + hi)
+    slope = abs(beta * bessel_j0(beta)) + bi * abs(bessel_j1(beta))
+    if abs(f(beta)) > 4.0 * FALLOFF_BETA_TOLERANCE * max(1.0, slope):
+        raise ArithmeticError(f'fall-off root: residual {f(beta):.3g} above the tolerance')
+    return beta
+
+
+def falloff_length(radius_m, htc_w_m2k, conductivity_w_mk, radial_conductivity_scale=1.0):
+    """Closed-form decay length beyond the strip edge: ``{'biot', 'beta', 'decay_length_m',
+    'fin_length_small_biot_m', 'large_biot_limit_m'}`` (``Bi`` with the radial conductivity
+    ``k_r = k*scale``, ``l = (R/beta)*sqrt(k_z/k_r)``, ``k_z = k``)."""
+    r = _num('radius_m', radius_m, positive=True, hi=2.0)
+    h = _num('htc_w_m2k', htc_w_m2k, positive=True, hi=1e9)
+    k = _num('conductivity_w_mk', conductivity_w_mk, positive=True, hi=500.0)
+    k_r = k * _num('radial_conductivity_scale', radial_conductivity_scale, positive=True)
+    bi = h * r / k_r
+    beta = falloff_beta(bi)
+    return {'biot': bi, 'beta': beta, 'decay_length_m': (r / beta) * math.sqrt(k / k_r),
+            'fin_length_small_biot_m': math.sqrt(k_r * r / (2 * h)) * math.sqrt(k / k_r),
+            'large_biot_limit_m': (r / BESSEL_J0_FIRST_ZERO) * math.sqrt(k / k_r)}
+
+
+def _fit_decay(dist, cell, growth, lo, hi):
+    """(status, fitted length or None, cells used): weighted LSQ of ln|growth| on distance."""
+    pts = []
+    for d, g in zip(dist, growth):
+        w = _overlap(d - cell / 2, d + cell / 2, lo, hi)
+        if w > 0.0:
+            pts.append((w, d, g))
+    if len(pts) < 3:
+        return 'TOO_FEW_CELLS_IN_FIT_WINDOW', None, len(pts)
+    if not (all(g > 0.0 for _, _, g in pts) or all(g < 0.0 for _, _, g in pts)):
+        return 'GROWTH_CHANGES_SIGN_IN_FIT_WINDOW', None, len(pts)
+    sw = math.fsum(w for w, _, _ in pts)
+    md = math.fsum(w * d for w, d, _ in pts) / sw
+    my = math.fsum(w * math.log(abs(g)) for w, _, g in pts) / sw
+    sxx = math.fsum(w * (d - md) ** 2 for w, d, _ in pts)
+    sxy = math.fsum(w * (d - md) * (math.log(abs(g)) - my) for w, d, g in pts)
+    slope = sxy / sxx
+    if not slope < 0.0:
+        return 'GROWTH_DOES_NOT_DECAY_IN_FIT_WINDOW', None, len(pts)
+    return 'FITTED', -1.0 / slope, len(pts)
+
+
+def edge_falloff(result, roll, strip_centre_m, strip_width_m, heaters=()):
+    """``edge_falloff`` of a steady result (SPEC23 package 8): per strip edge (``near``: toward
+    ``z = 0``; ``far``: toward ``z = L``) the mean mantle coefficient over the overhang
+    (width-weighted), Biot number, ``beta``, the closed-form decay length and the length fitted
+    to the solver's radius growth between ``0.5*l`` and ``2.5*l`` beyond the edge (cell-width
+    weighted). Uniform axial cells of ``result['grid']['axial_cell_m']``."""
+    z, h, g = result['z_m'], result['htc_w_m2k'], result['radius_growth_m']
+    cell = result['grid']['axial_cell_m']
+    length = roll.barrel_length_m
+    a0 = strip_centre_m - strip_width_m / 2
+    a1 = strip_centre_m + strip_width_m / 2
+    edges = {}
+    for side, edge, end in (('near', a0, 0.0), ('far', a1, length)):
+        over = abs(edge - end)
+        sign = -1.0 if side == 'near' else 1.0
+        e = {'side': side, 'strip_edge_z_m': edge, 'overhang_m': over}
+        if over <= 1e-9 * length:
+            e.update(status='NO_OVERHANG', mantle_htc_w_m2k=None, biot=None, beta=None,
+                     decay_length_m=None, fitted_decay_length_m=None,
+                     fit_status='NOT_FORMED_NO_DECAY_LENGTH', fit_window_beyond_edge_m=None)
+            edges[side] = e
+            continue
+        lo_z, hi_z = min(edge, end), max(edge, end)
+        parts = [(_overlap(zz - cell / 2, zz + cell / 2, lo_z, hi_z), hh) for zz, hh in zip(z, h)]
+        cover = math.fsum(p for p, _ in parts)
+        hm = math.fsum(p * v for p, v in parts) / cover
+        e['mantle_htc_w_m2k'] = hm
+        if not hm > 0.0:
+            e.update(status='NO_MANTLE_COOLING_ON_OVERHANG', biot=0.0, beta=None,
+                     decay_length_m=None, fitted_decay_length_m=None,
+                     fit_status='NOT_FORMED_NO_DECAY_LENGTH', fit_window_beyond_edge_m=None)
+            edges[side] = e
+            continue
+        cf = falloff_length(roll.radius_m, hm, roll.conductivity_w_mk,
+                            roll.radial_conductivity_scale)
+        ell = cf['decay_length_m']
+        e.update(status='COMPUTED', biot=cf['biot'], beta=cf['beta'], decay_length_m=ell,
+                 fin_length_small_biot_m=cf['fin_length_small_biot_m'],
+                 large_biot_limit_m=cf['large_biot_limit_m'])
+        lo, hi = FALLOFF_FIT_WINDOW[0] * ell, FALLOFF_FIT_WINDOW[1] * ell
+        e['fit_window_beyond_edge_m'] = [lo, hi]
+        if hi > over:
+            e.update(fitted_decay_length_m=None, fit_status='OVERHANG_SHORTER_THAN_FIT_WINDOW',
+                     fit_cells=0)
+            edges[side] = e
+            continue
+        dist = [sign * (zz - edge) for zz in z]
+        status, fitted, n = _fit_decay(dist, cell, g, lo, hi)
+        heated = any(_overlap(edge + sign * lo, edge + sign * hi, x['start_m'], x['end_m']) > 0
+                     if sign > 0 else
+                     _overlap(edge - hi, edge - lo, x['start_m'], x['end_m']) > 0
+                     for x in heaters)
+        if status == 'FITTED' and heated:
+            status = 'FITTED_HEAT_INPUT_IN_WINDOW'
+        e.update(fitted_decay_length_m=fitted, fit_status=status, fit_cells=n)
+        edges[side] = e
+    return {'status': 'COMPUTED', 'edges': edges, 'frame': FALLOFF_FRAME,
+            'basis': list(FALLOFF_BASIS)}

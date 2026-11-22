@@ -1138,6 +1138,8 @@ def section(case, w, sp, steady, wc, bite):
     stack, geom, used, rsi, nm, nmi = (ctx[k] for k in ('stack', 'geom', 'used', 'rsi', 'nm',
                                                         'nmi'))
     fstack = _full_stack(ctx, case, w)                                # SPEC23 package 7
+    ectx = edge_context(case, w, sp)                                  # SPEC23 package 8
+    fstack.edge_ctx = ectx
     off_centre = ctx['offset_m'] != 0.0
     held_kind, held_src, lw, lb = ctx['held_kind'], ctx['held_src'], ctx['lw'], ctx['lb']
     p = case['pass']
@@ -1163,11 +1165,14 @@ def section(case, w, sp, steady, wc, bite):
             levels[name]['full_length'] = (
                 not_assessable(f'the {name} level is not defined ({reason})')
                 if fstack.applies else not_supplied(HALF_MODEL_APPLIES))
+            levels[name]['edge_tension'] = not_assessable(
+                f'the {name} level is not defined ({reason})')
             continue
         try:
             if off_centre:
                 levels[name] = {'status': 'FULL_LENGTH_ONLY', 'feedback_stiffness_per_width_pa':
-                                k_fb, 'reason': OFF_CENTRE_REASON}
+                                k_fb, 'reason': OFF_CENTRE_REASON,
+                                'edge_tension': not_assessable(EDGE_OFF_CENTRE_REASON)}
                 if has_entry:
                     levels[name]['with_entry_profile'] = not_assessable(OFF_CENTRE_REASON)
                 else:
@@ -1177,6 +1182,7 @@ def section(case, w, sp, steady, wc, bite):
             else:
                 levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb)
                 base_state = levels[name].pop(_BASE_STATE, None)
+                levels[name]['edge_tension'] = edge_tension(base_state, stack.xi, ectx, 'half')
                 levels[name]['with_entry_profile'] = (
                     entry_profile_block(stack, k_fb, _entry_strain_k(sp, name), base_state,
                                         ctx['entry'], case, w, name)
@@ -1206,6 +1212,8 @@ def section(case, w, sp, steady, wc, bite):
         for f in base.get('solver_flags') or []:
             flags.append(f)
         flags += full_length_flags(lv.get('full_length'))
+        flags += edge_flags(lv.get('edge_tension'))
+        flags += edge_flags((lv.get('full_length') or {}).get('edge_tension'))
     if any(s not in rs.CONVERGED_STATUSES for s in stack.statuses):
         flags.append(FLAG_NOT_CONVERGED)
         flags.append('STACK_NOT_CONVERGED')
@@ -1236,7 +1244,7 @@ def section(case, w, sp, steady, wc, bite):
             'flags': sorted(set(flags)),
             'limitations': list(LIMITATIONS) + (list(ENTRY_LIMITATIONS)
                                                 if (has_entry or iet) else [])
-            + (list(FULL_LIMITATIONS) if fstack.applies else []),
+            + (list(FULL_LIMITATIONS) if fstack.applies else []) + list(EDGE_LIMITATIONS),
             # SPEC23 package 6 (additive keys)
             'entry_inputs': {'entry_profile': rsi.get('entry_profile'),
                              'entry_flatness_i_units': rsi.get('entry_flatness_i_units'),
@@ -1707,6 +1715,8 @@ def sentences(sec):
         we = lv.get('with_entry_profile') or {}
         out += [we.get('sentence'), we.get('reason')]
         out += full_length_sentences(lv.get('full_length'))
+        out += edge_sentences(lv.get('edge_tension'))
+        out += edge_sentences((lv.get('full_length') or {}).get('edge_tension'))
     out += list(sec.get('limitations') or [])
     return [s for s in out if s]
 
@@ -1819,6 +1829,7 @@ class _FullStack:
         self.dev_wedge = self.dev if wedge == 0.0 else _sum_fns(
             [self.dev, lambda x: wedge * (x - xc) / b])
         self.xi, self.edges = self.half.xi, self.half.edges
+        self.edge_ctx = None          # SPEC23 package 8: set by section (edge_context)
 
     def inputs_block(self):
         return {'model_used': 'full_length' if self.applies else 'half',
@@ -2103,6 +2114,7 @@ def _full_length_level(fs, k_fb, name, sp, h_ref, ml):
         out['tilt_for_level_strip'] = dict(
             _not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE),
             range_m=rng, range_source=src, screw_position_difference_m=None)
+        out['edge_tension'] = _full_edge(fs, base)
         return out
     s0 = rs.full_screw_positions(base, fs.k_side)
     out['base_screw_positions_m'] = list(s0)
@@ -2126,7 +2138,15 @@ def _full_length_level(fs, k_fb, name, sp, h_ref, ml):
         f'({_solver_words(state)}); the state is shown with its status.')
     out['tilt_influence'] = tilt_influence(fs, k_fb, k_e, s0, fs.tilt, state)
     out['tilt_for_level_strip'] = tilt_for_level_strip(fs, k_fb, k_e, s0, base, rng, src)
+    out['edge_tension'] = _full_edge(fs, state)                            # package 8
     return out
+
+
+def _full_edge(fs, state):
+    if fs.edge_ctx is None:
+        return not_assessable('the edge reading needs the strip modulus and exit tension of the '
+                              'case pass')
+    return edge_tension(state, fs.xi, fs.edge_ctx, 'full_length')
 
 
 def full_length_flags(fl):
@@ -2157,3 +2177,195 @@ def full_length_sentences(fl):
     return [fl.get('state_sentence'), fl.get('reason'),
             (fl.get('tilt_influence') or {}).get('sentence'),
             (fl.get('tilt_for_level_strip') or {}).get('sentence')]
+
+
+# ============================================================================= package 8: edges
+# SPEC23 package 8 (G7): the edge tension indicator of each level. Per strip edge the
+# width-weighted MEAN over the last 25 mm of the strip (L5: weighted by the part of each slice
+# inside the band) of the stack's I-units, of the pointwise exit tension deviation
+# ``dsigma = -E_strip*1e-5*I`` (Pa; longer fibres carry less tension) and of the line load over
+# the centre line load. Frame (L7): mill coordinate; the half model's two edges are mirror images
+# (one computed, the near edge reported as its mirror); the full-length model reads both. The
+# centre line load is the linear interpolation at the strip centre in both models (the half
+# model: the first slice's value, the mirror slices beside the centre carrying the same load), so
+# the two models agree on a centred strip (L9). A level's tension is the pointwise form at every
+# level (the kernel level too).
+EDGE_MEAN_WIDTH_M = 0.025   # [D, SPEC23: analyst choice] mean width at each edge (EDGE_BASIS)
+PSI_PA = 6894.757293168               # one pound-force per square inch in Pa (exact definition)
+EP199_TIGHT_EDGE_PA = 1000 * PSI_PA   # "in excess of 1000 psi" above the body [P3-EP199 EX]
+EP199_HEATED_EDGE_PA = 500 * PSI_PA   # "approximately 500 psi or less", heated [P3-EP199 EX]
+EDGE_STATUSES = ('TIGHT_EDGE', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT', 'EDGE_AT_MEAN_TENSION',
+                 'LOOSE_EDGE', 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL')
+EDGE_BLOCK_STATUSES = ('COMPUTED', 'NOT_EVALUATED_BASE_NOT_CONVERGED',
+                       'NOT_DEFINED_STRIP_NARROWER_THAN_50_MM')
+EDGE_LIMIT_STATUSES = ('NO_LIMIT_ENTERED', 'WITHIN_ENTERED_LIMIT', 'ABOVE_ENTERED_LIMIT',
+                       'NOT_APPLICABLE_EDGE_NOT_TIGHT')
+EDGE_TENSION_STATUSES = ('COMPUTED', 'OUTSIDE_LINEAR_MODEL')
+FLAG_EDGE_ABOVE = 'STRIP_EDGE_TIGHT_ABOVE_LIMIT'
+FLAG_EDGE_SLACK = 'STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL'
+TOP_FLAGS = TOP_FLAGS + (FLAG_EDGE_ABOVE, FLAG_EDGE_SLACK)
+EDGE_CONTEXT = ('Context, never a default: one patent reports edge zones of a cold mill tight by '
+                '"in excess of 1000 psi" (6.9 MPa) above the body, and "approximately 500 psi or '
+                'less" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 '
+                'EX]; no other published edge tension or edge-heater power was found.')
+EDGE_FRAME = ('mean over the last 25 mm of the strip at each edge (near: toward the barrel end '
+              'z = 0, x < 0; far: toward z = L, x > 0), weighted by the part of each slice inside '
+              'that band; tension deviation = -E_strip x 1e-5 x I-units (pointwise form at every '
+              'level), positive = tighter than the mean exit tension; line load over the line '
+              'load at the strip centre; the limit is the largest edge tension ABOVE the mean '
+              'exit tension the plant accepts, as entered')
+EDGE_BASIS = (
+    'Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip '
+    '[D, SPEC23: analyst choice; a point value at the edge does not converge with the slice '
+    'width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, '
+    'p3a/edge.py), the 25 mm mean does].',
+    'Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the '
+    'edge is reported as slack, outside the linear model, when the deviation reaches minus the '
+    'mean exit tension (the edge would carry no tension) [L12].')
+EDGE_LIMITATIONS = (
+    'Edge indicator: no lateral metal flow, and the edge is where the metal flows [SS-S21], so '
+    'the edge values are upper values.',
+    'Edge indicator: the uniform-patch half-space has a singularity at the strip edge; the 25 mm '
+    'mean is used because a value at the edge does not settle with the slice width.',
+    'Edge indicator: the tension is the pointwise form at the kernel level too.')
+
+
+def _band_mean(xs, dxs, vals, lo, hi):
+    """Mean of ``vals`` over ``[lo, hi]`` weighted by the length of each slice inside it (L5)."""
+    parts = []
+    for x, d, v in zip(xs, dxs, vals):
+        ov = min(hi, x + d / 2.0) - max(lo, x - d / 2.0)
+        if ov > 0.0:
+            parts.append((ov, v))
+    cover = math.fsum(p for p, _ in parts)
+    return math.fsum(p * v for p, v in parts) / cover
+
+
+def edge_context(case, w, sp):
+    """The inputs of the edge indicator: strip modulus, mean exit tension, entered limit."""
+    re_ = w.get('roll_ends') or {}
+    lim = re_.get('edge_tension_limit_pa')
+    return {'strip_youngs_modulus_pa': sp['strip_youngs_modulus_pa'],
+            'mean_exit_tension_pa': case['pass']['exit_tension_pa'],
+            'edge_tension_limit_pa': lim,
+            'limit_source': ('width_model.roll_ends.edge_tension_limit_pa' if lim is not None
+                             else 'not entered (no default)')}
+
+
+def _mpa(v):
+    return f'{v / 1e6:.4g} MPa'
+
+
+def _edge_entry(side, band, mean_i, ratio, ctx, mirror, label=None):
+    e_mod, sig, lim = (ctx['strip_youngs_modulus_pa'], ctx['mean_exit_tension_pa'],
+                       ctx['edge_tension_limit_pa'])
+    ds = -e_mod * ss.I_UNIT * mean_i
+    slack_i = sig / (e_mod * ss.I_UNIT)
+    out = {'side': side, 'band_m': list(band), 'mean_i_units': mean_i,
+           'line_load_over_centre': ratio, 'slack_bound_i_units': slack_i,
+           'mirror_of_far_edge': mirror}
+    where = f'Over the last 25 mm at {label or "the " + side + " edge"}'
+    load = f'the line load there is {ratio:.4g} times the centre value'
+    if ds > 0.0:
+        out.update(tension_deviation_pa=ds, tension_deviation_status='COMPUTED')
+        if lim is None:
+            st, ls = 'TIGHT_EDGE', 'NO_LIMIT_ENTERED'
+            judged = 'no edge tension limit was entered, so it is reported and not judged'
+        elif ds > lim:
+            st, ls = 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT', 'ABOVE_ENTERED_LIMIT'
+            judged = f'that is above the entered limit of {_mpa(lim)}'
+        else:
+            st, ls = 'TIGHT_EDGE', 'WITHIN_ENTERED_LIMIT'
+            judged = f'that is within the entered limit of {_mpa(lim)}'
+        text = (f'{where} the strip is tight: {_mpa(ds)} above the mean exit tension '
+                f'({-mean_i:.4g} I-units); {judged}; {load}.')
+    elif ds <= -sig:
+        out.update(tension_deviation_pa=None, tension_deviation_status='OUTSIDE_LINEAR_MODEL')
+        st, ls = 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL', 'NOT_APPLICABLE_EDGE_NOT_TIGHT'
+        text = (f'{where} the fibres come out longer than the mean by {mean_i:.4g} I-units in '
+                f'the linear model, beyond the {slack_i:.4g} I-units at which the edge would '
+                f'carry no tension (mean exit tension {_mpa(sig)}): the edge would be slack, '
+                f'which this model cannot describe, so no edge tension is given; {load}.')
+    elif ds == 0.0:
+        out.update(tension_deviation_pa=0.0, tension_deviation_status='COMPUTED')
+        st, ls = 'EDGE_AT_MEAN_TENSION', 'NOT_APPLICABLE_EDGE_NOT_TIGHT'
+        text = f'{where} the strip carries the mean exit tension; {load}.'
+    else:
+        out.update(tension_deviation_pa=ds, tension_deviation_status='COMPUTED')
+        st, ls = 'LOOSE_EDGE', 'NOT_APPLICABLE_EDGE_NOT_TIGHT'
+        text = (f'{where} the strip is loose: {_mpa(-ds)} below the mean exit tension of '
+                f'{_mpa(sig)} ({mean_i:.4g} I-units); {load}.')
+    out.update(status=st, limit_status=ls, sentence=text)
+    return out
+
+
+def edge_tension(state, xi, ctx, model):
+    """``edge_tension`` of one stack state (``model``: 'half' or 'full_length')."""
+    out = {'model': model, 'mean_width_m': EDGE_MEAN_WIDTH_M,
+           'strip_youngs_modulus_pa': ctx['strip_youngs_modulus_pa'],
+           'mean_exit_tension_pa': ctx['mean_exit_tension_pa'],
+           'edge_tension_limit_pa': ctx['edge_tension_limit_pa'],
+           'limit_source': ctx['limit_source'], 'context': EDGE_CONTEXT, 'frame': EDGE_FRAME,
+           'basis': list(EDGE_BASIS)}
+    if not _converged(state):
+        out.update(status='NOT_EVALUATED_BASE_NOT_CONVERGED', edges=None, sentence=(
+            'Not formed: the roll stack did not converge, so no edge reading is given.'))
+        return out
+    if state['strip_width_m'] < 2.0 * EDGE_MEAN_WIDTH_M:
+        out.update(status='NOT_DEFINED_STRIP_NARROWER_THAN_50_MM', edges=None, sentence=(
+            'Not formed: the strip is narrower than two 25 mm edge bands.'))
+        return out
+    iu = rs.i_units(state, xi)
+    xs, dxs, vals = iu['x_m'], iu['weights'], iu['i_units']
+    loads = state['strip_line_load_n_m']
+    out['range_status'] = state['range_status']
+    if model == 'half':
+        half = state['strip_width_m'] / 2.0
+        s_c = loads[0]           # linear between the mirror slices at +-x_1: the first value
+        band = (half - EDGE_MEAN_WIDTH_M, half)
+        mean_i = _band_mean(xs, dxs, vals, *band)
+        ratio = _band_mean(xs, dxs, loads, *band) / s_c
+        label = 'each edge (mirror images in the half model)'
+        far = _edge_entry('far', band, mean_i, ratio, ctx, False, label)
+        near = _edge_entry('near', (-band[1], -band[0]), mean_i, ratio, ctx, True, label)
+    else:
+        lo, hi = state['strip_edges_m']
+        s_c = _interp(xs, loads, state['strip_centre_m'])
+        bn, bf = (lo, lo + EDGE_MEAN_WIDTH_M), (hi - EDGE_MEAN_WIDTH_M, hi)
+        near = _edge_entry('near', bn, _band_mean(xs, dxs, vals, *bn),
+                           _band_mean(xs, dxs, loads, *bn) / s_c, ctx, False)
+        far = _edge_entry('far', bf, _band_mean(xs, dxs, vals, *bf),
+                          _band_mean(xs, dxs, loads, *bf) / s_c, ctx, False)
+    out['centre_line_load_n_m'] = s_c
+    out['edges'] = {'near': near, 'far': far}
+    out['status'] = 'COMPUTED'
+    out['sentence'] = (far['sentence'] if model == 'half' else
+                       near['sentence'] + ' ' + far['sentence'])
+    return out
+
+
+def edge_flags(block):
+    """Top flags of one ``edge_tension`` block."""
+    if not isinstance(block, dict) or block.get('status') != 'COMPUTED':
+        return []
+    sts = {e['status'] for e in block['edges'].values()}
+    out = []
+    if 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT' in sts:
+        out.append(FLAG_EDGE_ABOVE)
+    if 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL' in sts:
+        out.append(FLAG_EDGE_SLACK)
+    return out
+
+
+EDGE_OFF_CENTRE_REASON = ('the strip is off the mill centre, so the half model does not apply; the '
+                          'edge reading is in full_length.edge_tension')
+
+
+def edge_sentences(block):
+    """Every sentence of one ``edge_tension`` block (for the L2 tests and the report)."""
+    if not isinstance(block, dict):
+        return []
+    out = [block.get('sentence'), block.get('reason'), block.get('context')]
+    for e in (block.get('edges') or {}).values():
+        out.append(e.get('sentence'))
+    return [x for x in out if x]

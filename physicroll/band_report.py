@@ -1457,6 +1457,7 @@ def _width_section(r):
         if isinstance(st, dict) and not _bad(st):
             body += _shape_notes(st)
         body += ('<h3>Steady stripes</h3>' + _stripe_table(w) + _ripple_line(w))
+        body += _edge_falloff_block(ts)                          # SPEC23 package 8
         body += _width_coupling_block(w)
         body += _lateral_flow_block(w)
     pos = w.get('positions')
@@ -1653,6 +1654,79 @@ def _lateral_flow_block(w):
             + '<p class="warn">' + _e(' '.join(lf.get('limitations') or [])) + '</p>')
 
 
+FALLOFF_FIT_WORDS = {
+    'FITTED': 'fitted', 'FITTED_HEAT_INPUT_IN_WINDOW': 'fitted, with a heater in the window',
+    'OVERHANG_SHORTER_THAN_FIT_WINDOW': 'not fitted: the barrel ends before 2.5 decay lengths',
+    'TOO_FEW_CELLS_IN_FIT_WINDOW': 'not fitted: too few cells in the window',
+    'GROWTH_CHANGES_SIGN_IN_FIT_WINDOW': 'not fitted: the growth changes sign there',
+    'GROWTH_DOES_NOT_DECAY_IN_FIT_WINDOW': 'not fitted: the growth does not fall there',
+    'NOT_FORMED_NO_DECAY_LENGTH': 'not fitted: no decay length'}
+FALLOFF_WORDS = {'COMPUTED': None,
+                 'NO_OVERHANG': 'no roll beyond the strip edge',
+                 'NO_MANTLE_COOLING_ON_OVERHANG': 'no cooling of the roll beyond the edge, so no '
+                                                  'decay length'}
+
+
+def _edge_falloff_block(ts):
+    """SPEC23 package 8: the fall-off of the roll growth beyond each strip edge."""
+    ef = ts.get('edge_falloff') if isinstance(ts, dict) else None
+    if not isinstance(ef, dict):
+        return ''
+    head = '<h3>Roll growth beyond the strip edges</h3>'
+    if _bad(ef):
+        return head + _state_p('Fall-off beyond the strip edge ' + _bad(ef))
+    rows = []
+    for side in ('near', 'far'):
+        e = (ef.get('edges') or {}).get(side) or {}
+        words = FALLOFF_WORDS.get(e.get('status'))
+        if words:
+            rows.append([_e(side), _mm2(e.get('overhang_m'), 4), _e(words), '', '', ''])
+            continue
+        rows.append([_e(side), _mm2(e.get('overhang_m'), 4),
+                     _f(e.get('mantle_htc_w_m2k'), digits=4, unit='W/m²K'),
+                     _f(e.get('biot'), digits=3), _mm2(e.get('decay_length_m')),
+                     (_mm2(e.get('fitted_decay_length_m')) + ' ' if _ok(
+                         e.get('fitted_decay_length_m')) else '')
+                     + _e(FALLOFF_FIT_WORDS.get(e.get('fit_status'), _txt(e.get('fit_status'))))])
+    ends = ts.get('roll_ends')
+    end_text = ('Barrel ends: no end loss entered (insulated ends).' if not isinstance(ends, dict)
+                else 'Barrel ends as entered: end coefficients '
+                + ' / '.join(_f(v, digits=4) for v in ends.get('end_htc_w_m2k') or [])
+                + ' W/m²K (near / far), heaters ' + _f(ends.get('heater_power_w'), digits=4)
+                + ' W in all, heat into the roll through the ends '
+                + _f(ends.get('end_heat_into_roll_near_w'), digits=4) + ' W near and '
+                + _f(ends.get('end_heat_into_roll_far_w'), digits=4) + ' W far.')
+    return (head + '<p>Heat enters the roll only under the strip; beyond each edge the growth '
+            'falls off along the barrel. The decay length comes from a closed form with the '
+            'mean cooling of the roll beyond the edge; the fitted length is read from the '
+            'computed growth. ' + _e(end_text) + '</p>'
+            + _table(['edge', 'roll beyond the edge', 'mean cooling there', 'Biot number',
+                      'decay length (closed form)', 'decay length (fitted)'], rows))
+
+
+EDGE_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT': 'tight, above the limit',
+              'EDGE_AT_MEAN_TENSION': 'at the mean tension', 'LOOSE_EDGE': 'loose',
+              'EDGE_SLACK_OUTSIDE_LINEAR_MODEL': 'slack: outside the linear model'}
+
+
+def _edge_cell(et, side, what):
+    """One cell of the edge indicator (``what``: 'i', 'tension', 'load', 'status')."""
+    if not isinstance(et, dict) or et.get('status') != 'COMPUTED':
+        if isinstance(et, dict) and et.get('status'):
+            return _txt(et.get('status'))
+        return 'not formed'
+    e = (et.get('edges') or {}).get(side) or {}
+    if what == 'i':
+        return _f(e.get('mean_i_units'), digits=4)
+    if what == 'load':
+        return _f(e.get('line_load_over_centre'), digits=4)
+    if what == 'status':
+        return _e(EDGE_WORDS.get(e.get('status'), _txt(e.get('status'))))
+    if e.get('tension_deviation_status') == 'OUTSIDE_LINEAR_MODEL':
+        return 'not given (slack edge)'
+    return _f(e.get('tension_deviation_pa'), 1e-6, 4)
+
+
 STACK_LEVEL_NAMES = (('pointwise', 'pointwise level (published form)'),
                      ('kernel', 'kernel level (second estimate)'))
 STACK_ENTRY_TENSION_NAME = ('pointwise_with_entry_tension',
@@ -1757,6 +1831,14 @@ def _roll_stack_block(w):
             lambda d: (_stack_cell(d, ('with_entry_profile', 'effective_heredity_coefficient'))
                        + (f' ({_txt(_get(d, "with_entry_profile", "status"))})'
                           if _get(d, 'with_entry_profile', 'status') else '')))
+    if any(isinstance(_get(lv.get(n) or {}, 'edge_tension'), dict) for n, _ in names):
+        row('strip edge, mean over the last 25 mm [I-units]',          # SPEC23 package 8
+            lambda d: _edge_cell(d.get('edge_tension'), 'far', 'i'))
+        row('edge tension above the mean exit tension [MPa]',
+            lambda d: _edge_cell(d.get('edge_tension'), 'far', 'tension'))
+        row('edge line load over the centre value',
+            lambda d: _edge_cell(d.get('edge_tension'), 'far', 'load'))
+        row('strip edge', lambda d: _edge_cell(d.get('edge_tension'), 'far', 'status'))
     sentences = []
     for n, label in names:
         d = lv.get(n) or {}
@@ -1767,6 +1849,9 @@ def _roll_stack_block(w):
         we = _get(d, 'with_entry_profile')
         if isinstance(we, dict) and not we.get('not_supplied'):
             parts.append(we.get('sentence') or we.get('reason'))
+        et = _get(d, 'edge_tension')
+        if isinstance(et, dict):
+            parts.append(et.get('sentence') or et.get('reason'))
         parts = [x for x in parts if x]
         if parts:
             sentences.append(f'<li><strong>{_e(label)}:</strong> {_e(" ".join(parts))}</li>')
@@ -1780,8 +1865,21 @@ def _roll_stack_block(w):
             + _wide(_stack_chart(lv))
             + _table(['quantity'] + [lbl for _, lbl in names], rows)
             + (f'<ul>{"".join(sentences)}</ul>' if sentences else '')
+            + _edge_context_line(lv, names)
             + full
             + '<p class="warn">' + cap(sec.get('transfer_note', '')) + '.</p>')
+
+
+def _edge_context_line(lv, names):
+    """SPEC23 package 8: the published context of the edge indicator (never a default)."""
+    for n, _ in names:
+        et = _get(lv.get(n) or {}, 'edge_tension')
+        if isinstance(et, dict) and et.get('context'):
+            lim = et.get('edge_tension_limit_pa')
+            return ('<p class="note">' + _e(et['context']) + ' Edge tension limit: '
+                    + (_mpa(lim, 4) + ' (entered).' if _ok(lim) else
+                       'none entered, so the edge is reported and not judged.') + '</p>')
+    return ''
 
 
 def _full_length_block(sec, names):
@@ -1822,11 +1920,20 @@ def _full_length_block(sec, names):
                       '') if _get(d, 'tilt_for_level_strip', 'status') == 'FOUND'
                    else (_txt(_get(d, 'tilt_for_level_strip', 'status'))
                          if _get(d, 'tilt_for_level_strip', 'status') else 'not formed')))
+    row('strip edge near / far, mean over the last 25 mm [I-units]',      # SPEC23 package 8
+        lambda d: _edge_cell(d.get('edge_tension'), 'near', 'i') + ' / '
+        + _edge_cell(d.get('edge_tension'), 'far', 'i'))
+    row('edge tension above the mean, near / far [MPa]',
+        lambda d: _edge_cell(d.get('edge_tension'), 'near', 'tension') + ' / '
+        + _edge_cell(d.get('edge_tension'), 'far', 'tension'))
+    row('strip edge near / far', lambda d: _edge_cell(d.get('edge_tension'), 'near', 'status')
+        + ' / ' + _edge_cell(d.get('edge_tension'), 'far', 'status'))
     sentences = []
     for n, label in names:
         d = blocks.get(n) or {}
         parts = [d.get('state_sentence'), _get(d, 'tilt_influence', 'sentence'),
-                 _get(d, 'tilt_for_level_strip', 'sentence')]
+                 _get(d, 'tilt_for_level_strip', 'sentence'),
+                 _get(d, 'edge_tension', 'sentence')]
         parts = [x for x in parts if x]
         if parts:
             sentences.append(f'<li><strong>{_e(label)}:</strong> {_e(" ".join(parts))}</li>')

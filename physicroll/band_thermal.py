@@ -1263,7 +1263,8 @@ def _calibration_model(case, w, heat, fraction, numerics):
                               axial_cell_m=numerics['axial_cell_m'],
                               radial_cells=numerics['radial_cells'],
                               record_times_s=[cal['seconds_after_stop']],
-                              expansion_constraint=w['roll']['expansion_constraint'])
+                              expansion_constraint=w['roll']['expansion_constraint'],
+                              **({'ends': th.ends} if th.ends is not None else {}))
             prof = sim['snapshots'][-1]['surface_temperature_k']
         return [rt._interp(z, prof, x) for x in cal['positions_m']]
     return evaluate

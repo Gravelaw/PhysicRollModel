@@ -134,6 +134,15 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   onsets and heredity are not formed). One full-length state costs about 1.2 s at the default
   layout (0.25 s for the half model); the mill-data demo carries no tilt for that reason.
 
+- **A9, as built in package 8 (holds for packages 9 to 11).** `width_model.roll_ends` (end loss
+  and edge heaters; absent, zero or a zero-power heater give bit-identical floats);
+  `width.thermal_steady.edge_falloff` (closed form and a fitted length; the fit is within 4 % of
+  the closed form at the demo's Biot number, not 2 %); `levels.<level>.edge_tension` (the mean
+  over the last 25 mm at each edge, with `edge_tension_limit_pa` compared against the tension
+  ABOVE the mean exit tension). On the mill-data demo every level is slack at the edge and is
+  reported as outside the linear model, with no tension given. The steady thermal model still
+  refuses a roll whose only cooling is through its ends.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

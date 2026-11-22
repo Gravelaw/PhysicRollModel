@@ -3703,6 +3703,15 @@ FLAGS = {
     'KISS_ON_ONE_SIDE_ONLY': (
         'In the roll stack model the work rolls touch on one side of the strip only.',
         'Check the tilt and where the strip runs on the barrel.'),
+    # SPEC23 package 8
+    'STRIP_EDGE_TIGHT_ABOVE_LIMIT': (
+        'In the roll stack model the strip edge is tighter than the edge tension limit you '
+        'entered.',
+        'Check the edge heating or cooling and the roll shape at the strip edges.'),
+    'STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL': (
+        'At the strip edge the model\'s tension falls below zero; the edge would be slack, which '
+        'this model cannot describe.',
+        'Read the edge as loose; no edge tension is given.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

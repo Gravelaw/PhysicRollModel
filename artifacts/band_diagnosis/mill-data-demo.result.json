@@ -778,6 +778,7 @@
     "ROLL_STACK_COMPUTED",
     "SHAPEMETER_OPERATOR_APPLIED",
     "SPRAY_COEFFICIENT_BASIS_NOT_COMPARABLE",
+    "STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL",
     "STRIP_EXPANSION_COEFFICIENT_FROM_MEMORY_DEFAULT",
     "STRIP_TEMPERATURE_TERM_SUPPLIED_PROFILE",
     "SYNTHETIC_INPUTS",
@@ -4995,6 +4996,7 @@
         "poisson_ratio": 0.3,
         "specific_heat_j_kgk": 470.0
       },
+      "roll_ends": null,
       "roll_ground_profile": null,
       "roll_heat_fraction_per_roll": null,
       "roll_stack": {
@@ -27470,7 +27472,8 @@
         "KISS_SET_CHANGED_WITHIN_STEP",
         "ROLL_KISS_ACTIVE",
         "ROLL_KISS_IN_STACK_MODEL",
-        "ROLL_STACK_COMPUTED"
+        "ROLL_STACK_COMPUTED",
+        "STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL"
       ],
       "full_length_inputs": {
         "entry_wedge_m": 0.0,
@@ -28268,6 +28271,58 @@
             "status": "KISS_SET_CHANGED_WITHIN_STEP",
             "step_n_per_chock": 10000.0,
             "step_state_status": "CONVERGED"
+          },
+          "edge_tension": {
+            "basis": [
+              "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+            ],
+            "centre_line_load_n_m": 679842.3829255424,
+            "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
+            "edge_tension_limit_pa": null,
+            "edges": {
+              "far": {
+                "band_m": [
+                  0.575,
+                  0.6
+                ],
+                "limit_status": "NOT_APPLICABLE_EDGE_NOT_TIGHT",
+                "line_load_over_centre": 2.357302881124879,
+                "mean_i_units": 1343.1040504178388,
+                "mirror_of_far_edge": false,
+                "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 1343 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.357 times the centre value.",
+                "side": "far",
+                "slack_bound_i_units": 57.142857142857146,
+                "status": "EDGE_SLACK_OUTSIDE_LINEAR_MODEL",
+                "tension_deviation_pa": null,
+                "tension_deviation_status": "OUTSIDE_LINEAR_MODEL"
+              },
+              "near": {
+                "band_m": [
+                  -0.6,
+                  -0.575
+                ],
+                "limit_status": "NOT_APPLICABLE_EDGE_NOT_TIGHT",
+                "line_load_over_centre": 2.357302881124879,
+                "mean_i_units": 1343.1040504178388,
+                "mirror_of_far_edge": true,
+                "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 1343 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.357 times the centre value.",
+                "side": "near",
+                "slack_bound_i_units": 57.142857142857146,
+                "status": "EDGE_SLACK_OUTSIDE_LINEAR_MODEL",
+                "tension_deviation_pa": null,
+                "tension_deviation_status": "OUTSIDE_LINEAR_MODEL"
+              }
+            },
+            "frame": "mean over the last 25 mm of the strip at each edge (near: toward the barrel end z = 0, x < 0; far: toward z = L, x > 0), weighted by the part of each slice inside that band; tension deviation = -E_strip x 1e-5 x I-units (pointwise form at every level), positive = tighter than the mean exit tension; line load over the line load at the strip centre; the limit is the largest edge tension ABOVE the mean exit tension the plant accepts, as entered",
+            "limit_source": "not entered (no default)",
+            "mean_exit_tension_pa": 40000000.0,
+            "mean_width_m": 0.025,
+            "model": "half",
+            "range_status": "INSIDE",
+            "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 1343 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.357 times the centre value.",
+            "status": "COMPUTED",
+            "strip_youngs_modulus_pa": 70000000000.0
           },
           "feedback_stiffness_per_width_pa": 1499915266161.3284,
           "full_length": {
@@ -29801,6 +29856,58 @@
             "step_n_per_chock": 10000.0,
             "step_state_status": "CONVERGED"
           },
+          "edge_tension": {
+            "basis": [
+              "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+            ],
+            "centre_line_load_n_m": 667933.1748988288,
+            "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
+            "edge_tension_limit_pa": null,
+            "edges": {
+              "far": {
+                "band_m": [
+                  0.575,
+                  0.6
+                ],
+                "limit_status": "NOT_APPLICABLE_EDGE_NOT_TIGHT",
+                "line_load_over_centre": 2.3877186352977686,
+                "mean_i_units": 143.11305700639593,
+                "mirror_of_far_edge": false,
+                "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 143.1 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.388 times the centre value.",
+                "side": "far",
+                "slack_bound_i_units": 57.142857142857146,
+                "status": "EDGE_SLACK_OUTSIDE_LINEAR_MODEL",
+                "tension_deviation_pa": null,
+                "tension_deviation_status": "OUTSIDE_LINEAR_MODEL"
+              },
+              "near": {
+                "band_m": [
+                  -0.6,
+                  -0.575
+                ],
+                "limit_status": "NOT_APPLICABLE_EDGE_NOT_TIGHT",
+                "line_load_over_centre": 2.3877186352977686,
+                "mean_i_units": 143.11305700639593,
+                "mirror_of_far_edge": true,
+                "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 143.1 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.388 times the centre value.",
+                "side": "near",
+                "slack_bound_i_units": 57.142857142857146,
+                "status": "EDGE_SLACK_OUTSIDE_LINEAR_MODEL",
+                "tension_deviation_pa": null,
+                "tension_deviation_status": "OUTSIDE_LINEAR_MODEL"
+              }
+            },
+            "frame": "mean over the last 25 mm of the strip at each edge (near: toward the barrel end z = 0, x < 0; far: toward z = L, x > 0), weighted by the part of each slice inside that band; tension deviation = -E_strip x 1e-5 x I-units (pointwise form at every level), positive = tighter than the mean exit tension; line load over the line load at the strip centre; the limit is the largest edge tension ABOVE the mean exit tension the plant accepts, as entered",
+            "limit_source": "not entered (no default)",
+            "mean_exit_tension_pa": 40000000.0,
+            "mean_width_m": 0.025,
+            "model": "half",
+            "range_status": "INSIDE",
+            "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 143.1 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.388 times the centre value.",
+            "status": "COMPUTED",
+            "strip_youngs_modulus_pa": 70000000000.0
+          },
           "feedback_stiffness_per_width_pa": 14720604602196.254,
           "full_length": {
             "not_supplied": true,
@@ -31333,6 +31440,58 @@
             "step_n_per_chock": 10000.0,
             "step_state_status": "CONVERGED"
           },
+          "edge_tension": {
+            "basis": [
+              "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+            ],
+            "centre_line_load_n_m": 667385.6983071432,
+            "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
+            "edge_tension_limit_pa": null,
+            "edges": {
+              "far": {
+                "band_m": [
+                  0.575,
+                  0.6
+                ],
+                "limit_status": "NOT_APPLICABLE_EDGE_NOT_TIGHT",
+                "line_load_over_centre": 2.389095019474136,
+                "mean_i_units": 87.24923719954363,
+                "mirror_of_far_edge": false,
+                "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 87.25 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.389 times the centre value.",
+                "side": "far",
+                "slack_bound_i_units": 57.142857142857146,
+                "status": "EDGE_SLACK_OUTSIDE_LINEAR_MODEL",
+                "tension_deviation_pa": null,
+                "tension_deviation_status": "OUTSIDE_LINEAR_MODEL"
+              },
+              "near": {
+                "band_m": [
+                  -0.6,
+                  -0.575
+                ],
+                "limit_status": "NOT_APPLICABLE_EDGE_NOT_TIGHT",
+                "line_load_over_centre": 2.389095019474136,
+                "mean_i_units": 87.24923719954363,
+                "mirror_of_far_edge": true,
+                "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 87.25 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.389 times the centre value.",
+                "side": "near",
+                "slack_bound_i_units": 57.142857142857146,
+                "status": "EDGE_SLACK_OUTSIDE_LINEAR_MODEL",
+                "tension_deviation_pa": null,
+                "tension_deviation_status": "OUTSIDE_LINEAR_MODEL"
+              }
+            },
+            "frame": "mean over the last 25 mm of the strip at each edge (near: toward the barrel end z = 0, x < 0; far: toward z = L, x > 0), weighted by the part of each slice inside that band; tension deviation = -E_strip x 1e-5 x I-units (pointwise form at every level), positive = tighter than the mean exit tension; line load over the line load at the strip centre; the limit is the largest edge tension ABOVE the mean exit tension the plant accepts, as entered",
+            "limit_source": "not entered (no default)",
+            "mean_exit_tension_pa": 40000000.0,
+            "mean_width_m": 0.025,
+            "model": "half",
+            "range_status": "INSIDE",
+            "sentence": "Over the last 25 mm at each edge (mirror images in the half model) the fibres come out longer than the mean by 87.25 I-units in the linear model, beyond the 57.14 I-units at which the edge would carry no tension (mean exit tension 40 MPa): the edge would be slack, which this model cannot describe, so no edge tension is given; the line load there is 2.389 times the centre value.",
+            "status": "COMPUTED",
+            "strip_youngs_modulus_pa": 70000000000.0
+          },
           "feedback_stiffness_per_width_pa": 24193960393616.0,
           "full_length": {
             "not_supplied": true,
@@ -32142,7 +32301,10 @@
         "The held quantity is an input and changes every sensitivity (P3 open decision 4).",
         "Nothing feeds back into the bite, the thermal model or the shape chain.",
         "The entry profile and entry flatness pass through the linear strip law (the bite's tangent); the kernel level applies the entry flatness in its pointwise form (its entry span assumes a flat incoming strip).",
-        "The entry-tension level is a third level beside the two; it does not replace the pointwise level."
+        "The entry-tension level is a third level beside the two; it does not replace the pointwise level.",
+        "Edge indicator: no lateral metal flow, and the edge is where the metal flows [SS-S21], so the edge values are upper values.",
+        "Edge indicator: the uniform-patch half-space has a singularity at the strip edge; the 25 mm mean is used because a value at the edge does not settle with the slice width.",
+        "Edge indicator: the tension is the pointwise form at the kernel level too."
       ],
       "not_supplied": false,
       "numerics": {
@@ -41372,6 +41534,54 @@
     },
     "thermal_steady": {
       "blocked_nozzle_indices": [],
+      "edge_falloff": {
+        "basis": [
+          "Closed form [derived in SPEC23 package 8]: the slowest steady axial mode beyond the strip edge, T ~ J0(beta r/R) exp(-x/l), beta J1(beta) = Bi J0(beta), Bi = h R/k_r, l = (R/beta) sqrt(k_z/k_r); h = the mean mantle coefficient over the overhang, weighted by cell width; Bi -> 0 gives the fin length sqrt(k R/(2h)), Bi -> infinity gives R/2.4048.",
+          "Fitted length: weighted least squares of ln(radius growth) against the distance beyond the strip edge between 0.5 l and 2.5 l, weighted by the cell length inside that window; it reads the solver's own field (end loss, a non-uniform coefficient and heaters included)."
+        ],
+        "edges": {
+          "far": {
+            "beta": 2.1597674623254433,
+            "biot": 9.127129283644908,
+            "decay_length_m": 0.06250672924512167,
+            "fin_length_small_biot_m": 0.031597423389397604,
+            "fit_cells": 0,
+            "fit_status": "OVERHANG_SHORTER_THAN_FIT_WINDOW",
+            "fit_window_beyond_edge_m": [
+              0.031253364622560835,
+              0.15626682311280418
+            ],
+            "fitted_decay_length_m": null,
+            "large_biot_limit_m": 0.05613712793760921,
+            "mantle_htc_w_m2k": 2704.334602561454,
+            "overhang_m": 0.1499999999999999,
+            "side": "far",
+            "status": "COMPUTED",
+            "strip_edge_z_m": 1.35
+          },
+          "near": {
+            "beta": 2.1597674623254433,
+            "biot": 9.127129283644903,
+            "decay_length_m": 0.06250672924512167,
+            "fin_length_small_biot_m": 0.03159742338939762,
+            "fit_cells": 0,
+            "fit_status": "OVERHANG_SHORTER_THAN_FIT_WINDOW",
+            "fit_window_beyond_edge_m": [
+              0.031253364622560835,
+              0.15626682311280418
+            ],
+            "fitted_decay_length_m": null,
+            "large_biot_limit_m": 0.05613712793760921,
+            "mantle_htc_w_m2k": 2704.334602561453,
+            "overhang_m": 0.15000000000000002,
+            "side": "near",
+            "status": "COMPUTED",
+            "strip_edge_z_m": 0.15000000000000002
+          }
+        },
+        "frame": "near edge: the strip edge toward the barrel end z = 0 (mill coordinate x < 0); far edge: toward z = L; distances counted from the strip edge outward",
+        "status": "COMPUTED"
+      },
       "effective_footprint_width_m": 0.16667942237639766,
       "expansion_factor": 1.0,
       "flags": [
