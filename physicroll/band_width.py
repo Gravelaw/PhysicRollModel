@@ -151,7 +151,9 @@ WIDTH_DEFAULTS = {
     # SPEC19 package 12 (G11): roller alignment survey of the two spans (misalignment, taper)
     'span_alignment': None,
     # SPEC23 package 3 (G1, G2, BT-G2, G15): the roll stack at both feedback levels, beside
-    'roll_stack': None}
+    'roll_stack': None,
+    # SPEC23 package 6 (G3): the lateral-flow filter of P3-OGA91 eq. 18, an option beside xi
+    'lateral_flow': None}
 CONTINUITY = ('continuous', 'intermittent', 'both')
 APPEARANCES = ('gloss_or_shade', 'loose_or_buckle', 'tight', 'stain', 'crease_or_flute')
 OBS_V2_BOOL = ('positions_repeat_across_coils', 'positions_change_after_work_roll_change',
@@ -655,7 +657,10 @@ def validate_width_model(w, pass_):
                                                     out['deflector_roll_radius_m'])
     out['shape_inputs'] = validate_shape_inputs(w.get('shape_inputs'))
     out['roll_stack'] = band_roll_stack.validate(w.get('roll_stack'), roll['barrel_length_m'],
-                                                 pass_['width_m'], out['roll_ground_profile'])
+                                                 pass_['width_m'], out['roll_ground_profile'],
+                                                 entry_thickness_m=pass_['entry_thickness_m'],
+                                                 entry_crown_m=out['entry_crown_m'])
+    out['lateral_flow'] = validate_lateral_flow(w.get('lateral_flow'))
     out['previous_strip_widths_m'] = num_list('width_model.previous_strip_widths_m',
                                               w.get('previous_strip_widths_m', []),
                                               positive=True)
@@ -681,6 +686,24 @@ def validate_width_model(w, pass_):
     if out['rolls_carrying_stripe'] not in (1, 2):
         raise ValueError('width_model.rolls_carrying_stripe must be 1 or 2')
     return out
+
+
+def validate_lateral_flow(lf):
+    """SPEC23 package 6: ``width_model.lateral_flow`` = null or ``{"beta": (0, 1],
+    "provenance": text}``. ``beta`` has no default: the one published value, 0.05, is for steel
+    [P3-OGA91 FT eq. 18]."""
+    if lf is None:
+        return None
+    keys('width_model.lateral_flow', lf, ('beta', 'provenance'))
+    beta = num('width_model.lateral_flow.beta', lf['beta'])
+    if not 0 < beta <= 1:
+        raise ValueError('width_model.lateral_flow.beta must be in (0, 1] (the one published '
+                         'value, 0.05, is for steel)')
+    prov = lf['provenance']
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError('width_model.lateral_flow.provenance must be a nonempty text (where '
+                         'beta comes from)')
+    return {'beta': beta, 'provenance': prov}
 
 
 SPAN_ALIGNMENT_SPAN_KEYS = ('misalignment_m_per_m', 'taper_radius_difference_m',
@@ -5380,6 +5403,66 @@ WC_MEANING = ('For bands the kernel is not wavenumber-dependent: it reduces to a
               'answer.')
 
 
+WC_ENTRY_TENSION_NOTE = ('the pointwise feedback with the entry-tension term (P3-OGA91 eq. 19 '
+                         'takes the same strain on both sides), beside the closures; the kernel '
+                         'already contains the entry side (K5); nothing reads it')
+WC_FLAG_SPAN = 'SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH'
+WC_TOP_FLAGS = WC_TOP_FLAGS + (WC_FLAG_SPAN,)
+# [D, SPEC23 package 6: analyst choice; the kernel's own criterion of SPEC19 package 8] a span
+# with kappa*L below this is shorter than the length over which the far-field stress develops
+SPAN_DEVELOPMENT_KAPPA_L = 3.0           # [D, SPEC23: analyst choice]
+SPAN_CHECK_BASIS = ('kappa*L = 2*pi/wavelength x span length for each span of the case (spans.'
+                    'entry_span_length_m, spans.exit_span_length_m), for the wavelength of the '
+                    'largest band (twice its half-peak width, as the development length) and for '
+                    'the low-order shape (2 x strip width); below 3 the span is shorter than the '
+                    'development length [D, SPEC23: analyst choice; the kernel\'s criterion of '
+                    'SPEC19 package 8]. Finite spans are checked, not built: the boundary '
+                    'condition at a roller was not derived (open point O10).')
+
+
+def span_check(band_wavelength_m, sp, spans):
+    """SPEC23 package 6 (finite spans, not built): ``kappa*L`` for each span and wavelength,
+    with the flag ``SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH`` below 3."""
+    if not isinstance(spans, dict):
+        return not_supplied('no spans given to the check')
+    waves = [('largest_band', band_wavelength_m), ('low_order_shape', 2 * sp['strip_width_m'])]
+    rows, flags = [], []
+    for skey in ('entry_span_length_m', 'exit_span_length_m'):
+        length = spans.get(skey)
+        for wname, lam in waves:
+            row = {'span': skey, 'span_length_m': length, 'wavelength': wname,
+                   'wavelength_m': lam}
+            if lam is None:
+                row.update(status='NO_BAND', kappa_l=None)
+            elif length is None:
+                row.update(status='NO_SPAN_LENGTH', kappa_l=None)
+            else:
+                kl = 2 * math.pi / lam * length
+                row['kappa_l'] = kl
+                if kl < SPAN_DEVELOPMENT_KAPPA_L:
+                    row['status'] = 'SHORTER_THAN_DEVELOPMENT_LENGTH'
+                    if WC_FLAG_SPAN not in flags:
+                        flags.append(WC_FLAG_SPAN)
+                else:
+                    row['status'] = 'HALF_INFINITE_SPAN_STANDS'
+            rows.append(row)
+    short = [r for r in rows if r['status'] == 'SHORTER_THAN_DEVELOPMENT_LENGTH']
+    if short:
+        sentence = ('At least one span is shorter than the length over which the stress across '
+                    'the width develops (' + ', '.join(
+                        f'{r["span"].replace("_length_m", "").replace("_", " ")} for the '
+                        f'{r["wavelength"].replace("_", " ")}, kappa*L {r["kappa_l"]:.3g}'
+                        for r in short) + '): the half-infinite span of the kernel does not '
+                    'hold there, and a finite span is not built.')
+    else:
+        sentence = ('Every span is long against the wavelengths checked (kappa*L at least '
+                    f'{SPAN_DEVELOPMENT_KAPPA_L:g}), so the half-infinite span of the kernel '
+                    'stands.')
+    return {'status': 'CHECKED', 'not_supplied': False, 'rows': rows,
+            'criterion_kappa_l': SPAN_DEVELOPMENT_KAPPA_L, 'sentence': sentence,
+            'basis': SPAN_CHECK_BASIS, 'flags': flags}
+
+
 def _kernel(sp, closure):
     ki = sp['kernel_inputs']
     return ss.width_coupling_kernel(
@@ -5431,9 +5514,11 @@ def _kernel_level(lv, sp, k):
             'note': 'linear, no band-wise saturation (as the linear-feedback level)'}
 
 
-def width_coupling_section(lv, sp, w=None):
+def width_coupling_section(lv, sp, w=None, spans=None):
     """SPEC19 package 8: the width-coupling kernel, a second estimate of the tension feedback,
-    BESIDE the present levels (always computed for a derived bite; nothing reads it)."""
+    BESIDE the present levels (always computed for a derived bite; nothing reads it). SPEC23
+    package 6 adds the row ``pointwise_with_entry_tension`` and, with ``spans`` (the case's
+    ``spans``), the ``span_check``."""
     if sp is None or not sp.get('kernel_inputs'):
         return not_assessable('needs the slip sensitivities of a derived case-pass bite '
                               '(supplied shape inputs carry none)')
@@ -5497,8 +5582,22 @@ def width_coupling_section(lv, sp, w=None):
         finding += (f' With the first, the band would read {level["peak_i_units"]:.3g} '
                     f'I-units instead of {abs(lv["linear_feedback_peak_i_units"]):.3g} (linear, '
                     'no saturation).')
+    try:
+        et = ss.pointwise_feedback_with_entry_tension(
+            sp['exit_tension_force_sensitivity_per_width_m'],
+            sp['kernel_inputs']['entry_tension_force_sensitivity_per_width_m'],
+            sp['exit_thickness_m'], sp['strip_youngs_modulus_pa'], sp['xi'])
+        et_row = {k: et[k] for k in ('feedback_stiffness_per_width_pa', 'ratio_to_pointwise',
+                                     'entry_tension_force_sensitivity_per_width_m', 'basis')}
+        et_row.update(status='COMPUTED', note=WC_ENTRY_TENSION_NOTE)
+    except ValueError as exc:
+        et_row = {'status': 'NOT_DEFINED', 'reason': str(exc),
+                  'feedback_stiffness_per_width_pa': None, 'ratio_to_pointwise': None}
+    span = span_check(dev['wavelength_m'], sp, spans)
+    flags += [f for f in span.get('flags', []) if f not in flags]
     return {'status': WC_STATUS, 'used_by_the_evidence': WC_USED_BY_EVIDENCE,
             'meaning': WC_MEANING, 'finding': finding, 'closures': closures,
+            'pointwise_with_entry_tension': et_row, 'span_check': span,
             'pointwise': {'feedback_stiffness_per_width_pa': pt,
                           'effective_stiffness_over_strip_stiffness':
                               1 + pt / sp['strip_stiffness_per_width_pa']},
@@ -5509,6 +5608,209 @@ def width_coupling_section(lv, sp, w=None):
                       'development': '1 - (1 + c*kappa*x)*exp(-kappa*x), c = b/(kappa*a) of the '
                                      'closure, kappa = 2*pi/wavelength'},
             'flags': flags, 'limitations': list(WC_LIMITATIONS)}
+
+
+# ======================================== lateral-flow filter (SPEC23 package 6, G3; option)
+LF_STATUS = 'OPTION_LATERAL_FLOW_FILTER_NOT_VALIDATED'
+LF_FLAG = 'LATERAL_FLOW_FILTER_REPORTED'
+LF_TOP_FLAGS = (LF_FLAG,)
+LF_WAVELENGTHS_M = (0.02, 0.05, 0.10, 0.30)   # the research's table (P3 1.3)
+LF_USED_BY_EVIDENCE = ('nothing: the standard levels, every band state, onset, screen and '
+                       'evidence item stay without the filter; it is reported beside them')
+LF_READING = ('The published lateral-flow relation filters short wavelengths in the bite; with '
+              'the tension feedback included its effect on a band is small, because the exit '
+              'tension follows the length strain and the feedback is filtered with it.')
+LF_LIMITATIONS = (
+    'The relation is "ad hoc" in its source, written for steel (E 206 GPa there), attributed to '
+    'Matsumoto et al. (not read) and unverified for aluminium foil; beta has no default here.',
+    'Linear: no band-wise saturation; the arc of contact is the case bite\'s, the reduction the '
+    'case pass\'s, the flow stress the case pass\'s mean flow stress.',
+    'It does not settle which feedback level holds, nor the local stripe transfer spread.')
+
+
+def _lf_params(case, sp, lf_in):
+    p = case['pass']
+    return {'beta': lf_in['beta'],
+            'reduction': 1.0 - p['exit_thickness_m'] / p['entry_thickness_m'],
+            'arc_m': 2.0 * sp['bite_half_length_m'],
+            'flow_stress_pa': p['mean_flow_stress_pa'],
+            'strip_modulus_pa': sp['strip_youngs_modulus_pa']}
+
+
+def _lf_flatness(zs, tr, sp):
+    h = sp['exit_thickness_m']
+    exit_profile = [h + v for v in tr['local_thickness_change_m']]
+    if min(exit_profile) <= 0:
+        raise ValueError('the filtered thickness change reaches the exit gauge')
+    el = ss.differential_elongation(zs, [h] * len(zs),
+                                    [h + v for v in tr['length_strain_thickness_change_m']],
+                                    xi=sp['xi'])
+    return ss.flatness_from_elongation(
+        zs, el['elongation'], youngs_modulus_pa=sp['strip_youngs_modulus_pa'],
+        poisson_ratio=sp['strip_poisson_ratio'], thickness_m=h,
+        mean_tension_pa=sp['mean_tension_pa'], yield_stress_pa=sp['yield_stress_pa'])
+
+
+def _lf_level(fl, unfiltered_peak):
+    peak = max(abs(fl['max_i_units']), abs(fl['min_i_units']))
+    return {'status': fl['status'], 'released_status': fl['released_status'],
+            'i_units': fl['i_units'], 'peak_i_units': peak, 'bands': _bands(fl['bands']),
+            'unfiltered_peak_i_units': unfiltered_peak,
+            'peak_ratio_to_unfiltered': (peak / abs(unfiltered_peak) if unfiltered_peak
+                                         else None)}
+
+
+def lateral_flow_section(case, w, lv, sp, wc):
+    """SPEC23 package 6: ``width.shape.lateral_flow``. The linear-feedback level and the
+    kernel level of the steady profile with the lateral-flow filter of P3-OGA91 eq. 18, their
+    peaks against the unfiltered ones, and the single-cosine band ratios at the research's four
+    wavelengths. ``NOT_SUPPLIED`` without ``width_model.lateral_flow``; nothing reads it."""
+    lf_in = w.get('lateral_flow')
+    if lf_in is None:
+        return not_supplied('width_model.lateral_flow is null or absent')
+    if sp is None or not isinstance(lv, dict) or 'z_m' not in lv:
+        return not_assessable('needs the steady flatness profile of the case pass')
+    try:
+        lf = _lf_params(case, sp, lf_in)
+        zs = lv['z_m']
+        common = dict(bite_half_length_m=sp['bite_half_length_m'],
+                      strip_stiffness_per_width_pa=sp['strip_stiffness_per_width_pa'],
+                      roll_radius_m=sp['roll_radius_m'], n_rolls=sp['n_rolls'],
+                      roll_youngs_modulus_pa=sp['roll_youngs_modulus_pa'],
+                      roll_poisson_ratio=sp['roll_poisson_ratio'])
+        tr = ss.transfer_radius_profile(
+            zs, lv['local_radius_deviation_m'], **common, lateral_flow=lf,
+            exit_tension_force_sensitivity_per_width_m=sp[
+                'exit_tension_force_sensitivity_per_width_m'],
+            exit_thickness_m=sp['exit_thickness_m'],
+            strip_youngs_modulus_pa=sp['strip_youngs_modulus_pa'], xi=sp['xi'])
+        linear = _lf_level(_lf_flatness(zs, tr, sp), lv.get('linear_feedback_peak_i_units'))
+        linear['level'] = 'linear feedback (pointwise) with the filter'
+    except (ValueError, ArithmeticError) as exc:
+        return failed('shape.lateral_flow', exc)
+    kernel, k_of_f = _lf_kernel(zs, lv, sp, lf, wc, common)
+    rows = []
+    for lam in LF_WAVELENGTHS_M:
+        row = {'wavelength_m': lam}
+        for name, k in (('no_feedback', 0.0),
+                        ('kernel', k_of_f),
+                        ('pointwise', linear_k(sp))):
+            if k is None:
+                row[name] = None
+                continue
+            try:
+                r = ss.lateral_flow_cosine_ratio(
+                    lam, bite_half_length_m=sp['bite_half_length_m'],
+                    strip_stiffness_per_width_pa=sp['strip_stiffness_per_width_pa'],
+                    lateral_flow=lf, feedback_stiffness_per_width_pa=k,
+                    roll_youngs_modulus_pa=sp['roll_youngs_modulus_pa'],
+                    roll_poisson_ratio=sp['roll_poisson_ratio'])
+            except ValueError:
+                row[name] = None
+                row[name + '_status'] = 'NOT_DEFINED'
+                continue
+            row['filter'] = r['filter']
+            row[name] = r['band_ratio']
+        rows.append(row)
+    pk, ratio = linear['peak_i_units'], linear['peak_ratio_to_unfiltered']
+    finding = (f'With the lateral-flow filter (beta {lf["beta"]:.3g}) the band of the linear '
+               f'feedback level reads {pk:.4g} I-units'
+               + (f', {ratio:.4g} of the unfiltered value' if ratio is not None else '') + '.')
+    if kernel.get('peak_ratio_to_unfiltered') is not None:
+        finding += (f' At the kernel level it reads {kernel["peak_i_units"]:.4g} I-units, '
+                    f'{kernel["peak_ratio_to_unfiltered"]:.4g} of the unfiltered value.')
+    else:
+        finding += ' At the kernel level it is not formed: ' + kernel['reason'] + '.'
+    r50 = [r for r in rows if r['wavelength_m'] == 0.05]
+    if r50 and r50[0].get('pointwise') is not None:
+        finding += (' For one 50 mm band the filter alone gives '
+                    f'{r50[0]["no_feedback"]:.3g}; with the feedback the band keeps '
+                    f'{r50[0]["pointwise"]:.3g} (pointwise)'
+                    + (f' and {r50[0]["kernel"]:.3g} (kernel level)'
+                       if r50[0].get('kernel') is not None else '') + ' of its height.')
+    return {'status': LF_STATUS, 'not_supplied': False, 'provenance': lf_in['provenance'],
+            'parameters': lf, 'used_by_the_evidence': LF_USED_BY_EVIDENCE,
+            'how_to_read': LF_READING, 'finding': finding,
+            'linear_feedback': linear, 'kernel_level': kernel,
+            'single_cosine_band_ratio': rows,
+            'single_cosine_note': ('band height with / without the filter for one cosine of the '
+                                   'wavelength, per feedback level (no feedback, kernel called '
+                                   'with xi*F, pointwise); the filter value is F'),
+            'basis': {'filter': ss.LATERAL_FLOW_BASIS,
+                      'kernel': 'width_coupling_kernel called with xi*F per component (the '
+                                'kernel takes xi in K3 and K4, the length-strain relations) '
+                                '[derived in SPEC23]',
+                      'parameters': 'r = 1 - h/H of the case pass, l_d = the bite\'s arc of '
+                                    'contact (2a), k_f = the case pass mean flow stress, E = the '
+                                    'strip modulus'},
+            'flags': [LF_FLAG], 'limitations': list(LF_LIMITATIONS)}
+
+
+class _KernelUndefined(ValueError):
+    """The kernel called with ``xi*F`` has no linear steady state (``Q + K <= 0``)."""
+
+
+LF_KERNEL_F_FLOOR = 1e-9                 # the bisection's lower end (xi*F must be > 0)
+
+
+def linear_k(sp):
+    """The pointwise feedback stiffness of the shape chain, ``N_x'*E*xi/h``."""
+    return ss._feedback(sp['exit_tension_force_sensitivity_per_width_m'],
+                        sp['exit_thickness_m'], sp['strip_youngs_modulus_pa'], sp['xi'])[1]
+
+
+def _lf_kernel(zs, lv, sp, lf, wc, common):
+    """(kernel level with the filter, ``F -> K`` or None)."""
+    if not sp.get('kernel_inputs'):
+        return ({'status': 'NOT_DEFINED', 'reason': 'the kernel needs the slip sensitivities '
+                 'of a derived case-pass bite'}, None)
+
+    def defined(f):
+        return _kernel(dict(sp, xi=sp['xi'] * f), ss.KERNEL_CLOSURE)['defined']
+
+    def k_of_f(f):
+        k = _kernel(dict(sp, xi=sp['xi'] * f), ss.KERNEL_CLOSURE)
+        if not k['defined']:
+            raise _KernelUndefined(f)
+        return k['feedback_stiffness_per_width_pa']
+    unf = ((wc or {}).get('kernel_level') or {}).get('peak_i_units')
+    try:
+        tr = ss.transfer_radius_profile(zs, lv['local_radius_deviation_m'], **common,
+                                        lateral_flow=lf, feedback_stiffness_per_width_pa=k_of_f)
+        out = _lf_level(_lf_flatness(zs, tr, sp), unf)
+        out['level'] = 'kernel level with the filter (kernel called with xi*F)'
+        return out, k_of_f
+    except _KernelUndefined:
+        if not defined(1.0):
+            return ({'status': 'NOT_DEFINED', 'unfiltered_peak_i_units': unf,
+                     'reason': 'the kernel level itself has no linear steady state'}, k_of_f)
+        # the filter value below which the kernel called with xi*F has no linear steady
+        # state, by bisection (L3: the bracket is verified: defined at 1, not at lo)
+        lo, hi = LF_KERNEL_F_FLOOR, 1.0
+        if defined(lo):
+            return ({'status': 'NOT_DEFINED', 'unfiltered_peak_i_units': unf,
+                     'reason': 'the kernel called with xi*F had no linear steady state for '
+                               'one component'}, k_of_f)
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            if defined(mid):
+                hi = mid
+            else:
+                lo = mid
+        f_c = hi
+        lam_c = 2 * math.pi * lf['arc_m'] / math.sqrt(
+            (1.0 / f_c - 1.0) * lf['flow_stress_pa']
+            / (lf['beta'] * lf['strip_modulus_pa'] * lf['reduction']))
+        return ({'status': 'OUTSIDE_THE_KERNELS_RANGE', 'unfiltered_peak_i_units': unf,
+                 'filter_bound': f_c, 'wavelength_bound_m': lam_c,
+                 'reason': (f'called with xi*F the kernel has no linear steady state for '
+                            f'components shorter than {lam_c * 1e3:.3g} mm (filter below '
+                            f'{f_c:.3g}), and the profile contains them; the kernel level '
+                            'with the filter is not formed (no component is dropped)')},
+                k_of_f)
+    except ValueError as exc:
+        return {'status': 'NOT_DEFINED', 'unfiltered_peak_i_units': unf,
+                'reason': str(exc)}, k_of_f
 
 
 # ======================================== buckling with a wavelength search (SPEC19 package 6, G4)
@@ -5968,11 +6270,17 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
             out['failures'].append(shape['steady']['error'])
         # SPEC19 package 8: the width-coupling kernel beside the levels (always on)
         try:
-            shape['width_coupling'] = width_coupling_section(shape.get('steady'), sp, w)
+            shape['width_coupling'] = width_coupling_section(shape.get('steady'), sp, w,
+                                                             case.get('spans'))
         except SECTION_ERRORS as exc:
             shape['width_coupling'] = failed('shape.width_coupling', exc)
         flags += [f for f in (shape['width_coupling'].get('flags') or [])
                   if f in WC_TOP_FLAGS and f not in flags]
+        # SPEC23 package 6: the lateral-flow filter (option; NOT_SUPPLIED without the key)
+        shape['lateral_flow'] = lateral_flow_section(case, w, shape.get('steady'), sp,
+                                                     shape.get('width_coupling'))
+        flags += [f for f in (shape['lateral_flow'].get('flags') or [])
+                  if f in LF_TOP_FLAGS and f not in flags]
         try:
             rip = steady['nozzle_pattern_ripple']['profile_m']
             if max(abs(v) for v in rip) > 0:
@@ -5993,6 +6301,11 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         shape['steady'] = not_assessable(shape_reason)
     if steady is not None and sp is None:
         shape['width_coupling'] = not_assessable(shape_reason)
+    if 'lateral_flow' not in shape:
+        shape['lateral_flow'] = (not_supplied('width_model.lateral_flow is null or absent')
+                                 if w.get('lateral_flow') is None else
+                                 not_assessable(shape_reason or 'needs the steady flatness '
+                                                'profile of the case pass'))
     try:
         shape['crown'] = _crown(case, w, steady['healthy_thermal_crown_m'] if steady else None)
     except SECTION_ERRORS as exc:

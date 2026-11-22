@@ -1325,7 +1325,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_lengthwise_bands.json` | v2 | lengthwise bands at three width positions, one continuous (a partly blocked nozzle) and two short-lived (cooling-zone switching), worse at thinner gauge; every phase-2 section (roll thermal, shape, gauge trend, events, process, gauge control, drive, incoming hardness) |
 | `scenarios/band_diagnosis_thin_gauge_chatter.json` | v1 | transverse third-octave chatter at the final pass of a six-pass schedule; the chatter schedule sweep and levers |
 | `scenarios/band_diagnosis_bearing_order.json` | v1 | transverse marks from a work-roll bearing order (speed-independent pitch) |
-| `scenarios/band_diagnosis_mill_data.json` | v2 | the battery-foil demo with a synthetic mill-limit record (`mill_limits`): every pass against the force, power-against-speed, speed, reel-tension, roll, width and coil limits of a mill data sheet (section 3.13); and the roll stack of the mill (`width_model.roll_stack`, assumed bearing and bender centres, flat ground rolls; section 7.16); about 38 s |
+| `scenarios/band_diagnosis_mill_data.json` | v2 | the battery-foil demo with a synthetic mill-limit record (`mill_limits`): every pass against the force, power-against-speed, speed, reel-tension, roll, width and coil limits of a mill data sheet (section 3.13); and the roll stack of the mill (`width_model.roll_stack`, assumed bearing and bender centres, flat ground rolls; section 7.16), since SPEC23 package 6 with an assumed 1 um entry crown, the entry-tension level and the lateral-flow filter at the steel value (sections 7.2, 7.14, 7.16); about 40 s |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -1538,6 +1538,15 @@ levels, beside the shape chain. Messages name the key (`width_model.roll_stack.<
 | `held_when_actuator_moves` (null: the screw position when `foil_gauge_control.gap_mode` is `"position"`, else the screw load; or `"screw_load"`, `"screw_position"`, `"centre_gauge"`) | what the mill holds while the bender or the load moves | how the gauge control runs: force control holds the load, position control the screw position |
 | `numerics` (null: 20 mm body, 10 mm in the last 60 mm of the strip and outside it; or `body_slice_m`, `edge_zone_m`, `edge_slice_m`, `overhang_slice_m` in [0.002, 0.1] m) | slice layout | - |
 | `provenance` (required) | where the values come from | - |
+| `entry_profile` (SPEC23 package 6; null: flat; `{"form": "parabolic", "crown_m"}` centre minus edge of the incoming strip within +/- 0.2 x the entry gauge; `{"form": "from_entry_crown"}` parabolic with `width_model.entry_crown_m`; `{"form": "profile", "x_m", "thickness_deviation_m"}` 2-200 increasing positions from the strip centre to the strip edge) | the thickness profile of the incoming strip (both sides), taken relative to its width-weighted mean | a thickness scan of the incoming coil (an X-ray or isotope profile gauge at the entry, or the exit profile of the previous pass) |
+| `entry_flatness_i_units` (null: flat; `{"x_m", "i_units"}` 2-200 positions from the strip centre) | the latent flatness of the incoming coil, longer fibre positive, mean removed by width | the shapemeter of the previous pass (its zone readings, mirrored about the centre) |
+| `include_entry_tension_feedback` (default false) | also show the stack with the entry-tension term of the pointwise feedback, as a third level | - |
+
+**(a4) The lateral-flow filter (`width_model.lateral_flow`, optional, SPEC23 package 6,
+section 7.2).** Null, or `{"beta": (0, 1], "provenance"}`. `beta` has no default: the one
+published value, 0.05, is for steel [P3-OGA91 FT eq. 18], and none is known for aluminium foil.
+With it the steady profile is also shown with sideways metal flow in the roll gap
+(`width.shape.lateral_flow`); nothing else changes.
 
 **(b) The product and the pass.** `pass` gauges (`entry_thickness_m`, `exit_thickness_m`),
 `mean_flow_stress_pa`, `entry_tension_pa`, `exit_tension_pa`, `exit_speed_m_s`; `material`
@@ -2357,7 +2366,35 @@ sources]; gaps between observed positions are tested as integer multiples (up to
 nozzle pitch, cooling-zone pitch, grinding feed pitch and trough wavelengths (analyst
 tolerances); a gap beyond 8 candidate pitches is "not comparable".
 
-Not modelled: lateral metal flow beyond the constant `xi`, entry-tension redistribution,
+**Lateral-flow filter (option, SPEC23 package 6; `width_model.lateral_flow`).** The published
+lateral-flow relation `w = -beta*E*r*(l_d^2/k_f)*d2eps/dz2` [P3-OGA91 FT eq. 18, attributed to
+Matsumoto et al., not read; "ad hoc" in the source's own word; written for steel, `E` 206 GPa
+there; unverified for aluminium foil] with `eps + w = eps_h` filters a component `cos(kappa*z)`
+by `F = 1/(1 + beta*E*r*(l_d*kappa)^2/k_f)` [derived from P3-OGA91 eq. 18] (`r` the pass
+reduction, `l_d` the bite's arc of contact, `k_f` the pass mean flow stress). The filter acts on
+the LENGTH strain and the exit tension follows the length strain, so per component both the
+elongation and the feedback scale: `eps_k = xi*F*eps_h,k`, `Q_eff,k = Q + N_x'*E*xi*F/h`
+[derived in SPEC23]. `strip_shape.transfer_radius_profile` and `thermal_stripe_flatness` take it
+as one optional argument (default: bit for bit the chain without it; with it the chain is
+linear, no band-wise saturation). `width.shape.lateral_flow` (`NOT_SUPPLIED` without the key)
+gives the linear-feedback level with the filter (I-units, peak, bands and states), its peak
+against the unfiltered one, the kernel level with the filter (the kernel called with `xi*F` per
+component, since it takes `xi` in K3 and K4) and the band ratio with / without the filter for
+one cosine at 20 / 50 / 100 / 300 mm per feedback level. On the mill-data demo pass (beta 0.05,
+the steel value; `r` 0.4, `l_d` 2.38 mm, `k_f` 175 MPa): filter 0.182 / 0.582 / 0.848 / 0.980;
+band ratio without feedback the same, pointwise 0.954 / 0.994 / 0.999 / 1.000; kernel level
+1.074 / 1.023 / 1.007 / 1.001. The kernel's feedback falls faster than `F` when it is called
+with `xi*F` (it is affine in `xi` with a negative intercept: the slip term `f_h` is not scaled),
+so at the kernel level the filtered band is slightly LARGER; the planner's estimate, which
+scaled the kernel stiffness with `F`, gave 0.698 / 0.944 / 0.987 / 0.999 (section 7.14). The
+steady band of the demo is wide (0.31 m), so the linear-feedback level keeps 0.9999 of its peak;
+the kernel level with the filter is not formed on that profile (`OUTSIDE_THE_KERNELS_RANGE`):
+called with `xi*F` the kernel has no linear steady state for components shorter than 11.3 mm
+(filter below 0.066), which the profile contains, and no component is dropped. Nothing reads the
+block; flag `LATERAL_FLOW_FILTER_REPORTED`.
+
+Not modelled: lateral metal flow beyond the constant `xi` (and the optional filter above),
+entry-tension redistribution,
 the feedback beyond its linear form and the band-wise saturation, shear lag of the tension
 field, roll bending and the backup-roll contact, post-buckling stress relief, plasticity
 outside the bite, interlayer slip in coils, strip tracking that spreads ridges, orthotropy,
@@ -3392,9 +3429,18 @@ there, the LATERAL CLOSURE, an analyst choice:
 
 Solution: `A_x = ds_x/dh = (f_h + chi*xi/h + f_se*(E*xi/h)*(1 - chi)/chi)/(chi/E - f_sx -
 f_se)`, `A_e = A_x + (E*xi/h)*(1 - chi)/chi`, feedback stiffness `K = N_x'*A_x + N_e'*A_e`
-against the pointwise `N_x'*E*xi/h`; `Q_eff = Q + K`. **No wavenumber remains**: a
-half-infinite span has no length but `1/kappa`, so for bands the kernel is a factor on the
-feedback, not the wavenumber-dependent kernel the gap row supposed. `kappa` only sets where the
+against the pointwise `N_x'*E*xi/h`; `Q_eff = Q + K`. **No wavenumber remains in the elastic
+spans**: a half-infinite span has no length but `1/kappa`, so for bands the kernel is a factor on
+the feedback, not the wavenumber-dependent kernel the gap row supposed. That holds for the
+elastic spans only (corrected by SPEC23 package 6, the Phase 3 research's part 4 item 2): the
+published lateral-flow relation is a wavelength filter in the bite (0.58 at 50 mm for the demo
+pass) [P3-OGA91 FT eq. 18; derived]; with the tension feedback included its effect on a band is
+small, because the exit tension follows the length strain and the feedback is filtered with it:
+0.994 at the pointwise level for a 50 mm band [derived in SPEC23; computed]. At the kernel level
+the planner's estimate (kernel stiffness scaled with the filter) gave 0.944; the engine calls the
+kernel with `xi*F` and gets 1.023, a slightly larger band, because the kernel's feedback falls
+faster than `F` (section 7.2). The research's "roughly 0.6 on top of whichever feedback level
+holds" is the value without feedback. `kappa` only sets where the
 far-field stress is reached: `sigma_xx(x) = s_inf + (ds_x - s_inf)*(1 + c*kappa*x)*exp(-kappa*x)`,
 `c = b/(kappa*a)`, 95 % at `kappa*x = 3.94` (0.63 wavelengths) for the first closure [the
 profile "keeps changing outside the bite", SS-S22 EX]. A non-positive denominator or `Q + K`
@@ -3431,9 +3477,29 @@ row gains `kernel_feedback_ratio_to_pointwise` (0.64 to 0.73 on the lengthwise s
 test or evidence item reads it**; the demo artifacts changed only additively. Cost: about 0.05 s
 per diagnosis (quick profile the same or less).
 
-Limits: linear; lateral closure assumed; half-infinite spans; slip sensitivities of a
-constant-friction bite (mattress or reduced half-space at foil gauge); no roll stack, closed gap
-or lateral metal flow (G3 in full is Phase 3).
+**Entry-tension term (SPEC23 package 6).** P3-OGA91 eq. 19 [FT] takes the same strain on the
+entry and the exit side, which gives the pointwise feedback `K = (N_x' + N_e')*E*xi/h` [derived
+from P3-OGA91 FT eq. 19]. `width.shape.width_coupling.pointwise_with_entry_tension` gives it
+beside the closures for every v2 case with a derived bite (battery-foil demo pass: `N_x'`
+6.3088e-3 m, `N_e'` 4.0600e-3 m, `K` 2.4194e13 Pa, 1.644 times the standard value); the kernel
+already contains the entry side (K5); nothing reads it. With
+`width_model.roll_stack.include_entry_tension_feedback` the roll stack shows it as a third level
+(section 7.16).
+
+**Span check (SPEC23 package 6; finite spans are checked, not built).**
+`width.shape.width_coupling.span_check` gives `kappa*L` for each span of the case
+(`spans.entry_span_length_m`, `spans.exit_span_length_m`) and for the wavelength of the largest
+band (twice its half-peak width, as the development length) and of the low-order shape (twice
+the strip width), with the flag `SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH` below 3 [D, SPEC23:
+analyst choice; the kernel's criterion]. On the demos every span is long enough: 7.85 for the
+low-order shape and 60.8 for the 0.31 m band in the 3 m spans of the battery-foil and mill-data
+demos, so the half-infinite span stands. The boundary condition at a roller was not derived
+(open point O10).
+
+Limits: linear; lateral closure assumed; half-infinite spans (checked, not built); slip
+sensitivities of a constant-friction bite (mattress or reduced half-space at foil gauge); the
+roll stack and the closed gap are section 7.16; lateral metal flow only as the optional filter
+of section 7.2; no per-fibre non-linear bite (Phase 3b).
 
 ### 7.15 Winding model (`wound_roll.py`)
 
@@ -3887,9 +3953,55 @@ transfer of a 50 mm roll bump by 2-3.5 % in the body of the strip and up to 5 % 
 either level, far less than the ten-fold spread between the levels (`transfer_note`); the local
 transfer stays the shape chain's.
 
+*The incoming strip and crown heredity out of the model* (SPEC23 package 6; options, default
+off). `entry_profile` (a thickness profile of the incoming strip, from the strip centre, taken
+relative to its width-weighted mean) and `entry_flatness_i_units` (the incoming coil's latent
+flatness, longer fibre positive, mean removed by width) enter the strip rows [derived in
+SPEC23]: `s_i = p_ref - Q*(h_i - h_ref) + Q_in*(H_i - H_bar) - K*[(h_i - h_bar) - (h_bar/H_bar)*(H_i -
+H_bar)] + K_e*e_in,i`, `K_e = N_x'*E` (`(N_x' + N_e')*E` at the entry-tension level). Lengths
+multiply and small strains add, so the exit elongation is `eps_i = e_in,i + xi*((H_i -
+H_bar)/H_bar - (h_i - h_bar)/h_bar)`; the pointwise exit tension falls by `E*eps_i` and the force
+rises by `N_x'*E*eps_i`. At the kernel level the entry-flatness term is not derived (the kernel's
+entry span assumes a flat incoming strip, K5): it is applied in its pointwise form there and
+flagged `ENTRY_FLATNESS_POINTWISE_AT_KERNEL_LEVEL`. Per level, `with_entry_profile` gives the base
+state re-solved with them (cold start, the same held centre gauge, so a flat entry gives exactly
+the base state: test), its change against the flat-entry base (the one change helper), the entry
+crown 25 mm from the edge on the same slice operator as the exit crown, the exit crown change,
+the proportional crown `(h/H)*C_H` and the effective heredity coefficient `exit crown change /
+proportional crown` (`NO_ENTRY_CROWN` without an entry crown), beside the entered
+`heredity_coefficient` when there is one.
+
+*The entry-tension level* (`include_entry_tension_feedback`, default false):
+`pointwise_with_entry_tension`, `K = (N_x' + N_e')*E*xi/h` [derived from P3-OGA91 FT eq. 19], run
+through every step of the two levels and reported BESIDE them; the owner's two levels are not
+replaced and the couplings (crown rows, foil block, mill limits, the loop) keep using the two.
+Flag `ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED`.
+
+Mill-data demo (an ASSUMED parabolic entry crown of 1 um on the 50 um entry, the planner's case):
+
+| quantity | pointwise | kernel | pointwise with entry tension |
+|---|---|---|---|
+| feedback stiffness per width | 1.4721e13 Pa | 1.4999e12 Pa | 2.4194e13 Pa |
+| kiss force (flat entry), share | 54.43 kN, 4.51 % | 61.13 kN, 4.98 % | 54.13 kN, 4.49 % |
+| bending for a zero order-2 coefficient | +111.00 kN/chock | +114.04 kN/chock | +110.86 kN/chock |
+| entry crown 25 mm from the edge (on the slices) | 0.9184 um | 0.9184 um | 0.9184 um |
+| exit crown change / proportional crown | 0.5461 / 0.5510 um | 0.5356 / 0.5510 um | 0.5466 / 0.5510 um |
+| effective heredity coefficient | 0.9911 | 0.9719 | 0.9920 |
+| kiss force change with the entry crown | +7.86 kN | +8.03 kN | +7.85 kN |
+
+Without feedback the same stack gives 0.6582 (test). At foil gauge the strip keeps its relative
+crown, as the heredity law says for thin hard strip (eta -> 1); how close to 1 depends on the
+feedback level. The planner's prototype gave 0.9983 / 0.9837 / 0.6258 (pointwise / kernel /
+none) measured at the last strip slice of a uniform 20 mm layout; with that measure the
+implementation reproduces the value without feedback to four digits, and the feedback levels
+are 0.7 % and 1.2 % lower because the strip row of package 2 takes `h_bar/H_bar` with the
+state's mean gauge (29.78 and 29.62 um) where the prototype took the reference 30/50.
+All inputs but the bite are assumptions; none of this is a statement about the plant.
+
 *Cost.* The section takes about 5 s on the development machine at the default layout (71 full
-solves on the demo), under 1 s with the quick layout (0.04 / 0.02 / 0.02 m); a `diagnose`
-without the input does no work. The mill-data demo ran 32.9 s before and 37.7 s after this
+solves on the demo; 111 with the entry profile and the entry-tension level of package 6, about
+7.6 s), under 1 s with the quick layout (0.04 / 0.02 / 0.02 m); a `diagnose` without the input
+does no work. The mill-data demo ran 32.9 s before and 37.7 s after this
 package on this container.
 
 **Left out.** Asymmetry (tilt, wedge, an off-centre strip: package 7); a strip law beyond its
@@ -5246,6 +5358,7 @@ case". Sections of the lengthwise demo report
 | A zone step test, emulated (SPEC19 package 5) | after the flatness-control block, only with `width_model.zone_step_test`: the test set-up, the reading of the zone for each series with its 60 s fit, the table of fitted constants per series and test length, the finding with the window dependence and the statement that a match is not evidence, the model's three time scales |
 | Measured roll profile (SPEC20 additions) | inside the width section: the bands with de-trending orders 2 and 4 and the largest difference, the warning "subtract the grinder's target curve before entering the profile, or state the curve" with `ROLL_PROFILE_BANDS_DEPEND_ON_DETREND_ORDER`, and "this profile cannot show a mark narrower than X mm" with `ROLL_PROFILE_GRID_TOO_COARSE`; `GRINDER_CHATTER_NOT_EXCLUDED_NO_GRINDER_DATA` appears in the flag list when a work-roll pitch fits no simple count but a grinder pattern |
 | What the rolls do (SPEC23 package 3) | inside the width section, only with `width_model.roll_stack`: how to read the two levels, the held quantity and its source, one chart of the exit gauge across the strip at both feedback levels, a table with both levels side by side (feedback stiffness, screw load, strip and kiss force, kiss share and length, crown, edge drop, kiss stiffness, share of a load step to the strip, bending for a flat low-order profile, the three kiss onsets with the side on which the rolls touch, or the status in words), the sentences of every step and search per level, and the transfer note; one level is never printed without the other (mill-data demo report) |
+| Strip coupling (SPEC23 package 6) | in the width-coupling paragraph: the pointwise feedback with the entry-tension term and the span check (a table of `kappa x span` per span and wavelength, with its sentence); with `width_model.lateral_flow` a block "Sideways metal flow in the roll gap": how to read it, the finding, the peaks with and without the filter at the linear-feedback and the kernel level (or the reason the kernel level is not formed), the single-cosine band ratios per level, the limitations; in "What the rolls do" a third column for the entry-tension level when it is on, and with an entry profile the rows entry crown, exit crown change, proportional crown and effective heredity coefficient with their sentences (mill-data demo report) |
 | A hot stripe: roll growth, oil film, softer metal, strip temperature | only with `width_model.local_coupling` (inside the width section, after the friction-stripe block): the local state at the largest roll surface difference and the oil supply, a chart of the four terms and both sums, the band and event tables (both transfer levels, the net at inlet weights 0 / entered / 1 and the sign words), one sentence per row, the force sensitivities with their bite model and time scales, the sign note, and the warning "Read the signs, not the digits." |
 | Short-lived bands (cooling-zone switching events) | per event: radius deviation against time with the in-mill, after-release and reporting thresholds, and the event table of 7.4 (rows for the stripes of an event with several groups of adjacent nozzles, and for attribution flags, appear only when present; a fade beyond the attribution window reads "not attributable after ... s: a later event switches nozzles in the same neighbourhood"); the growth-rate note and the open discrepancy |
 | How the result changes with gauge | a generated direction sentence, then the gauge-trend text, two charts and the table of 7.3 |
@@ -5451,6 +5564,7 @@ real mill.
 | winding model / `tests/test_wound_roll.py` | the closed form (radial stress within 0.5 % at 100 layers and 0.12 % at 400 at four radii; first-layer hoop within 2 and 0.5 MPa); first-order convergence (error ratio 200 -> 400 layers 1.7-2.3); outer and core conditions of the increment (1e-9); a soft core lowers the core pressure; a softer stack lowers the inner pressure and the lowest hoop stress (5.779 MPa, -2.98 MPa at `E_t/100`); the Pfeiffer modulus rises with pressure; air layer (no gap equals no air, a gap softens, it closes under pressure); taper; the film constant 0.6430 and the two films (1e-3); the stack law required with the press-test message; rejections; JSON safety |
 | spray header options / `tests/test_spray_header_options.py` | the defaults give the same floats as the old weight formula for both v2 demos' headers (equality); the parabola integrates to the top hat's total and a healthy parabolic header averages to 1 away from the ends; one blocked nozzle at 1.43 pitches: deficit peak 1.05 and half-width 1.0 pitch against 0.70 and 1.43 for the top hat, 0.47 against 0.31 at 3.21 pitches (2 %); `s^n` 0.49-0.62 for s = 0.45; validation (offset 70 degrees, profile, width, exponent); one width property for the layout, the coverage check and the thermal model; the realistic-header artifact equals a regeneration and its blocked nozzle is deeper and narrower than the battery-foil demo's |
 | width coupling / `tests/test_strip_shape.py` (`WidthCouplingKernelTests`), `tests/test_band_width_coupling.py` | the three closures' `chi` in closed form and from the stress function (the closure condition zero to 1e-9 of the stress scale); both demo rows to 1e-3; the limits (`f_se = 0`, `chi = 1`; `f_sx -> -inf`); `xi` scaling; a negative denominator reported, not clipped; the development fraction (0 at the bite, 0.95 at `kappa*x = 3.94`, monotonic); a supplied stiffness equal to `N_x'*E*xi/h` reproduces the pointwise transfer to 1e-12; in the engine the demo sections (stiffnesses 0.1 %, kernel-level peak ratios 1.41 and 9.2 within 15 % of the planner's), the plain words and the level the tally uses, and with the kernel stubbed every other key equal |
+| strip coupling (SPEC23 package 6) / `tests/test_band_strip_coupling.py`, `tests/test_strip_shape.py` (`LateralFlowFilterTests`) | validation messages; a uniform entry deviation and no entry flatness give exactly the flat-entry state (every change exactly zero, `NO_ENTRY_CROWN`); entry flatness alone gives `NO_ENTRY_CROWN`; the effective heredity coefficient rises toward 1 with the feedback (none, kernel, pointwise), pinned, the feedback levels within 2 % of the planner and the planner's measure without feedback reproduced; nearly linear in the entry crown, and the existing heredity law with the stack's coefficient gives the stack's crown (frames); entry flatness alone on a rigid-beam stack with `K = 0` gives the force change `N_x'*E*e_in` at the gauge reached; the solver bit for bit without the inputs; the entry-tension `K` of the demo (2.4194e13, 1e-4) and its level only with the option; every status of the entry block with its sentence; the filter against the four research values (1e-3); the transfer and the flatness chain bit for bit without the option and the zero-strength filter equal to no filter; one cosine through the filtered chain equals `xi*F*2*T_F/h` (1e-9); the no-feedback ratio equals `F`; the planner's band ratios reproduced with the stiffness scaled by `F` and the pointwise ratio at 50 mm within 0.005 of 0.994; the kernel called with `xi*F` pinned, falling faster than `F`, the bound of its range verified on both sides; the kernel row with a zero-strength filter equal to the kernel level without it; refusals; the span check on the demo spans and on a short span (flag); the demo artifacts and the report forms for every status |
 | wavelength search / `tests/test_strip_buckling.py`, `tests/test_band_buckling_fe.py` | the four closed forms (simply supported 1e-6, with tension 1e-6, clamped and simply supported / free 0.2 %), 8 -> 16 element convergence, tension shifts a uniform plate by exactly the tension, mesh independence of a Gaussian case (120 against 240 elements, 0.5 %), `multiplier_at` equals the scan, no compression gives no buckling, search-limit flags, a mirrored profile gives the mirrored mode, non-uniform nodes, rejections, JSON safety; in the engine: the demo profiles (battery-foil flat at 0.435, lengthwise waves at 1.113 with a 107 mm half-wave), after release a whole-sheet mode compared with the global indicator, per-band disagreement wording, run-time budget, and with the option every other key and every score unchanged; package 7: top-hat self-check (wave formula and saturated stress `-sigma_cr` to 1e-6), amplitude zero below and growing as the square root above the critical state, mean saturated stress equals the tension, lift scale above the weightless multiplier, the lift condition `Pi_t = 0`, `dPi_t/da = 0` (1e-6), heavier or thicker sheet raises the limit, table height below the weightless height, the planner's two demo rows (2 %), the saturated profile as an additional shapemeter reading only; `tests/test_benchmarks.py`: the three rows pinned and their verdicts |
 | flatness loop parts / `tests/test_roll_thermal.py` (`ControlledRunTests`), `tests/test_flatness_control.py` | `ControlledRun` equals `simulate` over a two-segment valve event to 1e-12 (field, radius, surface; ledger 1e-9; same steps and start-ups); constant levels from a steady start stay steady (radius 1e-11 m, surface within the steady solver's 1e-6 K, equal to `simulate`); one start-up per level change, cache cap; weighted-orthonormal low-order basis, a parabola removed at order 2 and not at order 1; the two-zone hand case (gain, corrections, demands to 1e-6, dead band, dwell); hysteresis; a fast square-wave demand cannot switch a valve faster than its dwell; clipping; a supplied actuator removes its own vector; a synthetic first-order plant settles with 5 % valves and switches at the dwell bound with two-level valves; delay FIFO, display filter, history thinning, JSON safety |
 | grinding rules / `tests/test_band_grinding.py` | feed-mark ceiling (45 and 53 mm support weakly, 70 mm neutral, an irregular spacing stays neutral; the criterion string and its plain entry; the feed note's tags); grinder chatter: a 6 mm pitch on a 280 mm work roll without grinder data is neutral with the flag, the backup roll and implied counts of 10 or 300 keep the old rule, a count computed from wheel and roll speed (146.6, not rounded) supports and a non-fitting computed count contradicts (never neutral), vibration frequency in place of the wheel, validation messages naming the entry, the catalogue order, the app round trip in r/min; the cosine crown (0.660 um after order 2 within 10 % of 0.68, 0.006 um after order 4, no band with the default order); the 21-station grid flag and the observed band width as reference |
@@ -5479,6 +5593,7 @@ guide's own list.
   parameters; every demo's observations were generated from the model.
 - **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; the bending range is checked only with the roll stack (`width_model.roll_stack`), tilt waits for the full-length stack. The mill-data demo's record is synthetic, from sales listings.
 - **Roll stack, beside the shape chain** (SPEC23 packages 2 and 3, section 7.16; register L-SHAPE-21 to L-SHAPE-24). Symmetric mill, strip centred, top and bottom alike; strip law linear about the case bite; no lateral metal flow; half-space kernel without the barrel-end correction; the WR-BUR constant of one of two disagreeing sources; the bender reaction as entered; the gauge known at slice centres only; not compared with a mill. In the engine (opt-in): the case pass only, at both feedback levels and neither chosen; the cambers as entered plus the healthy-header thermal camber (the stripes stay with the shape chain); the held quantity is an input and changes every sensitivity; step sizes and search ranges are analyst choices; the kiss onset is defined on the open-gap model and reported as a camber, a bending and a width, never a gauge; nothing feeds back into the bite, the thermal model, the shape chain or the shortlist.
+- **Strip coupling as far as Phase 3a goes** (SPEC23 package 6, sections 7.2, 7.14, 7.16; register L-SHAPE-15, L-SHAPE-19, L-SHAPE-25). The entry profile and entry flatness pass through the linear strip law of the stack (crown heredity comes out of the model, at both feedback levels, neither chosen); at the kernel level the entry flatness is in its pointwise form. The entry-tension term is a third level beside the two. The lateral-flow filter is the published relation for steel ("ad hoc" in its source), an option without a default strength, linear, and at the kernel level it can leave the kernel's range for short components. Finite spans are checked, not built (the boundary condition at a roller was not derived); a per-fibre non-linear bite is left to Phase 3b. None of this settles which feedback level holds, and the ten-fold spread of the local stripe transfer between the levels stays: it is reported, not closed.
 - **Foil gauge control: an analyst loop on open-gap sensitivities** (SPEC19 package 13, C1,
   BT-G13). The sensitivities are those of the open-gap foil bite at constant force and constant
   tension; the model has no closed-gap load path, and the kiss stiffness is an input (with

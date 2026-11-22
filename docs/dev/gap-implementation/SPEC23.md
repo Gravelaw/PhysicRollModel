@@ -115,6 +115,16 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   physical one. Rule for every later package: every new result block gets its form in
   `band_report.py` with a render test in the same package, whether or not a demo carries it.
 
+- **A7, as built in package 6 (holds for packages 7 to 11).** The stack takes an entry profile
+  and entry flatness (`with_entry_profile` per level) and an optional third feedback level with
+  the entry-tension term; a uniform entry profile is zeroed exactly. The effective heredity
+  coefficient is read 25 mm from the edge with the state's mean gauge. The lateral-flow filter
+  at the kernel level is the kernel called with `xi*F`, as specified: it gives band ratios of
+  1.07 / 1.02 / 1.01 / 1.00 at 20 / 50 / 100 / 300 mm, NOT the planner's estimate of 0.70 / 0.94
+  / 0.99 / 1.00 (which scaled the kernel stiffness with `F`); the implemented numbers are the
+  model's, and the conclusion that the filter barely moves a band once the feedback is in holds
+  either way. With the filter the band-wise saturation is skipped (the chain is linear).
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

@@ -31,6 +31,18 @@ which the order-2 coefficient of the zone readings is zero (Illinois on full war
 bracket verified first, refined value decides, L3); (5) the kiss onset as an added work-roll
 camber, a bending and a strip width on the open-gap model (``kiss=False``), each its own
 search. Every search has its own status; "not found in range" is never a physical verdict.
+
+SPEC23 package 6 (options; default off, the result of package 3 unchanged): (6) the entry
+profile and entry flatness of the incoming strip (``entry_profile``, ``entry_flatness_i_units``):
+per level the state with them (``with_entry_profile``), the exit crown change against the
+flat-entry base state (one helper, L8), the proportional crown ``(h/H)*C_H`` and the effective
+heredity coefficient; (7) the entry-tension term of the pointwise feedback
+(``include_entry_tension_feedback``): a third level ``pointwise_with_entry_tension``, ``K =
+(N_x' + N_e')*E*xi/h`` [derived from P3-OGA91 FT eq. 19], BESIDE the two (they are not
+replaced). Frames: the entry deviation is a THICKNESS deviation of the incoming strip (both
+sides, like the gauge) from the strip centre, taken relative to its width-weighted mean over the
+strip slices; the entry crown is centre minus 25 mm from the edge on the same slice operator as
+the exit crown; the entry flatness is in I-units, longer fibre positive, mean removed by width.
 """
 from dataclasses import replace
 import math
@@ -45,7 +57,12 @@ REQUIRED = ('bearing_centre_distance_m', 'bending_centre_distance_m', 'provenanc
 OPTIONAL = ('work_barrel_length_m', 'backup_barrel_length_m', 'backup_roll_diameter_m',
             'bending_reaction', 'bending_n_per_chock', 'work_roll_ground_camber',
             'backup_roll_ground_camber', 'include_thermal_camber', 'held_when_actuator_moves',
-            'numerics')
+            'numerics',
+            # SPEC23 package 6
+            'entry_profile', 'entry_flatness_i_units', 'include_entry_tension_feedback')
+ENTRY_FORMS = ('parabolic', 'from_entry_crown', 'profile')
+ENTRY_CROWN_FRACTION = 0.2               # SPEC23 package 6: |C_H| <= 0.2*H (input range)
+LEVEL_ENTRY_TENSION = 'pointwise_with_entry_tension'
 NUMERICS_KEYS = ('body_slice_m', 'edge_zone_m', 'edge_slice_m', 'overhang_slice_m')
 CAMBER_FORMS = ('parabolic', 'profile', 'roll_ground_profile')
 LEVELS = ('pointwise', 'kernel')
@@ -79,8 +96,25 @@ FLAG_RANGE_DEFAULT = 'BENDING_SEARCH_RANGE_NOT_ENTERED'
 FLAG_NOT_CONVERGED = 'ROLL_STACK_NOT_CONVERGED'
 FLAG_OUTSIDE_LAW = 'ROLL_STACK_OUTSIDE_LINEAR_STRIP_LAW'
 FLAG_SET_CHANGED = 'KISS_SET_CHANGED_WITHIN_STEP'
+FLAG_ENTRY_KERNEL = 'ENTRY_FLATNESS_POINTWISE_AT_KERNEL_LEVEL'     # SPEC23 package 6
+FLAG_ENTRY_TENSION = 'ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED'      # SPEC23 package 6
 TOP_FLAGS = (FLAG_COMPUTED, FLAG_KISS, FLAG_BENDING_OUTSIDE, FLAG_RANGE_DEFAULT,
-             FLAG_NOT_CONVERGED, FLAG_OUTSIDE_LAW, FLAG_SET_CHANGED)
+             FLAG_NOT_CONVERGED, FLAG_OUTSIDE_LAW, FLAG_SET_CHANGED, FLAG_ENTRY_KERNEL,
+             FLAG_ENTRY_TENSION)
+ENTRY_FRAME = ('entry deviation: thickness of the incoming strip (both sides) from the strip '
+               'centre, taken relative to its width-weighted mean over the strip slices; entry '
+               'flatness: I-units of the incoming strip, longer fibre positive, mean removed by '
+               'width; crowns: centre minus 25 mm from the edge, same slice operator at entry '
+               'and exit')
+ENTRY_LIMITATIONS = (
+    'The entry profile and entry flatness pass through the linear strip law (the bite\'s '
+    'tangent); the kernel level applies the entry flatness in its pointwise form (its entry '
+    'span assumes a flat incoming strip).',
+    'The entry-tension level is a third level beside the two; it does not replace the '
+    'pointwise level.')
+_BASE_STATE = '_base_state'
+HEREDITY_STATUSES = ('COMPUTED', 'NO_ENTRY_CROWN', 'NOT_CONVERGED',
+                     'NOT_EVALUATED_BASE_NOT_CONVERGED')
 
 STEP_STATUSES = ('COMPUTED', 'OPEN_GAP', 'KISS_SET_CHANGED_WITHIN_STEP',
                  'NOT_DEFINED_NO_GAUGE_CHANGE', 'NOT_CONVERGED', 'ZERO_STEP',
@@ -128,6 +162,20 @@ BASIS = (
     'Gauges at slice centres only, linear between them; crown = centre gauge minus the gauge '
     '25 mm from the edge [D, SPEC23: analyst choice; C25-type, from memory]; edge drop = gauge '
     'at 115 mm minus gauge at 15 mm from the edge [P3-WEI23 EX].')
+ENTRY_BASIS = (
+    'Entry profile and entry flatness in the strip rows [derived in SPEC23]: s_i = p_ref - '
+    'Q*(h_i - h_ref) + Q_in*(H_i - H_bar) - K*[(h_i - h_bar) - (h_bar/H_bar)*(H_i - H_bar)] + '
+    "K_e*e_in,i, K_e = N_x'*E_strip ((N_x' + N_e')*E_strip with the entry-tension term); lengths "
+    'multiply, small strains add: eps_i = e_in,i + xi*((H_i - H_bar)/H_bar - (h_i - '
+    'h_bar)/h_bar). At the kernel level the entry-flatness term is not derived (the kernel\'s '
+    'entry span assumes a flat incoming strip, K5): it is applied in its pointwise form there.',
+    'Effective heredity coefficient = exit crown change (state with the entry profile minus '
+    'the flat-entry base state, held at the case exit gauge, one helper) / proportional crown '
+    '(h/H)*C_H, C_H the entry crown 25 mm from the edge on the same slice operator; not formed '
+    'without an entry crown (NO_ENTRY_CROWN).',
+    "Entry-tension level: K = (N_x' + N_e')*E*xi/h, N_e' = -dF/dsigma_e/B of the case bite "
+    '[derived from P3-OGA91 FT eq. 19, which takes the same strain on both sides]; reported '
+    'beside the two levels, never in place of one.')
 LIMITATIONS = tuple(rs.LIMITATIONS) + (
     'One pass: the case pass only; the cambers are as entered (flat when not entered).',
     'The thermal camber is that of a healthy header; the stripes stay with the shape chain.',
@@ -179,10 +227,66 @@ def _camber(where, c, half_length_m, work, roll_ground_profile):
     return {'form': form}
 
 
-def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None):
+def _positions(where, xs, half_width_m):
+    msg = (f'{where}.x_m must be 2 to 200 strictly increasing positions in [0, '
+           f'{half_width_m:.6g}] m (from the strip centre to the strip edge)')
+    if not isinstance(xs, list) or not 2 <= len(xs) <= 200:
+        raise ValueError(msg)
+    xs = [num(f'{where}.x_m[{i}]', v) for i, v in enumerate(xs)]
+    if any(b <= a for a, b in zip(xs, xs[1:])) or xs[0] < 0 or xs[-1] > half_width_m + 1e-12:
+        raise ValueError(msg)
+    return xs
+
+
+def _entry_profile(where, e, entry_thickness_m, half_width_m, entry_crown_m):
+    """SPEC23 package 6: the entry thickness profile (from the strip centre)."""
+    if e is None:
+        return None
+    if not isinstance(e, dict) or e.get('form') not in ENTRY_FORMS:
+        raise ValueError(f'{where} must be null or an object with form "parabolic", '
+                         '"from_entry_crown" or "profile"')
+    big = ENTRY_CROWN_FRACTION * entry_thickness_m
+    words = (f' (centre minus edge of the incoming strip, within +/- 0.2 x the entry gauge '
+             f'{entry_thickness_m:.6g} m)')
+    form = e['form']
+    if form == 'parabolic':
+        keys(where, e, ('form', 'crown_m'))
+        return {'form': form, 'crown_m': num(f'{where}.crown_m', e['crown_m'], lo=-big, hi=big)}
+    if form == 'from_entry_crown':
+        keys(where, e, ('form',))
+        if entry_crown_m is None:
+            raise ValueError(f'{where}.form "from_entry_crown" needs width_model.entry_crown_m')
+        if abs(entry_crown_m) > big:
+            raise ValueError(f'{where}: width_model.entry_crown_m must be within +/- 0.2 x the '
+                             f'entry gauge for the roll stack' + words)
+        return {'form': form}
+    keys(where, e, ('form', 'x_m', 'thickness_deviation_m'))
+    xs = _positions(where, e['x_m'], half_width_m)
+    ys = e['thickness_deviation_m']
+    if not isinstance(ys, list) or len(ys) != len(xs):
+        raise ValueError(f'{where}.thickness_deviation_m must give one value per position')
+    ys = [num(f'{where}.thickness_deviation_m[{i}]', v, lo=-big, hi=big)
+          for i, v in enumerate(ys)]
+    return {'form': form, 'x_m': xs, 'thickness_deviation_m': ys}
+
+
+def _entry_flatness(where, e, half_width_m):
+    if e is None:
+        return None
+    keys(where, e, ('x_m', 'i_units'))
+    xs = _positions(where, e['x_m'], half_width_m)
+    ys = e['i_units']
+    if not isinstance(ys, list) or len(ys) != len(xs):
+        raise ValueError(f'{where}.i_units must give one value per position')
+    return {'x_m': xs, 'i_units': [num(f'{where}.i_units[{i}]', v) for i, v in enumerate(ys)]}
+
+
+def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None,
+             entry_thickness_m=None, entry_crown_m=None):
     """Strictly validate ``width_model.roll_stack``; returns a normalised copy with every key
     (absent = the stated default). Messages name the key: "width_model.roll_stack.<key> must
-    be ..."."""
+    be ...". ``entry_thickness_m`` (the case pass) and ``entry_crown_m`` (``width_model``) are
+    needed by the entry profile only (SPEC23 package 6)."""
     if section is None:
         return None
     keys(WHERE, section, REQUIRED, OPTIONAL)
@@ -239,6 +343,18 @@ def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None):
     if not isinstance(prov, str) or not prov.strip():
         raise ValueError(f'{p}provenance must be a nonempty text (where the roll data come '
                          'from)')
+    ep = section.get('entry_profile')
+    if ep is not None and entry_thickness_m is None:
+        raise ValueError(f'{p}entry_profile needs the entry gauge of the case pass')
+    ep = _entry_profile(p + 'entry_profile', ep, entry_thickness_m, strip_width_m / 2,
+                        entry_crown_m)
+    ef = _entry_flatness(p + 'entry_flatness_i_units', section.get('entry_flatness_i_units'),
+                         strip_width_m / 2)
+    iet = section.get('include_entry_tension_feedback', False)
+    if iet is None:
+        iet = False
+    if not isinstance(iet, bool):
+        raise ValueError(f'{p}include_entry_tension_feedback must be true or false')
     return {'bearing_centre_distance_m': ls, 'bending_centre_distance_m': lj,
             'work_barrel_length_m': wb, 'backup_barrel_length_m': bb,
             'backup_roll_diameter_m': bd, 'bending_reaction': react,
@@ -250,7 +366,8 @@ def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None):
                                                  section.get('backup_roll_ground_camber'),
                                                  lb / 2, False, roll_ground_profile),
             'include_thermal_camber': inc, 'held_when_actuator_moves': held,
-            'numerics': nm, 'provenance': prov}
+            'numerics': nm, 'provenance': prov, 'entry_profile': ep,
+            'entry_flatness_i_units': ef, 'include_entry_tension_feedback': iet}
 
 
 # ============================================================================= helpers
@@ -340,13 +457,16 @@ class _Stack:
         self.statuses = []
         self.solves = 0
 
-    def solve(self, k_fb, *, held, bend=None, kiss=True, start=None, added=None, width=None):
+    def solve(self, k_fb, *, held, bend=None, kiss=True, start=None, added=None, width=None,
+              entry_deviation=None, entry_strain=None, k_e=0.0):
         strip = self.law if width is None else replace(self.law, width_m=width)
         wc = self.work if added is None else _sum_fns([self.work, added])
         r = rs.solve_stack(self.geom, strip, feedback_stiffness_per_width_pa=k_fb,
                            bending_n_per_chock=self.bend if bend is None else bend,
                            work_roll_camber=wc, backup_roll_camber=self.backup, held=held,
-                           kiss=kiss, start=start, numerics=self.nm)
+                           kiss=kiss, start=start, numerics=self.nm,
+                           entry_deviation_m=entry_deviation, entry_strain=entry_strain,
+                           entry_strain_stiffness_per_width_pa=k_e)
         self.solves += 1
         self.statuses.append(r['status'])
         return r
@@ -831,8 +951,35 @@ def _zone_edges_x(case, w):
     return [e - length / 2 for e in edges]
 
 
-def _levels_k(sp, wc):
-    """{level: (K or None, reason or None)}."""
+def _entry_tension(sp):
+    """``strip_shape.pointwise_feedback_with_entry_tension`` of the case pass, or (None,
+    reason) when the entry-tension sensitivity is not available."""
+    ki = sp.get('kernel_inputs')
+    if ki is None:
+        return None, ('the entry-tension term needs the entry-tension sensitivity of a derived '
+                      'case-pass bite; supplied shape inputs carry none')
+    try:
+        return ss.pointwise_feedback_with_entry_tension(
+            sp['exit_tension_force_sensitivity_per_width_m'],
+            ki['entry_tension_force_sensitivity_per_width_m'], sp['exit_thickness_m'],
+            sp['strip_youngs_modulus_pa'], sp['xi']), None
+    except ValueError as exc:
+        return None, f'the entry-tension term is not defined: {exc}'
+
+
+def _entry_strain_k(sp, name):
+    """``K_e`` (Pa) of the entry-flatness term of a level: ``N_x'*E_strip`` at the pointwise
+    level and, in its pointwise form, at the kernel level; ``(N_x' + N_e')*E_strip`` at the
+    entry-tension level."""
+    if name == LEVEL_ENTRY_TENSION:
+        et, _ = _entry_tension(sp)
+        return et['entry_flatness_stiffness_per_width_pa']
+    return sp['exit_tension_force_sensitivity_per_width_m'] * sp['strip_youngs_modulus_pa']
+
+
+def _levels_k(sp, wc, entry_tension=False):
+    """{level: (K or None, reason or None)}; the third level only with the entry-tension
+    option (SPEC23 package 6)."""
     nx = sp['exit_tension_force_sensitivity_per_width_m']
     out = {}
     try:
@@ -859,6 +1006,10 @@ def _levels_k(sp, wc):
                                    'strip law does not take')
         else:
             out['kernel'] = (k, None)
+    if entry_tension:
+        et, why = _entry_tension(sp)
+        out[LEVEL_ENTRY_TENSION] = ((et['feedback_stiffness_per_width_pa'], None)
+                                    if et is not None else (None, why))
     return out
 
 
@@ -919,8 +1070,30 @@ def _setup(case, w, sp, steady, bite):
             held_kind = 'screw_load'
             held_src = ('rule: foil_gauge_control.gap_mode is not "position"'
                         if fgc is not None else 'rule: no foil_gauge_control')
+    entry = _entry_fns(rsi, w, b)
     return {'stack': stack, 'geom': geom, 'used': used, 'rsi': rsi, 'nm': nm, 'nmi': nmi,
-            'held_kind': held_kind, 'held_src': held_src, 'lw': lw, 'lb': lb}, None
+            'held_kind': held_kind, 'held_src': held_src, 'lw': lw, 'lb': lb,
+            'entry': entry}, None
+
+
+def _entry_fns(rsi, w, width_m):
+    """(entry thickness deviation ``x -> m`` or None, entry strain ``x -> strain`` or None)
+    from the strip centre (= the mill centre: the strip is centred). SPEC23 package 6."""
+    ep, ef = rsi.get('entry_profile'), rsi.get('entry_flatness_i_units')
+    dev = None
+    if ep is not None:
+        half = width_m / 2.0
+        if ep['form'] in ('parabolic', 'from_entry_crown'):
+            c = ep['crown_m'] if ep['form'] == 'parabolic' else w['entry_crown_m']
+            dev = (lambda x, c=c: c * (1.0 - (x / half) ** 2))
+        else:
+            xs, ys = ep['x_m'], ep['thickness_deviation_m']
+            dev = (lambda x: _interp(xs, ys, abs(x)))
+    strain = None
+    if ef is not None:
+        xs, iu = ef['x_m'], ef['i_units']
+        strain = (lambda x: ss.I_UNIT * _interp(xs, iu, abs(x)))
+    return dev, strain
 
 
 def section(case, w, sp, steady, wc, bite):
@@ -943,16 +1116,33 @@ def section(case, w, sp, steady, wc, bite):
         flags.append(FLAG_RANGE_DEFAULT)
     h_ref = p['exit_thickness_m']
     levels = {}
-    for name, (k_fb, reason) in _levels_k(sp, wc).items():
+    entry_dev, entry_strain = ctx['entry']
+    has_entry = entry_dev is not None or entry_strain is not None
+    iet = bool(rsi.get('include_entry_tension_feedback'))
+    for name, (k_fb, reason) in _levels_k(sp, wc, iet).items():
         if k_fb is None:
             levels[name] = {'status': 'NOT_DEFINED', 'reason': reason,
                             'feedback_stiffness_per_width_pa': None}
+            if has_entry:
+                levels[name]['with_entry_profile'] = not_assessable(
+                    f'the {name} level is not defined ({reason})')
             continue
         try:
             levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb)
+            base_state = levels[name].pop(_BASE_STATE, None)
+            levels[name]['with_entry_profile'] = (
+                entry_profile_block(stack, k_fb, _entry_strain_k(sp, name), base_state,
+                                    ctx['entry'], case, w, name)
+                if has_entry else
+                not_supplied('no width_model.roll_stack.entry_profile or '
+                             'entry_flatness_i_units: the incoming strip is flat'))
         except SECTION_ERRORS as exc:
             levels[name] = dict(failed(f'roll_stack.levels.{name}', exc),
                                 feedback_stiffness_per_width_pa=k_fb)
+    if entry_strain is not None and (levels.get('kernel') or {}).get('status') == 'COMPUTED':
+        flags.append(FLAG_ENTRY_KERNEL)
+    if iet:
+        flags.append(FLAG_ENTRY_TENSION)
     for lv in levels.values():
         base = lv.get('base') or {}
         if base.get('kiss_force_n', 0.0) > 0.0:
@@ -992,8 +1182,15 @@ def section(case, w, sp, steady, wc, bite):
             'bending_in_use_n_per_chock': rsi['bending_n_per_chock'],
             'levels': levels, 'how_to_read_the_levels': LEVEL_READING,
             'used_by_the_evidence': USED_BY_THE_EVIDENCE, 'transfer_note': TRANSFER_NOTE,
-            'basis': list(BASIS), 'flags': sorted(set(flags)),
-            'limitations': list(LIMITATIONS)}
+            'basis': list(BASIS) + (list(ENTRY_BASIS) if (has_entry or iet) else []),
+            'flags': sorted(set(flags)),
+            'limitations': list(LIMITATIONS) + (list(ENTRY_LIMITATIONS)
+                                                if (has_entry or iet) else []),
+            # SPEC23 package 6 (additive keys)
+            'entry_inputs': {'entry_profile': rsi.get('entry_profile'),
+                             'entry_flatness_i_units': rsi.get('entry_flatness_i_units'),
+                             'frame': ENTRY_FRAME},
+            'entry_tension_feedback': _entry_tension_block(sp, iet)}
 
 
 def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
@@ -1008,7 +1205,86 @@ def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
     out['bending_influence'] = bending_influence(stack, k_fb, base, held)
     out['bending_for_flat_low_order'] = bending_for_flat(stack, k_fb, base, held, brange, bsrc)
     out['kiss_onset'] = kiss_onset(stack, k_fb, h_ref, brange, lw, lb)
+    out[_BASE_STATE] = base          # the solver state, for package 6; removed by section
     return out
+
+
+# ============================================================================= package 6: entry
+def entry_crown_m(state, edge_distance_m=rs.CROWN_EDGE_DISTANCE_M):
+    """Entry crown of a state's entry deviation (m, centre minus ``edge_distance_m`` inside the
+    strip edge) on the SAME slice operator as the exit crown (``roll_stack.crown_m``): the even
+    quadratic through the first two slice centres at the centre, linear interpolation between
+    slice centres at the edge distance (L7: one frame at entry and exit)."""
+    xs = [x for x, f in zip(state['x_m'], state['strip']) if f]
+    dev = state['entry_deviation_m']
+    w1, w2 = rs.even_quadratic_weights(xs[0], xs[1])
+    half = state['strip_width_m'] / 2.0
+    return w1 * dev[0] + w2 * dev[1] - _interp(xs, dev, half - edge_distance_m)
+
+
+def entry_profile_block(stack, k_fb, k_e, base, entry, case, w, name):
+    """``levels.<level>.with_entry_profile`` (SPEC23 package 6): the base state of the level
+    re-solved with the entry profile and entry flatness (cold start, the same held centre
+    gauge, so that a flat entry gives exactly the base state), its change against the
+    flat-entry base (``_state_change``, one helper, L8), the proportional crown ``(h/H)*C_H``
+    and the effective heredity coefficient (not formed without an entry crown, L1)."""
+    p = case['pass']
+    h, big = p['exit_thickness_m'], p['entry_thickness_m']
+    dev_fn, strain_fn = entry
+    out = {'entry_flatness_stiffness_per_width_pa': k_e if strain_fn is not None else None,
+           'entered_heredity_coefficient': w.get('heredity_coefficient'),
+           'exit_crown_change_m': None, 'proportional_crown_m': None,
+           'effective_heredity_coefficient': None}
+    if strain_fn is not None and name == 'kernel':
+        out['entry_flatness_form'] = ('pointwise form N_x\'*E_strip*e_in at the kernel level '
+                                      '(not derived for the kernel: its entry span assumes a '
+                                      'flat incoming strip)')
+    if base is None or not _converged(base):
+        out.update(status='NOT_EVALUATED_BASE_NOT_CONVERGED', sentence=BASE_FAILED_SENTENCE)
+        return out
+    st = stack.solve(k_fb, held=('centre_gauge', h), entry_deviation=dev_fn,
+                     entry_strain=strain_fn, k_e=k_e if strain_fn is not None else 0.0)
+    out['state_status'] = st['status']
+    if not _converged(st):
+        out.update(status='NOT_CONVERGED', sentence=(
+            'The roll stack did not converge with the entry profile of the incoming strip ('
+            + _solver_words(st) + '), so no crown change is given.'))
+        return out
+    out['state'] = _base_summary(stack, st)
+    ch = _state_change(base, st, stack)
+    out['change'] = ch
+    c_in = entry_crown_m(st)
+    prop = (h / big) * c_in
+    out.update(entry_crown_25_mm_m=c_in, exit_crown_change_m=ch['crown_25_mm_m'],
+               proportional_crown_m=prop)
+    if abs(c_in) < NO_GAUGE_CHANGE_M:
+        out['status'] = 'NO_ENTRY_CROWN'
+        out['sentence'] = ('The incoming strip has no crown 25 mm from the edge, so no heredity '
+                           'coefficient is formed'
+                           + (f'; with its flatness the exit crown changes by '
+                              f'{_um(ch["crown_25_mm_m"])}.' if strain_fn is not None else '.'))
+        return out
+    eta = ch['crown_25_mm_m'] / prop
+    out.update(status='COMPUTED', effective_heredity_coefficient=eta)
+    entered = w.get('heredity_coefficient')
+    tail = ('' if entered is None else
+            f' The entered heredity coefficient is {entered:.4g}.')
+    out['sentence'] = (f'An entry crown of {_um(c_in)} changes the exit crown by '
+                       f'{_um(ch["crown_25_mm_m"])} against {_um(prop)} for a strip that keeps '
+                       f'its relative crown: effective heredity coefficient {eta:.4g} at this '
+                       'level (1 keeps the relative crown, 0 imposes the roll gap).' + tail)
+    return out
+
+
+def _entry_tension_block(sp, included):
+    if not included:
+        return not_supplied('width_model.roll_stack.include_entry_tension_feedback is false')
+    et, why = _entry_tension(sp)
+    if et is None:
+        return {'status': 'NOT_DEFINED', 'not_supplied': False, 'reason': why}
+    return dict(et, status='COMPUTED', not_supplied=False, level=LEVEL_ENTRY_TENSION,
+                note=('a third level beside the pointwise and the kernel level; the two '
+                      'levels of the owner\'s decision are not replaced'))
 
 
 # ============================================================================= couplings
@@ -1367,5 +1643,7 @@ def sentences(sec):
         on = lv.get('kiss_onset') or {}
         for k in ONSET_KINDS:
             out.append((on.get(k) or {}).get('sentence'))
+        we = lv.get('with_entry_profile') or {}
+        out += [we.get('sentence'), we.get('reason')]
     out += list(sec.get('limitations') or [])
     return [s for s in out if s]

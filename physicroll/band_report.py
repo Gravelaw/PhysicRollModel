@@ -1458,6 +1458,7 @@ def _width_section(r):
             body += _shape_notes(st)
         body += ('<h3>Steady stripes</h3>' + _stripe_table(w) + _ripple_line(w))
         body += _width_coupling_block(w)
+        body += _lateral_flow_block(w)
     pos = w.get('positions')
     if isinstance(pos, dict) and not _bad(pos):
         body += _match_tables(pos)
@@ -1596,11 +1597,66 @@ def _width_coupling_block(w):
             'exit; P3-MAS83 FT flow chart]; none of them validates its size for a narrow band '
             'at foil gauge, and P3-ZHA23 [EX] names the assumption that the stress at the bite '
             'exit equals the far-field stress, which the kernel removes. The kernel is a '
-            're-derivation with an assumed lateral closure.</p>')
+            're-derivation with an assumed lateral closure.</p>' + _wc_package6(wc))
+
+
+def _wc_package6(wc):
+    """SPEC23 package 6: the entry-tension row and the span check of the width coupling."""
+    out = ''
+    et = wc.get('pointwise_with_entry_tension')
+    if isinstance(et, dict) and et.get('status') == 'COMPUTED':
+        out += ('<p>Pointwise feedback with the entry-tension term (P3-OGA91 eq. 19, the same '
+                f'strain on both sides): {_f(et.get("feedback_stiffness_per_width_pa"))} Pa per '
+                f'width, {_f(et.get("ratio_to_pointwise"), digits=4)} times the standard value; '
+                'nothing reads it.</p>')
+    sc = wc.get('span_check')
+    if isinstance(sc, dict) and sc.get('rows'):
+        rows = [[_e(r['span'].replace('_length_m', '').replace('_', ' ')),
+                 _e(r['wavelength'].replace('_', ' ')), _mm2(r.get('wavelength_m')),
+                 _f(r.get('kappa_l'), digits=3), _txt(r.get('status'))] for r in sc['rows']]
+        out += ('<p>Span check (finite spans are checked, not built): '
+                + _e(sc.get('sentence', '')) + '</p>'
+                + _table(['span', 'wavelength', 'length', 'kappa x span', 'status'], rows))
+    return out
+
+
+def _lateral_flow_block(w):
+    """SPEC23 package 6: the lateral-flow filter beside the standard levels (only with
+    width_model.lateral_flow)."""
+    lf = _get(w, 'shape', 'lateral_flow')
+    if not isinstance(lf, dict) or lf.get('not_supplied'):
+        return ''
+    head = '<h3>Sideways metal flow in the roll gap (option, beside the standard levels)</h3>'
+    if _bad(lf):
+        return head + _state_p('Lateral-flow filter ' + _bad(lf))
+    lin, ker = lf.get('linear_feedback') or {}, lf.get('kernel_level') or {}
+
+    def cell(v, digits=4):
+        return _f(v, digits=digits) if _ok(v) else 'not formed'
+    rows = [[_e('linear feedback (pointwise)'), cell(lin.get('peak_i_units')),
+             cell(lin.get('unfiltered_peak_i_units')),
+             cell(lin.get('peak_ratio_to_unfiltered'))],
+            [_e('kernel level'), cell(ker.get('peak_i_units')),
+             cell(ker.get('unfiltered_peak_i_units')),
+             cell(ker.get('peak_ratio_to_unfiltered'))
+             if ker.get('peak_ratio_to_unfiltered') is not None else
+             _e(ker.get('reason') or 'not formed')]]
+    cos = [[_mm2(r['wavelength_m']), cell(r.get('filter'), 3), cell(r.get('no_feedback'), 3),
+            cell(r.get('kernel'), 3), cell(r.get('pointwise'), 3)]
+           for r in lf.get('single_cosine_band_ratio') or []]
+    return (head + '<p>' + _e(lf.get('how_to_read', '')) + ' ' + _e(lf.get('finding', ''))
+            + ' Used by the shortlist: ' + _e(lf.get('used_by_the_evidence', '')) + '.</p>'
+            + _table(['level', 'peak with the filter [I-units]', 'peak without [I-units]',
+                      'ratio'], rows)
+            + _table(['wavelength', 'filter', 'band ratio, no feedback', 'kernel level',
+                      'pointwise'], cos)
+            + '<p class="warn">' + _e(' '.join(lf.get('limitations') or [])) + '</p>')
 
 
 STACK_LEVEL_NAMES = (('pointwise', 'pointwise level (published form)'),
                      ('kernel', 'kernel level (second estimate)'))
+STACK_ENTRY_TENSION_NAME = ('pointwise_with_entry_tension',
+                            'pointwise with the entry-tension term (option)')
 
 
 def _stack_cell(lv, path, scale=1.0, digits=4, unit=''):
@@ -1655,9 +1711,11 @@ def _roll_stack_block(w):
         return head + _state_p('Roll stack ' + _bad(sec))
     lv = sec.get('levels') or {}
     rows = []
+    names = STACK_LEVEL_NAMES + ((STACK_ENTRY_TENSION_NAME,)
+                                 if STACK_ENTRY_TENSION_NAME[0] in lv else ())
 
     def row(label, fn):
-        rows.append([_e(label)] + [fn(lv.get(n) or {}) for n, _ in STACK_LEVEL_NAMES])
+        rows.append([_e(label)] + [fn(lv.get(n) or {}) for n, _ in names])
     row('level', lambda d: _txt(d.get('status'))
         + (f' ({_e(d.get("reason"))})' if d.get('reason') else ''))
     row('feedback stiffness per width [Pa]',
@@ -1686,13 +1744,29 @@ def _roll_stack_block(w):
         lambda d: _stack_search_cell(_get(d, 'kiss_onset', 'bending'), 1e-3, 4, ''))
     row('kiss onset: strip width [m]',
         lambda d: _stack_search_cell(_get(d, 'kiss_onset', 'strip_width'), 1.0, 4, ''))
+    if any(isinstance(_get(lv.get(n) or {}, 'with_entry_profile'), dict)
+           and not _get(lv.get(n) or {}, 'with_entry_profile', 'not_supplied')
+           for n, _ in names):                                   # SPEC23 package 6
+        row('incoming strip: entry crown 25 mm from the edge [µm]',
+            lambda d: _stack_cell(d, ('with_entry_profile', 'entry_crown_25_mm_m'), 1e6))
+        row('exit crown change from the incoming profile [µm]',
+            lambda d: _stack_cell(d, ('with_entry_profile', 'exit_crown_change_m'), 1e6))
+        row('proportional crown (h/H) x entry crown [µm]',
+            lambda d: _stack_cell(d, ('with_entry_profile', 'proportional_crown_m'), 1e6))
+        row('effective heredity coefficient',
+            lambda d: (_stack_cell(d, ('with_entry_profile', 'effective_heredity_coefficient'))
+                       + (f' ({_txt(_get(d, "with_entry_profile", "status"))})'
+                          if _get(d, 'with_entry_profile', 'status') else '')))
     sentences = []
-    for n, label in STACK_LEVEL_NAMES:
+    for n, label in names:
         d = lv.get(n) or {}
         parts = [_get(d, k, 'sentence') for k in ('kiss_stiffness', 'bending_influence',
                                                   'bending_for_flat_low_order')]
         parts += [_get(d, 'kiss_onset', k, 'sentence') for k in ('added_camber', 'bending',
                                                                 'strip_width')]
+        we = _get(d, 'with_entry_profile')
+        if isinstance(we, dict) and not we.get('not_supplied'):
+            parts.append(we.get('sentence') or we.get('reason'))
         parts = [x for x in parts if x]
         if parts:
             sentences.append(f'<li><strong>{_e(label)}:</strong> {_e(" ".join(parts))}</li>')
@@ -1703,7 +1777,7 @@ def _roll_stack_block(w):
             'when an actuator moves: ' + _txt(held.get('value')) + ' (' + _e(held.get('source', ''))
             + '). Used by the shortlist: ' + _e(sec.get('used_by_the_evidence', '')) + '.</p>'
             + _wide(_stack_chart(lv))
-            + _table(['quantity'] + [lbl for _, lbl in STACK_LEVEL_NAMES], rows)
+            + _table(['quantity'] + [lbl for _, lbl in names], rows)
             + (f'<ul>{"".join(sentences)}</ul>' if sentences else '')
             + '<p class="warn">' + cap(sec.get('transfer_note', '')) + '.</p>')
 

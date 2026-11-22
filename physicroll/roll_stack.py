@@ -60,6 +60,12 @@ reaction.
    (h_bar/H_bar)*(H_i - H_bar)]``, ``h_bar`` the width-weighted mean gauge over the strip slices
    (L5) [P3-IHI09 FT eq. 17 in the repository's form]. ``H_i - H_bar`` is the entry deviation
    with its width-weighted mean removed (zero without one); ``H_bar`` is the entry thickness.
+   Entry flatness (SPEC23 package 6) [derived in SPEC23]: the incoming fibre's length strain
+   ``e_in,i`` (its width-weighted mean removed) adds ``+ K_e*e_in,i`` to the strip row,
+   ``K_e = N_x'*E_strip`` (``(N_x' + N_e')*E_strip`` with the entry-tension term): lengths
+   multiply, small strains add, so the exit elongation is ``eps_i = e_in,i + xi*((H_i -
+   H_bar)/H_bar - (h_i - h_bar)/h_bar)``, the pointwise exit tension falls by ``E*eps_i`` and the
+   force rises by ``N_x'*E*eps_i``. Zero without it.
 6. Unknowns ``q_i``, ``s_i``, ``Y`` (work-roll axis at the centre minus its nominal height),
    ``D`` (backup axis minus work axis minus both radii at the centre). Gap
    ``h_i = 2*(Y + sum_j c_w(i,j)*(s_j - q_j)*dx_j + c_w(i, L_J/2)*J - c_w,i + sum_j K_ij*s_j)``.
@@ -578,17 +584,24 @@ def _held(held, strip):
 def solve_stack(geometry, strip, *, feedback_stiffness_per_width_pa=0.0, bending_n_per_chock=0.0,
                 work_roll_camber=None, backup_roll_camber=None, held=('centre_gauge', None),
                 kiss=True, entry_deviation_m=None, start=None, numerics=None,
-                rigid_beams=False):
+                rigid_beams=False, entry_strain=None, entry_strain_stiffness_per_width_pa=0.0):
     """Solve the stack for one state. Inputs are refused with a ``ValueError`` naming the key;
     a solver outcome is never an exception: the result's ``status`` is one of
     ``SOLVER_STATUSES`` and every non-converged status carries the last state and its
     residual. ``start`` is an earlier result on the same slice layout (warm start).
-    ``rigid_beams=True`` sets every beam influence to zero (the half-space-only limit)."""
+    ``rigid_beams=True`` sets every beam influence to zero (the half-space-only limit).
+    ``entry_strain``: the incoming strip's length strain across the width (a callable or
+    ``{'x_m': [...], 'entry_strain': [...]}``, from the strip centre; positive = longer fibre),
+    its width-weighted mean removed over the strip slices; it adds
+    ``entry_strain_stiffness_per_width_pa*e_in,i`` (Pa, ``N_x'*E_strip``) to each strip row
+    (SPEC23 package 6). Without it the solve is the one of package 2, bit for bit."""
     g, st = geometry.validate(), strip.validate()
     nm = (numerics or StackNumerics()).validate()
     k_fb = _num('feedback_stiffness_per_width_pa', feedback_stiffness_per_width_pa, 0.0, 1e16)
     bend = _num('bending_n_per_chock', bending_n_per_chock)
     kind, hval = _held(held, st)
+    k_e = _num('entry_strain_stiffness_per_width_pa', entry_strain_stiffness_per_width_pa,
+               0.0, 1e16)
     kiss = bool(kiss)
     mod = _Model(g, st, nm, bool(rigid_beams))
     m, x, dx = mod.m, mod.x, mod.dx
@@ -597,12 +610,10 @@ def solve_stack(geometry, strip, *, feedback_stiffness_per_width_pa=0.0, bending
     ed = _profile('entry_deviation_m', entry_deviation_m, 'entry_deviation_m')
     cwr = _sample('work_roll_camber', wc, x) if wc else [0.0] * m
     cbr = _sample('backup_roll_camber', bc, x) if bc else [0.0] * m
-    dent = [0.0] * m
-    if ed:
-        raw = _sample('entry_deviation_m', ed, x)
-        mean = _wmean([raw[i] for i in mod.sidx], mod.sw)
-        for i in mod.sidx:
-            dent[i] = raw[i] - mean
+    dent = _deviation_from_mean('entry_deviation_m', ed, mod)
+    es = _profile('entry_strain', entry_strain, 'entry_strain')
+    ein = _deviation_from_mean('entry_strain', es, mod)
+    fin = [k_e * v for v in ein]                 # line load of the entry flatness (N/m)
     p_ref, q_s = st.force_per_width_n_m, st.stiffness_per_width_pa
     q_in, h_ref, big_h = st.entry_stiffness_per_width_pa, st.exit_thickness_m, st.entry_thickness_m
     k_floor = nm.kiss_floor_fraction * p_ref
@@ -610,7 +621,7 @@ def solve_stack(geometry, strip, *, feedback_stiffness_per_width_pa=0.0, bending
     j_bur = bend if g.bending_reaction == 'backup_chock' else 0.0
     dw, db = mod.dw_db
     e, nu = g.youngs_modulus_pa, g.poisson_ratio
-    ctx = dict(mod=mod, bend=bend, cwr=cwr, cbr=cbr, dent=dent, p_ref=p_ref, q_s=q_s,
+    ctx = dict(mod=mod, bend=bend, cwr=cwr, cbr=cbr, dent=dent, fin=fin, p_ref=p_ref, q_s=q_s,
                q_in=q_in, h_ref=h_ref, big_h=big_h, k_fb=k_fb, k_floor=k_floor, kind=kind,
                hval=hval, j_bur=j_bur, dw=dw, db=db, e=e, nu=nu, width=st.width_m)
 
@@ -667,7 +678,7 @@ def solve_stack(geometry, strip, *, feedback_stiffness_per_width_pa=0.0, bending
                 row[m + i] += 1.0
                 rows.append(row)
                 rhs.append(p_ref + q_s * h_ref - (q_s + k_fb) * hc[i] + k_fb * hcmean
-                           + coef_in * dent[i])
+                           + coef_in * dent[i] + fin[i])
             elif kiss and ks[i]:
                 rows.append(list(hrow[i]))
                 rhs.append(-hc[i])
@@ -743,7 +754,25 @@ def solve_stack(geometry, strip, *, feedback_stiffness_per_width_pa=0.0, bending
     if res_val is None:
         res_val, h_true = _residual(ctx, q, s, wb, ks, y_ax, d_ax, kiss)
     return _result(ctx, g, st, nm, status, it, res_val, h_true, q, s, wb, ks, y_ax, d_ax, kiss,
-                   held=(kind, hval), entry_dev=dent, rigid=bool(rigid_beams))
+                   held=(kind, hval), entry_dev=dent, rigid=bool(rigid_beams), entry_strain=ein,
+                   k_e=k_e)
+
+
+def _deviation_from_mean(name, fn, mod):
+    """Per slice: the profile minus its width-weighted mean over the strip slices (L5), zero
+    outside the strip and without a profile. A profile that is the same on every strip slice
+    has no deviation: exactly zero (L8), not a round-off remainder of the mean."""
+    out = [0.0] * mod.m
+    if not fn:
+        return out
+    raw = _sample(name, fn, mod.x)
+    vals = [raw[i] for i in mod.sidx]
+    if max(vals) == min(vals):
+        return out
+    mean = _wmean(vals, mod.sw)
+    for i in mod.sidx:
+        out[i] = raw[i] - mean
+    return out
 
 
 def _start(start, mod, kiss):
@@ -792,7 +821,7 @@ def _residual(c, q, s, wb, ks, y_ax, d_ax, kiss):
     coef = c['q_in'] + c['k_fb'] * hbar / c['big_h']
     for i in mod.sidx:
         p = (p_ref - c['q_s'] * (h[i] - h_ref) - c['k_fb'] * (h[i] - hbar)
-             + coef * c['dent'][i])
+             + coef * c['dent'][i] + c['fin'][i])
         res = max(res, abs(p - s[i]) / p_ref)
     load = p_ref * c['width'] / 2.0
     bal = math.fsum([sv * d for sv, d in zip(s, dx)] + [-qv * d for qv, d in zip(q, dx)]
@@ -812,7 +841,7 @@ def _residual(c, q, s, wb, ks, y_ax, d_ax, kiss):
 
 
 def _result(c, g, st, nm, status, it, res, h, q, s, wb, ks, y_ax, d_ax, kiss, *, held,
-            entry_dev, rigid):
+            entry_dev, rigid, entry_strain, k_e):
     mod = c['mod']
     m, x, dx = mod.m, mod.x, mod.dx
     sidx, oidx = mod.sidx, mod.oidx
@@ -862,7 +891,9 @@ def _result(c, g, st, nm, status, it, res, h, q, s, wb, ks, y_ax, d_ax, kiss, *,
         'bending_n_per_chock': c['bend'], 'bending_reaction': g.bending_reaction,
         'feedback_stiffness_per_width_pa': c['k_fb'], 'strip_width_m': st.width_m,
         'reference_exit_thickness_m': h_ref, 'entry_thickness_m': st.entry_thickness_m,
-        'entry_deviation_m': [entry_dev[i] for i in sidx], 'numerics': num,
+        'entry_deviation_m': [entry_dev[i] for i in sidx],
+        'entry_strain': [entry_strain[i] for i in sidx],
+        'entry_strain_stiffness_per_width_pa': k_e, 'numerics': num,
         'basis': list(BASIS), 'flags': flags, 'limitations': list(LIMITATIONS)}
 
 
@@ -903,9 +934,10 @@ def edge_drop_m(state):
 
 def i_units(state, xi=1.0, entry_flatness=None):
     """Exit flatness of the strip slices: ``eps_i = xi*((H_i - H_bar)/H_bar - (h_i -
-    h_bar)/h_bar) + entry_flatness_i`` (entry flatness as a strain per strip slice),
-    ``I_i = 1e5*(eps_i - mean_w(eps))``, width-weighted means (L5). Returns ``x_m``,
-    ``i_units`` and ``weights`` (slice widths)."""
+    h_bar)/h_bar) + entry_flatness_i`` (entry flatness as a strain per strip slice; when not
+    given, the state's own ``entry_strain``, zero without one), ``I_i = 1e5*(eps_i -
+    mean_w(eps))``, width-weighted means (L5). Returns ``x_m``, ``i_units`` and ``weights``
+    (slice widths)."""
     xi = _num('xi', xi, 0.0, 10.0, lo_open=True)
     idx = [i for i, f in enumerate(state['strip']) if f]
     w = [state['dx_m'][i] for i in idx]
@@ -914,6 +946,8 @@ def i_units(state, xi=1.0, entry_flatness=None):
         raise ValueError('i_units needs a positive gauge on every strip slice')
     hb = _wmean(h, w)
     big = state['entry_thickness_m']
+    if entry_flatness is None:
+        entry_flatness = state.get('entry_strain')
     ef = [0.0] * len(idx) if entry_flatness is None else [
         _num('entry_flatness', v) for v in entry_flatness]
     if len(ef) != len(idx):

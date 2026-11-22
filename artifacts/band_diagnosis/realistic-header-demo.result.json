@@ -4801,6 +4801,7 @@
       "heredity_coefficient": null,
       "incoming_ridges": [],
       "lateral_compressive_stress_pa": null,
+      "lateral_flow": null,
       "local_coupling": {
         "event_oil_supply": "held",
         "flow_stress_temperature_coefficient_per_k": 0.0015,
@@ -25806,6 +25807,11 @@
           "upper_bound_i_units": 0.01102118791844903
         }
       },
+      "lateral_flow": {
+        "not_supplied": true,
+        "reason": "width_model.lateral_flow is null or absent",
+        "status": "NOT_SUPPLIED"
+      },
       "nozzle_pattern_ripple": {
         "band_count_with_feedback": 0,
         "compliance_only_peak_i_units": 232.55538247993027,
@@ -28821,6 +28827,56 @@
         "pointwise": {
           "effective_stiffness_over_strip_stiffness": 200.22985731177977,
           "feedback_stiffness_per_width_pa": 14720604602196.254
+        },
+        "pointwise_with_entry_tension": {
+          "basis": "K = (N_x' + N_e')*E*xi/h [derived from P3-OGA91 FT eq. 19]",
+          "entry_tension_force_sensitivity_per_width_m": 0.004060009624894176,
+          "feedback_stiffness_per_width_pa": 24193960393616.0,
+          "note": "the pointwise feedback with the entry-tension term (P3-OGA91 eq. 19 takes the same strain on both sides), beside the closures; the kernel already contains the entry side (K5); nothing reads it",
+          "ratio_to_pointwise": 1.643543933651092,
+          "status": "COMPUTED"
+        },
+        "span_check": {
+          "basis": "kappa*L = 2*pi/wavelength x span length for each span of the case (spans.entry_span_length_m, spans.exit_span_length_m), for the wavelength of the largest band (twice its half-peak width, as the development length) and for the low-order shape (2 x strip width); below 3 the span is shorter than the development length [D, SPEC23: analyst choice; the kernel's criterion of SPEC19 package 8]. Finite spans are checked, not built: the boundary condition at a roller was not derived (open point O10).",
+          "criterion_kappa_l": 3.0,
+          "flags": [],
+          "not_supplied": false,
+          "rows": [
+            {
+              "kappa_l": 144.99658401183672,
+              "span": "entry_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "largest_band",
+              "wavelength_m": 0.1299999999999999
+            },
+            {
+              "kappa_l": 7.853981633974483,
+              "span": "entry_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "low_order_shape",
+              "wavelength_m": 2.4
+            },
+            {
+              "kappa_l": 144.99658401183672,
+              "span": "exit_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "largest_band",
+              "wavelength_m": 0.1299999999999999
+            },
+            {
+              "kappa_l": 7.853981633974483,
+              "span": "exit_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "low_order_shape",
+              "wavelength_m": 2.4
+            }
+          ],
+          "sentence": "Every span is long against the wavelengths checked (kappa*L at least 3), so the half-infinite span of the kernel stands.",
+          "status": "CHECKED"
         },
         "status": "SECOND_ESTIMATE_OF_THE_TENSION_FEEDBACK_NOT_VALIDATED",
         "used_by_the_evidence": "the with-feedback level (pointwise exit-tension feedback): every band state, onset, gauge-trend row, screen and evidence item uses it; the kernel level is a second estimate beside it and enters no tally"

@@ -3674,6 +3674,24 @@ FLAGS = {
         'A kiss stiffness from the roll stack is shown beside the gauge sensitivities; they '
         'still use the value entered or zero.',
         'Compare the two; enter a value only from the mill.'),
+    # SPEC23 package 6
+    'ENTRY_FLATNESS_POINTWISE_AT_KERNEL_LEVEL': (
+        'The flatness of the incoming strip is carried into the second estimate of the roll '
+        'stack in the simple published form; that estimate has no worked-out form for it.',
+        'Read the incoming flatness result of that estimate as indicative.'),
+    'ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED': (
+        'The roll stack is also shown with the strip tension on the entry side holding the '
+        'strip down as well as the exit side, as a third result beside the other two.',
+        'Read the three results as a range; none is chosen.'),
+    'LATERAL_FLOW_FILTER_REPORTED': (
+        'Beside the standard flatness, the page shows the band with sideways metal flow in the '
+        'roll gap, from a published rule written for steel; with the strip tension included it '
+        'changes a band little.',
+        'Treat it as a check; the rule is not known for aluminium foil.'),
+    'SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH': (
+        'A strip span between rolls is shorter than the length over which the stress across '
+        'the width settles, so the second estimate of the tension effect may not hold there.',
+        'Read the second estimate as indicative for this mill.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

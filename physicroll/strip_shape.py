@@ -401,6 +401,99 @@ def local_bump_transfer(wavelength_m, bite_half_length_m, strip_stiffness_per_wi
         'sources': [SOURCES['johnson_contact']]})
 
 
+# ------------------------------------------------- SPEC23 package 6: lateral-flow filter (option)
+LATERAL_FLOW_KEYS = ('beta', 'reduction', 'arc_m', 'flow_stress_pa', 'strip_modulus_pa')
+LATERAL_FLOW_BASIS = (
+    'Lateral flow in the bite w = -beta*E*r*(l_d^2/k_f)*d2eps/dz2 [P3-OGA91 FT eq. 18, '
+    'attributed to Matsumoto et al., not read; "ad hoc" in the source\'s own word; written for '
+    'steel, E 206 GPa there; unverified for aluminium foil]; with eps + w = eps_h a component '
+    'cos(kappa*z) is filtered by F = 1/(1 + beta*E*r*(l_d*kappa)^2/k_f) [derived from P3-OGA91 '
+    'eq. 18]; the exit tension follows the length strain, so both the elongation and the '
+    'tension feedback scale: eps_k = xi*F*eps_h,k, Q_eff,k = Q + K*F (pointwise K = '
+    "N_x'*E*xi/h) [derived in SPEC23]; kappa = 2*pi/wavelength of the component itself (not "
+    'the clamped wavelength of the compliance); the mean (k = 0) has F = 1')
+
+
+def lateral_flow_params(lateral_flow):
+    """Validated ``{beta, reduction, arc_m, flow_stress_pa, strip_modulus_pa}`` of the
+    lateral-flow filter (``beta`` in [0, 1]: 0 is the identity, kept for the checks; a case
+    refuses 0). ``r`` the pass reduction, ``l_d`` the arc of contact (m), ``k_f`` the pass mean
+    flow stress (Pa), ``E`` the strip modulus (Pa)."""
+    if not isinstance(lateral_flow, dict) or set(lateral_flow) != set(LATERAL_FLOW_KEYS):
+        raise ValueError('lateral_flow must be a dict with the keys '
+                         + ', '.join(LATERAL_FLOW_KEYS))
+    return {'beta': _num('lateral_flow.beta', lateral_flow['beta'], lo=0.0, hi=1.0),
+            'reduction': _num('lateral_flow.reduction', lateral_flow['reduction'], lo=0.0,
+                              hi=1.0, lo_open=True, hi_open=True),
+            'arc_m': _num('lateral_flow.arc_m', lateral_flow['arc_m'], positive=True, hi=1.0),
+            'flow_stress_pa': _num('lateral_flow.flow_stress_pa',
+                                   lateral_flow['flow_stress_pa'], positive=True, hi=1e10),
+            'strip_modulus_pa': _modulus('lateral_flow.strip_modulus_pa',
+                                         lateral_flow['strip_modulus_pa'])}
+
+
+def _filter(lf, kappa):
+    return 1.0 / (1.0 + lf['beta'] * lf['strip_modulus_pa'] * lf['reduction']
+                  * (lf['arc_m'] * kappa) ** 2 / lf['flow_stress_pa'])
+
+
+def lateral_flow_filter(wavelength_m, lateral_flow):
+    """``F = 1/(1 + beta*E*r*(l_d*kappa)^2/k_f)``, ``kappa = 2*pi/wavelength`` [derived from
+    P3-OGA91 FT eq. 18]; F = 1 for an infinite wavelength (the mean)."""
+    lf = lateral_flow_params(lateral_flow)
+    if wavelength_m == math.inf:
+        return 1.0
+    lam = _num('wavelength_m', wavelength_m, positive=True, hi=100.0)
+    return _filter(lf, 2 * math.pi / lam)
+
+
+def pointwise_feedback_with_entry_tension(exit_sensitivity_m, entry_sensitivity_m,
+                                          exit_thickness_m, strip_youngs_modulus_pa, xi):
+    """Pointwise feedback with the entry-tension term ``K = (N_x' + N_e')*E*xi/h`` [derived
+    from P3-OGA91 FT eq. 19: the same strain on the entry and the exit side] beside the
+    standard ``N_x'*E*xi/h``. ``N_x'``, ``N_e'`` (m) per width, positive when tension lowers the
+    force."""
+    nx = _num('exit_tension_force_sensitivity_per_width_m', exit_sensitivity_m, lo=0.0, hi=10.0)
+    ne = _num('entry_tension_force_sensitivity_per_width_m', entry_sensitivity_m, lo=0.0,
+              hi=10.0)
+    h = _thickness('exit_thickness_m', exit_thickness_m)
+    e = _modulus('strip_youngs_modulus_pa', strip_youngs_modulus_pa)
+    x = _num('xi', xi, lo=0.0, hi=1.0, lo_open=True)
+    k0, k = nx * e * x / h, (nx + ne) * e * x / h
+    return {'feedback_stiffness_per_width_pa': k, 'pointwise_feedback_stiffness_per_width_pa': k0,
+            'ratio_to_pointwise': k / k0 if k0 > 0 else None,
+            'exit_tension_force_sensitivity_per_width_m': nx,
+            'entry_tension_force_sensitivity_per_width_m': ne,
+            'entry_flatness_stiffness_per_width_pa': (nx + ne) * e,
+            'basis': "K = (N_x' + N_e')*E*xi/h [derived from P3-OGA91 FT eq. 19]"}
+
+
+def lateral_flow_cosine_ratio(wavelength_m, *, bite_half_length_m, strip_stiffness_per_width_pa,
+                              lateral_flow, feedback_stiffness_per_width_pa=0.0,
+                              roll_youngs_modulus_pa=STEEL_E_PA, roll_poisson_ratio=STEEL_NU):
+    """Band ratio with / without the filter for one cosine of ``wavelength_m`` (4a <= lam):
+    ``F*T_F/T``, ``T_F = 1/(1 + 2*C*(Q + K_F))``, ``T = 1/(1 + 2*C*(Q + K))``; ``K_F = K*F``
+    for a number, ``K(F)`` for a callable (the kernel called with ``xi*F``) [derived in
+    SPEC23]."""
+    lf = lateral_flow_params(lateral_flow)
+    lam = _num('wavelength_m', wavelength_m, positive=True, hi=100.0)
+    a = _num('bite_half_length_m', bite_half_length_m, positive=True, hi=0.1)
+    q = _num('strip_stiffness_per_width_pa', strip_stiffness_per_width_pa, positive=True,
+             hi=1e14)
+    c = roll_line_compliance_m2_n(lam, a, roll_youngs_modulus_pa, roll_poisson_ratio)
+    f = _filter(lf, 2 * math.pi / lam)
+    kf = feedback_stiffness_per_width_pa
+    if callable(kf):
+        k1, k_f = kf(1.0), kf(f)
+    else:
+        k1 = _num('feedback_stiffness_per_width_pa', kf, lo=-1e15, hi=1e15)
+        k_f = k1 * f
+    return {'wavelength_m': lam, 'filter': f,
+            'band_ratio': f * (1.0 + 2.0 * c * (q + k1)) / (1.0 + 2.0 * c * (q + k_f)),
+            'feedback_stiffness_per_width_pa': k1,
+            'filtered_feedback_stiffness_per_width_pa': k_f}
+
+
 def _dft(x, sign=-1):
     n = len(x)
     tw = [cmath.exp(sign * 2j * math.pi * m / n) for m in range(n)]
@@ -412,8 +505,17 @@ def transfer_radius_profile(z_m, local_radius_deviation_m, *, bite_half_length_m
                             roll_youngs_modulus_pa=STEEL_E_PA, roll_poisson_ratio=STEEL_NU,
                             exit_tension_force_sensitivity_per_width_m=None,
                             exit_thickness_m=None, strip_youngs_modulus_pa=ALUMINIUM_E_PA,
-                            xi=1.0, feedback_stiffness_per_width_pa=None):
+                            xi=1.0, feedback_stiffness_per_width_pa=None, lateral_flow=None):
     """Apply ``T(lam)`` per DFT component of a de-trended local radius deviation [D].
+
+    ``lateral_flow`` (SPEC23 package 6, option; default None: the result is bit for bit the
+    one without it): ``{beta, reduction, arc_m, flow_stress_pa, strip_modulus_pa}``, the
+    lateral-flow filter ``F(kappa)`` of ``LATERAL_FLOW_BASIS``. Each non-zero component then
+    uses the feedback ``K*F`` (``feedback_stiffness_per_width_pa`` may be a callable ``F -> K``
+    here, the kernel called with ``xi*F``) and the result gains
+    ``length_strain_thickness_change_m``: the thickness change the LENGTH strain sees
+    (``F*dh_k`` per component), which ``differential_elongation`` turns into ``xi*F*eps_h``;
+    ``local_thickness_change_m`` stays the thickness change itself.
 
     ``feedback_stiffness_per_width_pa`` (SPEC19 package 8): a feedback stiffness per width given
     directly (the width-coupling kernel), used exactly where the pointwise term
@@ -448,6 +550,13 @@ def transfer_radius_profile(z_m, local_radius_deviation_m, *, bite_half_length_m
     n_r = _n_rolls(n_rolls)
     e = _modulus('roll_youngs_modulus_pa', roll_youngs_modulus_pa)
     nu = _poisson('roll_poisson_ratio', roll_poisson_ratio)
+    lf = None if lateral_flow is None else lateral_flow_params(lateral_flow)
+    k_of_f = None
+    if callable(feedback_stiffness_per_width_pa):
+        if lf is None:
+            raise ValueError('a callable feedback_stiffness_per_width_pa needs lateral_flow')
+        k_of_f = feedback_stiffness_per_width_pa
+        feedback_stiffness_per_width_pa = k_of_f(1.0)
     if feedback_stiffness_per_width_pa is not None:
         if exit_tension_force_sensitivity_per_width_m is not None:
             raise ValueError('give feedback_stiffness_per_width_pa or '
@@ -470,6 +579,7 @@ def transfer_radius_profile(z_m, local_radius_deviation_m, *, bite_half_length_m
     gains, energy = [], []
     e_short = e_long = 0.0
     t_used = []
+    filt = []
     for k in range(n):
         kk = min(k, n - k)
         lam = math.inf if kk == 0 else period / kk
@@ -483,12 +593,32 @@ def transfer_radius_profile(z_m, local_radius_deviation_m, *, bite_half_length_m
             lam_eff = radius
         else:
             lam_eff = lam
-        t = _transfer(lam_eff, a, e, nu, q if kk == 0 else q_eff)
+        if lf is None:
+            t = _transfer(lam_eff, a, e, nu, q if kk == 0 else q_eff)
+        else:
+            f = 1.0 if kk == 0 else _filter(lf, 2 * math.pi / lam)
+            filt.append(f)
+            if kk == 0:
+                q_k = q
+            elif k_of_f is not None:
+                q_k = q + k_of_f(f)
+            else:
+                q_k = q + q_fb * f
+            if q_k <= 0:
+                raise ValueError('the filtered feedback makes Q_eff non-positive')
+            t = _transfer(lam_eff, a, e, nu, q_k)
         t_used.append(t)
         gains.append(-n_r * t)
     total = math.fsum(energy)
     out = _dft([g * s for g, s in zip(gains, spectrum)], sign=+1)
     dh = [v.real / n for v in out]
+    extra = {}
+    if lf is not None:
+        out_l = _dft([f * g * s for f, g, s in zip(filt, gains, spectrum)], sign=+1)
+        extra = {'length_strain_thickness_change_m': [v.real / n for v in out_l],
+                 'lateral_flow': dict(lf, filter_min=min(filt), filter_max=max(filt),
+                                      kernel_called_with_xi_times_f=k_of_f is not None,
+                                      basis=LATERAL_FLOW_BASIS)}
     f_short = e_short / total if total > 0 else 0.0
     f_long = e_long / total if total > 0 else 0.0
     t_weighted = (math.fsum(t * p for t, p in zip(t_used, energy)) / total
@@ -537,7 +667,7 @@ def transfer_radius_profile(z_m, local_radius_deviation_m, *, bite_half_length_m
         'reasons': reasons, 'flags': flags,
         'limitations': _transfer_limitations(nx is not None)
         + ['The DFT treats the window as periodic: content near one end wraps to the other.'],
-        'sources': [SOURCES['johnson_contact']]})
+        'sources': [SOURCES['johnson_contact']], **extra})
 
 
 def transfer_force_profile(z_m, local_force_per_width_n_m, *, bite_half_length_m,
@@ -1241,8 +1371,15 @@ def thermal_stripe_flatness(z_m, local_radius_deviation_m, *, exit_thickness_m,
                             strip_poisson_ratio=ALUMINIUM_NU, xi=1.0,
                             reporting_threshold_i_units=DEFAULT_REPORTING_THRESHOLD_I_UNITS,
                             yield_stress_pa=None,
-                            exit_tension_force_sensitivity_per_width_m=None):
+                            exit_tension_force_sensitivity_per_width_m=None,
+                            lateral_flow=None):
     """Chain W2.1 -> elongation -> flatness for a local roll-radius profile (flat entry).
+
+    ``lateral_flow`` (SPEC23 package 6, option; default None: bit for bit the chain without
+    it): the lateral-flow filter of ``transfer_radius_profile``; the elongation is then formed
+    from the thickness change the length strain sees, the result is linear (no band-wise
+    saturation: the cap below is a thickness relation, not derived with the filter) and gains
+    ``lateral_flow``.
 
     Samples with ``|z - centre| <= width/2`` are used (centre defaults to the middle of the
     z range). Three levels are reported: the rigid-transfer bound
@@ -1286,11 +1423,12 @@ def thermal_stripe_flatness(z_m, local_radius_deviation_m, *, exit_thickness_m,
                   roll_radius_m=roll_radius_m, n_rolls=n_r, roll_youngs_modulus_pa=e_r,
                   roll_poisson_ratio=nu_r)
 
-    def chain(dh):
+    def chain(dh, dh_length=None):
         exit_profile = [h + v for v in dh]
         if min(exit_profile) <= 0:
             raise ValueError('local thickness change exceeds the exit thickness')
-        el = differential_elongation(zs, [h] * len(zs), exit_profile, xi=xi)
+        el = differential_elongation(zs, [h] * len(zs), exit_profile if dh_length is None
+                                     else [h + v for v in dh_length], xi=xi)
         fl = flatness_from_elongation(
             zs, el['elongation'], youngs_modulus_pa=strip_youngs_modulus_pa,
             poisson_ratio=strip_poisson_ratio, thickness_m=h, mean_tension_pa=sig_t,
@@ -1298,10 +1436,30 @@ def thermal_stripe_flatness(z_m, local_radius_deviation_m, *, exit_thickness_m,
             yield_stress_pa=yield_stress_pa)
         return exit_profile, el, fl
 
-    tr_c = transfer_radius_profile(zs, drs, **common)
+    lf_kw = {} if lateral_flow is None else {'lateral_flow': lateral_flow}
+    tr_c = transfer_radius_profile(zs, drs, **common, **lf_kw)
     feedback = exit_tension_force_sensitivity_per_width_m is not None
     co_reason = None
-    if not feedback:
+    if lateral_flow is not None:
+        tr = tr_c
+        if feedback:
+            tr = transfer_radius_profile(
+                zs, drs, **common, **lf_kw,
+                exit_tension_force_sensitivity_per_width_m=exit_tension_force_sensitivity_per_width_m,
+                exit_thickness_m=h, strip_youngs_modulus_pa=strip_youngs_modulus_pa, xi=xi)
+        dh = tr['local_thickness_change_m']
+        exit_profile, el, fl = chain(dh, tr['length_strain_thickness_change_m'])
+        fl_lin = fl if feedback else None
+        saturated = []
+        try:
+            fl_c = (chain(tr_c['local_thickness_change_m'],
+                          tr_c['length_strain_thickness_change_m'])[2] if feedback else fl)
+        except ValueError:
+            fl_c = None
+            co_reason = ('compliance-only level not defined: its peak thickness change '
+                         f'{abs(_signed_peak(tr_c["local_thickness_change_m"])):.3g} m reaches '
+                         f'or exceeds the exit gauge {h:.3g} m')
+    elif not feedback:
         tr = tr_c
         dh = tr['local_thickness_change_m']
         exit_profile, el, fl = chain(dh)
@@ -1386,7 +1544,11 @@ def thermal_stripe_flatness(z_m, local_radius_deviation_m, *, exit_thickness_m,
     reasons += fl['reasons']
     limitations = ['Entry strip assumed flat (no incoming profile).'] + tr['limitations'] \
         + fl['limitations'][:2]
-    if feedback:
+    if lateral_flow is not None:
+        limitations.append('Lateral-flow filter applied (P3-OGA91 eq. 18, "ad hoc" in the '
+                           'source, written for steel, unverified for aluminium foil); the '
+                           'result is linear: no band-wise saturation.')
+    elif feedback:
         limitations.append('Saturation is an approximate band-wise peak correction: the band '
                            'samples are scaled by one factor, the dominant wavelength is taken '
                            'as twice the effective buckling width (clamped to [4a, R]), and no '
@@ -1429,7 +1591,8 @@ def thermal_stripe_flatness(z_m, local_radius_deviation_m, *, exit_thickness_m,
         'reasons': reasons, 'flags': flags, 'limitations': limitations,
         'sources': tr['sources'] + el['sources'] + fl['sources'],
         # key only when the bound is undefined, so other results keep their content
-        **({'compliance_only_level_reason': co_reason} if co_reason else {})})
+        **({'compliance_only_level_reason': co_reason} if co_reason else {}),
+        **({'lateral_flow': tr['lateral_flow']} if lateral_flow is not None else {})})
 
 
 # --------------------------------------------------------------------------- W2.3

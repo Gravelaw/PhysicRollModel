@@ -57,11 +57,6 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 
 ## Statements later corrected
 
-- **Found by the Phase 3 research, not yet corrected in the guide or the register** (to be
-  corrected with the Phase 3 strip-coupling work, SPEC23 package 6; see part 4 of
-  [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md), item 2): the guide
-  (7.14) says that for bands the width-coupling kernel is only a factor on the feedback; the
-  published lateral-flow relation acts as a wavelength filter in the bite.
 - **The tension feedback and the literature** (Phase 3 research, part 4 item 1; corrected by
   SPEC23 package 3). The guide (7.8, 7.14, 14) and register rows L-SHAPE-02, L-SHAPE-19 and part
   3 said the literature neither supports nor contradicts the pointwise exit-tension feedback.
@@ -97,6 +92,19 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
   work-roll and backup-roll barrels of 249 mm [P3-JIA11 FT section 3]; 254 mm was not seen in the
   part the Phase 3 research read. The case is now a benchmark entry (`P3-JIA11-T2-KISS`, with
   249 mm; gap study section 11, row BT-V11).
+- **Width coupling and lateral flow** (Phase 3 research, part 4 item 2 of
+  [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md); corrected by SPEC23
+  package 6). The guide (7.14) said that for bands the width-coupling kernel is only a factor on
+  the feedback. That holds for the elastic spans; the published lateral-flow relation is a
+  wavelength filter in the bite, 0.58 at 50 mm for the demo pass [P3-OGA91 FT eq. 18; derived].
+  The research adds that it "would lower a 50 mm band by roughly 0.6 on top of whichever feedback
+  level holds"; that is the value without feedback: the filter acts on the length strain and the
+  exit tension follows the length strain, so it scales the feedback too, and with the feedback a
+  50 mm band keeps 0.994 of its height at the pointwise level [derived in SPEC23; computed]. At
+  the kernel level the planner's estimate gave 0.944; the engine, which calls the kernel with
+  `xi*F`, gives 1.02 (the kernel's feedback falls faster than the filter). The guide (7.2, 7.14)
+  and register rows L-SHAPE-15 (the filter as an option) and L-SHAPE-19 (the entry-tension term
+  and the span check) now say so. With this the statements of part 4 are all corrected.
 
 - **8011 minimum strength.** The first battery-foil report grouped 8011 with the high-strength
   grades of the collector-foil standard, at about 220–230 MPa or more. The grade report found the
