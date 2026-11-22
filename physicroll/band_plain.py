@@ -3591,6 +3591,30 @@ FLAGS = {
     'FRICTION_FROM_PLACEHOLDER_CLOSURE': (
         'The friction used comes from the placeholder law, not from your value.',
         'Prefer your own friction value.'),
+    # SPEC23 package 1: mill limits and pass margins
+    'MILL_LIMITS_CHECKED': (
+        'The passes were checked against the mill limits you entered.',
+        'Read the mill-limits table; a limit left empty was not checked.'),
+    'MILL_LIMIT_EXCEEDED_IN_A_PASS': (
+        'At least one pass needs more than a mill limit you entered allows.',
+        'See which pass and which limit in the mill-limits table.'),
+    'REEL_TENSION_BELOW_MINIMUM_IN_A_PASS': (
+        'At least one pass asks a reel for less tension than it can hold steadily.',
+        'Check the lowest steady tension of that reel for that pass.'),
+    'MILL_LIMIT_NOT_MET_CASE_WIDE': (
+        'A roll, strip or coil size of this case is outside a mill limit you entered.',
+        'See the sizes table under the mill limits.'),
+    'DRIVE_LOSSES_NOT_INCLUDED': (
+        'The motor power was taken equal to the power at the rolls: drive losses are not '
+        'included.',
+        'Enter the drive efficiency if it is known.'),
+    'COIL_MASS_DENSITY_FROM_MEMORY': (
+        'The coil mass uses a typical aluminium density, not a value from your data.',
+        'No action.'),
+    'POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP': (
+        'The power of this foil pass comes from a roll-gap model that overstates the slip; read '
+        'it as an upper estimate.',
+        'Compare with a logged motor power if there is one.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

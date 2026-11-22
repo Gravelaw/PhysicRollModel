@@ -2869,7 +2869,82 @@ def _process_section(r):
             out.append(_heat_share_lines(he))
     out.append(_speed_consistent_block(r))
     out.append(_friction_identification_block(r))
+    out.append(_mill_limits_block(r))
     return head + ''.join(out) + '</section>'
+
+
+ML_WORDS = {'WITHIN_DECLARED_LIMIT': 'within', 'OUTSIDE_DECLARED_LIMIT': 'ABOVE THE LIMIT',
+            'BELOW_DECLARED_MINIMUM': 'BELOW THE MINIMUM',
+            'OUTSIDE_ENTERED_POWER_CURVE': 'speed outside the entered curve',
+            'FITS_A_DECLARED_SPOOL': 'fits a spool', 'NO_MATCHING_SPOOL': 'NO MATCHING SPOOL',
+            'NOT_EVALUATED_LIMIT_NOT_ENTERED': 'no limit entered',
+            'NOT_EVALUATED_NO_BITE': 'no roll-gap result',
+            'NOT_EVALUATED_REGENERATIVE_LIMIT_UNKNOWN': 'braking: limit not known',
+            'NOT_EVALUATED_NO_MODEL': 'not modelled yet',
+            'NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN': 'entry coil mass not known',
+            'NOT_EVALUATED_COIL_NOT_ENTERED': 'no coil entered',
+            'SOME_OUTSIDE': 'SOME OUTSIDE', 'ALL_EVALUATED_WITHIN': 'all checked, all within',
+            'WITHIN_WHERE_EVALUATED': 'within where checked', 'NONE_EVALUATED': 'none checked'}
+ML_CHECK_WORDS = {'maximum': 'maximum', 'minimum': 'minimum', 'power_curve': 'power curve',
+                  'spool': 'spool', 'range': 'range'}
+
+
+def _ml_value(v, unit):
+    from .mill_limits import fmt
+    return fmt(v, unit) if _ok(v) else 'not computed'
+
+
+def _mill_limits_block(r):
+    """SPEC23 package 1: the passes against the entered mill limits (nothing when the case
+    has no mill_limits): one table, passes as columns, statuses as words."""
+    from .mill_limits import WORDS
+    ml = r.get('mill_limits')
+    if not isinstance(ml, dict) or ml.get('not_supplied'):
+        return ''
+    out = ['<h3>Mill limits</h3>']
+    if _bad(ml):
+        return ''.join(out) + _state_p(_bad(ml))
+    out.append('<p class="warn"><strong>Rule check against the limits you entered.</strong> '
+               f'Limits from: {_e(ml.get("provenance") or "")}. Empty limits are unknown, not '
+               'unlimited; one steady speed per pass.</p>')
+    passes = ml.get('passes') or []
+    heads = ['quantity'] + [x.get('label', '').split(' ')[0] for x in passes]
+    rows = [['roll-gap model'] + [_txt(x.get('bite_model')) if x.get('bite_model')
+                                  else 'none' for x in passes]]
+    for key, unit in (('force_n', 'N'), ('torque_per_work_roll_nm', 'N m'),
+                      ('forward_slip_fraction', ''), ('roll_surface_speed_m_s', 'm/s'),
+                      ('roll_mechanical_power_w', 'W'), ('motor_power_w', 'W'),
+                      ('entry_reel_tension_n', 'N'), ('exit_reel_tension_n', 'N')):
+        rows.append([_e(WORDS.get(key, key.replace('_', ' ')))]
+                    + [_e(_ml_value(x.get(key), unit)) for x in passes])
+    keys = []
+    for x in passes:
+        for c in x.get('checks') or []:
+            if (c['quantity'], c['check']) not in keys:
+                keys.append((c['quantity'], c['check']))
+    for q, chk in keys:
+        cells = []
+        for x in passes:
+            c = next((c for c in x.get('checks') or [] if (c['quantity'], c['check'])
+                      == (q, chk)), None)
+            word = ML_WORDS.get(c['status'], c['status']) if c else ''
+            cells.append(f'<strong>{_e(word)}</strong>' if word.isupper() else _e(word))
+        rows.append([_e(f'{WORDS.get(q, q)}: {ML_CHECK_WORDS.get(chk, chk)}')] + cells)
+    rows.append(['pass'] + [_e(ML_WORDS.get(x.get('pass_status'), '')) for x in passes])
+    out.append(_table(heads, rows, 'num'))
+    cw = ml.get('case_wide') or {}
+    crow = [[_e(f'{WORDS.get(c["quantity"], c["quantity"])}: '
+                f'{ML_CHECK_WORDS.get(c["check"], c["check"])}'),
+             _e(ML_WORDS.get(c['status'], c['status'])), _e(c.get('reason') or '')]
+            for c in cw.get('checks') or []]
+    out.append('<p>Roll, strip and coil sizes (the whole case): '
+               + _e(ML_WORDS.get(cw.get('status'), '')) + '.</p>')
+    out.append(_table(('check', 'status', 'reason'), crow))
+    flags = ml.get('flags') or []
+    if flags:
+        out.append(f'<p>Flags: {_e(", ".join(flags))}.</p>')
+    out.append(_ul([_e(t) for t in ml.get('limitations') or []]))
+    return ''.join(out)
 
 
 def _ident_cell(x):

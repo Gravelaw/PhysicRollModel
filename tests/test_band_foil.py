@@ -900,7 +900,8 @@ class SchemaCompatibilityTests(unittest.TestCase):
                      'band_diagnosis_bearing_order.json',
                      'band_diagnosis_lengthwise_bands.json',
                      'band_diagnosis_battery_foil.json',
-                     'band_diagnosis_realistic_header.json'):
+                     'band_diagnosis_realistic_header.json',
+                     'band_diagnosis_mill_data.json'):
             case = load_case(SCEN / name)
             for k in bw.OBS_FOIL_BOOL:
                 self.assertIn(k, case['observation'])

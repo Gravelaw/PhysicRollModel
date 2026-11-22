@@ -3860,6 +3860,7 @@
       "youngs_modulus_pa": 70000000000.0
     },
     "measurement": null,
+    "mill_limits": null,
     "model_options": {
       "bite_damping_transit_fraction": 0.5,
       "bite_model": "hitchcock",
@@ -4181,6 +4182,11 @@
   "measurement": {
     "not_supplied": true,
     "reason": "measurement is null or absent",
+    "status": "NOT_SUPPLIED"
+  },
+  "mill_limits": {
+    "not_supplied": true,
+    "reason": "mill_limits is null or absent",
     "status": "NOT_SUPPLIED"
   },
   "process": {

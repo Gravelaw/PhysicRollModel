@@ -239,6 +239,16 @@ input, or the gap of the gap study and its phase (section 8 of the gap study).
 | L-APP-07 | The printed summary fits one A4 page for a result like the lengthwise example from a desktop window; a long tied shortlist, the battery-foil example or a print from a phone-size window takes two pages. | - | - | - | limitation |
 | L-APP-08 | The app does not ask for the roller tube of an alignment span, the exit reel of the gauge control or the air mode of the coil winding. | Those parts run with the engine's defaults (no roller tube: beam quantities of the deflector; no exit reel; winding without air) unless a case file supplies them. | the guide, section 2.3 | an opened case file that carries them | limitation |
 
+### 2.13 Mill limits
+
+| id | what the tool assumes or cannot do | what it means for a reader | how the result shows it | what would lift it | kind |
+|---|---|---|---|---|---|
+| L-LIM-01 | The mill limits are a rule check of every pass against the limits as entered (a case option); no physics is added, the entered limits are not checked by the tool, and a limit left empty is unknown, not unlimited: that quantity is not checked. Nothing in the check changes a pass, a score or an evidence item. | A pass reported within the limits is within the numbers entered, not within what the mill can do; the mill-data demo's record is synthetic, from sales listings. | `MILL_LIMITS_CHECKED`, `MILL_LIMIT_EXCEEDED_IN_A_PASS`, `REEL_TENSION_BELOW_MINIMUM_IN_A_PASS`, `MILL_LIMIT_NOT_MET_CASE_WIDE`; `mill_limits` | the mill's own data sheet and nameplate values | limitation |
+| L-LIM-02 | One steady speed per pass: threading, acceleration, deceleration and tail-out are not checked, nor the reel's control quality near its lowest steady tension. | At foil gauge the reel's lowest steady tension binds, not its maximum: in the mill-data demo every foil pass asks the rewind reel for less than its 1875 N minimum. | `REEL_TENSION_BELOW_MINIMUM_IN_A_PASS`; `mill_limits.passes[].checks` | a tension and speed log through a coil | limitation |
+| L-LIM-03 | Torque and roll power come from the roll-gap model the engine selected for the pass (at foil gauge the experimental foil model, whose large forward slip overstates the friction power); the motor power equals the roll power when no drive efficiency is entered (drive and bearing losses not included). | At foil gauge the power at the rolls is an upper estimate; without an efficiency the motor power shown is the power at the rolls, below the true motor power by the losses. | `POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP`, `DRIVE_LOSSES_NOT_INCLUDED` | a measured torque or motor power per pass; the drive efficiency | limitation |
+| L-LIM-04 | The main-drive power curve is used between its entered points only (one point: from zero up to its speed); a speed outside it, a negative torque (braking) and the bending and tilt ranges (no roll stack model yet) are reported as not checked. | Those checks are missing from the pass status, which then reads "within where checked". | `OUTSIDE_ENTERED_POWER_CURVE`, `NOT_EVALUATED_REGENERATIVE_LIMIT_UNKNOWN`, `NOT_EVALUATED_NO_MODEL` in `mill_limits` | a full power curve; a braking limit; the roll stack (Phase 3a packages 3 and 7) | exception |
+| L-LIM-05 | The exit coil mass uses an aluminium density of 2700 kg/m³ from memory (not in the reports); the entry coil mass is not checked because its core is not entered; the core is matched to a spool within 1 µm. | Size not known (alloy density varies by a few per cent). | `COIL_MASS_DENSITY_FROM_MEMORY`; `NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN` | the coil weights of the plant | limitation |
+
 ## 3. Outcomes that depend on an unmeasured input
 
 These are the results whose answer, not only whose size, turns on something nobody has measured.
@@ -392,6 +402,8 @@ Not caught by the search:
 | cooling grid | 40 cells, 400 equal steps per hold-time segment (0 to the first hold time, then each to the next) | coil temperature | discretisation of the two 1-D cooling solutions | numerical |
 | wound-in tension cap | 1e-6 below yield | ironing roll | the allocation needs a mean below yield | L-COIL-12 |
 | `AIR_VISCOSITY_PA_S` | 1.8e-5 Pa s (from memory) | air film | air viscosity | L-COIL-10 |
+| `SPOOL_MATCH_TOLERANCE_M` | 1e-6 m | mill limits | when a coil core equals an entered spool diameter | sets the spool status only (L-LIM-05) |
+| `POWER_BALANCE_TOLERANCE` | 1e-4 (relative) | mill limits | the agreement of the roll power with the bite dissipation minus the tension power (a self-check) | sets the self-check status only |
 | air gap in the stiffness only | rule | winding model | whether the gap adds to the stack radius | not reported |
 | `DEFAULT_REPORTING_THRESHOLD_I_UNITS` | 2 I-units | strip shape | the reporting onset of a band | L-SHAPE-05 |
 | `MARGINAL_FORWARD_SLIP` | 0.005 | forward-slip screen | a marginal slip | - |
@@ -400,6 +412,7 @@ Not caught by the search:
 | `VENDOR_OVERLAP_MAX_WIDTH_OVER_PITCH` | 1.5 nozzle pitches | spray header | the upper end of the makers' overlap practice (1.1 to 1.5) above which the wide-overlap flag is set | sets a flag only (L-HEAT-14) |
 | parabolic footprint `1.5*(1 - (2x/W)**2)` | rule | spray header option | the makers' "parabolic" fan, for which no profile is published | deficit 1.5 times deeper, 0.7 times as wide (L-HEAT-13) |
 | realistic-header demo header | 30 degrees, 15 degrees, standoff 0.1306 m (1.3 pitches) | `scenarios/band_diagnosis_realistic_header.json` | a header chosen to match vendor overlap practice, not a mill specification | L-HEAT-14 |
+| mill-data demo limit record | the values of one foil-mill sales listing and a work-roll range from six listings | `scenarios/band_diagnosis_mill_data.json` | a mill data sheet; not this mill | L-LIM-01 |
 | `ALUMINIUM_DENSITY_KG_M3` | 2700 kg/m³ (from memory) | table criterion | the strip density | flagged when used (L-SHAPE-18) |
 | dead-load scan | half-waves 1/40 to 4 × strip width, 24 wavenumbers | table criterion | the range of table waves searched | the battery-foil limit sits at the shortest (L-SHAPE-18) |
 | `BF_MAX_EVENTS` | 4 | wavelength search | events searched besides the steady profile (run time) | later events are counted, not searched |
@@ -659,6 +672,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `CIRCUMFERENTIAL_MEAN_COEFFICIENT_BIASED` | With the sprays on one arc the averaged cooling of the roll model differs by more than 5 % from the cooling the surface really gets. | L-HEAT-07 |
 | `CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED` | At this gauge the work rolls may touch beside the strip (closed-gap rolling), which the tool does not model; it assumes an open gap. | L-BITE-15 |
 | `COIL_COOLING_STRESS_REACHES_YIELD` | In this estimate a hotter lane would be stretched to yield when the coil cools. | L-COIL-07 |
+| `COIL_MASS_DENSITY_FROM_MEMORY` | The coil mass uses a typical aluminium density, not a value from your data. | L-LIM-05 |
 | `COIL_ON_SPAN_RESONANCE_CROSSED_DURING_COIL` | During the coil the once-per-revolution frequency meets the bounce of the coil on the strip span, and that bounce is lightly damped. | L-DYN-12 |
 | `COIL_WINDING_MODEL_REPORTED_BESIDE_LINEAR_CRITERION` | Beside the standard coil check, the page shows the strip wound into the coil lane by lane with the stack stiffness you entered; the shortlist uses the standard check. | L-COIL-11 |
 | `COIL_WINDING_TEMPERATURE_TAKEN_AS_STRIP_EXIT_UPPER_BOUND` | The coil temperature starts from the modelled strip temperature leaving the roll gap, which is an upper bound: the strip cools a little before it reaches the coil. | L-COIL-07 |
@@ -674,6 +688,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `DERIVED_BY_EXPERIMENTAL_MATTRESS_MODEL` | A roll-gap result was computed by the experimental foil model. | L-BITE-02 |
 | `DERIVED_BY_HALF_SPACE_FOIL_MODEL` | A roll-gap result was computed by the half-space foil model. | L-BITE-05 |
 | `DOUBLED_FINAL_PASS_NOT_MODELLED` | The thinnest pass is rolled doubled (two sheets), but the tool models one sheet. | L-BITE-16 |
+| `DRIVE_LOSSES_NOT_INCLUDED` | The motor power was taken equal to the power at the rolls: drive losses are not included. | L-LIM-03 |
 | `DUPLICATE_BAND_POSITIONS_MERGED` | Some band positions were closer than 1 mm and were merged into one band. | L-DATA-11 |
 | `ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS` | The air film the strip can carry into the coil (an upper estimate) is thicker than the strip itself at the outer wraps. | L-COIL-10 |
 | `ENTRY_RIPPLE_NEAR_STAND_RESONANCE` | A ripple carried into a later pass arrives near that pass's stand resonance. | L-DYN-13 |
@@ -740,6 +755,9 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `MATTRESS_REGIME_FOIL` | The pass is in the foil range where the experimental roll-gap model is used. | L-BITE-02 |
 | `MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE` | The entered forward slip does not fit the roll-gap model at the friction that matches the force: a model with one constant friction value over-estimates foil slip, and mill trials found friction varying through the bite. | L-FRIC-03 |
 | `MEASUREMENT_SECTION_FAILED` | The shapemeter part of the page could not be worked out. | L-DATA-10 |
+| `MILL_LIMITS_CHECKED` | The passes were checked against the mill limits you entered. | L-LIM-01 |
+| `MILL_LIMIT_EXCEEDED_IN_A_PASS` | At least one pass needs more than a mill limit you entered allows. | L-LIM-01, L-LIM-02 |
+| `MILL_LIMIT_NOT_MET_CASE_WIDE` | A roll, strip or coil size of this case is outside a mill limit you entered. | L-LIM-01 |
 | `MODELLED_EXIT_TEMPERATURE_ABOVE_BATTERY_COIL_LIMIT` | The modelled strip exit temperature is above a published battery-foil coil limit. | L-COIL-07 |
 | `MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD` | A modelled band is narrower or weaker than a zone can show: the shapemeter would probably not show it. | L-MEAS-01 |
 | `MODEL_STEADY_THERMAL_STRIPES_PRESENT` | The roll temperature model finds steady hot stripes on the work roll. | informational |
@@ -754,6 +772,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `OPERATING_SPEED_OUTSIDE_SCANNED_RANGE` | The operating speed lies outside the speed range the chatter scan covers. | L-DYN-06 |
 | `PEAK_PRESSURE_ABOVE_16_PLANE_STRAIN_YIELD` | The highest roll pressure is above what published foil solutions show. | L-BITE-10 |
 | `PLACEHOLDER_FRICTION_CLOSURE_NOT_FITTED` | The friction-speed law is a placeholder and not fitted. | L-FRIC-01 |
+| `POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP` | The power of this foil pass comes from a roll-gap model that overstates the slip; read it as an upper estimate. | L-LIM-03, L-BITE-03 |
 | `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND` | How the coil stack compresses was entered; no measured value for oily aluminium foil is published, and the winding result depends on it. | L-COIL-09 |
 | `RATE_SENSITIVITY_EXTRAPOLATED_BEYOND_MEASURED_RATES` | The rate sensitivity was measured far below rolling strain rates and is used beyond that range. | L-MAT-01 |
 | `RATE_TEMPERATURE_FACTOR_REJECTED` | For at least one pass the rate and temperature factor fell outside 0.2 to 5 and was not used. | L-MAT-02 |
@@ -761,6 +780,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` | The pass reduces the gauge by more than half, outside the reviewed range of the roll-gap model. | L-BITE-12 |
 | `REEL_RUNOUT_RIPPLE_COMPUTED` | The tension and gauge ripple from coil run-out were computed for the entered reels. | L-DYN-12 |
 | `REEL_SPAN_NEGATIVELY_DAMPED_BY_BITE` | At this reel the roll gap feeds the span instead of damping it: the coil-on-span resonance is not held by the bite in this linear screen. | L-DYN-12 |
+| `REEL_TENSION_BELOW_MINIMUM_IN_A_PASS` | At least one pass asks a reel for less tension than it can hold steadily. | L-LIM-01, L-LIM-02 |
 | `REGIME_CHANGE_WITHIN_FINITE_DIFFERENCE_STENCIL` | A small change of the pass moves it across the sheet / foil boundary of the roll-gap model, so its sensitivities straddle the two. | L-BITE-17 |
 | `RELATIVE_RIPPLE_GROWS_FROM_PASS_TO_PASS` | A gauge ripple carried from one pass to the next grows relative to the gauge. | L-DYN-13 |
 | `RIGID_BOUND_NOT_DEFINED_BUMP_REACHES_GAUGE` | One comparison level of the flatness model is not defined because the roll bump reaches the gauge. | L-SHAPE-02 |

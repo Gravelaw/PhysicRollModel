@@ -1167,6 +1167,91 @@ bands or white streaks.
 product): coil temperature before and after the final pass (<= 75 / <= 80 C), oil supply
 temperature against 38-45 C, dyne at 0 h and 24 h.
 
+### 3.13 Mill limits and pass margins
+
+A recipe check asks, per pass, whether the mill can do it. The opt-in case section
+`mill_limits` (SPEC23 package 1; `physicroll/mill_limits.py`) is a record of the limits a mill
+data sheet gives, and the result section `mill_limits` checks every pass against them: a rule
+check, no physics [P3 section 1.6: "a mill-limit record ... and a rule check per pass. No
+physics"]. Nothing in it changes a pass, a score or an evidence item, and no limit has a
+default: an empty limit is unknown, not unlimited, and its row says it was not checked.
+
+**The record.** Maxima (`max_separating_force_n`, `max_torque_per_work_roll_nm`,
+`max_roll_mechanical_power_w`, `max_roll_surface_speed_m_s`, `max_exit_speed_m_s`,
+`max_entry_thickness_m`, `max_coil_mass_kg`, `max_coil_outer_diameter_m`), one minimum
+(`min_exit_thickness_m`), ranges `[min, max]` (`entry_reel_tension_range_n`,
+`exit_reel_tension_range_n`, `bending_force_range_n_per_chock`,
+`screw_position_difference_range_m`, `work_roll_diameter_range_m`,
+`backup_roll_diameter_range_m`, `strip_width_range_m`), the main-drive power curve
+(`main_drive_power_curve`, 1-20 points of roll surface speed and motor power), the
+`drive_efficiency`, the `spool_diameters_m` and the required `provenance`. The six fields of
+the older `operating.EquipmentLimits` keep exactly their names, units and meaning there;
+`mill_limits.equipment_limits(section)` returns that record (the reel maxima are the tops of the
+reel ranges). A maximum of zero is refused; a minimum of zero is allowed (no fraction of it is
+formed).
+
+**Frames.** Force: total roll force (both sides). Torque: one work roll, roll shaft. Roll power:
+both work rolls at the rolls, `P_roll = 2*T*V_r/R` [D] with the roll surface speed
+`V_r = u_x/(1 + f)` (`u_x` strip exit speed, `f` forward slip; with `f` unknown or 0.5 or more,
+`V_r = u_x`, the rule of the roll-mark kinematics, L-BITE-04). Motor power: `P_roll/efficiency`
+on the motor shaft (no efficiency entered: equal to `P_roll`, flag `DRIVE_LOSSES_NOT_INCLUDED`).
+The power curve is linear between its points and not extrapolated (one point: that power from
+zero up to its speed). Reel tension FORCES over the whole width: entry `sigma_e*B*H`, exit
+`sigma_x*B*h` (the case's tensions are stresses). Force, slip and torque are the nominal state
+of the roll-gap model the engine used for that pass (the operating bite's model; the schedule
+sweep row's model), read without a new bite derivation; a pass without a roll-gap result, or a
+case pass with supplied roll-gap values (which carry no torque), is not checked where the check
+needs one. Coil (case-wide): the exit coil of `width_model.coil`, mass `rho*pi*(R_o^2 -
+R_i^2)*B` with 2700 kg/m3 [M: textbook value, not in the reports; flag
+`COIL_MASS_DENSITY_FROM_MEMORY`], outer diameter and core against the spools (within 1 um); the
+entry coil's outer diameter `kinematics.entry_coil_diameter_m` only. Self-check: `P_roll` equals
+the bite's dissipation minus the net tension power of the pass heating to 1e-4 on every pass of
+the demo (`power_balance` per pass).
+
+**Statuses.** Per check `WITHIN_DECLARED_LIMIT` (equality is within), `OUTSIDE_DECLARED_LIMIT`,
+`BELOW_DECLARED_MINIMUM`, `OUTSIDE_ENTERED_POWER_CURVE` (the speed lies outside the entered
+curve), `FITS_A_DECLARED_SPOOL` / `NO_MATCHING_SPOOL`, and the not-checked words
+`NOT_EVALUATED_LIMIT_NOT_ENTERED`, `NOT_EVALUATED_NO_BITE`,
+`NOT_EVALUATED_REGENERATIVE_LIMIT_UNKNOWN` (negative torque), `NOT_EVALUATED_NO_MODEL`
+(bending and tilt: they need the roll stack of later Phase 3a packages),
+`NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN`, `NOT_EVALUATED_COIL_NOT_ENTERED`. Per pass
+`pass_status`: `SOME_OUTSIDE`, `ALL_EVALUATED_WITHIN`, `WITHIN_WHERE_EVALUATED` or
+`NONE_EVALUATED`; the same for the case-wide rows. `summary` gives the tightest margin of each
+quantity and its pass. Top-level flags: `MILL_LIMITS_CHECKED`, `MILL_LIMIT_EXCEEDED_IN_A_PASS`,
+`REEL_TENSION_BELOW_MINIMUM_IN_A_PASS`, `MILL_LIMIT_NOT_MET_CASE_WIDE` (a roll, strip or coil
+size), `DRIVE_LOSSES_NOT_INCLUDED`, `COIL_MASS_DENSITY_FROM_MEMORY` and
+`POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP` (a foil pass whose bite carries the large-slip flag of
+L-BITE-03: read its power as an upper estimate).
+
+**The mill-data demo.** `scenarios/band_diagnosis_mill_data.json` is the battery-foil demo with
+a synthetic record from one second-hand foil mill listing [P3-M1 VP] (maximum force 5970 kN,
+bending -250 to +400 kN "per side", 25 m/s, main drive 650 kW up to 25 m/s, unwind 1125-4355 N,
+rewind 1875-2485 N, width 0.7-1.4 m) and the work-roll range of six listings, 230-280 mm
+[P3 section 1.6 VP]; not this mill. The flatness loop, the zone step test and the friction-stripe
+screen are left out, and the heat-share table uses its default, to keep the run short (about
+32 s on this container); the passes and bites are those of the battery-foil demo. From
+`artifacts/band_diagnosis/mill-data-demo.result.json`:
+
+| pass | model | force kN | torque per work roll N m | forward slip | V_r m/s | P_roll kW | unwind / rewind reel N | outside or below | pass status |
+|---|---|---|---|---|---|---|---|---|---|
+| case pass (= F1) | experimental mattress | 1150.3 | 633.1 | 0.1896 | 10.928 | 102.50 | 2100 / 1440 | rewind reel minimum | `SOME_OUTSIDE` |
+| S1 | hitchcock | 851.1 | 1807.8 | 0.0453 | 9.089 | 243.41 | 9360 / 5670 | unwind and rewind reel maximum | `SOME_OUTSIDE` |
+| S2 | hitchcock | 734.7 | 899.8 | 0.0664 | 9.846 | 131.26 | 5184 / 3774 | unwind and rewind reel maximum | `SOME_OUTSIDE` |
+| S3 | hitchcock | 883.7 | 814.8 | 0.0934 | 10.518 | 126.96 | 3468 / 2340 | - | `WITHIN_WHERE_EVALUATED` |
+| F2 | experimental mattress | 1843.3 | 541.3 | 0.3079 | 7.646 | 61.32 | 1368 / 907 | rewind reel minimum | `SOME_OUTSIDE` |
+| ALT1 | experimental mattress | 1785.2 | 940.6 | 0.3148 | 9.887 | 137.78 | 2100 / 1200 | rewind reel minimum | `SOME_OUTSIDE` |
+| ALT2 | experimental mattress | 7425.3 | 496.6 | 0.4219 | 7.033 | 51.74 | 1140 / 605 | force (margin -1455.3 kN); rewind reel minimum | `SOME_OUTSIDE` |
+
+Exit coil 3435 kg, 1.2 m outer and 0.3 m core diameter (no coil limit entered); work-roll
+diameter 270 mm and width 1.2 m within the entered ranges; bending `NOT_EVALUATED_NO_MODEL`.
+Every power is far inside the 650 kW curve and every roll speed inside 25 m/s. Two readings:
+the sheet passes S1 and S2 of the ASSUMED stock route need more reel tension than a foil-mill
+listing allows (an assumed sheet route against a foil mill, not a finding), and **the reel's
+lowest steady tension binds at foil gauge**, not its maximum: every foil pass asks the rewind
+reel for less than its 1875 N minimum, as the research foresaw (P3 section 1.6: 750 kgf on
+1.3 m x 12 um would be 471 MPa). The 12 um ALT2 force is above the listing's maximum; that bite
+is already marked not credible (section 3.3).
+
 ## 4. How to run
 
 ```
@@ -1174,6 +1259,7 @@ python -m physicroll.band_cli scenarios/band_diagnosis_battery_foil.json --out a
 python -m physicroll.band_cli scenarios/band_diagnosis_lengthwise_bands.json --out artifacts/band_diagnosis
 python -m physicroll.band_cli scenarios/band_diagnosis_thin_gauge_chatter.json --out artifacts/band_diagnosis
 python -m physicroll.band_cli scenarios/band_diagnosis_bearing_order.json --out artifacts/band_diagnosis
+python -m physicroll.band_cli scenarios/band_diagnosis_mill_data.json --out artifacts/band_diagnosis   # section 3.13
 python -m physicroll.band_cli my_case.json --out my_output_dir
 python -m physicroll.band_cli --product-survey --out artifacts/band_diagnosis   # section 3.10
 python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json        # section 7.1
@@ -1200,8 +1286,9 @@ Which demo to look at:
 | `scenarios/band_diagnosis_lengthwise_bands.json` | v2 | lengthwise bands at three width positions, one continuous (a partly blocked nozzle) and two short-lived (cooling-zone switching), worse at thinner gauge; every phase-2 section (roll thermal, shape, gauge trend, events, process, gauge control, drive, incoming hardness) |
 | `scenarios/band_diagnosis_thin_gauge_chatter.json` | v1 | transverse third-octave chatter at the final pass of a six-pass schedule; the chatter schedule sweep and levers |
 | `scenarios/band_diagnosis_bearing_order.json` | v1 | transverse marks from a work-roll bearing order (speed-independent pitch) |
+| `scenarios/band_diagnosis_mill_data.json` | v2 | the battery-foil demo with a synthetic mill-limit record (`mill_limits`): every pass against the force, power-against-speed, speed, reel-tension, roll, width and coil limits of a mill data sheet (section 3.13); about 32 s |
 
-All four are `synthetic: true` and their observations were generated from the model
+All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
 
 ## 5. Filling in the template for your mill
@@ -1377,6 +1464,22 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `width_model.spray_header.footprint_profile` (`"tophat"` default / `"parabolic"`), `footprint_width_m` (null = geometric), `htc_flow_exponent` (0.5 to 1.0, default 1) | SPEC22 opt-in header options: the fan profile (parabolic is a stand-in, no measured profile is published), the pattern width along the barrel as built, how cooling follows flow (section 7.1) | –, m, – | nozzle data sheet: the catalogue spray width at your standoff; leave the profile and the exponent at their defaults unless a pressure-film print or a measurement says otherwise |
 | `width_model.spray_header`, `coolant_temperature_k`, `roll_heat_fraction_per_roll`, `numerics`, `rolls_carrying_stripe`, `shape_disturbing_coefficient`, `heredity_coefficient`, `cooling_zone_pitch_m`, `strip_centre_m` | spray header and cooling zones of the roll thermal model, coolant temperature, heat share into each roll, numerics | m, W/(m² K), K, – | spray header drawing, coolant system data; flatness-controller zone map; the spray coefficient can be fitted to a roll temperature scan or camber with `--calibrate-spray` (section 7.1) |
 | `width_model.coil`, `width_model.deflector_roll_radius_m`, `width_model.grinding` | coil inner and outer radius, winding tension and compaction; deflector (or ironing) roll radius; grinder traverse | m, Pa, m/s, Hz | winder data, line drawing, roll-grinder settings |
+
+**(a2) The mill data sheet (`mill_limits`, optional, section 3.13).** Not a machine key of the
+product survey; a diagnosis checks every pass against it.
+
+| key | what it is | where a mill engineer finds it |
+|---|---|---|
+| `max_separating_force_n` | the highest total roll force | data sheet or nameplate of the stand ("rolling force") |
+| `bending_force_range_n_per_chock` | work-roll bending, decrease (negative) to increase, per chock | data sheet ("bending force"; a listing's "per side" may mean per chock or per side of the mill: ask) |
+| `screw_position_difference_range_m` | the tilt range | the screw-down or HGC description |
+| `max_roll_surface_speed_m_s`, `max_exit_speed_m_s` | top roll surface speed; top strip exit speed | data sheet ("rolling speed", which may mean either) |
+| `main_drive_power_curve`, `drive_efficiency` | motor power against roll surface speed (base and top speed); the drive efficiency | main-drive data sheet and motor nameplate; gearbox data |
+| `max_torque_per_work_roll_nm`, `max_roll_mechanical_power_w` | torque at one work roll and power at both rolls | drive and spindle design data |
+| `entry_reel_tension_range_n`, `exit_reel_tension_range_n` | the lowest steady and the highest tension FORCE of the unwind and rewind reels | reel data sheet ("tension range"); at foil gauge the lowest value matters |
+| `work_roll_diameter_range_m`, `backup_roll_diameter_range_m` | scrap size to new size | roll drawings, roll shop |
+| `strip_width_range_m`, `max_entry_thickness_m`, `min_exit_thickness_m` | the product range | data sheet ("width", "entry gauge", "exit gauge") |
+| `max_coil_mass_kg`, `max_coil_outer_diameter_m`, `spool_diameters_m` | coil limits and the spool (core) sizes the reels take | data sheet ("coil weight", "coil OD", "sleeve" or "spool") |
 
 **(b) The product and the pass.** `pass` gauges (`entry_thickness_m`, `exit_thickness_m`),
 `mean_flow_stress_pa`, `entry_tension_pa`, `exit_tension_pa`, `exit_speed_m_s`; `material`
@@ -4773,7 +4876,7 @@ case". Sections of the lengthwise demo report
 | How the result changes with gauge | a generated direction sentence, then the gauge-trend text, two charts and the table of 7.3 |
 | Hypotheses | every hypothesis grouped by family (observed family first) with standing, score, evidence items and confirming test |
 | Transverse-band (chatter) screening: supporting detail | Key model numbers, What the model predicts on the strip, Chatter stability, Pass-schedule sweep, Frequency-speed map, Forced response and time trace, Levers (with coolant spray coverage and other screens) |
-| Process: friction, flow stress, pass heating | section 8: friction against speed, flow stress per pass (supplied, computed, used), pass heating, speed-consistent critical speed; with pass records, the block "Friction from your pass records" (section 8.5: one row per record with the friction from force, slip and torque and their first-order intervals, the joint value, the agreement, the load and slip exponents; the summary sentence; the implied contact friction; a warning that nothing is applied) |
+| Process: friction, flow stress, pass heating | section 8: friction against speed, flow stress per pass (supplied, computed, used), pass heating, speed-consistent critical speed; with pass records, the block "Friction from your pass records" (section 8.5: one row per record with the friction from force, slip and torque and their first-order intervals, the joint value, the agreement, the load and slip exponents; the summary sentence; the implied contact friction; a warning that nothing is applied); with `mill_limits`, the block "Mill limits" (section 3.13: one table with the passes as columns, the roll-gap model, force, torque, slip, roll speed, roll and motor power and reel tensions, then every check as a word (within, above the limit, below the minimum, no limit entered, ...) and the pass status; a table of the roll, strip and coil checks with their reasons; the flags and limitations of the section) |
 | Gauge control, drive and incoming variation | section 9 |
 | Limitations and sources | result limitations, known disagreements in the literature, sources |
 
@@ -4968,6 +5071,7 @@ real mill.
 | flatness loop parts / `tests/test_roll_thermal.py` (`ControlledRunTests`), `tests/test_flatness_control.py` | `ControlledRun` equals `simulate` over a two-segment valve event to 1e-12 (field, radius, surface; ledger 1e-9; same steps and start-ups); constant levels from a steady start stay steady (radius 1e-11 m, surface within the steady solver's 1e-6 K, equal to `simulate`); one start-up per level change, cache cap; weighted-orthonormal low-order basis, a parabola removed at order 2 and not at order 1; the two-zone hand case (gain, corrections, demands to 1e-6, dead band, dwell); hysteresis; a fast square-wave demand cannot switch a valve faster than its dwell; clipping; a supplied actuator removes its own vector; a synthetic first-order plant settles with 5 % valves and switches at the dwell bound with two-level valves; delay FIFO, display filter, history thinning, JSON safety |
 | grinding rules / `tests/test_band_grinding.py` | feed-mark ceiling (45 and 53 mm support weakly, 70 mm neutral, an irregular spacing stays neutral; the criterion string and its plain entry; the feed note's tags); grinder chatter: a 6 mm pitch on a 280 mm work roll without grinder data is neutral with the flag, the backup roll and implied counts of 10 or 300 keep the old rule, a count computed from wheel and roll speed (146.6, not rounded) supports and a non-fitting computed count contradicts (never neutral), vibration frequency in place of the wheel, validation messages naming the entry, the catalogue order, the app round trip in r/min; the cosine crown (0.660 um after order 2 within 10 % of 0.68, 0.006 um after order 4, no band with the default order); the 21-station grid flag and the observed band width as reference |
 | local sources / `tests/test_band_local_sources.py` | a single sinusoid of friction gives `-1e5*xi*G(lam)*M_mu*dmu/h` to 1e-9 with the feedback and compliance only (compliance only larger); signs (more friction tight, softer metal loose, hotter fibre loose); zero changes give zero terms and the net equals the roll term; sums; a missing term named and "the net is incomplete"; the sign words; on a coarse case with a valve event: the section, event rows with the key and not-supplied rows without it, event histories and every other result identical, the report block only with the key and without `nan`; the battery-foil artifact against the planner's peaks (15 %, the flow-stress term 20 %) and pinned to 1e-6 |
+| mill limits / `tests/test_mill_limits.py` | validation of every key (a zero maximum refused with its reason, a zero minimum accepted, unordered ranges, a non-increasing power curve, a curve point of zero power); `equipment_limits()` returns a validated `EquipmentLimits` with the six shared values; checks on hand tables (equality is within, a zero minimum forms no fraction, negative torque, a speed above the curve and below its first point, a pass without a roll gap, the large-slip rule, coil, spools, case-wide statuses); the mill-data demo against the planner's table (half a unit of its last digit) and its statuses; roll power equals the dissipation minus the net tension power to 1e-4 on every demo pass; every sentence for every status is plain; the v1 demos carry the not-supplied entry and render the same page; one coarse diagnose with and without the record differs only by the entry and its flags (hypotheses and bite derivations identical); a supplied roll gap is not read; an error stays in the section |
 | absent optional inputs / `tests/test_band_absent_inputs.py` | the template diagnosed with the SPEC17 optional keys set to `null` and with them absent gives the identical `result_json` |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
@@ -4983,6 +5087,7 @@ guide's own list.
 
 - **No plant validation.** Synthetic, uncalibrated stand, spans, bite, thermal and shape
   parameters; every demo's observations were generated from the model.
+- **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; bending and tilt wait for the roll stack. The mill-data demo's record is synthetic, from sales listings.
 - **Foil gauge control: an analyst loop on open-gap sensitivities** (SPEC19 package 13, C1,
   BT-G13). The sensitivities are those of the open-gap foil bite at constant force and constant
   tension; the model has no closed-gap load path, and the kiss stiffness is an input. The speed
@@ -5375,6 +5480,12 @@ lines); [S26] EAFA, Surface Characteristics of Aluminium Foil (2020) (rolling st
 stripes, grooves); [S27] CNFA foil rolling research note
 (https://www.cnfa.net.cn/research/show-1521.aspx) (wrinkle rule of thumb, tension lines);
 [S28] patent text on battery-foil tension lines (https://www.xjishu.com/zhuanli/23/202321734907.html).
+
+Mill limits (section 3.13; ids of the Phase 3 research report
+`docs/research/band-screening-2026-11/phase3-roll-stack-and-closed-gap.md`, section 1.6, tags
+as printed there): P3-M1 to P3-M8, sales listings and vendor pages of foil and thin-strip
+mills, one mill each [VP]; P3-MAS83 and P3-IHI09 for roll sizes, bending ranges and tensions
+in use [FT]. The demo record uses P3-M1 and the work-roll range of six listings.
 
 Known disagreements:
 

@@ -4577,6 +4577,7 @@
       },
       "thickness_gauge": null
     },
+    "mill_limits": null,
     "model_options": {
       "bite_damping_transit_fraction": 0.5,
       "bite_model": "auto",
@@ -7792,6 +7793,11 @@
       "reason": "measurement.thickness_gauge is null or absent",
       "status": "NOT_SUPPLIED"
     }
+  },
+  "mill_limits": {
+    "not_supplied": true,
+    "reason": "mill_limits is null or absent",
+    "status": "NOT_SUPPLIED"
   },
   "process": {
     "flow_stress": null,

@@ -77,6 +77,7 @@ from . import band_thermal
 from . import band_width as bw
 from . import band_sensors
 from . import foil_gauge
+from . import mill_limits
 from .chatter import (BitePass, BiteResponse, StandModel, StripSpans, critical_speed,
                       derive_bite_response, frequency_response, natural_frequencies, simulate,
                       stability)
@@ -365,7 +366,7 @@ TOP_REQUIRED = ('case_schema', 'name', 'synthetic', 'provenance', 'pass', 'mater
                 'spans', 'kinematics', 'lubrication', 'coolant', 'model_options', 'observation')
 TOP_OPTIONAL = ('notes', 'schedule')
 V2_SECTIONS = ('width_model', 'tribology', 'hardening', 'gauge_control', 'drive',
-               'incoming_variation', 'measurement', 'foil_gauge_control')
+               'incoming_variation', 'measurement', 'foil_gauge_control', 'mill_limits')
 
 
 def _speed_value(where, value):
@@ -626,6 +627,8 @@ def _validate_v2_sections(case, out):
         raise ValueError('measurement.thickness_gauge.position_m must be on the barrel '
                          '(in [0, 10] m and not beyond the barrel length) or null')
     res['foil_gauge_control'] = foil_gauge.validate(sec['foil_gauge_control'], tg)
+    res['mill_limits'] = (None if sec['mill_limits'] is None      # SPEC23 package 1
+                          else mill_limits.validate(sec['mill_limits']))
     for i, rec in enumerate((res['measurement'] or {}).get('pass_records') or []):
         h0 = rec['entry_thickness_m'] or out['pass']['entry_thickness_m']
         h1 = rec['exit_thickness_m'] or out['pass']['exit_thickness_m']
@@ -2626,6 +2629,45 @@ def _chain_passes(eff, cache, bite, result):
     return out
 
 
+def _mill_pass_states(eff, result, bite, bite_error, cache):
+    """[(label, src, nominal state or None, bite model name, reason)] for the case pass and every
+    schedule pass: the state of the model the engine used for that pass (the operating bite;
+    the schedule-sweep row's model), read with ``_BiteCache.state`` (solves, no derivation)."""
+    def one(label, src, model, reason):
+        if model is None:
+            return label, src, None, None, reason or 'no roll-gap result'
+        if model == 'supplied':
+            return (label, src, None, model, 'the roll-gap values were supplied from outside '
+                    'and a supplied roll gap carries no torque')
+        try:
+            st = cache.state(bp.bite_pass(eff, src), mill_limits.STATE_MODEL[model])
+        except ValueError as exc:
+            return label, src, None, model, str(exc)
+        return label, src, st, model, None
+    out = [one('case pass', eff['pass'], bw.bite_model_name(bite), bite_error)]
+    rows = (result.get('schedule_sweep') or {}).get('rows') or []
+    for src, row in zip(eff['schedule'], rows):
+        out.append(one(src['label'], src, row.get('bite_model'), row.get('rejected')))
+    return out
+
+
+def _mill_limits(eff, result, bite, bite_error, cache):
+    if eff.get('mill_limits') is None:
+        return bp.not_supplied('mill_limits is null or absent')
+    try:
+        states = _mill_pass_states(eff, result, bite, bite_error, cache)
+        heat = ((result.get('process') or {}).get('heating')
+                if isinstance(result.get('process'), dict) else None)
+        rows = {}
+        if isinstance(heat, dict) and 'operating' in heat:
+            rows = {x.get('label'): x for x in [heat['operating']] + list(heat.get('schedule')
+                                                                            or [])
+                    if isinstance(x, dict)}
+        return mill_limits.section(eff, states, rows)
+    except bp.SECTION_ERRORS as exc:
+        return bp.failed('mill_limits', exc)
+
+
 def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, roll_freqs,
                         cache=None):
     fgc = eff.get('foil_gauge_control')
@@ -3904,6 +3946,11 @@ def diagnose(case):
         cache)
     flags.extend(f for f in (result['foil_gauge_control'].get('flags') or [])
                  if f not in flags)
+    # SPEC23 package 1: the passes against the entered mill limits (a rule check, no physics;
+    # evidence-neutral; nominal bite states only, so bite_derivations is unchanged)
+    result['mill_limits'] = _mill_limits(eff, result, bite, bite_error, cache)
+    flags.extend(f for f in (result['mill_limits'].get('flags') or [])
+                 if f in mill_limits.TOP_FLAGS and f not in flags)
 
     if bite is not None:
         fpw_case = bite.separating_force_n / eff['pass']['width_m']
