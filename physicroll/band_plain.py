@@ -3656,6 +3656,24 @@ FLAGS = {
     'ROLL_KISS_ACTIVE': (
         'In one roll stack state the work rolls touch outside the strip.',
         'No action.'),
+    # SPEC23 package 4: the roll stack's outputs in the flatness loop and the gauge section
+    'BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE': (
+        'The flatness loop used the bender with its effect worked out at the present bending '
+        'only; it is not updated as the bending moves.',
+        'Read the bending the loop ends at as a first estimate.'),
+    'KISS_CHANGES_WITHIN_BENDING_RANGE': (
+        'Within the bending range the work rolls start or stop touching outside the strip, so '
+        'the effect of the bender changes there.',
+        'Read the loop\'s bending beyond that point as rough.'),
+    'BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED': (
+        'The bending the flatness loop ends at is indicative: the rolls\' contact outside the '
+        'strip changed along the way, and the bender\'s effect the loop used no longer holds '
+        'there.',
+        'Read the loop\'s bending and the slow overall shape it leaves as rough.'),
+    'KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE': (
+        'A kiss stiffness from the roll stack is shown beside the gauge sensitivities; they '
+        'still use the value entered or zero.',
+        'Compare the two; enter a value only from the mill.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

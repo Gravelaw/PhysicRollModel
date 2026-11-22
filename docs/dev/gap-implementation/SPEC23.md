@@ -105,6 +105,16 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   load is no longer a gauge actuator") state the same trade claim as fact; reword them the same
   way and, when the case has a computed stack, point to its load-step share.
 
+- **A6, as built in package 4 (holds for packages 5 to 11).** Every sentence about what load
+  does at closed gap comes from `physicroll/closed_gap_wording.py` (`trade_claim()`,
+  `stack_share_sentence()`); do not write that claim anywhere else. The loop's bending actuator
+  is a linearisation about the starting state, driven by the pointwise level, with the kernel
+  level beside it; every run with the bender carries `bending.tangent_check` (the stack re-solved
+  at the end bending) and the flag `BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED` above a miss
+  of 10 %. The loop's bending setting is minus the physical bending change; results report the
+  physical one. Rule for every later package: every new result block gets its form in
+  `band_report.py` with a render test in the same package, whether or not a demo carries it.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

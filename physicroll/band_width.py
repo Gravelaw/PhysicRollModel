@@ -292,7 +292,8 @@ FC_REQUIRED = ('valve_levels', 'minimum_on_time_s', 'minimum_off_time_s', 'dead_
 FC_DEFAULTS = {'initial_level': None, 'control_zone_nozzles': None, 'integral_gain': 0.1,
                'control_interval_s': 2.0, 'low_order_removed': 2, 'target_i_units': None,
                'supplied_actuators': None, 'horizon_s': 1800.0, 'shapemeter_distance_m': None,
-               'display_time_constant_s': 0.0, 'include_local_sources': False}
+               'display_time_constant_s': 0.0, 'include_local_sources': False,
+               'bending_from_roll_stack': False}
 
 
 def _fc_num(key, value, lo, hi, lo_open=False):
@@ -410,6 +411,15 @@ def validate_flatness_control(fc, local_coupling=None):
     if inc and local_coupling is None:
         raise ValueError(f'{w}.include_local_sources needs width_model.local_coupling')
     out['include_local_sources'] = inc
+    bend = fc.get('bending_from_roll_stack', False)          # SPEC23 package 4
+    if bend is None:
+        bend = False
+    if not isinstance(bend, bool):
+        raise ValueError(f'{w}.bending_from_roll_stack must be true or false')
+    if bend and any(a['name'].strip() == 'bending' for a in acts or []):
+        raise ValueError(f'{w}.supplied_actuators: an actuator named "bending" cannot be '
+                         'supplied with bending_from_roll_stack true (the roll stack gives it)')
+    out['bending_from_roll_stack'] = bend
     pv = fc['provenance']
     if not isinstance(pv, str) or not pv.strip():
         raise ValueError(f'{w}.provenance must be a nonempty string')
@@ -3611,7 +3621,10 @@ FC_FLAG_LOW_ORDER = 'LOW_ORDER_FLATNESS_LEFT_TO_BENDING_NOT_MODELLED'
 FC_FLAG_COARSE = 'FLATNESS_LOOP_ON_COARSE_GRID'
 FC_TOP_FLAGS = (FC_FLAG_SIMULATED, FC_FLAG_NOT_SETTLED, FC_FLAG_TRIMMING,
                 'CONTROL_INCREASES_RESIDUAL', 'CONTROL_ZONE_AT_LIMIT', FC_FLAG_MADE,
-                FC_FLAG_LOW_ORDER, FC_FLAG_COARSE, 'CONTROL_ZONE_WITHOUT_AUTHORITY')
+                FC_FLAG_LOW_ORDER, FC_FLAG_COARSE, 'CONTROL_ZONE_WITHOUT_AUTHORITY',
+                'BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE',
+                'KISS_CHANGES_WITHIN_BENDING_RANGE',
+                'BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED')   # last three: SPEC23 p. 4
 FC_FLAG_NO_AUTHORITY = 'CONTROL_ZONE_WITHOUT_AUTHORITY'
 FC_LOW_ORDER_SENTENCE = ('This part is left to the bender and the tilt, which this tool does not '
                          'model.')
@@ -3780,12 +3793,16 @@ def oil_supply_note(w, local):
 FC_MIN_ZONES = 2      # a zone reading is relative to the strip mean: one zone reads zero
 
 
-def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
+def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_stack=None,
+                             bending_resolve=None):
     """``width.flatness_control`` (SPEC19 package 4): a closed spray loop with the tool's own
     control law (``flatness_control``) on ``roll_thermal.ControlledRun``, read through the
     shapemeter operator of ``band_sensors``. Reported beside the width section; never evidence.
     ``local``: ``{'params', 'sens', 'idx'}`` of the local sources (with
-    ``include_local_sources``)."""
+    ``include_local_sources``). ``roll_stack``: ``width.roll_stack``, used only with
+    ``bending_from_roll_stack`` (SPEC23 package 4: the bender as a computed actuator);
+    ``bending_resolve(delta_n_per_chock)``: the stack re-solved at a bending change
+    (``band_roll_stack.resolve_bending``), for the tangent check at the end bending."""
     from . import band_sensors as bsn
     from . import flatness_control as flc
     fc = w.get('flatness_control')
@@ -3900,6 +3917,20 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
                                                       a['influence_i_units_per_unit'])):
             return not_assessable(f'the supplied actuator "{a["name"]}" has no effect on any '
                                   'zone over the strip, so no gain can be formed')
+    actuators = fc['supplied_actuators']
+    bend_act = bend_block = None
+    if fc.get('bending_from_roll_stack'):                     # SPEC23 package 4
+
+        def to_readings(means):
+            if len(means) != len(op.cov):
+                return None
+            return bsn.readings(list(zip(means, op.cov)), edges,
+                                sm['neighbour_spreading_fraction'])[0]
+        bend_act, bend_block = band_roll_stack.loop_bending(
+            roll_stack, case['mill_limits']['bending_force_range_n_per_chock'], to_readings,
+            weights)
+        if bend_act is not None:
+            actuators = list(actuators or []) + [bend_act]
     centres = [(lo + hi) / 2 for lo, hi in zip(edges, edges[1:])]
     infl = flc.influence_matrix(readings_at, u0, groups)
     diag = []
@@ -3916,7 +3947,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
             infl, weights, groups, fc['valve_levels'], init, fc['minimum_on_time_s'],
             fc['minimum_off_time_s'], fc['dead_band_i_units'], integral_gain=fc['integral_gain'],
             low_order=fc['low_order_removed'], targets=fc['target_i_units'],
-            supplied_actuators=fc['supplied_actuators'], zone_centres_m=centres)
+            supplied_actuators=actuators, zone_centres_m=centres)
     except flc.NoAuthorityError:
         blocked = all(why_dead(g) == 'blocked' for g in groups)
         return not_assessable(
@@ -3939,11 +3970,15 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
              else int(round(fc['shapemeter_distance_m'] / (u_exit * ci))))
     run = rt.ControlledRun(th.roll, th.header, th.segment(nozzle_levels(u0)), initial=start,
                            **th.kw)
-    timeline, zhist = [], []
+    timeline, zhist, bhist = [], [], []
 
     def on_step(t, shown, res, levels):
         timeline.append((t, list(levels)))
         zhist.append((t, shown, res))
+        if bend_act is not None:
+            a = [x for x in ctrl.last['actuators'] if x['name'] == 'bending'][0]
+            # the bending change is minus the controller's setting (band_roll_stack.loop_bending)
+            bhist.append((-a['setting'], -a['unclipped']))
     now['levels'] = nozzle_levels(u0)
     out = flc.run_loop(advance, readings_of,
                        ctrl, horizon_s=fc['horizon_s'], control_interval_s=ci, time_step_s=ts,
@@ -4107,7 +4142,107 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         'status_vocabulary': list(flc.LOOP_STATUSES), 'model_status': FC_STATUS,
         'flags': flags, 'limitations': list(FC_LIMITATIONS) + list(out['limitations']),
         **({'oil_supply': oil_supply_note(w, local)} if hot else {})})
+    if bend_block is None:
+        out['bending'] = not_supplied('width_model.flatness_control.bending_from_roll_stack is '
+                                      'false or absent')
+    else:
+        out['bending'] = _fc_bending_result(bend_block, bend_act, bhist, keep, zhist, ctrl,
+                                            out, centres, bending_resolve, to_readings)
+        for f in out['bending']['flags']:
+            if f not in out['flags']:
+                out['flags'].append(f)
+        if bend_act is not None:
+            out['low_order']['low_order_with_bending'] = (
+                band_roll_stack.LOW_ORDER_WITH_BENDING
+                + (' ' + FC_INDICATIVE_NOTE if band_roll_stack.FLAG_TANGENT_MISS
+                   in out['bending']['flags'] else ''))
+            out['basis']['bending'] = (
+                'the bender is a supplied actuator of step 2 with the pointwise bending '
+                'influence of width.roll_stack (the kernel level\'s vector stays in '
+                'width.roll_stack.levels.kernel.bending_influence and in bending.other_level) '
+                '[D, SPEC23: analyst choice; open point O4]; a tangent at the base state')
     return out
+
+
+FC_INDICATIVE_NOTE = ('Indicative only: the roll contact changed along the way, so the '
+                      'bender\'s effect used by the loop no longer holds at the bending it ends '
+                      'at (bending.tangent_check).')
+
+
+def _fc_bending_result(block, act, bhist, keep, zhist, ctrl, out, centres, resolve=None,
+                       to_readings=None):
+    """``width.flatness_control.bending`` (SPEC23 package 4) after the run."""
+    from . import flatness_control as flc
+    res = dict(block)
+    res['flags'] = list(block['flags'])
+    if act is None:
+        return res
+    res['setting_history'] = {
+        'time_s': [zhist[i][0] for i in keep],
+        'bending_setting_n_per_chock': [bhist[i][0] for i in keep],
+        'unclipped_setting_n_per_chock': [bhist[i][1] for i in keep],
+        'note': 'the bending change from the bending in use at each control step (step 2 of '
+                'the law: an instant least-squares fit, clipped to the bending range), thinned'}
+    clipped = sum(1 for s, u in bhist if s != u)
+    s_end = bhist[-1][0]
+    res.update({'setting_start_n_per_chock': bhist[0][0], 'setting_end_n_per_chock': s_end,
+                'bending_end_n_per_chock': block['bending_in_use_n_per_chock'] + s_end,
+                'control_steps_at_range_limit': clipped,
+                'at_range_limit_at_end': bhist[-1][0] != bhist[-1][1]})
+    if clipped:
+        res['range_limit_sentence'] = (
+            f'In {clipped} of {len(bhist)} control steps the bending the fit asked for lay '
+            'outside the bending range and the range limit was used instead; the rest of the '
+            'error was left to the sprays.')
+    else:
+        res['range_limit_sentence'] = ('The bending the fit asked for stayed inside the bending '
+                                       'range at every control step.')
+    w = ctrl.w
+    basis2 = flc.low_order_basis(centres, w, 2)
+    rows = {}
+    for when, key in (('start', 'initial'), ('end', 'final')):
+        rd = out[key]['readings_i_units']
+        raw = [None if (r is None or wi <= 0) else r - t
+               for r, t, wi in zip(rd, ctrl.targets, w)]
+        after = ctrl.error_terms(rd)[0]
+        cb = flc.remove_low_order(raw, basis2, w)[1]
+        ca = flc.remove_low_order(after, basis2, w)[1]
+        row = {'before_fit_i_units': cb, 'after_fit_i_units': ca}
+        if len(cb) == 3 and cb[2] != 0.0:
+            row['order2_taken_by_bending_fraction'] = 1.0 - ca[2] / cb[2]
+            row['order2_status'] = 'COMPUTED'
+        else:
+            row['order2_taken_by_bending_fraction'] = None
+            row['order2_status'] = 'NO_ORDER2_PART_BEFORE_THE_FIT'
+        rows[when] = row
+    res['low_order_left_to_bending_after_fit'] = dict(
+        rows, basis='order 0, 1, 2 coefficients (mean, tilt, parabola; weighted Gram-Schmidt '
+                    'on the covered zones) of the zone error before and after the bender\'s fit; '
+                    'the loop then removes the low-order part up to low_order_removed as if by '
+                    'ideal actuators',
+        low_order_removed=ctrl.low_order)
+    parts = []
+    for when in ('start', 'end'):
+        r = rows[when]
+        if r['order2_status'] == 'COMPUTED':
+            share = 100 * r['order2_taken_by_bending_fraction']
+            parts.append(f'at the {when} the bender takes, by its straight-line effect, '
+                         f'{share:.3g} % of the order-2 part '
+                         f'({r["before_fit_i_units"][2]:.4g} to '
+                         f'{r["after_fit_i_units"][2]:.4g} I-units)')
+        else:
+            parts.append(f'at the {when} the zone error has no order-2 part')
+    res['sentence'] = ('The bender acts as a computed actuator with the pointwise bending '
+                       f'influence; {parts[0]}; {parts[1]}; the bending change ends at '
+                       f'{s_end / 1e3:.4g} kN per chock from the bending in use.')
+    tc = band_roll_stack.tangent_check(
+        None if resolve is None else resolve(s_end), act['influence_i_units_per_unit'], s_end,
+        to_readings, ctrl.w, basis2)
+    res['tangent_check'] = tc
+    res['flags'] += tc['flags']
+    if tc['flags']:
+        res['sentence'] += ' ' + FC_INDICATIVE_NOTE
+    return res
 
 
 # ======================================== zone step test emulation (SPEC19 package 5, A6; X5)
@@ -5915,7 +6050,10 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         lp = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
                'supply_of': local_ctx.get('supply_of')}
               if local_ctx and local_sens is not None else None)
-        out['flatness_control'] = flatness_control_section(case, w, th, sp, healthy, actual, lp)
+        out['flatness_control'] = flatness_control_section(
+            case, w, th, sp, healthy, actual, lp, roll_stack=out['roll_stack'],
+            bending_resolve=lambda dj: band_roll_stack.resolve_bending(
+                case, w, sp, steady, shape.get('width_coupling'), bite, dj))
     except SECTION_ERRORS as exc:
         out['flatness_control'] = failed('flatness_control', exc)
         out['failures'].append(out['flatness_control']['error'])

@@ -551,6 +551,8 @@ class EngineTests(unittest.TestCase):
                 c for c in r['mill_limits']['passes'][0]['checks']
                 if c['quantity'] != 'screw_load_from_roll_stack_n']
             r['flags'] = [f for f in r['flags'] if f not in brs.TOP_FLAGS]
+            for key in ('levers', 'gauge_control'):    # SPEC23 package 4: the note points to
+                r[key].pop('foil_regime_note')         # the stack's load-step share
         self.assertIsNone(first_difference(off, on, rel_tol=0.0, abs_tol=0.0))
         hyp = [(h['id'], h['score'], h['standing'], h['rank']) for h in self.on['hypotheses']]
         self.assertEqual(hyp, [(h['id'], h['score'], h['standing'], h['rank'])

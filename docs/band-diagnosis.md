@@ -189,8 +189,9 @@ foil [V S3]; this plant does not double. What follows from it:
   sheet-to-sheet interface) does not apply to this plant;
 - the binding limits for the final pass are the experimental, unvalidated roll bite in its
   extended domain below 20 um (section 3.3; at 12 um not credible) and the missing closed-gap
-  model: a single-sheet pass at this gauge is closed-gap rolling, where the gauge is set by
-  tension, speed and lubrication rather than load [V S8, S16, S17] (section 3.2);
+  model: a single-sheet pass at this gauge is closed-gap rolling; trade sources state that the
+  gauge is then set by tension, speed and lubrication rather than load [V S8, S16, S17], which
+  is the limit of a long, hard kiss, not the rule (P3-MAS83 Fig. 18 [FT]; section 3.2);
 - both strip faces run against a work roll (no matte sheet-to-sheet face), so
   `observation.faces` is worth recording [D]: a surface band printed by one work roll or a
   stain from one side can show on one face only, a flatness or thickness band shows on both
@@ -309,7 +310,9 @@ the strip. What this means for the results, as the `foil_regime.implications` li
   transfer); the lever table (critical chatter speed against
   friction, reduction, tensions, span, damping) and the gauge-control section (section 9)
   assume an open roll gap and are open-gap reasoning only; in a foil case both carry the note
-  "OPEN ROLL GAP ASSUMED";
+  "OPEN ROLL GAP ASSUMED", which words the trade sources' statement as theirs [V S8, S16, S17],
+  as the limit of a long, hard kiss and not the rule (P3-MAS83 Fig. 18 [FT]), and, when the case
+  has a computed roll stack, points to its share of a load step per level (SPEC23 package 4);
 - the local transfer of a roll stripe to the strip by roll and strip compliance is what the
   shape chain models, but without the load shunted outside the strip where the rolls touch,
   so the transfer may be misestimated;
@@ -1678,7 +1681,11 @@ whether the shapemeter corrects for strip temperature.
 optional `control_zone_nozzles`, `integral_gain`, `control_interval_s`, `low_order_removed`,
 `target_i_units`, `supplied_actuators` (influence vectors of bender or tilt, measured or from a
 roll-stack model; not modelled here), `horizon_s`, `shapemeter_distance_m`,
-`display_time_constant_s`, `include_local_sources` and `provenance`. The loop needs at least
+`display_time_constant_s`, `include_local_sources`, `bending_from_roll_stack` (true / false,
+default false; SPEC23 package 4, section 7.12: the bender as a computed actuator from
+`width_model.roll_stack`; needs `width_model.roll_stack` and
+`mill_limits.bending_force_range_n_per_chock`, the bending in use inside that range, and no
+supplied actuator named `"bending"`) and `provenance`. The loop needs at least
 max(2, p + 2) shapemeter zones over the strip (p = `low_order_removed`; 4 for the default 2) and
 a supplied actuator with an effect on some zone; otherwise it is `NOT_ASSESSABLE` (a zone reads
 its mean minus the strip mean; with fewer zones nothing is left to control). A control group
@@ -3084,8 +3091,9 @@ call of `simulate`.
 **Control law** (per control zone: a demand, a valve level, the time of its last change):
 
 1. zone error `e = reading - target` (zones without strip left out);
-2. supplied actuators (the interface for the bender and tilt of Phase 3; not modelled here):
-   their least-squares part is removed, settings clipped to their limits;
+2. supplied actuators (the interface for the bender and tilt of Phase 3): their least-squares
+   part is removed, settings clipped to their limits; with `bending_from_roll_stack` the bender
+   is one of them, computed from the roll stack (below);
 3. the low-order part (order 2: mean, tilt, parabola) is removed "as if by ideal bending and
    tilt"; its coefficients are reported, never controlled;
 4. correction `d = G*rho`, `G = (B^T W B + lam*I)^-1 B^T W` with the influence matrix `B` of
@@ -3166,6 +3174,50 @@ against a published control band of 6 I-units on another foil mill [SS-S31 EX; M
 `INDICATIVE_ASSUMED_INPUTS`, order of magnitude only. Cost: about 6.5 s (battery-foil) and 9 s
 (lengthwise) per loop at full numerics, 0.7 s on the quick profile's grid (battery-foil
 diagnosis 17.1 s quick).
+
+**The bender as a computed actuator (SPEC23 package 4, option).** With
+`width_model.flatness_control.bending_from_roll_stack: true` (and `width_model.roll_stack`,
+`mill_limits.bending_force_range_n_per_chock`) the loop's step 2 gains an actuator `bending`:
+its influence on the shapemeter readings per N per chock is the pointwise level's bending
+influence of `width.roll_stack` (section 7.16; per kN per chock there, divided by 1000 and
+passed through the loop's own shapemeter operator), and it may move the bending from the
+bending in use to either end of the bending range. Both feedback levels stay computed, but
+**one level must drive a controller**: the loop's spray readings use the pointwise transfer, so
+the pointwise influence drives it [D, SPEC23: analyst choice; open point O4]; the kernel level's
+influence is printed beside it (`bending.other_level`, with its weighted ratio to the one used)
+and not used. Frames: bending per chock, positive opens the gap at the barrel ends; the result
+reports the bending CHANGE (the law's step 2 subtracts setting x influence from the error, so
+its internal setting is minus the change, and its limits are the range mirrored about the
+bending in use). **The influence is a tangent at the base state** (one re-solved state at +10
+kN per chock; flag `BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE`, always set with the actuator)
+and is not updated as the bending moves; when the kiss onset in bending lies inside the range,
+the influence changes there (`KISS_CHANGES_WITHIN_BENDING_RANGE`). A bending the fit asks for
+beyond the range is clipped to it and counted (`control_steps_at_range_limit`,
+`range_limit_sentence`), never silently. A bender without authority (no change of any zone over
+the strip) is reported (`NO_AUTHORITY`) and the loop runs without it, exactly as without the
+option; so does a stack that gave no pointwise influence (`NOT_ASSESSABLE`). The low-order
+removal still acts after the fit: the result gives the order 0-2 coefficients before and after
+the bender's fit at the start and the end (`low_order_left_to_bending_after_fit`) and, beside
+the unchanged `low_order.sentence`, `low_order.low_order_with_bending` ("The bender takes this
+part as far as its range allows; the tilt is not modelled."). **Recommended: `low_order_removed:
+1` with the bender on** (otherwise the ideal order-2 removal takes the parabola before the
+sprays see it, and the bender only shares it). No committed scenario sets the option. On the
+mill-data demo pass (the battery-foil pass and the battery-foil demo's flatness control, full
+numerics, `low_order_removed: 1`; `tests/test_band_stack_couplings.py`) the loop settles after
+456 s with 48 valve changes, the largest zone residual falls from 23.13 to 4.62 I-units, and the
+bending change goes from -7.10 to -27.24 kN per chock (the order-2 part at the end -22.87
+I-units before the bender's fit, -0.50 after); the kiss onset (+27.6 kN per chock) is inside the
+range, and at the end bending the tangent misses the re-solved stack by about 17 % of the
+largest zone change because the kiss grows (54 to 120 kN) [run]. **That check is in every
+result with the bender** (`bending.tangent_check`): the stack is re-solved at the bending the
+loop ends at (A4: a re-solved state, never a linear step) and compared with the straight-line
+effect through the same shapemeter operator (predicted and re-solved zone and order-2 changes,
+the relative miss over the largest zone change, the kiss force and length at the start and at
+the end). Above `BENDING_TANGENT_MISS_FRACTION` = 10 % [D, SPEC23: analyst choice] the flag
+`BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED` is set, and the bending sentence and
+`low_order.low_order_with_bending` say that the bending result is indicative because the roll
+contact changed along the way (on the demo pass it is). The tilt is not modelled and is not an
+actuator (open point O4).
 
 ### 7.13 Buckling with a wavelength search (`strip_buckling.py`)
 
@@ -4370,7 +4422,22 @@ gap BT-G2), so `kiss_stiffness_n_m` is an input, zero when not given (flag
 only when the camber keeps the gap open: for the demo mill with flat rolls the roll stack gives
 about 3.4e10 N/m (section 7.16: 3.437e10 N/m against the mean gauge at the pointwise level and
 3.503e10 at the kernel level on the mill-data demo pass, `width.roll_stack.levels.<level>.
-kiss_stiffness`); package 4 of SPEC23 brings it into this section. What this
+kiss_stiffness`). **With the roll stack, its kiss stiffness is shown beside** (SPEC23 package
+4): `foil_gauge_control.with_roll_stack` gives per level the kiss stiffness `-dF_kiss/dh_mean`
+from a +1 % screw-load step of the stack, the value against the centre gauge beside it (section
+0 point 6 of SPEC23: the research's 4.1-4.3e10 N/m was against the centre gauge on other runs),
+the share of a load step that reaches the strip, and `gauge_sensitivities` of the selected gap
+mode with it (with the percent block); `compared_with` says whether the main sensitivities use
+an entered value or zero, `ratio_stack_to_entered` compares with an entered value
+(`ratio_status: ENTERED_ZERO` for an entered zero). Frame: `gauge_sensitivities` takes `K_kiss`
+against the uniform gauge of a one-dimensional model, so the stack's value is formed with the
+mean gauge. The main sensitivities, the loop and the disturbance rows keep the entered value or
+zero (flag `KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE`; `KISS_STIFFNESS_NOT_MODELLED_ZERO_USED`
+still describes the main ones). A stack whose gap stays open gives 0 ("the gap stays open in the
+stack: no kiss stiffness"). At constant strip force every `g_X` falls by the factor
+`-F_h/(K_kiss - F_h)`, which equals the stack's own load share to the strip: on the mill-data
+demo pass 0.7207 (pointwise), and `dh/ds_e` -5.49e-14 becomes -3.96e-14 m/Pa
+(`tests/test_band_stack_couplings.py`). What this
 section may claim about closed gap is only this: the sensitivities at constant force and
 constant tension of the open-gap foil bite. `F_mu` and `F_Y` come from the bite model actually
 selected (analytic derivatives of the reduced half-space bite, else central differences of the
@@ -5198,7 +5265,16 @@ states, the shapemeter readings and the stiffness indicator in one sentence; wit
 one line. In a v2 report the tension-lines hypothesis shows the candidate pitch as a short
 table (radius, candidate pitch, "candidate, not evidence", the ruler test). The v1 report is
 unchanged. Further down, the
-Levers and Gauge control sections carry the warning "OPEN ROLL GAP ASSUMED ..."; when
+Levers and Gauge control sections carry the warning "OPEN ROLL GAP ASSUMED ..." (the trade
+statement as the sources', the published counter-evidence and, with a computed stack, its
+load-step share per level; SPEC23 package 4). With the bender as a computed actuator the
+flatness-loop block ends with "The bender as a computed actuator": the level that drives the
+controller (pointwise) and the kernel level's effect beside it, the bending range, the bending
+change at the start and the end, the order-2 part before and after the bender, the check
+against the recomputed rolls (predicted and recomputed order-2 change, the miss against the 10 %
+threshold, the kiss force at the start and the end) and the caveat; the foil gauge block shows
+"Kiss stiffness from the roll stack, beside" (both levels side by side, the stack value over
+the entered one, the note that the sensitivities above keep the entered value or zero). When
 the shape chain is not assessable the width section opens with "Strip-shape chain not
 assessable: <reason>" and lists what is still evaluated; with supplied shape inputs it says
 "Strip-shape chain from SUPPLIED shape inputs (not verified by the tool)" with the
@@ -5331,6 +5407,10 @@ real mill.
 | local sources / `tests/test_band_local_sources.py` | a single sinusoid of friction gives `-1e5*xi*G(lam)*M_mu*dmu/h` to 1e-9 with the feedback and compliance only (compliance only larger); signs (more friction tight, softer metal loose, hotter fibre loose); zero changes give zero terms and the net equals the roll term; sums; a missing term named and "the net is incomplete"; the sign words; on a coarse case with a valve event: the section, event rows with the key and not-supplied rows without it, event histories and every other result identical, the report block only with the key and without `nan`; the battery-foil artifact against the planner's peaks (15 %, the flow-stress term 20 %) and pinned to 1e-6 |
 | mill limits / `tests/test_mill_limits.py` | validation of every key (a zero maximum refused with its reason, a zero minimum accepted, unordered ranges, a non-increasing power curve, a curve point of zero power); `equipment_limits()` returns a validated `EquipmentLimits` with the six shared values; checks on hand tables (equality is within, a zero minimum forms no fraction, negative torque, a speed above the curve and below its first point, a pass without a roll gap, the large-slip rule, coil, spools, case-wide statuses); the mill-data demo against the planner's table (half a unit of its last digit) and its statuses; roll power equals the dissipation minus the net tension power to 1e-4 on every demo pass; every sentence for every status is plain; the v1 demos carry the not-supplied entry and render the same page; one coarse diagnose with and without the record differs only by the entry and its flags (hypotheses and bite derivations identical); a supplied roll gap is not read; an error stays in the section |
 | roll stack in the engine (SPEC23 package 3) / `tests/test_band_roll_stack.py` | validation messages name the key; at function level on the mill-data demo pass with the default layout the planner's table within 3 % (onsets within 2 %, the bending within 3 kN per chock) and pinned against the committed artifact (1e-6); the quick layout within 3 % of the default for the kiss force and 1 kN per chock for the bending; time budgets (three times the planner's); every status of the kiss stiffness, the bending influence, the bending search and the three onsets reached on a hand case or a stub, each with its own sentence and none with n/a, None or null; the bracket check (a root outside the range gives a status, never a value); the change helper gives exactly zero on one state and a zero bending step zero influence; positive bending lowers the kiss force; kernel level `NOT_DEFINED` with supplied shape inputs while the pointwise level runs; off-centre strip, no bite and no thermal state `NOT_ASSESSABLE`; an error is the section's own `FAILED`; the held quantity from `foil_gauge_control.gap_mode` and as entered; the default bending range and its flag; the crown rows beside an unchanged supplied heredity; flags in `band_plain.FLAGS` and the register; one coarse `diagnose` of the mill-data scenario (no schedule, quick layout) with and one without the input: section, foil block, crown rows and mill-limit rows per level present, everything else equal, hypotheses and leaders identical, the report shows both levels without `nan`; the battery-foil artifact carries `kiss_onset_basis` and a not-supplied `roll_kiss` |
+| roll stack into the flatness loop and the gauge section (SPEC23 package 4) / `tests/test_band_stack_couplings.py` | validation messages (no roll stack, no bending range, the bending in use outside it, a supplied actuator named bending, not a boolean); the bender's influence equals package 3's pointwise vector (and the kernel vector beside it) to 1e-9 and a direct re-solved stack step to 1e-6; on a synthetic short-roll loop a parabolic error is removed by the bender with the right sign (an error of +K x influence needs -K kN per chock), the limits are taken about the bending in use and a bending beyond them is clipped and counted; a bender without authority gives the loop without it exactly (rel/abs 0); a stack without a pointwise influence runs the loop without it, sentences without n/a, None or null; the tangent check in the result below (an exact stand-in: `WITHIN_THRESHOLD`, no flag) and above
+the threshold (a 1.5 times stand-in: miss 1/3, flag, indicative wording), and on the demo equal to
+the direct re-solve; both report blocks rendered for every status without n/a, None, nan or a
+raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (settled at 456 s, 48 changes, 23.13 to 4.62 I-units, bending change -7.10 to -27.24 kN per chock) with both flags, and the tangent against the re-solved stack at the end bending (about 17 %); the frame of the kiss stiffness (`K_kiss*dh_mean = -dF_kiss` to 1e-9, centre-gauge value different); the planner's 3.437e10 / 3.503e10 N/m and `dh/ds_e` -5.49e-14 -> -3.96e-14 m/Pa within 3 %; the factor on every sensitivity against the stack's load share (1e-3); `ENTERED_ZERO`, `OPEN_GAP`, `NOT_FORMED`, `NOT_AVAILABLE`, `KISS_SET_CHANGED_WITHIN_STEP`; flags in `band_plain.FLAGS` and the register; one coarse `diagnose` with an entered kiss stiffness with and without the stack: the foil gauge section equal but for the beside block and its flags, and the corrected `foil_regime_note` of the levers and gauge-control sections (with the stack's shares per level, without them no percentage) |
 | roll stack / `tests/test_roll_stack.py`, `tests/test_roll_stack_refinement.py` | the half-space patch kernel against brute-force integration (1e-6) and its two-dimensional limit; the demo magnitudes (flattening, WR-BUR approach and foundation modulus, beam length); the cantilever sum against the uniform-load closed form (order 2); refusals naming the key and the zero inputs that are handled; slices ending on the strip edge and both barrel ends; rigid beams and an open gap against the cosine transfer of `strip_shape` at three feedback levels and three slice widths, and an entry-profile cosine against the crown-heredity form; the mean gauge from the strip force in closed form; the three held quantities reproducing one state to 1e-9 and a bending step under each, with the soft- and stiff-housing limits; the same input twice gives exactly zero change; the linearisation floors do not change the answer; the bender reaction frames; one Newton step against the re-solve (second order, open gap); every status (negative gauge, outside the linear law, iteration limit, singular system, the set memory) JSON-safe; the profile helpers; the demo pins of the kiss (onset table, widths, kiss off); refinement 40 to 5 mm and invariance of the cut; the default layout against 5 mm on the demo pass; the damped restart on the P3-MAS83 geometry; the run time per state |
 | absent optional inputs / `tests/test_band_absent_inputs.py` | the template diagnosed with the SPEC17 optional keys set to `null` and with them absent gives the identical `result_json` |
 
@@ -5351,8 +5431,10 @@ guide's own list.
 - **Roll stack, beside the shape chain** (SPEC23 packages 2 and 3, section 7.16; register L-SHAPE-21 to L-SHAPE-24). Symmetric mill, strip centred, top and bottom alike; strip law linear about the case bite; no lateral metal flow; half-space kernel without the barrel-end correction; the WR-BUR constant of one of two disagreeing sources; the bender reaction as entered; the gauge known at slice centres only; not compared with a mill. In the engine (opt-in): the case pass only, at both feedback levels and neither chosen; the cambers as entered plus the healthy-header thermal camber (the stripes stay with the shape chain); the held quantity is an input and changes every sensitivity; step sizes and search ranges are analyst choices; the kiss onset is defined on the open-gap model and reported as a camber, a bending and a width, never a gauge; nothing feeds back into the bite, the thermal model, the shape chain or the shortlist.
 - **Foil gauge control: an analyst loop on open-gap sensitivities** (SPEC19 package 13, C1,
   BT-G13). The sensitivities are those of the open-gap foil bite at constant force and constant
-  tension; the model has no closed-gap load path, and the kiss stiffness is an input. The speed
-  effect follows the friction closure's speed slope (placeholder by default), which has not been
+  tension; the model has no closed-gap load path, and the kiss stiffness is an input (with
+  `width_model.roll_stack` the stack's kiss stiffness against the mean gauge and the
+  sensitivities with it are shown beside, never used; SPEC23 package 4, register L-DYN-09). The
+  speed effect follows the friction closure's speed slope (placeholder by default), which has not been
   checked against a mill: `dh/du` is not a mill's speed effect. The loop is the tool's own
   structure, not the plant's controller. Reels (package 14): linear span spring, the tool's
   own ideal regulator, no reel friction or ovality; pass chaining carries amplitudes only with
@@ -5585,7 +5667,11 @@ At battery-foil gauge, in addition (each checked against the code and
   header on one roll, spray zones only, the low-order part assumed removed by bending and tilt
   (not modelled), linear readings, no feed-forward; whether it settles depends on analyst
   choices (zone weights, the first dwell) that change the battery-foil outcome from settled to
-  trimming. It is never what the plant's controller did and never evidence.
+  trimming. It is never what the plant's controller did and never evidence. With the roll
+  stack the bender can be a computed actuator (option, SPEC23 package 4; register L-LOOP-02):
+  the pointwise level's bending influence drives it (one level must; the kernel level's is shown
+  beside), as a tangent at the base state that is not updated as the bending moves; the tilt
+  is still not modelled.
 - **Grinding rules (SPEC20)**: no amplitude of grinder marks on foil rolls is published (the open
   figures are for hot-mill rolls and slender shafts); the feed-mark ceiling of 60 mm and the
   12-240 count range come from printed grinder settings in patents and trade pages; none of

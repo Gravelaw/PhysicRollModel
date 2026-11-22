@@ -49,6 +49,8 @@ import statistics
 import sys
 from pathlib import Path
 
+from . import closed_gap_wording as cgw
+
 SCHEMA = 'physicroll.band_products.v1'
 STATUS = 'LITERATURE_SURVEY_UNVALIDATED'
 READ_STATUSES = ('full_text', 'excerpt', 'abstract_or_snippet', 'vendor_or_trade_page',
@@ -3665,9 +3667,11 @@ GENERAL_FOIL_ROLLING = (
        '[PK-S4].', 'PK-S1 PK-S2 PK-S4',
        _r(80, 200, 'um', 'PK-S1 PK-S2 PK-S4', 'closed-gap onset; sources disagree'),
        topic='closed_gap'),
-    _s('Roll force is ineffective for gauge below about 50 µm. Tension is the fine control and '
-       'speed the coarse control (the "speed effect", through oil-film hydrodynamics).',
-       'PK-S1 PK-S4', _max(50, 'um', 'PK-S1 PK-S4', 'roll force ineffective below about'),
+    _s(cgw.trade_claim('roll force is ineffective for gauge below about 50 µm, with tension '
+                       'the fine control and speed the coarse control (the "speed effect", '
+                       'through oil-film hydrodynamics)', tags='[PK-S1, PK-S4]'),
+       'PK-S1 PK-S4', _max(50, 'um', 'PK-S1 PK-S4',
+                           'trade sources: roll force ineffective below about'),
        topic='closed_gap'),
     _s('An Achenbach mill uses position control at 300 µm and constant force on the doubled '
        'final pass.', 'PK-S28', topic='closed_gap'),

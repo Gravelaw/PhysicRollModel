@@ -60,6 +60,7 @@ import cmath
 import math
 
 from . import band_sensors
+from . import closed_gap_wording as cgw
 
 STATUS = 'UNVALIDATED_FOIL_GAUGE_LOOP_ANALYST_CONTROL_LAW'
 GAP_MODES = ('constant_force', 'position', 'supplied_modulus')
@@ -680,7 +681,7 @@ def foil_gauge_section(case, fgc, bite, forces, *, stand_mill_modulus_n_m, frict
                        friction_curve=None, oil=None, rate_sensitivity=None, roll_freqs=None,
                        chatter_onset_hz=None, thickness_gauge=None, closed_gap_range_m=None,
                        sensitivity_bite_model=None, sensitivity_basis=None, bite_model=None,
-                       chain_passes=None):
+                       chain_passes=None, roll_stack=None):
     """``result['foil_gauge_control']``. ``forces``: ``{'h', 'h_in', 's_e', 's_x', 'mu',
     'Y'}`` of the operating bite (N per unit input, whole width); ``friction_closure``:
     ``'placeholder'``, ``'load_sharing_curve'`` or None (no tribology); ``friction_curve``:
@@ -851,6 +852,10 @@ def foil_gauge_section(case, fgc, bite, forces, *, stand_mill_modulus_n_m, frict
         flags += [f for f in reels['flags'] if f not in flags]
     chain = _pass_chain(case, fgc, chain_passes, sel, loop, by_mode, moduli, kiss)
     flags += [f for f in chain.get('flags') or [] if f not in flags]
+    # SPEC23 package 4: the roll stack's kiss stiffness BESIDE the sensitivities (never used)
+    beside = roll_stack_beside(roll_stack, forces, moduli[fgc['gap_mode']], fgc['gap_mode'],
+                               kiss, h0, h1, mu, y_pa)
+    flags += [f for f in beside.get('flags') or [] if f not in flags]
     return {'status': STATUS, 'not_supplied': False, 'inputs': dict(fgc),
             'reels': reels, 'pass_chain': chain,
             'regime': REGIME_NOTE,
@@ -862,12 +867,127 @@ def foil_gauge_section(case, fgc, bite, forces, *, stand_mill_modulus_n_m, frict
             'speed': speed, 'oil_temperature': oil_block,
             'loop': lp, 'disturbances': drows, 'trim_limit_pa': limit_pa,
             'step_response': step,
-            'foil_regime_note': (
-                'At foil gauge the roll force no longer sets the gauge in closed-gap rolling; '
-                'these are the sensitivities at constant force and constant tension of the '
-                'open-gap foil bite (no closed-gap load path in the model; the kiss stiffness '
-                f'{"entered" if kiss is not None else "is zero: not given"}).'),
-            'basis': dict(BASIS), 'flags': flags, 'limitations': list(LIMITATIONS)}
+            'foil_regime_note': foil_regime_note(kiss, beside),
+            'basis': dict(BASIS), 'flags': flags, 'limitations': list(LIMITATIONS),
+            'with_roll_stack': beside}
+
+
+# ============================================================================= SPEC23 package 4
+def foil_regime_note(kiss, beside=None):
+    """``foil_gauge_control.foil_regime_note``: the trade claim worded as the sources' with the
+    counter-evidence (``closed_gap_wording``), what this section is, and the roll stack's
+    load-step share when ``with_roll_stack`` holds one (SPEC23 package 4 correction)."""
+    text = (cgw.trade_claim('at foil gauge, in closed-gap rolling, the roll force no longer sets '
+                            'the gauge')
+            + ' These are the sensitivities at constant force and constant tension of the '
+              'open-gap foil bite (no closed-gap load path in the model; the kiss stiffness '
+            + ('entered' if kiss is not None else 'is zero: not given') + ').')
+    if isinstance(beside, dict) and beside.get('status') == 'COMPUTED':
+        text += ' ' + cgw.stack_share_sentence(
+            [(n, lv.get('load_share_to_strip')) for n, lv in beside['levels'].items()])
+    return text
+
+
+FLAG_KISS_BESIDE = 'KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE'
+FLAG_KISS_SET_CHANGED = 'KISS_SET_CHANGED_WITHIN_STEP'          # as band_roll_stack
+ROLL_STACK_STATUS = 'UNVALIDATED_ROLL_STACK_SCREENING'           # roll_stack.STATUS
+KISS_STIFFNESS_BASIS = '-dF_kiss/dh_mean from a +1 % screw-load step of the stack'
+BESIDE_NOTE = ('A kiss stiffness from the roll stack, shown beside the gauge sensitivities: the '
+               'sensitivities above, the loop and the disturbance rows still use the value '
+               'entered (or zero). Frame: gauge_sensitivities takes K_kiss against the strip\'s '
+               'uniform gauge of a one-dimensional model, so the stack\'s value is formed with '
+               'the mean gauge; the value against the centre gauge is printed beside it.')
+BESIDE_STATUSES = ('COMPUTED', 'OPEN_GAP', 'KISS_SET_CHANGED_WITHIN_STEP', 'NOT_FORMED',
+                   'NOT_AVAILABLE')
+
+
+def roll_stack_beside(stack, forces, mill_modulus_n_m, gap_mode, entered_kiss_n_m, h0, h1, mu,
+                      y_pa):
+    """``foil_gauge_control.with_roll_stack`` (SPEC23 package 4): per feedback level of
+    ``width.roll_stack`` the kiss stiffness against the MEAN gauge (N/m, the frame of
+    ``gauge_sensitivities``: whole kiss force per metre of uniform gauge), the share of a load
+    step that reaches the strip and the sensitivities of the selected gap mode with it. Beside
+    only: the entered value (or zero) keeps driving every other result."""
+    if not isinstance(stack, dict) or stack.get('not_supplied', False) or \
+            stack.get('status') is None:
+        return {'status': 'NOT_SUPPLIED', 'not_supplied': True,
+                'reason': 'width_model.roll_stack is null or absent'}
+    if stack.get('status') != ROLL_STACK_STATUS:
+        return {'status': 'NOT_ASSESSABLE', 'not_supplied': False,
+                'reason': 'width.roll_stack is not available ('
+                          + str(stack.get('reason') or stack.get('error') or stack.get('status'))
+                          + ')'}
+    compared = 'entered' if entered_kiss_n_m is not None else 'zero'
+    main = gauge_sensitivities(forces, mill_modulus_n_m, entered_kiss_n_m)
+    levels, flags = {}, []
+    for name in ('pointwise', 'kernel'):
+        lv = (stack.get('levels') or {}).get(name) or {}
+        ks = lv.get('kiss_stiffness')
+        row = {'compared_with': compared, 'kiss_stiffness_basis': KISS_STIFFNESS_BASIS,
+               'gap_mode': gap_mode, 'kiss_stiffness_n_m': None,
+               'kiss_stiffness_centre_gauge_n_m': None, 'load_share_to_strip': None,
+               'sensitivities': None}
+        if not isinstance(ks, dict):
+            row.update(status='NOT_AVAILABLE', sentence=(
+                f'The {name} level of the roll stack is not available ('
+                + str(lv.get('reason') or lv.get('error') or lv.get('status')) + ').'))
+            levels[name] = row
+            continue
+        st = ks.get('status')
+        row['stack_status'] = st
+        row['load_share_to_strip'] = ks.get('load_share_to_strip')
+        if st == 'OPEN_GAP':
+            k, kc = 0.0, 0.0
+            row['status'] = 'OPEN_GAP'
+            row['sentence'] = 'the gap stays open in the stack: no kiss stiffness'
+        elif st in ('COMPUTED', 'KISS_SET_CHANGED_WITHIN_STEP') and \
+                ks.get('kiss_stiffness_mean_gauge_n_m') is not None and \
+                ks['kiss_stiffness_mean_gauge_n_m'] >= 0:
+            k, kc = ks['kiss_stiffness_mean_gauge_n_m'], ks.get('kiss_stiffness_centre_gauge_n_m')
+            row['status'] = st
+            row['sentence'] = (f'The roll stack gives a kiss stiffness of {k:.4g} N/m against '
+                               'the mean gauge'
+                               + ('' if kc is None else f' ({kc:.4g} N/m against the centre '
+                                                        'gauge)')
+                               + ' at this level; the sensitivities with it are shown beside, '
+                                 'not used.')
+            if st == 'KISS_SET_CHANGED_WITHIN_STEP':
+                row['sentence'] += (' The touching length changed within the load step, so it '
+                                    'is a mean over a changing contact.')
+                flags.append(FLAG_KISS_SET_CHANGED)
+        else:
+            row['status'] = 'NOT_FORMED'
+            row['sentence'] = ('No kiss stiffness from the roll stack at this level: '
+                               + (ks.get('sentence') or 'the stack gave no value')
+                               + ('' if (ks.get('kiss_stiffness_mean_gauge_n_m') or 0) >= 0 else
+                                  ' (the value is negative and is not used)'))
+            levels[name] = row
+            continue
+        row['kiss_stiffness_n_m'] = k
+        row['kiss_stiffness_centre_gauge_n_m'] = kc
+        g = gauge_sensitivities(forces, mill_modulus_n_m, k)
+        g['percent'] = _percent_block(g, h0, h1, mu, y_pa)
+        row['sensitivities'] = g
+        # every g_X scales by the same factor: den_main / den_stack (L9 against the load share)
+        row['factor_against_main_sensitivities'] = (
+            (main['mill_modulus_n_m'] + main['kiss_stiffness_n_m'] + main['strip_modulus_n_m'])
+            / (g['mill_modulus_n_m'] + k + g['strip_modulus_n_m']))
+        if entered_kiss_n_m is not None:
+            if entered_kiss_n_m == 0:
+                row['ratio_stack_to_entered'] = None
+                row['ratio_status'] = 'ENTERED_ZERO'
+            else:
+                row['ratio_stack_to_entered'] = k / entered_kiss_n_m
+                row['ratio_status'] = 'COMPUTED'
+        levels[name] = row
+    if any(r['kiss_stiffness_n_m'] is not None for r in levels.values()):
+        flags.insert(0, FLAG_KISS_BESIDE)
+        status = 'COMPUTED'
+    else:
+        status = 'NOT_FORMED'
+    return {'status': status, 'not_supplied': False, 'used': False, 'note': BESIDE_NOTE,
+            'compared_with': compared, 'entered_kiss_stiffness_n_m': entered_kiss_n_m,
+            'levels': levels, 'flags': flags}
 
 
 # ============================================================================= reels (package 14)
@@ -904,7 +1024,7 @@ REEL_NEGATIVE_DAMPING_WORDS = (
     'screen: read it as "this span is not held by the bite").')
 REEL_FLAGS = (FLAG_REEL, FLAG_RESONANCE, FLAG_GROWS, FLAG_NEAR_STAND, FLAG_NEAR_LOOP,
               FLAG_NEGATIVE_DAMPING)
-FLAGS = FLAGS + REEL_FLAGS
+FLAGS = FLAGS + REEL_FLAGS + (FLAG_KISS_BESIDE,)
 BAND_CONNECTION = (
     'A tension ripple the regulator cannot remove writes a gauge mark locked to the coil: one '
     'mark per coil revolution, at an exit pitch that changes with the coil diameter (shorter '

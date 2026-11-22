@@ -80,7 +80,11 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
   p.852] (register L-BITE-15, gap study section 11). A kiss stiffness of zero (L-DYN-09, guide
   9.5) is right only when the camber keeps the gap open. Closed gap is not set by gauge alone:
   it depends on ground camber, bending and strip width (guide 3.2 and 7.16; the roll stack
-  computes the onset as a camber, a bending and a width).
+  computes the onset as a camber, a bending and a width). The note "OPEN ROLL GAP ASSUMED" of the
+  lever and gauge-control sections stated the trade claim as fact ("where load is no longer a
+  gauge actuator"); SPEC23 package 4 words it as the trade sources' statement [V S8, S16, S17],
+  the limit of a long, hard kiss and not the rule, with P3-MAS83 Fig. 18 [FT], and points to the
+  roll stack's load-step share when the case has one (guide 3, 12).
 
 - **8011 minimum strength.** The first battery-foil report grouped 8011 with the high-strength
   grades of the collector-foil standard, at about 220–230 MPa or more. The grade report found the

@@ -3390,6 +3390,7 @@ def _foil_gauge_block(s):
                                             for m in names])
     out.append(_table(['input', 'unit of the percent'] + [_txt(m) for m in names], rows,
                       'num'))
+    out.append(_kiss_beside_block(s.get('with_roll_stack')))       # SPEC23 package 4
     sp = s.get('speed') or {}
     if sp.get('dh_du_m_per_m_s') is None:
         out.append(_state_p('speed effect: ' + str(sp.get('reason', 'not available'))))
@@ -4042,7 +4043,143 @@ def _flatness_loop_block(r):
     lo = fc.get('low_order') or {}
     out.append(f'<p class="warn">Low-order part at the end: edge minus centre '
                f'{_f(lo.get("edge_to_centre_i_units"), 1, 3)} I-units. '
-               f'{_e(lo.get("sentence"))}</p>')
+               f'{_e(lo.get("sentence"))}'
+               + (f' {_e(lo["low_order_with_bending"])}' if lo.get('low_order_with_bending')
+                  else '') + '</p>')
+    out.append(_loop_bending_block(fc.get('bending')))
+    return ''.join(out)
+
+
+def _v(v, scale=1.0, digits=4, missing='not formed'):
+    """A number for the SPEC23 package 4 tables; a missing value in words, never n/a."""
+    return _f(v, scale, digits) if _ok(v) else _e(missing)
+
+
+TANGENT_WORDS = {'ABOVE_THRESHOLD': 'above the threshold: the bending result is indicative',
+                 'WITHIN_THRESHOLD': 'within the threshold',
+                 'NO_BENDING_CHANGE': 'no bending change: nothing to check',
+                 'NOT_EVALUATED': 'not checked',
+                 'NOT_AVAILABLE': 'not checked: the roll stack is not available',
+                 'NOT_CONVERGED': 'not checked: the roll stack did not converge'}
+
+
+def _loop_bending_block(b):
+    """SPEC23 package 4: the bender as a computed actuator of the spray loop (only with
+    ``bending_from_roll_stack``)."""
+    if not isinstance(b, dict) or b.get('not_supplied') or b.get('status') == 'NOT_SUPPLIED':
+        return ''
+    out = ['<h4>The bender as a computed actuator</h4>',
+           '<p>With this option the loop also moves the bender. Its effect on the shapemeter '
+           'comes from the roll stack at the <strong>pointwise level</strong>, the level that '
+           'drives the controller (one level must; the loop\'s spray readings use the pointwise '
+           'transfer); the kernel level\'s effect is shown beside it and not used.</p>']
+    if b.get('status') != 'ACTUATOR_ON':
+        out.append(_state_p(b.get('sentence') or 'The loop ran without the bender.'))
+        return ''.join(out)
+    lo = b.get('low_order_left_to_bending_after_fit') or {}
+    tc = b.get('tangent_check') or {}
+    other = b.get('other_level') or {}
+    rows = [['bending in use [kN per chock]', _v(b.get('bending_in_use_n_per_chock'), 1e-3)],
+            ['bending range [kN per chock]',
+             ' to '.join(_v(x, 1e-3) for x in b.get('bending_range_n_per_chock') or [])
+             or 'not entered'],
+            ['bending change at the start / at the end [kN per chock]',
+             f'{_v(b.get("setting_start_n_per_chock"), 1e-3)} / '
+             f'{_v(b.get("setting_end_n_per_chock"), 1e-3)}'],
+            ['bending at the end [kN per chock]', _v(b.get('bending_end_n_per_chock'), 1e-3)],
+            ['control steps with the bending at a range limit',
+             _v(b.get('control_steps_at_range_limit'))]]
+    for when in ('start', 'end'):
+        r = lo.get(when) or {}
+        bf, af = r.get('before_fit_i_units') or [], r.get('after_fit_i_units') or []
+        rows.append([f'order-2 part at the {when}, before / after the bender [I-units]',
+                     f'{_v(bf[2] if len(bf) > 2 else None, 1, 4)} / '
+                     f'{_v(af[2] if len(af) > 2 else None, 1, 4)}'])
+    if _ok(tc.get('miss_fraction')):
+        rows.append(['straight-line effect against the recomputed rolls at the end bending: '
+                     'order-2 change predicted / recomputed [I-units]',
+                     f'{_v(tc.get("predicted_order2_change_i_units"), 1, 4)} / '
+                     f'{_v(tc.get("re_solved_order2_change_i_units"), 1, 4)}'])
+        rows.append(['largest zone miss of the straight-line effect',
+                     f'{_f(tc["miss_fraction"], 100, 3, "%")} '
+                     f'(threshold {_f(tc.get("threshold_fraction"), 100, 3, "%")})'])
+        rows.append(['kiss force at the start / at the end bending [kN]',
+                     f'{_v(tc.get("kiss_force_start_n"), 1e-3)} / '
+                     f'{_v(tc.get("kiss_force_end_n"), 1e-3)}'])
+    rows.append(['check against the recomputed rolls',
+                 _e(TANGENT_WORDS.get(tc.get('status'), 'not checked'))])
+    ratio = other.get('weighted_ratio_to_used')
+    rows.append(['kernel level (beside, not used): its effect over the pointwise one',
+                 _v(ratio, 1, 3, other.get('reason') or 'not formed')])
+    out.append(_table(['quantity', 'value'], rows, 'num'))
+    sent = [b.get('sentence'), b.get('range_limit_sentence'), b.get('kiss_onset_sentence'),
+            tc.get('sentence')]
+    out.append(_ul([_e(x) for x in sent if x]))
+    out.append(f'<p class="warn">{_e(b.get("linearisation") or "")} The tilt is not '
+               'modelled.</p>')
+    return ''.join(out)
+
+
+BESIDE_WORDS = {'COMPUTED': 'computed', 'OPEN_GAP': 'the gap stays open in the stack',
+                'KISS_SET_CHANGED_WITHIN_STEP': 'computed over a changing contact',
+                'NOT_FORMED': 'not formed', 'NOT_AVAILABLE': 'level not available'}
+
+
+def _kiss_beside_block(wb):
+    """SPEC23 package 4: the roll stack's kiss stiffness beside the foil gauge sensitivities
+    (only with ``width_model.roll_stack``)."""
+    if not isinstance(wb, dict) or wb.get('not_supplied') or wb.get('status') == 'NOT_SUPPLIED':
+        return ''
+    out = ['<h4>Kiss stiffness from the roll stack, beside</h4>']
+    if wb.get('status') == 'NOT_ASSESSABLE':
+        out.append(_state_p('Kiss stiffness from the roll stack: not assessable: '
+                            + str(wb.get('reason') or 'the roll stack is not available')))
+        return ''.join(out)
+    entered = wb.get('compared_with') == 'entered'
+    out.append('<p>The roll stack gives a stiffness of the work rolls touching outside the strip '
+               'and the share of a load step that reaches the strip; the gauge sensitivities '
+               'with it are shown here beside the ones above, which still use the '
+               + ('entered value' if entered else 'value zero') + '. Both feedback levels are '
+               'shown; neither is chosen.</p>')
+    lv = wb.get('levels') or {}
+    names = [n for n in ('pointwise', 'kernel') if n in lv]
+    head = {'pointwise': 'pointwise level (published form)',
+            'kernel': 'kernel level (second estimate)'}
+
+    def sens(d, key, pkey):
+        g = d.get('sensitivities')
+        if not isinstance(g, dict):
+            return 'not formed'
+        return (f'{_v(g.get(key), 1, 4)} ({_v((g.get("percent") or {}).get(pkey), 1, 3)} % per '
+                'MPa)')
+
+    def ratio(d):
+        if not entered:
+            return 'no value entered: compared with zero'
+        if d.get('ratio_status') == 'ENTERED_ZERO':
+            return 'the entered value is zero'
+        return _v(d.get('ratio_stack_to_entered'), 1, 3)
+    rows = [['status'] + [_e(BESIDE_WORDS.get(lv[n].get('status'), 'not formed'))
+                          for n in names],
+            ['kiss stiffness against the mean gauge [N/m]']
+            + [_v(lv[n].get('kiss_stiffness_n_m')) for n in names],
+            ['kiss stiffness against the centre gauge [N/m]']
+            + [_v(lv[n].get('kiss_stiffness_centre_gauge_n_m')) for n in names],
+            ['share of a 1 % load step reaching the strip [%]']
+            + [_v(lv[n].get('load_share_to_strip'), 100, 3) for n in names],
+            ['factor on every sensitivity against the ones above']
+            + [_v(lv[n].get('factor_against_main_sensitivities'), 1, 4) for n in names],
+            ['dh/d(entry tension) [m/Pa]']
+            + [sens(lv[n], 'dh_dentry_tension_m_per_pa', 'entry_tension_percent_per_mpa')
+               for n in names],
+            ['dh/d(exit tension) [m/Pa]']
+            + [sens(lv[n], 'dh_dexit_tension_m_per_pa', 'exit_tension_percent_per_mpa')
+               for n in names],
+            ['stack value over the entered value'] + [ratio(lv[n]) for n in names]]
+    out.append(_table(['quantity'] + [head[n] for n in names], rows, 'num'))
+    out.append(_ul([_e(f'{head[n]}: {lv[n].get("sentence")}') for n in names
+                    if lv[n].get('sentence')]))
+    out.append(f'<p class="warn">{_e(wb.get("note"))}</p>')
     return ''.join(out)
 
 

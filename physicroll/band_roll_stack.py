@@ -38,7 +38,7 @@ import math
 from . import roll_stack as rs
 from . import strip_shape as ss
 from .band_process import SECTION_ERRORS, failed, keys, not_supplied, num
-from .flatness_control import low_order_basis
+from .flatness_control import low_order_basis, remove_low_order
 
 WHERE = 'width_model.roll_stack'
 REQUIRED = ('bearing_centre_distance_m', 'bending_centre_distance_m', 'provenance')
@@ -862,28 +862,28 @@ def _levels_k(sp, wc):
     return out
 
 
-def section(case, w, sp, steady, wc, bite):
-    """``width.roll_stack`` (see the module docstring). ``sp``: the shape parameters of the case
-    pass; ``steady``: ``width.thermal_steady`` (or None); ``wc``: ``width.shape.width_coupling``
-    (or None); ``bite``: the case-pass bite (or None)."""
+def _setup(case, w, sp, steady, bite):
+    """The stack of the case pass as ``section`` uses it: ``(None, reason section)`` when it
+    cannot be built, else ``(context, None)`` with ``stack``, ``geom``, ``used``, ``rsi``,
+    ``nm``, ``held_kind``, ``held_src``."""
     rsi = w.get('roll_stack')
     if rsi is None:
-        return not_supplied('width_model.roll_stack is null or absent')
+        return None, not_supplied('width_model.roll_stack is null or absent')
     length = w['roll']['barrel_length_m']
     if w['strip_centre_m'] is not None and abs(w['strip_centre_m'] - length / 2) > \
             CENTRED_TOLERANCE_M:
-        return not_assessable('the symmetric stack needs the strip on the mill centre (package '
-                              '7 lifts this)')
+        return None, not_assessable('the symmetric stack needs the strip on the mill centre '
+                                    '(package 7 lifts this)')
     if sp is None:
-        return not_assessable('needs the shape parameters of the case pass (no bite and no '
-                              'width_model.shape_inputs)')
+        return None, not_assessable('needs the shape parameters of the case pass (no bite and '
+                                    'no width_model.shape_inputs)')
     if bite is None:
-        return not_assessable('needs the case-pass bite force (supplied shape inputs give no '
-                              'line load)')
+        return None, not_assessable('needs the case-pass bite force (supplied shape inputs '
+                                    'give no line load)')
     if rsi['include_thermal_camber'] and (not isinstance(steady, dict)
                                           or 'healthy_radius_growth_m' not in steady):
-        return not_assessable('include_thermal_camber needs the steady roll thermal state '
-                              '(width.thermal_steady)')
+        return None, not_assessable('include_thermal_camber needs the steady roll thermal '
+                                    'state (width.thermal_steady)')
     p = case['pass']
     geom, used = _geometry(case, w, rsi)
     b = p['width_m']
@@ -919,6 +919,21 @@ def section(case, w, sp, steady, wc, bite):
             held_kind = 'screw_load'
             held_src = ('rule: foil_gauge_control.gap_mode is not "position"'
                         if fgc is not None else 'rule: no foil_gauge_control')
+    return {'stack': stack, 'geom': geom, 'used': used, 'rsi': rsi, 'nm': nm, 'nmi': nmi,
+            'held_kind': held_kind, 'held_src': held_src, 'lw': lw, 'lb': lb}, None
+
+
+def section(case, w, sp, steady, wc, bite):
+    """``width.roll_stack`` (see the module docstring). ``sp``: the shape parameters of the case
+    pass; ``steady``: ``width.thermal_steady`` (or None); ``wc``: ``width.shape.width_coupling``
+    (or None); ``bite``: the case-pass bite (or None)."""
+    ctx, why = _setup(case, w, sp, steady, bite)
+    if ctx is None:
+        return why
+    stack, geom, used, rsi, nm, nmi = (ctx[k] for k in ('stack', 'geom', 'used', 'rsi', 'nm',
+                                                        'nmi'))
+    held_kind, held_src, lw, lb = ctx['held_kind'], ctx['held_src'], ctx['lw'], ctx['lb']
+    p = case['pass']
     ml = case.get('mill_limits') or {}
     flags = [FLAG_COMPUTED]
     if ml.get('bending_force_range_n_per_chock') is not None:
@@ -1112,6 +1127,232 @@ def mill_limit_rows(sec):
                      'bending': lv.get('bending_for_flat_low_order'),
                      'screw_load_n': None if base is None else base['screw_load_n'],
                      'base_status': None if base is None else base['status']}
+    return out
+
+
+# ============================================================================= package 4: loop
+# SPEC23 package 4: the bender as a computed actuator of the spray loop (opt-in,
+# width_model.flatness_control.bending_from_roll_stack). One level must drive the controller:
+# both levels are computed and shown, but the loop's spray readings use the pointwise transfer,
+# so the pointwise bending influence drives it and the kernel level's is reported beside it.
+LOOP_BENDING_LEVEL = 'pointwise'         # [D, SPEC23: analyst choice; open point O4]
+FLAG_LINEARISED = 'BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE'
+FLAG_KISS_IN_RANGE = 'KISS_CHANGES_WITHIN_BENDING_RANGE'
+LOOP_FLAGS = (FLAG_LINEARISED, FLAG_KISS_IN_RANGE,
+              'BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED')
+LOOP_LEVEL_CHOICE = (
+    'One level must drive the controller: the loop\'s spray readings use the pointwise '
+    'transfer, so the pointwise bending influence is the actuator [D, SPEC23: analyst choice; '
+    'open point O4]; the kernel level\'s influence is shown beside it and not used.')
+LOOP_FRAME = ('bending per chock (N), positive opens the gap at the barrel ends (the roll '
+              'stack\'s convention); the setting is the change from the bending in use, and the '
+              'influence is the change of the shapemeter readings per N per chock')
+LOOP_INFLUENCE_BASIS = (
+    'width.roll_stack.levels.<level>.bending_influence.per_kn_per_chock.zone_i_units divided by '
+    '1000 (per N per chock), passed through the loop\'s shapemeter operator (roll-mean removal '
+    'and neighbour spreading of band_sensors.readings, the zone coverage of the loop); zones '
+    'off the strip read zero. A tangent at the base state from one re-solved state at +10 kN '
+    'per chock [D, SPEC23: analyst choice, step size].')
+LOOP_SETTING_CONVENTION = (
+    'step 2 of the control law subtracts setting x influence from the zone error, so the '
+    'controller\'s setting is minus the bending change; the controller\'s limits are the bending '
+    'range mirrored about the bending in use, and every bending reported here is the change '
+    '(or the bending itself), not the controller\'s setting')
+# [D, SPEC23: analyst choice] relative miss of the tangent against the re-solved stack at the
+# loop's end bending above which the bending result is called indicative (no source gives one;
+# a tenth of the largest zone change, the coordinator's default)
+BENDING_TANGENT_MISS_FRACTION = 0.10      # [D, SPEC23: analyst choice]
+FLAG_TANGENT_MISS = 'BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED'
+LOW_ORDER_WITH_BENDING = ('The bender takes this part as far as its range allows; the tilt is '
+                          'not modelled.')
+
+
+def _level_influence(sec, name, to_readings):
+    """(per-N influence through the shapemeter operator, the level's influence block, reason):
+    the vector is None with a plain reason when the level gives none."""
+    lv = ((sec or {}).get('levels') or {}).get(name) or {}
+    bi = lv.get('bending_influence')
+    if not isinstance(bi, dict):
+        return None, None, (f'the {name} level of the roll stack is not available ('
+                            + str(lv.get('reason') or lv.get('error') or lv.get('status')
+                                  or 'not computed') + ')')
+    pk = bi.get('per_kn_per_chock')
+    if bi.get('status') not in ('COMPUTED', 'OPEN_GAP', 'KISS_SET_CHANGED_WITHIN_STEP') or \
+            not isinstance(pk, dict):
+        return None, bi, (bi.get('sentence') or f'the {name} level gave no bending influence')
+    zones = pk.get('zone_i_units')
+    if zones is None:
+        return None, bi, ('the roll stack gave no zone readings (no measurement.shapemeter in '
+                          'the stack)')
+    means = [None if v is None else v / 1e3 for v in zones]
+    r = to_readings(means)
+    if r is None:
+        return None, bi, ('the roll stack\'s zones do not match the loop\'s shapemeter zones')
+    return [0.0 if v is None else v for v in r], bi, None
+
+
+def loop_bending(sec, bending_range, to_readings, weights):
+    """The bending actuator of the spray loop (SPEC23 package 4). ``sec``: ``width.roll_stack``;
+    ``bending_range``: ``mill_limits.bending_force_range_n_per_chock`` (N per chock);
+    ``to_readings(zone_means)``: the loop's shapemeter operator on zone means per N per chock
+    (None when the zone count does not match); ``weights``: the loop's zone weights.
+
+    Returns ``(actuator or None, block)``. The actuator is ``{'name': 'bending',
+    'influence_i_units_per_unit' (per N per chock), 'minimum', 'maximum'}`` about the bending in
+    use; it is None (the loop runs without it, unchanged) when the pointwise influence is not
+    available or has no authority over the weighted zones: never a singular fit (L1)."""
+    lo, hi = float(bending_range[0]), float(bending_range[1])
+    j0 = float((sec or {}).get('bending_in_use_n_per_chock') or 0.0)
+    block = {'status': None, 'level_driving_the_controller': LOOP_BENDING_LEVEL,
+             'level_choice': LOOP_LEVEL_CHOICE, 'frame': LOOP_FRAME,
+             'influence_basis': LOOP_INFLUENCE_BASIS,
+             'bending_in_use_n_per_chock': j0, 'bending_range_n_per_chock': [lo, hi],
+             'range_source': 'mill_limits.bending_force_range_n_per_chock',
+             'minimum_n_per_chock': lo - j0, 'maximum_n_per_chock': hi - j0, 'flags': []}
+    if not isinstance(sec, dict) or sec.get('status') != STATUS:
+        why = ((sec or {}).get('reason') or (sec or {}).get('error')
+               or 'width_model.roll_stack is null or absent')
+        block.update(status='NOT_ASSESSABLE', influence_i_units_per_n_per_chock=None,
+                     sentence=('The loop ran without the bender: width.roll_stack is not '
+                               f'available ({why}).'))
+        return None, block
+    infl, bi, reason = _level_influence(sec, LOOP_BENDING_LEVEL, to_readings)
+    kinfl, kbi, kreason = _level_influence(sec, 'kernel', to_readings)
+    block['other_level'] = {
+        'level': 'kernel', 'used': False,
+        'influence_i_units_per_n_per_chock': kinfl,
+        'influence_status': (kbi or {}).get('status'),
+        'reason': kreason,
+        'note': 'what the kernel level\'s influence would have been; not used by the loop'}
+    block['stack_influence_status'] = (bi or {}).get('status')
+    block['influence_i_units_per_n_per_chock'] = infl
+    if infl is None:
+        block.update(status='NOT_ASSESSABLE',
+                     sentence=f'The loop ran without the bender: {reason}')
+        return None, block
+    if kinfl is not None:
+        num_ = math.fsum(w * a * b for w, a, b in zip(weights, infl, kinfl))
+        den_ = math.fsum(w * a * a for w, a in zip(weights, infl))
+        block['other_level']['weighted_ratio_to_used'] = num_ / den_ if den_ > 0 else None
+    if not any(w > 0 and v != 0.0 for w, v in zip(weights, infl)):
+        block.update(status='NO_AUTHORITY',
+                     sentence=('The loop ran without the bender: in the roll stack the bending '
+                               'does not change any shapemeter zone over the strip, so it has no '
+                               'authority here.'))
+        return None, block
+    flags = [FLAG_LINEARISED]
+    lv = sec['levels'][LOOP_BENDING_LEVEL]
+    onset = (lv.get('kiss_onset') or {}).get('bending') or {}
+    block['kiss_onset_bending'] = {k: onset.get(k) for k in ('status', 'value', 'unit',
+                                                            'rolls_touch', 'sentence')}
+    if onset.get('status') == 'FOUND' and lo <= onset['value'] <= hi:
+        flags.append(FLAG_KISS_IN_RANGE)
+        block['kiss_onset_sentence'] = (
+            f'The work rolls start or stop touching outside the strip at a bending of '
+            f'{_kN(onset["value"])} per chock, inside the bending range: there the bending '
+            'influence changes, and the loop\'s tangent is not valid across it.')
+    block.update(status='ACTUATOR_ON', flags=flags,
+                 linearisation=('the influence is the tangent at the base state (the case '
+                                'pass with the bending in use); it is not updated as the '
+                                'bending moves'))
+    # frame of the reused interface (L7): step 2 of the law subtracts setting x influence from
+    # the error (flatness_control.fit_supplied_actuators), so its setting is MINUS the bending
+    # change that has the influence; the limits are mirrored and the result reports the change
+    act = {'name': 'bending', 'influence_i_units_per_unit': list(infl),
+           'minimum': -(hi - j0), 'maximum': -(lo - j0)}
+    block['controller_setting_convention'] = LOOP_SETTING_CONVENTION
+    return act, block
+
+
+def resolve_bending(case, w, sp, steady, wc, bite, delta_n_per_chock,
+                    level=LOOP_BENDING_LEVEL):
+    """The stack of the case pass re-solved at the bending in use plus ``delta_n_per_chock``
+    (per chock) under the held quantity of ``section``, against its base state: the change of
+    the zone means (I-units, None off the strip) and the kiss force at both states. For the
+    loop's tangent check (SPEC23 package 4); A4: a re-solved state, never a linear step."""
+    ctx, why = _setup(case, w, sp, steady, bite)
+    if ctx is None:
+        return {'status': 'NOT_AVAILABLE', 'reason': why.get('reason')}
+    k_fb, reason = _levels_k(sp, wc)[level]
+    if k_fb is None:
+        return {'status': 'NOT_AVAILABLE', 'reason': reason}
+    stack, h_ref = ctx['stack'], case['pass']['exit_thickness_m']
+    if stack.edges is None:
+        return {'status': 'NOT_AVAILABLE', 'reason': 'no measurement.shapemeter'}
+    base = stack.solve(k_fb, held=('centre_gauge', h_ref))
+    if not _converged(base):
+        return {'status': 'NOT_CONVERGED', 'reason': 'the roll stack did not converge at the '
+                                                     'case pass (' + _solver_words(base) + ')'}
+    held = _held_for_moves(ctx['held_kind'], base, stack, h_ref)
+    end = stack.solve(k_fb, held=held, bend=base['bending_n_per_chock'] + delta_n_per_chock,
+                      start=base)
+    if not _converged(end):
+        return {'status': 'NOT_CONVERGED', 'reason': 'the roll stack did not converge at the '
+                                                     'end bending (' + _solver_words(end) + ')'}
+    zb = rs.zone_readings(base, stack.edges, stack.xi)
+    ze = rs.zone_readings(end, stack.edges, stack.xi)
+    return {'status': 'COMPUTED', 'level': level, 'held': held[0],
+            'delta_n_per_chock': delta_n_per_chock,
+            'zone_change_means': [None if (a['i_units'] is None or b['i_units'] is None)
+                                  else b['i_units'] - a['i_units'] for a, b in zip(zb, ze)],
+            'kiss_force_start_n': base['kiss_force_n'], 'kiss_force_end_n': end['kiss_force_n'],
+            'kiss_length_per_side_start_m': base['kiss_length_per_side_m'],
+            'kiss_length_per_side_end_m': end['kiss_length_per_side_m']}
+
+
+def tangent_check(resolved, influence, delta_n_per_chock, to_readings, weights, basis):
+    """``bending.tangent_check``: the loop's linear prediction ``delta x influence`` against the
+    re-solved stack (``resolve_bending``) at the loop's end bending, both through the loop's
+    shapemeter operator. ``miss`` = largest |predicted - re-solved| over the weighted zones over
+    the largest |re-solved|; above ``BENDING_TANGENT_MISS_FRACTION`` the flag
+    ``BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED`` is set."""
+    out = {'threshold_fraction': BENDING_TANGENT_MISS_FRACTION,
+           'threshold_basis': '[D, SPEC23: analyst choice] a tenth of the largest zone change',
+           'bending_change_n_per_chock': delta_n_per_chock, 'flags': []}
+    if resolved is None:
+        out.update(status='NOT_EVALUATED', sentence=(
+            'The bender\'s straight-line effect was not checked against the recomputed roll '
+            'stack (no stack solver was passed to the loop).'))
+        return out
+    if resolved.get('status') != 'COMPUTED':
+        out.update(status=resolved.get('status') or 'NOT_AVAILABLE', sentence=(
+            'The bender\'s straight-line effect could not be checked against the recomputed roll '
+            'stack: ' + str(resolved.get('reason') or 'no state') + '.'))
+        return out
+    act = to_readings(resolved['zone_change_means'])
+    act = [0.0 if v is None else v for v in act]
+    pred = [a * delta_n_per_chock for a in influence]
+    on = [j for j, wt in enumerate(weights) if wt > 0]
+    big = max((abs(act[j]) for j in on), default=0.0)
+    out.update({'predicted_zone_change_i_units': pred, 're_solved_zone_change_i_units': act,
+                'kiss_force_start_n': resolved['kiss_force_start_n'],
+                'kiss_force_end_n': resolved['kiss_force_end_n'],
+                'kiss_length_per_side_start_m': resolved['kiss_length_per_side_start_m'],
+                'kiss_length_per_side_end_m': resolved['kiss_length_per_side_end_m'],
+                'held': resolved['held']})
+    if len(basis) > 2:
+        out['predicted_order2_change_i_units'] = remove_low_order(pred, basis, weights)[1][2]
+        out['re_solved_order2_change_i_units'] = remove_low_order(act, basis, weights)[1][2]
+    kiss = (f'the kiss force goes from {_kN(resolved["kiss_force_start_n"])} to '
+            f'{_kN(resolved["kiss_force_end_n"])}')
+    if delta_n_per_chock == 0.0 or big == 0.0:
+        out.update(status='NO_BENDING_CHANGE', miss_fraction=0.0, sentence=(
+            'The loop ends at the bending in use, so the straight-line effect of the bender is '
+            'exact there.'))
+        return out
+    miss = max(abs(pred[j] - act[j]) for j in on) / big
+    out['miss_fraction'] = miss
+    words = (f'At the bending the loop ends at ({_kN(delta_n_per_chock)} per chock from the '
+             f'bending in use) the bender\'s straight-line effect misses the recomputed roll '
+             f'stack by {100 * miss:.3g} % of the largest zone change; {kiss}.')
+    if miss > BENDING_TANGENT_MISS_FRACTION:
+        out.update(status='ABOVE_THRESHOLD', flags=[FLAG_TANGENT_MISS], sentence=(
+            words + ' The bending result is indicative: the roll contact changed along the '
+                    'way, and the loop used the bender\'s effect at the start.'))
+    else:
+        out.update(status='WITHIN_THRESHOLD', sentence=(
+            words + f' That is within the {100 * BENDING_TANGENT_MISS_FRACTION:.3g} % this tool '
+                    'accepts for the straight-line effect.'))
     return out
 
 

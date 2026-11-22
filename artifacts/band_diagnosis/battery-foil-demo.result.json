@@ -2387,7 +2387,7 @@
     "flags": [
       "AGC_CHATTER_INTERACTION_DEPENDS_ON_LOOP_ROLL_OFF"
     ],
-    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling (not modelled), where load is no longer a gauge actuator.",
+    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling, which this section does not model. Trade sources state that in closed gap the load is no longer a gauge actuator [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. How much of a load step reaches the strip depends on the kiss; width_model.roll_stack computes it for an entered mill.",
     "inputs": {
       "bandwidth_hz": 25.0,
       "compensation_gain": 0.9,
@@ -4803,6 +4803,7 @@
         }
       ],
       "flatness_control": {
+        "bending_from_roll_stack": false,
         "control_interval_s": 2.0,
         "control_zone_nozzles": null,
         "dead_band_i_units": 2.0,
@@ -5035,7 +5036,7 @@
         "raising_parameter_effect_on_critical_speed": "NOT_ASSESSABLE"
       }
     ],
-    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling (not modelled), where load is no longer a gauge actuator.",
+    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling, which this section does not model. Trade sources state that in closed gap the load is no longer a gauge actuator [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. How much of a load step reaches the strip depends on the kiss; width_model.roll_stack computes it for an entered mill.",
     "note": "Work-roll radius is not a lever. Ratios are critical exit speed of the variant over the baseline with the supplied bite-damping fraction.",
     "rows": [
       {
@@ -18432,6 +18433,11 @@
         "regularisation_fraction": "0.01 [D, SPEC19: analyst choice] unless entered",
         "structure": "least squares on actuator influence vectors, dead bands, valve minimum on / off times, target curve [SS-S34 EX, SS-S33 EX, SS-S31 EX]; no law is given in the reports",
         "trim_band_factor": "3.0 x the dead band [D, SPEC19]"
+      },
+      "bending": {
+        "not_supplied": true,
+        "reason": "width_model.flatness_control.bending_from_roll_stack is false or absent",
+        "status": "NOT_SUPPLIED"
       },
       "control_interval_s": 2.0,
       "control_law": "the tool's own control law [D, SPEC19: analyst design]: integral least squares on the spray-zone influence vectors with a dead band, valve dwell times and hysteresis; not a vendor's algorithm and not what the plant's controller does",

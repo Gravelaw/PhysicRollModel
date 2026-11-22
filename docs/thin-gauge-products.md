@@ -71,7 +71,7 @@ Most important flag of the battery report: the two schedules quoted in earlier v
 ### Closed gap
 
 - Closed gap: roll contact begins at 0.1–0.2 mm [PK-S1]; "<100 µm" [PK-S2]; "~0.080 mm" [PK-S4]. [PK-S1, PK-S2, PK-S4]
-- Roll force is ineffective for gauge below about 50 µm. Tension is the fine control and speed the coarse control (the "speed effect", through oil-film hydrodynamics). [PK-S1, PK-S4]
+- Trade sources state that roll force is ineffective for gauge below about 50 µm, with tension the fine control and speed the coarse control (the "speed effect", through oil-film hydrodynamics) [PK-S1, PK-S4]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. [PK-S1, PK-S4]
 - An Achenbach mill uses position control at 300 µm and constant force on the doubled final pass. [PK-S28]
 
 ### Doubling threshold

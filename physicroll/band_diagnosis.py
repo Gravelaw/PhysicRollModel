@@ -79,6 +79,7 @@ from . import band_sensors
 from . import foil_gauge
 from . import mill_limits
 from . import band_roll_stack
+from . import closed_gap_wording as cgw
 from .chatter import (BitePass, BiteResponse, StandModel, StripSpans, critical_speed,
                       derive_bite_response, frequency_response, natural_frequencies, simulate,
                       stability)
@@ -645,6 +646,8 @@ def _validate_v2_sections(case, out):
                                                is not None else 'zone_step_test')
                              + ' needs measurement.shapemeter')
         bw.check_flatness_control_zones(w, sm)
+    if w is not None and (w.get('flatness_control') or {}).get('bending_from_roll_stack'):
+        _check_bending_from_roll_stack(w, res['mill_limits'])     # SPEC23 package 4
     if w is not None and w['roll_heat_fraction_per_roll'] is None and res['tribology'] is None:
         raise ValueError('width_model.roll_heat_fraction_per_roll is required when tribology '
                          'is null (otherwise it is (1 - tribology.strip_heat_fraction)/2)')
@@ -653,6 +656,26 @@ def _validate_v2_sections(case, out):
             * (1 + 1e-9)):
         raise ValueError('hardening.reference_thickness_m must be >= pass.entry_thickness_m')
     return res
+
+
+def _check_bending_from_roll_stack(w, ml):
+    """SPEC23 package 4: the bending actuator of the spray loop needs the roll stack and the
+    bending range, and the bending in use must lie inside that range (the actuator acts about
+    it; a start outside the range would be clipped at the first step, L10)."""
+    p = 'width_model.flatness_control.bending_from_roll_stack'
+    if w.get('roll_stack') is None:
+        raise ValueError(f'{p} needs width_model.roll_stack: the bending influence comes from '
+                         'the roll stack')
+    rng = (ml or {}).get('bending_force_range_n_per_chock')
+    if rng is None:
+        raise ValueError(f'{p} needs mill_limits.bending_force_range_n_per_chock: the '
+                         'controller must know the bending range')
+    j = w['roll_stack']['bending_n_per_chock']
+    if not rng[0] <= j <= rng[1]:
+        raise ValueError(f'{p}: the bending in use (width_model.roll_stack.bending_n_per_chock, '
+                         f'{j / 1e3:.4g} kN per chock) lies outside '
+                         f'mill_limits.bending_force_range_n_per_chock ({rng[0] / 1e3:.4g} to '
+                         f'{rng[1] / 1e3:.4g} kN per chock)')
 
 
 def load_case(path):
@@ -2712,9 +2735,37 @@ def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, 
             sensitivity_bite_model=ls['bite_model'], sensitivity_basis=ls['basis'],
             bite_model=bp.bite_source_word(bite),
             chain_passes=(_chain_passes(eff, cache, bite, result) if eff['schedule']
-                          and cache is not None else None))
+                          and cache is not None else None),
+            roll_stack=((result.get('width') or {}).get('roll_stack')       # SPEC23 package 4
+                        if isinstance(result.get('width'), dict) else None))
     except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
         return bp.failed('foil_gauge_control', exc)
+
+
+OPEN_GAP_NOTE = (
+    'OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling, which '
+    'this section does not model. '
+    + cgw.trade_claim('in closed gap the load is no longer a gauge actuator'))
+OPEN_GAP_NOTE_NO_STACK = ' ' + cgw.STACK_POINTER
+
+
+def stack_shares(stack):
+    """``[(level, load share or None)]`` of a computed ``width.roll_stack``, else None."""
+    if not isinstance(stack, dict) or stack.get('status') != band_roll_stack.STATUS:
+        return None
+    return [(name, (((stack.get('levels') or {}).get(name) or {}).get('kiss_stiffness') or {})
+             .get('load_share_to_strip')) for name in band_roll_stack.LEVELS]
+
+
+def open_gap_note(stack):
+    """``levers.foil_regime_note`` / ``gauge_control.foil_regime_note`` (SPEC23 package 4
+    correction): the trade sources' statement worded as theirs, the published counter-evidence
+    (``closed_gap_wording``), and, with a computed roll stack, a pointer to its load-step share
+    per level."""
+    shares = stack_shares(stack)
+    if shares is None:
+        return OPEN_GAP_NOTE + OPEN_GAP_NOTE_NO_STACK
+    return OPEN_GAP_NOTE + ' ' + cgw.stack_share_sentence(shares)
 
 
 def _foil_regime(eff, bite, bite_error, result, flags):
@@ -2820,12 +2871,9 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         gauge_clue = (f'The thinnest pass in this case exits at {thinnest * 1e6:.3g} um, which '
                       'fits any of these products or an intermediate pass. ')
     implications = [
-        'Trade sources state that in closed gap the load is no longer a gauge actuator, that '
-        'more screw-down only bends the rolls and changes flatness and that the gauge is set by '
-        'tension, speed and lubrication [V S8, S16, S17]; that is the limit of a long, hard '
-        'kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness '
-        'at closed gap. How much of a load step reaches the strip depends on the kiss; '
-        'width_model.roll_stack computes it for an entered mill.',
+        cgw.trade_claim('in closed gap the load is no longer a gauge actuator, that more '
+                        'screw-down only bends the rolls and changes flatness and that the gauge '
+                        'is set by tension, speed and lubrication') + ' ' + cgw.STACK_POINTER,
         'The lever table (critical chatter speed against friction, reduction, tensions, '
         'span, damping) and the gauge-control section assume an OPEN roll gap; read them '
         'as open-gap reasoning, not as foil-mill predictions.',
@@ -2849,9 +2897,9 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                       'rolled single-sheet, so the missing '
                       'roll-bite result is a limit of the tool (the 8 um floor of the bite '
                       'models and no closed-gap load path), not of an unmodelled doubled pass; '
-                      'a single-sheet pass at this gauge is closed-gap rolling, where the gauge '
-                      'is set by tension, speed and lubrication rather than load '
-                      '[V S8, S16, S17].')
+                      'a single-sheet pass at this gauge is closed-gap rolling. '
+                      + cgw.trade_claim('the gauge is then set by tension, speed and '
+                                        'lubrication rather than load'))
         product_doubling = ('The case states that the final pass is rolled single-sheet '
                             '(material.final_pass_doubled false). ')
         implications.append(
@@ -4013,8 +4061,8 @@ def diagnose(case):
         if isinstance(tc, dict) and ctsec.get('status') == bw.CT_STATUS:
             tc['coil_temperature_beside'] = bw.coil_temperature_beside_thermal_check(ctsec)
     if result['foil_regime'] is not None:
-        note = ('OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap '
-                'rolling (not modelled), where load is no longer a gauge actuator.')
+        note = open_gap_note((result.get('width') or {}).get('roll_stack')
+                             if isinstance(result.get('width'), dict) else None)
         for key in ('levers', 'gauge_control'):
             sec = result.get(key)
             if (isinstance(sec, dict) and not sec.get('not_supplied')
