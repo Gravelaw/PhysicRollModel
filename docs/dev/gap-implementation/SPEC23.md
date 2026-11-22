@@ -84,6 +84,16 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
 - **A3, prototypes.** After review the planner's scripts are also kept in the repository at
   `docs/dev/gap-implementation/prototypes/phase3a/` (`p3a/`, `p3r/`); coders may read either copy.
 
+- **A4, two corrections found while building package 2 (they hold for packages 3 to 8).**
+  (a) The held quantity "screw position" is the limit of a STIFF housing (the bearing axis is
+  held); a soft housing holds the load. Where a package says the opposite, read it this way;
+  `roll_stack.py` and guide 7.16 state it correctly. (b) With the kiss active one Newton step is
+  not a tangent (the iteration lags the kiss patch widths), so every sensitivity of the stack
+  (kiss stiffness, bending and tilt influence, onset searches) is formed from RE-SOLVED states,
+  never from one linear step; the open-gap one-step error is second order (1.5e-4 at 1 kN per
+  chock). The solver's status words and constants are those of `roll_stack.py` as committed;
+  its flags are mapped into `band_plain.FLAGS` and the flag register by package 3.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`
