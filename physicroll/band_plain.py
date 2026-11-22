@@ -3692,6 +3692,17 @@ FLAGS = {
         'A strip span between rolls is shorter than the length over which the stress across '
         'the width settles, so the second estimate of the tension effect may not hold there.',
         'Read the second estimate as indicative for this mill.'),
+    # SPEC23 package 7
+    'ROLL_STACK_FULL_LENGTH': (
+        'The roll stack was worked out over the whole barrel length, because a tilt, a wedge '
+        'of the incoming strip or a strip off the mill centre was entered.',
+        'Read the two sides of the strip separately.'),
+    'TILT_FOR_LEVEL_STRIP_OUTSIDE_TILT_RANGE': (
+        'The tilt that would level the strip lies outside the tilt range searched.',
+        'Check the tilt range of the mill and where the strip runs.'),
+    'KISS_ON_ONE_SIDE_ONLY': (
+        'In the roll stack model the work rolls touch on one side of the strip only.',
+        'Check the tilt and where the strip runs on the barrel.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

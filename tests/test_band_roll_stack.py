@@ -404,9 +404,15 @@ class SectionCasesTests(unittest.TestCase):
     def test_not_assessable_off_centre_and_without_bite(self):
         case, w, sp, steady, wc, bite = _inputs({'numerics': dict(QUICK)})
         w2 = dict(w, strip_centre_m=0.8)
-        sec = brs.section(case, w2, sp, steady, wc, bite)
-        self.assertEqual(sec['status'], 'NOT_ASSESSABLE')
-        self.assertIn('strip on the mill centre', sec['reason'])
+        # SPEC23 package 7: the section takes an off-centre strip (full-length model, tested in
+        # tests/test_band_roll_stack_full.py); the half model alone (the loop's tangent check)
+        # still needs the strip on the mill centre
+        ctx, why = brs._setup(case, w2, sp, steady, bite)
+        self.assertIsNone(ctx)
+        self.assertEqual(why['status'], 'NOT_ASSESSABLE')
+        self.assertIn('strip on the mill centre', why['reason'])
+        self.assertEqual(brs.resolve_bending(case, w2, sp, steady, wc, bite, 1e3)['status'],
+                         'NOT_AVAILABLE')
         sec = brs.section(case, w, sp, steady, wc, None)
         self.assertEqual(sec['status'], 'NOT_ASSESSABLE')
         self.assertIn('needs the case-pass bite force', sec['reason'])

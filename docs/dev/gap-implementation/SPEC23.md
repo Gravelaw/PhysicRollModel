@@ -125,6 +125,15 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   model's, and the conclusion that the filter barely moves a band once the feedback is in holds
   either way. With the filter the band-wise saturation is skipped (the chain is linear).
 
+- **A8, as built in package 7 (holds for packages 8 to 11).** `roll_stack.solve_full_stack`
+  with `full_slices`, `full_gauge_at`, `full_screw_positions`, `full_zone_readings`; the engine's
+  `levels.<level>.full_length` and `full_length_inputs`. Frame: near side is `x < 0` (the barrel
+  end `z = 0`), far side `x > 0`; the tool does not know which is the drive side. Tilt is
+  `S_far - S_near` of the upper pair from the base state; positive opens the far end. With an
+  off-centre strip the levels are `FULL_LENGTH_ONLY` (the half model's sensitivities, searches,
+  onsets and heredity are not formed). One full-length state costs about 1.2 s at the default
+  layout (0.25 s for the half model); the mill-data demo carries no tilt for that reason.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

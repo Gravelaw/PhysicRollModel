@@ -5010,11 +5010,13 @@
           "crown_m": 1e-06,
           "form": "parabolic"
         },
+        "entry_wedge_m": 0.0,
         "held_when_actuator_moves": null,
         "include_entry_tension_feedback": true,
         "include_thermal_camber": true,
         "numerics": null,
         "provenance": "synthetic: bearing and bending centres 2.2 and 2.0 m assumed (the research prototype's values), flat ground rolls assumed; roll sizes from the case",
+        "screw_position_difference_m": 0.0,
         "work_barrel_length_m": null,
         "work_roll_ground_camber": null
       },
@@ -27470,6 +27472,15 @@
         "ROLL_KISS_IN_STACK_MODEL",
         "ROLL_STACK_COMPUTED"
       ],
+      "full_length_inputs": {
+        "entry_wedge_m": 0.0,
+        "frame": "mill coordinate x from the mill centre (x = z - L/2); near side x < 0 (barrel end z = 0), far side x > 0 (the tool does not know which is the drive side); screw position difference = S_far - S_near of the upper roll pair (the lower pair mirrors it: the roll gap at the bearing centres opens by the difference at the far side and closes by it at the near side), counted from the base state (equal screw loads per side at the case exit gauge at the strip centre), positive opens the gap at the far end; screw loads per side (backup chock), their sum is the screw load; entry wedge = entry thickness at the far strip edge minus the near edge",
+        "model_used": "half",
+        "reason": "no tilt, no entry wedge and the strip on the mill centre: the half model applies (the full-length model gives the same state)",
+        "screw_position_difference_m": 0.0,
+        "side_stiffness_n_m": 3000000000.0,
+        "strip_centre_offset_m": 0.0
+      },
       "geometry_used": {
         "backup_barrel_length_m": {
           "from": "the work barrel length (width_model.roll.barrel_length_m)",
@@ -28259,6 +28270,11 @@
             "step_state_status": "CONVERGED"
           },
           "feedback_stiffness_per_width_pa": 1499915266161.3284,
+          "full_length": {
+            "not_supplied": true,
+            "reason": "no tilt, no entry wedge and the strip on the mill centre: the half model applies (the full-length model gives the same state)",
+            "status": "NOT_SUPPLIED"
+          },
           "kiss_onset": {
             "added_camber": {
               "evaluations": 8,
@@ -29786,6 +29802,11 @@
             "step_state_status": "CONVERGED"
           },
           "feedback_stiffness_per_width_pa": 14720604602196.254,
+          "full_length": {
+            "not_supplied": true,
+            "reason": "no tilt, no entry wedge and the strip on the mill centre: the half model applies (the full-length model gives the same state)",
+            "status": "NOT_SUPPLIED"
+          },
           "kiss_onset": {
             "added_camber": {
               "evaluations": 8,
@@ -31313,6 +31334,11 @@
             "step_state_status": "CONVERGED"
           },
           "feedback_stiffness_per_width_pa": 24193960393616.0,
+          "full_length": {
+            "not_supplied": true,
+            "reason": "no tilt, no entry wedge and the strip on the mill centre: the half model applies (the full-length model gives the same state)",
+            "status": "NOT_SUPPLIED"
+          },
           "kiss_onset": {
             "added_camber": {
               "evaluations": 8,

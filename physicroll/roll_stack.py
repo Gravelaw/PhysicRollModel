@@ -110,6 +110,11 @@ reaction.
    centre gauge is the even quadratic ``h(0) = (x2^2*h1 - x1^2*h2)/(x2^2 - x1^2)`` [derived in
    SPEC23]. A profile feature shorter than about 10 slice widths is not resolved.
 
+10. Full-length model (SPEC23 package 7, ``solve_full_stack``): tilt, entry wedge and an
+   off-centre strip, with a translation and a rotation per roll and force and moment balance per
+   roll; with symmetric inputs it reproduces this half model (tests). Its frames and equations
+   are at the section "full-length model" below.
+
 Camber inputs are callables ``x -> radius deviation (m)`` or ``{'x_m': [...],
 'radius_deviation_m': [...]}`` interpolated linearly and held constant beyond the first and last
 point. The entry deviation takes the same forms (``{'x_m', 'entry_deviation_m'}``).
@@ -977,6 +982,619 @@ def zone_readings(state, zone_edges_m, xi=1.0):
                 ov = min(b, hi, half) - max(a, lo, -half)
                 if ov > 0.0:
                     parts.append((ov, v))
+        cover = math.fsum(p[0] for p in parts)
+        if cover > 0.0:
+            out.append({'zone_lo_m': a, 'zone_hi_m': b, 'status': 'ON_STRIP',
+                        'covered_width_m': cover,
+                        'i_units': math.fsum(o * v for o, v in parts) / cover})
+        else:
+            out.append({'zone_lo_m': a, 'zone_hi_m': b, 'status': 'OFF_STRIP',
+                        'covered_width_m': 0.0, 'i_units': None})
+    return out
+
+
+# ================================================================== full-length model (package 7)
+# SPEC23 package 7 [derived in SPEC23; the research's sentence (P3 Part 3 item 5, 1.1 "Bending and
+# tilt") made precise]. ``x`` over the whole work barrel ``[-L_w/2, L_w/2]`` from the MILL centre;
+# the NEAR side is ``x < 0`` (the end ``z = 0`` of the width model's barrel coordinate, ``x = z -
+# L/2``), the FAR side ``x > 0``. The tool does not know which side is the drive side. Each roll
+# axis of the upper pair (away from the pass line positive; the lower pair mirrors it, pass-line
+# symmetry): ``y(x) = a + theta*x + sum_j c(|x|, |x_j|)*F_j`` over the loads on the SAME side of
+# the mill centre as ``x`` (``c`` the cantilever influence above), exact for a free beam whose
+# loads balance; the balance is two equations per roll. Work roll: ``+s_j*dx_j``, ``-q_j*dx_j``,
+# ``+J_L`` at ``-L_J/2``, ``+J_R`` at ``+L_J/2``. Backup roll: ``+q_j*dx_j``, ``-(R_L + Jb_L)`` at
+# ``-L_s/2``, ``-(R_R + Jb_R)`` at ``+L_s/2`` (``R`` the screw load per side, ``Jb = J`` for a
+# backup-chock bender reaction, else 0). Unknowns ``q_j``, ``s_j``, ``a_w``, ``theta_w``, ``a_b``,
+# ``theta_b``, ``R_L``, ``R_R``. Bearing condition per side: a screw load, or a screw position
+# ``y_b(+-L_s/2) - R_side/k_side = S_side``; or, for a base state, the gauge at the strip centre
+# (linear between the two slice centres beside it; the even quadratic of the half model needs the
+# symmetry plane) with ``R_R = R_L``. The kernel has no mirror term. Everything else (strip law,
+# kiss law, stop rule, damping, floors, statuses, model range) as the half model.
+FULL_HELD = ('centre_gauge', 'screw_load', 'screw_position')
+FULL_BASIS = (
+    'Full-length four-high stack (both halves of the barrel, upper roll pair; the lower pair '
+    'mirrors it): rigid-body translation and rotation per roll, force and moment balance per '
+    'roll, the cantilever influence taken from the mill centre for the loads on the same side '
+    '[derived in SPEC23 package 7; P3 Part 3 item 5].',
+    'Bearing condition per side: screw load, or screw position y_b - R/k_side = S with k_side = '
+    'K_h/2 [D, SPEC23: analyst choice; the half stack\'s housing stiffness split equally]; base '
+    'state: gauge at the strip centre (linear between the slice centres beside it) with equal '
+    'screw loads.',
+    'Strip law, kiss law, approach, contact sets, stop rule and damped steps as the half model; '
+    'the kernel has no mirror term.')
+FULL_LIMITATIONS = (
+    'Pass-line symmetry: the lower roll pair mirrors the upper one (a pair that differs top to '
+    'bottom is open point O11).',
+    'No roll shifting or crossing; the strip law is linear about the case bite.')
+
+
+def full_slices(geometry, strip, strip_centre_m=0.0, numerics=None):
+    """Slice layout of the whole barrel (mill coordinate): breakpoints at both work-barrel
+    ends, both backup-barrel ends, both strip edges (and the edge zones inside them), the strip
+    centre and the mill centre; each interval cut as the half model's. Returns ``x_m``,
+    ``dx_m``, ``edges_m``, ``strip``, ``contact_possible`` and ``centre_index`` (the slices on
+    either side of the strip centre). A strip edge outside the shorter barrel is refused."""
+    g, st = geometry.validate(), strip.validate()
+    nm = (numerics or StackNumerics()).validate()
+    xc = _num('strip_centre_m', strip_centre_m, -10.0, 10.0)
+    lw, lb, b = g.work_barrel_length_m, g.backup_barrel_length_m, st.width_m
+    half_c, half_w = min(lb, lw) / 2.0, lw / 2.0
+    lo, hi = xc - b / 2.0, xc + b / 2.0
+    if lo < -half_c - BREAKPOINT_MERGE_M or hi > half_c + BREAKPOINT_MERGE_M:
+        raise ValueError(f'strip_centre_m: a strip edge leaves the roll barrel (the strip runs '
+                         f'from {lo:.6g} to {hi:.6g} m from the mill centre; the shorter barrel '
+                         f'from {-half_c:.6g} to {half_c:.6g} m)')
+    if nm.edge_zone_m >= b / 2.0:
+        raise ValueError('numerics.edge_zone_m must be below half the strip width')
+    points = {-half_w, -half_c, lo, 0.0, xc, hi, half_c, half_w}
+    if nm.edge_zone_m > 0:
+        points.update((lo + nm.edge_zone_m, hi - nm.edge_zone_m))
+    points = sorted(points)
+    merged = [points[0]]
+    for v in points[1:]:
+        if v - merged[-1] > BREAKPOINT_MERGE_M:
+            merged.append(v)
+    tol = BREAKPOINT_MERGE_M
+    edges, strip_flag, possible = [merged[0]], [], []
+    for a, c in zip(merged, merged[1:]):
+        if a >= lo - tol and c <= hi + tol:
+            in_edge = nm.edge_zone_m > 0 and (c <= lo + nm.edge_zone_m + tol
+                                              or a >= hi - nm.edge_zone_m - tol)
+            target, in_strip = (nm.edge_slice_m if in_edge else nm.body_slice_m), True
+        else:
+            target, in_strip = nm.overhang_slice_m, False
+        n = max(1, math.ceil((c - a) / target - 1e-9))
+        for k in range(n):
+            edges.append(c if k == n - 1 else a + (c - a) * (k + 1) / n)
+            strip_flag.append(in_strip)
+            possible.append(a >= -half_c - tol and c <= half_c + tol)
+    x = [(e0 + e1) / 2.0 for e0, e1 in zip(edges, edges[1:])]
+    dx = [e1 - e0 for e0, e1 in zip(edges, edges[1:])]
+    ns = sum(strip_flag)
+    if ns < 2 * MIN_STRIP_SLICES:
+        raise ValueError(f'numerics: the layout gives {ns} strip slices; at least '
+                         f'{2 * MIN_STRIP_SLICES} are needed (use thinner slices)')
+    if lw > b and len(x) - ns < MIN_OVERHANG_SLICES:
+        raise ValueError(f'numerics: the layout gives {len(x) - ns} slices outside the strip; '
+                         f'at least {MIN_OVERHANG_SLICES} are needed (use thinner slices)')
+    k = min(range(len(edges)), key=lambda i: abs(edges[i] - xc))
+    return {'x_m': x, 'dx_m': dx, 'edges_m': edges, 'strip': strip_flag,
+            'contact_possible': possible, 'centre_index': (k - 1, k),
+            'strip_centre_m': xc, 'strip_edges_m': (lo, hi)}
+
+
+class _FullModel:
+    """Influence matrices of the full-length stack on one layout."""
+
+    def __init__(self, g, st, nm, xc, rigid_beams):
+        lay = full_slices(g, st, xc, nm)
+        self.lay = lay
+        self.x, self.dx = lay['x_m'], lay['dx_m']
+        self.strip, self.possible = lay['strip'], lay['contact_possible']
+        self.m = m = len(self.x)
+        e, nu = g.youngs_modulus_pa, g.poisson_ratio
+        self.e, self.nu, self.dw = e, nu, g.work_roll_diameter_m
+        self.d_ref = g.work_roll_diameter_m / math.e
+        shear_mod = e / (2.0 * (1.0 + nu))
+        eiw = e * math.pi * g.work_roll_diameter_m ** 4 / 64.0
+        eib = e * math.pi * g.backup_roll_diameter_m ** 4 / 64.0
+        shw = g.shear_factor / (shear_mod * math.pi * g.work_roll_diameter_m ** 2 / 4.0)
+        shb = g.shear_factor / (shear_mod * math.pi * g.backup_roll_diameter_m ** 2 / 4.0)
+        x, dx = self.x, self.dx
+        self.ls2, self.lj2 = g.bearing_centre_distance_m / 2.0, g.bending_centre_distance_m / 2.0
+        k_b = 0.0 if rigid_beams else 1.0
+
+        def cw(xi, xj):
+            return 0.0 if xi * xj <= 0.0 else k_b * cantilever_influence(abs(xi), abs(xj),
+                                                                          eiw, shw)
+
+        def cb(xi, xj):
+            return 0.0 if xi * xj <= 0.0 else k_b * cantilever_influence(abs(xi), abs(xj),
+                                                                          eib, shb)
+        ls2, lj2 = self.ls2, self.lj2
+        self.gw = [[cw(xi, xj) * dj for xj, dj in zip(x, dx)] for xi in x]
+        self.gb = [[cb(xi, xj) * dj for xj, dj in zip(x, dx)] for xi in x]
+        self.aq = [[u + v for u, v in zip(rb, rw)] for rb, rw in zip(self.gb, self.gw)]
+        self.cwl = [cw(xi, -lj2) for xi in x]          # work roll per unit J_L
+        self.cwr = [cw(xi, lj2) for xi in x]           # per unit J_R
+        self.cbl = [cb(xi, -ls2) for xi in x]          # backup roll per unit bearing load, near
+        self.cbr = [cb(xi, ls2) for xi in x]
+        self.cbb_l = [cb(-ls2, xj) * dj for xj, dj in zip(x, dx)]   # bearing per unit q_j*dx_j
+        self.cbb_r = [cb(ls2, xj) * dj for xj, dj in zip(x, dx)]
+        self.cb0 = k_b * cantilever_influence(ls2, ls2, eib, shb)
+        self.sidx = [i for i in range(m) if self.strip[i]]
+        self.oidx = [i for i in range(m) if not self.strip[i]]
+        self.sw = [dx[i] for i in self.sidx]
+        self.kern = [[0.0] * m for _ in range(m)]
+        a = st.bite_half_length_m
+        for j in self.sidx:
+            self._column(j, a)
+
+    def _column(self, j, a):
+        xj, h = self.x[j], self.dx[j] / 2.0
+        e, nu, d = self.e, self.nu, self.d_ref
+        col = self.kern
+        for i, xi in enumerate(self.x):
+            col[i][j] = patch_kernel(a, d, xi - xj - h, xi - xj + h, e, nu)
+
+    def kiss_columns(self, s, k_floor):
+        for j in self.oidx:
+            self._column(j, hertz_half_width_m(max(s[j], k_floor), self.dw, self.e, self.nu))
+
+
+def _pair(name, value):
+    """A per-side pair (near, far) from a number (both sides) or a 2-list."""
+    if isinstance(value, (tuple, list)):
+        if len(value) != 2:
+            raise ValueError(f'{name} must be a number or (near side, far side)')
+        return _num(name + '[near]', value[0]), _num(name + '[far]', value[1])
+    v = _num(name, value)
+    return v, v
+
+
+def _full_held(held, strip):
+    if not isinstance(held, (tuple, list)) or len(held) != 2 or held[0] not in FULL_HELD:
+        raise ValueError('held must be (kind, value) with kind one of ' + ', '.join(FULL_HELD))
+    kind, val = held
+    if kind == 'centre_gauge':
+        if val is None:
+            val = strip.exit_thickness_m
+        return kind, _num('held centre_gauge', val, 0.0, 0.1, lo_open=True)
+    if kind == 'screw_load':
+        if isinstance(val, (tuple, list)):
+            pl, pr = _pair('held screw_load', val)
+        else:
+            pl = pr = _num('held screw_load', val, 0.0, None, lo_open=True,
+                           words=' (the screws only push)') / 2.0
+        for side, v in (('near', pl), ('far', pr)):
+            if not v > 0.0:
+                raise ValueError(f'held screw_load[{side}] must be > 0 (the screws only push)')
+        return kind, (pl, pr)
+    if not isinstance(val, (tuple, list)) or len(val) != 2:
+        raise ValueError('held screw_position must be ((S_near, S_far), side_stiffness_n_m)')
+    return kind, (_pair('held screw_position_m', val[0]),
+                  _num('held side_stiffness_n_m', val[1], 0.0, None, lo_open=True,
+                       words=' (it divides the screw load)'))
+
+
+def solve_full_stack(geometry, strip, *, strip_centre_m=0.0, feedback_stiffness_per_width_pa=0.0,
+                     bending_n_per_chock=0.0, work_roll_camber=None, backup_roll_camber=None,
+                     held=('centre_gauge', None), kiss=True, entry_deviation_m=None, start=None,
+                     numerics=None, rigid_beams=False, entry_strain=None,
+                     entry_strain_stiffness_per_width_pa=0.0):
+    """Solve the full-length stack for one state (SPEC23 package 7). As ``solve_stack`` with:
+    ``strip_centre_m`` (mill coordinate, m; a strip edge outside the shorter barrel is refused
+    by name); ``bending_n_per_chock`` a number (both chocks) or ``(near, far)``; cambers,
+    entry deviation and entry strain as callables of the MILL coordinate ``x`` (no symmetry
+    assumed) or ``{'x_m': [...], ...}`` over it; ``held``: ``('centre_gauge', h)`` (gauge at the
+    strip centre and equal screw loads), ``('screw_load', P)`` (total, split equally) or
+    ``('screw_load', (R_near, R_far))``, ``('screw_position', ((S_near, S_far), k_side))``
+    (``k_side`` N/m per side). ``start``: an earlier result on the same layout."""
+    g, st = geometry.validate(), strip.validate()
+    nm = (numerics or StackNumerics()).validate()
+    k_fb = _num('feedback_stiffness_per_width_pa', feedback_stiffness_per_width_pa, 0.0, 1e16)
+    jl, jr = _pair('bending_n_per_chock', bending_n_per_chock)
+    kind, hval = _full_held(held, st)
+    k_e = _num('entry_strain_stiffness_per_width_pa', entry_strain_stiffness_per_width_pa,
+               0.0, 1e16)
+    kiss = bool(kiss)
+    mod = _FullModel(g, st, nm, strip_centre_m, bool(rigid_beams))
+    m, x, dx = mod.m, mod.x, mod.dx
+    wc = _profile('work_roll_camber', work_roll_camber, 'radius_deviation_m')
+    bc = _profile('backup_roll_camber', backup_roll_camber, 'radius_deviation_m')
+    ed = _profile('entry_deviation_m', entry_deviation_m, 'entry_deviation_m')
+    cwr = _sample('work_roll_camber', wc, x) if wc else [0.0] * m
+    cbr = _sample('backup_roll_camber', bc, x) if bc else [0.0] * m
+    dent = _deviation_from_mean('entry_deviation_m', ed, mod)
+    es = _profile('entry_strain', entry_strain, 'entry_strain')
+    ein = _deviation_from_mean('entry_strain', es, mod)
+    fin = [k_e * v for v in ein]
+    p_ref, q_s = st.force_per_width_n_m, st.stiffness_per_width_pa
+    q_in, h_ref, big_h = st.entry_stiffness_per_width_pa, st.exit_thickness_m, st.entry_thickness_m
+    k_floor = nm.kiss_floor_fraction * p_ref
+    q_floor = nm.approach_floor_fraction * p_ref
+    bur = g.bending_reaction == 'backup_chock'
+    jbl, jbr = (jl, jr) if bur else (0.0, 0.0)
+    dw, db = g.work_roll_diameter_m, g.backup_roll_diameter_m
+    e, nu = g.youngs_modulus_pa, g.poisson_ratio
+    # known parts of the work-roll axis (bending) and of the WR-BUR rows
+    yj = [mod.cwl[i] * jl + mod.cwr[i] * jr for i in range(m)]
+    bj = [mod.cbl[i] * jbl + mod.cbr[i] * jbr for i in range(m)]
+    ctx = dict(mod=mod, jl=jl, jr=jr, jbl=jbl, jbr=jbr, yj=yj, bj=bj, cwr=cwr, cbr=cbr,
+               dent=dent, fin=fin, p_ref=p_ref, q_s=q_s, q_in=q_in, h_ref=h_ref, big_h=big_h,
+               k_fb=k_fb, k_floor=k_floor, kind=kind, hval=hval, dw=dw, db=db, e=e, nu=nu,
+               width=st.width_m)
+    n = 2 * m + 6
+    iaw, itw, iab, itb, irl, irr = range(2 * m, 2 * m + 6)
+    if start is None:
+        lc = math.fsum(dx[i] for i in range(m) if mod.possible[i])
+        load = p_ref * st.width_m
+        q = [load / lc if mod.possible[i] else 0.0 for i in range(m)]
+        s = [p_ref if mod.strip[i] else 0.0 for i in range(m)]
+        wb = list(mod.possible)
+        ks = [False] * m
+        rig = [0.0, 0.0, 0.0, 0.0, load / 2.0, load / 2.0]
+    else:
+        q, s, wb, ks, rig = _full_start(start, mod, kiss)
+    il, ir = mod.lay['centre_index']
+    xc = mod.lay['strip_centre_m']
+    wl = (x[ir] - xc) / (x[ir] - x[il])
+    wr = 1.0 - wl
+    swsum = math.fsum(mod.sw)
+    hbar_lag = h_ref if start is None else start['mean_gauge_m']
+    memory = _SetMemory()
+    status = 'NOT_CONVERGED_ITERATION_LIMIT'
+    relax = 1.0
+    it = 0
+    res_val, h_true = None, None
+    for it in range(1, nm.max_iterations + 1):
+        mod.kiss_columns(s, k_floor)
+        kern, gw = mod.kern, mod.gw
+        hrow, hc = [], []
+        for i in range(m):
+            gi, ki = gw[i], kern[i]
+            row = [-2.0 * v for v in gi]
+            row += [2.0 * (u + w) for u, w in zip(gi, ki)]
+            row += [2.0, 2.0 * x[i], 0.0, 0.0, 0.0, 0.0]
+            hrow.append(row)
+            hc.append(2.0 * (yj[i] - cwr[i]))
+        hmean = [math.fsum(hrow[i][k] * dx[i] for i in mod.sidx) / swsum for k in range(n)]
+        hcmean = math.fsum(hc[i] * dx[i] for i in mod.sidx) / swsum
+        active = ([wb[i] for i in range(m)]
+                  + [mod.strip[i] or (kiss and ks[i]) for i in range(m)] + [True] * 6)
+        rows, rhs = [], []
+        for i in range(m):                                   # (A) WR-BUR in contact
+            if not wb[i]:
+                continue
+            ql = max(q[i], q_floor)
+            dl, dd = wr_bur_approach(ql, dw, db, e, nu)
+            row = list(mod.aq[i]) + [-v for v in gw[i]] + [-1.0, -x[i], 1.0, x[i],
+                                                           -mod.cbl[i], -mod.cbr[i]]
+            row[i] += dd
+            rows.append(row)
+            rhs.append(yj[i] + bj[i] + cbr[i] + cwr[i] - (dl - dd * ql))
+        coef_in = q_in + k_fb * hbar_lag / big_h
+        for i in range(m):                                   # (B) gap side
+            if mod.strip[i]:
+                row = [(q_s + k_fb) * u - k_fb * w for u, w in zip(hrow[i], hmean)]
+                row[m + i] += 1.0
+                rows.append(row)
+                rhs.append(p_ref + q_s * h_ref - (q_s + k_fb) * hc[i] + k_fb * hcmean
+                           + coef_in * dent[i] + fin[i])
+            elif kiss and ks[i]:
+                rows.append(list(hrow[i]))
+                rhs.append(-hc[i])
+        z6 = [0.0] * 6
+        rows.append([-v for v in dx] + list(dx) + z6)                         # WR force
+        rhs.append(-(jl + jr))
+        rows.append([-v * u for v, u in zip(dx, x)] + [v * u for v, u in zip(dx, x)] + z6)
+        rhs.append(-(jr - jl) * mod.lj2)                                      # WR moment
+        rows.append(list(dx) + [0.0] * m + [0.0, 0.0, 0.0, 0.0, -1.0, -1.0])  # BUR force
+        rhs.append(jbl + jbr)
+        rows.append([v * u for v, u in zip(dx, x)] + [0.0] * m
+                    + [0.0, 0.0, 0.0, 0.0, mod.ls2, -mod.ls2])                # BUR moment
+        rhs.append((jbr - jbl) * mod.ls2)
+        if kind == 'centre_gauge':
+            rows.append([wl * u + wr * v for u, v in zip(hrow[il], hrow[ir])])
+            rhs.append(hval - (wl * hc[il] + wr * hc[ir]))
+            rows.append([0.0] * (2 * m) + [0.0, 0.0, 0.0, 0.0, -1.0, 1.0])
+            rhs.append(0.0)
+        elif kind == 'screw_load':
+            rows.append([0.0] * (2 * m) + [0.0, 0.0, 0.0, 0.0, 1.0, 0.0])
+            rhs.append(hval[0])
+            rows.append([0.0] * (2 * m) + [0.0, 0.0, 0.0, 0.0, 0.0, 1.0])
+            rhs.append(hval[1])
+        else:
+            (s_l, s_r), k_side = hval
+            for sign, cbb, side, s_pos, jb in ((-1.0, mod.cbb_l, 0, s_l, jbl),
+                                               (1.0, mod.cbb_r, 1, s_r, jbr)):
+                row = list(cbb) + [0.0] * m + [0.0, 0.0, 1.0, sign * mod.ls2, 0.0, 0.0]
+                row[irl + side] = -mod.cb0 - 1.0 / k_side
+                rows.append(row)
+                rhs.append(s_pos + mod.cb0 * jb)
+        cols = [k for k in range(n) if active[k]]
+        red = _solve_dense([[r[k] for k in cols] for r in rows], rhs)
+        if red is None or not all(math.isfinite(v) for v in red):
+            status = 'SINGULAR_SYSTEM'
+            break
+        u = [0.0] * n
+        for k, v in zip(cols, red):
+            u[k] = v
+        qn, sn = u[:m], u[m:2 * m]
+        hn = [math.fsum(a * b for a, b in zip(hrow[i], u)) + hc[i] for i in range(m)]
+        scale = max(abs(v) for v in qn + sn) or 1.0
+        tie_f, tie_h = ACTIVE_SET_TIE_FRACTION * scale, ACTIVE_SET_TIE_FRACTION * h_ref
+        changed = False
+        for i in range(m):
+            if wb[i]:
+                if qn[i] < -tie_f:
+                    wb[i], changed = False, True
+            elif mod.possible[i]:
+                if _full_wb_gap(ctx, i, qn, sn, u[2 * m:]) < -tie_h:
+                    wb[i], changed = True, True
+            if kiss and not mod.strip[i]:
+                if ks[i]:
+                    if sn[i] < -tie_f:
+                        ks[i], changed = False, True
+                elif hn[i] < -tie_h:
+                    ks[i], changed = True, True
+        err = max(abs(a - b) for a, b in zip(qn + sn, q + s)) / scale
+        rig_new = u[2 * m:]
+        if relax < 1.0:
+            qn = [(1.0 - relax) * a + relax * b if active[i] else 0.0
+                  for i, (a, b) in enumerate(zip(q, qn))]
+            sn = [(1.0 - relax) * a + relax * b if active[m + i] else 0.0
+                  for i, (a, b) in enumerate(zip(s, sn))]
+            rig_new = [(1.0 - relax) * a + relax * b for a, b in zip(rig, rig_new)]
+        q, s, rig = qn, sn, list(rig_new)
+        hbar_lag = _wmean([hn[i] for i in mod.sidx], mod.sw)
+        step = memory.update((tuple(wb), tuple(ks)), changed)
+        if step == 'switch':
+            relax = nm.damped_relaxation
+            continue
+        if step == 'cycling':
+            status = 'ACTIVE_SET_CYCLING'
+            break
+        if not changed and err < nm.load_tolerance:
+            res_val, h_true = _full_residual(ctx, q, s, wb, ks, rig, kiss)
+            if res_val <= nm.residual_tolerance:
+                status = 'CONVERGED_WITH_DAMPED_STEPS' if memory.damped else 'CONVERGED'
+                break
+            res_val = None
+    if res_val is None:
+        res_val, h_true = _full_residual(ctx, q, s, wb, ks, rig, kiss)
+    return _full_result(ctx, g, st, nm, status, it, res_val, h_true, q, s, wb, ks, rig, kiss,
+                        rigid=bool(rigid_beams), entry_strain=ein, k_e=k_e)
+
+
+def _full_wb_gap(c, i, q, s, rig):
+    """Geometric gap of WR-BUR slice ``i`` (row (A) without the approach), m."""
+    mod = c['mod']
+    aw, tw, ab, tb, rl, rr = rig
+    return (ab + tb * mod.x[i] - aw - tw * mod.x[i]
+            + math.fsum(a * b for a, b in zip(mod.aq[i], q))
+            - math.fsum(a * b for a, b in zip(mod.gw[i], s))
+            - mod.cbl[i] * (rl + c['jbl']) - mod.cbr[i] * (rr + c['jbr'])
+            - c['yj'][i] - c['cbr'][i] - c['cwr'][i])
+
+
+def _full_start(start, mod, kiss):
+    if not isinstance(start, dict) or 'x_m' not in start or 'rigid_body' not in start:
+        raise ValueError('start must be an earlier result of solve_full_stack')
+    if len(start['x_m']) != mod.m or any(abs(a - b) > 1e-12
+                                         for a, b in zip(start['x_m'], mod.x)):
+        raise ValueError('start must come from the same slice layout')
+    m = mod.m
+    q = [float(v) for v in start['backup_line_load_n_m']]
+    s = [0.0] * m
+    it_s = iter(start['strip_line_load_n_m'])
+    it_k = iter(start['kiss_line_load_n_m'])
+    for i in range(m):
+        s[i] = float(next(it_s)) if mod.strip[i] else float(next(it_k))
+    wb = [bool(v) and mod.possible[i] for i, v in enumerate(start['contact']['wr_bur'])]
+    ks = [bool(v) and kiss and not mod.strip[i]
+          for i, v in enumerate(start['contact']['kiss'])]
+    rb = start['rigid_body']
+    rig = [float(rb[k]) for k in ('work_axis_at_mill_centre_m', 'work_roll_rotation_rad',
+                                  'backup_axis_at_mill_centre_m', 'backup_roll_rotation_rad')]
+    rig += [float(start['screw_load_near_side_n']), float(start['screw_load_far_side_n'])]
+    return q, s, wb, ks, rig
+
+
+def _full_gauge(c, q, s, rig):
+    mod = c['mod']
+    aw, tw = rig[0], rig[1]
+    mod.kiss_columns(s, c['k_floor'])
+    return [2.0 * (aw + tw * mod.x[i]
+                   + math.fsum(gv * (sv - qv) + kv * sv
+                               for gv, kv, sv, qv in zip(mod.gw[i], mod.kern[i], s, q))
+                   + c['yj'][i] - c['cwr'][i]) for i in range(mod.m)]
+
+
+def _bearing_axes(c, q, rig):
+    """Backup bearing axis positions (near, far), m."""
+    mod = c['mod']
+    ab, tb, rl, rr = rig[2], rig[3], rig[4], rig[5]
+    near = (ab - tb * mod.ls2 + math.fsum(a * b for a, b in zip(mod.cbb_l, q))
+            - mod.cb0 * (rl + c['jbl']))
+    far = (ab + tb * mod.ls2 + math.fsum(a * b for a, b in zip(mod.cbb_r, q))
+           - mod.cb0 * (rr + c['jbr']))
+    return near, far
+
+
+def _full_residual(c, q, s, wb, ks, rig, kiss):
+    mod = c['mod']
+    m, x, dx = mod.m, mod.x, mod.dx
+    h_ref, p_ref = c['h_ref'], c['p_ref']
+    res = 0.0
+    for i in range(m):
+        if wb[i]:
+            dl = wr_bur_approach(q[i], c['dw'], c['db'], c['e'], c['nu'])[0]
+            res = max(res, abs(_full_wb_gap(c, i, q, s, rig) + dl) / h_ref)
+    h = _full_gauge(c, q, s, rig)
+    for i in mod.oidx:
+        if kiss and ks[i]:
+            res = max(res, abs(h[i]) / h_ref)
+    hbar = _wmean([h[i] for i in mod.sidx], mod.sw)
+    coef = c['q_in'] + c['k_fb'] * hbar / c['big_h']
+    for i in mod.sidx:
+        p = (p_ref - c['q_s'] * (h[i] - h_ref) - c['k_fb'] * (h[i] - hbar)
+             + coef * c['dent'][i] + c['fin'][i])
+        res = max(res, abs(p - s[i]) / p_ref)
+    load = p_ref * c['width']
+    rl, rr = rig[4], rig[5]
+    jl, jr, jbl, jbr = c['jl'], c['jr'], c['jbl'], c['jbr']
+    wf = math.fsum([(sv - qv) * d for sv, qv, d in zip(s, q, dx)] + [jl, jr])
+    wm = math.fsum([(sv - qv) * d * xv for sv, qv, d, xv in zip(s, q, dx, x)]
+                   + [(jr - jl) * mod.lj2])
+    bf = math.fsum([qv * d for qv, d in zip(q, dx)] + [-rl, -rr, -jbl, -jbr])
+    bm = math.fsum([qv * d * xv for qv, d, xv in zip(q, dx, x)]
+                   + [(rl + jbl) * mod.ls2, -(rr + jbr) * mod.ls2])
+    arm = max(mod.ls2, mod.lj2)
+    res = max(res, abs(wf) / load, abs(bf) / load, abs(wm) / (load * arm),
+              abs(bm) / (load * arm))
+    kind, val = c['kind'], c['hval']
+    if kind == 'centre_gauge':
+        il, ir = mod.lay['centre_index']
+        xc = mod.lay['strip_centre_m']
+        wl = (x[ir] - xc) / (x[ir] - x[il])
+        res = max(res, abs(wl * h[il] + (1.0 - wl) * h[ir] - val) / h_ref,
+                  abs(rr - rl) / load)
+    elif kind == 'screw_load':
+        res = max(res, abs(rl - val[0]) / load, abs(rr - val[1]) / load)
+    else:
+        (s_l, s_r), k_side = val
+        near, far = _bearing_axes(c, q, rig)
+        res = max(res, abs(near - rl / k_side - s_l) / h_ref, abs(far - rr / k_side - s_r) / h_ref)
+    return res, h
+
+
+def full_gauge_at(state, x_m):
+    """Gauge (m, both rolls) at the mill coordinate ``x_m`` of a full-length state: linear
+    interpolation between slice centres, the first (last) centre's gauge beyond it."""
+    xv = _num('x_m', x_m)
+    lo = state['x_m'][0] - state['dx_m'][0] / 2.0
+    hi = state['x_m'][-1] + state['dx_m'][-1] / 2.0
+    if xv < lo - 1e-12 or xv > hi + 1e-12:
+        raise ValueError('x_m must lie on the work-roll barrel')
+    return _interp(state['x_m'], state['exit_gauge_m'], xv)
+
+
+def _full_result(c, g, st, nm, status, it, res, h, q, s, wb, ks, rig, kiss, *, rigid,
+                 entry_strain, k_e):
+    mod = c['mod']
+    m, x, dx = mod.m, mod.x, mod.dx
+    sidx, oidx = mod.sidx, mod.oidx
+    lo, hi = mod.lay['strip_edges_m']
+    xc = mod.lay['strip_centre_m']
+    il, ir = mod.lay['centre_index']
+    wl = (x[ir] - xc) / (x[ir] - x[il])
+    h_c = wl * h[il] + (1.0 - wl) * h[ir]
+    hbar = _wmean([h[i] for i in sidx], mod.sw)
+    fs = math.fsum(s[i] * dx[i] for i in sidx)
+    kiss_on = [bool(kiss and ks[i]) and not mod.strip[i] for i in range(m)]
+    near = [i for i in oidx if x[i] < xc]
+    far = [i for i in oidx if x[i] > xc]
+    fk_n = math.fsum(s[i] * dx[i] for i in near)
+    fk_f = math.fsum(s[i] * dx[i] for i in far)
+    kl_n = math.fsum(dx[i] for i in near if kiss_on[i] and s[i] > 0.0)
+    kl_f = math.fsum(dx[i] for i in far if kiss_on[i] and s[i] > 0.0)
+    rl, rr = rig[4], rig[5]
+    b_near, b_far = _bearing_axes(c, q, rig)
+    h_ref = st.exit_thickness_m
+    strip_h = [h[i] for i in sidx]
+    if min(strip_h) <= 0.0:
+        rng = 'NEGATIVE_GAUGE'
+    elif max(abs(v - h_ref) for v in strip_h) > LINEAR_LAW_RANGE_FRACTION * h_ref:
+        rng = 'OUTSIDE_LINEAR_STRIP_LAW_RANGE'
+    else:
+        rng = 'INSIDE'
+    flags = []
+    if status not in CONVERGED_STATUSES:
+        flags.append('STACK_NOT_CONVERGED')
+    if status == 'CONVERGED_WITH_DAMPED_STEPS':
+        flags.append('STACK_CONVERGED_WITH_DAMPED_STEPS')
+    if rng != 'INSIDE':
+        flags.append('STACK_OUTSIDE_LINEAR_STRIP_LAW')
+    if kl_n + kl_f > 0.0:
+        flags.append('ROLL_KISS_ACTIVE')
+    kind, val = c['kind'], c['hval']
+    if kind == 'screw_position':
+        held_out = {'kind': kind, 'screw_position_near_m': val[0][0],
+                    'screw_position_far_m': val[0][1], 'side_stiffness_n_m': val[1]}
+    elif kind == 'screw_load':
+        held_out = {'kind': kind, 'screw_load_near_side_n': val[0],
+                    'screw_load_far_side_n': val[1]}
+    else:
+        held_out = {'kind': kind, 'value': val}
+    num = asdict(nm)
+    num.update({'kiss_floor_n_m': c['k_floor'], 'approach_floor_n_m': nm.approach_floor_fraction
+                * st.force_per_width_n_m, 'active_set_tie_fraction': ACTIVE_SET_TIE_FRACTION,
+                'pivot_tolerance': PIVOT_TOLERANCE, 'slices': m, 'strip_slices': len(sidx),
+                'rigid_beams': rigid, 'kiss_model': bool(kiss)})
+    edge_n, edge_f = h[sidx[0]], h[sidx[-1]]
+    return {
+        'status': status, 'model_status': STATUS, 'model': 'full_length',
+        'range_status': rng, 'iterations': it, 'residual': res,
+        'x_m': list(x), 'dx_m': list(dx), 'strip': list(mod.strip),
+        'strip_centre_m': xc, 'strip_edges_m': [lo, hi],
+        'exit_gauge_m': list(h), 'strip_line_load_n_m': [s[i] for i in sidx],
+        'kiss_line_load_n_m': [s[i] for i in oidx], 'backup_line_load_n_m': list(q),
+        'contact': {'wr_bur': list(wb), 'kiss': kiss_on},
+        'rigid_body': {'work_axis_at_mill_centre_m': rig[0], 'work_roll_rotation_rad': rig[1],
+                       'backup_axis_at_mill_centre_m': rig[2],
+                       'backup_roll_rotation_rad': rig[3]},
+        'theta_w_rad': rig[1],
+        'centre_gauge_m': h_c, 'mean_gauge_m': hbar, 'strip_force_n': fs,
+        'kiss_force_n': fk_n + fk_f, 'kiss_force_near_side_n': fk_n,
+        'kiss_force_far_side_n': fk_f, 'kiss_length_near_side_m': kl_n,
+        'kiss_length_far_side_m': kl_f,
+        'screw_load_n': rl + rr, 'screw_load_near_side_n': rl, 'screw_load_far_side_n': rr,
+        'bearing_axis_near_m': b_near, 'bearing_axis_far_m': b_far,
+        'exit_wedge_m': edge_f - edge_n, 'held': held_out,
+        'bending_n_per_chock': [c['jl'], c['jr']], 'bending_reaction': g.bending_reaction,
+        'feedback_stiffness_per_width_pa': c['k_fb'], 'strip_width_m': st.width_m,
+        'reference_exit_thickness_m': h_ref, 'entry_thickness_m': st.entry_thickness_m,
+        'entry_deviation_m': [c['dent'][i] for i in sidx],
+        'entry_strain': [entry_strain[i] for i in sidx],
+        'entry_strain_stiffness_per_width_pa': k_e, 'numerics': num,
+        'frame': ('mill coordinate x from the mill centre; near side x < 0 (barrel end z = 0), '
+                  'far side x > 0; upper roll pair, away from the pass line positive; screw '
+                  'loads per side (backup chock), sum = screw load'),
+        'basis': list(BASIS) + list(FULL_BASIS), 'flags': flags,
+        'limitations': [v for v in LIMITATIONS if not v.startswith('Symmetric mill')]
+        + list(FULL_LIMITATIONS)}
+
+
+def full_screw_positions(state, side_stiffness_n_m):
+    """``(S_near, S_far)`` (m) that hold this full-length state: bearing axis minus the side's
+    screw load over ``side_stiffness_n_m`` (N/m per side, ``K_h/2`` in the engine)."""
+    k = _num('side_stiffness_n_m', side_stiffness_n_m, 0.0, None, lo_open=True,
+             words=' (it divides the screw load)')
+    return (state['bearing_axis_near_m'] - state['screw_load_near_side_n'] / k,
+            state['bearing_axis_far_m'] - state['screw_load_far_side_n'] / k)
+
+
+def full_i_units(state, xi=1.0):
+    """Exit flatness of the strip slices of a full-length state (as ``i_units``, no mirror)."""
+    return i_units(state, xi)
+
+
+def full_zone_readings(state, zone_edges_m, xi=1.0):
+    """Zone means of the I-units of a full-length state: overlap-weighted over the strip slices
+    (no mirror image); a zone that does not reach the strip is ``OFF_STRIP``."""
+    edges = [_num('zone_edges_m', v) for v in zone_edges_m]
+    if len(edges) < 2 or any(b <= a for a, b in zip(edges, edges[1:])):
+        raise ValueError('zone_edges_m must be at least two increasing positions')
+    iu = i_units(state, xi)
+    lo, hi = state['strip_edges_m']
+    out = []
+    for a, b in zip(edges, edges[1:]):
+        parts = []
+        for xc, v, w in zip(iu['x_m'], iu['i_units'], iu['weights']):
+            ov = min(b, xc + w / 2.0, hi) - max(a, xc - w / 2.0, lo)
+            if ov > 0.0:
+                parts.append((ov, v))
         cover = math.fsum(p[0] for p in parts)
         if cover > 0.0:
             out.append({'zone_lo_m': a, 'zone_hi_m': b, 'status': 'ON_STRIP',

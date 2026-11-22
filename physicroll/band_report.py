@@ -1773,13 +1773,71 @@ def _roll_stack_block(w):
     held = sec.get('held_when_actuator_moves') or {}
     def cap(t):
         return _e(t[:1].upper() + t[1:])
+    full = _full_length_block(sec, names)                        # SPEC23 package 7
     return (head + '<p>' + cap(sec.get('how_to_read_the_levels', '')) + '. Held '
             'when an actuator moves: ' + _txt(held.get('value')) + ' (' + _e(held.get('source', ''))
             + '). Used by the shortlist: ' + _e(sec.get('used_by_the_evidence', '')) + '.</p>'
             + _wide(_stack_chart(lv))
             + _table(['quantity'] + [lbl for _, lbl in names], rows)
             + (f'<ul>{"".join(sentences)}</ul>' if sentences else '')
+            + full
             + '<p class="warn">' + cap(sec.get('transfer_note', '')) + '.</p>')
+
+
+def _full_length_block(sec, names):
+    """SPEC23 package 7: the full-length model (tilt, entry wedge, off-centre strip) per level;
+    empty when the half model applies (no level carries a full-length block)."""
+    lv = sec.get('levels') or {}
+    blocks = {n: (lv.get(n) or {}).get('full_length') for n, _ in names}
+    if not any(isinstance(b, dict) and not b.get('not_supplied', True) for b in blocks.values()):
+        return ''
+    inp = sec.get('full_length_inputs') or {}
+    rows = []
+
+    def row(label, fn):
+        rows.append([_e(label)] + [fn(blocks.get(n) or {}) for n, _ in names])
+
+    def st(path, scale=1.0, digits=4):
+        return lambda d: _stack_cell(d, ('state',) + path, scale, digits)
+    row('full-length model', lambda d: (_txt(d.get('status')) if d.get('status') else
+                                        'not formed')
+        + (f' ({_e(d.get("reason") or d.get("error"))})'
+           if (d.get('reason') or d.get('error')) else ''))
+    row('screw load, near side [kN]', st(('screw_load_near_side_n',), 1e-3))
+    row('screw load, far side [kN]', st(('screw_load_far_side_n',), 1e-3))
+    row('kiss force, near side [kN]', st(('kiss_force_near_side_n',), 1e-3))
+    row('kiss force, far side [kN]', st(('kiss_force_far_side_n',), 1e-3))
+    row('gauge at the strip centre [µm]', st(('centre_gauge_m',), 1e6))
+    row('exit wedge, far edge minus near edge [µm]', st(('exit_wedge_m',), 1e6))
+    row('crown 25 mm from the near / far edge [µm]',
+        lambda d: _stack_cell(d, ('state', 'crown_25_mm_near_m'), 1e6) + ' / '
+        + _stack_cell(d, ('state', 'crown_25_mm_far_m'), 1e6))
+    row('work-roll rotation [µrad]', st(('work_roll_rotation_rad',), 1e6))
+    row('tilt influence on the order-1 flatness [I-units per µm]',
+        lambda d: _stack_cell(d, ('tilt_influence', 'per_um', 'low_order_i_units', 1))
+        + (f' ({_txt(_get(d, "tilt_influence", "status"))})'
+           if _get(d, 'tilt_influence', 'status') else ''))
+    row('tilt for a level strip [µm]',
+        lambda d: (_f(_get(d, 'tilt_for_level_strip', 'screw_position_difference_m'), 1e6, 4,
+                      '') if _get(d, 'tilt_for_level_strip', 'status') == 'FOUND'
+                   else (_txt(_get(d, 'tilt_for_level_strip', 'status'))
+                         if _get(d, 'tilt_for_level_strip', 'status') else 'not formed')))
+    sentences = []
+    for n, label in names:
+        d = blocks.get(n) or {}
+        parts = [d.get('state_sentence'), _get(d, 'tilt_influence', 'sentence'),
+                 _get(d, 'tilt_for_level_strip', 'sentence')]
+        parts = [x for x in parts if x]
+        if parts:
+            sentences.append(f'<li><strong>{_e(label)}:</strong> {_e(" ".join(parts))}</li>')
+    return ('<h4>Full length: tilt, entry wedge, off-centre strip</h4><p>Strip centre '
+            + _f(inp.get('strip_centre_offset_m'), 1e3, 4, ' mm') + ' from the mill centre, '
+            'screw position difference ' + _f(inp.get('screw_position_difference_m'), 1e6, 4,
+                                              ' µm')
+            + ', entry wedge ' + _f(inp.get('entry_wedge_m'), 1e6, 4, ' µm') + '. Frame: '
+            + _e(inp.get('frame', '')) + '.</p>'
+            + _table(['quantity'] + [lbl for _, lbl in names], rows)
+            + (f'<ul>{"".join(sentences)}</ul>' if sentences else ''))
 
 
 FE_WORDS = {'FLAT': 'flat', 'BUCKLES': 'waves', 'NO_COMPRESSION': 'no compression',

@@ -59,7 +59,9 @@ OPTIONAL = ('work_barrel_length_m', 'backup_barrel_length_m', 'backup_roll_diame
             'backup_roll_ground_camber', 'include_thermal_camber', 'held_when_actuator_moves',
             'numerics',
             # SPEC23 package 6
-            'entry_profile', 'entry_flatness_i_units', 'include_entry_tension_feedback')
+            'entry_profile', 'entry_flatness_i_units', 'include_entry_tension_feedback',
+            # SPEC23 package 7
+            'screw_position_difference_m', 'entry_wedge_m')
 ENTRY_FORMS = ('parabolic', 'from_entry_crown', 'profile')
 ENTRY_CROWN_FRACTION = 0.2               # SPEC23 package 6: |C_H| <= 0.2*H (input range)
 LEVEL_ENTRY_TENSION = 'pointwise_with_entry_tension'
@@ -282,11 +284,13 @@ def _entry_flatness(where, e, half_width_m):
 
 
 def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None,
-             entry_thickness_m=None, entry_crown_m=None):
+             entry_thickness_m=None, entry_crown_m=None, strip_centre_m=None):
     """Strictly validate ``width_model.roll_stack``; returns a normalised copy with every key
     (absent = the stated default). Messages name the key: "width_model.roll_stack.<key> must
     be ...". ``entry_thickness_m`` (the case pass) and ``entry_crown_m`` (``width_model``) are
-    needed by the entry profile only (SPEC23 package 6)."""
+    needed by the entry profile only (SPEC23 package 6); ``strip_centre_m`` (``width_model``,
+    barrel coordinate) by the off-centre check of package 7: a strip edge outside the shorter
+    barrel is refused by name."""
     if section is None:
         return None
     keys(WHERE, section, REQUIRED, OPTIONAL)
@@ -355,6 +359,27 @@ def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None,
         iet = False
     if not isinstance(iet, bool):
         raise ValueError(f'{p}include_entry_tension_feedback must be true or false')
+    tilt = section.get('screw_position_difference_m')                 # SPEC23 package 7
+    tilt = 0.0 if tilt is None else num(p + 'screw_position_difference_m', tilt,
+                                        lo=-TILT_INPUT_LIMIT_M, hi=TILT_INPUT_LIMIT_M)
+    wedge = section.get('entry_wedge_m')
+    if wedge is not None and wedge != 0 and entry_thickness_m is None:
+        raise ValueError(f'{p}entry_wedge_m needs the entry gauge of the case pass')
+    big = ENTRY_WEDGE_FRACTION * (entry_thickness_m or 0.0)
+    wedge = 0.0 if wedge is None else num(p + 'entry_wedge_m', wedge)
+    if abs(wedge) > big:
+        raise ValueError(f'{p}entry_wedge_m must be within +/- 0.2 x the entry gauge '
+                         f'(+/- {big:.6g} m; entry thickness at the far strip edge minus the '
+                         'near edge)')
+    if strip_centre_m is not None:
+        half_c = min(lw, lb) / 2.0
+        off = strip_centre_m - roll_barrel_m / 2.0
+        if abs(off) + strip_width_m / 2.0 > half_c + rs.BREAKPOINT_MERGE_M:
+            raise ValueError(
+                f'width_model.strip_centre_m: a strip edge leaves the roll barrel for the roll '
+                f'stack (the strip runs from {off - strip_width_m / 2:.6g} to '
+                f'{off + strip_width_m / 2:.6g} m from the mill centre; the shorter barrel '
+                f'from {-half_c:.6g} to {half_c:.6g} m)')
     return {'bearing_centre_distance_m': ls, 'bending_centre_distance_m': lj,
             'work_barrel_length_m': wb, 'backup_barrel_length_m': bb,
             'backup_roll_diameter_m': bd, 'bending_reaction': react,
@@ -367,7 +392,8 @@ def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None,
                                                  lb / 2, False, roll_ground_profile),
             'include_thermal_camber': inc, 'held_when_actuator_moves': held,
             'numerics': nm, 'provenance': prov, 'entry_profile': ep,
-            'entry_flatness_i_units': ef, 'include_entry_tension_feedback': iet}
+            'entry_flatness_i_units': ef, 'include_entry_tension_feedback': iet,
+            'screw_position_difference_m': tilt, 'entry_wedge_m': wedge}
 
 
 # ============================================================================= helpers
@@ -1013,18 +1039,23 @@ def _levels_k(sp, wc, entry_tension=False):
     return out
 
 
-def _setup(case, w, sp, steady, bite):
+def _setup(case, w, sp, steady, bite, allow_off_centre=False):
     """The stack of the case pass as ``section`` uses it: ``(None, reason section)`` when it
     cannot be built, else ``(context, None)`` with ``stack``, ``geom``, ``used``, ``rsi``,
-    ``nm``, ``held_kind``, ``held_src``."""
+    ``nm``, ``held_kind``, ``held_src`` and ``offset_m`` (strip centre from the mill centre).
+    An off-centre strip is refused unless ``allow_off_centre`` (the section: the full-length
+    model of package 7 takes it; the loop's tangent check needs the half model)."""
     rsi = w.get('roll_stack')
     if rsi is None:
         return None, not_supplied('width_model.roll_stack is null or absent')
     length = w['roll']['barrel_length_m']
+    offset = 0.0
     if w['strip_centre_m'] is not None and abs(w['strip_centre_m'] - length / 2) > \
             CENTRED_TOLERANCE_M:
-        return None, not_assessable('the symmetric stack needs the strip on the mill centre '
-                                    '(package 7 lifts this)')
+        offset = w['strip_centre_m'] - length / 2
+        if not allow_off_centre:
+            return None, not_assessable('the half model of the roll stack needs the strip on '
+                                        'the mill centre')
     if sp is None:
         return None, not_assessable('needs the shape parameters of the case pass (no bite and '
                                     'no width_model.shape_inputs)')
@@ -1073,7 +1104,8 @@ def _setup(case, w, sp, steady, bite):
     entry = _entry_fns(rsi, w, b)
     return {'stack': stack, 'geom': geom, 'used': used, 'rsi': rsi, 'nm': nm, 'nmi': nmi,
             'held_kind': held_kind, 'held_src': held_src, 'lw': lw, 'lb': lb,
-            'entry': entry}, None
+            'entry': entry, 'offset_m': offset, 'law': law, 'backup': backup,
+            'steady': steady}, None
 
 
 def _entry_fns(rsi, w, width_m):
@@ -1100,11 +1132,13 @@ def section(case, w, sp, steady, wc, bite):
     """``width.roll_stack`` (see the module docstring). ``sp``: the shape parameters of the case
     pass; ``steady``: ``width.thermal_steady`` (or None); ``wc``: ``width.shape.width_coupling``
     (or None); ``bite``: the case-pass bite (or None)."""
-    ctx, why = _setup(case, w, sp, steady, bite)
+    ctx, why = _setup(case, w, sp, steady, bite, allow_off_centre=True)
     if ctx is None:
         return why
     stack, geom, used, rsi, nm, nmi = (ctx[k] for k in ('stack', 'geom', 'used', 'rsi', 'nm',
                                                         'nmi'))
+    fstack = _full_stack(ctx, case, w)                                # SPEC23 package 7
+    off_centre = ctx['offset_m'] != 0.0
     held_kind, held_src, lw, lb = ctx['held_kind'], ctx['held_src'], ctx['lw'], ctx['lb']
     p = case['pass']
     ml = case.get('mill_limits') or {}
@@ -1126,19 +1160,33 @@ def section(case, w, sp, steady, wc, bite):
             if has_entry:
                 levels[name]['with_entry_profile'] = not_assessable(
                     f'the {name} level is not defined ({reason})')
+            levels[name]['full_length'] = (
+                not_assessable(f'the {name} level is not defined ({reason})')
+                if fstack.applies else not_supplied(HALF_MODEL_APPLIES))
             continue
         try:
-            levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb)
-            base_state = levels[name].pop(_BASE_STATE, None)
-            levels[name]['with_entry_profile'] = (
-                entry_profile_block(stack, k_fb, _entry_strain_k(sp, name), base_state,
-                                    ctx['entry'], case, w, name)
-                if has_entry else
-                not_supplied('no width_model.roll_stack.entry_profile or '
-                             'entry_flatness_i_units: the incoming strip is flat'))
+            if off_centre:
+                levels[name] = {'status': 'FULL_LENGTH_ONLY', 'feedback_stiffness_per_width_pa':
+                                k_fb, 'reason': OFF_CENTRE_REASON}
+                if has_entry:
+                    levels[name]['with_entry_profile'] = not_assessable(OFF_CENTRE_REASON)
+                else:
+                    levels[name]['with_entry_profile'] = not_supplied(
+                        'no width_model.roll_stack.entry_profile or entry_flatness_i_units: the '
+                        'incoming strip is flat')
+            else:
+                levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb)
+                base_state = levels[name].pop(_BASE_STATE, None)
+                levels[name]['with_entry_profile'] = (
+                    entry_profile_block(stack, k_fb, _entry_strain_k(sp, name), base_state,
+                                        ctx['entry'], case, w, name)
+                    if has_entry else
+                    not_supplied('no width_model.roll_stack.entry_profile or '
+                                 'entry_flatness_i_units: the incoming strip is flat'))
         except SECTION_ERRORS as exc:
             levels[name] = dict(failed(f'roll_stack.levels.{name}', exc),
                                 feedback_stiffness_per_width_pa=k_fb)
+        levels[name]['full_length'] = full_length_level(fstack, k_fb, name, sp, h_ref, ml)
     if entry_strain is not None and (levels.get('kernel') or {}).get('status') == 'COMPUTED':
         flags.append(FLAG_ENTRY_KERNEL)
     if iet:
@@ -1157,6 +1205,7 @@ def section(case, w, sp, steady, wc, bite):
                 flags.append(FLAG_SET_CHANGED)
         for f in base.get('solver_flags') or []:
             flags.append(f)
+        flags += full_length_flags(lv.get('full_length'))
     if any(s not in rs.CONVERGED_STATUSES for s in stack.statuses):
         flags.append(FLAG_NOT_CONVERGED)
         flags.append('STACK_NOT_CONVERGED')
@@ -1182,15 +1231,19 @@ def section(case, w, sp, steady, wc, bite):
             'bending_in_use_n_per_chock': rsi['bending_n_per_chock'],
             'levels': levels, 'how_to_read_the_levels': LEVEL_READING,
             'used_by_the_evidence': USED_BY_THE_EVIDENCE, 'transfer_note': TRANSFER_NOTE,
-            'basis': list(BASIS) + (list(ENTRY_BASIS) if (has_entry or iet) else []),
+            'basis': list(BASIS) + (list(ENTRY_BASIS) if (has_entry or iet) else [])
+            + (list(FULL_BASIS) if fstack.applies else []),
             'flags': sorted(set(flags)),
             'limitations': list(LIMITATIONS) + (list(ENTRY_LIMITATIONS)
-                                                if (has_entry or iet) else []),
+                                                if (has_entry or iet) else [])
+            + (list(FULL_LIMITATIONS) if fstack.applies else []),
             # SPEC23 package 6 (additive keys)
             'entry_inputs': {'entry_profile': rsi.get('entry_profile'),
                              'entry_flatness_i_units': rsi.get('entry_flatness_i_units'),
                              'frame': ENTRY_FRAME},
-            'entry_tension_feedback': _entry_tension_block(sp, iet)}
+            'entry_tension_feedback': _entry_tension_block(sp, iet),
+            # SPEC23 package 7 (additive keys)
+            'full_length_inputs': fstack.inputs_block()}
 
 
 def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
@@ -1399,10 +1452,18 @@ def mill_limit_rows(sec):
     for name in LEVELS:
         lv = ((sec or {}).get('levels') or {}).get(name) or {}
         base = lv.get('base') if isinstance(lv.get('base'), dict) else None
+        fl = lv.get('full_length')
+        computed = isinstance(fl, dict) and fl.get('status') in FULL_STATUSES
         out[name] = {'status': lv.get('status'), 'reason': lv.get('reason') or lv.get('error'),
                      'bending': lv.get('bending_for_flat_low_order'),
                      'screw_load_n': None if base is None else base['screw_load_n'],
-                     'base_status': None if base is None else base['status']}
+                     'base_status': None if base is None else base['status'],
+                     # SPEC23 package 7: the tilt for a level strip of the full-length model
+                     'tilt': fl.get('tilt_for_level_strip') if computed else None,
+                     'full_length_status': (fl or {}).get('status') if isinstance(fl, dict)
+                     else None,
+                     'full_length_reason': ((fl or {}).get('reason') or (fl or {}).get('error'))
+                     if isinstance(fl, dict) else None}
     return out
 
 
@@ -1645,5 +1706,454 @@ def sentences(sec):
             out.append((on.get(k) or {}).get('sentence'))
         we = lv.get('with_entry_profile') or {}
         out += [we.get('sentence'), we.get('reason')]
+        out += full_length_sentences(lv.get('full_length'))
     out += list(sec.get('limitations') or [])
     return [s for s in out if s]
+
+
+# ============================================================================= package 7: full
+# SPEC23 package 7: tilt, entry wedge and an off-centre strip need the full-length model
+# (``roll_stack.solve_full_stack``); it runs only when one of them is entered, otherwise the half
+# model applies and ``levels.<level>.full_length`` is not supplied. Frames (L7): mill coordinate
+# ``x = z - L/2`` (``z`` the barrel coordinate of the width model); NEAR side ``x < 0`` (the barrel
+# end ``z = 0``), FAR side ``x > 0``; the tool does not know which side is the drive side. The
+# screw position difference (tilt) is ``S_far - S_near`` of the upper roll pair (the model's
+# screw positions; the lower pair mirrors, so the roll gap at the bearing centres opens by the
+# difference at the far side and closes by it at the near side), counted from the base state
+# (gauge at the strip centre at the case exit gauge with equal screw loads per side); positive
+# opens the gap at the far end. Screw loads are per side (backup chock); their sum is the screw
+# load. The entry wedge is the entry thickness at the far strip edge minus the near edge, linear
+# across the strip, through the entry-deviation path of package 6.
+TILT_INPUT_LIMIT_M = 5e-4                # SPEC23 package 7: input range of the tilt
+ENTRY_WEDGE_FRACTION = 0.2               # SPEC23 package 7: |wedge| <= 0.2*H (input range)
+SIDE_STIFFNESS_SHARE = 0.5               # [D, SPEC23: analyst choice] k_side = K_h/2 per side
+TILT_STEP_M = 10e-6                      # [D, SPEC23: analyst choice, step size] tilt influence
+TILT_SEARCH_RANGE_M = (-200e-6, 200e-6)  # [D, SPEC23: analyst choice] default tilt search range
+# the bracket width of the tilt search: the onset camber tolerance of package 3 reused (a roll
+# position on the same micron scale; the brief gives none for the tilt) [D, SPEC23: analyst choice]
+TILT_SEARCH_TOLERANCE_M = ONSET_CAMBER_TOLERANCE_M
+FLAG_FULL = 'ROLL_STACK_FULL_LENGTH'
+FLAG_TILT_OUTSIDE = 'TILT_FOR_LEVEL_STRIP_OUTSIDE_TILT_RANGE'
+FLAG_ONE_SIDE = 'KISS_ON_ONE_SIDE_ONLY'
+TOP_FLAGS = TOP_FLAGS + (FLAG_FULL, FLAG_TILT_OUTSIDE, FLAG_ONE_SIDE)
+FULL_STATUSES = ('COMPUTED', 'BASE_NOT_CONVERGED')
+TILT_INFLUENCE_STATUSES = ('COMPUTED', 'KISS_SET_CHANGED_WITHIN_STEP', 'NOT_CONVERGED',
+                           'NOT_EVALUATED_STATE_NOT_CONVERGED')
+TILT_STATUSES = ('FOUND', 'BEYOND_MAXIMUM_TILT', 'BEYOND_MINIMUM_TILT', 'NOT_FOUND_IN_RANGE',
+                 'NOT_CONVERGED', 'NOT_EVALUATED_BASE_NOT_CONVERGED')
+OFF_CENTRE_REASON = ('the strip is off the mill centre, so the half model (kiss stiffness, '
+                     'bending influence and search, kiss onsets, heredity) does not apply; the '
+                     'full-length state is in full_length')
+HALF_MODEL_APPLIES = ('no tilt, no entry wedge and the strip on the mill centre: the half model '
+                      'applies (the full-length model gives the same state)')
+FULL_FRAME = (
+    'mill coordinate x from the mill centre (x = z - L/2); near side x < 0 (barrel end z = 0), '
+    'far side x > 0 (the tool does not know which is the drive side); screw position '
+    'difference = S_far - S_near of the upper roll pair (the lower pair mirrors it: the roll gap '
+    'at the bearing centres opens by the difference at the far side and closes by it at the '
+    'near side), counted from the base state (equal screw loads per side at the case exit '
+    'gauge at the strip centre), positive opens the gap at the far end; screw loads per side '
+    '(backup chock), their sum is the screw load; entry wedge = entry thickness at the far '
+    'strip edge minus the near edge')
+FULL_BASIS = (
+    'Full-length model (roll_stack.solve_full_stack): translation and rotation per roll, force '
+    'and moment balance per roll, the cantilever influence from the mill centre for the loads '
+    'on the same side [derived in SPEC23 package 7].',
+    'Base state: gauge at the strip centre held at the case exit gauge, equal screw loads per '
+    'side; then the tilt and the entry wedge applied with the base state\'s screw positions '
+    'held (a tilt is a change of the screw positions), housing stiffness per side K_h/2 [D, '
+    'SPEC23: analyst choice].',
+    'Cambers over the whole barrel: the healthy-header steady radius growth as computed (it '
+    'moves with the strip; not made symmetric) plus the ground camber as entered.',
+    'Tilt influence from a re-solved state at +10 um of screw position difference [D, SPEC23: '
+    'analyst choice, step size]; tilt for a level strip: Illinois on full warm-started solves '
+    'over the entered tilt range or -200 to +200 um [D, SPEC23: analyst choice], bracket '
+    'verified first, stop at |order-1| <= 0.01 I-units or a bracket below 1e-9 m.')
+FULL_LIMITATIONS = (
+    'Top and bottom roll pairs alike (pass-line symmetry; open point O11); no roll shifting or '
+    'crossing.',
+    'The flatness loop has no tilt actuator (open point O4).',
+    'The zero of the tilt is the base state (equal screw loads), not a mill\'s levelling.')
+
+
+def _camber_fn_full(spec, half_length_m, w):
+    """``x -> radius deviation`` over the whole barrel (mill coordinate): the entered parabolic
+    and profile forms are symmetric about the mill centre; the roll ground profile is read as
+    measured (not made symmetric)."""
+    if spec is None or spec['form'] != 'roll_ground_profile':
+        return _camber_fn(spec, half_length_m, w)
+    rp = w['roll_ground_profile']
+    zs, ds = rp['positions_m'], rp['radius_deviation_m']
+    c = w['roll']['barrel_length_m'] / 2
+    return lambda x: _interp(zs, ds, c + x)
+
+
+class _FullStack:
+    """The full-length stack of the case pass (one geometry, law, layout, camber set, strip
+    centre, tilt and wedge); its solves are counted in the half stack's statuses."""
+
+    def __init__(self, ctx, case, w):
+        rsi = ctx['rsi']
+        self.half = ctx['stack']
+        self.geom, self.law, self.nm = ctx['geom'], ctx['law'], ctx['nm']
+        self.offset = ctx['offset_m']
+        self.tilt = rsi.get('screw_position_difference_m') or 0.0
+        self.wedge = rsi.get('entry_wedge_m') or 0.0
+        self.applies = self.offset != 0.0 or self.tilt != 0.0 or self.wedge != 0.0
+        self.k_side = SIDE_STIFFNESS_SHARE * case['stand']['housing_stiffness_n_m']
+        self.bend = rsi['bending_n_per_chock']
+        lw = ctx['lw']
+        fns = [_camber_fn_full(rsi['work_roll_ground_camber'], lw / 2, w)]
+        if rsi['include_thermal_camber']:
+            st = ctx['steady']
+            zs, gs = st['z_m'], st['healthy_radius_growth_m']
+            c = w['roll']['barrel_length_m'] / 2
+            fns.append(lambda x: _interp(zs, gs, c + x))
+        self.work = _sum_fns(fns)
+        self.backup = ctx['backup']
+        dev, strain = ctx['entry']
+        xc, b = self.offset, self.law.width_m
+        self.dev = None if dev is None else (lambda x: dev(abs(x - xc)))
+        self.strain = None if strain is None else (lambda x: strain(abs(x - xc)))
+        wedge = self.wedge
+        self.dev_wedge = self.dev if wedge == 0.0 else _sum_fns(
+            [self.dev, lambda x: wedge * (x - xc) / b])
+        self.xi, self.edges = self.half.xi, self.half.edges
+
+    def inputs_block(self):
+        return {'model_used': 'full_length' if self.applies else 'half',
+                'strip_centre_offset_m': self.offset,
+                'screw_position_difference_m': self.tilt, 'entry_wedge_m': self.wedge,
+                'side_stiffness_n_m': self.k_side, 'frame': FULL_FRAME,
+                'reason': None if self.applies else HALF_MODEL_APPLIES}
+
+    def solve(self, k_fb, k_e, *, held, wedge=True, start=None):
+        r = rs.solve_full_stack(
+            self.geom, self.law, strip_centre_m=self.offset, feedback_stiffness_per_width_pa=k_fb,
+            bending_n_per_chock=self.bend, work_roll_camber=self.work,
+            backup_roll_camber=self.backup, held=held,
+            entry_deviation_m=self.dev_wedge if wedge else self.dev, start=start,
+            numerics=self.nm, entry_strain=self.strain,
+            entry_strain_stiffness_per_width_pa=k_e if self.strain is not None else 0.0)
+        self.half.solves += 1
+        self.half.statuses.append(r['status'])
+        return r
+
+    def tilted(self, k_fb, k_e, s0, d, start):
+        """The state at a screw position difference ``d`` from the base (positions held)."""
+        return self.solve(k_fb, k_e, held=('screw_position', ((s0[0] - d / 2.0, s0[1] + d / 2.0),
+                                                              self.k_side)), start=start)
+
+    def readings(self, state):
+        """Zone readings (no mirror) or None, slice I-units and the low-order coefficients of
+        the zone readings (or of the slice profile, weighted by slice width)."""
+        iu = rs.i_units(state, self.xi)
+        if self.edges is not None:
+            zr = rs.full_zone_readings(state, self.edges, self.xi)
+            cent = [(z['zone_lo_m'] + z['zone_hi_m']) / 2 for z in zr]
+            wts = [z['covered_width_m'] / (z['zone_hi_m'] - z['zone_lo_m']) for z in zr]
+            vals = [z['i_units'] if z['status'] == 'ON_STRIP' else 0.0 for z in zr]
+            kind = 'zone_readings'
+        else:
+            zr = None
+            mw = math.fsum(iu['weights']) / len(iu['weights'])
+            cent, wts, vals = list(iu['x_m']), [v / mw for v in iu['weights']], list(
+                iu['i_units'])
+            kind = 'slices_width_weighted'
+        bas = low_order_basis(cent, wts, LOW_ORDER)
+        if len(bas) < 2:
+            raise ValueError('the shapemeter covers fewer than two zones on the strip, so the '
+                             'order-1 (tilt) part of the flatness is not defined')
+        coef = [math.fsum(w_ * v * b for w_, v, b in zip(wts, vals, bk)) for bk in bas]
+        return zr, iu, {'basis': kind, 'order': LOW_ORDER, 'coefficients_i_units': coef,
+                        'order1_sign': 'positive: longer fibres toward the far side'}
+
+    def c1(self, state):
+        return self.readings(state)[2]['coefficients_i_units'][1]
+
+
+def _full_stack(ctx, case, w):
+    return _FullStack(ctx, case, w)
+
+
+def _gauge_or_none(state, x):
+    try:
+        return rs.full_gauge_at(state, x)
+    except ValueError:
+        return None
+
+
+def full_summary(fs, state):
+    """The readings of one full-length state (gauges by position, both sides)."""
+    lo, hi = state['strip_edges_m']
+    hc = state['centre_gauge_m']
+    zr, iu, low = fs.readings(state)
+    s_all, it_s, it_k = [], iter(state['strip_line_load_n_m']), iter(state['kiss_line_load_n_m'])
+    for f in state['strip']:
+        s_all.append(next(it_s) if f else next(it_k))
+    wide = state['strip_width_m'] > 2 * rs.EDGE_DROP_FAR_M
+    gat = (lambda x: rs.full_gauge_at(state, x))
+    s_near, s_far = rs.full_screw_positions(state, fs.k_side)
+    return {
+        'status': state['status'], 'range_status': state['range_status'],
+        'iterations': state['iterations'], 'residual': state['residual'],
+        'held': state['held'], 'screw_load_n': state['screw_load_n'],
+        'screw_load_near_side_n': state['screw_load_near_side_n'],
+        'screw_load_far_side_n': state['screw_load_far_side_n'],
+        'screw_position_near_m': s_near, 'screw_position_far_m': s_far,
+        'screw_position_difference_absolute_m': s_far - s_near,
+        'strip_force_n': state['strip_force_n'], 'kiss_force_n': state['kiss_force_n'],
+        'kiss_force_near_side_n': state['kiss_force_near_side_n'],
+        'kiss_force_far_side_n': state['kiss_force_far_side_n'],
+        'kiss_length_near_side_m': state['kiss_length_near_side_m'],
+        'kiss_length_far_side_m': state['kiss_length_far_side_m'],
+        'centre_gauge_m': hc, 'mean_gauge_m': state['mean_gauge_m'],
+        'exit_wedge_m': state['exit_wedge_m'],
+        'crown_25_mm_near_m': hc - gat(lo + rs.CROWN_EDGE_DISTANCE_M),
+        'crown_25_mm_far_m': hc - gat(hi - rs.CROWN_EDGE_DISTANCE_M),
+        'edge_drop_near_m': (gat(lo + rs.EDGE_DROP_FAR_M) - gat(lo + rs.EDGE_DROP_NEAR_M)
+                             if wide else None),
+        'edge_drop_far_m': (gat(hi - rs.EDGE_DROP_FAR_M) - gat(hi - rs.EDGE_DROP_NEAR_M)
+                            if wide else None),
+        'edge_drop_status': 'COMPUTED' if wide else 'NOT_DEFINED_STRIP_NARROWER_THAN_230_MM',
+        'work_roll_rotation_rad': state['theta_w_rad'], 'rigid_body': state['rigid_body'],
+        'profile': {'x_m': _thin(state['x_m']), 'dx_m': _thin(state['dx_m']),
+                    'on_strip': _thin(state['strip']),
+                    'exit_gauge_m': _thin(state['exit_gauge_m']),
+                    'gap_side_line_load_n_m': _thin(s_all),
+                    'backup_line_load_n_m': _thin(state['backup_line_load_n_m']),
+                    'kiss_contact': _thin(state['contact']['kiss']),
+                    'note': 'mill coordinate; gauge at slice centres (outside the strip: the '
+                            'roll-surface gap)'},
+        'i_units': {'x_m': _thin(iu['x_m']), 'i_units': _thin(iu['i_units'])},
+        'edge_slice_i_units_near': iu['i_units'][0], 'edge_slice_i_units_far': iu['i_units'][-1],
+        'zone_readings': (zr if zr is not None else
+                          not_supplied('no measurement.shapemeter: the low-order part uses the '
+                                       'slice profile, weighted by slice width')),
+        'low_order': low, 'solver_flags': list(state['flags'])}
+
+
+def full_change(fs, a, b):
+    """Change b - a of the readings of two full-length states (ONE helper, L8)."""
+    za, ia, la = fs.readings(a)
+    zb, ib, lb = fs.readings(b)
+    zones = None
+    if za is not None:
+        zones = [None if (p['status'] != 'ON_STRIP' or q['status'] != 'ON_STRIP')
+                 else q['i_units'] - p['i_units'] for p, q in zip(za, zb)]
+    out = {'slice_i_units': [v - u for u, v in zip(ia['i_units'], ib['i_units'])],
+           'zone_i_units': zones,
+           'low_order_i_units': [v - u for u, v in zip(la['coefficients_i_units'],
+                                                       lb['coefficients_i_units'])]}
+    for k in ('kiss_force_near_side_n', 'kiss_force_far_side_n', 'kiss_force_n',
+              'screw_load_near_side_n', 'screw_load_far_side_n', 'screw_load_n',
+              'exit_wedge_m', 'centre_gauge_m', 'mean_gauge_m', 'strip_force_n'):
+        out[k] = b[k] - a[k]
+    return out
+
+
+def _kiss_sides(state):
+    n, f = state['kiss_force_near_side_n'], state['kiss_force_far_side_n']
+    return n > 0.0, f > 0.0
+
+
+def _kiss_words(state):
+    n, f = _kiss_sides(state)
+    if n and f:
+        return (f'the work rolls touch on both sides of the strip '
+                f'({_kN(state["kiss_force_near_side_n"])} near, '
+                f'{_kN(state["kiss_force_far_side_n"])} far)')
+    if n or f:
+        side, v = (('near', state['kiss_force_near_side_n']) if n else
+                   ('far', state['kiss_force_far_side_n']))
+        return f'the work rolls touch on the {side} side of the strip only ({_kN(v)})'
+    return 'the work rolls do not touch outside the strip'
+
+
+def tilt_influence(fs, k_fb, k_e, s0, d0, state):
+    """Influence per um of screw position difference from a re-solved state at ``d0 +
+    TILT_STEP_M`` with the screw positions held (A4: never one linear step)."""
+    out = {'step_m': TILT_STEP_M, 'held': 'screw_position'}
+    if not _converged(state):
+        out.update(status='NOT_EVALUATED_STATE_NOT_CONVERGED',
+                   sentence='Not formed: the roll stack did not converge with the entered tilt.')
+        return out
+    other = fs.tilted(k_fb, k_e, s0, d0 + TILT_STEP_M, state)
+    out['step_state_status'] = other['status']
+    if not _converged(other):
+        out.update(status='NOT_CONVERGED', sentence=(
+            f'The roll stack did not converge with {_um(TILT_STEP_M)} more screw position '
+            f'difference ({_solver_words(other)}), so no tilt influence is given.'))
+        return out
+    ch = full_change(fs, state, other)
+    scale = 1.0 / (TILT_STEP_M * 1e6)
+
+    def per(v):
+        return None if v is None else v * scale
+    pu = {'slice_i_units': [per(v) for v in ch['slice_i_units']],
+          'zone_i_units': None if ch['zone_i_units'] is None else [per(v) for v in
+                                                                   ch['zone_i_units']],
+          'low_order_i_units': [per(v) for v in ch['low_order_i_units']]}
+    for k in ('kiss_force_near_side_n', 'kiss_force_far_side_n', 'screw_load_near_side_n',
+              'screw_load_far_side_n', 'exit_wedge_m', 'centre_gauge_m'):
+        pu[k] = per(ch[k])
+    if ch['zone_i_units'] is None:
+        pu['zone_note'] = 'no measurement.shapemeter: the slice I-units carry the influence'
+    out['per_um'] = pu
+    text = (f'per um of screw position difference the order-1 (tilt) flatness moves by '
+            f'{pu["low_order_i_units"][1]:.4g} I-units, the exit wedge by '
+            f'{_um(pu["exit_wedge_m"])} and the kiss force by '
+            f'{pu["kiss_force_near_side_n"]:.4g} N near and {pu["kiss_force_far_side_n"]:.4g} N '
+            'far (screw positions held).')
+    if state['contact']['kiss'] != other['contact']['kiss']:
+        out['status'] = 'KISS_SET_CHANGED_WITHIN_STEP'
+        out['sentence'] = ('The touching length outside the strip changed within the tilt step, '
+                           'so this is a mean over a changing contact: ' + text)
+    else:
+        out['status'] = 'COMPUTED'
+        out['sentence'] = 'From the entered tilt, ' + text
+    return out
+
+
+def tilt_for_level_strip(fs, k_fb, k_e, s0, base, rng, range_source):
+    """Screw position difference (from the base state) at which the order-1 coefficient of the
+    zone readings (or of the slice profile) is zero, screw positions held, the entry wedge in."""
+    lo, hi = rng
+    out = {'range_m': [lo, hi], 'range_source': range_source, 'held': 'screw_position',
+           'screw_position_difference_m': None}
+    if not _converged(base):
+        out.update(_not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE))
+        return out
+
+    def f(d):
+        st = fs.tilted(k_fb, k_e, s0, d, base)
+        return (fs.c1(st) if _converged(st) else None), st
+    r = _illinois(f, lo, hi, TILT_SEARCH_TOLERANCE_M, LOW_ORDER_TOLERANCE_I_UNITS)
+    out['evaluations'] = r['evaluations']
+    rtext = f'{_um(lo)} to {_um(hi)}'
+    if r['status'] == 'EVALUATION_FAILED':
+        out['status'] = 'NOT_CONVERGED'
+        out['sentence'] = (f'Not found: the roll stack did not converge at a screw position '
+                           f'difference of {_um(r["at"])} ({_solver_words(r["state"])}).')
+        return out
+    out['order1_at_minimum_i_units'] = r['f_lo']
+    out['order1_at_maximum_i_units'] = r['f_hi']
+    if r['status'] == 'SAME_SIGN':
+        if abs(r['f_hi']) < abs(r['f_lo']):
+            out['status'] = 'BEYOND_MAXIMUM_TILT'
+            out['sentence'] = (f'The tilt that would level the strip lies above the range '
+                               f'searched ({rtext}): even the largest tilt leaves '
+                               f'{r["f_hi"]:.4g} I-units of order-1 flatness.')
+        elif abs(r['f_lo']) < abs(r['f_hi']):
+            out['status'] = 'BEYOND_MINIMUM_TILT'
+            out['sentence'] = (f'The tilt that would level the strip lies below the range '
+                               f'searched ({rtext}): even the smallest tilt leaves '
+                               f'{r["f_lo"]:.4g} I-units of order-1 flatness.')
+        else:
+            out['status'] = 'NOT_FOUND_IN_RANGE'
+            out['sentence'] = (f'No tilt in the range searched ({rtext}) levels the strip, and '
+                               'neither end of the range comes closer.')
+        return out
+    if r['status'] == 'NOT_CONVERGED':
+        out['status'] = 'NOT_CONVERGED'
+        out['last_screw_position_difference_m'] = r['x']
+        out['sentence'] = (f'The search for the tilt that levels the strip did not settle within '
+                           f'{SEARCH_MAX_EVALUATIONS} solves (last at {_um(r["x"])}).')
+        return out
+    st = r['state']
+    out.update(status='FOUND', screw_position_difference_m=r['x'],
+               residual_order1_i_units=r['fx'],
+               change_from_entered_tilt_m=r['x'] - fs.tilt,
+               kiss_force_near_side_n=st['kiss_force_near_side_n'],
+               kiss_force_far_side_n=st['kiss_force_far_side_n'],
+               exit_wedge_m=st['exit_wedge_m'], low_order=fs.readings(st)[2])
+    out['sentence'] = (f'A screw position difference of {_um(r["x"])} (far minus near, from the '
+                       f'base state) takes out the order-1 flatness (screw positions held); '
+                       f'then {_kiss_words(st)} and the exit wedge is '
+                       f'{_um(st["exit_wedge_m"])}.')
+    return out
+
+
+def full_length_level(fs, k_fb, name, sp, h_ref, ml):
+    """``levels.<level>.full_length`` (SPEC23 package 7); not supplied when the half model
+    applies; an error is this block's own ``FAILED`` and never discards the level (L6)."""
+    if not fs.applies:
+        return not_supplied(HALF_MODEL_APPLIES)
+    try:
+        return _full_length_level(fs, k_fb, name, sp, h_ref, ml)
+    except SECTION_ERRORS as exc:
+        return failed(f'roll_stack.levels.{name}.full_length', exc)
+
+
+def _full_length_level(fs, k_fb, name, sp, h_ref, ml):
+    k_e = _entry_strain_k(sp, name)
+    base = fs.solve(k_fb, k_e, held=('centre_gauge', h_ref), wedge=False)
+    out = {'status': 'COMPUTED' if _converged(base) else 'BASE_NOT_CONVERGED',
+           'not_supplied': False, 'model': 'full_length', 'frame': FULL_FRAME,
+           'inputs': fs.inputs_block(), 'base': full_summary(fs, base),
+           'numerics': {'slices': len(base['x_m']), 'strip_slices': sum(base['strip'])}}
+    rng = (ml or {}).get('screw_position_difference_range_m')
+    rng, src = (list(rng), 'mill_limits') if rng is not None else (
+        list(TILT_SEARCH_RANGE_M), 'default_search_range')
+    if not _converged(base):
+        out['reason'] = (f'the full-length roll stack did not converge at the case pass '
+                         f'({_solver_words(base)})')
+        out['tilt_influence'] = _not_evaluated('NOT_EVALUATED_STATE_NOT_CONVERGED',
+                                               BASE_FAILED_SENTENCE)
+        out['tilt_for_level_strip'] = dict(
+            _not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE),
+            range_m=rng, range_source=src, screw_position_difference_m=None)
+        return out
+    s0 = rs.full_screw_positions(base, fs.k_side)
+    out['base_screw_positions_m'] = list(s0)
+    if fs.tilt == 0.0 and fs.wedge == 0.0:
+        state = base
+    else:
+        state = fs.tilted(k_fb, k_e, s0, fs.tilt, base)
+    out['state'] = full_summary(fs, state)
+    out['state_is_base'] = state is base
+    out['change_from_base'] = (None if state is base else
+                               {k: v for k, v in full_change(fs, base, state).items()
+                                if k not in ('slice_i_units',)})
+    out['state_sentence'] = (
+        f'With the entered tilt ({_um(fs.tilt)}), entry wedge ({_um(fs.wedge)}) and strip '
+        f'centre ({fs.offset * 1e3:.4g} mm from the mill centre), {_kiss_words(state)}; the '
+        f'screw loads are {_kN(state["screw_load_near_side_n"])} near and '
+        f'{_kN(state["screw_load_far_side_n"])} far and the exit wedge is '
+        f'{_um(state["exit_wedge_m"])} (far edge minus near edge).'
+        if _converged(state) else
+        f'The roll stack did not converge with the entered tilt and wedge '
+        f'({_solver_words(state)}); the state is shown with its status.')
+    out['tilt_influence'] = tilt_influence(fs, k_fb, k_e, s0, fs.tilt, state)
+    out['tilt_for_level_strip'] = tilt_for_level_strip(fs, k_fb, k_e, s0, base, rng, src)
+    return out
+
+
+def full_length_flags(fl):
+    """Top flags of one level's ``full_length`` block."""
+    if not isinstance(fl, dict) or fl.get('not_supplied', True) or \
+            fl.get('status') not in FULL_STATUSES:
+        return []
+    flags = [FLAG_FULL]
+    st = fl.get('state') or fl.get('base') or {}
+    if st.get('kiss_force_n', 0.0) > 0.0:
+        flags.append(FLAG_KISS)
+    if (st.get('kiss_force_near_side_n', 0.0) > 0.0) != (st.get('kiss_force_far_side_n', 0.0)
+                                                          > 0.0):
+        flags.append(FLAG_ONE_SIDE)
+    if st.get('range_status') not in (None, 'INSIDE'):
+        flags.append(FLAG_OUTSIDE_LAW)
+    if (fl.get('tilt_for_level_strip') or {}).get('status') in ('BEYOND_MAXIMUM_TILT',
+                                                                'BEYOND_MINIMUM_TILT'):
+        flags.append(FLAG_TILT_OUTSIDE)
+    if (fl.get('tilt_influence') or {}).get('status') == 'KISS_SET_CHANGED_WITHIN_STEP':
+        flags.append(FLAG_SET_CHANGED)
+    return flags + list(st.get('solver_flags') or [])
+
+
+def full_length_sentences(fl):
+    if not isinstance(fl, dict):
+        return []
+    return [fl.get('state_sentence'), fl.get('reason'),
+            (fl.get('tilt_influence') or {}).get('sentence'),
+            (fl.get('tilt_for_level_strip') or {}).get('sentence')]

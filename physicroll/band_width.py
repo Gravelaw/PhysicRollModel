@@ -659,7 +659,8 @@ def validate_width_model(w, pass_):
     out['roll_stack'] = band_roll_stack.validate(w.get('roll_stack'), roll['barrel_length_m'],
                                                  pass_['width_m'], out['roll_ground_profile'],
                                                  entry_thickness_m=pass_['entry_thickness_m'],
-                                                 entry_crown_m=out['entry_crown_m'])
+                                                 entry_crown_m=out['entry_crown_m'],
+                                                 strip_centre_m=out['strip_centre_m'])
     out['lateral_flow'] = validate_lateral_flow(w.get('lateral_flow'))
     out['previous_strip_widths_m'] = num_list('width_model.previous_strip_widths_m',
                                               w.get('previous_strip_widths_m', []),

@@ -31,7 +31,7 @@ a minimum: ``value >= min``), ``OUTSIDE_DECLARED_LIMIT``, ``BELOW_DECLARED_MINIM
 ``NOT_EVALUATED_LIMIT_NOT_ENTERED``, ``NOT_EVALUATED_NO_BITE``,
 ``NOT_EVALUATED_REGENERATIVE_LIMIT_UNKNOWN`` (negative torque; the word of
 ``operating.assess_pass_operating_plan``), ``NOT_EVALUATED_NO_MODEL`` (bending without
-``width_model.roll_stack``, tilt until the full-length stack),
+``width_model.roll_stack``; tilt without the full-length roll stack, SPEC23 package 7),
 ``NOT_EVALUATED_ROLL_STACK_UNDECIDED`` (SPEC23 package 3: with the roll stack, a feedback level
 whose bending search or state gave no value), ``NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN`` and
 ``NOT_EVALUATED_COIL_NOT_ENTERED``. With the roll stack (``stack_rows``) the bending row is the
@@ -529,9 +529,7 @@ def case_wide_checks(case, lim, coil, stack_rows=None):
                                   'width_model.roll_stack (the roll stack model)'))
     else:
         rows.append(bending_row(lim['bending_force_range_n_per_chock'], stack_rows))
-    rows.append(_no_model_row('screw_position_difference_m', 'm',
-                              lim['screw_position_difference_range_m'],
-                              'the full-length roll stack model'))
+    rows.append(tilt_row(lim['screw_position_difference_range_m'], stack_rows))
     return rows
 
 
@@ -611,6 +609,63 @@ def bending_row(rng, stack_rows):
     row = _combined('bending_force_n_per_chock', 'range', 'N per chock', None, levels,
                     'Roll stack, the bending that would take out the order-2 flatness:')
     row['range'] = list(rng)
+    return row
+
+
+TILT_NO_MODEL = ('Not checked: the tilt that levels the strip needs the full-length roll stack '
+                 'model, which runs only with width_model.roll_stack and a tilt, an entry wedge '
+                 'or an off-centre strip; without them the half model applies.')
+TILT_FRAME = ('screw position difference = far side minus near side of the upper roll pair '
+              '(the model\'s screw positions; the lower pair mirrors it), counted from the base '
+              'state of equal screw loads per side; the entered range is read in this frame')
+
+
+def tilt_row(rng, stack_rows):
+    """SPEC23 package 7: the tilt row. Without a range: not entered; with a range and the
+    full-length model (some level carries ``tilt``): per level the tilt for a level strip
+    against the range (combined without choosing a level); otherwise ``NOT_EVALUATED_NO_MODEL``
+    with the reason."""
+    q, unit = 'screw_position_difference_m', 'm'
+    if rng is None:
+        return _no_model_row(q, unit, None, '')
+    if not stack_rows or not any(isinstance((stack_rows.get(n) or {}).get('tilt'), dict)
+                                 for n in STACK_LEVELS):
+        row = _row(q, 'range', None, unit, None, NO_MODEL, TILT_NO_MODEL)
+        row['range'] = list(rng)
+        return row
+    lo, hi = rng
+    levels = {}
+    for name in STACK_LEVELS:
+        d = stack_rows.get(name) or {}
+        tf = d.get('tilt') if isinstance(d.get('tilt'), dict) else {}
+        st = tf.get('status')
+        if st == 'FOUND':
+            v = tf['screw_position_difference_m']
+            margin = min(v - lo, hi - v)
+            ok = lo <= v <= hi
+            levels[name] = {'status': WITHIN if ok else OUTSIDE, 'value': v, 'margin': margin,
+                            'nearer_end': 'minimum' if v - lo <= hi - v else 'maximum',
+                            'reason': (f'the tilt that levels the strip, {fmt(v, "m")}, is '
+                                       f'inside the entered range {fmt(lo, "m")} to '
+                                       f'{fmt(hi, "m")} (margin {fmt(margin, "m")} to the '
+                                       'nearer end).')}
+        elif st in ('BEYOND_MAXIMUM_TILT', 'BEYOND_MINIMUM_TILT'):
+            end = 'maximum' if st == 'BEYOND_MAXIMUM_TILT' else 'minimum'
+            at = fmt(hi if end == 'maximum' else lo, 'm')
+            levels[name] = {'status': OUTSIDE, 'value': None, 'margin': None,
+                            'reason': f'the tilt that levels the strip lies beyond the entered '
+                                      f'{end} ({at}).'}
+        else:
+            words = (tf.get('sentence') or d.get('full_length_reason') or d.get('reason')
+                     or 'the full-length roll stack gave no value.')
+            levels[name] = {'status': SEARCH_UNDECIDED, 'value': None, 'margin': None,
+                            'reason': 'not decided: ' + words[0].lower() + words[1:]}
+        levels[name]['search_status'] = st
+    row = _combined(q, 'range', unit, None, levels,
+                    'Roll stack (full length), the tilt that would take out the order-1 '
+                    'flatness:')
+    row['range'] = list(rng)
+    row['frame'] = TILT_FRAME
     return row
 
 
