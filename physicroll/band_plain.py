@@ -3712,6 +3712,17 @@ FLAGS = {
         'At the strip edge the model\'s tension falls below zero; the edge would be slack, which '
         'this model cannot describe.',
         'Read the edge as loose; no edge tension is given.'),
+    # SPEC23 package 9
+    'SPRAY_ROWS_MODELLED': (
+        'The spray header was entered with several rows per roll; each row cools with its own '
+        'share of the flow.',
+        'Check the rows, their shares and which rows the zone valves switch against the header '
+        'drawing.'),
+    'OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON': (
+        'The oil that reaches a lane when a zone closes is taken from the spray rows you '
+        'entered: the rows that stay on keep supplying it.',
+        'The value with the oil held as before the switch (oil carried over on the roll) is '
+        'still shown beside it.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 
@@ -4261,7 +4272,9 @@ def _strip_view(result):
                              'end_m': s['end_m'], 'peak_deviation_m': s['peak_deviation_m'],
                              'width_at_half_peak_m': s['width_at_half_peak_m'],
                              'sign': s['sign']} for s in ts.get('stripes') or []])
-    elif _good(result.get('screens')) and case.get('coolant') is not None:
+    elif _good(result.get('screens')) and case.get('coolant') is not None and (
+            (result['screens'].get('spray_coverage') or {}).get('status')
+            != 'NOT_ASSESSED_HEADER_OF_ROWS'):
         sc = result['screens']
         out.update(available=True, source='spray coverage screen (no width model)',
                    barrel_length_m=case['coolant']['barrel_length_m'],
@@ -4977,7 +4990,9 @@ def _hot_stripe_view(result, case=None):
                         'high': nb['largest_over_weights_0_to_1_i_units'],
                         'used': nb['held_i_units'], 'follows': nb['following_valves_i_units'],
                         'hot': None, 'event': True, 'terms': {},
-                        'sign_depends': bool(e.get('sign_depends_on_oil_supply_bound'))})
+                        # SPEC23 package 9: a bound chosen by the spray header decides it
+                        'sign_depends': bool(e.get('sign_depends_on_oil_supply_bound'))
+                        and not (e.get('oil_supply_bound') or {}).get('chosen')})
     band_text = (f'Compared with a healthy, fully supplied header, the roll, the oil film and '
                  f'the softer metal together give between {_f3(r0["low"])} and '
                  f'{_f3(r0["high"])} I-units at the largest band ({r0["label"]}), depending on '

@@ -143,6 +143,20 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   reported as outside the linear model, with no tension given. The steady thermal model still
   refuses a roll whose only cooling is through its ends.
 
+- **A10, package 9 as built, with one point where the reviewer overruled the brief (holds for
+  packages 10 and 11).** `physicroll/spray_rows.py`; `width_model.spray_rows`; one row of share 1
+  reproduces the single-row header bit for bit. For a header of rows in which the rows that stay
+  on wet the whole strip, the default of `local_coupling.event_oil_supply` is `follows_valves`,
+  NOT `held` as package 9's text says: with the rows entered, the header itself says which rows
+  keep supplying, and "following the valves" computes exactly that; `held` would ignore the oil
+  of the rows that closed and can hide starvation (fixture: +21.4 I-units held against -9.3
+  following, where the stay-on row supplies 0.29 of the film's need). `held` is reported beside
+  it as the carry-over bound; each event states whether the two bounds coincide and the ratio of
+  the remaining supply to the film's need at the worst lane. The flag is
+  `OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON`. The single-row header is unchanged (both bounds, no
+  default). `screens.spray_coverage` is `NOT_ASSESSED_HEADER_OF_ROWS` when rows are entered. The
+  mill-data demo carries no rows (they would move the stack numbers pinned by packages 3 to 8).
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

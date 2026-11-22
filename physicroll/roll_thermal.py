@@ -501,6 +501,103 @@ def _check_ends(ends, roll):
     return ends.validate(roll.barrel_length_m)
 
 
+# --------------------------------------------------------------------------- SPEC23 package 9
+# A header of several rows per work roll (opt-in). ``rows`` is a list of
+# ``(SprayHeader, flow_share, coolant_temperature_k or None)``: each row's SprayHeader gives its
+# geometry, footprint and flow exponent (its two coefficient fields are not read); the spray
+# coefficient and the background coefficient are those of the header passed beside it (the
+# header total). The mantle coefficient is the sum over rows [derived in SPEC23]
+#     h(z) = h_bg + h_spray*sum_r share_r*weight_r(z)
+# with each row's weight its own ``weight_profile`` (a healthy row averages to 1, so a healthy
+# header averages to 1); with a coolant temperature per row the coolant term is the heat flux
+#     h_bg*(T - T_c) + sum_r h_spray*share_r*weight_r(z)*(T - T_r)
+# (a row hotter than the roll heats it). Nozzle levels and flat nozzle indices run over the rows
+# in order: row 0's nozzles first. ``rows=None`` is the single-row code path, bit for bit; one
+# row of share 1 with the header's own geometry and no own coolant temperature reproduces it
+# float for float.
+SPRAY_ROWS_MAX = 4                  # SPEC23 package 9: 1 to 4 rows per work roll
+SPRAY_ROWS_SHARE_TOL = 1e-9         # SPEC23 package 9: the shares sum to 1 within this
+ROWS_FRAME = ('per work roll (one header of rows on each work roll, the same on both); flow '
+              'share = the row\'s fraction of the header\'s total flow (the spray coefficient of '
+              'the header is the header total); flat nozzle index over the rows in order, row 0 '
+              'first; coolant temperature per row in K; circumferential mean (which side of the '
+              'roll a row sprays from is not resolved)')
+ROWS_LIMITATION = ('Spray rows as entered: each row adds its own cooling weight with its flow '
+                   'share (no interaction between rows or banks, no valve dynamics, pulse timing '
+                   'or minimum on and off time); circumferential mean, so the side and arc of a '
+                   'row are not resolved.')
+
+
+def _check_rows(rows, roll):
+    """Validated ``rows`` (a list of ``(SprayHeader, share, coolant_k or None)``) or None."""
+    if rows is None:
+        return None
+    rs = _seq('rows', rows)
+    if not 1 <= len(rs) <= SPRAY_ROWS_MAX:
+        raise ValueError(f'rows takes 1 to {SPRAY_ROWS_MAX} spray rows, got {len(rs)}')
+    out = []
+    for i, r in enumerate(rs):
+        if not isinstance(r, (list, tuple)) or len(r) != 3:
+            raise ValueError(f'rows[{i}] must be (SprayHeader, flow_share, coolant_temperature_k '
+                             'or None)')
+        hdr, share, temp = r
+        if not isinstance(hdr, SprayHeader):
+            raise ValueError(f'rows[{i}] must start with a SprayHeader')
+        try:
+            hdr.nozzle_positions(roll.barrel_length_m)
+        except ValueError as exc:
+            raise ValueError(f'rows[{i}]: {exc}') from None
+        share = _num(f'rows[{i}].flow_share', share, lo=0.0, lo_open=True, hi=1.0)
+        if temp is not None:
+            temp = _num(f'rows[{i}].coolant_temperature_k', temp, lo=200.0, hi=600.0)
+        out.append((hdr, share, temp))
+    total = math.fsum(s for _, s, _ in out)
+    if abs(total - 1.0) > SPRAY_ROWS_SHARE_TOL:
+        raise ValueError(f'the flow shares of the rows must sum to 1 within '
+                         f'{SPRAY_ROWS_SHARE_TOL:g} (they sum to {total:.12g})')
+    return out
+
+
+def row_nozzle_counts(rows, barrel_length_m):
+    """Nozzles per row (the flat index of row ``r``'s first nozzle is the sum of the counts
+    before it)."""
+    return [len(h.nozzle_positions(barrel_length_m)) for h, _, _ in rows]
+
+
+def _split_levels(rows, levels, barrel_length_m):
+    counts = row_nozzle_counts(rows, barrel_length_m)
+    lv = _levels(levels, sum(counts))
+    out, k = [], 0
+    for c in counts:
+        out.append(lv[k:k + c])
+        k += c
+    return out, lv
+
+
+def _rows_profile(rows, z_cells, levels, kind):
+    z = _seq('z_cells', z_cells)
+    if len(z) < 2:
+        raise ValueError('z_cells needs >= 2 strictly increasing cell centres')
+    length = z[-1] + (z[-1] - z[-2]) / 2
+    per_lv, _ = _split_levels(rows, levels, length)
+    prof = [getattr(h, kind)(z, lv) for (h, _, _), lv in zip(rows, per_lv)]
+    return [math.fsum(s * p[j] for (_, s, _), p in zip(rows, prof)) for j in range(len(z))]
+
+
+def rows_weight_profile(rows, z_cells, levels):
+    """Cooling weight of a header of rows: ``sum_r share_r*weight_r(z)``, each row's
+    ``weight_profile`` at its own levels (``level**n`` per row) [derived in SPEC23]. ``levels``:
+    None (all 1.0) or one level per nozzle over the rows in order."""
+    return _rows_profile(rows, z_cells, levels, 'weight_profile')
+
+
+def rows_flow_profile(rows, z_cells, levels):
+    """Liquid that lands, for a header of rows: ``sum_r share_r*flow_r(z)``, each row's
+    ``flow_profile`` (linear in its level; the heat-transfer exponent does not apply). A healthy
+    header averages to 1 of the header's total flow per barrel length."""
+    return _rows_profile(rows, z_cells, levels, 'flow_profile')
+
+
 # --------------------------------------------------------------------------- grid / problem
 class _Grid:
     def __init__(self, roll, axial_cell_m, radial_cells):
@@ -545,7 +642,7 @@ class _Grid:
 class _Problem:
     """Discrete operators for one piecewise-constant segment."""
 
-    def __init__(self, roll, header, segment, grid, ends=None):
+    def __init__(self, roll, header, segment, grid, ends=None, rows=None):
         self.g = grid
         radius, length = roll.radius_m, roll.barrel_length_m
         rho_c = roll.density_kg_m3 * roll.specific_heat_j_kgk
@@ -588,23 +685,47 @@ class _Problem:
                 t_end = (segment.coolant_temperature_k if ends.end_temperature_k is None
                          else float(ends.end_temperature_k))
                 self.end = {'ge': ge, 'ce': [g / (rho_c * dz) for g in ge], 't_end': t_end}
-        positions = header.nozzle_positions(length)
+        self.rows, self.row_weights, self.row_temps, self.ht = rows, None, None, None
+        self.tc = segment.coolant_temperature_k
         levels = segment.nozzle_levels
-        self.levels = _levels(levels, len(positions))
-        self.positions = positions
-        weight = header.weight_profile(grid.z, self.levels)
+        if rows is None:
+            positions = header.nozzle_positions(length)
+            self.levels = _levels(levels, len(positions))
+            self.positions = positions
+            weight = header.weight_profile(grid.z, self.levels)
+        else:                               # SPEC23 package 9: the rows' weights add
+            per_lv, self.levels = _split_levels(rows, levels, length)
+            self.positions = [x for h, _, _ in rows for x in h.nozzle_positions(length)]
+            ws = [h.weight_profile(grid.z, lv) for (h, _, _), lv in zip(rows, per_lv)]
+            self.row_weights = ws
+            weight = [math.fsum(s * w[j] for (_, s, _), w in zip(rows, ws))
+                      for j in range(grid.nz)]
+            self.row_temps = [self.tc if t is None else t for _, _, t in rows]
+            if any(t != self.tc for t in self.row_temps):
+                bg, hs = header.background_htc_w_m2k, header.spray_mean_htc_w_m2k
+                # h*T_coolant as a heat-flux coefficient sum: one coolant temperature per row
+                self.ht = [bg * self.tc + hs * math.fsum(
+                    s * w[j] * t for (_, s, _), w, t in zip(rows, ws, self.row_temps))
+                    for j in range(grid.nz)]
         self.weight = weight
         self.h = [header.background_htc_w_m2k + header.spray_mean_htc_w_m2k * w for w in weight]
-        self.tc = segment.coolant_temperature_k
         kk = k_r / (radius - grid.rc[-1])
         self.kk = kk
         # surface: flux into last cell per rad per m = S_j - Gs_j * T_last
         self.gs = [radius * kk * h / (kk + h) for h in self.h]
-        self.src = [radius * kk * (q + h * self.tc) / (kk + h) for q, h in zip(self.q, self.h)]
+        if self.ht is None:
+            self.src = [radius * kk * (q + h * self.tc) / (kk + h)
+                        for q, h in zip(self.q, self.h)]
+        else:
+            self.src = [radius * kk * (q + ht) / (kk + h)
+                        for q, h, ht in zip(self.q, self.h, self.ht)]
         self.radius = radius
 
     def surface_temperature(self, t_last):
         kk, tc = self.kk, self.tc
+        if self.ht is not None:
+            return [(q + ht + kk * t) / (kk + h)
+                    for q, h, ht, t in zip(self.q, self.h, self.ht, t_last)]
         return [(q + h * tc + kk * t) / (kk + h) for q, h, t in zip(self.q, self.h, t_last)]
 
     def heat_rates(self, t_last):
@@ -612,8 +733,21 @@ class _Problem:
         ts = self.surface_temperature(t_last)
         area = 2 * math.pi * self.radius * self.g.dz
         hin = area * sum(self.q)
-        hout = area * sum(h * (t - self.tc) for h, t in zip(self.h, ts))
+        if self.ht is not None:
+            hout = area * sum(h * t - ht for h, ht, t in zip(self.h, self.ht, ts))
+        else:
+            hout = area * sum(h * (t - self.tc) for h, t in zip(self.h, ts))
         return hin, hout
+
+    def row_heat_out(self, t_last, header):
+        """SPEC23 package 9: (heat removed by each row, by the background) [W] at the state
+        (rows only); they add up to the mantle loss of ``heat_rates``."""
+        ts = self.surface_temperature(t_last)
+        area = 2 * math.pi * self.radius * self.g.dz
+        hs, bg = header.spray_mean_htc_w_m2k, header.background_htc_w_m2k
+        per = [area * hs * s * math.fsum(wj * (t - tr) for wj, t in zip(w, ts))
+               for (_, s, _), w, tr in zip(self.rows, self.row_weights, self.row_temps)]
+        return per, area * bg * math.fsum(t - self.tc for t in ts)
 
     def end_heat_in(self, rows):
         """(near, far) heat rates INTO the roll through the two barrel end faces [W] at the
@@ -927,12 +1061,17 @@ def _base_flags(prob, header):
              'CIRCUMFERENTIALLY_AVERAGED']
     if any(lv < 1.0 for lv in prob.levels):
         flags.append('NOZZLES_REDUCED_OR_OFF')
-    w_eff = header.effective_footprint_width_m
-    ratio = w_eff / header.nozzle_pitch_m
-    if header.footprint_profile == 'tophat' and abs(ratio - round(ratio)) > 1e-6:
+    hdrs = [header] if prob.rows is None else [h for h, _, _ in prob.rows]
+    ratios = [(h.effective_footprint_width_m, h) for h in hdrs]
+    if any(h.footprint_profile == 'tophat'
+           and abs(w / h.nozzle_pitch_m - round(w / h.nozzle_pitch_m)) > 1e-6 for w, h in ratios):
         flags.append('TOP_HAT_FOOTPRINTS_GIVE_PITCH_PERIODIC_HTC')
-    if w_eff < header.nozzle_pitch_m:
+    if any(w < h.nozzle_pitch_m for w, h in ratios):
         flags.append('NO_NOMINAL_OVERLAP_GAPS_BETWEEN_FANS')
+    if prob.rows is not None:           # SPEC23 package 9 (only with entered rows)
+        flags.append('SPRAY_ROWS_ENTERED')
+        if prob.ht is not None:
+            flags.append('ROW_COOLANT_TEMPERATURES_ENTERED')
     if prob.end is not None:            # SPEC23 package 8 (only with entered ends)
         flags[0] = 'BARREL_END_LOSS_ENTERED'
     if prob.heaters:
@@ -948,7 +1087,38 @@ def _limitations(probs):
         out[3] = ENDS_LIMITATION
     if any(p.heaters for p in probs):
         out.append(HEATER_LIMITATION)
+    if any(p.rows is not None for p in probs):
+        out.append(ROWS_LIMITATION)
     return out
+
+
+def _rows_block(prob, header, t_last=None):
+    """The ``rows`` block of a result (only when ``rows`` was given): per row its share,
+    coolant temperature used, nozzles (flat index of the first), levels and mean cooling weight
+    over the barrel; at a steady state also the heat each row removes (W)."""
+    out, k = [], 0
+    length = prob.g.dz * prob.g.nz
+    heat = bg = None
+    if t_last is not None:
+        heat, bg = prob.row_heat_out(t_last, header)
+    for r, ((h, s, t), w, tr) in enumerate(zip(prob.rows, prob.row_weights, prob.row_temps)):
+        n = len(h.nozzle_positions(length))
+        row = {'index': r, 'flow_share': s, 'coolant_temperature_entered_k': t,
+               'coolant_temperature_used_k': tr, 'nozzle_count': n, 'first_flat_index': k,
+               'nozzle_positions_m': list(prob.positions[k:k + n]),
+               'nozzle_levels': list(prob.levels[k:k + n]),
+               'mean_weight': math.fsum(w) / len(w), 'weight_profile': list(w)}
+        if heat is not None:
+            row['heat_out_w'] = heat[r]
+        out.append(row)
+        k += n
+    blk = {'rows': out, 'frame': ROWS_FRAME,
+           'basis': 'h = h_bg + h_spray*sum_r share_r*weight_r(z); coolant term '
+                    'h_bg*(T - T_c) + sum_r h_spray*share_r*weight_r*(T - T_r) [derived in '
+                    'SPEC23]'}
+    if bg is not None:
+        blk['background_heat_out_w'] = bg
+    return blk
 
 
 def _ends_block(ends, probs, end_in, unit):
@@ -967,7 +1137,8 @@ def _ends_block(ends, probs, end_in, unit):
 
 # --------------------------------------------------------------------------- public API
 def steady_state(roll, header, segment, *, axial_cell_m=0.005, radial_cells=16,
-                 expansion_constraint='axially_free', reference_temperature_k=None, ends=None):
+                 expansion_constraint='axially_free', reference_temperature_k=None, ends=None,
+                 rows=None):
     """Steady roll temperature and thermal radius profile for one operating segment.
 
     ``segment.duration_s`` is ignored. ``reference_temperature_k`` (default: the coolant
@@ -975,17 +1146,21 @@ def steady_state(roll, header, segment, *, axial_cell_m=0.005, radial_cells=16,
     ``heat_out_w``, ``residual_w`` (the steady energy ledger). ``ends`` (SPEC23 package 8,
     ``RollEnds`` or None): end loss and surface heaters; with ends, ``heat_in_w`` is the surface
     heat (bite and heaters), ``heat_out_w`` the mantle loss minus the heat into the roll through
-    the end faces, and the result gains an ``ends`` block.
+    the end faces, and the result gains an ``ends`` block. ``rows`` (SPEC23 package 9, a list
+    of ``(SprayHeader, flow_share, coolant_temperature_k or None)`` or None): a header of
+    several rows (section above); levels run over the rows in order, and the result gains a
+    ``rows`` block with the heat each row removes.
     """
     grid, factor = _common(roll, header, axial_cell_m, radial_cells, expansion_constraint)
     if not isinstance(segment, ThermalSegment):
         raise ValueError('segment must be ThermalSegment')
     segment.validate()
     ends = _check_ends(ends, roll)
+    srows = _check_rows(rows, roll)
     t_ref = (segment.coolant_temperature_k if reference_temperature_k is None else
              _num('reference_temperature_k', reference_temperature_k, lo=200.0, hi=600.0))
     t0 = time.perf_counter()
-    prob = _Problem(roll, header, segment, grid, ends)
+    prob = _Problem(roll, header, segment, grid, ends, srows)
     if max(prob.h) <= 0:
         raise ValueError('steady state needs a positive heat-transfer coefficient somewhere')
     # spectrum bounds for the pseudo-time sequence
@@ -1041,6 +1216,9 @@ def steady_state(roll, header, segment, *, axial_cell_m=0.005, radial_cells=16,
                        residual, rms, stagnated, lam_min, converged, wall, flags)
     if ends is not None:
         out['ends'] = _ends_block(ends, [prob], end_in, 'w')
+    if srows is not None:
+        out['rows'] = _rows_block(prob, header, rows[-1])
+    if ends is not None or srows is not None:
         out['limitations'] = _limitations([prob])
     return _checked(out)
 
@@ -1108,7 +1286,8 @@ def history_metrics(time_s, values):
 
 def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1.0,
              axial_cell_m=0.005, radial_cells=16, record_times_s=(), monitor_positions_m=(),
-             expansion_constraint='axially_free', reference_temperature_k=None, ends=None):
+             expansion_constraint='axially_free', reference_temperature_k=None, ends=None,
+             rows=None):
     """Transient roll temperature / thermal radius for a sequence of operating segments.
 
     ``initial``: 'uniform_coolant' (first segment's coolant temperature) or a previous
@@ -1119,10 +1298,12 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
     centres) at ``monitor_positions_m``. ``reference_temperature_k`` (default: first
     segment's coolant temperature) is the zero of the radius growth. ``ends`` (SPEC23 package
     8): as ``steady_state``; ``heat_out_j`` is then the mantle loss minus the heat into the roll
-    through the end faces, and the result gains an ``ends`` block.
+    through the end faces, and the result gains an ``ends`` block. ``rows`` (SPEC23 package 9):
+    as ``steady_state``; the result gains a ``rows`` block (without the per-row heat).
     """
     grid, factor = _common(roll, header, axial_cell_m, radial_cells, expansion_constraint)
     ends = _check_ends(ends, roll)
+    srows = _check_rows(rows, roll)
     segs = _seq('segments', segments)
     if not segs:
         raise ValueError('segments must be a nonempty list of ThermalSegment')
@@ -1140,7 +1321,7 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
     t_ref = (tc0 if reference_temperature_k is None else
              _num('reference_temperature_k', reference_temperature_k, lo=200.0, hi=600.0))
     rows = _initial_rows(initial, grid, tc0)
-    probs = [_Problem(roll, header, s, grid, ends) for s in segs]
+    probs = [_Problem(roll, header, s, grid, ends, srows) for s in segs]
     # PR leaves modes stiff in r AND z undamped when (dt/2)*4*a_z/dz^2 >> 1; cap the step
     # at (dt/2)*4*a_z/dz^2 <= 2 (amplification of such modes <= 1/3)
     a_z = roll.conductivity_w_mk / (roll.density_kg_m3 * roll.specific_heat_j_kgk)
@@ -1270,6 +1451,9 @@ def simulate(roll, header, segments, *, initial='uniform_coolant', time_step_s=1
                     SOURCES['lloyd_2010'], SOURCES['tucker_2006']]}
     if ends is not None:
         out['ends'] = _ends_block(ends, probs, (end_near, end_far), 'j')
+    if srows is not None:
+        out['rows'] = _rows_block(last, header)
+    if ends is not None or srows is not None:
         out['limitations'] = _limitations(probs)
     return _checked(out)
 
@@ -1289,15 +1473,17 @@ class ControlledRun:
     no record times) it reproduces ``simulate`` to float rounding. The energy ledger is the
     one of ``simulate``. Operators are cached per level set (rounded to 6 decimals), the
     oldest dropped beyond ``max_cached_level_sets``. ``result()`` returns what ``simulate``
-    returns at its end, without snapshots, monitors and wall time. ``ends`` (SPEC23 package 8):
-    as ``simulate``.
+    returns at its end, without snapshots, monitors and wall time. ``ends`` (SPEC23 package 8)
+    and ``rows`` (package 9): as ``simulate``.
     """
 
     def __init__(self, roll, header, base_segment, *, initial, axial_cell_m=0.005,
                  radial_cells=16, expansion_constraint='axially_free',
-                 reference_temperature_k=None, max_cached_level_sets=512, ends=None):
+                 reference_temperature_k=None, max_cached_level_sets=512, ends=None,
+                 rows=None):
         grid, factor = _common(roll, header, axial_cell_m, radial_cells, expansion_constraint)
         self._ends = _check_ends(ends, roll)
+        self._srows = _check_rows(rows, roll)
         self._end_in = [0.0, 0.0]
         if not isinstance(base_segment, ThermalSegment):
             raise ValueError('base_segment must be ThermalSegment')
@@ -1326,7 +1512,10 @@ class ControlledRun:
         self.time_s = 0.0
 
     def _entry(self, levels):
-        n = len(self._header.nozzle_positions(self._roll.barrel_length_m))
+        if self._srows is None:
+            n = len(self._header.nozzle_positions(self._roll.barrel_length_m))
+        else:
+            n = sum(row_nozzle_counts(self._srows, self._roll.barrel_length_m))
         lv = _levels(levels, n)
         key = tuple(round(v, 6) for v in lv)
         if key in self._cache:
@@ -1338,7 +1527,7 @@ class ControlledRun:
                 strip_width_m=self._base.strip_width_m,
                 coolant_temperature_k=self._base.coolant_temperature_k,
                 strip_centre_m=self._base.strip_centre_m, nozzle_levels=list(lv))
-            prob = _Problem(self._roll, self._header, seg, self._grid, self._ends)
+            prob = _Problem(self._roll, self._header, seg, self._grid, self._ends, self._srows)
             ent = (prob, _Stepper(prob))
             while len(self._cache) >= self._cap:
                 self._cache.pop(next(iter(self._cache)))
@@ -1434,6 +1623,9 @@ class ControlledRun:
                         SOURCES['lloyd_2010'], SOURCES['tucker_2006']]}
         if self._ends is not None:
             out['ends'] = _ends_block(self._ends, [prob], tuple(self._end_in), 'j')
+        if self._srows is not None:
+            out['rows'] = _rows_block(prob, self._header)
+        if self._ends is not None or self._srows is not None:
             out['limitations'] = _limitations([prob])
         return _checked(out)
 

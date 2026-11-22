@@ -1263,7 +1263,20 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
     else:
         scr['film'] = scr['film_regime'] = None
     c = case['coolant']
-    if c is not None:
+    if c is not None and (case.get('width_model') or {}).get('spray_rows') is not None:
+        # SPEC23 package 9: the coverage check knows one row of identical nozzles; with a header
+        # of rows it would assess a header the case no longer describes, so it is not assessed
+        # (nothing reads a band-risk stripe from it: the width model's evidence is used)
+        scr['spray_coverage'] = {
+            'status': COVERAGE_NOT_ASSESSED_ROWS, 'not_supplied': False,
+            'reason': ('the coverage check counts the fans of one row of identical nozzles; '
+                       'the case enters a header of several rows (width_model.spray_rows), so '
+                       'the check is not assessed; the rows are assessed by the roll thermal '
+                       'model of the width section')}
+        scr['thermal'] = scr['band_position_match'] = None
+        scr['coverage_profile'] = None
+        scr['band_risk_stripes'] = None
+    elif c is not None:
         cov = bs.spray_coverage(c['barrel_length_m'], c['nozzle_pitch_m'], c['standoff_m'],
                                 c['spray_angle_rad'], c['offset_angle_rad'],
                                 tuple(c['blocked_nozzle_indices']),
@@ -1334,6 +1347,9 @@ def _failed_screens(case, exc, slip, contact_length, flags, no_bite=False):
             'film': None, 'film_regime': None, 'spray_coverage': None, 'thermal': None,
             'band_position_match': None, 'coverage_profile': None, 'band_risk_stripes': None}
 
+
+# SPEC23 package 9: status of the coverage check when the case enters a header of rows
+COVERAGE_NOT_ASSESSED_ROWS = 'NOT_ASSESSED_HEADER_OF_ROWS'
 
 def _coverage_width(case):
     """SPEC22: a supplied pattern width of the width model's header, when the coverage check's

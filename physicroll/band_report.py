@@ -1458,6 +1458,7 @@ def _width_section(r):
             body += _shape_notes(st)
         body += ('<h3>Steady stripes</h3>' + _stripe_table(w) + _ripple_line(w))
         body += _edge_falloff_block(ts)                          # SPEC23 package 8
+        body += _spray_rows_block(ts)                            # SPEC23 package 9
         body += _width_coupling_block(w)
         body += _lateral_flow_block(w)
     pos = w.get('positions')
@@ -1702,6 +1703,78 @@ def _edge_falloff_block(ts):
             'computed growth. ' + _e(end_text) + '</p>'
             + _table(['edge', 'roll beyond the edge', 'mean cooling there', 'Biot number',
                       'decay length (closed form)', 'decay length (fitted)'], rows))
+
+
+ROLE_WORDS = {'basic': 'basic (lubrication)', 'selective': 'selective', 'edge': 'edge',
+              'hot_edge': 'hot edge'}
+OIL_CHOICE_WORDS = {
+    'header': 'Oil supply after a valve event: taken from the rows entered, which say which '
+              'rows keep supplying when a zone closes (the rows that stay on go on, the switched '
+              'rows stop); the oil held as before the event (carry-over) is reported beside it.',
+    'entered': 'Oil supply after a valve event: as entered in the case; it takes precedence '
+               'over the header.',
+    None: 'Oil supply after a valve event: not decided by this header, so both bounds are '
+          'reported (oil held as before, oil following the valves).'}
+
+
+def _num_or(v, digits=3, unit='', none='not computed'):
+    return _f(v, digits=digits, unit=unit) if _ok(v) else none
+
+
+def _oil_bound_words(e):
+    """SPEC23 package 9: which bound the spray header (or the entry) chose for an event."""
+    ob = e.get('oil_supply_bound')
+    if not isinstance(ob, dict):
+        return ''
+    ratio = ob.get('supply_to_need_ratio_at_worst_lane')
+    tail = ''
+    if _ok(ratio):
+        tail = (' The rows still supplying give ' + _f(ratio, digits=3) + ' times what the film '
+                'needs at the worst lane, so the two values '
+                + ('coincide.' if ob.get('bounds') == 'COINCIDE' else 'differ.'))
+    if ob.get('chosen_by') == 'header':
+        return (' The header\'s rows say which keep supplying, so the value with the oil '
+                'following the valves is taken.' + tail)
+    if ob.get('chosen_by') == 'entered':
+        return (' The case enters which bound to take: the oil '
+                + ('held.' if ob.get('chosen') == 'held' else 'following the valves.') + tail)
+    return ' The header does not decide between the two bounds for this event.' + tail
+
+
+def _spray_rows_block(ts):
+    """SPEC23 package 9: the rows of a multi-row spray header (nothing for a single row)."""
+    sr = ts.get('rows') if isinstance(ts, dict) else None
+    if not isinstance(sr, dict) or sr.get('not_supplied'):
+        return ''
+    head = '<h3>Spray rows of the header</h3>'
+    if _bad(sr):
+        return head + _state_p('Spray rows ' + _bad(sr))
+    rows = []
+    for r in sr.get('rows') or []:
+        rows.append([
+            _e(str(r.get('index'))), _e(ROLE_WORDS.get(r.get('role'), _txt(r.get('role')))),
+            _num_or(r.get('flow_share'), 3),
+            'yes' if r.get('zone_controlled') else 'no',
+            'yes' if r.get('stays_on_when_zone_closes') else 'no',
+            _num_or(r.get('coolant_temperature_k'), 4, 'K')
+            + (' (own)' if r.get('coolant_temperature_entered') else ' (case coolant)'),
+            _e(str(r.get('nozzle_count'))) + ' at ' + _mm2(r.get('nozzle_pitch_m')),
+            _num_or(r.get('mean_weight_over_strip'), 3) + ' / '
+            + _num_or(r.get('healthy_mean_weight_over_strip'), 3),
+            _num_or(r.get('heat_out_w'), 4, 'W')])
+    ob = sr.get('oil_supply_bound') or {}
+    choice = OIL_CHOICE_WORDS.get(ob.get('chosen_by'), OIL_CHOICE_WORDS[None])
+    if ob.get('chosen_by') is None and ob.get('basis'):
+        choice += ' Reason: ' + str(ob['basis']) + '.'
+    return (head + '<p>The header has several rows per work roll; each row adds its own '
+            'cooling with its share of the header flow, at its own coolant temperature where '
+            'one is entered (a row hotter than the roll heats it). Weight 1 is a healthy header '
+            'row. Header mean weight over the strip '
+            + _num_or(sr.get('header_mean_weight_over_strip'), 3) + '. '
+            + _e(choice) + '</p>'
+            + _table(['row', 'role', 'share of the flow', 'switched by the zone valves',
+                      'stays on when a zone closes', 'coolant', 'nozzles',
+                      'mean weight over the strip (actual / healthy)', 'heat removed'], rows))
 
 
 EDGE_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT': 'tight, above the limit',
@@ -2394,7 +2467,7 @@ def _local_block(w):
                 f'{_f(nb["held_i_units"], 1, 3)} with the oil held as before the event, '
                 f'{_f(nb["following_valves_i_units"], 1, 3)} with the oil following the valves'
                 + (' (opposite signs)' if e.get('sign_depends_on_oil_supply_bound') else '')
-                + '.')
+                + '.' + _oil_bound_words(e))
     texts = ranges + texts
     if erows:
         out.append('<p>Valve events, at the event\'s monitor position (changes from the '
@@ -4915,7 +4988,11 @@ def _levers_blocks(r):
                  + _table(('change', 'critical exit speed', 'critical, beta = 0',
                            'ratio to baseline'), rows, 'num') + f'<ul>{dirs}</ul>')
     scr = r['screens']
-    if scr['spray_coverage']:
+    if isinstance(scr['spray_coverage'], dict) and \
+            scr['spray_coverage'].get('status') == 'NOT_ASSESSED_HEADER_OF_ROWS':
+        s.append('<h3>Coolant spray coverage</h3>'
+                 + _state_p('Not assessed: ' + str(scr['spray_coverage'].get('reason'))))
+    elif scr['spray_coverage']:
         cov = scr['spray_coverage']
         th = scr['thermal']
         s.append('<h3>Coolant spray coverage</h3>'

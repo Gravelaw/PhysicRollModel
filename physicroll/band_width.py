@@ -75,6 +75,7 @@ from . import band_local
 from . import band_products
 from . import band_roll_stack
 from . import roll_thermal as rt
+from . import spray_rows as srw
 from . import strip_shape as ss
 from .band_process import (SECTION_ERRORS, failed, int_list, keys, not_supplied, num, num_list,
                            use_computed_heat_partition,
@@ -156,7 +157,11 @@ WIDTH_DEFAULTS = {
     'lateral_flow': None,
     # SPEC23 package 8 (G7, A7): end loss and surface heaters of the roll thermal model, and the
     # plant's strip-edge tension limit for the edge indicator of the roll stack
-    'roll_ends': None}
+    'roll_ends': None,
+    # SPEC23 package 9 (L-HEAT-16, L-FRIC-10): a header of 1 to 4 rows per work roll with roles,
+    # flow shares, what stays on and a coolant temperature per row; null = the single row of
+    # spray_header (no default row layout)
+    'spray_rows': None}
 CONTINUITY = ('continuous', 'intermittent', 'both')
 APPEARANCES = ('gloss_or_shade', 'loose_or_buckle', 'tight', 'stain', 'crease_or_flute')
 OBS_V2_BOOL = ('positions_repeat_across_coils', 'positions_change_after_work_roll_change',
@@ -353,10 +358,15 @@ def validate_flatness_control(fc, local_coupling=None):
         for i, g in enumerate(groups):
             if not isinstance(g, list) or not g:
                 raise ValueError(gm)
-            g = int_list(f'{w}.control_zone_nozzles[{i}]', g)
-            if seen & set(g):
+            if any(isinstance(x, list) for x in g):
+                g = _pair_list(f'{w}.control_zone_nozzles[{i}]', g)   # SPEC23 package 9
+                key = {tuple(x) for x in g}
+            else:
+                g = int_list(f'{w}.control_zone_nozzles[{i}]', g)
+                key = set(g)
+            if seen & key:
                 raise ValueError(gm)
-            seen |= set(g)
+            seen |= key
             out_g.append(g)
         groups = out_g
     out['control_zone_nozzles'] = groups
@@ -432,6 +442,77 @@ def validate_flatness_control(fc, local_coupling=None):
     return out
 
 
+def _pair_list(where, g):
+    """SPEC23 package 9: a control zone given as ``[[row, index], ...]`` (sorted, unique)."""
+    out = []
+    for j, x in enumerate(g):
+        if not isinstance(x, list) or len(x) != 2 or any(
+                isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in x):
+            raise ValueError(f'{where}[{j}] must be a nozzle index or a [row, index] pair of ints '
+                             '>= 0 (all entries of a zone in the same form)')
+        out.append([x[0], x[1]])
+    return [list(x) for x in sorted({tuple(x) for x in out})]
+
+
+def _check_row_references(out, barrel_length_m):
+    """SPEC23 package 9: every nozzle reference of a width model with ``spray_rows`` is
+    ``(row, index)`` (a plain index only with one row); an index beyond its row is refused
+    with the row named; the loop and the step test act only on zone-controlled rows."""
+    sr = out['spray_rows']
+    lay = srw.layout(sr, out['spray_header'], barrel_length_m)
+    n_rows = len(sr['rows'])
+    if n_rows > 1 and (out['blocked_nozzle_indices'] or out['nozzle_levels'] is not None):
+        raise ValueError('width_model.blocked_nozzle_indices and width_model.nozzle_levels refer '
+                         'to the single-row header: with several spray rows give them per row '
+                         '(width_model.spray_rows.rows[r].nozzle_levels, .blocked_nozzle_indices)')
+    if n_rows == 1:
+        row = sr['rows'][0]
+        if (out['blocked_nozzle_indices'] or out['nozzle_levels'] is not None) and (
+                row['blocked_nozzle_indices'] or row['nozzle_levels'] is not None):
+            raise ValueError('width_model.spray_rows.rows[0] and the header both give nozzle '
+                             'levels or blocked nozzles: give them in one place')
+        srw.flat_refs('width_model.blocked_nozzle_indices', lay, None,
+                      out['blocked_nozzle_indices'])
+        if out['nozzle_levels'] is not None and len(out['nozzle_levels']) != lay['counts'][0]:
+            raise ValueError(f'width_model.nozzle_levels needs one level per nozzle '
+                             f'({lay["counts"][0]})')
+    for i, e in enumerate(out['events']):
+        srw.flat_refs(f'width_model.events[{i}]', lay, e.get('row'), e['nozzle_indices'])
+    zt = out['zone_step_test']
+    if zt is not None:
+        flat = srw.flat_refs(ZT_WHERE, lay, zt.get('row'), zt['nozzle_indices'])
+        if any(i not in lay['zone_flat'] for i in flat):
+            raise ValueError(f'{ZT_WHERE}: row {lay["row_of"][flat[0]][0]} is not zone-controlled; '
+                             'the step test acts only on rows the zone valves switch')
+    fc = out['flatness_control']
+    if fc is not None and fc['control_zone_nozzles'] is not None:
+        _fc_flat_groups(fc['control_zone_nozzles'], lay)
+
+
+def _fc_flat_groups(groups, lay):
+    """Flat indices of entered control zones on a header of rows (validated: zone-controlled
+    rows only, disjoint)."""
+    out, seen = [], set()
+    for k, g in enumerate(groups):
+        where = f'{FC_WHERE}.control_zone_nozzles[{k}]'
+        if g and isinstance(g[0], list):
+            flat = []
+            for r, i in g:
+                flat += srw.flat_refs(where, lay, r, [i])
+        else:
+            flat = srw.flat_refs(where, lay, None, g)
+        for i in flat:
+            if i not in lay['zone_flat']:
+                r, j = lay['row_of'][i]
+                raise ValueError(f'{where}: nozzle {j} of row {r} is on a row the zone valves do '
+                                 'not switch; the flatness loop acts only on zone-controlled rows')
+        if seen & set(flat):
+            raise ValueError(f'{FC_WHERE}.control_zone_nozzles must be disjoint')
+        seen |= set(flat)
+        out.append(sorted(flat))
+    return out
+
+
 ZT_WHERE = 'width_model.zone_step_test'
 ZT_DEFAULT_WINDOWS_S = (20.0, 40.0, 60.0)
 
@@ -455,7 +536,7 @@ def validate_zone_step_test(st):
     w = ZT_WHERE
     keys(w, st, ('nozzle_indices', 'provenance'),
          ('level', 'hold_s', 'fit_windows_s', 'time_step_s', 'shapemeter_distance_m',
-          'display_time_constant_s'))
+          'display_time_constant_s', 'row'))
     idx = st['nozzle_indices']
     if not isinstance(idx, list) or not idx:
         raise ValueError(f'{w}.nozzle_indices must be a non-empty list of nozzle indices')
@@ -468,6 +549,8 @@ def validate_zone_step_test(st):
            'display_time_constant_s': _zt_num('display_time_constant_s',
                                               st.get('display_time_constant_s', 1.0), 0.0,
                                               60.0)}
+    if st.get('row') is not None:          # SPEC23 package 9: the row of the switched nozzles
+        out['row'] = st['row']
     if st.get('shapemeter_distance_m') is not None:
         out['shapemeter_distance_m'] = _zt_num('shapemeter_distance_m',
                                                st['shapemeter_distance_m'], 0.0, 20.0, True)
@@ -498,7 +581,7 @@ def check_flatness_control_zones(w, shapemeter):
     """Zone-count checks of ``width_model.flatness_control`` against the shapemeter and the
     header (called by the case validation once both sections are validated)."""
     zt = w.get('zone_step_test')
-    if zt is not None:
+    if zt is not None and w.get('spray_rows') is None:     # rows: _check_row_references
         count = len(_header(w).nozzle_positions(w['roll']['barrel_length_m']))
         if max(zt['nozzle_indices']) >= count:
             raise ValueError(f'{ZT_WHERE}.nozzle_indices: nozzle index '
@@ -516,7 +599,7 @@ def check_flatness_control_zones(w, shapemeter):
             raise ValueError(f'{FC_WHERE}.supplied_actuators[{i}].influence_i_units_per_unit '
                              f'needs one value per shapemeter zone ({n})')
     count = len(_header(w).nozzle_positions(w['roll']['barrel_length_m']))
-    for g in fc['control_zone_nozzles'] or []:
+    for g in (fc['control_zone_nozzles'] if w.get('spray_rows') is None else None) or []:
         if max(g) >= count:
             raise ValueError(f'{FC_WHERE}.control_zone_nozzles: nozzle index {max(g)} out of '
                              f'range (header has {count} nozzles)')
@@ -590,7 +673,7 @@ def validate_width_model(w, pass_):
     events = []
     for i, e in enumerate(_listv('width_model.events', w.get('events', []))):
         keys(f'width_model.events[{i}]', e, ('start_s', 'duration_s', 'nozzle_indices', 'level'),
-             ('label',))
+             ('label', 'row'))
         label = e.get('label')
         if label is not None and (not isinstance(label, str) or not label.strip()):
             raise ValueError(f'width_model.events[{i}].label must be a nonempty string or null')
@@ -605,6 +688,8 @@ def validate_width_model(w, pass_):
                        'level': num(f'width_model.events[{i}].level', e['level'], lo=0.0,
                                     hi=1.0),
                        'label': label})
+        if e.get('row') is not None:        # SPEC23 package 9: (row, index) references
+            events[-1]['row'] = e['row']
     out['events'] = events
     if w.get('numerics') is not None:
         keys('width_model.numerics', w['numerics'], ('axial_cell_m', 'radial_cells',
@@ -682,10 +767,27 @@ def validate_width_model(w, pass_):
         count = len(header.nozzle_positions(roll_obj.barrel_length_m))
     except ValueError as exc:
         raise ValueError(f'width_model: {exc}') from exc
+    out['spray_rows'] = srw.validate(w.get('spray_rows'), out['spray_header'],
+                                     roll['barrel_length_m'], w.get('local_coupling'))
+    if out['spray_rows'] is not None:
+        _check_row_references(out, roll['barrel_length_m'])
+        return out
     for i in out['blocked_nozzle_indices'] + [j for e in events for j in e['nozzle_indices']]:
         if i >= count:
             raise ValueError(f'width_model nozzle index {i} out of range (header has {count} '
                              'nozzles)')
+    for i, e in enumerate(events):
+        if 'row' in e:
+            raise ValueError(f'width_model.events[{i}].row needs width_model.spray_rows (a '
+                             'header of rows)')
+    zt = out['zone_step_test']
+    if zt is not None and 'row' in zt:
+        raise ValueError(f'{ZT_WHERE}.row needs width_model.spray_rows (a header of rows)')
+    fc = out['flatness_control']
+    if fc is not None and any(not isinstance(i, int) for g in fc['control_zone_nozzles'] or []
+                              for i in g):
+        raise ValueError(f'{FC_WHERE}.control_zone_nozzles: [row, index] pairs need '
+                         'width_model.spray_rows (a header of rows)')
     if out['nozzle_levels'] is not None and len(out['nozzle_levels']) != count:
         raise ValueError(f'width_model.nozzle_levels needs one level per nozzle ({count})')
     if out['rolls_carrying_stripe'] not in (1, 2):
@@ -1475,10 +1577,80 @@ class _Thermal:
         self.ends = roll_ends_object(w)
         if self.ends is not None:
             self.kw['ends'] = self.ends
+        # SPEC23 package 9: a header of rows (flat nozzle indices over the rows in order); without
+        # width_model.spray_rows every call and number is the single-row one
+        self.spray_rows = w.get('spray_rows')
+        self.rows_layout = self.rows = self.oil_choice = None
+        if self.spray_rows is not None:
+            self._init_rows(w)
+            return
         base = list(w['nozzle_levels']) if w['nozzle_levels'] is not None else [1.0] * self.count
         for i in w['blocked_nozzle_indices']:
             base[i] = 0.0
         self.levels = base
+
+    def _init_rows(self, w):
+        sr = self.spray_rows
+        lay = srw.layout(sr, w['spray_header'], self.length)
+        if len(sr['rows']) == 1 and (w['nozzle_levels'] is not None
+                                     or w['blocked_nozzle_indices']):
+            # one row: the header-level levels and blocked nozzles are the row's
+            lv = (list(w['nozzle_levels']) if w['nozzle_levels'] is not None
+                  else [1.0] * lay['counts'][0])
+            for i in w['blocked_nozzle_indices']:
+                lv[i] = 0.0
+            lay['levels'] = lv
+        self.rows_layout = lay
+        self.rows = srw.thermal_rows(sr, lay)
+        self.kw['rows'] = self.rows
+        self.positions = [x for h in lay['headers'] for x in h.nozzle_positions(self.length)]
+        self.count = len(self.positions)
+        self.levels = list(lay['levels'])
+        grid = rt._Grid(self.roll, self.kw['axial_cell_m'], self.kw['radial_cells'])
+        self.oil_choice = srw.oil_supply_choice(
+            sr, lay, self.rows, (w.get('local_coupling') or {}).get('event_oil_supply') or 'held',
+            grid.z, self.centre - self.width / 2, self.centre + self.width / 2)
+
+    def weight_profile(self, z, levels):
+        """The header's cooling weight at ``levels`` (flat over the rows with spray_rows)."""
+        if self.rows is None:
+            return self.header.weight_profile(z, levels)
+        return rt.rows_weight_profile(self.rows, z, levels)
+
+    def flow_profile(self, z, levels):
+        """The header's liquid profile at ``levels`` (linear in each level)."""
+        if self.rows is None:
+            return self.header.flow_profile(z, levels)
+        return rt.rows_flow_profile(self.rows, z, levels)
+
+    def nearest_levels(self, z_points, levels):
+        """Per point the level of the nearest nozzle; with rows the largest over the rows of
+        each row's nearest nozzle (a lane any row still sprays reads open)."""
+        pos = self.positions
+        if self.rows is None:
+            return [levels[min(range(len(pos)), key=lambda k: abs(pos[k] - x))] for x in z_points]
+        lay, out = self.rows_layout, []
+        for x in z_points:
+            best = 0.0
+            for o, n in zip(lay['offsets'], lay['counts']):
+                j = min(range(o, o + n), key=lambda k: abs(pos[k] - x))
+                best = max(best, levels[j])
+            out.append(best)
+        return out
+
+    def flat_events(self, events):
+        """Events with flat nozzle indices (with rows: ``row`` and ``row_nozzle_indices``
+        beside); without rows the events themselves."""
+        if self.rows is None:
+            return events
+        out = []
+        for i, e in enumerate(events):
+            row = e.get('row', 0)
+            flat = srw.flat_refs(f'width_model.events[{i}]', self.rows_layout, e.get('row'),
+                                 e['nozzle_indices'])
+            out.append(dict(e, nozzle_indices=flat, row=row,
+                            row_nozzle_indices=list(e['nozzle_indices'])))
+        return out
 
     def segment(self, levels, duration=1.0):
         return rt.ThermalSegment(duration_s=duration, bite_heat_per_width_w_m=self.bite_heat,
@@ -1497,7 +1669,11 @@ def spray_layout(case):
     nozzle (``nozzle_levels``, else 1.0, with every ``blocked_nozzle_indices`` entry at 0.0),
     the nozzle pitch and effective footprint width [m], the barrel length [m], and the strip
     centre, start and end on the barrel [m]. Raises ``ValueError`` for a case without a width
-    model or with an invalid one (the width model's own validation messages)."""
+    model or with an invalid one (the width model's own validation messages). SPEC23 package 9:
+    with ``spray_rows`` the positions and levels are flat over the rows in order (row 0 first)
+    and ``rows`` gives per row its nozzles, levels, role, share, whether the zone valves switch
+    it and whether it stays on (the spray-bar drawing); the pitch and footprint keys are the
+    header's."""
     w = case.get('width_model')
     if w is None:
         raise ValueError('width_model is required for the spray layout')
@@ -1507,7 +1683,9 @@ def spray_layout(case):
             'effective_footprint_width_m': th.header.effective_footprint_width_m,
             'barrel_length_m': th.length, 'strip_centre_m': th.centre,
             'strip_width_m': th.width, 'strip_start_m': th.centre - th.width / 2,
-            'strip_end_m': th.centre + th.width / 2, **header_description(th.header)}
+            'strip_end_m': th.centre + th.width / 2, **header_description(th.header),
+            # SPEC23 package 9: the rows for the drawing (absent for a single-row header)
+            **({'rows': srw.layout_rows(th.spray_rows, th)} if th.rows is not None else {})}
 
 
 def _steady_section(th, sp):
@@ -1579,7 +1757,27 @@ def _steady_section(th, sp):
         out['edge_falloff'] = failed('thermal_steady.edge_falloff', exc)
     if th.ends is not None:
         out['roll_ends'] = actual.get('ends')
+    # SPEC23 package 9: the rows of the header (not supplied for a single-row header)
+    try:
+        out['rows'] = srw.steady_rows_block(th.spray_rows, th, actual, healthy)
+    except SECTION_ERRORS as exc:
+        out['rows'] = failed('thermal_steady.rows', exc)
     return out, healthy, actual, dev
+
+
+def _rows_loss_change(th, z, x, t_s, lv_before, lv_after):
+    """SPEC23 package 9: the drop of the surface heat loss at ``x`` (W/m2) when the levels go
+    from ``lv_before`` to ``lv_after``, each row at its own coolant temperature:
+    ``h_spray*sum_r share_r*(w_r,before - w_r,after)*(T_s - T_r)``."""
+    hs = th.header.spray_mean_htc_w_m2k
+    tc = th.w['coolant_temperature_k']
+    lay = th.rows_layout
+    acc = []
+    for (h, s, t), o, n in zip(th.rows, lay['offsets'], lay['counts']):
+        wb = _interp(z, h.weight_profile(z, lv_before[o:o + n]), x)
+        wa = _interp(z, h.weight_profile(z, lv_after[o:o + n]), x)
+        acc.append(s * (wb - wa) * (t_s - (tc if t is None else t)))
+    return hs * math.fsum(acc)
 
 
 def _event_levels(th, active):
@@ -1779,7 +1977,11 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
 
     ``local`` (SPEC19 package 2): None (no key), a dict put into every row as
     ``local_sources`` (not supplied / not assessable), or a callable of the event context
-    returning that row's ``local_sources``; the simulation is the same in every case."""
+    returning that row's ``local_sources``; the simulation is the same in every case.
+
+    SPEC23 package 9: with spray rows the events' ``(row, index)`` references become flat
+    indices (each row reports ``row`` and ``row_nozzle_indices`` beside them)."""
+    events = th.flat_events(events)
     t0 = min(e['start_s'] for e in events)
     marks = sorted({0.0} | {e['start_s'] - t0 for e in events}
                    | {e['start_s'] - t0 + e['duration_s'] for e in events})
@@ -1860,12 +2062,18 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
         x, times, dev, sel, met = gs['x'], gs['times'], gs['dev'], gs['sel'], gs['met']
         # analytic initial growth rate from the change of the local cooling
         lv_after = _event_levels(th, [e])
-        w_after = th.header.weight_profile(z, lv_after)
         hdr = th.header
         h_before = _interp(z, actual['htc_w_m2k'], x)
-        h_after = hdr.background_htc_w_m2k + hdr.spray_mean_htc_w_m2k * _interp(z, w_after, x)
         t_s = _interp(z, actual['surface_temperature_k'], x)
-        dq = (h_before - h_after) * (t_s - th.w['coolant_temperature_k'])
+        if th.rows is None or not any(t is not None for _, _, t in th.rows):
+            w_after = th.weight_profile(z, lv_after)
+            h_after = (hdr.background_htc_w_m2k
+                       + hdr.spray_mean_htc_w_m2k * _interp(z, w_after, x))
+            dq = (h_before - h_after) * (t_s - th.w['coolant_temperature_k'])
+        else:
+            # SPEC23 package 9: the change of each row's loss at its own coolant temperature
+            dq = _rows_loss_change(th, z, x, t_s, th.levels, lv_after)
+            h_after = h_before - _rows_loss_change(th, z, x, t_s + 1.0, th.levels, lv_after) + dq
         roll = th.roll
         analytic = (2 * roll.expansion_coefficient_per_k * actual['expansion_factor'] * dq
                     / (roll.density_kg_m3 * roll.specific_heat_j_kgk))
@@ -1886,6 +2094,8 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
         row = {'index': k, 'label': e.get('label') or f'event {k}',
                'start_s': e['start_s'], 'duration_s': e['duration_s'],
                'nozzle_indices': e['nozzle_indices'], 'level': e['level'],
+               **({'row': e['row'], 'row_nozzle_indices': e['row_nozzle_indices']}
+                  if th.rows is not None else {}),
                'nozzle_positions_m': [th.positions[i] for i in e['nozzle_indices']],
                'monitor_position_m': x,
                'governing_stripe_index': gov,
@@ -3557,6 +3767,11 @@ def roll_surface_cycle_section(case, w, th, actual, bite, steady, healthy=None):
         return not_assessable('needs the steady thermal solution')
     if bite is None:
         return not_assessable('needs the case-pass bite (contact length and forward slip)')
+    if th.rows is not None and any(t is not None and t != w['coolant_temperature_k']
+                                   for _, _, t in th.rows):
+        # SPEC23 package 9: the surface cycle has one coolant temperature per spray arc
+        return not_assessable('spray rows with their own coolant temperature: the surface '
+                              'cycle takes one coolant temperature for every spray arc')
     roll, hdr = th.roll, th.header
     radius = roll.radius_m
     k = roll.conductivity_w_mk
@@ -3768,6 +3983,8 @@ FC_LIMITATIONS = (
 
 
 def _fc_groups(fc, th, w):
+    if getattr(th, 'rows', None) is not None:     # SPEC23 package 9: zone-controlled rows only
+        return _fc_row_groups(fc, th, w)
     if fc['control_zone_nozzles'] is not None:
         return [list(g) for g in fc['control_zone_nozzles']], 'entered'
     pitch = w.get('cooling_zone_pitch_m')
@@ -3776,6 +3993,32 @@ def _fc_groups(fc, th, w):
     return groups, (f'groups of {per} adjacent nozzles from nozzle 0 '
                     + ('(round(cooling_zone_pitch_m/nozzle_pitch_m))' if pitch else
                        '(one nozzle per zone: no cooling_zone_pitch_m)'))
+
+
+def _fc_row_groups(fc, th, w):
+    """Control zones on a header of rows (flat indices, zone-controlled rows only). Entered:
+    the ``(row, index)`` lists. Default: zone ``k`` takes nozzles ``k*m_r`` to ``k*m_r + m_r -
+    1`` of every zone-controlled row ``r``, ``m_r = round(cooling_zone_pitch_m / row pitch)``
+    (1 without it), so rows of the same layout switch together; another layout is entered."""
+    lay = th.rows_layout
+    if fc['control_zone_nozzles'] is not None:
+        return _fc_flat_groups(fc['control_zone_nozzles'], lay), 'entered'
+    pitch = w.get('cooling_zone_pitch_m')
+    zc = [r for r, row in enumerate(th.spray_rows['rows']) if row['zone_controlled']]
+    per = {r: (max(1, int(round(pitch / lay['headers'][r].nozzle_pitch_m))) if pitch else 1)
+           for r in zc}
+    nz = max((-(-lay['counts'][r] // per[r]) for r in zc), default=0)
+    groups = []
+    for k in range(nz):
+        g = []
+        for r in zc:
+            o, n = lay['offsets'][r], lay['counts'][r]
+            g += [o + i for i in range(k * per[r], min((k + 1) * per[r], n))]
+        if g:
+            groups.append(sorted(g))
+    return groups, ('zone k takes nozzles k*m to k*m + m - 1 of every zone-controlled row '
+                    '(rows ' + ', '.join(str(r) for r in zc) + '), m = round(cooling_zone_pitch_m'
+                    ' / row pitch) or 1; the rows that are not zone-controlled are not actuators')
 
 
 def _linear_i_units(zs, dev, sp):
@@ -3829,6 +4072,17 @@ class _ReadingOperator:
         return self.bsn.readings(means, self.edges, self.spreading)[0]
 
 
+def _nozzle_words(th, flat):
+    """Nozzle numbers (1-based) for a sentence; with spray rows as 'row r: i, j'."""
+    if th.rows is None:
+        return ', '.join(str(i + 1) for i in flat)
+    by = {}
+    for i in flat:
+        r, j = th.rows_layout['row_of'][i]
+        by.setdefault(r, []).append(str(j + 1))
+    return '; '.join(f'row {r}: {", ".join(v)}' for r, v in sorted(by.items()))
+
+
 def _predicted_events(timeline, groups, initial, dt, horizon):
     """Per control zone every maximal interval with a valve level other than ``initial``."""
     out = []
@@ -3866,16 +4120,41 @@ def _predicted_events(timeline, groups, initial, dt, horizon):
 
 
 SHAPE_FLAG_OUTSIDE_RANGE = 'STRIP_SHAPE_OUTSIDE_MODEL_RANGE'
-def _oil_mode(w):
+def _oil_mode(w, th=None):
+    """The oil-supply bound a transient uses: with spray rows the bound the header (or the
+    entry) chose; else ``event_oil_supply`` (default ``held``)."""
+    ch = getattr(th, 'oil_choice', None)
+    if ch is not None and ch.get('chosen_by') is not None:
+        return ch['event_oil_supply']
     return (w.get('local_coupling') or {}).get('event_oil_supply') or 'held'
 
 
-def oil_supply_note(w, local):
+def oil_supply_note(w, local, th=None):
     """Which oil-supply bound a transient with local terms used (``event_oil_supply``), and
-    the other bound's note; None without local terms."""
+    the other bound's note; None without local terms. SPEC23 package 9: with spray rows the
+    block also says who chose the bound (``chosen_by``: the entry, the header, or nobody)."""
     if local is None:
         return None
-    mode = _oil_mode(w)
+    out = _oil_supply_note(w, local, th)
+    ch = getattr(th, 'oil_choice', None)
+    if ch is not None:
+        out['chosen_by'] = ch['chosen_by']
+        out['choice_basis'] = ch['basis']
+        if out['event_oil_supply'] == 'follows_valves':
+            out['basis'] = ('oil supply following the valves at once (steady supply model of '
+                            'every row at its levels: a row that stays on goes on supplying; no '
+                            'carry-over)')
+        if ch['chosen_by'] == 'header':
+            out['basis'] = ('oil supply following the valves, the bound chosen by the header: '
+                            + srw.ROWS_BASIS)
+            out['note'] = ('the rows that stay on keep supplying, the switched rows stop; the '
+                           'carry-over bound (the supply held as before the switch) was not '
+                           'run; run with event_oil_supply held to see it')
+    return out
+
+
+def _oil_supply_note(w, local, th=None):
+    mode = _oil_mode(w, th)
     has_flow = (local.get('params') or {}).get('supply') is not None
     out = {'event_oil_supply': mode,
            'basis': ('oil supply held as before the valve change' if mode == 'held' else
@@ -3897,6 +4176,7 @@ def oil_supply_note(w, local):
     else:
         out['note'] = 'no oil flow entered: the two bounds are the same'
     return out
+
 
 
 FC_MIN_ZONES = 2      # a zone reading is relative to the strip mean: one zone reads zero
@@ -3928,6 +4208,9 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
         return not_assessable('include_local_sources needs width.local_state and the force '
                               'sensitivities of the case-pass bite')
     groups, gbasis = _fc_groups(fc, th, w)
+    if not groups:
+        return not_assessable('no spray row is zone-controlled (width_model.spray_rows): the '
+                              'loop has no zone valve to act on')
     init = fc['initial_level']
 
     def nozzle_levels(u):
@@ -3982,7 +4265,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
         from . import band_local
         dtr = [surface[i] - healthy_s[i] for i in idx]
         # the oil supply held as at the start, or following the valves (event_oil_supply)
-        p_now = band_local.supply_params(lparams, supply_of, now['levels'], _oil_mode(w))
+        p_now = band_local.supply_params(lparams, supply_of, now['levels'], _oil_mode(w, th))
         ch = band_local.local_changes(zs, dtr, p_now)
         dp = [lsens['dforce_per_width_dfriction_n_m'] * d for d in ch['friction_change']]
         if ch.get('flow_stress_change_fraction') is not None:
@@ -4051,6 +4334,24 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
     def why_dead(g):
         return ('blocked' if all(th.levels[i] == 0 for i in g) else
                 'no effect on the measured zones')
+
+    def dead_note(g):
+        """SPEC23 package 9: a zone whose zone-controlled nozzles are blocked has no authority
+        even where a row that is not zone-controlled still sprays (that row is no actuator)."""
+        if th.rows is None or why_dead(g) != 'blocked':
+            return {}
+        lay = th.rows_layout
+        xs = [th.positions[i] for i in g]
+        other = [r for r, row in enumerate(th.spray_rows['rows']) if not row['zone_controlled']
+                 and any(th.levels[j] > 0 and min(xs) - lay['headers'][r].nozzle_pitch_m
+                         <= th.positions[j] <= max(xs) + lay['headers'][r].nozzle_pitch_m
+                         for j in range(lay['offsets'][r], lay['offsets'][r] + lay['counts'][r]))]
+        if not other:
+            return {}
+        return {'rows_still_spraying': other,
+                'note': 'its zone-controlled nozzles are blocked; row(s) '
+                        + ', '.join(str(r) for r in other) + ' still spray there but are not '
+                        'switched by the zone valves, so the zone has no authority'}
     try:
         ctrl = flc.ZoneController(
             infl, weights, groups, fc['valve_levels'], init, fc['minimum_on_time_s'],
@@ -4059,6 +4360,10 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
             supplied_actuators=actuators, zone_centres_m=centres)
     except flc.NoAuthorityError:
         blocked = all(why_dead(g) == 'blocked' for g in groups)
+        if blocked and any(dead_note(g) for g in groups):
+            return not_assessable('the selected spray zones have no effect: their '
+                                  'zone-controlled nozzles are blocked (rows that are not '
+                                  'zone-controlled still spray there but are not actuators)')
         return not_assessable(
             'the selected spray zones have no effect: their nozzles are blocked' if blocked
             else 'the selected spray zones have no effect on the measured zones (their nozzles '
@@ -4071,7 +4376,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
             + ') act alike, so no gain separates them')
     dead = [k for k, a in enumerate(ctrl.authority) if not a]
     no_authority = [{'control_zone': k, 'nozzle_indices': groups[k], 'reason': why_dead(groups[k]),
-                     'held_at_level': init} for k in dead]
+                     'held_at_level': init, **dead_note(groups[k])} for k in dead]
     ts = min(th.numerics['time_step_s'], fc['control_interval_s'])
     ci = max(1, int(round(fc['control_interval_s'] / ts))) * ts
     u_exit = case['pass']['exit_speed_m_s']
@@ -4140,6 +4445,9 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
                   'reading_i_units': [zhist[i][1][j] for i in keep],
                   'residual_i_units': [zhist[i][2][j] for i in keep]} for j in pick[:4]]
     ev = _predicted_events(timeline, groups, init, ci, horizon)
+    if th.rows is not None:                 # SPEC23 package 9: (row, index) to copy per row
+        for e in ev:
+            e['row_references'] = [list(th.rows_layout['row_of'][i]) for i in e['nozzle_indices']]
     # valve map (thinned): control zones against time
     vmap = {'time_s': [timeline[i][0] for i in keep],
             'levels': [timeline[i][1] for i in keep]}
@@ -4231,8 +4539,9 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
             'control_zones_without_authority_note': (
                 'control zone ' + ', '.join(str(x['control_zone'] + 1) for x in no_authority)
                 + ' has no authority (' + '; '.join(
-                    f'nozzles {", ".join(str(i + 1) for i in x["nozzle_indices"])}: '
-                    f'{x["reason"]}' for x in no_authority)
+                    f'nozzles {_nozzle_words(th, x["nozzle_indices"])}: '
+                    f'{x["reason"]}' + (f', {x["note"]}' if x.get('note') else '')
+                    for x in no_authority)
                 + '): it is held at its starting level and the loop runs with the others')}
            if no_authority else {}),
         'predicted_events': ev[:PREDICTED_EVENTS_MAX], 'predicted_event_count': len(ev),
@@ -4240,7 +4549,10 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
                                   'law; not a log of what happened. In the key names of '
                                   'width_model.events: one can be copied into events to get '
                                   'the event analysis for it (the valve level, not times the '
-                                  "nozzles' own levels). They enter no evidence."),
+                                  "nozzles' own levels). They enter no evidence."
+                                  + (' With spray rows the nozzle indices are flat over the '
+                                     'rows; row_references gives the (row, index) pairs, one '
+                                     'event per row to copy.' if th.rows is not None else '')),
         'zone_outcomes': outcomes, 'bands_made_by_switching': made,
         'limit_cycle': cycle,
         'low_order': {'coefficients_start': lo_e, 'coefficients_end': fin_e,
@@ -4250,7 +4562,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
             'SETTLED', 'TRIMMING_WITHIN_BAND') else None),
         'status_vocabulary': list(flc.LOOP_STATUSES), 'model_status': FC_STATUS,
         'flags': flags, 'limitations': list(FC_LIMITATIONS) + list(out['limitations']),
-        **({'oil_supply': oil_supply_note(w, local)} if hot else {})})
+        **({'oil_supply': oil_supply_note(w, local, th)} if hot else {})})
     if bend_block is None:
         out['bending'] = not_supplied('width_model.flatness_control.bending_from_roll_stack is '
                                       'false or absent')
@@ -4441,7 +4753,10 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                            sm['edge_zone_width_m'], sm['edge_zone_count_per_side'])
     spread = sm['neighbour_spreading_fraction']
     op = _ReadingOperator(zs, sp, a0, a1, edges, spread)
-    x = sum(th.positions[i] for i in zt['nozzle_indices']) / len(zt['nozzle_indices'])
+    # SPEC23 package 9: with spray rows the (row, index) references as flat indices
+    zidx = (zt['nozzle_indices'] if th.rows is None else
+            srw.flat_refs(ZT_WHERE, th.rows_layout, zt.get('row'), zt['nozzle_indices']))
+    x = sum(th.positions[i] for i in zidx) / len(zidx)
     j = bsn.zone_of(edges, x)
     if j is None or op.m[j] is None:
         return not_assessable('the switched nozzles are under no shapemeter zone over the strip')
@@ -4450,11 +4765,11 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                               'a zone reads its mean minus the strip mean, so one zone reads '
                               'zero whatever the sprays do')
     lv = list(th.levels)
-    if all(lv[i] == zt['level'] for i in zt['nozzle_indices']):
+    if all(lv[i] == zt['level'] for i in zidx):
         return not_assessable(f'the switched nozzles are already at level {zt["level"]:g} in '
                               'the case: the test switches nothing, so there is no step '
                               'response to fit')
-    for i in zt['nozzle_indices']:
+    for i in zidx:
         lv[i] = zt['level']
     ts = zt['time_step_s']
     # whole steps that reach the hold time (a hold time that is not a multiple of the step is
@@ -4470,7 +4785,7 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
         force_rows = [None if r is None else [v * 1e3 for v in band_local._force_i_units(
             zs, [q * 1e-3 for q in r], sp, True)] for r, _ in rows_w]
         lp, ls_ = local['params'], local['sens']
-        lp_sw = band_local.supply_params(lp, local.get('supply_of'), lv, _oil_mode(w))
+        lp_sw = band_local.supply_params(lp, local.get('supply_of'), lv, _oil_mode(w, th))
     cov = [c for _, c in rows_w]
 
     def reading(means):
@@ -4599,7 +4914,9 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
     flags = [ZT_FLAG] + sorted({fl for nm in names for f in series[nm]['fits']
                                 for fl in f['flags']})
     return {'status': 'SCREENING_RESULT_NOT_PLANT_VALIDATED', 'not_supplied': False,
-            'provenance': zt['provenance'], 'nozzle_indices': zt['nozzle_indices'],
+            'provenance': zt['provenance'], 'nozzle_indices': zidx,
+            **({'row': zt.get('row', 0), 'row_nozzle_indices': zt['nozzle_indices']}
+               if th.rows is not None else {}),
             'level': zt['level'], 'hold_s': zt['hold_s'], 'time_step_s': ts,
             'shapemeter_zone_index': j, 'nozzle_mean_position_m': x,
             'transport_delay_s': delay,
@@ -4639,7 +4956,7 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                       'fit': '[D, SPEC19: least squares on a fixed grid; no plant fitting '
                              'protocol is recorded]'},
             'flags': flags, 'limitations': list(ZT_LIMITATIONS),
-            **({'oil_supply': oil_supply_note(w, local)} if have_local else {})}
+            **({'oil_supply': oil_supply_note(w, local, th)} if have_local else {})}
 
 # ======================================== winding by lanes (SPEC19 package 10, G9; I7; X8)
 CW_STATUS = 'UNVALIDATED_LANE_WINDING_MODEL_BESIDE_THE_LINEAR_CRITERION'
@@ -6480,7 +6797,15 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         out['local_sources'] = failed('local_sources', exc)
         out['failures'].append(out['local_sources']['error'])
     flags += [f for f in (out['local_sources'].get('flags') or [])
-              if f in band_local.SOURCE_FLAGS and f not in flags]
+              if f in band_local.SOURCE_FLAGS + srw.TOP_FLAGS and f not in flags]
+    # SPEC23 package 9: a header of rows; its choice of the oil-supply bound where it was used
+    if th.rows is not None:
+        used = [(out.get(k) or {}).get('oil_supply') or {} for k in ('flatness_control',
+                                                                    'zone_step_test')]
+        for f in [srw.FLAG_MODELLED] + ([srw.FLAG_FROM_ROWS] if any(
+                u.get('chosen_by') == 'header' for u in used) else []):
+            if f not in flags:
+                flags.append(f)
     cell = th.numerics['axial_cell_m']
     z = steady['z_m'] if steady else [(i + 0.5) * cell for i in
                                       range(max(4, int(round(th.length / cell))))]
@@ -6769,7 +7094,8 @@ class Facts:
                            if 'rejected' not in r]
             self.troughs = width.get('troughs')
             self.feed_pitch = width.get('grinding_feed_pitch_m')
-        elif screens is not None and screens.get('spray_coverage') is not None:
+        elif screens is not None and isinstance(screens.get('spray_coverage'), dict) and \
+                screens['spray_coverage'].get('status') != 'NOT_ASSESSED_HEADER_OF_ROWS':
             self.header_known = True
             self.l1_predicted = [s['center_m'] for s in screens['band_risk_stripes'] or []]
             self.l1_intervals = [dict(s) for s in screens['band_risk_stripes'] or []]

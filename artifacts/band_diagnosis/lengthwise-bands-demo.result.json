@@ -4622,6 +4622,7 @@
         "spray_mean_htc_w_m2k": 3000.0,
         "standoff_m": 0.2
       },
+      "spray_rows": null,
       "spray_wetted_arc_rad": null,
       "strip_centre_m": null,
       "strip_temperature": null,
@@ -27561,6 +27562,11 @@
         5.815437469419745e-06
       ],
       "relative_energy_residual": 9.401277537710881e-10,
+      "rows": {
+        "not_supplied": true,
+        "reason": "width_model.spray_rows is null or absent (a single-row header)",
+        "status": "NOT_SUPPLIED"
+      },
       "solver": {
         "converged": true,
         "iterations": 54,

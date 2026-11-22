@@ -905,7 +905,8 @@ def thermal_check(result, case):
     cov = (result.get('screens') or {}).get('spray_coverage') if isinstance(
         result.get('screens'), dict) else None
     ov = cov.get('overlap_fraction') if isinstance(cov, dict) else None
-    if ov is None and w is not None:
+    # SPEC23 package 9: with spray rows the header-level overlap describes no row of the case
+    if ov is None and w is not None and w.get('spray_rows') is None:
         h = w['spray_header']
         from .band_width import _header      # SPEC22: the one footprint-width property
         wf = _header(w).effective_footprint_width_m

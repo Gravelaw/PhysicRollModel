@@ -1576,6 +1576,42 @@ multi-row header (package 9), not a heater. No published hot-edge system gives i
 temperature rise or distance from the edge (research 1.4); a roll temperature scan past the
 strip edge (the fall-off of section 7.1) is the data that would check the end loss.
 
+**(a6) A spray header of several rows (`width_model.spray_rows`, optional, SPEC23 package 9,
+sections 7.1 and 7.11).** Null (the default) is the single row of `width_model.spray_header`,
+every number as before; the tool assumes no row layout. Otherwise `{"rows": [1 to 4 rows],
+"provenance"}`, the rows of ONE work roll's header (the same header on both work rolls, as
+`spray_header`). Each row:
+
+| key | what it is | where a mill engineer finds it |
+|---|---|---|
+| `role` | `basic` (lubrication, set to the strip width), `selective` (switched by the flatness zones), `edge`, `hot_edge` | the header drawing |
+| `flow_share` | the row's fraction of the header's TOTAL flow, (0, 1]; the shares sum to 1 (within 1e-9). The spray coefficient `spray_header.spray_mean_htc_w_m2k` and the oil flow `local_coupling.oil_flow_per_nozzle_m3_s / spray_header.nozzle_pitch_m` are the header totals | the nozzle flows of each row at the header pressure; published: basic 20-30 %, selective 70-80 % [P3-WEN EX] |
+| `nozzle_pitch_m`, `standoff_m`, `spray_angle_rad`, `offset_angle_rad`, `first_nozzle_position_m`, `footprint_profile`, `footprint_width_m`, `htc_flow_exponent` | the row's geometry; null = the header's value | the header drawing and the nozzle catalogue |
+| `zone_controlled` | whether the zone valves switch the row; null = by role (basic no, the others yes) | the valve list |
+| `stays_on_when_zone_closes` | whether the row keeps spraying when a zone closes; null = by role (basic yes, the others no). A zone-controlled row cannot also stay on (refused) | the header drawing (does a lubrication row stay on?) |
+| `coolant_temperature_k` | the row's own coolant temperature, [200, 600] K; null = the case coolant (a hot-edge row carries its own: oil up to 120 C [P3-LEC VP]) | the hot-edge spray set-up |
+| `nozzle_levels`, `blocked_nozzle_indices` | per row, as for the single-row header | the fault state of each row |
+
+With rows every nozzle reference is `(row, index)`: `events[].row`,
+`flatness_control.control_zone_nozzles` as `[[row, index], ...]` lists, `zone_step_test.row`; a
+nozzle index beyond its row is refused with the row named. With one row the plain index keeps
+working; without `spray_rows` a `row` key is refused. With more than one row the header-level
+`nozzle_levels` and `blocked_nozzle_indices` are refused (give them per row). The results give
+flat nozzle indices over the rows in order (row 0's nozzles first) with `row` and
+`row_nozzle_indices` beside them. The flatness loop and the step test act only on
+zone-controlled rows; by default control zone `k` takes nozzles `k*m` to `k*m + m - 1` of every
+zone-controlled row (`m` = round(`cooling_zone_pitch_m` / row pitch), 1 without it), so rows of
+the same layout switch together; enter `control_zone_nozzles` for another layout. The spray-bar
+drawing (`band_width.spray_layout`, the app's drawing) gains the rows: per row its nozzles, its
+levels, whether the flatness control switches it and whether it stays on. Valve types are not a
+key: the loop's `valve_levels` hold what a valve can do (on/off, steps; a pulse-width valve as
+levels of its duty ratio, 10-90 % drawn [P3-LEC VP]); no valve dynamics, pulse timing or minimum
+on and off time (none found in an open source). The simple coverage check of the screens
+(`coolant`, one row of identical nozzles) is not assessed when rows are entered
+(`screens.spray_coverage.status` `NOT_ASSESSED_HEADER_OF_ROWS`, with the reason): it would count a
+header the case no longer describes, and no evidence item reads it (the width model's own results
+are used).
+
 **(b) The product and the pass.** `pass` gauges (`entry_thickness_m`, `exit_thickness_m`),
 `mean_flow_stress_pa`, `entry_tension_pa`, `exit_tension_pa`, `exit_speed_m_s`; `material`
 (alloy, temper, yield stress, modulus, Lüders strain, magnesium, grain size,
@@ -1747,7 +1783,8 @@ from the bite heat partition), `oil_flow_per_nozzle_m3_s` ((0, 0.1] m3/s or null
 check; the oil flow per zone from the coolant system display divided by the nozzles of the
 zone), `oil_capture_fraction` ((0, 1], default 1), `event_oil_supply` (`"held"`, the default:
 the oil supply stays as before a valve change; `"follows_valves"`: it follows the valves at once;
-used by the zone step test and the flatness loop, events always report both) and `provenance`.
+used by the zone step test and the flatness loop, events always report both; with spray rows
+an entered value is also the bound the events take, section 7.11) and `provenance`.
 It changes no score.
 
 ## 6. Hypotheses and evidence rules
@@ -2112,6 +2149,55 @@ committed artifacts):
 The energy ledger includes both: `heat_in` is the surface heat (bite and heaters), `heat_out`
 the mantle loss minus the heat into the roll through the end faces; a transient run closes to
 round-off (7e-14 relative in the tests), a steady run to its stop rule (below 3e-8).
+
+**A header of several rows (SPEC23 package 9, register L-HEAT-16; opt-in).** By default the
+header is one row of identical nozzles per work roll. `width_model.spray_rows` (and the argument
+`rows=[(SprayHeader, flow_share, coolant_temperature_k or None), ...]` of `steady_state`,
+`simulate` and `ControlledRun`) enters 1 to 4 rows per work roll. The mantle coefficient is the
+sum over rows [derived in SPEC23]
+
+```
+h(z) = h_bg + h_spray * sum_r share_r * weight_r(z)
+coolant term: h_bg*(T - T_c) + sum_r h_spray*share_r*weight_r(z)*(T - T_r)   (a heat flux)
+```
+
+with each row's weight its own `weight_profile` at its own levels (`level**n`, so a healthy row
+averages to 1 and a healthy header to 1) and its liquid its own `flow_profile` (linear in its
+level; the oil supply of section 7.11 reads `sum_r share_r*flow_r(z)`). `h_spray` and `h_bg` are
+the header totals; a row's own coefficients are not read. A row with its own coolant temperature
+exchanges heat with it: a row hotter than the roll heats it (the row's `heat_out_w` is then
+negative; `ROW_COOLANT_TEMPERATURES_ENTERED`). Frames: per work roll; flow share of the header
+total; nozzle levels and flat indices over the rows in order; coolant temperatures in K;
+circumferential mean, so which side of the roll a row sprays from and the arc it wets are not
+resolved. Without the key the code path is the single-row one; one row of share 1 with the
+header's geometry and no own coolant temperature (the roles a single-row header implies:
+selective, switched, does not stay on) reproduces `weight_profile`, `flow_profile`, the steady
+state, the transient, the controlled run and, through the engine, every float of the thermal,
+event and local-coupling sections of the single-row header (`tests/test_spray_rows.py`). Two
+identical rows of share 0.5, or a basic row split into two identical halves, give the same
+growth to 1e-12. Under a closed selective zone a basic row of share `b` that stays on leaves the
+weight `b` instead of 0 (exactly, with a footprint as wide as the pitch): the cooling deficit is
+`1 - b` of the single-row deficit, 0.80 / 0.75 / 0.70 for `b` = 0.2 / 0.25 / 0.3, the published
+20-30 % basic share [P3-WEN EX] (the planner's `p3a/rows.py` gives the same three numbers). On the
+short-roll test fixture (0.6 m barrel, eight nozzles at 75 mm, wide fans) a zone of two nozzles
+closed for 20 s peaks at 2.79 um of radius on the single-row header and 1.75 um with a basic
+row of share 0.25 that stays on. `width.thermal_steady.rows` (not supplied without the key) gives
+per row the role, share, settings, coolant temperature, mean weight over the strip (actual and
+healthy levels) and the heat the row removes, beside the header's choice of the oil-supply bound
+(section 7.11). Rows as published (research 1.5):
+
+| row role | zone-controlled? | typical share | stays on when a zone closes |
+|---|---|---|---|
+| basic / lubrication, aimed toward the bite | set to the strip width, not to flatness | 20-30 % of the header flow [P3-WEN EX]; lubrication alone under 10 l/min [P3-EP237 EX] | yes [P3-LEC VP; P3-WEN EX; P3-EP237 EX] |
+| selective, one or more rows per zone | yes, at the shapemeter pitch | 70-80 % | no |
+| level rows 1 : 2 : 4 | yes, in steps | 5 / 10 / 20 l/min [P3-HOB EX] | the lowest level may be the floor: not stated |
+| edge rows at 26 mm | yes | not found | not found |
+| hot-edge rows | yes, outside the strip edge | not found | not found |
+
+Not modelled: interaction between rows or banks (published: higher levels can cool less), valve
+dynamics, pulse timing and minimum on and off times (none found in an open source), the side and
+arc of a row. The surface cycle of section 7.10 takes one coolant temperature for every spray
+arc, so with rows that carry their own coolant temperature it is not assessable.
 
 *Fall-off beyond the strip edge* [derived in SPEC23 package 8]. Heat enters the roll only under
 the strip; beyond the edge the growth falls off along the barrel. In a steady field away from
@@ -2590,9 +2676,9 @@ roll-growth term at the snapshot nearest `start + min(20 s, duration)` (the fast
 `FAST_PATH_TIME_S` [D, SPEC19: analyst choice; the surface time scale is 8-25 s]) and at the
 peak snapshot, from the surface temperature and radius differences against the starting steady
 state; the simulation and every other event value are the same with and without the key. The
-oil supply after a valve change is not known (the oil already on the roll and strip, a
-lubrication row that may stay on; single-row header only), so an event gives two bounds of the
-film effect. The main values hold the supply as before the event (`oil_supply_basis`, lower
+oil supply after a valve change is not known for a single-row header (the oil already on the
+roll and strip, a lubrication row that may stay on), so an event gives two bounds of the
+film effect (with spray rows the header can choose one, section 7.11). The main values hold the supply as before the event (`oil_supply_basis`, lower
 bound). With `oil_flow_per_nozzle_m3_s` and an event that changes a nozzle level,
 `with_supply_following_valves` gives the same terms with the supply of the nozzle levels at the
 snapshot's time (a valve counts as switched from its start to its end inclusive; steady supply
@@ -3199,6 +3285,42 @@ Flags: `LOCAL_SOURCES_COMPUTED`, `LOCAL_NET_SIGN_DEPENDS_ON_INLET_WEIGHT`,
 the threshold), `LOCAL_SOURCES_SUMMED_ON_LINEAR_PROFILE_SATURATION_NOT_APPLIED`,
 `LOCAL_NET_INCOMPLETE_TERM_MISSING`. No published case of a film or flow-stress band exists
 (benchmarks `NOT_ENCODED` `A2-LOCAL-SOURCES`).
+
+**The oil-supply bound by header type (SPEC23 package 9, register L-FRIC-10).** A single-row
+header cannot say whether oil keeps arriving on a lane whose zone closes: every event reports both
+bounds as before (the supply held as before the event, the supply following the valves), the
+step test and the loop use `event_oil_supply` (default `held`), and nothing else changes. With
+`width_model.spray_rows` the header says it: the rows that stay on (`stays_on_when_zone_closes`,
+by default the basic rows; every published description that separates the functions keeps a
+basic or lubrication flow on over the strip width and switches only the selective rows
+[P3-LEC VP; P3-WEN EX; P3-EP237 EX; P3-TUC EX], none for a named foil mill) keep supplying, the
+switched rows stop. That is the steady supply of the header as entered, so when the rows that stay
+on wet every strip cell the bound the result calls chosen by the header, and that the step test
+and the loop use by default, is the supply following the valves (`oil_supply_bound` of each
+event: `chosen: "follows_valves"`, `chosen_by: "header"`, basis "the entered rows say which keep
+supplying when a zone closes (steady supply, no carry-over)"; flag
+`OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON`: "The oil that reaches a lane when a zone closes is taken
+from the spray rows you entered: the rows that stay on keep supplying it."), and
+`LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND` is not raised for that event. The keys keep their
+meaning: the event's main values are the supply held as before the event, now labelled the
+carry-over bound (oil already on the roll and strip), and `with_supply_following_valves` is the
+chosen block. (SPEC23 first had the header choose `held`; the review changed it: `held` keeps the supply at 100 % and hides the oil of the selective rows that did close.) Per event
+`oil_supply_bound` also gives `bounds` (`COINCIDE` when the rows still supplying cover the film's
+need, the smooth film at the lane's temperature, on every strip lane at both snapshots, so the film
+is starved in neither bound; else `DIFFER`) and `supply_to_need_ratio_at_worst_lane` with its
+position. An entered `event_oil_supply` keeps precedence (`chosen_by: "entered"`). No choice is
+made (`chosen` null, both bounds open, the reason in plain words) when no row stays on, when the
+rows that stay on leave strip cells dry (a zone closing over them then starves its lane in the
+following bound), or for an event that switches a nozzle of a row that stays on. On the short-roll
+fixture (zone of nozzles 3 and 4 closed for 20 s, inlet weight 0.5; `tests/test_spray_rows.py`),
+net 20 s after the switch:
+
+| header, oil per nozzle | held (carry-over) | following the valves | taken | supply / need at the worst lane |
+|---|---|---|---|---|
+| single row, 3e-9 m3/s | +37.9 | +33.2 | both reported | - |
+| basic 0.25 + selective, 3e-9 m3/s | +23.2 | +19.8 | following the valves | 0.029 (differ) |
+| basic 0.25 + selective, 3e-8 m3/s | +21.4 | -9.29 | following the valves | 0.29 (differ, opposite signs) |
+| basic 0.25 + selective, 2e-7 m3/s | +21.4 | +21.4 | following the valves | 1.95 (coincide) |
 
 ### 7.12 Flatness control loop (parts)
 
@@ -5567,6 +5689,7 @@ case". Sections of the lengthwise demo report
 | What the rolls do (SPEC23 package 3) | inside the width section, only with `width_model.roll_stack`: how to read the two levels, the held quantity and its source, one chart of the exit gauge across the strip at both feedback levels, a table with both levels side by side (feedback stiffness, screw load, strip and kiss force, kiss share and length, crown, edge drop, kiss stiffness, share of a load step to the strip, bending for a flat low-order profile, the three kiss onsets with the side on which the rolls touch, or the status in words), the sentences of every step and search per level, and the transfer note; one level is never printed without the other (mill-data demo report) |
 | Full length: tilt, entry wedge, off-centre strip (SPEC23 package 7) | inside "What the rolls do", only when a level carries a computed `full_length` block: the strip centre, tilt and wedge as entered with the frame, a table per level (status, screw load and kiss force per side, gauge at the strip centre, exit wedge, crown at each edge, work-roll rotation, tilt influence on the order-1 flatness, tilt for a level strip or the search status in words) and the sentences of the state, the tilt influence and the tilt search per level; nothing is drawn when the half model applies (test fixture in `tests/test_band_roll_stack_full.py`) |
 | Roll ends and strip edges (SPEC23 package 8) | in the width section after the steady stripes, "Roll growth beyond the strip edges" in every v2 report with a steady roll temperature: a sentence on the barrel ends (insulated, or the end coefficients, heater power and heat through the ends as entered) and a table per strip edge (roll beyond the edge, mean cooling there, Biot number, decay length from the closed form, fitted decay length or the fit status in words); in "What the rolls do" four rows per level (the mean I-units over the last 25 mm, the edge tension above the mean exit tension or "not given (slack edge)", the line load over the centre value, the edge status in words), the edge sentence per level, a note with the published context and whether a limit was entered, and in the full-length table the same per edge (near / far) (mill-data demo report; render tests in `tests/test_roll_ends.py`) |
+| Spray rows (SPEC23 package 9) | in the width section after "Roll growth beyond the strip edges", "Spray rows of the header" only when `width_model.spray_rows` is entered: a sentence with the header's mean weight over the strip and the oil-supply bound in words (taken from the rows entered with the held supply beside it as the carry-over bound, as entered, or not decided by this header with the reason), and a table per row (role, share of the flow, whether the zone valves switch it, whether it stays on, coolant and whether it is the row's own, nozzles and pitch, mean weight over the strip actual / healthy, heat removed); in the local-sources event lines a sentence on which bound the header or the entry took and the supply-to-need ratio at the worst lane (the two values coincide or differ); in the screens, "Coolant spray coverage" as not assessed with the reason when rows are entered (render tests in `tests/test_spray_rows.py`; no demo carries rows) |
 | Strip coupling (SPEC23 package 6) | in the width-coupling paragraph: the pointwise feedback with the entry-tension term and the span check (a table of `kappa x span` per span and wavelength, with its sentence); with `width_model.lateral_flow` a block "Sideways metal flow in the roll gap": how to read it, the finding, the peaks with and without the filter at the linear-feedback and the kernel level (or the reason the kernel level is not formed), the single-cosine band ratios per level, the limitations; in "What the rolls do" a third column for the entry-tension level when it is on, and with an entry profile the rows entry crown, exit crown change, proportional crown and effective heredity coefficient with their sentences (mill-data demo report) |
 | A hot stripe: roll growth, oil film, softer metal, strip temperature | only with `width_model.local_coupling` (inside the width section, after the friction-stripe block): the local state at the largest roll surface difference and the oil supply, a chart of the four terms and both sums, the band and event tables (both transfer levels, the net at inlet weights 0 / entered / 1 and the sign words), one sentence per row, the force sensitivities with their bite model and time scales, the sign note, and the warning "Read the signs, not the digits." |
 | Short-lived bands (cooling-zone switching events) | per event: radius deviation against time with the in-mill, after-release and reporting thresholds, and the event table of 7.4 (rows for the stripes of an event with several groups of adjacent nozzles, and for attribution flags, appear only when present; a fade beyond the attribution window reads "not attributable after ... s: a later event switches nozzles in the same neighbourhood"); the growth-rate note and the open discrepancy |
@@ -5782,6 +5905,7 @@ real mill.
 | roll stack in the engine (SPEC23 package 3) / `tests/test_band_roll_stack.py` | validation messages name the key; at function level on the mill-data demo pass with the default layout the planner's table within 3 % (onsets within 2 %, the bending within 3 kN per chock) and pinned against the committed artifact (1e-6); the quick layout within 3 % of the default for the kiss force and 1 kN per chock for the bending; time budgets (three times the planner's); every status of the kiss stiffness, the bending influence, the bending search and the three onsets reached on a hand case or a stub, each with its own sentence and none with n/a, None or null; the bracket check (a root outside the range gives a status, never a value); the change helper gives exactly zero on one state and a zero bending step zero influence; positive bending lowers the kiss force; kernel level `NOT_DEFINED` with supplied shape inputs while the pointwise level runs; no bite and no thermal state `NOT_ASSESSABLE` (an off-centre strip: the half model alone, as the loop's tangent check uses it, refuses it; the section takes it since package 7); an error is the section's own `FAILED`; the held quantity from `foil_gauge_control.gap_mode` and as entered; the default bending range and its flag; the crown rows beside an unchanged supplied heredity; flags in `band_plain.FLAGS` and the register; one coarse `diagnose` of the mill-data scenario (no schedule, quick layout) with and one without the input: section, foil block, crown rows and mill-limit rows per level present, everything else equal, hypotheses and leaders identical, the report shows both levels without `nan`; the battery-foil artifact carries `kiss_onset_basis` and a not-supplied `roll_kiss` |
 | full-length roll stack (SPEC23 package 7) / `tests/test_roll_stack_full.py`, `tests/test_roll_stack_full_refinement.py`, `tests/test_band_roll_stack_full.py` | with symmetric inputs the full-length model reproduces the half model at both levels (gauge 1e-12 m, kiss force 1e-9, crown, edge drop, gauges by position, screw load and position; measured below 1e-16 m and 2.3e-13); mirror identity of a tilt of +-t and a strip offset of +-e; force and moment balance of both rolls to 1e-9 of the screw load with either bender reaction; a uniform camber does not turn the rolls; the three held quantities give one state; the planner's tilt and off-centre numbers within 2 % (measured to the printed digit); the sign conventions (a positive tilt opens the far end: far edge thicker, less kiss and load there; a positive offset moves the strip to the far side); refinement 20 against 10 mm (0.94 / 1.04 % in the kiss per side with a tilt; 2.0 / 1.3 % off centre, the default layout 0.07 / 0.09 %) and invariance of the cut; a strip edge off the barrel refused by name; one state below 3 s at the default layout; in the engine: validation by name, the half-model blocks unchanged by a tilt and `full_length` not supplied without one, the state, tilt influence and tilt search at both levels with a tilt, an entry wedge and an off-centre strip (levels `FULL_LENGTH_ONLY`), every status of the tilt search on a stub with its own plain sentence, the flags, the mill-limit tilt row (within, outside, undecided, no model, not entered), a failure of the block that keeps the level, the report form, the time budget |
 | roll ends and strip edges (SPEC23 package 8) / `tests/test_roll_ends.py`, `tests/test_roll_thermal.py` (`RollEndsDefaultTests`) | the default is bit-identical: without ends, with zero ends, a zero-power heater and an end coefficient of 1e-300 every float of the steady state, the transient and the controlled run equals the adiabatic one, and on both demo headers the committed artifacts' healthy radius growth and surface temperature (Python 3.12 and later); the energy ledger with an end loss and a heater (transient to 1e-9 relative, steady to its stop rule); a large end coefficient holds the end face at the end temperature (below 1e-3 K at 1e8 W/m2K); an end that gains heat; a null end temperature is the coolant; a heater puts exactly its power into its zone, raises its zone and decays outside no slower than the fall-off formula (and at its length within 3 %); a heater stronger than the bite heat; refusals by name; `beta` against the planner's three values (1e-5) and both limits, the root verified; the planner's two-point fit on the solver (88.8 / 60.5 mm, within 2 % of R/beta); the result's fit within 1 % (500 W/m2K) and 4 % (3400, measured 3.4 %); 5 against 10 mm cells (0.04 / 0.12 %); the overhang statuses; the engine input by name and its plumbing; the edge indicator (section 7.16): the planner's numbers, refinement, invariance, the full-length against the half model, weighted means, every status and sentence, the flags; the report forms of both blocks for every status |
+| multi-row spray header (SPEC23 package 9) / `tests/test_spray_rows.py` | one row of share 1 with the header's geometry equals the single-row header bit for bit (`weight_profile`, `flow_profile`, steady state, transient, controlled run; through the engine every float of the thermal, event and local-coupling sections); two identical rows of share 0.5 and a basic row split into two identical halves change nothing (1e-12); a closed selective zone under a basic row of share 0.2 / 0.25 / 0.3 leaves exactly that weight; the energy ledger with a row hotter than the roll (rows' heat plus the background equal the mantle loss to 1e-9, steady to its stop rule, transient 1e-9; the hot row heats the roll); the oil-supply bound by header type (the supply following the valves of the rows as entered with a basic row over the strip width, the held supply beside it; entered value first; no choice without a row that stays on, with a row that leaves the strip dry, or for an event on that row; a basic row that suffices makes the bounds coincide, ratio 1.95; one that does not makes them differ, ratio 0.29, here in sign; the step test and the loop name the bound they used); the coverage check not assessed with rows, no hypothesis moves; the supply following the valves keeps the basic row's share (exactly 0.25) and an unchanged state gives exactly zero; `(row, index)` references and refusals by name; the loop and the step test act only on zone-controlled rows, and a zone whose zone-controlled nozzles are blocked has no authority although a basic row still sprays; flags, register and the report form for every status |
 | roll stack into the flatness loop and the gauge section (SPEC23 package 4) / `tests/test_band_stack_couplings.py` | validation messages (no roll stack, no bending range, the bending in use outside it, a supplied actuator named bending, not a boolean); the bender's influence equals package 3's pointwise vector (and the kernel vector beside it) to 1e-9 and a direct re-solved stack step to 1e-6; on a synthetic short-roll loop a parabolic error is removed by the bender with the right sign (an error of +K x influence needs -K kN per chock), the limits are taken about the bending in use and a bending beyond them is clipped and counted; a bender without authority gives the loop without it exactly (rel/abs 0); a stack without a pointwise influence runs the loop without it, sentences without n/a, None or null; the tangent check in the result below (an exact stand-in: `WITHIN_THRESHOLD`, no flag) and above
 the threshold (a 1.5 times stand-in: miss 1/3, flag, indicative wording), and on the demo equal to
 the direct re-solve; both report blocks rendered for every status without n/a, None, nan or a
@@ -5804,6 +5928,7 @@ guide's own list.
   parameters; every demo's observations were generated from the model.
 - **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; the bending range is checked only with the roll stack (`width_model.roll_stack`), the tilt range only with the full-length roll stack (a tilt, an entry wedge or an off-centre strip entered). The mill-data demo's record is synthetic, from sales listings.
 - **Strip-edge tension indicator** (SPEC23 package 8, section 7.16; register L-SHAPE-27). A mean over the last 25 mm of the strip (an analyst choice: a value at the edge does not settle with the slice width); the tension is the pointwise form at both levels; no lateral metal flow, which is where the edge flows, so the values are upper values; the uniform-patch half-space has an edge singularity; an edge the linear model takes below zero tension is reported as slack, outside the model, with no tension given; a tension limit is an input without a default (without it the edge is reported and not judged). On the mill-data demo the edge is slack at every level.
+- **Multi-row spray header and the oil-supply bound** (SPEC23 package 9, sections 7.1 and 7.11; register L-HEAT-16, L-FRIC-10). Rows as entered, without a default layout; no interaction between rows or banks, no valve dynamics, pulse timing or minimum on and off time; the side and arc of a row are not resolved. A header of rows takes the steady supply of its rows (the rows that stay on keep supplying; no carry-over of the oil already on the roll, which is the held bound reported beside it); that rows stay on rests on vendor and patent descriptions [P3-LEC VP; P3-WEN EX; P3-EP237 EX], none for a named foil mill; a single-row header keeps both bounds until the plant says which header it has. The single-row coverage check of the screens is not assessed for a header of rows.
 - **Roll stack, beside the shape chain** (SPEC23 packages 2, 3 and 7, section 7.16; register L-SHAPE-21 to L-SHAPE-26). The half model needs a symmetric mill and a centred strip; with a tilt, an entry wedge or an off-centre strip the full-length model runs (the zero of the tilt is the equal-load state, the housing stiffness is split equally between the sides, the tool does not know the drive side, the loop has no tilt actuator); top and bottom alike; strip law linear about the case bite; no lateral metal flow; half-space kernel without the barrel-end correction; the WR-BUR constant of one of two disagreeing sources; the bender reaction as entered; the gauge known at slice centres only; not compared with a mill. In the engine (opt-in): the case pass only, at both feedback levels and neither chosen; the cambers as entered plus the healthy-header thermal camber (the stripes stay with the shape chain); the held quantity is an input and changes every sensitivity; step sizes and search ranges are analyst choices; the kiss onset is defined on the open-gap model and reported as a camber, a bending and a width, never a gauge; nothing feeds back into the bite, the thermal model, the shape chain or the shortlist.
 - **Strip coupling as far as Phase 3a goes** (SPEC23 package 6, sections 7.2, 7.14, 7.16; register L-SHAPE-15, L-SHAPE-19, L-SHAPE-25). The entry profile and entry flatness pass through the linear strip law of the stack (crown heredity comes out of the model, at both feedback levels, neither chosen); at the kernel level the entry flatness is in its pointwise form. The entry-tension term is a third level beside the two. The lateral-flow filter is the published relation for steel ("ad hoc" in its source), an option without a default strength, linear, and at the kernel level it can leave the kernel's range for short components. Finite spans are checked, not built (the boundary condition at a roller was not derived); a per-fibre non-linear bite is left to Phase 3b. None of this settles which feedback level holds, and the ten-fold spread of the local stripe transfer between the levels stays: it is reported, not closed.
 - **Foil gauge control: an analyst loop on open-gap sensitivities** (SPEC19 package 13, C1,
@@ -5892,7 +6017,7 @@ guide's own list.
   candidate causes the literature adds (X5); it is not tested here.
 - **The roll thermal model** is circumferentially averaged, with top-hat footprints by default
   (the nozzle-pattern ripple is of unknown size; a parabolic profile is a stand-in), one row of
-  identical nozzles per roll (several rows, valve types and hot-edge sprays are Phase 3), adiabatic barrel ends unless an end loss is entered (SPEC23 package 8: the end face through a half-cell conductance; no neck or chock path; heaters as the power entered at the roll, no inductor model; register L-HEAT-01, L-HEAT-17), constant properties, per-station
+  identical nozzles per roll unless spray rows are entered (SPEC23 package 9: rows as entered, each adding its cooling with its share; no interaction between rows, no valve dynamics, pulse timing or minimum on and off time; register L-HEAT-16), adiabatic barrel ends unless an end loss is entered (SPEC23 package 8: the end face through a half-cell conductance; no neck or chock path; heaters as the power entered at the roll, no inductor model; register L-HEAT-01, L-HEAT-17), constant properties, per-station
   expansion with a source-dependent factor (1 or 1 + nu), and no coupling of roll temperature
   back into the bite heat.
 - **The tension feedback is not checked for its size** (section 7.14): published mill models
@@ -6216,6 +6341,8 @@ in use [FT]. The demo record uses P3-M1 and the work-roll range of six listings.
 
 Roll stack and roll kiss (section 7.16; ids of the same Phase 3 report, sections 1.1 and 1.2, tags as printed there): P3-JIA11 Jiang (2011), "Mechanics of cold rolling of thin strip", InTech [FT for sections 1-3 and Table 2, equation operators partly lost; EX for 4.2-5] (beam influence eq. 4, WR-BUR approach eq. 16-17, work-roll balance eq. 21); P3-OGA91 Ogawa et al. (1991) ISIJ Int. 31:599 [FT for pp. 600-603 and 605; EX for the rest] (half-space kernel eq. 6, contact rule p.600); P3-IHI09 Tazoe et al. (2009) IHI Engineering Review 42(1) [FT] (WR-BUR approach eq. 14, tension feedback eq. 17); P3-MAS83 Masui et al. (1983) Trans. ISIJ 23:846 [FT for pp. 849 and 852; EX for the rest] (the foil-mill geometry of the damped-restart check); P3-WEI23 Wei et al. (2023) steel research int. [EX] (edge drop at 115 and 15 mm); P3-ZHA23 Zhang et al. (2023) Appl. Sci. 13:6781 [EX] (the bite-exit stress taken equal to the far-field stress); P3-MAS83 Fig. 18 [FT] (the load still moves the thickness at closed gap) and p.852 (the 22 % kiss share at -40 tf). Benchmarks of the stack (sections 7.16, 13): P3-JIA11 Table 2 [FT] and P3-MAS83 Fig. 17 with p.852 [FT] (model outputs of the papers, not measurements; neither reproduced); not encoded: the indentation case of P3-OGA91 (figures), the gauge cases of P3-IHI09 (tables garbled in the extraction) and P3-LEE14 Lee et al. (2014) Adv. Mech. Eng. art. 312382 [EX] (six-high copper foil, figures only). Disagreement: the constant of the WR-BUR approach (P3-IHI09 against P3-JIA11 as extracted, smaller by ln 4; Johnson's form from memory) and the kiss contact law (one kernel here; P3-JIA11 a pointwise cylinder approach; P3-OGA91 a second kernel matrix).
 Roll ends and strip edges (sections 7.1 and 7.16; ids of the same Phase 3 report, section 1.4, tags as printed there): the fall-off length is derived in SPEC23 package 8 (the research's fin length and strong-cooling limit are its two limits); P3-EP199 EP 1991375 A1, "Application of induction heating to control sheet flatness in cold rolling mills" [EX] (tight edges over 1000 psi, under 500 psi with edge heating: context of the edge indicator, never a default); P3-PRI and P3-LEC [VP] (edge inductors and hot-edge sprays as vendor statements); SS-S21 (lateral flow at the edge, the reason the edge values are upper values). Not found: the power, temperature rise or distance from the edge of any hot-edge system, a neck or chock loss, a published strip-edge tension limit.
+
+Spray rows (sections 5.3, 7.1 and 7.11; ids of the same Phase 3 report, section 1.5, and of `spray-nozzles.md`, tags as printed there): the sum of the rows' weights with their shares and the coolant term per row are derived in SPEC23 package 9; P3-LEC [VP] (basic cooling keeps the rolls from running dry, the selective nozzles follow flatness; hot sprays up to 120 C; pulse-width ratios 10-90 % drawn), P3-WEN [EX] (= SN2: two rows, basic 20-30 % of the header flow, selective 70-80 %), P3-EP237 [EX] (= SN23: separately controlled lubrication sprays nearer the nip, under 10 l/min), P3-TUC [EX] (= SN1: the 80/20 scheme, 2 or 3 rows for cold aluminium), P3-HOB [EX] (= SN13: level rows 1 : 2 : 4). Not found: a minimum on or off time used by a flatness controller, the power or temperature rise of a hot-edge system, a foil-mill statement with numbers that a lubrication row stays on.
 
 Known disagreements:
 
