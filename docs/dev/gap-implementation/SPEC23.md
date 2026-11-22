@@ -94,6 +94,17 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   chock). The solver's status words and constants are those of `roll_stack.py` as committed;
   its flags are mapped into `band_plain.FLAGS` and the flag register by package 3.
 
+- **A5, as built in package 3 (holds for packages 4 to 11).** The engine section lives in a new
+  module `physicroll/band_roll_stack.py`; `band_width.roll_stack_section` is a wrapper. The
+  width-onset search stops at `min(L_w, L_b) - 4*overhang_slice`. Which side of an onset the
+  rolls touch on comes from the data (`rolls_touch`: below or above), never from a fixed word.
+  Mill-limit rows carry per-level `levels` and the status `NOT_EVALUATED_ROLL_STACK_UNDECIDED`.
+  `foil_regime.implications[0]` was reworded as a trade-source statement with the published
+  counter-evidence. STILL TO CORRECT, by package 4 (it touches the gauge section):
+  `levers.foil_regime_note` and `gauge_control.foil_regime_note` (`band_diagnosis.py`, "where
+  load is no longer a gauge actuator") state the same trade claim as fact; reword them the same
+  way and, when the case has a computed stack, point to its load-step share.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

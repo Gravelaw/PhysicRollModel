@@ -1468,6 +1468,7 @@ def _width_section(r):
     body += _friction_stripe_block(w)
     body += _local_block(w)
     body += _roll_profile_block(r, w)
+    body += _roll_stack_block(w)
     body += _surface_cycle_block(w)
     body += _buckling_fe_block(w)
     body += _coil_winding_block(w)
@@ -1590,9 +1591,121 @@ def _width_coupling_block(w):
     return ('<h3>Flatness levels of the steady profile</h3><table><tr><th>level</th>'
             '<th>peak [I-units]</th></tr>' + body + '</table><p class="warn">'
             + _e(wc.get('finding', '')) + ' ' + _e(wc.get('meaning', '')) + ' The standard levels '
-            'above are the ones the shortlist uses; the literature neither supports nor '
-            'contradicts the tension feedback, and the kernel is a re-derivation with an assumed '
-            'lateral closure.</p>')
+            'above are the ones the shortlist uses. Published mill models use the pointwise '
+            'tension feedback in this form [P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19, on entry and '
+            'exit; P3-MAS83 FT flow chart]; none of them validates its size for a narrow band '
+            'at foil gauge, and P3-ZHA23 [EX] names the assumption that the stress at the bite '
+            'exit equals the far-field stress, which the kernel removes. The kernel is a '
+            're-derivation with an assumed lateral closure.</p>')
+
+
+STACK_LEVEL_NAMES = (('pointwise', 'pointwise level (published form)'),
+                     ('kernel', 'kernel level (second estimate)'))
+
+
+def _stack_cell(lv, path, scale=1.0, digits=4, unit=''):
+    v = _get(lv, *path)
+    return _f(v, scale, digits, unit) if _ok(v) else 'not formed'
+
+
+def _stack_search_cell(d, scale, digits, unit):
+    if not isinstance(d, dict):
+        return 'not formed'
+    if d.get('status') == 'FOUND':
+        v = d.get('bending_n_per_chock', d.get('value'))
+        return _f(v, scale, digits, unit) + (f' (touch {d["rolls_touch"]})'
+                                             if d.get('rolls_touch') else '')
+    return _txt(d.get('status'))
+
+
+def _stack_chart(levels):
+    series = []
+    for k, (name, label) in enumerate(STACK_LEVEL_NAMES):
+        prof = _get(levels, name, 'base', 'profile')
+        if not isinstance(prof, dict):
+            continue
+        pts = [(x, h) for x, h, f in zip(prof['x_m'], prof['exit_gauge_m'], prof['on_strip'])
+               if f]
+        pts = [(-x, h) for x, h in reversed(pts)] + pts
+        series.append((label, COLOURS[k], DASHES[k], pts))
+    if not series:
+        return ''
+    xs = [p[0] for s in series for p in s[3]]
+    ys = [p[1] * 1e6 for s in series for p in s[3]]
+    lo, hi = min(ys), max(ys)
+    pad = max(hi - lo, 1e-3) * 0.15
+    c = _Chart('Exit gauge across the strip in the roll stack model (both feedback levels)',
+               [(lbl, col, dash, 'line') for lbl, col, dash, _ in series])
+    c.axes(_Axis(min(xs) * 1e3, max(xs) * 1e3, ML, W - MR), _Axis(lo - pad, hi + pad, H - MB,
+                                                                  c.mt),
+           'position from the mill centre [mm]', 'exit gauge [µm]')
+    for lbl, col, dash, pts in series:
+        c.poly([(x * 1e3, h * 1e6) for x, h in pts], col, dash)
+    return c.render('roll-stack')
+
+
+def _roll_stack_block(w):
+    """SPEC23 package 3: "What the rolls do", both feedback levels side by side (only with
+    width_model.roll_stack)."""
+    sec = w.get('roll_stack')
+    if not isinstance(sec, dict) or sec.get('not_supplied'):
+        return ''
+    head = '<h3>What the rolls do (roll stack model, beside the shape chain)</h3>'
+    if _bad(sec):
+        return head + _state_p('Roll stack ' + _bad(sec))
+    lv = sec.get('levels') or {}
+    rows = []
+
+    def row(label, fn):
+        rows.append([_e(label)] + [fn(lv.get(n) or {}) for n, _ in STACK_LEVEL_NAMES])
+    row('level', lambda d: _txt(d.get('status'))
+        + (f' ({_e(d.get("reason"))})' if d.get('reason') else ''))
+    row('feedback stiffness per width [Pa]',
+        lambda d: _stack_cell(d, ('feedback_stiffness_per_width_pa',)))
+    row('screw load [kN]', lambda d: _stack_cell(d, ('base', 'screw_load_n'), 1e-3))
+    row('strip force [kN]', lambda d: _stack_cell(d, ('base', 'strip_force_n'), 1e-3))
+    row('kiss force (work rolls touching outside the strip) [kN]',
+        lambda d: _stack_cell(d, ('base', 'kiss_force_n'), 1e-3))
+    row('kiss share of the screw load [%]',
+        lambda d: _stack_cell(d, ('base', 'kiss_share_of_screw_load'), 100.0))
+    row('kiss length per side [mm]',
+        lambda d: _stack_cell(d, ('base', 'kiss_length_per_side_m'), 1e3))
+    row('crown 25 mm from the edge [µm]', lambda d: _stack_cell(d, ('base', 'crown_25_mm_m'),
+                                                                 1e6))
+    row('edge drop 115-15 mm [µm]', lambda d: _stack_cell(d, ('base', 'edge_drop_m'), 1e6))
+    row('kiss stiffness, mean gauge [N/m]',
+        lambda d: _stack_cell(d, ('kiss_stiffness', 'kiss_stiffness_mean_gauge_n_m'))
+        + f' ({_txt(_get(d, "kiss_stiffness", "status"))})')
+    row('share of a load step reaching the strip',
+        lambda d: _stack_cell(d, ('kiss_stiffness', 'load_share_to_strip')))
+    row('bending for a flat low-order profile [kN per chock]',
+        lambda d: _stack_search_cell(d.get('bending_for_flat_low_order'), 1e-3, 5, ''))
+    row('kiss onset: added work-roll camber on radius [µm]',
+        lambda d: _stack_search_cell(_get(d, 'kiss_onset', 'added_camber'), 1e6, 4, ''))
+    row('kiss onset: bending [kN per chock]',
+        lambda d: _stack_search_cell(_get(d, 'kiss_onset', 'bending'), 1e-3, 4, ''))
+    row('kiss onset: strip width [m]',
+        lambda d: _stack_search_cell(_get(d, 'kiss_onset', 'strip_width'), 1.0, 4, ''))
+    sentences = []
+    for n, label in STACK_LEVEL_NAMES:
+        d = lv.get(n) or {}
+        parts = [_get(d, k, 'sentence') for k in ('kiss_stiffness', 'bending_influence',
+                                                  'bending_for_flat_low_order')]
+        parts += [_get(d, 'kiss_onset', k, 'sentence') for k in ('added_camber', 'bending',
+                                                                'strip_width')]
+        parts = [x for x in parts if x]
+        if parts:
+            sentences.append(f'<li><strong>{_e(label)}:</strong> {_e(" ".join(parts))}</li>')
+    held = sec.get('held_when_actuator_moves') or {}
+    def cap(t):
+        return _e(t[:1].upper() + t[1:])
+    return (head + '<p>' + cap(sec.get('how_to_read_the_levels', '')) + '. Held '
+            'when an actuator moves: ' + _txt(held.get('value')) + ' (' + _e(held.get('source', ''))
+            + '). Used by the shortlist: ' + _e(sec.get('used_by_the_evidence', '')) + '.</p>'
+            + _wide(_stack_chart(lv))
+            + _table(['quantity'] + [lbl for _, lbl in STACK_LEVEL_NAMES], rows)
+            + (f'<ul>{"".join(sentences)}</ul>' if sentences else '')
+            + '<p class="warn">' + cap(sec.get('transfer_note', '')) + '.</p>')
 
 
 FE_WORDS = {'FLAT': 'flat', 'BUCKLES': 'waves', 'NO_COMPRESSION': 'no compression',

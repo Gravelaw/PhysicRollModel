@@ -511,7 +511,11 @@ much a wide-overlap header smooths a blocked nozzle (`docs/band-diagnosis.md`, s
 The sixth (SPEC23, `mill-data-demo`) is the battery-foil demo with a mill-limit record
 (`mill_limits`, synthetic, from sales listings, not this mill): every pass is checked against
 the force, power-against-speed, speed, reel-tension, roll-diameter, width and coil limits of a
-mill data sheet (a rule check, no physics; section 3.13). Later Phase 3a inputs are added to it.
+mill data sheet (a rule check, no physics; section 3.13). Later Phase 3a inputs are added to it:
+the roll stack (`width_model.roll_stack`, SPEC23 package 3, assumed bearing and bender centres,
+flat ground rolls) computes at both tension feedback levels whether the work rolls touch outside
+the strip, the kiss onset as a camber, a bending and a strip width, and the bending that would
+take out the slow overall shape, beside the shape chain (section 7.16).
 
 A coil can also be wound lane by lane (`width_model.coil_winding`, opt-in, beside the present
 coil check): it needs the radial stack stiffness of the wound foil, for which no value is

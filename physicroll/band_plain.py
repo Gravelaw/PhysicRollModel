@@ -3615,6 +3615,47 @@ FLAGS = {
         'The power of this foil pass comes from a roll-gap model that overstates the slip; read '
         'it as an upper estimate.',
         'Compare with a logged motor power if there is one.'),
+    # SPEC23 package 3: the roll stack in the engine (beside the shape chain)
+    'ROLL_STACK_COMPUTED': (
+        'The bending of the rolls and their contact were worked out for the entered roll sizes, '
+        'at both tension levels, beside the flatness model.',
+        'Read the roll stack table; it changes no shortlist.'),
+    'ROLL_KISS_IN_STACK_MODEL': (
+        'In the roll stack model the work rolls touch each other outside the strip on this '
+        'pass.',
+        'Read the onset camber, bending and width in the roll stack table.'),
+    'BENDING_FOR_FLAT_STRIP_OUTSIDE_BENDING_RANGE': (
+        'The bending that would take out the slow overall shape lies outside the bending '
+        'range.',
+        'Check the bending range and the roll camber entered.'),
+    'BENDING_SEARCH_RANGE_NOT_ENTERED': (
+        'No bending range was entered; a wide default range was searched.',
+        'Enter the bending range of the mill under the mill limits.'),
+    'ROLL_STACK_NOT_CONVERGED': (
+        'At least one roll stack calculation did not settle; its result is shown with its '
+        'status.',
+        'Read the roll stack values marked as not settled as rough.'),
+    'ROLL_STACK_OUTSIDE_LINEAR_STRIP_LAW': (
+        'The roll gap changes so much across the width that the strip law used by the roll '
+        'stack is outside its range.',
+        'Read the roll stack numbers as rough.'),
+    'KISS_SET_CHANGED_WITHIN_STEP': (
+        'Within a small step of load or bending, the length over which the work rolls touch '
+        'changed; that value is an average over the step.',
+        'No action.'),
+    'STACK_NOT_CONVERGED': (
+        'A roll stack calculation did not settle.',
+        'Read that value as rough.'),
+    'STACK_CONVERGED_WITH_DAMPED_STEPS': (
+        'A roll stack calculation settled only with smaller steps.',
+        'No action.'),
+    'STACK_OUTSIDE_LINEAR_STRIP_LAW': (
+        'In one roll stack state the gauge moves so far that the strip law is outside its '
+        'range.',
+        'Read that state as rough.'),
+    'ROLL_KISS_ACTIVE': (
+        'In one roll stack state the work rolls touch outside the strip.',
+        'No action.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

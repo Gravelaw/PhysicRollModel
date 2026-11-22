@@ -30,9 +30,15 @@ a minimum: ``value >= min``), ``OUTSIDE_DECLARED_LIMIT``, ``BELOW_DECLARED_MINIM
 ``FITS_A_DECLARED_SPOOL`` / ``NO_MATCHING_SPOOL``, and the not-evaluated words
 ``NOT_EVALUATED_LIMIT_NOT_ENTERED``, ``NOT_EVALUATED_NO_BITE``,
 ``NOT_EVALUATED_REGENERATIVE_LIMIT_UNKNOWN`` (negative torque; the word of
-``operating.assess_pass_operating_plan``), ``NOT_EVALUATED_NO_MODEL`` (bending until the roll
-stack, tilt until the full-length stack), ``NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN`` and
-``NOT_EVALUATED_COIL_NOT_ENTERED``. Margins: ``limit - value`` for a maximum, ``value - min``
+``operating.assess_pass_operating_plan``), ``NOT_EVALUATED_NO_MODEL`` (bending without
+``width_model.roll_stack``, tilt until the full-length stack),
+``NOT_EVALUATED_ROLL_STACK_UNDECIDED`` (SPEC23 package 3: with the roll stack, a feedback level
+whose bending search or state gave no value), ``NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN`` and
+``NOT_EVALUATED_COIL_NOT_ENTERED``. With the roll stack (``stack_rows``) the bending row is the
+bending for a flat low-order profile per feedback level against the entered range, and the case
+pass gains ``screw_load_from_roll_stack_n`` per level against the maximum force; such a row
+carries ``levels`` and combines them without choosing one (outside when a level is outside,
+within when every level is within, otherwise undecided); its own margin is empty. Margins: ``limit - value`` for a maximum, ``value - min``
 for a minimum, the fraction of the limit only when the limit is above zero (a zero minimum gives
 ``margin_fraction_status: MINIMUM_IS_ZERO``, L1, L2).
 """
@@ -70,8 +76,10 @@ REGENERATIVE = 'NOT_EVALUATED_REGENERATIVE_LIMIT_UNKNOWN'
 NO_MODEL = 'NOT_EVALUATED_NO_MODEL'
 ENTRY_MASS_UNKNOWN = 'NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN'
 COIL_NOT_ENTERED = 'NOT_EVALUATED_COIL_NOT_ENTERED'
+SEARCH_UNDECIDED = 'NOT_EVALUATED_ROLL_STACK_UNDECIDED'     # SPEC23 package 3
 CHECK_STATUSES = (WITHIN, OUTSIDE, BELOW, OUTSIDE_CURVE, FITS, NO_SPOOL, NOT_ENTERED, NO_BITE,
-                  REGENERATIVE, NO_MODEL, ENTRY_MASS_UNKNOWN, COIL_NOT_ENTERED)
+                  REGENERATIVE, NO_MODEL, ENTRY_MASS_UNKNOWN, COIL_NOT_ENTERED, SEARCH_UNDECIDED)
+STACK_LEVELS = ('pointwise', 'kernel')   # the roll stack's two feedback levels, both shown
 EVALUATED_WITHIN = (WITHIN, FITS)
 NOT_MET = (OUTSIDE, BELOW, NO_SPOOL)
 PASS_STATUSES = ('SOME_OUTSIDE', 'ALL_EVALUATED_WITHIN', 'WITHIN_WHERE_EVALUATED',
@@ -127,6 +135,7 @@ WORDS = {'separating_force_n': 'roll force', 'force_n': 'roll force',
          'entry_coil_outer_diameter_m': 'entry coil outer diameter',
          'exit_coil_core_diameter_m': 'exit coil core diameter',
          'bending_force_n_per_chock': 'roll bending force per chock',
+         'screw_load_from_roll_stack_n': 'screw load of the roll stack model',
          'screw_position_difference_m': 'screw position difference (tilt)'}
 
 
@@ -484,7 +493,7 @@ def coil_quantities(case):
     return out
 
 
-def case_wide_checks(case, lim, coil):
+def case_wide_checks(case, lim, coil, stack_rows=None):
     p = case['pass']
     passes = [p] + list(case['schedule'])
     rows = _range_rows('work_roll_diameter_m', 2 * p['work_roll_radius_m'], 'm',
@@ -514,9 +523,12 @@ def case_wide_checks(case, lim, coil):
         not_evaluated=(ENTRY_MASS_UNKNOWN, 'Not checked: the entry coil mass needs its core '
                                            'diameter, which the case does not give.')))
     rows.append(spool_check(coil['exit_coil_core_diameter_m'], lim['spool_diameters_m']))
-    rows.append(_no_model_row('bending_force_n_per_chock', 'N per chock',
-                              lim['bending_force_range_n_per_chock'],
-                              'width_model.roll_stack (the roll stack model)'))
+    if stack_rows is None or lim['bending_force_range_n_per_chock'] is None:
+        rows.append(_no_model_row('bending_force_n_per_chock', 'N per chock',
+                                  lim['bending_force_range_n_per_chock'],
+                                  'width_model.roll_stack (the roll stack model)'))
+    else:
+        rows.append(bending_row(lim['bending_force_range_n_per_chock'], stack_rows))
     rows.append(_no_model_row('screw_position_difference_m', 'm',
                               lim['screw_position_difference_range_m'],
                               'the full-length roll stack model'))
@@ -546,6 +558,83 @@ def spool_check(core, spools):
     return row
 
 
+# ============================================================================= roll stack rows
+def _combined(quantity, check, unit, limit, levels, words):
+    """One row whose status combines the per-level rows of the roll stack without choosing a
+    level: outside when a level is outside, within when every level is within, otherwise not
+    decided. The margins are per level (``levels``); the row's own margin is empty."""
+    sts = [lv['status'] for lv in levels.values()]
+    if any(x in NOT_MET for x in sts):
+        status = OUTSIDE
+    elif all(x == WITHIN for x in sts):
+        status = WITHIN
+    else:
+        status = SEARCH_UNDECIDED
+    reason = ' '.join(f'{name.capitalize()} level: {levels[name]["reason"]}'
+                      for name in STACK_LEVELS if name in levels)
+    row = _row(quantity, check, None, unit, limit, status, f'{words} {reason}')
+    row['levels'] = levels
+    return row
+
+
+def bending_row(rng, stack_rows):
+    """The bending row from the roll stack: per level the bending for a flat low-order profile
+    against the entered range (the search ran over that range)."""
+    lo, hi = rng
+    levels = {}
+    for name in STACK_LEVELS:
+        d = stack_rows.get(name) or {}
+        bf = d.get('bending') if isinstance(d.get('bending'), dict) else {}
+        st = bf.get('status')
+        if st == 'FOUND':
+            j = bf['bending_n_per_chock']
+            margin = min(j - lo, hi - j)
+            ok = lo <= j <= hi
+            levels[name] = {'status': WITHIN if ok else OUTSIDE, 'value': j, 'margin': margin,
+                            'nearer_end': 'minimum' if j - lo <= hi - j else 'maximum',
+                            'reason': (f'the bending for a flat low-order profile, '
+                                       f'{fmt(j, "N per chock")}, is inside the entered range '
+                                       f'{fmt(lo, "N per chock")} to {fmt(hi, "N per chock")} '
+                                       f'(margin {fmt(margin, "N per chock")} to the nearer '
+                                       'end).')}
+        elif st in ('BEYOND_MAXIMUM_BENDING', 'BEYOND_MINIMUM_BENDING'):
+            end = 'maximum' if st == 'BEYOND_MAXIMUM_BENDING' else 'minimum'
+            at = fmt(hi if end == 'maximum' else lo, 'N per chock')
+            levels[name] = {'status': OUTSIDE, 'value': None, 'margin': None,
+                            'reason': f'the bending for a flat low-order profile lies beyond the '
+                                      f'entered {end} ({at}).'}
+        else:
+            words = bf.get('sentence') or d.get('reason') or 'the roll stack gave no value.'
+            levels[name] = {'status': SEARCH_UNDECIDED, 'value': None, 'margin': None,
+                            'reason': 'not decided: ' + words[0].lower() + words[1:]}
+        levels[name]['search_status'] = st
+    row = _combined('bending_force_n_per_chock', 'range', 'N per chock', None, levels,
+                    'Roll stack, the bending that would take out the order-2 flatness:')
+    row['range'] = list(rng)
+    return row
+
+
+def screw_load_row(limit, stack_rows):
+    """Per level the roll stack's base screw load against the entered maximum force."""
+    q, unit = 'screw_load_from_roll_stack_n', 'N'
+    if limit is None:
+        return check_maximum(q, None, unit, None)
+    levels = {}
+    for name in STACK_LEVELS:
+        d = stack_rows.get(name) or {}
+        v = d.get('screw_load_n')
+        if v is None:
+            levels[name] = {'status': SEARCH_UNDECIDED, 'value': None, 'margin': None,
+                            'reason': 'not checked: ' + str(d.get('reason') or 'the roll '
+                                                            'stack gave no state') + '.'}
+            continue
+        r = check_maximum(q, v, unit, limit)
+        levels[name] = {k: r[k] for k in ('status', 'value', 'margin', 'margin_fraction')}
+        levels[name]['reason'] = r['reason'][0].lower() + r['reason'][1:]
+    return _combined(q, 'maximum', unit, limit, levels, 'Roll stack screw load (beside the '
+                                                        'roll force of the bite):')
+
+
 # ============================================================================= section
 def _summary(passes):
     best = {}
@@ -562,10 +651,13 @@ def _summary(passes):
     return [best[k] for k in sorted(best)]
 
 
-def section(case, pass_states, heat_rows):
+def section(case, pass_states, heat_rows, stack_rows=None):
     """The ``mill_limits`` result. ``pass_states``: [(label, src, state or None, model name or
     None, reason or None)] for the case pass and every schedule pass (``reason`` says why there
-    is no state); ``heat_rows``: label -> the pass heating row (or absent)."""
+    is no state); ``heat_rows``: label -> the pass heating row (or absent). ``stack_rows``
+    (SPEC23 package 3, ``band_roll_stack.mill_limit_rows``): per feedback level the roll
+    stack's bending for a flat low-order profile and base screw load, or None without the
+    stack; then the bending row is a real check and the case pass gains the screw-load row."""
     lim = case['mill_limits']
     eta = lim['drive_efficiency'] if lim['drive_efficiency'] is not None else 1.0
     flags = [CHECKED_FLAG]
@@ -577,6 +669,8 @@ def section(case, pass_states, heat_rows):
         torque = q['torque_per_work_roll_nm']
         checks = pass_checks(lim, q, reason if state is None else None,
                              torque is not None and torque < 0)
+        if stack_rows is not None and label == 'case pass':
+            checks.append(screw_load_row(lim['max_separating_force_n'], stack_rows))
         row = {'label': label, 'bite_model': model,
                'bite_status': 'NOMINAL_STATE_READ' if state is not None else 'NO_BITE',
                **q, 'checks': checks, 'pass_status': pass_status(checks),
@@ -595,7 +689,7 @@ def section(case, pass_states, heat_rows):
     coil = coil_quantities(case)
     if coil['exit_coil_mass_kg'] is not None:
         flags.append(DENSITY_FLAG)
-    cw = case_wide_checks(case, lim, coil)
+    cw = case_wide_checks(case, lim, coil, stack_rows)
     if any(c['status'] in NOT_MET for c in cw):
         flags.append(CASE_WIDE_FLAG)
     basis = [

@@ -58,14 +58,29 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 ## Statements later corrected
 
 - **Found by the Phase 3 research, not yet corrected in the guide or the register** (to be
-  corrected with the Phase 3 strip-coupling work; see part 4 of
-  [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md)): the guide (7.14)
-  and register rows L-SHAPE-02 and L-SHAPE-19 say the literature neither supports nor
-  contradicts the pointwise exit-tension feedback; three published roll-stack models use it in
-  that form, although none validates its size for a narrow band at foil gauge. The gap study
-  (G2) and guide 3.2 overstate what is lost at closed gap (bender and screw-down still act in
-  part), and the quoted 22 % load share is at extreme decrease bending. Closed gap is not set
-  by gauge alone: it depends on ground camber, bending and strip width.
+  corrected with the Phase 3 strip-coupling work, SPEC23 package 6; see part 4 of
+  [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md), item 2): the guide
+  (7.14) says that for bands the width-coupling kernel is only a factor on the feedback; the
+  published lateral-flow relation acts as a wavelength filter in the bite.
+- **The tension feedback and the literature** (Phase 3 research, part 4 item 1; corrected by
+  SPEC23 package 3). The guide (7.8, 7.14, 14) and register rows L-SHAPE-02, L-SHAPE-19 and part
+  3 said the literature neither supports nor contradicts the pointwise exit-tension feedback.
+  Published mill models use it in this form [P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19, on entry and
+  exit; P3-MAS83 FT flow chart]; none of them validates its size for a narrow band at foil gauge,
+  and P3-ZHA23 [EX] names the assumption that the stress at the bite exit equals the far-field
+  stress, which the kernel removes. The guide sections 7.8, 7.14 and 14, the register rows and
+  the width-coupling and friction-screen limitation sentences now say so.
+- **What is lost at closed gap** (Phase 3 research, part 4 items 3, 4, 7 and 8; corrected by
+  SPEC23 package 3). The gap study (G2) and guide 3.2 said that in closed gap more screw-down only
+  bends the rolls and the bender hardly reaches the strip: in the research prototype 71 % of a
+  load step still reaches the strip at a 14 % kiss share, positive bending keeps its authority
+  and only negative bending is shunted [P3 1.2 computed], and P3-MAS83 Fig. 18 [FT] shows the
+  load still moving the thickness at closed gap. The quoted 22 % load share is at the largest
+  decrease bending of the range (-40 tf); the source gives no share at zero bending [P3-MAS83 FT
+  p.852] (register L-BITE-15, gap study section 11). A kiss stiffness of zero (L-DYN-09, guide
+  9.5) is right only when the camber keeps the gap open. Closed gap is not set by gauge alone:
+  it depends on ground camber, bending and strip width (guide 3.2 and 7.16; the roll stack
+  computes the onset as a camber, a bending and a width).
 
 - **8011 minimum strength.** The first battery-foil report grouped 8011 with the high-strength
   grades of the collector-foil standard, at about 220–230 MPa or more. The grade report found the

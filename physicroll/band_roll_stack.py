@@ -1,0 +1,1130 @@
+"""The roll stack in the engine: ``width.roll_stack`` at both feedback levels (SPEC23 package 3).
+
+Opt-in (``width_model.roll_stack``), evidence-neutral: nothing here feeds a band state, an
+onset, a screen, the bite, the thermal model or an evidence item; the stack is reported BESIDE
+the shape chain. ``band_width.roll_stack_section`` calls ``section`` after the width-coupling
+block; an error inside it is this section's own ``FAILED`` status (L6) and never aborts
+``diagnose``. Solver: ``physicroll.roll_stack`` (status ``UNVALIDATED_ROLL_STACK_SCREENING``).
+Sources: the Phase 3 research report
+``docs/research/band-screening-2026-11/phase3-roll-stack-and-closed-gap.md`` sections 1.1, 1.2
+(ids ``P3-...``, tags as printed there) and SPEC23 package 3.
+
+Frames (L7). ``x`` along the barrel from the MILL centre (m); the thermal model's ``z`` runs from
+the barrel end, ``x = z - L/2`` with ``L = width_model.roll.barrel_length_m``. Cambers are radius
+deviations of ONE roll (positive = larger roll). Gauges, crown and edge drop are on the gauge
+(both rolls). Forces are whole-mill (both sides of the half model): screw load ``P``, strip
+force, kiss force. Bending ``J`` is PER CHOCK, positive opens the gap at the barrel ends. Line
+loads are N/m per unit length of one roll. Stiffnesses per width are Pa (force per width per
+gauge); the kiss stiffness is N/m (whole kiss force per metre of gauge).
+
+Both feedback levels are always computed and shown; neither is chosen [SPEC23 owner's
+decision]: ``pointwise`` ``K = N_x'*E_strip*xi/h`` (the shape chain's
+``tension_feedback_stiffness_per_width_pa``) [form: P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19;
+P3-MAS83 FT flow chart] and ``kernel`` (the ``no_lateral_velocity`` closure of
+``width.shape.width_coupling``) [D, re-derived in SPEC19]. A level whose ``K`` is not defined is
+``NOT_DEFINED`` with its reason; the other level still runs.
+
+Per level: (1) the base state at the case exit gauge (held: centre gauge); (2) the kiss
+stiffness from a re-solved state at +1 % screw load (A4: never one linear step); (3) the bending
+influence from a re-solved state at +10 kN per chock under the held quantity; (4) the bending at
+which the order-2 coefficient of the zone readings is zero (Illinois on full warm-started solves,
+bracket verified first, refined value decides, L3); (5) the kiss onset as an added work-roll
+camber, a bending and a strip width on the open-gap model (``kiss=False``), each its own
+search. Every search has its own status; "not found in range" is never a physical verdict.
+"""
+from dataclasses import replace
+import math
+
+from . import roll_stack as rs
+from . import strip_shape as ss
+from .band_process import SECTION_ERRORS, failed, keys, not_supplied, num
+from .flatness_control import low_order_basis
+
+WHERE = 'width_model.roll_stack'
+REQUIRED = ('bearing_centre_distance_m', 'bending_centre_distance_m', 'provenance')
+OPTIONAL = ('work_barrel_length_m', 'backup_barrel_length_m', 'backup_roll_diameter_m',
+            'bending_reaction', 'bending_n_per_chock', 'work_roll_ground_camber',
+            'backup_roll_ground_camber', 'include_thermal_camber', 'held_when_actuator_moves',
+            'numerics')
+NUMERICS_KEYS = ('body_slice_m', 'edge_zone_m', 'edge_slice_m', 'overhang_slice_m')
+CAMBER_FORMS = ('parabolic', 'profile', 'roll_ground_profile')
+LEVELS = ('pointwise', 'kernel')
+CENTRED_TOLERANCE_M = 1e-9               # as SPEC23 R.4: strip centre equals L/2 within 1e-9 m
+PROFILE_MAX_POINTS = 300                 # as band_width.HISTORY_MAX_POINTS
+
+KISS_STIFFNESS_STEP_FRACTION = 0.01      # [D, SPEC23: analyst choice, step size] of the screw load
+BENDING_INFLUENCE_STEP_N_PER_CHOCK = 10e3   # [D, SPEC23: analyst choice, step size]
+# [D, SPEC23: analyst choice; covers the listed -250 / +400 kN per side [P3-M1 VP] and the in-use
+# +608 / -157 kN per chock of P3-IHI09 Table 2 (garbled in the extraction, assignment to a mill
+# uncertain), P3 1.6]
+BENDING_SEARCH_RANGE_N_PER_CHOCK = (-500e3, 500e3)  # [D, SPEC23: analyst choice] default range
+BENDING_SEARCH_TOLERANCE_N = 10.0        # [D, SPEC23: analyst choice] bracket width per chock
+LOW_ORDER_TOLERANCE_I_UNITS = 0.01       # [D, SPEC23: analyst choice] |c2| that counts as zero
+SEARCH_MAX_EVALUATIONS = 40              # [D, SPEC23: analyst choice] full solves per search
+ONSET_GAP_TOLERANCE_M = 1e-10            # [D, SPEC23: analyst choice] |g| that counts as zero
+ONSET_CAMBER_RANGE_M = (-200e-6, 200e-6)  # [D, SPEC23: analyst choice] added radius camber
+ONSET_CAMBER_TOLERANCE_M = 1e-9          # [D, SPEC23: analyst choice]
+ONSET_BENDING_TOLERANCE_N = 1.0          # [D, SPEC23: analyst choice] per chock
+ONSET_WIDTH_TOLERANCE_M = 1e-4           # [D, SPEC23: analyst choice]
+ONSET_WIDTH_LOWER_FRACTION = 0.5         # [D, SPEC23: analyst choice] of the strip width
+ONSET_WIDTH_OVERHANG_SLICES = 4          # [D, SPEC23: analyst choice] two slices per side kept
+NO_GAUGE_CHANGE_M = 1e-15                # L1: a mean-gauge change below this forms no stiffness
+LOW_ORDER = 2
+
+STATUS = rs.STATUS
+FLAG_COMPUTED = 'ROLL_STACK_COMPUTED'
+FLAG_KISS = 'ROLL_KISS_IN_STACK_MODEL'
+FLAG_BENDING_OUTSIDE = 'BENDING_FOR_FLAT_STRIP_OUTSIDE_BENDING_RANGE'
+FLAG_RANGE_DEFAULT = 'BENDING_SEARCH_RANGE_NOT_ENTERED'
+FLAG_NOT_CONVERGED = 'ROLL_STACK_NOT_CONVERGED'
+FLAG_OUTSIDE_LAW = 'ROLL_STACK_OUTSIDE_LINEAR_STRIP_LAW'
+FLAG_SET_CHANGED = 'KISS_SET_CHANGED_WITHIN_STEP'
+TOP_FLAGS = (FLAG_COMPUTED, FLAG_KISS, FLAG_BENDING_OUTSIDE, FLAG_RANGE_DEFAULT,
+             FLAG_NOT_CONVERGED, FLAG_OUTSIDE_LAW, FLAG_SET_CHANGED)
+
+STEP_STATUSES = ('COMPUTED', 'OPEN_GAP', 'KISS_SET_CHANGED_WITHIN_STEP',
+                 'NOT_DEFINED_NO_GAUGE_CHANGE', 'NOT_CONVERGED', 'ZERO_STEP',
+                 'NOT_EVALUATED_BASE_NOT_CONVERGED')
+BENDING_STATUSES = ('FOUND', 'BEYOND_MAXIMUM_BENDING', 'BEYOND_MINIMUM_BENDING',
+                    'NOT_FOUND_IN_RANGE', 'NOT_CONVERGED', 'NOT_EVALUATED_BASE_NOT_CONVERGED')
+ONSET_STATUSES = ('FOUND', 'ROLLS_TOUCH_THROUGHOUT_RANGE', 'GAP_OPEN_THROUGHOUT_RANGE',
+                  'NOT_CONVERGED', 'NOT_EVALUATED_RANGE_EMPTY',
+                  'NOT_EVALUATED_BASE_NOT_CONVERGED')
+ONSET_KINDS = ('added_camber', 'bending', 'strip_width')
+
+USED_BY_THE_EVIDENCE = ('nothing: every band state, onset, screen and evidence item uses the '
+                        'shape chain; the stack is reported beside it')
+TRANSFER_NOTE = ('the local transfer of a narrow roll stripe is the shape chain\'s; the stack '
+                 'changes it by 2-3.5 % in the body of the strip and up to 5 % near the edge at '
+                 'either level (P3 finding 1, re-checked), far less than the ten-fold spread '
+                 'between the two feedback levels, which stays')
+LEVEL_READING = ('the pointwise level is the published mill models\' form; the kernel level is '
+                 'this tool\'s second estimate; the truth for low-order shape is not known')
+BASIS = (
+    'Solver: physicroll.roll_stack (symmetric four-high slit-beam stack with the roll kiss in '
+    'one active-set solver) [P3 1.1, 1.2; SPEC23 package 2].',
+    'Strip law linear about the case bite: p_ref = F/B, Q = -dF/dh/B, Q_in = dF/dH/B of the '
+    'case-pass bite (supplied shape inputs replace Q and the bite half-length).',
+    'Feedback levels: pointwise K = N_x\'*E_strip*xi/h [form: P3-IHI09 FT eq. 17; P3-OGA91 FT '
+    'eq. 19; P3-MAS83 FT flow chart]; kernel K of the no_lateral_velocity closure [D, '
+    're-derived in SPEC19]. Both shown; neither chosen.',
+    'Cambers: ground camber as entered plus, when included, the symmetric part about the strip '
+    'centre of the healthy-header steady radius growth (never the striped one).',
+    'Base state held at the case exit gauge (centre gauge, even quadratic through the first '
+    'two slice centres [derived in SPEC23]).',
+    'Kiss stiffness -dF_kiss/dh_mean (and against the centre gauge) from a re-solved state at '
+    '+1 % screw load, bending unchanged [D, SPEC23: analyst choice, step size].',
+    'Bending influence from a re-solved state at +10 kN per chock under the held quantity '
+    '[D, SPEC23: analyst choice, step size].',
+    'Bending for a flat low-order profile: Illinois method on full warm-started solves, '
+    'bracket verified first, stop at a bracket below 10 N per chock or |c2| <= 0.01 I-units, '
+    'at most 40 solves [D, SPEC23: analyst choices]; low-order coefficients from '
+    'flatness_control.low_order_basis (weighted Gram-Schmidt).',
+    'Kiss onset on the open-gap model: g = smallest gap outside the strip with the kiss '
+    'switched off; Illinois on a verified bracket, |g| <= 1e-10 m or the bracket below its '
+    'tolerance; added parabolic camber in [-200, 200] um on radius (1e-9 m), bending over the '
+    'bending search range (1 N), strip width from half the strip to the shorter barrel less '
+    'four overhang slices (1e-4 m) [D, SPEC23: analyst choices].',
+    'Gauges at slice centres only, linear between them; crown = centre gauge minus the gauge '
+    '25 mm from the edge [D, SPEC23: analyst choice; C25-type, from memory]; edge drop = gauge '
+    'at 115 mm minus gauge at 15 mm from the edge [P3-WEI23 EX].')
+LIMITATIONS = tuple(rs.LIMITATIONS) + (
+    'One pass: the case pass only; the cambers are as entered (flat when not entered).',
+    'The thermal camber is that of a healthy header; the stripes stay with the shape chain.',
+    'The held quantity is an input and changes every sensitivity (P3 open decision 4).',
+    'Nothing feeds back into the bite, the thermal model or the shape chain.')
+
+SOLVER_WORDS = {'ACTIVE_SET_CYCLING': 'the contact pattern kept switching',
+                'NOT_CONVERGED_ITERATION_LIMIT': 'the iteration limit was reached',
+                'SINGULAR_SYSTEM': 'the equations became singular'}
+HELD_WORDS = {'screw_load': 'the screw load', 'screw_position': 'the screw position',
+              'centre_gauge': 'the centre gauge'}
+
+
+# ============================================================================= validation
+def _camber(where, c, half_length_m, work, roll_ground_profile):
+    if c is None:
+        return None
+    if not isinstance(c, dict) or c.get('form') not in CAMBER_FORMS:
+        raise ValueError(f'{where} must be null or an object with form "parabolic", "profile" '
+                         'or "roll_ground_profile"')
+    form = c['form']
+    if form == 'parabolic':
+        keys(where, c, ('form', 'radius_amplitude_m'))
+        return {'form': form, 'radius_amplitude_m': num(f'{where}.radius_amplitude_m',
+                                                        c['radius_amplitude_m'], lo=-5e-4,
+                                                        hi=5e-4)}
+    if form == 'profile':
+        keys(where, c, ('form', 'x_m', 'radius_deviation_m'))
+        xs, ys = c['x_m'], c['radius_deviation_m']
+        msg = (f'{where}.x_m must be 2 to 200 strictly increasing positions in [0, '
+               f'{half_length_m:.6g}] m (from the mill centre to the barrel end)')
+        if not isinstance(xs, list) or not 2 <= len(xs) <= 200:
+            raise ValueError(msg)
+        xs = [num(f'{where}.x_m[{i}]', v) for i, v in enumerate(xs)]
+        if any(b <= a for a, b in zip(xs, xs[1:])) or xs[0] < 0 or \
+                xs[-1] > half_length_m + 1e-12:
+            raise ValueError(msg)
+        if not isinstance(ys, list) or len(ys) != len(xs):
+            raise ValueError(f'{where}.radius_deviation_m must give one value per position')
+        ys = [num(f'{where}.radius_deviation_m[{i}]', v, lo=-5e-4, hi=5e-4)
+              for i, v in enumerate(ys)]
+        return {'form': form, 'x_m': xs, 'radius_deviation_m': ys}
+    keys(where, c, ('form',))
+    if not work:
+        raise ValueError(f'{where}.form "roll_ground_profile" is for the work roll only')
+    if roll_ground_profile is None:
+        raise ValueError(f'{where}.form "roll_ground_profile" needs '
+                         'width_model.roll_ground_profile')
+    return {'form': form}
+
+
+def validate(section, roll_barrel_m, strip_width_m, roll_ground_profile=None):
+    """Strictly validate ``width_model.roll_stack``; returns a normalised copy with every key
+    (absent = the stated default). Messages name the key: "width_model.roll_stack.<key> must
+    be ..."."""
+    if section is None:
+        return None
+    keys(WHERE, section, REQUIRED, OPTIONAL)
+    p = WHERE + '.'
+
+    def opt_len(key, default):
+        v = section.get(key)
+        if v is None:
+            return None, default
+        v = num(p + key, v, positive=True, hi=10.0)
+        return v, v
+
+    wb, lw = opt_len('work_barrel_length_m', roll_barrel_m)
+    bb, lb = opt_len('backup_barrel_length_m', lw)
+    bd = section.get('backup_roll_diameter_m')
+    if bd is not None:
+        bd = num(p + 'backup_roll_diameter_m', bd, positive=True, hi=2.0)
+    ls = num(p + 'bearing_centre_distance_m', section['bearing_centre_distance_m'],
+             positive=True, hi=10.0)
+    if ls <= lb:
+        raise ValueError(f'{p}bearing_centre_distance_m must be > the backup barrel length '
+                         f'({lb:.6g} m): the bearing centres lie outside the barrel')
+    lj = num(p + 'bending_centre_distance_m', section['bending_centre_distance_m'],
+             positive=True, hi=10.0)
+    if lj < lw:
+        raise ValueError(f'{p}bending_centre_distance_m must be >= the work barrel length '
+                         f'({lw:.6g} m): the bending centres lie outside the barrel')
+    if strip_width_m > min(lw, lb):
+        raise ValueError(f'{p}work_barrel_length_m / backup_barrel_length_m: the strip '
+                         f'({strip_width_m:.6g} m) is wider than a roll barrel')
+    react = section.get('bending_reaction', 'housing')
+    if react is None:
+        react = 'housing'
+    if react not in rs.BENDING_REACTIONS:
+        raise ValueError(f'{p}bending_reaction must be "housing" or "backup_chock"')
+    jb = section.get('bending_n_per_chock', 0.0)
+    jb = 0.0 if jb is None else num(p + 'bending_n_per_chock', jb, lo=-5e6, hi=5e6)
+    inc = section.get('include_thermal_camber', True)
+    if inc is None:
+        inc = True
+    if not isinstance(inc, bool):
+        raise ValueError(f'{p}include_thermal_camber must be true or false')
+    held = section.get('held_when_actuator_moves')
+    if held is not None and held not in rs.HELD:
+        raise ValueError(f'{p}held_when_actuator_moves must be null or one of '
+                         + ', '.join(rs.HELD))
+    nm = section.get('numerics')
+    if nm is not None:
+        keys(p + 'numerics', nm, NUMERICS_KEYS)
+        nm = {k: num(f'{p}numerics.{k}', nm[k], lo=0.002, hi=0.1) for k in NUMERICS_KEYS}
+        if nm['edge_zone_m'] >= strip_width_m / 2:
+            raise ValueError(f'{p}numerics.edge_zone_m must be below half the strip width')
+    prov = section['provenance']
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{p}provenance must be a nonempty text (where the roll data come '
+                         'from)')
+    return {'bearing_centre_distance_m': ls, 'bending_centre_distance_m': lj,
+            'work_barrel_length_m': wb, 'backup_barrel_length_m': bb,
+            'backup_roll_diameter_m': bd, 'bending_reaction': react,
+            'bending_n_per_chock': jb,
+            'work_roll_ground_camber': _camber(p + 'work_roll_ground_camber',
+                                               section.get('work_roll_ground_camber'),
+                                               lw / 2, True, roll_ground_profile),
+            'backup_roll_ground_camber': _camber(p + 'backup_roll_ground_camber',
+                                                 section.get('backup_roll_ground_camber'),
+                                                 lb / 2, False, roll_ground_profile),
+            'include_thermal_camber': inc, 'held_when_actuator_moves': held,
+            'numerics': nm, 'provenance': prov}
+
+
+# ============================================================================= helpers
+def not_assessable(reason):
+    return {'status': 'NOT_ASSESSABLE', 'not_supplied': False, 'reason': reason}
+
+
+def _interp(xs, ys, x):
+    """Linear interpolation, constant beyond the first and last point."""
+    if x <= xs[0]:
+        return ys[0]
+    if x >= xs[-1]:
+        return ys[-1]
+    lo, hi = 0, len(xs) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if xs[mid] <= x:
+            lo = mid
+        else:
+            hi = mid
+    return ys[lo] + (ys[hi] - ys[lo]) * (x - xs[lo]) / (xs[hi] - xs[lo])
+
+
+def _camber_fn(spec, half_length_m, w):
+    """``x -> radius deviation`` (m, one roll, from the mill centre) of an entered camber."""
+    if spec is None:
+        return None
+    if spec['form'] == 'parabolic':
+        a = spec['radius_amplitude_m']
+        return lambda x: a * (1.0 - (x / half_length_m) ** 2)
+    if spec['form'] == 'profile':
+        xs, ys = spec['x_m'], spec['radius_deviation_m']
+        return lambda x: _interp(xs, ys, abs(x))
+    rp = w['roll_ground_profile']
+    zs, ds = rp['positions_m'], rp['radius_deviation_m']
+    c = w['roll']['barrel_length_m'] / 2
+    return lambda x: 0.5 * (_interp(zs, ds, c + x) + _interp(zs, ds, c - x))
+
+
+def _sum_fns(fns):
+    fns = [f for f in fns if f is not None]
+    if not fns:
+        return None
+    if len(fns) == 1:
+        return fns[0]
+    return lambda x: math.fsum(f(x) for f in fns)
+
+
+def _thin(values):
+    n = len(values)
+    if n <= PROFILE_MAX_POINTS:
+        return list(values)
+    step = math.ceil(n / PROFILE_MAX_POINTS)
+    out = list(values[::step])
+    if (n - 1) % step:
+        out.append(values[-1])
+    return out
+
+
+def _converged(state):
+    return state['status'] in rs.CONVERGED_STATUSES
+
+
+def _solver_words(state):
+    return SOLVER_WORDS.get(state['status'], state['status'].lower().replace('_', ' '))
+
+
+def _kiss_on(state):
+    return any(state['contact']['kiss']) and state['kiss_force_n'] > 0.0
+
+
+def _kN(v):
+    return f'{v / 1e3:.4g} kN'
+
+
+def _um(v):
+    return f'{v * 1e6:.4g} um'
+
+
+class _Stack:
+    """One geometry, strip law, layout and camber set; counts solves and their statuses."""
+
+    def __init__(self, geom, law, nm, work, backup, bend, k_h, xi, zone_edges_x):
+        self.geom, self.law, self.nm = geom, law, nm
+        self.work, self.backup, self.bend = work, backup, bend
+        self.k_h, self.xi, self.edges = k_h, xi, zone_edges_x
+        self.statuses = []
+        self.solves = 0
+
+    def solve(self, k_fb, *, held, bend=None, kiss=True, start=None, added=None, width=None):
+        strip = self.law if width is None else replace(self.law, width_m=width)
+        wc = self.work if added is None else _sum_fns([self.work, added])
+        r = rs.solve_stack(self.geom, strip, feedback_stiffness_per_width_pa=k_fb,
+                           bending_n_per_chock=self.bend if bend is None else bend,
+                           work_roll_camber=wc, backup_roll_camber=self.backup, held=held,
+                           kiss=kiss, start=start, numerics=self.nm)
+        self.solves += 1
+        self.statuses.append(r['status'])
+        return r
+
+    # ----------------------------------------------------------------- readings of a state
+    def readings(self, state):
+        """Zone readings (with a shapemeter) or None, slice I-units, and the low-order
+        coefficients (order 0..2) of the zone readings or of the slice profile."""
+        iu = rs.i_units(state, self.xi)
+        if self.edges is not None:
+            zr = rs.zone_readings(state, self.edges, self.xi)
+            cent = [(z['zone_lo_m'] + z['zone_hi_m']) / 2 for z in zr]
+            wts = [z['covered_width_m'] / (z['zone_hi_m'] - z['zone_lo_m']) for z in zr]
+            vals = [z['i_units'] if z['status'] == 'ON_STRIP' else 0.0 for z in zr]
+            basis_kind = 'zone_readings'
+        else:
+            zr = None
+            xs = iu['x_m']
+            mw = math.fsum(iu['weights']) / len(iu['weights'])
+            cent = [-x for x in reversed(xs)] + list(xs)
+            wts = [w / mw for w in reversed(iu['weights'])] + [w / mw for w in iu['weights']]
+            vals = list(reversed(iu['i_units'])) + list(iu['i_units'])
+            basis_kind = 'slices_width_weighted'
+        bas = low_order_basis(cent, wts, LOW_ORDER)
+        coef = [math.fsum(w * v * b for w, v, b in zip(wts, vals, bk)) for bk in bas]
+        return zr, iu, {'basis': basis_kind, 'order': LOW_ORDER,
+                        'coefficients_i_units': coef}
+
+    def c2(self, state):
+        return self.readings(state)[2]['coefficients_i_units'][LOW_ORDER]
+
+
+def _gap_outside(state):
+    """Smallest roll-surface gap outside the strip (m); negative: the rolls would overlap."""
+    return min(h for h, f in zip(state['exit_gauge_m'], state['strip']) if not f)
+
+
+def _edge_drop(state):
+    try:
+        return rs.edge_drop_m(state), 'COMPUTED'
+    except ValueError:
+        return None, 'NOT_DEFINED_STRIP_NARROWER_THAN_230_MM'
+
+
+def _base_summary(stack, state):
+    p = state['screw_load_n']
+    if not p > 0.0:
+        raise ArithmeticError('the roll stack returned a screw load that is not positive; the '
+                              'strip law makes it positive, so the state is not usable')
+    zr, iu, low = stack.readings(state)
+    gauge = state['exit_gauge_m']
+    s_all, it_s, it_k = [], iter(state['strip_line_load_n_m']), iter(state['kiss_line_load_n_m'])
+    for f in state['strip']:
+        s_all.append(next(it_s) if f else next(it_k))
+    ed, ed_status = _edge_drop(state)
+    out = {
+        'status': state['status'], 'range_status': state['range_status'],
+        'iterations': state['iterations'], 'residual': state['residual'],
+        'held': state['held'], 'bending_n_per_chock': state['bending_n_per_chock'],
+        'screw_load_n': p, 'strip_force_n': state['strip_force_n'],
+        'kiss_force_n': state['kiss_force_n'],
+        'kiss_share_of_screw_load': state['kiss_force_n'] / p,
+        'kiss_length_per_side_m': state['kiss_length_per_side_m'],
+        'centre_gauge_m': state['centre_gauge_m'], 'mean_gauge_m': state['mean_gauge_m'],
+        'crown_25_mm_m': rs.crown_m(state), 'edge_drop_m': ed, 'edge_drop_status': ed_status,
+        'profile': {'x_m': _thin(state['x_m']), 'dx_m': _thin(state['dx_m']),
+                    'on_strip': _thin(state['strip']), 'exit_gauge_m': _thin(gauge),
+                    'gap_side_line_load_n_m': _thin(s_all),
+                    'backup_line_load_n_m': _thin(state['backup_line_load_n_m']),
+                    'kiss_contact': _thin(state['contact']['kiss']),
+                    'note': 'gauge at slice centres (outside the strip: the roll-surface gap); '
+                            'gap-side line load = strip force per width under the strip, kiss '
+                            'force per length outside it'},
+        'i_units': {'x_m': _thin(iu['x_m']), 'i_units': _thin(iu['i_units'])},
+        'edge_slice_i_units': iu['i_units'][-1],
+        'zone_readings': (zr if zr is not None else
+                          not_supplied('no measurement.shapemeter: the low-order part uses the '
+                                       'slice profile, weighted by slice width')),
+        'low_order': low, 'solver_flags': list(state['flags'])}
+    return out
+
+
+def _state_change(a, b, stack):
+    """Change b - a of the readings of two states (ONE helper, L8): slice I-units, zone
+    readings (None for a zone off the strip), crown, kiss force, centre and mean gauge."""
+    za, ia, la = stack.readings(a)
+    zb, ib, lb = stack.readings(b)
+    zones = None
+    if za is not None:
+        zones = [None if (p['status'] != 'ON_STRIP' or q['status'] != 'ON_STRIP')
+                 else q['i_units'] - p['i_units'] for p, q in zip(za, zb)]
+    return {'slice_i_units': [v - u for u, v in zip(ia['i_units'], ib['i_units'])],
+            'zone_i_units': zones,
+            'low_order_i_units': [v - u for u, v in zip(la['coefficients_i_units'],
+                                                        lb['coefficients_i_units'])],
+            'crown_25_mm_m': rs.crown_m(b) - rs.crown_m(a),
+            'kiss_force_n': b['kiss_force_n'] - a['kiss_force_n'],
+            'strip_force_n': b['strip_force_n'] - a['strip_force_n'],
+            'screw_load_n': b['screw_load_n'] - a['screw_load_n'],
+            'centre_gauge_m': b['centre_gauge_m'] - a['centre_gauge_m'],
+            'mean_gauge_m': b['mean_gauge_m'] - a['mean_gauge_m']}
+
+
+def _held_for_moves(kind, base, stack, h_ref):
+    if kind == 'screw_load':
+        return ('screw_load', base['screw_load_n'])
+    if kind == 'centre_gauge':
+        return ('centre_gauge', h_ref)
+    return ('screw_position', (rs.screw_position_of(base, stack.k_h), stack.k_h))
+
+
+def _not_evaluated(statuses_word, sentence):
+    return {'status': statuses_word, 'sentence': sentence}
+
+
+BASE_FAILED_SENTENCE = ('Not formed: the roll stack did not converge at the case pass, so no '
+                        'sensitivity or search was run on it.')
+
+
+# ============================================================================= steps
+def kiss_stiffness(stack, k_fb, base, h_ref):
+    """Kiss stiffness from a re-solved state at +1 % screw load, bending unchanged (A4)."""
+    if not _converged(base):
+        return _not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE)
+    p0 = base['screw_load_n']
+    up = stack.solve(k_fb, held=('screw_load', (1.0 + KISS_STIFFNESS_STEP_FRACTION) * p0),
+                     start=base)
+    out = {'screw_load_step_fraction': KISS_STIFFNESS_STEP_FRACTION,
+           'held': 'screw_load', 'kiss_stiffness_mean_gauge_n_m': None,
+           'kiss_stiffness_centre_gauge_n_m': None, 'load_share_to_strip': None,
+           'step_state_status': up['status']}
+    if not _converged(up):
+        out['status'] = 'NOT_CONVERGED'
+        out['sentence'] = (f'The roll stack did not converge after a 1 % rise of the screw load '
+                           f'({_solver_words(up)}), so no kiss stiffness is given.')
+        return out
+    ch = _state_change(base, up, stack)
+    share = ch['strip_force_n'] / ch['screw_load_n']
+    out['load_share_to_strip'] = share
+    out['change'] = {k: ch[k] for k in ('kiss_force_n', 'strip_force_n', 'screw_load_n',
+                                        'centre_gauge_m', 'mean_gauge_m')}
+    if not _kiss_on(base) and not _kiss_on(up):
+        out.update(status='OPEN_GAP', kiss_stiffness_mean_gauge_n_m=0.0,
+                   kiss_stiffness_centre_gauge_n_m=0.0)
+        out['sentence'] = ('The work rolls do not touch outside the strip before or after a '
+                           '1 % rise of the screw load, so the kiss stiffness is zero; '
+                           f'{100 * share:.4g} % of the load step reaches the strip.')
+        return out
+    if abs(ch['mean_gauge_m']) < NO_GAUGE_CHANGE_M:
+        out['status'] = 'NOT_DEFINED_NO_GAUGE_CHANGE'
+        out['sentence'] = ('The mean gauge did not move with a 1 % rise of the screw load, so '
+                           'no kiss stiffness is formed from it.')
+        return out
+    km = -ch['kiss_force_n'] / ch['mean_gauge_m']
+    kc = (-ch['kiss_force_n'] / ch['centre_gauge_m']
+          if abs(ch['centre_gauge_m']) >= NO_GAUGE_CHANGE_M else None)
+    out['kiss_stiffness_mean_gauge_n_m'] = km
+    out['kiss_stiffness_centre_gauge_n_m'] = kc
+    tail = ('' if kc is None else f' ({kc:.4g} N/m against the centre gauge)')
+    text = (f'kiss stiffness {km:.4g} N/m against the mean gauge{tail}; {100 * share:.4g} % of '
+            'the load step reaches the strip.')
+    if base['contact']['kiss'] != up['contact']['kiss']:
+        out['status'] = 'KISS_SET_CHANGED_WITHIN_STEP'
+        out['sentence'] = ('The touching length outside the strip changed within a 1 % rise of '
+                           'the screw load, so this is a mean over a changing contact: ' + text)
+    else:
+        out['status'] = 'COMPUTED'
+        out['sentence'] = 'A 1 % rise of the screw load gives a ' + text
+    return out
+
+
+def bending_influence(stack, k_fb, base, held, step_n=BENDING_INFLUENCE_STEP_N_PER_CHOCK):
+    """Influence per kN per chock from a re-solved state at ``J_in + step`` under ``held``.
+    A zero step is a stated branch: no second state, every change exactly zero (L1, L8)."""
+    if not _converged(base):
+        return _not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE)
+    j0 = base['bending_n_per_chock']
+    if step_n == 0.0:
+        other, scale = base, 0.0
+    else:
+        other = stack.solve(k_fb, held=held, bend=j0 + step_n, start=base)
+        scale = 1e3 / step_n
+    out = {'step_n_per_chock': step_n, 'held': held[0], 'step_state_status': other['status']}
+    if not _converged(other):
+        out['status'] = 'NOT_CONVERGED'
+        out['sentence'] = (f'The roll stack did not converge with {_kN(step_n)} more bending per '
+                           f'chock ({_solver_words(other)}), so no bending influence is given.')
+        return out
+    ch = _state_change(base, other, stack)
+
+    def per(v):
+        return None if v is None else v * scale
+    out['per_kn_per_chock'] = {
+        'slice_i_units': [per(v) for v in ch['slice_i_units']],
+        'zone_i_units': None if ch['zone_i_units'] is None else [per(v) for v in
+                                                                 ch['zone_i_units']],
+        'low_order_i_units': [per(v) for v in ch['low_order_i_units']],
+        'crown_25_mm_m': per(ch['crown_25_mm_m']), 'kiss_force_n': per(ch['kiss_force_n']),
+        'centre_gauge_m': per(ch['centre_gauge_m'])}
+    if ch['zone_i_units'] is None:
+        out['per_kn_per_chock']['zone_note'] = ('no measurement.shapemeter: the slice '
+                                                'I-units carry the influence')
+    pk = out['per_kn_per_chock']
+    text = (f'per kN per chock of bending the crown moves by {_um(pk["crown_25_mm_m"])}, the '
+            f'kiss force by {pk["kiss_force_n"]:.4g} N and the order-2 flatness by '
+            f'{pk["low_order_i_units"][LOW_ORDER]:.4g} I-units (held: '
+            f'{HELD_WORDS[held[0]]}).')
+    if step_n == 0.0:
+        out['status'] = 'ZERO_STEP'
+        out['sentence'] = 'A zero bending step changes nothing: every influence is zero.'
+    elif not _kiss_on(base) and not _kiss_on(other):
+        out['status'] = 'OPEN_GAP'
+        out['sentence'] = 'With the work rolls apart outside the strip, ' + text
+    elif base['contact']['kiss'] != other['contact']['kiss']:
+        out['status'] = 'KISS_SET_CHANGED_WITHIN_STEP'
+        out['sentence'] = ('The touching length outside the strip changed within the bending '
+                           'step, so this is a mean over a changing contact: ' + text)
+    else:
+        out['status'] = 'COMPUTED'
+        out['sentence'] = 'With the work rolls touching outside the strip, ' + text
+    return out
+
+
+def _illinois(f, lo, hi, xtol, ftol, max_eval=SEARCH_MAX_EVALUATIONS):
+    """Illinois method on a bracket verified first (L3). ``f(x)`` returns ``(value, state)``
+    with ``value`` None when the full solve did not converge. Returns a dict with ``status``
+    (FOUND, SAME_SIGN, NOT_CONVERGED, EVALUATION_FAILED), the refined ``x`` and its ``fx``
+    (from the full solve at ``x``), the end values and the number of evaluations."""
+    n = 0
+    flo, slo = f(lo)
+    n += 1
+    if flo is None:
+        return {'status': 'EVALUATION_FAILED', 'at': lo, 'state': slo, 'evaluations': n}
+    fhi, shi = f(hi)
+    n += 1
+    if fhi is None:
+        return {'status': 'EVALUATION_FAILED', 'at': hi, 'state': shi, 'evaluations': n}
+    base = {'f_lo': flo, 'f_hi': fhi}
+    if flo == 0.0:
+        return dict(base, status='FOUND', x=lo, fx=0.0, state=slo, evaluations=n)
+    if fhi == 0.0:
+        return dict(base, status='FOUND', x=hi, fx=0.0, state=shi, evaluations=n)
+    if (flo > 0) == (fhi > 0):
+        return dict(base, status='SAME_SIGN', evaluations=n)
+    a, b, fa, fb = lo, hi, flo, fhi
+    side = 0
+    x = fx = sx = None
+    while n < max_eval:
+        x = (a * fb - b * fa) / (fb - fa)
+        fx, sx = f(x)
+        n += 1
+        if fx is None:
+            return dict(base, status='EVALUATION_FAILED', at=x, state=sx, evaluations=n)
+        if abs(fx) <= ftol or fx == 0.0:
+            return dict(base, status='FOUND', x=x, fx=fx, state=sx, evaluations=n)
+        if (fx > 0) == (fb > 0):
+            b, fb = x, fx
+            if side == -1:
+                fa /= 2.0
+            side = -1
+        else:
+            a, fa = x, fx
+            if side == +1:
+                fb /= 2.0
+            side = +1
+        if b - a <= xtol:
+            return dict(base, status='FOUND', x=x, fx=fx, state=sx, evaluations=n)
+    return dict(base, status='NOT_CONVERGED', x=x, fx=fx, state=sx, evaluations=n)
+
+
+def bending_for_flat(stack, k_fb, base, held, rng, range_source):
+    """Bending at which the order-2 coefficient of the zone readings (or of the slice
+    profile) is zero, held quantity as given, over ``rng``."""
+    lo, hi = rng
+    out = {'range_n_per_chock': [lo, hi], 'range_source': range_source, 'held': held[0],
+           'bending_n_per_chock': None}
+    if not _converged(base):
+        out.update(_not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE))
+        return out
+
+    def f(j):
+        st = stack.solve(k_fb, held=held, bend=j, start=base)
+        return (stack.c2(st) if _converged(st) else None), st
+    r = _illinois(f, lo, hi, BENDING_SEARCH_TOLERANCE_N, LOW_ORDER_TOLERANCE_I_UNITS)
+    out['evaluations'] = r['evaluations']
+    rtext = f'{_kN(lo)} to {_kN(hi)} per chock'
+    if r['status'] == 'EVALUATION_FAILED':
+        out['status'] = 'NOT_CONVERGED'
+        out['sentence'] = (f'Not found: the roll stack did not converge at a bending of '
+                           f'{_kN(r["at"])} per chock ({_solver_words(r["state"])}).')
+        return out
+    out['order2_at_minimum_i_units'] = r['f_lo']
+    out['order2_at_maximum_i_units'] = r['f_hi']
+    if r['status'] == 'SAME_SIGN':
+        if abs(r['f_hi']) < abs(r['f_lo']):
+            out['status'] = 'BEYOND_MAXIMUM_BENDING'
+            out['sentence'] = (f'The bending that would take out the order-2 flatness lies above '
+                               f'the range searched ({rtext}): even the largest bending leaves '
+                               f'{r["f_hi"]:.4g} I-units of it.')
+        elif abs(r['f_lo']) < abs(r['f_hi']):
+            out['status'] = 'BEYOND_MINIMUM_BENDING'
+            out['sentence'] = (f'The bending that would take out the order-2 flatness lies below '
+                               f'the range searched ({rtext}): even the smallest bending leaves '
+                               f'{r["f_lo"]:.4g} I-units of it.')
+        else:
+            out['status'] = 'NOT_FOUND_IN_RANGE'
+            out['sentence'] = (f'No bending in the range searched ({rtext}) takes out the '
+                               'order-2 flatness, and neither end of the range comes closer.')
+        return out
+    if r['status'] == 'NOT_CONVERGED':
+        out['status'] = 'NOT_CONVERGED'
+        out['last_bending_n_per_chock'] = r['x']
+        out['sentence'] = (f'The search for the bending that takes out the order-2 flatness did '
+                           f'not settle within {SEARCH_MAX_EVALUATIONS} solves (last at '
+                           f'{_kN(r["x"])} per chock).')
+        return out
+    st = r['state']
+    zr, iu, low = stack.readings(st)
+    edge = None
+    if zr is not None:
+        on = [z for z in zr if z['status'] == 'ON_STRIP']
+        edge = on[-1]['i_units'] if on else None
+    out.update(status='FOUND', bending_n_per_chock=r['x'], residual_order2_i_units=r['fx'],
+               kiss_force_n=st['kiss_force_n'], edge_zone_reading_i_units=edge,
+               edge_slice_i_units=iu['i_units'][-1], centre_gauge_m=st['centre_gauge_m'],
+               low_order=low)
+    where = ('zone reading at the strip edge' if edge is not None else 'slice reading at the '
+             'strip edge')
+    left = edge if edge is not None else iu['i_units'][-1]
+    out['sentence'] = (f'A bending of {_kN(r["x"])} per chock takes out the order-2 flatness '
+                       f'(held: {HELD_WORDS[held[0]]}); the kiss force is then '
+                       f'{_kN(st["kiss_force_n"])} and the {where} keeps {left:.4g} I-units, '
+                       'the part order 2 does not remove.')
+    return out
+
+
+def kiss_onset(stack, k_fb, h_ref, bending_range, lw, lb):
+    """Kiss onset as an added work-roll camber, a bending and a strip width on the open-gap
+    model (kiss switched off), held at the case exit gauge (centre gauge). Never a gauge."""
+    held = ('centre_gauge', h_ref)
+    base = stack.solve(k_fb, held=held, kiss=False)
+    out = {'model': 'open gap (kiss switched off), held at the case exit gauge',
+           'gap_definition': 'smallest roll-surface gap outside the strip; negative: the work '
+                             'rolls would overlap',
+           'base_status': base['status']}
+    if not _converged(base):
+        for k in ONSET_KINDS:
+            out[k] = _not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED',
+                                    'Not searched: the open-gap roll stack did not converge at '
+                                    'the case pass.')
+        return out
+    out['gap_at_case_pass_m'] = _gap_outside(base)
+    half = lw / 2.0
+    b0 = stack.law.width_m
+    ov = stack.nm.overhang_slice_m
+
+    def g_camber(a):
+        st = stack.solve(k_fb, held=held, kiss=False, start=base,
+                         added=lambda x: a * (1.0 - (x / half) ** 2))
+        return (_gap_outside(st) if _converged(st) else None), st
+
+    def g_bend(j):
+        st = stack.solve(k_fb, held=held, kiss=False, start=base, bend=j)
+        return (_gap_outside(st) if _converged(st) else None), st
+
+    def g_width(b):
+        st = stack.solve(k_fb, held=held, kiss=False, width=b)
+        return (_gap_outside(st) if _converged(st) else None), st
+    wlo, whi = ONSET_WIDTH_LOWER_FRACTION * b0, min(lw, lb) - ONSET_WIDTH_OVERHANG_SLICES * ov
+    specs = (('added_camber', g_camber, ONSET_CAMBER_RANGE_M, ONSET_CAMBER_TOLERANCE_M,
+              'm', 'added parabolic work-roll camber (radius, centre minus barrel end)'),
+             ('bending', g_bend, tuple(bending_range), ONSET_BENDING_TOLERANCE_N,
+              'N per chock', 'bending per chock'),
+             ('strip_width', g_width, (wlo, whi), ONSET_WIDTH_TOLERANCE_M, 'm',
+              'strip width (same line load)'))
+    for kind, g, (lo, hi), tol, unit, what in specs:
+        out[kind] = _onset_search(kind, g, lo, hi, tol, unit, what)
+    return out
+
+
+def _fmt(v, unit):
+    if unit == 'N per chock':
+        return f'{_kN(v)} per chock'
+    if unit == 'm' and abs(v) < 1e-3:
+        return _um(v)
+    return f'{v:.4g} m'
+
+
+def _onset_search(kind, g, lo, hi, tol, unit, what):
+    out = {'quantity': what, 'unit': unit, 'range': [lo, hi], 'tolerance': tol, 'value': None}
+    if not lo < hi:
+        out['status'] = 'NOT_EVALUATED_RANGE_EMPTY'
+        out['sentence'] = (f'Not searched: the range of the {what} is empty '
+                           f'({_fmt(lo, unit)} to {_fmt(hi, unit)}).')
+        return out
+    r = _illinois(g, lo, hi, tol, ONSET_GAP_TOLERANCE_M)
+    out['evaluations'] = r['evaluations']
+    rtext = f'{_fmt(lo, unit)} to {_fmt(hi, unit)}'
+    if r['status'] == 'EVALUATION_FAILED':
+        out['status'] = 'NOT_CONVERGED'
+        out['sentence'] = (f'Not found: the open-gap roll stack did not converge at a {what} of '
+                           f'{_fmt(r["at"], unit)} ({_solver_words(r["state"])}).')
+        return out
+    out['gap_at_range_start_m'], out['gap_at_range_end_m'] = r['f_lo'], r['f_hi']
+    if r['status'] == 'SAME_SIGN':
+        if r['f_lo'] < 0:
+            out['status'] = 'ROLLS_TOUCH_THROUGHOUT_RANGE'
+            out['sentence'] = (f'The work rolls touch outside the strip over the whole range of '
+                               f'the {what} searched ({rtext}).')
+        else:
+            out['status'] = 'GAP_OPEN_THROUGHOUT_RANGE'
+            out['sentence'] = (f'The work rolls stay apart outside the strip over the whole '
+                               f'range of the {what} searched ({rtext}).')
+        return out
+    if r['status'] == 'NOT_CONVERGED':
+        out['status'] = 'NOT_CONVERGED'
+        out['last_value'] = r['x']
+        out['sentence'] = (f'The search for the onset {what} did not settle within '
+                           f'{SEARCH_MAX_EVALUATIONS} solves (last at {_fmt(r["x"], unit)}).')
+        return out
+    side = 'below' if r['f_lo'] < 0 else 'above'
+    out.update(status='FOUND', value=r['x'], gap_at_value_m=r['fx'], rolls_touch=side)
+    out['sentence'] = (f'The work rolls touch outside the strip when the {what} is {side} '
+                       f'{_fmt(r["x"], unit)} and stay apart on the other side (range searched '
+                       f'{rtext}).')
+    return out
+
+
+# ============================================================================= section
+def _geometry(case, w, rsi):
+    p, st = case['pass'], case['stand']
+    dw = 2.0 * p['work_roll_radius_m']
+    db = rsi['backup_roll_diameter_m']
+    db_from = WHERE + '.backup_roll_diameter_m'
+    if db is None:
+        db, db_from = case['kinematics']['backup_roll_diameter_m'], \
+            'kinematics.backup_roll_diameter_m'
+    lw = rsi['work_barrel_length_m']
+    lw_from = WHERE + '.work_barrel_length_m'
+    if lw is None:
+        lw, lw_from = w['roll']['barrel_length_m'], 'width_model.roll.barrel_length_m'
+    lb = rsi['backup_barrel_length_m']
+    lb_from = WHERE + '.backup_barrel_length_m'
+    if lb is None:
+        lb, lb_from = lw, 'the work barrel length (' + lw_from + ')'
+    g = rs.StackGeometry(
+        work_roll_diameter_m=dw, backup_roll_diameter_m=db, work_barrel_length_m=lw,
+        backup_barrel_length_m=lb, bearing_centre_distance_m=rsi['bearing_centre_distance_m'],
+        bending_centre_distance_m=rsi['bending_centre_distance_m'],
+        youngs_modulus_pa=st['roll_youngs_modulus_pa'], poisson_ratio=st['roll_poisson_ratio'],
+        bending_reaction=rsi['bending_reaction']).validate()
+    used = {'work_roll_diameter_m': {'value': dw, 'from': 'pass.work_roll_radius_m (x 2)'},
+            'backup_roll_diameter_m': {'value': db, 'from': db_from},
+            'work_barrel_length_m': {'value': lw, 'from': lw_from},
+            'backup_barrel_length_m': {'value': lb, 'from': lb_from},
+            'bearing_centre_distance_m': {'value': g.bearing_centre_distance_m,
+                                          'from': WHERE + '.bearing_centre_distance_m'},
+            'bending_centre_distance_m': {'value': g.bending_centre_distance_m,
+                                          'from': WHERE + '.bending_centre_distance_m'},
+            'roll_youngs_modulus_pa': {'value': g.youngs_modulus_pa,
+                                       'from': 'stand.roll_youngs_modulus_pa'},
+            'roll_poisson_ratio': {'value': g.poisson_ratio, 'from': 'stand.roll_poisson_ratio'},
+            'bending_reaction': {'value': g.bending_reaction, 'from': WHERE + '.bending_reaction'},
+            'housing_stiffness_n_m': {'value': st['housing_stiffness_n_m'],
+                                      'from': 'stand.housing_stiffness_n_m (half stack: force on '
+                                              'the upper pair per unit bearing displacement)'},
+            'strip_width_m': {'value': p['width_m'], 'from': 'pass.width_m'}}
+    return g, used
+
+
+def _zone_edges_x(case, w):
+    sm = (case.get('measurement') or {}).get('shapemeter')
+    if sm is None:
+        return None
+    from .band_sensors import zone_edges        # lazy: band_sensors imports band_width
+    length = w['roll']['barrel_length_m']
+    centre = w['strip_centre_m'] if w['strip_centre_m'] is not None else length / 2
+    if sm['centre_m'] is not None:
+        centre = sm['centre_m']
+    edges = zone_edges(centre, sm['zone_width_m'], sm['zone_count'], sm['edge_zone_width_m'],
+                       sm['edge_zone_count_per_side'])
+    return [e - length / 2 for e in edges]
+
+
+def _levels_k(sp, wc):
+    """{level: (K or None, reason or None)}."""
+    nx = sp['exit_tension_force_sensitivity_per_width_m']
+    out = {}
+    try:
+        _, kp = ss._feedback(nx, sp['exit_thickness_m'], sp['strip_youngs_modulus_pa'],
+                             sp['xi'])
+        out['pointwise'] = (kp, None)
+    except ValueError as exc:
+        out['pointwise'] = (None, f'the pointwise feedback is not defined: {exc}')
+    if sp.get('kernel_inputs') is None:
+        out['kernel'] = (None, 'the kernel level needs the slip sensitivities of a derived '
+                               'case-pass bite; supplied shape inputs carry none')
+    elif not isinstance(wc, dict) or not wc.get('closures'):
+        out['kernel'] = (None, 'the width-coupling kernel was not computed ('
+                         + str((wc or {}).get('reason') or (wc or {}).get('error')
+                               or 'no steady flatness profile') + ')')
+    else:
+        c = wc['closures'][0]
+        k = c.get('feedback_stiffness_per_width_pa')
+        if not c.get('defined') or k is None:
+            out['kernel'] = (None, 'the kernel level\'s feedback is not defined ('
+                             + str(c.get('reason') or 'no steady answer') + ')')
+        elif k < 0:
+            out['kernel'] = (None, 'the kernel level\'s feedback is negative, which the stack\'s '
+                                   'strip law does not take')
+        else:
+            out['kernel'] = (k, None)
+    return out
+
+
+def section(case, w, sp, steady, wc, bite):
+    """``width.roll_stack`` (see the module docstring). ``sp``: the shape parameters of the case
+    pass; ``steady``: ``width.thermal_steady`` (or None); ``wc``: ``width.shape.width_coupling``
+    (or None); ``bite``: the case-pass bite (or None)."""
+    rsi = w.get('roll_stack')
+    if rsi is None:
+        return not_supplied('width_model.roll_stack is null or absent')
+    length = w['roll']['barrel_length_m']
+    if w['strip_centre_m'] is not None and abs(w['strip_centre_m'] - length / 2) > \
+            CENTRED_TOLERANCE_M:
+        return not_assessable('the symmetric stack needs the strip on the mill centre (package '
+                              '7 lifts this)')
+    if sp is None:
+        return not_assessable('needs the shape parameters of the case pass (no bite and no '
+                              'width_model.shape_inputs)')
+    if bite is None:
+        return not_assessable('needs the case-pass bite force (supplied shape inputs give no '
+                              'line load)')
+    if rsi['include_thermal_camber'] and (not isinstance(steady, dict)
+                                          or 'healthy_radius_growth_m' not in steady):
+        return not_assessable('include_thermal_camber needs the steady roll thermal state '
+                              '(width.thermal_steady)')
+    p = case['pass']
+    geom, used = _geometry(case, w, rsi)
+    b = p['width_m']
+    q_in = sp.get('entry_force_sensitivity_per_width_pa') or 0.0
+    law = rs.StripLaw(width_m=b, exit_thickness_m=p['exit_thickness_m'],
+                      entry_thickness_m=p['entry_thickness_m'],
+                      force_per_width_n_m=bite.separating_force_n / b,
+                      stiffness_per_width_pa=sp['strip_stiffness_per_width_pa'],
+                      entry_stiffness_per_width_pa=q_in,
+                      bite_half_length_m=sp['bite_half_length_m']).validate()
+    nmi = rsi['numerics']
+    nm = rs.StackNumerics() if nmi is None else rs.StackNumerics(**nmi)
+    nm.validate()
+    lw, lb = geom.work_barrel_length_m, geom.backup_barrel_length_m
+    work_fns = [_camber_fn(rsi['work_roll_ground_camber'], lw / 2, w)]
+    if rsi['include_thermal_camber']:
+        zs, gs, c0 = steady['z_m'], steady['healthy_radius_growth_m'], steady['strip_centre_m']
+        work_fns.append(lambda x: 0.5 * (_interp(zs, gs, c0 + x) + _interp(zs, gs, c0 - x)))
+    work = _sum_fns(work_fns)
+    backup = _camber_fn(rsi['backup_roll_ground_camber'], lb / 2, w)
+    k_h = case['stand']['housing_stiffness_n_m']
+    stack = _Stack(geom, law, nm, work, backup, rsi['bending_n_per_chock'], k_h, sp['xi'],
+                   _zone_edges_x(case, w))
+    held_kind = rsi['held_when_actuator_moves']
+    if held_kind is not None:
+        held_src = 'entered'
+    else:
+        fgc = case.get('foil_gauge_control')
+        if fgc is not None and fgc.get('gap_mode') == 'position':
+            held_kind = 'screw_position'
+            held_src = 'rule: foil_gauge_control.gap_mode is "position"'
+        else:
+            held_kind = 'screw_load'
+            held_src = ('rule: foil_gauge_control.gap_mode is not "position"'
+                        if fgc is not None else 'rule: no foil_gauge_control')
+    ml = case.get('mill_limits') or {}
+    flags = [FLAG_COMPUTED]
+    if ml.get('bending_force_range_n_per_chock') is not None:
+        brange, bsrc = list(ml['bending_force_range_n_per_chock']), 'mill_limits'
+    else:
+        brange, bsrc = list(BENDING_SEARCH_RANGE_N_PER_CHOCK), 'default_search_range'
+        flags.append(FLAG_RANGE_DEFAULT)
+    h_ref = p['exit_thickness_m']
+    levels = {}
+    for name, (k_fb, reason) in _levels_k(sp, wc).items():
+        if k_fb is None:
+            levels[name] = {'status': 'NOT_DEFINED', 'reason': reason,
+                            'feedback_stiffness_per_width_pa': None}
+            continue
+        try:
+            levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb)
+        except SECTION_ERRORS as exc:
+            levels[name] = dict(failed(f'roll_stack.levels.{name}', exc),
+                                feedback_stiffness_per_width_pa=k_fb)
+    for lv in levels.values():
+        base = lv.get('base') or {}
+        if base.get('kiss_force_n', 0.0) > 0.0:
+            flags.append(FLAG_KISS)
+        if base.get('range_status') not in (None, 'INSIDE'):
+            flags.append(FLAG_OUTSIDE_LAW)
+        bf = lv.get('bending_for_flat_low_order') or {}
+        if bf.get('status') in ('BEYOND_MAXIMUM_BENDING', 'BEYOND_MINIMUM_BENDING'):
+            flags.append(FLAG_BENDING_OUTSIDE)
+        for k in ('kiss_stiffness', 'bending_influence'):
+            if (lv.get(k) or {}).get('status') == 'KISS_SET_CHANGED_WITHIN_STEP':
+                flags.append(FLAG_SET_CHANGED)
+        for f in base.get('solver_flags') or []:
+            flags.append(f)
+    if any(s not in rs.CONVERGED_STATUSES for s in stack.statuses):
+        flags.append(FLAG_NOT_CONVERGED)
+        flags.append('STACK_NOT_CONVERGED')
+    if 'CONVERGED_WITH_DAMPED_STEPS' in stack.statuses:
+        flags.append('STACK_CONVERGED_WITH_DAMPED_STEPS')
+    numerics = {k: getattr(nm, k) for k in NUMERICS_KEYS}
+    numerics.update({'source': 'entered' if nmi is not None else 'StackNumerics defaults',
+                     'slices': None, 'full_solves': stack.solves})
+    for lv in levels.values():
+        if isinstance(lv.get('base'), dict):
+            numerics['slices'] = len(lv['base']['profile']['x_m'])
+            break
+    return {'status': STATUS, 'not_supplied': False, 'provenance': rsi['provenance'],
+            'geometry_used': used, 'numerics': numerics,
+            'held_when_actuator_moves': {'value': held_kind, 'source': held_src},
+            'cambers': {'work_roll_ground_camber': rsi['work_roll_ground_camber'],
+                        'backup_roll_ground_camber': rsi['backup_roll_ground_camber'],
+                        'include_thermal_camber': rsi['include_thermal_camber'],
+                        'thermal_camber_basis': (
+                            'healthy-header steady radius growth of width.thermal_steady, '
+                            'symmetric part about the strip centre' if
+                            rsi['include_thermal_camber'] else 'not included')},
+            'bending_in_use_n_per_chock': rsi['bending_n_per_chock'],
+            'levels': levels, 'how_to_read_the_levels': LEVEL_READING,
+            'used_by_the_evidence': USED_BY_THE_EVIDENCE, 'transfer_note': TRANSFER_NOTE,
+            'basis': list(BASIS), 'flags': sorted(set(flags)),
+            'limitations': list(LIMITATIONS)}
+
+
+def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
+    base = stack.solve(k_fb, held=('centre_gauge', h_ref))
+    out = {'status': 'COMPUTED' if _converged(base) else 'BASE_NOT_CONVERGED',
+           'feedback_stiffness_per_width_pa': k_fb, 'base': _base_summary(stack, base)}
+    if not _converged(base):
+        out['reason'] = (f'the roll stack did not converge at the case pass '
+                         f'({_solver_words(base)})')
+    out['kiss_stiffness'] = kiss_stiffness(stack, k_fb, base, h_ref)
+    held = _held_for_moves(held_kind, base, stack, h_ref)
+    out['bending_influence'] = bending_influence(stack, k_fb, base, held)
+    out['bending_for_flat_low_order'] = bending_for_flat(stack, k_fb, base, held, brange, bsrc)
+    out['kiss_onset'] = kiss_onset(stack, k_fb, h_ref, brange, lw, lb)
+    return out
+
+
+# ============================================================================= couplings
+def crown_rows(sec, crown, case, w):
+    """``width.shape.crown`` keys from the stack (beside; nothing replaced)."""
+    if not isinstance(sec, dict) or sec.get('status') != STATUS:
+        reason = (sec or {}).get('reason') or (sec or {}).get('error') or \
+            'width_model.roll_stack is null or absent'
+        ns = (not_supplied(reason) if (sec or {}).get('not_supplied', True)
+              else not_assessable(f'width.roll_stack is not available ({reason})'))
+        return {'gap_crown_from_roll_stack': ns, 'heredity_with_roll_stack': dict(ns)}
+    p = case['pass']
+    h0, h1, width = p['entry_thickness_m'], p['exit_thickness_m'], p['width_m']
+    gap = {}
+    her = {}
+    healthy = crown.get('healthy_thermal_crown_m') if isinstance(crown, dict) else None
+    for name in LEVELS:
+        lv = sec['levels'].get(name) or {}
+        base = lv.get('base')
+        if not isinstance(base, dict):
+            gap[name] = {'status': lv.get('status'), 'reason': lv.get('reason')
+                         or lv.get('error'), 'crown_25_mm_m': None, 'used': False}
+            her[name] = dict(gap[name])
+            continue
+        c = base['crown_25_mm_m']
+        gap[name] = {'status': 'COMPUTED', 'crown_25_mm_m': c, 'used': False,
+                     'basis': 'the stack\'s exit crown with a flat entry strip (centre gauge '
+                              'minus the gauge 25 mm from the edge, both rolls)'}
+        if w['gap_crown_m'] is not None:
+            if healthy is not None:
+                gap[name]['difference_to_supplied_m'] = c - (w['gap_crown_m'] - 2 * healthy)
+                gap[name]['difference_basis'] = ('stack crown minus (supplied gap crown - 2 x '
+                                                 'healthy thermal crown), the existing gap-crown '
+                                                 'rule')
+            else:
+                gap[name]['difference_to_supplied_m'] = None
+                gap[name]['difference_status'] = 'NOT_DEFINED_NO_HEALTHY_THERMAL_CROWN'
+        if w['entry_crown_m'] is None or w['heredity_coefficient'] is None:
+            her[name] = {'status': 'NOT_SUPPLIED', 'reason': 'entry_crown_m and '
+                         'heredity_coefficient are both needed'}
+            continue
+        hr = ss.crown_heredity(c, w['entry_crown_m'], h0, h1, w['heredity_coefficient'])
+        cl = ss.classify_crown_change(w['entry_crown_m'], h0, hr['exit_crown_m'], h1, width)
+        her[name] = {'status': 'EVALUATED', 'gap_crown_used_m': c, 'used': False,
+                     'heredity': {k: hr[k] for k in ('exit_crown_m', 'proportional_crown_m',
+                                                     'heredity_coefficient',
+                                                     'relative_crown_change',
+                                                     'relative_crown_change_i_units')},
+                     'classification': {k: cl[k] for k in ('status', 'relative_crown_change',
+                                                           'relative_crown_change_i_units')}}
+    return {'gap_crown_from_roll_stack': {'status': 'COMPUTED', 'levels': gap,
+                                          'note': 'beside the supplied gap crown; the '
+                                                  'heredity and classification above use the '
+                                                  'supplied value only'},
+            'heredity_with_roll_stack': {'status': 'COMPUTED', 'levels': her}}
+
+
+KISS_ONSET_BASIS = ('Whether the work rolls touch outside the strip depends on the ground '
+                    'camber, the bending and the strip width, not on the gauge alone; the '
+                    '50-200 um range above is a trade-source statement (P3 1.2). '
+                    'width_model.roll_stack computes it for the entered mill.')
+
+
+def roll_kiss_block(sec):
+    """``foil_regime.roll_kiss``: per level kiss force, share, length and the three onsets."""
+    if not isinstance(sec, dict) or sec.get('not_supplied', False) or sec.get('status') is None:
+        return not_supplied('width_model.roll_stack is null or absent')
+    if sec.get('status') != STATUS:
+        return {'status': sec.get('status'), 'not_supplied': False,
+                'reason': sec.get('reason') or sec.get('error')}
+    out = {'status': STATUS, 'not_supplied': False, 'levels': {}}
+    for name in LEVELS:
+        lv = sec['levels'].get(name) or {}
+        base = lv.get('base')
+        if not isinstance(base, dict):
+            out['levels'][name] = {'status': lv.get('status'),
+                                   'reason': lv.get('reason') or lv.get('error')}
+            continue
+        on = lv.get('kiss_onset') or {}
+        ks = lv.get('kiss_stiffness') or {}
+        share = ks.get('load_share_to_strip')
+        if share is not None:
+            load_text = (f'At this level {100 * share:.3g} % of a 1 % load step reaches the strip '
+                         'in the roll stack model; the rest goes into the roll kiss.'
+                         if base['kiss_force_n'] > 0.0 else
+                         f'At this level the work rolls do not touch outside the strip in the '
+                         f'roll stack model, and {100 * share:.3g} % of a 1 % load step reaches '
+                         'the strip.')
+        else:
+            load_text = ('At this level the share of a load step that reaches the strip was not '
+                         'formed: ' + (ks.get('sentence') or 'the roll stack gave no value.'))
+        out['levels'][name] = {
+            'load_step_to_strip_sentence': load_text,
+            'status': lv['status'], 'kiss_force_n': base['kiss_force_n'],
+            'kiss_share_of_screw_load': base['kiss_share_of_screw_load'],
+            'kiss_length_per_side_m': base['kiss_length_per_side_m'],
+            'onsets': {k: {x: (on.get(k) or {}).get(x) for x in
+                           ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
+                       for k in ONSET_KINDS}}
+    out['transfer_sentence'] = (
+        'With the roll stack the local transfer of a narrow roll stripe changes by a few per cent '
+        '(2 to 3.5 % in the body of the strip, up to 5 % near the edge, at either level '
+        '[computed, P3 finding 1 re-run in SPEC23 section 0]); the transfer itself stays the '
+        'shape chain\'s.')
+    return out
+
+
+def mill_limit_rows(sec):
+    """Per level: (bending for a flat low-order profile row inputs, base screw load) or the
+    level's reason, for ``mill_limits``."""
+    out = {}
+    for name in LEVELS:
+        lv = ((sec or {}).get('levels') or {}).get(name) or {}
+        base = lv.get('base') if isinstance(lv.get('base'), dict) else None
+        out[name] = {'status': lv.get('status'), 'reason': lv.get('reason') or lv.get('error'),
+                     'bending': lv.get('bending_for_flat_low_order'),
+                     'screw_load_n': None if base is None else base['screw_load_n'],
+                     'base_status': None if base is None else base['status']}
+    return out
+
+
+def sentences(sec):
+    """Every sentence of the section a plant reader may see (for the L2 tests)."""
+    out = [sec.get('used_by_the_evidence'), sec.get('transfer_note'),
+           sec.get('how_to_read_the_levels'), sec.get('reason')]
+    for lv in (sec.get('levels') or {}).values():
+        out.append(lv.get('reason'))
+        for k in ('kiss_stiffness', 'bending_influence', 'bending_for_flat_low_order'):
+            out.append((lv.get(k) or {}).get('sentence'))
+        on = lv.get('kiss_onset') or {}
+        for k in ONSET_KINDS:
+            out.append((on.get(k) or {}).get('sentence'))
+    out += list(sec.get('limitations') or [])
+    return [s for s in out if s]

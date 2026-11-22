@@ -78,6 +78,7 @@ from . import band_width as bw
 from . import band_sensors
 from . import foil_gauge
 from . import mill_limits
+from . import band_roll_stack
 from .chatter import (BitePass, BiteResponse, StandModel, StripSpans, critical_speed,
                       derive_bite_response, frequency_response, natural_frequencies, simulate,
                       stability)
@@ -2663,7 +2664,11 @@ def _mill_limits(eff, result, bite, bite_error, cache):
             rows = {x.get('label'): x for x in [heat['operating']] + list(heat.get('schedule')
                                                                             or [])
                     if isinstance(x, dict)}
-        return mill_limits.section(eff, states, rows)
+        stack = (result.get('width') or {}).get('roll_stack') if isinstance(
+            result.get('width'), dict) else None
+        stack_rows = (band_roll_stack.mill_limit_rows(stack) if isinstance(stack, dict)
+                      and stack.get('status') == band_roll_stack.STATUS else None)
+        return mill_limits.section(eff, states, rows, stack_rows)
     except bp.SECTION_ERRORS as exc:
         return bp.failed('mill_limits', exc)
 
@@ -2815,9 +2820,12 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         gauge_clue = (f'The thinnest pass in this case exits at {thinnest * 1e6:.3g} um, which '
                       'fits any of these products or an intermediate pass. ')
     implications = [
-        'In closed gap the load is no longer a gauge actuator: more screw-down only bends '
-        'the rolls and changes flatness; the gauge is set by tension, speed and '
-        'lubrication [V S8, S16, S17].',
+        'Trade sources state that in closed gap the load is no longer a gauge actuator, that '
+        'more screw-down only bends the rolls and changes flatness and that the gauge is set by '
+        'tension, speed and lubrication [V S8, S16, S17]; that is the limit of a long, hard '
+        'kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness '
+        'at closed gap. How much of a load step reaches the strip depends on the kiss; '
+        'width_model.roll_stack computes it for an entered mill.',
         'The lever table (critical chatter speed against friction, reduction, tensions, '
         'span, damping) and the gauge-control section assume an OPEN roll gap; read them '
         'as open-gap reasoning, not as foil-mill predictions.',
@@ -2916,7 +2924,12 @@ def _foil_regime(eff, bite, bite_error, result, flags):
             'No roll-kissing (closed-gap) model; the bite models see only the strip contact.',
             'Foil facts are cited from a research pass (tags V / D / M), not plant-validated.']
         + extended_lims,
-        'sources': list(FOIL_SOURCES)}
+        'sources': list(FOIL_SOURCES),
+        # SPEC23 package 3: the onset is not a gauge; the roll stack computes it (opt-in)
+        'kiss_onset_basis': band_roll_stack.KISS_ONSET_BASIS,
+        'roll_kiss': band_roll_stack.roll_kiss_block(
+            (result.get('width') or {}).get('roll_stack')
+            if isinstance(result.get('width'), dict) else None)}
     if doubled is not None:
         out['final_pass_doubled'] = doubled
     if not extended:

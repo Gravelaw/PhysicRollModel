@@ -293,9 +293,14 @@ class CheckTests(unittest.TestCase):
             seen.update(c['status'] for c in sec['case_wide']['checks'])
             texts += ml.all_sentences(sec)
         curve = ml.validate(FULL)['main_drive_power_curve']
+        undecided = {'status': 'COMPUTED', 'bending': {
+            'status': 'NOT_FOUND_IN_RANGE',
+            'sentence': 'No bending in the range searched takes out the order-2 flatness.'}}
         extra = [ml.check_power_curve(1.0, 50.0, curve),
                  ml.check_minimum('exit_reel_tension_n', 1.0, 'N', 2.0),
-                 ml.check_minimum('entry_reel_tension_n', 0.0, 'N', 0.0)]
+                 ml.check_minimum('entry_reel_tension_n', 0.0, 'N', 0.0),
+                 # SPEC23 package 3: the roll stack's bending row when no level decides
+                 ml.bending_row([-1e5, 1e5], {'pointwise': undecided, 'kernel': undecided})]
         seen.update(c['status'] for c in extra)
         texts += [c['reason'] for c in extra]
         self.assertEqual(sorted(seen), sorted(ml.CHECK_STATUSES))
@@ -367,7 +372,9 @@ class MillDataDemoTests(unittest.TestCase):
             self.assertIn(f, self.r['flags'])
         cw = {c['quantity'] + '.' + c['check']: c['status'] for c in
               self.m['case_wide']['checks']}
-        self.assertEqual(cw['bending_force_n_per_chock.range'], ml.NO_MODEL)
+        # SPEC23 package 3: the demo carries width_model.roll_stack, so the bending row is the
+        # bending for a flat low-order profile per level against the range (was NO_MODEL)
+        self.assertEqual(cw['bending_force_n_per_chock.range'], ml.WITHIN)
         self.assertEqual(cw['work_roll_diameter_m.maximum'], ml.WITHIN)
         self.assertEqual(self.m['equipment_limits']['max_exit_reel_tension_n'], 2485.0)
 

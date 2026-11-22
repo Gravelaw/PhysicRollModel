@@ -93,7 +93,7 @@ class DemoTableTests(unittest.TestCase):
         self.assertAlmostEqual(ref['feedback_limit_i_units_per_percent'], -3.49, delta=0.01)
         self.assertEqual(self.fs['case_pass']['published_load_exponent'], [2.0, 2.6])
         self.assertIn('0.42', ' '.join(self.fs['limitations']))
-        self.assertIn('X17', ' '.join(self.fs['limitations']))
+        self.assertIn('none of them validates its size', ' '.join(self.fs['limitations']))
 
     def test_supplied_stripes(self):
         minus, plus = self.fs['stripes']

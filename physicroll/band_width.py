@@ -73,6 +73,7 @@ import sys
 
 from . import band_local
 from . import band_products
+from . import band_roll_stack
 from . import roll_thermal as rt
 from . import strip_shape as ss
 from .band_process import (SECTION_ERRORS, failed, int_list, keys, not_supplied, num, num_list,
@@ -148,7 +149,9 @@ WIDTH_DEFAULTS = {
     # SPEC19 package 11: deflector roll roughness (traction) and the coil temperature
     'deflector_roll_roughness_rq_m': None, 'coil_thermal': None,
     # SPEC19 package 12 (G11): roller alignment survey of the two spans (misalignment, taper)
-    'span_alignment': None}
+    'span_alignment': None,
+    # SPEC23 package 3 (G1, G2, BT-G2, G15): the roll stack at both feedback levels, beside
+    'roll_stack': None}
 CONTINUITY = ('continuous', 'intermittent', 'both')
 APPEARANCES = ('gloss_or_shade', 'loose_or_buckle', 'tight', 'stain', 'crease_or_flute')
 OBS_V2_BOOL = ('positions_repeat_across_coils', 'positions_change_after_work_roll_change',
@@ -641,6 +644,8 @@ def validate_width_model(w, pass_):
     out['span_alignment'] = validate_span_alignment(w.get('span_alignment'),
                                                     out['deflector_roll_radius_m'])
     out['shape_inputs'] = validate_shape_inputs(w.get('shape_inputs'))
+    out['roll_stack'] = band_roll_stack.validate(w.get('roll_stack'), roll['barrel_length_m'],
+                                                 pass_['width_m'], out['roll_ground_profile'])
     out['previous_strip_widths_m'] = num_list('width_model.previous_strip_widths_m',
                                               w.get('previous_strip_widths_m', []),
                                               positive=True)
@@ -2234,9 +2239,11 @@ FS_LIMITATIONS = (
     'dF/dmu is a central difference (+-2 %) of a constant-friction bite; at foil gauge that '
     'bite is the experimental mattress model, which returns 0.42 of the reference load on '
     'the one published benchmark (physicroll.benchmarks, BT-V1).',
-    'The with-feedback level rests on the linear exit-tension feedback, which the literature '
-    'neither supports nor contradicts (gap study X17); the compliance-only level is shown '
-    'beside it.',
+    'The with-feedback level rests on the linear exit-tension feedback: published mill models '
+    'use it in this form [P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19, on entry and exit; P3-MAS83 '
+    'FT flow chart], none of them validates its size for a narrow band at foil gauge, and '
+    'P3-ZHA23 [EX] names the assumption that the stress at the bite exit equals the far-field '
+    'stress; the compliance-only level is shown beside it.',
     'Friction is taken as uniform through the bite; no film model across the width, no '
     'starvation (BT-G12), no coupling to the roll temperature (gap A2); entry tension uniform.',
     'No evidence item: the screen does not change any hypothesis score (SPEC17 open decision '
@@ -5222,8 +5229,11 @@ WC_LIMITATIONS = (
     'agree with the pointwise value.',
     'Slip sensitivities of a constant-friction bite (at foil gauge the experimental mattress or '
     'the reduced half-space model); no roll stack, no closed gap, no lateral metal flow.',
-    'The literature neither supports nor contradicts the pointwise exit-tension feedback (gap '
-    'study X17); this kernel is a re-derivation, not a validation, and it does not confirm the '
+    'Published mill models use the pointwise exit-tension feedback in this form [P3-IHI09 FT '
+    'eq. 17; P3-OGA91 FT eq. 19, on entry and exit; P3-MAS83 FT flow chart]; none of them '
+    'validates its size for a narrow band at foil gauge, and P3-ZHA23 [EX] names the '
+    'assumption that the stress at the bite exit equals the far-field stress, which the kernel '
+    'removes; this kernel is a re-derivation, not a validation, and it does not confirm the '
     'feedback at foil gauge.',
     'The three present levels, the band states, the friction screen, the local sources, the '
     'flatness loop, the step test and every evidence item still use the pointwise feedback.',
@@ -5687,6 +5697,15 @@ def thermal_heat_inputs(w, trib, heat_row):
     return fraction, fbasis, heat, hbasis, f_c
 
 
+def roll_stack_section(case, w, sp, steady, wc, bite):
+    """SPEC23 package 3: ``width.roll_stack`` (``band_roll_stack.section``); an error is this
+    section's own FAILED status (L6), never an abort of ``diagnose``."""
+    try:
+        return band_roll_stack.section(case, w, sp, steady, wc, bite)
+    except SECTION_ERRORS as exc:
+        return failed('roll_stack', exc)
+
+
 def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
                   friction_sensitivity=None, friction_row=None, friction_get_bite=None,
                   local_sensitivity=None):
@@ -5844,6 +5863,19 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
     except SECTION_ERRORS as exc:
         shape['crown'] = failed('shape.crown', exc)
         out['failures'].append(shape['crown']['error'])
+    # SPEC23 package 3: the roll stack at both feedback levels (beside; never evidence)
+    out['roll_stack'] = roll_stack_section(case, w, sp, steady, shape.get('width_coupling'),
+                                           bite)
+    if out['roll_stack'].get('status') == 'FAILED':
+        out['failures'].append(out['roll_stack']['error'])
+    flags += [f for f in (out['roll_stack'].get('flags') or [])
+              if f in band_roll_stack.TOP_FLAGS and f not in flags]
+    if isinstance(shape['crown'], dict) and shape['crown'].get('status') != 'FAILED':
+        try:
+            shape['crown'].update(band_roll_stack.crown_rows(out['roll_stack'], shape['crown'],
+                                                             case, w))
+        except SECTION_ERRORS as exc:
+            shape['crown']['gap_crown_from_roll_stack'] = failed('shape.crown roll stack', exc)
     # SPEC19 package 2: the force sensitivities and the event callback of the local sources
     local_sens, local_ev, local_reason = None, None, None
     if w.get('local_coupling') is None:
