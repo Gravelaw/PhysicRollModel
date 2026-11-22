@@ -85,6 +85,18 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
   gauge actuator"); SPEC23 package 4 words it as the trade sources' statement [V S8, S16, S17],
   the limit of a long, hard kiss and not the rule, with P3-MAS83 Fig. 18 [FT], and points to the
   roll stack's load-step share when the case has one (guide 3, 12).
+- **The P3-MAS83 foil kiss case: entry and exit gauge** (Phase 3 research, part 4 item 5;
+  corrected by SPEC23 package 5). [gap-shape-stack-winding.md](gap-shape-stack-winding.md) 2.1
+  and the gap study's Appendix A row SS-V9 describe the computed case as "30 um x 1100 mm": 30 um
+  is the entry gauge; the figure caption reads "15 um thickness" [P3-MAS83 FT Fig. 17]. The case
+  is now a benchmark entry (`P3-MAS83-F17-KISS`, `physicroll/benchmarks.py`; gap study section 11,
+  row SS-V9).
+- **The P3-JIA11 thin-strip kiss case: barrel length** (Phase 3 research, part 4 item 6;
+  corrected by SPEC23 package 5). [gap-bite-tribology.md](gap-bite-tribology.md) row V11 and the
+  gap study's Appendix A row BT-V11 give a barrel of 254 mm: the simulation conditions print
+  work-roll and backup-roll barrels of 249 mm [P3-JIA11 FT section 3]; 254 mm was not seen in the
+  part the Phase 3 research read. The case is now a benchmark entry (`P3-JIA11-T2-KISS`, with
+  249 mm; gap study section 11, row BT-V11).
 
 - **8011 minimum strength.** The first battery-foil report grouped 8011 with the high-strength
   grades of the collector-foil standard, at about 220–230 MPa or more. The grade report found the

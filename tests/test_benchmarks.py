@@ -9,6 +9,7 @@ import contextlib
 import io
 import json
 import math
+import os
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -255,7 +256,8 @@ class BenchmarkTests(unittest.TestCase):
                                                      bm.RECORDED_ON_SPEC18_P9,
                                      bm.RECORDED_ON_SPEC19_P4,
                                      bm.RECORDED_ON_SPEC19_P5,
-                                     bm.RECORDED_ON_SPEC19_P6))
+                                     bm.RECORDED_ON_SPEC19_P6,
+                                     bm.RECORDED_ON_SPEC23_P5))
         ids = {e['id'] for e in self.result['not_encoded']}
         self.assertTrue({'BT-V4', 'BT-V9', 'SS-V1', 'SS-V4', 'SS-V5', 'SS-V11'} <= ids)
         self.assertFalse(ids & {'BT-V1', 'BT-V2', 'BT-V3', 'SS-V2', 'SS-V3'})
@@ -527,6 +529,161 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(case['verdict'], 'REFERENCE_ONLY_INPUTS_NOT_RECORDED')
         self.assertEqual([q['reference_value'] for q in case['quantities']], [40.0])
         self.assertIsNone(case['quantities'][0]['project_value'])
+
+    # ------------------------------------------------ SPEC23 package 5: the roll stack cases
+    def test_p3_jia11_t2_kiss_recorded_discrepancy_kiss_force_is_1_7_of_the_published(self):
+        """Passing this test does not mean the physics is right. It records that the model is
+        1.70 of the reference (kiss force 65.30 kN of P3-JIA11 Table 2, strip stiffness factor
+        1 of an assumed linear strip law calibrated on the open-gap rolling force)."""
+        case = self.cases['P3-JIA11-T2-KISS']
+        self.assertEqual(case['verdict'], 'RECORDED_DISCREPANCY')
+        self.assertEqual(case['reference_kind'], 'MODEL_OUTPUT')
+        q = _q(case, 'kiss_force_n_q_factor_1', 65.30e3)
+        self.assertTrue(1.69 <= q['ratio_project_to_reference'] <= 1.71,
+                        q['ratio_project_to_reference'])
+        self.assertFalse(0.9 <= q['ratio_project_to_reference'] <= 1.1)
+        self.assertEqual(q['row_verdict'], 'RECORDED_DISCREPANCY')
+        self.assertEqual(q['recorded_on'], bm.RECORDED_ON_SPEC23_P5)
+        self.assertIn('Not reproduced; the missing force formula and the different flattening '
+                      'constants are enough to explain it, which is not the same as showing it',
+                      case['note'])
+        self.assertIn('NOT_REPRODUCED', case['flags'])
+
+    def test_p3_jia11_three_strip_stiffness_factors_recorded(self):
+        """The whole sensitivity row over the assumed strip stiffness (factors 0.5, 1, 2) is
+        recorded beside the published values; the planner's numbers (SPEC23 package 5,
+        p3a/bench.out) to their printed digits. The kiss force is 1.5 to 1.9 times the
+        published one for every factor."""
+        case = self.cases['P3-JIA11-T2-KISS']
+        planner = {   # factor: kiss kN, length mm, rolling kN, WR-BUR kN, crown kiss / open um
+            0.5: (125.9, 38.6, 590.7, 716.7, 32.44, 53.18),
+            1.0: (111.2, 38.6, 582.0, 693.2, 24.65, 38.96),
+            2.0: (98.1, 35.6, 575.6, 673.7, 16.83, 25.70)}
+        published = (65.30e3, 36.0e-3, 595.99e3, 661.29e3, 36.54e-6, 45.56e-6)
+        stems = ('kiss_force_n', 'kiss_length_per_side_m', 'rolling_force_with_kiss_n',
+                 'wr_bur_force_with_kiss_n', 'crown_10_mm_with_kiss_m',
+                 'crown_10_mm_without_kiss_m')
+        scale = (1e-3, 1e3, 1e-3, 1e-3, 1e6, 1e6)
+        for qf, values in planner.items():
+            tag = bm._factor_tag(qf)
+            for stem, want, ref, sc in zip(stems, values, published, scale):
+                row = _q(case, f'{stem}_{tag}', ref)
+                half_digit = 0.005 if stem.startswith('crown') else 0.05   # as printed
+                self.assertAlmostEqual(row['project_value'] * sc, want, delta=half_digit,
+                                       msg=f'{stem} {qf}')
+                band = 0.9 <= row['ratio_project_to_reference'] <= 1.1
+                self.assertEqual(row['row_verdict'], 'INDICATIVE_ASSUMED_INPUTS' if band
+                                 else 'RECORDED_DISCREPANCY', f'{stem} {qf}')
+            kiss = _q(case, f'kiss_force_n_{tag}')['ratio_project_to_reference']
+            self.assertTrue(1.5 <= kiss <= 1.93, (qf, kiss))
+            p_c = _q(case, f'calibrated_strip_load_per_width_n_m_{tag}')
+            self.assertEqual(p_c['row_verdict'], bm.NO_REFERENCE_VALUE)
+        self.assertAlmostEqual(_q(case, 'calibrated_strip_load_per_width_n_m_q_factor_1')
+                               ['project_value'] / 1e6, 3.213, delta=5e-4)
+        names = [a['name'] for a in case['inputs']['assumed']]
+        for word in ('centre gauge', 'strip law', 'strip stiffness factor', 'p_c',
+                     'bite half-length', 'kiss contact law'):
+            self.assertTrue(any(word in n for n in names), word)
+        for a in case['inputs']['assumed']:
+            self.assertTrue({'name', 'value', 'why'} <= set(a))
+            self.assertTrue(a['why'])
+        self.assertIn('the rolling-force formula', case['inputs']['not_given_by_the_source'])
+        notes = ' '.join(case['input_notes'])
+        self.assertIn('restored by derivation in the research', notes)
+        self.assertIn('both barrels 249 mm', notes)
+        self.assertIn('factor 1 kiss: CONVERGED', notes)
+        # every state of the case lies outside the strip law's range: the entry says so
+        self.assertIn('STACK_OUTSIDE_LINEAR_STRIP_LAW', case['flags'])
+        self.assertIn("6 of 6 solved states lie outside the linear strip law's range",
+                      case['note'])
+
+    def test_p3_jia11_calibration_verified(self):
+        """L3: the calibrated p_c gives the open-gap force 620.25 kN to the stated 1e-9 by a
+        full solve; a bracket without a sign change is its own status, not a value."""
+        p_c = _q(self.cases['P3-JIA11-T2-KISS'],
+                 'calibrated_strip_load_per_width_n_m_q_factor_1')['project_value']
+        st = bm._jia11_state(p_c, 1.0, False)
+        self.assertEqual(st['status'], 'CONVERGED')
+        self.assertLessEqual(abs(st['strip_force_n'] - 620.25e3), 1e-9 * 620.25e3)
+        self.assertEqual(st['kiss_force_n'], 0.0)
+        self.assertEqual(len(st['x_m']), 42)
+        with mock.patch.object(bm, 'JIA11_P_C_BRACKET_N_M', (3.5e6, 4.0e6)):
+            out = bm.jia11_calibrate_strip_load(1.0)
+        self.assertEqual(out['status'], 'BRACKET_NOT_VERIFIED')
+        self.assertIsNone(out['p_c_n_m'])
+
+    def test_p3_mas83_f17_kiss_indicative_not_reproduced(self):
+        """Indicative with assumed inputs, not reproduced: the share at -40 tf is 1.6 times the
+        published 'about 22 %'; the -40 tf state needs the damped restart and the entry says
+        so; the shares at -20, 0 and +20 tf have no published value."""
+        case = self.cases['P3-MAS83-F17-KISS']
+        self.assertEqual(case['verdict'], 'INDICATIVE_ASSUMED_INPUTS')
+        q = _q(case, 'kiss_share_minus_40_tf', 0.22)
+        self.assertAlmostEqual(q['project_value'], 0.355, delta=5e-4)       # planner 35.5 %
+        self.assertAlmostEqual(q['ratio_project_to_reference'], 1.61, delta=0.005)
+        self.assertEqual(q['row_verdict'], 'INDICATIVE_ASSUMED_INPUTS')
+        self.assertIn('solver CONVERGED_WITH_DAMPED_STEPS', q['reference_label'])
+        for tag, share in (('minus_20_tf', 0.265), ('0_tf', 0.176), ('plus_20_tf', 0.092)):
+            row = _q(case, f'kiss_share_{tag}')
+            self.assertAlmostEqual(row['project_value'], share, delta=5e-4)
+            self.assertIsNone(row['reference_value'])
+            self.assertEqual(row['row_verdict'], bm.NO_REFERENCE_VALUE)
+            self.assertIn('not given by the source', row['reference_label'])
+            self.assertTrue(row['reference_label'].endswith('solver CONVERGED'))
+        self.assertAlmostEqual(_q(case, 'centre_minus_edge_25_mm_minus_40_tf')['project_value']
+                               * 1e6, -0.578, delta=5e-4)
+        self.assertNotIn('centre_minus_edge_25_mm_0_tf', [x['name'] for x in case['quantities']])
+        for flag in ('STACK_CONVERGED_WITH_DAMPED_STEPS', 'ROLL_KISS_ACTIVE', 'NOT_REPRODUCED',
+                     'KISS_AT_EVERY_BENDING_AS_THE_SOURCE_STATES',
+                     'EDGES_THICKER_UNDER_DECREASE_BENDING_AS_THE_SOURCE_STATES',
+                     'STACK_OUTSIDE_LINEAR_STRIP_LAW'):
+            self.assertIn(flag, case['flags'])
+        self.assertNotIn('STACK_NOT_CONVERGED', case['flags'])
+        notes = ' '.join(case['input_notes'])
+        self.assertIn('-40 tf: CONVERGED_WITH_DAMPED_STEPS', notes)
+        for tf in ('-20 tf', '0 tf', '+20 tf'):
+            self.assertIn(f'{tf}: CONVERGED,', notes)
+        self.assertIn('not reproduced: the share is 1.61 times the published one at -40 tf with '
+                      'cambers, strip law and bite length assumed; the source gives no share at '
+                      'zero bending', case['note'].lower())
+        names = ' '.join(a['name'] for a in case['inputs']['assumed'])
+        for word in ('strip stiffness', 'bite half-length', 'work-roll camber', 'TOTAL',
+                     'housing', 'tension feedback', 'roll modulus', 'kiss share basis'):
+            self.assertIn(word, names)
+        camber = next(a for a in case['inputs']['assumed'] if 'work-roll camber' in a['name'])
+        self.assertEqual(camber['value'], bm.MAS83_FLAT_STRIP_CAMBER_M)
+        self.assertAlmostEqual(bm.MAS83_FLAT_STRIP_CAMBER_M * 1e6, 154.2, delta=0.05)
+        for word in ('flow stress', 'friction', 'roll cambers', 'entry profile'):
+            self.assertIn(word, case['inputs']['not_given_by_the_source'])
+
+    def test_p3_mas83_stored_camber_makes_the_strip_flat_at_zero_bending(self):
+        """The stored camber (an assumed input) gives centre minus edge (25 mm) below 1e-12 m
+        at zero bending, the criterion it was chosen by (measured 2.1e-15 m)."""
+        case = self.cases['P3-MAS83-F17-KISS']
+        camber = next(a for a in case['inputs']['assumed'] if 'work-roll camber' in a['name'])
+        self.assertLess(abs(camber['centre_minus_edge_at_zero_bending_m']), 1e-12)
+        self.assertIn('0 tf: CONVERGED,', ' '.join(case['input_notes']))
+
+    @unittest.skipUnless(os.environ.get('PHYSICROLL_SLOW_TESTS') == '1',
+                         'about 40 s; set PHYSICROLL_SLOW_TESTS=1')
+    def test_slow_p3_mas83_camber_search_returns_the_stored_camber(self):
+        out = bm.mas83_flat_strip_camber()
+        self.assertEqual(out['status'], 'CONVERGED')
+        self.assertLessEqual(abs(out['camber_m'] - bm.MAS83_FLAT_STRIP_CAMBER_M),
+                             out['interval_m'])
+        self.assertLess(abs(out['residual_m']), 1e-12)
+
+    def test_stack_not_encoded_entries_and_zero_reference_refused(self):
+        reasons = {e['id']: e['reason'] for e in self.result['not_encoded']}
+        self.assertIn('printed as figures', reasons['P3-OGA91-INDENTATION'])
+        self.assertIn('tests/test_roll_stack.py', reasons['P3-OGA91-INDENTATION'])
+        self.assertIn('garbled in the extraction', reasons['P3-IHI09-GAUGE'])
+        self.assertEqual(reasons['P3-LEE14-EDGE-DROP'], 'six-high copper foil, figures only')
+        self.assertIn('P3-JIA11-T2-KISS', reasons['BT-V11'])
+        self.assertIn('P3-MAS83-F17-KISS', reasons['SS-V9'])
+        self.assertEqual(len(reasons), len(self.result['not_encoded']))   # each id once
+        with self.assertRaises(ValueError):    # L1: no ratio to a published zero
+            bm._quantity('open_gap_kiss_force_n', 'N', 1.0, 1.0, 0.0, 'zero kiss')
 
     def test_unknown_case_rejected(self):
         with self.assertRaises(ValueError):

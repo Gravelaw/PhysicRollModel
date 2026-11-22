@@ -228,7 +228,7 @@ input, or the gap of the gap study and its phase (section 8 of the gap study).
 | L-DATA-09 | One stand of a four-high mill is modelled; multi-stand effects are not. | - | the app's standing limits | - | limitation |
 | L-DATA-10 | A part that cannot be computed is reported as such and the rest of the result is kept; a hypothesis that cannot be evaluated reads "cannot tell". | The shortlist may be missing a part. | `HYPOTHESIS_EVALUATION_FAILED`, `MEASUREMENT_SECTION_FAILED`, `NEXT_MEASUREMENTS_FAILED`, `STRIP_MAP_FAILED`, `SIGNATURES_SECTION_FAILED`, `SCREENS_SECTION_FAILED`, `THERMAL_CHECK_FAILED`, `MATERIAL_SELECTION_FAILED`, `THERMAL_SENSITIVITY_PER_PASS_FAILED`, `THERMAL_SENSITIVITY_FAILED`, `BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE`, `WIDTH_SECTION_PARTIAL_FAILURE` | - | exception |
 | L-DATA-11 | Band positions closer than 1 mm are merged into one band. | - | `DUPLICATE_BAND_POSITIONS_MERGED` | - | exception |
-| L-DATA-12 | The benchmark harness is a software comparison: a published model value or one measurement read from a paper; a test that passes on a recorded discrepancy records the gap, it does not mean the physics is right. A tandem mill is outside the single-stand chatter model; the steel chatter case is run on one stand with three substitutions. | See part 5. | `python -m physicroll.benchmarks` | G16, BT-G17 | limitation |
+| L-DATA-12 | The benchmark harness is a software comparison: a published model value or one measurement read from a paper; a test that passes on a recorded discrepancy records the gap, it does not mean the physics is right. A tandem mill is outside the single-stand chatter model; the steel chatter case is run on one stand with three substitutions. The two published roll-kiss cases (P3-JIA11, P3-MAS83) run the roll stack with an assumed strip law (and, for P3-MAS83, assumed cambers and bite length) and are not reproduced. | See part 5. | `python -m physicroll.benchmarks` | G16, BT-G17 | limitation |
 
 ### 2.12 The guided app
 
@@ -460,7 +460,7 @@ Not caught by the search:
 ## 5. Recorded discrepancies with published values
 
 <!-- BEGIN GENERATED BLOCK: discrepancies (python -m physicroll.limitations --write docs/limitations.md; do not edit by hand) -->
-The benchmark harness records 119 project values in 28 cases. 6 carry the verdict "within the agreement band" (project / reference 0.9 to 1.1); 27 record a project value for which no published value exists. The other 86 are listed here, including rows whose ratio lies inside the band but whose verdict qualifies the comparison (numbers to four significant digits).
+The benchmark harness records 159 project values in 30 cases. 6 carry the verdict "within the agreement band" (project / reference 0.9 to 1.1); 48 record a project value for which no published value exists. The other 105 are listed here, including rows whose ratio lies inside the band but whose verdict qualifies the comparison (numbers to four significant digits).
 
 | case | quantity | unit | project | reference | ratio | verdict | in plain words |
 |---|---|---|---|---|---|---|---|
@@ -550,6 +550,25 @@ The benchmark harness records 119 project values in 28 cases. 6 carry the verdic
 | SS-V14 | `copper_foil_factor_low` | 1 | - | 7 | - | `REFERENCE_ONLY_INPUTS_NOT_RECORDED` | published value only; inputs not recorded |
 | SS-V14 | `copper_foil_factor_high` | 1 | - | 10 | - | `REFERENCE_ONLY_INPUTS_NOT_RECORDED` | published value only; inputs not recorded |
 | BT-G13-SPEED-EFFECT | `load_ratio_10_to_40_m_s` | 1 | - | 40 | - | `REFERENCE_ONLY_INPUTS_NOT_RECORDED` | published value only; inputs not recorded |
+| P3-JIA11-T2-KISS | `kiss_force_n_q_factor_0_5` | N | 1.259e+05 | 6.53e+04 | 1.929 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `kiss_length_per_side_m_q_factor_0_5` | m | 0.03857 | 0.036 | 1.071 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `rolling_force_with_kiss_n_q_factor_0_5` | N | 5.907e+05 | 5.96e+05 | 0.9912 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `wr_bur_force_with_kiss_n_q_factor_0_5` | N | 7.167e+05 | 6.613e+05 | 1.084 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `crown_10_mm_with_kiss_m_q_factor_0_5` | m | 3.244e-05 | 3.654e-05 | 0.8877 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `crown_10_mm_without_kiss_m_q_factor_0_5` | m | 5.318e-05 | 4.556e-05 | 1.167 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `kiss_force_n_q_factor_1` | N | 1.112e+05 | 6.53e+04 | 1.703 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `kiss_length_per_side_m_q_factor_1` | m | 0.03857 | 0.036 | 1.071 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `rolling_force_with_kiss_n_q_factor_1` | N | 5.82e+05 | 5.96e+05 | 0.9765 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `wr_bur_force_with_kiss_n_q_factor_1` | N | 6.932e+05 | 6.613e+05 | 1.048 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `crown_10_mm_with_kiss_m_q_factor_1` | m | 2.465e-05 | 3.654e-05 | 0.6745 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `crown_10_mm_without_kiss_m_q_factor_1` | m | 3.896e-05 | 4.556e-05 | 0.8552 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `kiss_force_n_q_factor_2` | N | 9.811e+04 | 6.53e+04 | 1.503 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `kiss_length_per_side_m_q_factor_2` | m | 0.0356 | 0.036 | 0.9889 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `rolling_force_with_kiss_n_q_factor_2` | N | 5.756e+05 | 5.96e+05 | 0.9657 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `wr_bur_force_with_kiss_n_q_factor_2` | N | 6.737e+05 | 6.613e+05 | 1.019 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
+| P3-JIA11-T2-KISS | `crown_10_mm_with_kiss_m_q_factor_2` | m | 1.683e-05 | 3.654e-05 | 0.4606 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-JIA11-T2-KISS | `crown_10_mm_without_kiss_m_q_factor_2` | m | 2.57e-05 | 4.556e-05 | 0.5641 | `RECORDED_DISCREPANCY` | does not match the published value |
+| P3-MAS83-F17-KISS | `kiss_share_minus_40_tf` | 1 | 0.355 | 0.22 | 1.614 | `INDICATIVE_ASSUMED_INPUTS` | indicative: some inputs were assumed |
 
 Cases not encoded, with the reason:
 
@@ -562,12 +581,16 @@ Cases not encoded, with the reason:
 - A2-LOCAL-SOURCES: no published case of a film or flow-stress band exists (gap study, I2).
 - SS-V15: polyester troughs and wrinkles against taper and misalignment [SS-S54 EX]: critical values not quoted in the reports.
 - SS-S14-TABLE: no wave height or table measurement with its stress profile is in the reports (dead load on a table, SPEC19 package 7).
+- BT-V11: the same published case is encoded from the Phase 3 reading as P3-JIA11-T2-KISS (barrels 249 mm as printed, not 254 mm).
+- SS-V9: the same published case is encoded from the Phase 3 reading as P3-MAS83-F17-KISS (30 um is the entry gauge, 15 um the exit gauge).
+- P3-OGA91-INDENTATION: the test case of the indentation kernel is printed as figures; the closed form is checked against brute-force integration in tests/test_roll_stack.py instead.
+- P3-IHI09-GAUGE: calculated against measured centre gauge from plots; the per-pass inputs of the aluminium cases are garbled in the extraction.
+- P3-LEE14-EDGE-DROP: six-high copper foil, figures only.
 - BT-V5: needs a model of a later phase or data not in the repository.
 - BT-V6: needs a model of a later phase or data not in the repository.
 - BT-V7: needs a model of a later phase or data not in the repository.
 - BT-V8: needs a model of a later phase or data not in the repository.
 - BT-V10: needs a model of a later phase or data not in the repository.
-- BT-V11: needs a model of a later phase or data not in the repository.
 - BT-V12: needs a model of a later phase or data not in the repository.
 - BT-V13: needs a model of a later phase or data not in the repository.
 - BT-V14: needs a model of a later phase or data not in the repository.
@@ -576,7 +599,6 @@ Cases not encoded, with the reason:
 - BT-V17: needs a model of a later phase or data not in the repository.
 - SS-V6: needs a model of a later phase or data not in the repository.
 - SS-V7: needs a model of a later phase or data not in the repository.
-- SS-V9: needs a model of a later phase or data not in the repository.
 - SS-V10: needs a model of a later phase or data not in the repository.
 - SS-V12: needs a model of a later phase or data not in the repository.
 - SS-V13: needs a model of a later phase or data not in the repository.
