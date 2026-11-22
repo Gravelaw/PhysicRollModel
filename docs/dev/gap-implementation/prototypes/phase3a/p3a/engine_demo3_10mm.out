@@ -1,0 +1,6 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+kernel    FOUND J 114.14 kN/chock (c2 -0.0034 I-units, 4 iterations, 6 solves); kiss 0.00 kN; h_c 31.780 um; zone edge -895.8 I; solves {'CONVERGED'}
+          with a range of -50 / +50 kN/chock: ('NOT_IN_RANGE_BELOW', (3159.72984751957, 1926.7108375447958))
+pointwise FOUND J 111.01 kN/chock (c2 -0.0012 I-units, 4 iterations, 6 solves); kiss 0.00 kN; h_c 31.879 um; zone edge -95.5 I; solves {'CONVERGED'}
+          with a range of -50 / +50 kN/chock: ('NOT_IN_RANGE_BELOW', (336.1504786255321, 195.65342444898909))
+10.3 s

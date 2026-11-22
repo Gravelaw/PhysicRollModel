@@ -1,0 +1,26 @@
+(1) flat rolls, kiss active: screw load steps
+  load 1035 kN strip 909 kiss 127 h_c 35.42 um
+  load 1150 kN strip 991 kiss 159 h_c 34.63 um | d strip/d load 0.72, d kiss/d load 0.28, dh_c/dLoad -0.0069 um/kN, kiss stiffness dFk/d(-h_c) 4.10e+10 N/m
+  load 1265 kN strip 1073 kiss 192 h_c 33.84 um | d strip/d load 0.71, d kiss/d load 0.29, dh_c/dLoad -0.0068 um/kN, kiss stiffness dFk/d(-h_c) 4.23e+10 N/m
+  load 1380 kN strip 1154 kiss 226 h_c 33.06 um | d strip/d load 0.71, d kiss/d load 0.29, dh_c/dLoad -0.0068 um/kN, kiss stiffness dFk/d(-h_c) 4.29e+10 N/m
+    open-gap reference: dh_c/dLoad = -1/(Q*B) = -0.0113 um/kN
+(2) camber 37.6 um, strip-side load held (screw load = 1150 kN + 2J): J, kiss kN, h_c, crown um, I-units crown
+  kfb 0.00e+00 J  -100 kN: kiss  208.3 kN, h_c 32.14 um, crown 3.3255 um = 10348 I-units
+  kfb 0.00e+00 J   -50 kN: kiss   88.4 kN, h_c 30.76 um, crown 1.8812 um = 6115 I-units
+  kfb 0.00e+00 J     0 kN: kiss    0.0 kN, h_c 29.63 um, crown -0.0098 um = -33 I-units
+  kfb 0.00e+00 J    50 kN: kiss    0.0 kN, h_c 28.69 um, crown -5.3182 um = -18538 I-units
+  kfb 0.00e+00 J   100 kN: kiss    0.0 kN, h_c 27.77 um, crown -10.5161 um = -37867 I-units
+  kfb 1.50e+12 J  -100 kN: kiss  202.0 kN, h_c 32.26 um, crown 0.2147 um = 665 I-units
+  kfb 1.50e+12 J   -50 kN: kiss   85.2 kN, h_c 30.95 um, crown 0.1215 um = 393 I-units
+  kfb 1.50e+12 J     0 kN: kiss    0.0 kN, h_c 29.98 um, crown 0.0004 um = 1 I-units
+  kfb 1.50e+12 J    50 kN: kiss    0.0 kN, h_c 29.93 um, crown -0.3126 um = -1044 I-units
+  kfb 1.50e+12 J   100 kN: kiss    0.0 kN, h_c 29.88 um, crown -0.6196 um = -2073 I-units
+  kfb 1.47e+13 J  -100 kN: kiss  201.6 kN, h_c 32.27 um, crown 0.0232 um = 72 I-units
+  kfb 1.47e+13 J   -50 kN: kiss   85.0 kN, h_c 30.96 um, crown 0.0131 um = 42 I-units
+  kfb 1.47e+13 J     0 kN: kiss    0.0 kN, h_c 30.00 um, crown 0.0000 um = 0 I-units
+  kfb 1.47e+13 J    50 kN: kiss    0.0 kN, h_c 29.99 um, crown -0.0336 um = -112 I-units
+  kfb 1.47e+13 J   100 kN: kiss    0.0 kN, h_c 29.99 um, crown -0.0667 um = -222 I-units
+(3) edge drop, camber 37.6 um, J = 0, fine grid (5 mm): distance from edge mm, h - h_c um, p/p_c
+  kfb 0.00e+00 | 2.5: -2.927, 1.220 | 12.5: -0.708, 1.053 | 22.5: -0.162, 1.012 | 32.5: +0.126, 0.991 | 42.5: +0.308, 0.977 | 52.5: +0.434, 0.967
+  kfb 1.50e+12 | 2.5: -0.260, 1.413 | 12.5: -0.049, 1.078 | 22.5: -0.010, 1.017 | 32.5: +0.009, 0.986 | 42.5: +0.021, 0.967 | 52.5: +0.029, 0.954
+  kfb 1.47e+13 | 2.5: -0.029, 1.430 | 12.5: -0.005, 1.079 | 22.5: -0.001, 1.017 | 32.5: +0.001, 0.985 | 42.5: +0.002, 0.966 | 52.5: +0.003, 0.954

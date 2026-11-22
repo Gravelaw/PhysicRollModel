@@ -1,0 +1,34 @@
+--- 1. refinement: flat rolls, screw load p_bar*B, no feedback (kiss active)
+  slice   40 mm ( 20 slices): kiss 167.333 kN, h_c 34.7149 um, crown25 8.9567 um, edge-drop(115-15) 7.2658 um, CONVERGED it 12, 0.04 s
+  slice   20 mm ( 39 slices): kiss 165.784 kN, h_c 34.7149 um, crown25 8.9592 um, edge-drop(115-15) 4.3519 um, CONVERGED it 13, 0.18 s
+  slice   10 mm ( 76 slices): kiss 164.827 kN, h_c 34.7148 um, crown25 8.8154 um, edge-drop(115-15) 4.1159 um, CONVERGED it 14, 1.00 s
+  slice    5 mm (150 slices): kiss 164.657 kN, h_c 34.7155 um, crown25 8.8090 um, edge-drop(115-15) 4.1271 um, CONVERGED it 15, 5.33 s
+--- 1b. refinement: camber 37.6 um, J = -100 kN/chock, pointwise feedback (kiss active)
+  slice   40 mm: kiss 203.748 kN, crown25 0.02622 um, h_c 32.2962, CONVERGED it 13 0.03 s
+  slice   20 mm: kiss 202.590 kN, crown25 0.02522 um, h_c 32.2832, CONVERGED it 14 0.14 s
+  slice   10 mm: kiss 201.645 kN, crown25 0.02317 um, h_c 32.2726, CONVERGED it 15 0.84 s
+--- 2. invariance: the same physics cut differently (strip 10 mm / overhang 5 mm vs 7 mm / 13 mm vs 10/10)
+  {}                                                   m 76: kiss 164.827 kN h_c 34.7148 h(0.30) 32.8127 h(0.55) 27.1318 crown25 8.8154
+  {'strip_slice_width': 0.007, 'overhang_slice_width': 0.013} m 98: kiss 164.766 kN h_c 34.7156 h(0.30) 32.8146 h(0.55) 27.1377 crown25 8.8135
+  {'strip_slice_width': 0.012, 'overhang_slice_width': 0.005} m 80: kiss 165.029 kN h_c 34.7147 h(0.30) 32.8122 h(0.55) 27.1328 crown25 8.8534
+--- 3. closed form: rigid beams, open gap, cosine camber (both rolls), lam 0.10 m; T = -dh/(2 dR) at x = 0
+  none      slice  10 mm: stack T 0.3970, closed form 0.3981, ratio 0.9973
+  none      slice   5 mm: stack T 0.3974, closed form 0.3981, ratio 0.9984
+  kernel    slice  10 mm: stack T 0.0301, closed form 0.0301, ratio 0.9980
+  kernel    slice   5 mm: stack T 0.0300, closed form 0.0301, ratio 0.9978
+  pointwise slice  10 mm: stack T 0.0033, closed form 0.0033, ratio 0.9980
+  pointwise slice   5 mm: stack T 0.0033, closed form 0.0033, ratio 0.9977
+--- 4. held quantity: centre gauge base, then screw position (K_h 6e9) and screw load reproduce it
+  base: h_c 30.000000 um P 1441.8940 kN kiss 150.4402 | pos mode h_c 30.000000 P 1441.8940 | load mode h_c 30.000000
+  a bending step of -50 kN/chock under each held quantity (pointwise feedback):
+   centre_gauge    dcrown 0.00940 um, dh_c -0.0000 um, dP 44.01 kN, dkiss 143.96 kN
+   screw_load      dcrown 0.00884 um, dh_c 0.3530 um, dP 0.00 kN, dkiss 131.29 kN
+   screw_position  dcrown 0.00879 um, dh_c 0.3892 um, dP -4.51 kN, dkiss 129.99 kN
+--- 5. identity: the same input twice (non-uniform camber, kiss active) gives exactly zero change
+  max |dh| 0.000e+00 m, max |ds| 0.000e+00 N/m
+--- 6. kiss patch floor: k_floor 1e-3 vs 1e-4 of p_ref (flat rolls, 10 mm)
+  floor 1e-03: kiss 164.8274 kN len 150 mm h_c 34.71480 CONVERGED
+  floor 1e-04: kiss 164.8274 kN len 150 mm h_c 34.71480 CONVERGED
+--- 7. bending reaction: housing vs backup chock (camber 37.6, J +100, screw load held 1150.3 kN)
+  housing      strip force 950.3 kN kiss 0.0 crown -12.7180 um
+  backup_chock strip force 1150.3 kN kiss 0.0 crown -10.0701 um

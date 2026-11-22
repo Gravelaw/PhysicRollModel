@@ -1,0 +1,8 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+slice 20 mm: half 38 slices 0.12 s; full 76 slices 0.59 s CONVERGED it 12
+  max |h_full - h_half| 9.727e-16 m (h range 3.000e-05); kiss full 54.8329 kN vs half 54.8329 kN; theta_w -5.74e-20
+  tilt dS    0 um: CONVERGED it 12 | R_L 603.3 R_R 603.3 kN | kiss L 27.42 R 27.42 kN | I slope 0.00 I-units/m | edge I L 143.8 R 143.8
+  tilt dS   10 um: CONVERGED it 12 | R_L 609.2 R_R 597.4 kN | kiss L 31.70 R 23.31 kN | I slope -11.09 I-units/m | edge I L 151.4 R 135.9
+  strip off centre 0 mm (equal bearing loads): CONVERGED | kiss L 27.42 R 27.42 kN | theta_w -5.737e-20 | tilt of the gap: h at the two edges 29.9406 29.9406 um
+  strip off centre 20 mm (equal bearing loads): CONVERGED | kiss L 42.95 R 17.64 kN | theta_w 7.499e-07 | tilt of the gap: h at the two edges 29.9963 30.0250 um
+  strip off centre 50 mm (equal bearing loads): CONVERGED | kiss L 72.10 R 6.71 kN | theta_w 1.819e-06 | tilt of the gap: h at the two edges 30.1942 30.2424 um

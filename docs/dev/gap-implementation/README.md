@@ -18,6 +18,7 @@ study. Whether this folder stays in the final pull request is to be decided when
 | `SPEC20.md` | One inserted package: four corrections of the grinding rules, from `docs/research/band-screening-2026-11/roll-grinding.md`. |
 | `SPEC21.md` | One inserted package: the register of limitations and exceptions, `docs/limitations.md`, with its generator and tests. |
 | `SPEC22.md` | One inserted package: spray header step 1 (nozzle footprint, pattern width, flow exponent, a realistic-header demo), from `docs/research/band-screening-2026-11/spray-nozzles.md`. |
+| `SPEC23.md` | Phase 3a brief: eleven packages (mill limits, the roll stack with the closed gap, strip coupling, tilt, roll ends and edges, spray rows, two recipe rules, the app), with the rules drawn from the review of Phases 0-2 and the reviewer's amendments at its head. Its prototypes are in `prototypes/phase3a/` (`p3a/` the planner's, `p3r/` the research prototypes re-run); inside the brief they are named by their scratch paths `s30/p3a` and `s30/p3r`. |
 | `research_phase1_equations.md` | Literature research for Phase 1 (source prefix `E`). Moved by Phase 1 package 1 to [phase1-equations.md](../../research/band-screening-2026-11/phase1-equations.md); no longer in this folder. |
 | `prototypes/` | The planners' and the researcher's scratch scripts. Prototypes, not specifications; where they differ from a brief, the brief holds. Inside the briefs they are named by their original scratch folders: `s21` is `prototypes/phase0`, `s23` is `prototypes/phase1`, `s24` is `prototypes/phase1-research`, `s25` is `prototypes/phase2`. |
 | `app-page-sources/` | The guided app's page sources (script parts `0*.js`, `app.css`) and `build.py`, which joins them into `physicroll/band_app_assets.py` (needs `node` for a syntax check). The built file is what the package ships; change the sources and rebuild, do not edit the built file. |
@@ -29,7 +30,7 @@ study. Whether this folder stays in the final pull request is to be decided when
 The commit history of the branch is the record of which packages are done. Briefs: Phase 0
 `SPEC17.md`, Phase 1 `SPEC18.md`, Phase 2 `SPEC19.md` (it still names Phase 1 packages by their numbers
 before the amendment; the mapping is in `SPEC18.md` section 5);
-the Phase 3 brief is not written yet.
+Phase 3a `SPEC23.md` (Phase 3b is not planned).
 
 Decisions taken on the open decisions of `SPEC17.md` section 3: all as the planner chose. In
 addition, the flag `MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD` stays set in the battery-foil demo (the

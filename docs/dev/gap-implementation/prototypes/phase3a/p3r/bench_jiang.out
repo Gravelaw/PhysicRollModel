@@ -1,0 +1,12 @@
+Q_FACTOR  status  rolling kN  WR-BUR kN  kiss kN  crown um (10 mm in)  kiss length mm  conv
+    0.5   open       620.3      620.3      0.0        53.54                0.0     True
+    0.5   kiss       590.4      719.4    128.9        32.45               40.5     True
+          p_c 3.42 kN/mm, bite half-length 1.10 mm
+    1.0   open       620.3      620.3      0.0        39.22                0.0     True
+    1.0   kiss       581.5      695.5    113.9        24.66               39.0     True
+          p_c 3.23 kN/mm, bite half-length 1.08 mm
+    2.0   open       620.3      620.3      0.0        25.86                0.0     True
+    2.0   kiss       575.0      675.5    100.5        16.83               36.0     True
+          p_c 3.06 kN/mm, bite half-length 1.07 mm
+source    open       620.25     620.25     0.00        45.56                0.0
+source    kiss       595.99     661.29    65.30        36.54               36.0

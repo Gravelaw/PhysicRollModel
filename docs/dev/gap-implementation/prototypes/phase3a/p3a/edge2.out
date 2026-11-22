@@ -1,0 +1,7 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+pointwise edge slice 0.0100 m: mean I over the last 25 mm 143.1 (= -100.18 MPa); mean line load there / centre 2.3877
+pointwise edge slice 0.0050 m: mean I over the last 25 mm 147.1 (= -102.96 MPa); mean line load there / centre 2.4151
+pointwise edge slice 0.0025 m: mean I over the last 25 mm 149.1 (= -104.37 MPa); mean line load there / centre 2.4289
+kernel    edge slice 0.0100 m: mean I over the last 25 mm 1343.1 (= -940.17 MPa); mean line load there / centre 2.3573
+kernel    edge slice 0.0050 m: mean I over the last 25 mm 1379.9 (= -965.90 MPa); mean line load there / centre 2.3837
+kernel    edge slice 0.0025 m: mean I over the last 25 mm 1398.0 (= -978.58 MPa); mean line load there / centre 2.3966

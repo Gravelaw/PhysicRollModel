@@ -1,0 +1,8 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+pointwise onset camber um        FOUND 12.0335  (g 2.86e-13 m, 7 solves, 0.5 s)
+pointwise onset bending kN/chock FOUND 27.5929  (g 1.67e-11 m, 9 solves, 0.7 s)
+pointwise onset width m          FOUND 1.4389  (g -1.17e-13 m, 7 solves, 0.4 s)
+kernel    onset camber um        FOUND 12.5592  (g 4.62e-13 m, 7 solves, 0.5 s)
+kernel    onset bending kN/chock FOUND 29.5273  (g 1.83e-11 m, 9 solves, 0.6 s)
+kernel    onset width m          FOUND 1.4424  (g -1.90e-12 m, 6 solves, 0.4 s)
+total 3.1 s

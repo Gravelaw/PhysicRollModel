@@ -1,0 +1,14 @@
+kiss   feedback    x0     T_total   T_profile   kiss kN
+False  none       0.30    0.3280    0.3280       0.0
+False  none       0.55    0.3077    0.3077       0.0
+False  kernel     0.30    0.0235    0.0235       0.0
+False  kernel     0.55    0.0217    0.0217       0.0
+False  pointwise  0.30    0.0026    0.0026       0.0
+False  pointwise  0.55    0.0024    0.0024       0.0
+True   none       0.30    0.3300    0.3259     164.5
+True   none       0.55    0.3324    0.3238     164.4
+True   kernel     0.30    0.0268    0.0234     150.5
+True   kernel     0.55    0.0340    0.0229     150.3
+True   pointwise  0.30    0.0059    0.0025     149.7
+True   pointwise  0.55    0.0137    0.0025     149.4
+elapsed 92 s

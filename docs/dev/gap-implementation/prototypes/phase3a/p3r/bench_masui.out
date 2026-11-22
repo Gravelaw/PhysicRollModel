@@ -1,0 +1,12 @@
+feedback 0.0e+00 Pa: camber for a flat strip 154 um on radius
+  J  -40 tf: kiss 1043 kN = 35.4 % of the load, length 291 mm/side, h_c 17.79 um, centre minus edge -0.572 um, conv True
+  J  -20 tf: kiss 777 kN = 26.4 % of the load, length 291 mm/side, h_c 17.65 um, centre minus edge -0.273 um, conv True
+  J    0 tf: kiss 515 kN = 17.5 % of the load, length 291 mm/side, h_c 17.52 um, centre minus edge 0.000 um, conv True
+  J   20 tf: kiss 269 kN = 9.1 % of the load, length 180 mm/side, h_c 17.42 um, centre minus edge -0.037 um, conv True
+  flat rolls, J 0: kiss 54.7 % of the load, centre minus edge 9.306 um
+feedback 3.7e+13 Pa: camber for a flat strip 154 um on radius
+  J  -40 tf: kiss 1043 kN = 35.5 % of the load, length 291 mm/side, h_c 18.34 um, centre minus edge -0.003 um, conv True
+  J  -20 tf: kiss 778 kN = 26.4 % of the load, length 291 mm/side, h_c 17.99 um, centre minus edge -0.001 um, conv True
+  J    0 tf: kiss 515 kN = 17.5 % of the load, length 291 mm/side, h_c 17.65 um, centre minus edge 0.000 um, conv True
+  J   20 tf: kiss 269 kN = 9.1 % of the load, length 180 mm/side, h_c 17.39 um, centre minus edge -0.000 um, conv True
+  flat rolls, J 0: kiss 54.1 % of the load, centre minus edge 0.051 um

@@ -1,0 +1,18 @@
+repository closed form at lam = 0.10 m (cosine, not Gaussian):
+  none       T = 0.3981
+  kernel     T = 0.0301
+  pointwise  T = 0.0033
+case                                   feedback    x0=0.30 m   x0=0.55 m (strip edge 0.60)
+half-space only, straight axes, open   none        0.3328      0.3311     kiss 0 kN
+half-space only, straight axes, open   kernel      0.0242      0.0241     kiss 0 kN
+half-space only, straight axes, open   pointwise   0.0026      0.0026     kiss 0 kN
+full stack, open gap (camber 37.6 um)  none        0.3280*     0.3076*    kiss 0 kN
+full stack, open gap (camber 37.6 um)  kernel      0.0235*     0.0217*    kiss 0 kN
+full stack, open gap (camber 37.6 um)  pointwise   0.0026*     0.0024*    kiss 0 kN
+full stack, kiss model on, same camber none        0.3280*     0.3076*    kiss 0 kN
+full stack, kiss model on, same camber kernel      0.0235*     0.0217*    kiss 0 kN
+full stack, kiss model on, same camber pointwise   0.0026*     0.0024*    kiss 0 kN
+full stack, flat rolls, kiss active    none        0.3300*     0.3324*    kiss 165 kN
+full stack, flat rolls, kiss active    kernel      0.0268*     0.0340*    kiss 151 kN
+full stack, flat rolls, kiss active    pointwise   0.0059*     0.0137*    kiss 150 kN
+elapsed 403 s

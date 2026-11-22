@@ -1,0 +1,6 @@
+l_d (arc of contact) 2.3843e-03 m (2a)
+lam 0.02 m: F 0.182 | band ratio with/without filter: none 0.182, kernel 0.698, pointwise 0.954
+lam 0.05 m: F 0.582 | band ratio with/without filter: none 0.582, kernel 0.944, pointwise 0.994
+lam 0.10 m: F 0.848 | band ratio with/without filter: none 0.848, kernel 0.987, pointwise 0.999
+lam 0.30 m: F 0.980 | band ratio with/without filter: none 0.980, kernel 0.999, pointwise 1.000
+kernel level treated as a stiffness that scales with F (the kernel takes xi as an input; F enters as xi does)

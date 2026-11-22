@@ -1,0 +1,26 @@
+exit gauge um | flat rolls: kiss kN, %, length mm | camber 20 um: ... | camber 37.6 um: ...
+    15 |    217  18.9  150 |    119  10.3  150 |     35   3.0  150
+    30 |    159  13.8  150 |     64   5.5  140 |      0   0.0    0
+    50 |     90   7.8  120 |      8   0.7   60 |      0   0.0    0
+    70 |     35   3.1   70 |      0   0.0    0 |      0   0.0    0
+    90 |      2   0.2   20 |      0   0.0    0 |      0   0.0    0
+   110 |      0   0.0    0 |      0   0.0    0 |      0   0.0    0
+   150 |      0   0.0    0 |      0   0.0    0 |      0   0.0    0
+flat rolls, 30 um, strip width 1.0 m: kiss 23.6 % of load, length 240 mm/side
+flat rolls, 30 um, strip width 1.3 m: kiss 8.3 % of load, length 100 mm/side
+flat rolls, 30 um, strip width 1.4 m: kiss 3.0 % of load, length 50 mm/side
+2D flattening per roll c*p*ln(D/a): demo 14.3 um; 2.2 kN/mm, a 2 mm: 29.8 um
+roll end fin length sqrt(kR/2h) sprayed, h 3400 W/m2K: 28 mm (Biot 11.5; valid only for Biot << 1)
+roll end fin length sqrt(kR/2h) h 500 W/m2K: 73 mm (Biot 1.7; valid only for Biot << 1)
+roll end fin length sqrt(kR/2h) unsprayed, h 50 W/m2K: 232 mm (Biot 0.2; valid only for Biot << 1)
+large-Biot axial decay length R/2.405 = 56 mm
+tension  4355 N on 1.2 m x 50 um = 73 MPa
+tension  1125 N on 1.2 m x 50 um = 19 MPa
+tension  2485 N on 1.2 m x 30 um = 69 MPa
+tension  9807 N on 1.3 m x 150 um = 50 MPa
+tension  7355 N on 1.3 m x 12 um = 471 MPa
+matsumoto lateral-flow filter 1/(1+beta*E*r*(ld*kappa)^2/kf), beta 0.05, E 70 GPa, kf 175 MPa, r 0.4, ld 2.38 mm:
+   lam 0.02 m: 0.183
+   lam 0.05 m: 0.583
+   lam 0.10 m: 0.848
+   lam 0.30 m: 0.981

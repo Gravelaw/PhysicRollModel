@@ -1,0 +1,6 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+uniform 5 mm (reference)                                       m 150  5.71 s CONVERGED | kiss 54.049 kN crown25 0.05632 um edgedrop 0.01734 um P 1206.23 kN | rel. to ref +0.0000 +0.0000 +0.0000 +0.0000
+uniform 10 mm                                                  m  75  0.78 s CONVERGED | kiss 54.419 kN crown25 0.05604 um edgedrop 0.01725 um P 1206.56 kN | rel. to ref +0.0069 -0.0049 -0.0052 +0.0003
+graded 20/5/10 (body 20, last 60 mm of strip 5, overhang 10)   m  69  0.60 s CONVERGED | kiss 54.057 kN crown25 0.05526 um edgedrop 0.01758 um P 1206.14 kN | rel. to ref +0.0002 -0.0188 +0.0137 -0.0001
+graded 20/10/10                                                m  48  0.25 s CONVERGED | kiss 54.429 kN crown25 0.05540 um edgedrop 0.01749 um P 1206.51 kN | rel. to ref +0.0070 -0.0163 +0.0084 +0.0002
+uniform 20 mm                                                  m  38  0.17 s CONVERGED | kiss 54.956 kN crown25 0.05685 um edgedrop 0.01984 um P 1207.04 kN | rel. to ref +0.0168 +0.0094 +0.1442 +0.0007

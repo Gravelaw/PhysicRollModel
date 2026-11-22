@@ -1,0 +1,10 @@
+bite_model auto
+case  P/diss 1.0 model experimental_mattress  F   1150.3 kN  T/WR 633.1 N m  f 0.1896  Vr 10.928 m/s  P_roll 102.5 kW  diss-tension 102.5 kW  T_entry 2100 N T_exit 1440 N
+S1 0. P/diss 1.0 model hitchcock              F    851.1 kN  T/WR 1807.8 N m  f 0.0453  Vr 9.089 m/s  P_roll 243.41 kW  diss-tension 243.41 kW  T_entry 9360 N T_exit 5670 N
+S2 0. P/diss 1.00001 model hitchcock              F    734.7 kN  T/WR 899.8 N m  f 0.0664  Vr 9.846 m/s  P_roll 131.26 kW  diss-tension 131.26 kW  T_entry 5184 N T_exit 3774 N
+S3 0. P/diss 1.0 model hitchcock              F    883.7 kN  T/WR 814.8 N m  f 0.0934  Vr 10.518 m/s  P_roll 126.96 kW  diss-tension 126.96 kW  T_entry 3468 N T_exit 2340 N
+F1 0. P/diss 1.0 model experimental_mattress  F   1150.3 kN  T/WR 633.1 N m  f 0.1896  Vr 10.928 m/s  P_roll 102.5 kW  diss-tension 102.5 kW  T_entry 2100 N T_exit 1440 N
+F2 0. P/diss 1.0 model experimental_mattress  F   1843.3 kN  T/WR 541.3 N m  f 0.3079  Vr 7.646 m/s  P_roll 61.32 kW  diss-tension 61.32 kW  T_entry 1368 N T_exit 907 N
+ALT1  P/diss 1.0 model experimental_mattress  F   1785.2 kN  T/WR 940.6 N m  f 0.3148  Vr 9.887 m/s  P_roll 137.78 kW  diss-tension 137.78 kW  T_entry 2100 N T_exit 1200 N
+ALT2  P/diss 1.0 model experimental_mattress  F   7425.3 kN  T/WR 496.6 N m  f 0.4219  Vr 7.033 m/s  P_roll 51.74 kW  diss-tension 51.74 kW  T_entry 1140 N T_exit 605 N
+coil mass 3435 kg, outer diameter 1.200 m, inner diameter 0.300 m

@@ -1,0 +1,27 @@
+slices 76 strip slices 60
+A flat, screw load 1150.3 kN, no fb: CONVERGED it 14 res 4.3e-11  h_c 34.715 um kiss 164.8 kN 14.33 % len 150 mm  (0.75 s)
+  same, no kiss model: h_c 34.369, crown(25 mm) 15.111 um, status CONVERGED
+kiss onset table (line load held at p_bar: screw load = p_bar*B, no bending):
+   15 um |  223.4 kN 19.42 %  150 mm CONV |  122.4 kN 10.64 %  150 mm CONV |   36.6 kN  3.19 %  150 mm CONV
+   30 um |  164.8 kN 14.33 %  150 mm CONV |   66.9 kN  5.82 %  140 mm CONV |    0.0 kN  0.00 %    0 mm CONV
+   50 um |   94.5 kN  8.21 %  121 mm CONV |   10.0 kN  0.87 %   63 mm CONV |    0.0 kN  0.00 %    0 mm CONV
+   70 um |   39.1 kN  3.40 %   73 mm CONV |    0.0 kN  0.00 %    0 mm CONV |    0.0 kN  0.00 %    0 mm CONV
+   90 um |    3.4 kN  0.30 %   17 mm CONV |    0.0 kN  0.00 %    0 mm CONV |    0.0 kN  0.00 %    0 mm CONV
+  110 um |    0.0 kN  0.00 %    0 mm CONV |    0.0 kN  0.00 %    0 mm CONV |    0.0 kN  0.00 %    0 mm CONV
+  width 1.0: kiss 24.06 % len 240 mm CONVERGED
+  width 1.3: kiss 8.74 % len 100 mm CONVERGED
+  width 1.4: kiss 3.27 % len 50 mm CONVERGED
+load steps, flat rolls, no feedback, no bending (screw load mode):
+  P 1150 kN: dstrip/dP 0.712 dkiss/dP 0.288  K_kiss(centre) 4.254e+10  K_kiss(mean) 3.595e+10 N/m
+  P 1265 kN: dstrip/dP 0.704 dkiss/dP 0.296  K_kiss(centre) 4.383e+10  K_kiss(mean) 3.721e+10 N/m
+  P 1380 kN: dstrip/dP 0.701 dkiss/dP 0.299  K_kiss(centre) 4.448e+10  K_kiss(mean) 3.780e+10 N/m
+bending, camber 37.6 um, screw load = 1150.3 kN + 2J (bender reacted by the housing):
+  none      J  -100 kN: crown(25 mm) +3.3190 um = +10329 I-units  kiss 208.3 kN  h_c 32.13  CONVERGED it 15 res 8.6e-11
+  none      J     0 kN: crown(25 mm) +0.0891 um = +300 I-units  kiss 0.0 kN  h_c 29.65  CONVERGED it 4 res 1.1e-13
+  none      J   100 kN: crown(25 mm) -10.0701 um = -36132 I-units  kiss 0.0 kN  h_c 27.87  CONVERGED it 4 res 1.4e-13
+  kernel    J  -100 kN: crown(25 mm) +0.2143 um = +664 I-units  kiss 202.0 kN  h_c 32.26  CONVERGED it 15 res 8.2e-11
+  kernel    J     0 kN: crown(25 mm) +0.0062 um = +21 I-units  kiss 0.0 kN  h_c 29.98  CONVERGED it 4 res 3.4e-13
+  kernel    J   100 kN: crown(25 mm) -0.5943 um = -1988 I-units  kiss 0.0 kN  h_c 29.89  CONVERGED it 4 res 4.0e-13
+  pointwise J  -100 kN: crown(25 mm) +0.0232 um = +72 I-units  kiss 201.6 kN  h_c 32.27  CONVERGED it 15 res 8.2e-11
+  pointwise J     0 kN: crown(25 mm) +0.0007 um = +2 I-units  kiss 0.0 kN  h_c 30.00  CONVERGED it 4 res 2.2e-12
+  pointwise J   100 kN: crown(25 mm) -0.0640 um = -213 I-units  kiss 0.0 kN  h_c 29.99  CONVERGED it 4 res 8.0e-12
