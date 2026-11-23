@@ -8069,6 +8069,7 @@
           "value": 0.3
         },
         {
+          "basis": "Bending from the half (symmetric) roll stack model, the model that applies (no tilt, entry wedge or off-centre strip).",
           "check": "range",
           "levels": {
             "kernel": {
@@ -8265,9 +8266,11 @@
             "value": 1440.0
           },
           {
+            "basis": "Load from the half (symmetric) roll stack model, the model that applies (no tilt, entry wedge or off-centre strip): the screw load of its base state, the total of both screws, against the entered maximum roll force, which a data sheet gives as the largest total rolling force of the stand.",
             "check": "maximum",
             "levels": {
               "kernel": {
+                "load_from": "half",
                 "margin": 4741979.711255448,
                 "margin_fraction": 0.7943014591717669,
                 "reason": "the screw load of the roll stack model, 1.228 MN, is within the entered maximum of 5.97 MN (margin 4.742 MN, 79.4 % of the limit).",
@@ -8275,6 +8278,7 @@
                 "value": 1228020.2887445516
               },
               "pointwise": {
+                "load_from": "half",
                 "margin": 4763485.722598342,
                 "margin_fraction": 0.7979038061303756,
                 "reason": "the screw load of the roll stack model, 1.207 MN, is within the entered maximum of 5.97 MN (margin 4.763 MN, 79.8 % of the limit).",
@@ -8283,6 +8287,7 @@
               }
             },
             "limit": 5970000.0,
+            "load_from": "half",
             "margin": null,
             "margin_fraction": null,
             "quantity": "screw_load_from_roll_stack_n",

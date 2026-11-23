@@ -2796,7 +2796,8 @@ def open_gap_note(stack):
     shares = stack_shares(stack)
     if shares is None:
         return OPEN_GAP_NOTE + OPEN_GAP_NOTE_NO_STACK
-    return OPEN_GAP_NOTE + ' ' + cgw.stack_share_sentence(shares)
+    full = (stack.get('full_length_inputs') or {}).get('model_used') == 'full_length'
+    return OPEN_GAP_NOTE + ' ' + cgw.stack_share_sentence(shares, half_model_reference=full)
 
 
 def _foil_regime(eff, bite, bite_error, result, flags):

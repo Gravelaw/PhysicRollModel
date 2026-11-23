@@ -41,7 +41,14 @@ whose bending search or state gave no value), ``NOT_EVALUATED_ENTRY_COIL_MASS_UN
 bending for a flat low-order profile per feedback level against the entered range, and the case
 pass gains ``screw_load_from_roll_stack_n`` per level against the maximum force; such a row
 carries ``levels`` and combines them without choosing one (outside when a level is outside,
-within when every level is within, otherwise undecided); its own margin is empty. Margins: ``limit - value`` for a maximum, ``value - min``
+within when every level is within, otherwise undecided); its own margin is empty. The screw
+load is that of the state that applies (SPEC23 package 7): the full-length state's total of both
+screws when a tilt, an entry wedge or an off-centre strip makes the full-length model apply (per
+side beside it, not checked: no limit per screw exists), not checked with the reason when that
+state was not formed (never the half model's load in its place), else the half model's; each
+row says so in ``basis`` and per level in ``load_from``. The bending row reads the half model's
+search, which the full-length model does not have; with the full-length model applying its text
+names it the symmetric reference. Margins: ``limit - value`` for a maximum, ``value - min``
 for a minimum, the fraction of the limit only when the limit is above zero (a zero minimum gives
 ``margin_fraction_status: MINIMUM_IS_ZERO``, L1, L2).
 """
@@ -585,6 +592,18 @@ def _combined(quantity, check, unit, limit, levels, words):
     return row
 
 
+BENDING_HALF_REFERENCE = ('this is the symmetric half model\'s value, without the entered tilt, '
+                          'entry wedge or strip offset: the full-length model has no bending '
+                          'search')
+BENDING_BASIS_HALF = ('Bending from the half (symmetric) roll stack model, the model that applies '
+                      '(no tilt, entry wedge or off-centre strip).')
+BENDING_BASIS_FULL = ('Bending from the half (symmetric) roll stack model as a symmetric '
+                      'reference: the full-length model applies (a tilt, an entry wedge or an '
+                      'off-centre strip) but has no bending search, so the tilt, wedge and strip '
+                      'offset are not in this value; with an off-centre strip the half model is '
+                      'not formed and the row is not decided.')
+
+
 def bending_row(rng, stack_rows):
     """The bending row from the roll stack: per level the bending for a flat low-order profile
     against the entered range (the search ran over that range)."""
@@ -616,9 +635,14 @@ def bending_row(rng, stack_rows):
             levels[name] = {'status': SEARCH_UNDECIDED, 'value': None, 'margin': None,
                             'reason': 'not decided: ' + words[0].lower() + words[1:]}
         levels[name]['search_status'] = st
+        if d.get('full_length_applies'):
+            levels[name]['reason'] = (levels[name]['reason'].rstrip('.') + '; '
+                                      + BENDING_HALF_REFERENCE + '.')
+    full = any((stack_rows.get(n) or {}).get('full_length_applies') for n in STACK_LEVELS)
     row = _combined('bending_force_n_per_chock', 'range', 'N per chock', None, levels,
                     'Roll stack, the bending that would take out the order-2 flatness:')
     row['range'] = list(rng)
+    row['basis'] = BENDING_BASIS_FULL if full else BENDING_BASIS_HALF
     return row
 
 
@@ -639,6 +663,7 @@ def tilt_row(rng, stack_rows):
     if rng is None:
         return _no_model_row(q, unit, None, '')
     if not stack_rows or not any(isinstance((stack_rows.get(n) or {}).get('tilt'), dict)
+                                 or (stack_rows.get(n) or {}).get('full_length_applies')
                                  for n in STACK_LEVELS):
         row = _row(q, 'range', None, unit, None, NO_MODEL, TILT_NO_MODEL)
         row['range'] = list(rng)
@@ -679,25 +704,60 @@ def tilt_row(rng, stack_rows):
     return row
 
 
+SCREW_LOAD_BASIS_HALF = (
+    'Load from the half (symmetric) roll stack model, the model that applies (no tilt, entry '
+    'wedge or off-centre strip): the screw load of its base state, the total of both screws, '
+    'against the entered maximum roll force, which a data sheet gives as the largest total '
+    'rolling force of the stand.')
+SCREW_LOAD_BASIS_FULL = (
+    'Load from the full-length roll stack state with the entered tilt, entry wedge and strip '
+    'position, the model that applies (SPEC23 package 7): its total screw load (both screws) '
+    'against the entered maximum roll force, which a data sheet gives as the largest total '
+    'rolling force of the stand. The two screw loads differ with a tilt; they are given per side '
+    'and not checked, as the mill record has no limit per screw. Where that state was not '
+    'formed the level is not checked: the half model\'s load is not used in its place.')
+
+
 def screw_load_row(limit, stack_rows):
-    """Per level the roll stack's base screw load against the entered maximum force."""
+    """Per level the screw load of the roll stack state that applies against the entered maximum
+    force: the full-length state's total (both screws) when the full-length model applies (a
+    tilt, an entry wedge or an off-centre strip; not checked, with the reason, when that state
+    was not formed), else the half model's base state."""
     q, unit = 'screw_load_from_roll_stack_n', 'N'
     if limit is None:
         return check_maximum(q, None, unit, None)
     levels = {}
+    full = any((stack_rows.get(n) or {}).get('screw_load_model') == 'full_length'
+               for n in STACK_LEVELS)
     for name in STACK_LEVELS:
         d = stack_rows.get(name) or {}
         v = d.get('screw_load_n')
+        model = d.get('screw_load_model') or 'half'
         if v is None:
+            why = str(d.get('screw_load_reason') or d.get('reason')
+                      or 'the roll stack gave no state')
             levels[name] = {'status': SEARCH_UNDECIDED, 'value': None, 'margin': None,
-                            'reason': 'not checked: ' + str(d.get('reason') or 'the roll '
-                                                            'stack gave no state') + '.'}
+                            'reason': 'not checked: ' + why + '.', 'load_from': model}
             continue
         r = check_maximum(q, v, unit, limit)
         levels[name] = {k: r[k] for k in ('status', 'value', 'margin', 'margin_fraction')}
-        levels[name]['reason'] = r['reason'][0].lower() + r['reason'][1:]
-    return _combined(q, 'maximum', unit, limit, levels, 'Roll stack screw load (beside the '
-                                                        'roll force of the bite):')
+        levels[name]['load_from'] = model
+        text = r['reason'][0].lower() + r['reason'][1:]
+        if model == 'full_length':
+            near, far = d.get('screw_load_near_side_n'), d.get('screw_load_far_side_n')
+            levels[name]['screw_load_near_side_n'] = near
+            levels[name]['screw_load_far_side_n'] = far
+            text = ('full-length state (the model that applies), total of both screws: ' + text
+                    + (f' Per screw {fmt(near, unit)} near side and {fmt(far, unit)} far side '
+                       '(the mill record has no limit per screw, so these are not checked).'
+                       if near is not None and far is not None else ''))
+        levels[name]['reason'] = text
+    row = _combined(q, 'maximum', unit, limit, levels,
+                    'Roll stack screw load (beside the roll force of the bite)'
+                    + (', full-length model:' if full else ':'))
+    row['load_from'] = 'full_length' if full else 'half'
+    row['basis'] = SCREW_LOAD_BASIS_FULL if full else SCREW_LOAD_BASIS_HALF
+    return row
 
 
 # ============================================================================= section
@@ -786,8 +846,11 @@ def all_sentences(sec):
     out = []
     for x in sec.get('passes') or []:
         out += [c['reason'] for c in x['checks']]
+        out += [c['basis'] for c in x['checks'] if c.get('basis')]
         if x.get('no_bite_reason'):
             out.append(x['no_bite_reason'])
-    out += [c['reason'] for c in (sec.get('case_wide') or {}).get('checks') or []]
+    cw = (sec.get('case_wide') or {}).get('checks') or []
+    out += [c['reason'] for c in cw]
+    out += [c['basis'] for c in cw if c.get('basis')]
     out += list(sec.get('limitations') or [])
     return out

@@ -473,6 +473,25 @@ def _um(v):
     return f'{v * 1e6:.4g} um'
 
 
+# display steps of the full-length sentences (lesson 11): a tilt below 0.01 um and a wedge on
+# the gauge below 0.001 um are zero in words; nothing is printed finer (display rules only)
+TILT_WORD_STEP_M = 0.01e-6
+WEDGE_WORD_STEP_M = 0.001e-6
+
+
+def _um_step(v, step_m):
+    """``v`` in um at 4 significant figures, never finer than ``step_m`` (a power of ten), and
+    '0 um' (no signed zero) below it."""
+    if abs(v) < step_m:
+        return '0 um'
+    dec = max(0, round(-math.log10(step_m * 1e6)))
+    text = f'{v * 1e6:.4g}'
+    if 'e' in text or ('.' in text and len(text.split('.')[1]) > dec):
+        text = f'{round(v * 1e6, dec):.{dec}f}'
+        text = text.rstrip('0').rstrip('.') if '.' in text else text
+    return text + ' um'
+
+
 class _Stack:
     """One geometry, strip law, layout and camber set; counts solves and their statuses."""
 
@@ -1199,9 +1218,12 @@ def section(case, w, sp, steady, wc, bite):
         flags.append(FLAG_ENTRY_TENSION)
     for lv in levels.values():
         base = lv.get('base') or {}
-        if base.get('kiss_force_n', 0.0) > 0.0:
+        # the pass's kiss, strip-law range and edge come from the state that applies: with the
+        # full-length model applying, from full_length_flags only (the half base is then the
+        # symmetric reference of the searches, not the pass)
+        if not fstack.applies and base.get('kiss_force_n', 0.0) > 0.0:
             flags.append(FLAG_KISS)
-        if base.get('range_status') not in (None, 'INSIDE'):
+        if not fstack.applies and base.get('range_status') not in (None, 'INSIDE'):
             flags.append(FLAG_OUTSIDE_LAW)
         bf = lv.get('bending_for_flat_low_order') or {}
         if bf.get('status') in ('BEYOND_MAXIMUM_BENDING', 'BEYOND_MINIMUM_BENDING'):
@@ -1212,7 +1234,8 @@ def section(case, w, sp, steady, wc, bite):
         for f in base.get('solver_flags') or []:
             flags.append(f)
         flags += full_length_flags(lv.get('full_length'))
-        flags += edge_flags(lv.get('edge_tension'))
+        if not fstack.applies:
+            flags += edge_flags(lv.get('edge_tension'))
         flags += edge_flags((lv.get('full_length') or {}).get('edge_tension'))
     if any(s not in rs.CONVERGED_STATUSES for s in stack.statuses):
         flags.append(FLAG_NOT_CONVERGED)
@@ -1396,11 +1419,22 @@ def crown_rows(sec, crown, case, w):
                                                      'relative_crown_change_i_units')},
                      'classification': {k: cl[k] for k in ('status', 'relative_crown_change',
                                                            'relative_crown_change_i_units')}}
-    return {'gap_crown_from_roll_stack': {'status': 'COMPUTED', 'levels': gap,
-                                          'note': 'beside the supplied gap crown; the '
-                                                  'heredity and classification above use the '
-                                                  'supplied value only'},
-            'heredity_with_roll_stack': {'status': 'COMPUTED', 'levels': her}}
+    out = {'gap_crown_from_roll_stack': {'status': 'COMPUTED', 'levels': gap,
+                                         'note': 'beside the supplied gap crown; the '
+                                                 'heredity and classification above use the '
+                                                 'supplied value only'},
+           'heredity_with_roll_stack': {'status': 'COMPUTED', 'levels': her}}
+    if any(full_length_applies(sec['levels'].get(n)) for n in LEVELS):
+        # SPEC23 package 7: one crown per pass exists in the half model only; with a tilt or
+        # wedge it is the symmetric reference (the full-length state gives a crown per edge)
+        for blk in out.values():
+            blk['model'] = 'half'
+            blk['model_note'] = ('The crown here is from the symmetric half model, without '
+                                 'the entered tilt, entry wedge or strip offset (one crown for '
+                                 'both edges); the full-length state, the one that applies, '
+                                 'gives the crown at each strip edge in the roll stack\'s '
+                                 'full-length block.')
+    return out
 
 
 KISS_ONSET_BASIS = ('Whether the work rolls touch outside the strip depends on the ground '
@@ -1420,6 +1454,9 @@ def roll_kiss_block(sec):
     for name in LEVELS:
         lv = sec['levels'].get(name) or {}
         base = lv.get('base')
+        if full_length_applies(lv):                                  # SPEC23 package 7
+            out['levels'][name] = _roll_kiss_full(lv)
+            continue
         if not isinstance(base, dict):
             out['levels'][name] = {'status': lv.get('status'),
                                    'reason': lv.get('reason') or lv.get('error')}
@@ -1453,18 +1490,130 @@ def roll_kiss_block(sec):
     return out
 
 
+def full_length_applies(lv):
+    """True when the full-length model is the one that applies to this level (a tilt, an entry
+    wedge or an off-centre strip; SPEC23 package 7): its ``full_length`` block is supplied,
+    whatever its status (computed, not converged, not assessable or failed)."""
+    fl = (lv or {}).get('full_length')
+    return isinstance(fl, dict) and not fl.get('not_supplied', True)
+
+
+def operating_state(lv):
+    """``(model, state, reason)`` of one level: the state the mill runs in. With the full-length
+    model applying it is ``full_length.state`` when that converged, else ``('full_length', None,
+    reason)``: the half model's base is NEVER used in its place (L2, L6). Otherwise the half
+    model's ``base`` (``('half', None, reason)`` without one)."""
+    lv = lv or {}
+    if full_length_applies(lv):
+        fl = lv['full_length']
+        st = fl.get('state')
+        if fl.get('status') == 'COMPUTED' and isinstance(st, dict) and \
+                st.get('status') in rs.CONVERGED_STATUSES:
+            return 'full_length', st, None
+        if fl.get('status') == 'COMPUTED' and isinstance(st, dict):
+            why = fl.get('state_sentence') or 'the full-length roll stack did not converge'
+        else:
+            why = (fl.get('reason') or fl.get('error') or
+                   f'the full-length roll stack gave no state ({fl.get("status")})')
+        return 'full_length', None, why
+    base = lv.get('base')
+    if isinstance(base, dict):
+        return 'half', base, None
+    return 'half', None, lv.get('reason') or lv.get('error')
+
+
+HALF_MODEL_REFERENCE = ('from the symmetric half model, without the entered tilt, entry wedge or '
+                        'strip offset (the full-length model forms no such value)')
+
+
+def _first_upper(text):
+    return text[:1].upper() + text[1:]
+
+
+def _roll_kiss_full(lv):
+    """One level of ``foil_regime.roll_kiss`` when the full-length model applies: the kiss of
+    the full-length state (total and per side), never the half model's base in its place; the
+    load-step share and the onsets exist in the half model only and are named as its symmetric
+    reference (absent with an off-centre strip, where the half model is not formed)."""
+    model, st, why = operating_state(lv)
+    on = lv.get('kiss_onset') or {}
+    ks = lv.get('kiss_stiffness') or {}
+    share = ks.get('load_share_to_strip')
+    row = {'status': lv.get('status'), 'model': model,
+           'onsets': {k: {x: (on.get(k) or {}).get(x) for x in
+                          ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
+                      for k in ONSET_KINDS},
+           'half_model_reference': ('the load-step share and the onsets are '
+                                    + HALF_MODEL_REFERENCE)}
+    if st is None:
+        row.update(state_status='NOT_FORMED', reason=why, kiss_force_n=None,
+                   load_step_to_strip_sentence=(
+                       'At this level the full-length roll stack gave no state, so no kiss is '
+                       'given: ' + str(why).rstrip('.') + '.'))
+        return row
+    kiss = st['kiss_force_n']
+    row.update(state_status=st['status'], kiss_force_n=kiss,
+               kiss_force_near_side_n=st['kiss_force_near_side_n'],
+               kiss_force_far_side_n=st['kiss_force_far_side_n'],
+               kiss_share_of_screw_load=kiss / st['screw_load_n'],
+               kiss_length_near_side_m=st['kiss_length_near_side_m'],
+               kiss_length_far_side_m=st['kiss_length_far_side_m'])
+    text = f'In the full-length state at this level {_kiss_words(st)}.'
+    if share is not None:
+        text += (f' In the symmetric half model, without the entered tilt, entry wedge or strip '
+                 f'offset, {100 * share:.3g} % of a 1 % load step reaches the strip; the '
+                 'full-length model forms no load-step share.')
+    else:
+        text += (' The share of a load step that reaches the strip is formed by the half model '
+                 'only, and it was not formed here: '
+                 + str(ks.get('sentence') or lv.get('reason')
+                       or 'the roll stack gave no value').rstrip('.') + '.')
+    row['load_step_to_strip_sentence'] = text
+    return row
+
+
 def mill_limit_rows(sec):
-    """Per level: (bending for a flat low-order profile row inputs, base screw load) or the
-    level's reason, for ``mill_limits``."""
+    """Per level: (bending for a flat low-order profile row inputs, the screw load of the state
+    that applies) or the level's reason, for ``mill_limits``. The screw load is the full-length
+    state's whenever the full-length model applies (total of both screws, and per side), never
+    the half model's in its place; the bending for a flat low-order profile exists in the half
+    model only and is marked as its symmetric reference then."""
     out = {}
     for name in LEVELS:
         lv = ((sec or {}).get('levels') or {}).get(name) or {}
         base = lv.get('base') if isinstance(lv.get('base'), dict) else None
         fl = lv.get('full_length')
         computed = isinstance(fl, dict) and fl.get('status') in FULL_STATUSES
+        model, st, why = operating_state(lv)
+        full = model == 'full_length'
+        if full and st is not None:
+            load_why = None
+        elif full:
+            load_why = ('the full-length roll stack applies (a tilt, an entry wedge or an '
+                        'off-centre strip) and gave no state: ' + str(why).rstrip('.')
+                        + '; the half model\'s screw load is not used in its place')
+        elif base is not None and base.get('status') not in rs.CONVERGED_STATUSES:
+            # an unconverged base is never checked against a limit (L2, L12)
+            load_why = (f'the roll model did not converge for this level '
+                        f'({_solver_words(base)}), '
+                        'so its screw load is not checked')
+        else:
+            load_why = lv.get('reason') or lv.get('error')
+        half_ok = base is not None and base.get('status') in rs.CONVERGED_STATUSES
         out[name] = {'status': lv.get('status'), 'reason': lv.get('reason') or lv.get('error'),
                      'bending': lv.get('bending_for_flat_low_order'),
-                     'screw_load_n': None if base is None else base['screw_load_n'],
+                     'bending_model': 'half',
+                     'full_length_applies': full,
+                     # the operating state's total screw load (both screws); per side with the
+                     # full-length model (SPEC23 package 7: the two screws differ with a tilt)
+                     'screw_load_model': model,
+                     'screw_load_n': ((None if st is None else st['screw_load_n']) if full
+                                      else (base['screw_load_n'] if half_ok else None)),
+                     'screw_load_near_side_n': st['screw_load_near_side_n'] if full and st
+                     else None,
+                     'screw_load_far_side_n': st['screw_load_far_side_n'] if full and st
+                     else None,
+                     'screw_load_reason': load_why,
                      'base_status': None if base is None else base['status'],
                      # SPEC23 package 7: the tilt for a level strip of the full-length model
                      'tilt': fl.get('tilt_for_level_strip') if computed else None,
@@ -1508,6 +1657,11 @@ LOOP_SETTING_CONVENTION = (
 # a tenth of the largest zone change, the coordinator's default)
 BENDING_TANGENT_MISS_FRACTION = 0.10      # [D, SPEC23: analyst choice]
 FLAG_TANGENT_MISS = 'BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED'
+LOOP_HALF_MODEL_NOTE = (
+    'The bender\'s effect is taken from the symmetric half model: the entered tilt and entry '
+    'wedge are not in it (the full-length model forms no bending influence, and the loop has no '
+    'tilt actuator, open point O4); with an off-centre strip the half model is not formed and '
+    'the loop runs without the bender.')
 LOW_ORDER_WITH_BENDING = ('The bender takes this part as far as its range allows; the tilt is '
                           'not modelled.')
 
@@ -1561,6 +1715,11 @@ def loop_bending(sec, bending_range, to_readings, weights):
                      sentence=('The loop ran without the bender: width.roll_stack is not '
                                f'available ({why}).'))
         return None, block
+    if any(full_length_applies(lv) for lv in (sec.get('levels') or {}).values()):
+        # SPEC23 package 7: the bending influence exists in the half model only; with the
+        # full-length model applying it is the symmetric reference, and says so
+        block['influence_model'] = 'half'
+        block['influence_model_note'] = LOOP_HALF_MODEL_NOTE
     infl, bi, reason = _level_influence(sec, LOOP_BENDING_LEVEL, to_readings)
     kinfl, kbi, kreason = _level_influence(sec, 'kernel', to_readings)
     block['other_level'] = {
@@ -2078,10 +2237,13 @@ def tilt_for_level_strip(fs, k_fb, k_e, s0, base, rng, range_source):
                kiss_force_near_side_n=st['kiss_force_near_side_n'],
                kiss_force_far_side_n=st['kiss_force_far_side_n'],
                exit_wedge_m=st['exit_wedge_m'], low_order=fs.readings(st)[2])
-    out['sentence'] = (f'A screw position difference of {_um(r["x"])} (far minus near, from the '
-                       f'base state) takes out the order-1 flatness (screw positions held); '
-                       f'then {_kiss_words(st)} and the exit wedge is '
-                       f'{_um(st["exit_wedge_m"])}.')
+    lead = (f'A screw position difference of {_um_step(r["x"], TILT_WORD_STEP_M)} (far minus '
+            'near, from the base state) takes out the order-1 flatness (screw positions held)'
+            if abs(r['x']) >= TILT_WORD_STEP_M else
+            f'The base state is level: the screw position difference that takes out the order-1 '
+            f'flatness is below {_um(TILT_WORD_STEP_M)} (screw positions held)')
+    out['sentence'] = (f'{lead}; then {_kiss_words(st)} and the exit wedge is '
+                       f'{_um_step(st["exit_wedge_m"], WEDGE_WORD_STEP_M)}.')
     return out
 
 
@@ -2132,7 +2294,7 @@ def _full_length_level(fs, k_fb, name, sp, h_ref, ml):
         f'centre ({fs.offset * 1e3:.4g} mm from the mill centre), {_kiss_words(state)}; the '
         f'screw loads are {_kN(state["screw_load_near_side_n"])} near and '
         f'{_kN(state["screw_load_far_side_n"])} far and the exit wedge is '
-        f'{_um(state["exit_wedge_m"])} (far edge minus near edge).'
+        f'{_um_step(state["exit_wedge_m"], WEDGE_WORD_STEP_M)} (far edge minus near edge).'
         if _converged(state) else
         f'The roll stack did not converge with the entered tilt and wedge '
         f'({_solver_words(state)}); the state is shown with its status.')

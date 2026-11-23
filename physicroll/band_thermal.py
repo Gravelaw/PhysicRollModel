@@ -37,7 +37,13 @@ PUBLISHED_SPRAY_HTC = ((2500.0, 'published low, simulated kerosene on a work rol
                        (13000.0, 'upper end computed from a plate test (oil 3-6 x below '
                                  'water) [PT-T19]; not a roll'))
 PREVIOUS_DEMO_SPRAY_HTC = 2000.0            # the battery demo's value before SPEC14
-LINEARITY_TOLERANCE = 1e-6
+# Allowed difference between a table row and a direct solve, as a share of the largest stripe
+# height. The steady roll solution is iterated to a temperature tolerance, so a stripe (the
+# difference of two such solutions) agrees between the two routes to about 1e-5 on a coarse grid
+# (2.7e-5 measured on the short-roll fixture with a blocked nozzle; 5e-13 on the demos). A
+# source the table does not account for misses by order one (review of Phase 3a: 58 against
+# 19 um). 1e-3 separates the two.
+LINEARITY_TOLERANCE = 1e-3
 
 
 def share_to_fraction(share):

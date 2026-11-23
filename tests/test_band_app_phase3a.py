@@ -371,8 +371,10 @@ class CardsTest(unittest.TestCase):
         lv = r['width']['roll_stack']['levels']
         c = card(s, 'rollstack')
         self.assertTrue(c['takeaway'].startswith('Depending on how strongly strip tension acts'))
-        self.assertIn(bpl._f3(lv['pointwise']['base']['crown_25_mm_m'] * 1e6), c['takeaway'])
-        self.assertIn(bpl._f3(lv['kernel']['base']['crown_25_mm_m'] * 1e6), c['takeaway'])
+        self.assertIn(bpl._res(lv['pointwise']['base']['crown_25_mm_m'] * 1e6, bpl.STEP_UM_GAUGE),
+                      c['takeaway'])
+        self.assertIn(bpl._res(lv['kernel']['base']['crown_25_mm_m'] * 1e6, bpl.STEP_UM_GAUGE),
+                      c['takeaway'])
         self.assertIn('roll kiss', c['takeaway'])
         joined = ' '.join(c['details'])
         for n in ('pointwise', 'kernel'):

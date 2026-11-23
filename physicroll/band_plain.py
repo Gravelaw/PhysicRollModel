@@ -5892,6 +5892,9 @@ ML_NOT_WORDS = {'NOT_EVALUATED_LIMIT_NOT_ENTERED': 'not checked: no limit entere
                 'power table entered (it is never extended)'}
 ML_WITHIN = ('WITHIN_DECLARED_LIMIT', 'FITS_A_DECLARED_SPOOL')
 ML_OUTSIDE = ('OUTSIDE_DECLARED_LIMIT', 'BELOW_DECLARED_MINIMUM', 'NO_MATCHING_SPOOL')
+# SPEC23 package 7: the screw load of a case with a tilt, wedge or off-centre strip
+ML_FULL_LENGTH_WORDS = (' (the full-length roll model with your tilt, wedge or strip position; '
+                        'both screws together)')
 ML_CLOSE_FRACTION = 0.10      # SPEC23 package 11: a margin under 10 % of the limit is "close"
 LEVEL_WORDS = {'pointwise': 'pointwise level', 'kernel': 'kernel level',
                'pointwise_with_entry_tension': 'with the entry-tension term'}
@@ -6024,8 +6027,9 @@ def _mill_limits_view(result):
             worst = min(ev, key=lambda c: (_ml_fraction(c) if _ml_fraction(c) is not None
                                            else 0.0)) if ev else cs[0]
             cell = {'class': _ml_class(worst), 'fraction': _ml_fraction(worst),
-                    'tip': f'{p["label"]}: ' + '; '.join(_ml_check_words(c, what, plain)
-                                                         for c in cs),
+                    'tip': f'{p["label"]}: ' + '; '.join(_ml_check_words(
+                        c, what + (ML_FULL_LENGTH_WORDS if c.get('load_from') == 'full_length'
+                                   else ''), plain) for c in cs),
                     'check': worst}
             cells[rid] = cell
             cells_all.append((p['label'], rid, what, worst, cell['class']))
@@ -6187,11 +6191,11 @@ def _stack_profile(base, centre_m):
 def _stack_state(d):
     """(kind, state) of one level: the full-length state when the full-length model is in use
     (a tilt, a wedge or an off-centre strip), otherwise the half model's base; (None, None)
-    when the level gave no converged state."""
-    fl = d.get('full_length') if isinstance(d.get('full_length'), dict) else {}
-    st = fl.get('state')
-    if isinstance(st, dict) and st.get('status') == 'CONVERGED':
-        return 'full', st
+    when the level gave no converged state. With the full-length model in use the half model's
+    base never stands in for a full-length state that was not formed."""
+    if brs.full_length_applies(d):
+        _, st, _ = brs.operating_state(d)
+        return ('full', st) if st is not None else (None, None)
     b = d.get('base')
     if d.get('status') == 'COMPUTED' and isinstance(b, dict) and b.get('status') == 'CONVERGED':
         return 'half', b
@@ -6208,6 +6212,45 @@ def _sign(x):
     return ('+' if x > 0 else '−' if x < 0 else '') + _f3(abs(x))
 
 
+# Resolutions of the roll-stack view's numbers (lesson 11: no rounding-level number in a
+# sentence): a value smaller than its unit's step is zero in words, and no value is printed
+# finer than its step. Display rules, not physics.
+STEP_UM_TILT = 0.01         # screw position difference (tilt), µm
+STEP_UM_GAUGE = 0.001       # crown, edge drop, wedge on the gauge, µm
+STEP_KN = 0.01              # kiss force, bending per chock, kN
+STEP_MPA = 0.01             # edge tension, MPa
+STEP_I_UNITS = 0.1          # flatness, I-units
+
+
+def _res(x, step):
+    """``x`` to 3 significant figures, never finer than ``step`` (a power of ten); a value
+    smaller than ``step`` in size is '0' (no signed zero)."""
+    if abs(x) < step:
+        return '0'
+    dec = max(0, round(-math.log10(step)))
+    text = _fixed(x, 3)
+    if '.' in text and len(text.split('.')[1]) > dec:      # one rounding, at the coarser of the two
+        text = f'{x:.{dec}f}'
+        text = text.rstrip('0').rstrip('.') if '.' in text else text
+    return text
+
+
+def _res_fmt(step):
+    return lambda x: _res(x, step)
+
+
+def _signed_fmt(step):
+    """A signed value at ``step``: '+a' / '−a', and an unsigned '0' below the step."""
+    def fmt(x):
+        t = _res(abs(x), step)
+        return t if t == '0' else ('+' if x > 0 else '−') + t
+    return fmt
+
+
+def _um_gauge(x):
+    return f'{_res(x * 1e6, STEP_UM_GAUGE)} µm'
+
+
 def _roll_stack_view(result):
     """SPEC23 packages 3, 4, 6-8 in plain words: the gauge across the width at both feedback
     levels (always together), the roll kiss, the onsets, bending and tilt, the edge."""
@@ -6222,29 +6265,39 @@ def _roll_stack_view(result):
     states = {n: _stack_state(lv[n]) for n in STACK_LEVELS}
     ok = [n for n in STACK_LEVELS if states[n][1] is not None]
     missing = [n for n in STACK_LEVELS if states[n][1] is None]
+
+    def why(n):
+        r = (brs.operating_state(lv[n])[2] if brs.full_length_applies(lv[n])
+             else lv[n].get('reason'))
+        return f' ({clean(str(r).rstrip("."))})' if r else ''
     miss_words = '; '.join('the other estimate of the roll model could not be formed here'
-                           + (f' ({clean(lv[n].get("reason"))})' if lv[n].get('reason') else '')
-                           for n in missing)
+                           + why(n) for n in missing)
     if not ok:
         return {'available': False, 'reason': miss_words}
     full = any(states[n][0] == 'full' for n in ok)
+    # the searches below (bending, onsets, heredity, the loop) exist in the symmetric model only
+    sym = (' in the symmetric model (without the tilt, wedge or strip offset)'
+           if any(brs.full_length_applies(lv[n]) for n in STACK_LEVELS) else '')
     crowns = [c for n in ok for c in _crowns(*states[n])]
     kiss = [states[n][1]['kiss_force_n'] for n in ok]
     lead = ('Depending on how strongly strip tension acts, which nobody has measured for this '
             'case, ' if len(ok) == 2 else 'With only one of the two estimates formed, ')
     where = (' at the two strip edges' if full else '')
     text = (lead + 'the gauge at the strip centre is ' + (
-        f'between {_span([c * 1e6 for c in crowns], _f3, " and ")} µm ' if len(crowns) > 1
-        else f'{_um(crowns[0])} ') + f'thicker than 25 mm from the edge{where}')
+        f'between {_span([c * 1e6 for c in crowns], _res_fmt(STEP_UM_GAUGE), " and ")} µm '
+        if len(crowns) > 1 else f'{_um_gauge(crowns[0])} ')
+        + f'thicker than 25 mm from the edge{where}')
     touch = [k > 0 for k in kiss]
     if all(touch):
         text += (', and the work rolls touch outside the strip (the roll kiss) with '
-                 f'{_span([k / 1e3 for k in kiss], _f3)} kN in total (both sides).')
+                 f'{_span([k / 1e3 for k in kiss], _res_fmt(STEP_KN))} kN in total (both '
+                 'sides).')
     elif not any(touch):
         text += ', and the work rolls stay apart outside the strip.'
     else:
         text += (', and the work rolls touch outside the strip in one estimate only ('
-                 + ', '.join(f'{_f3(k / 1e3)} kN {names[n][1]}' for n, k in zip(ok, kiss))
+                 + ', '.join(f'{_res(k / 1e3, STEP_KN)} kN {names[n][1]}'
+                             for n, k in zip(ok, kiss))
                  + ').')
     if missing:
         text += ' ' + miss_words[:1].upper() + miss_words[1:] + '.'
@@ -6252,7 +6305,8 @@ def _roll_stack_view(result):
     meaning = []
     if all(touch):
         meaning.append(f'The work rolls touch outside the strip with '
-                       f'{_span([k / 1e3 for k in kiss], _f3)} kN in total (both sides).')
+                       f'{_span([k / 1e3 for k in kiss], _res_fmt(STEP_KN))} kN in total (both '
+                       'sides).')
     elif not any(touch):
         meaning.append('The work rolls stay apart outside the strip.')
     else:
@@ -6261,8 +6315,9 @@ def _roll_stack_view(result):
     bline = None
     if len(ok) == 2 and all(b.get('status') == 'FOUND' for b in bf):
         rng = bf[0].get('range_n_per_chock') or []
-        bline = (f'A flat strip needs {_span([b["bending_n_per_chock"] / 1e3 for b in bf], _sign)} '
-                 'kN of bending per chock' + (
+        bline = (f'A flat strip needs '
+                 f'{_span([b["bending_n_per_chock"] / 1e3 for b in bf], _signed_fmt(STEP_KN))} '
+                 'kN of bending per chock' + sym + (
                      f'; your data sheet allows {_sign(rng[0] / 1e3)} to {_sign(rng[1] / 1e3)}'
                      if bf[0].get('range_source') == 'mill_limits' and len(rng) == 2 else
                      ' (no bending range entered: the tool searched its own range)'))
@@ -6272,17 +6327,22 @@ def _roll_stack_view(result):
                   'NOT_FOUND_IN_RANGE': 'no bending in the range searched',
                   'NOT_CONVERGED': 'no answer (the roll model did not settle)'}
         bline = 'A flat strip needs ' + ' or '.join(dict.fromkeys(
-            bwords.get(b.get('status'), 'no answer') for b in bf))
+            bwords.get(b.get('status'), 'no answer') for b in bf)) + sym
     tl = [(lv[n].get('full_length') or {}).get('tilt_for_level_strip') or {} for n in ok]
     if len(ok) == 2 and all(t.get('status') == 'FOUND' for t in tl):
-        tw = ('a tilt of ' + _span([t['screw_position_difference_m'] * 1e6 for t in tl], _sign)
+        tv = [t['screw_position_difference_m'] * 1e6 for t in tl]
+        tw = (('no tilt is needed to level it (the tilt that would comes out below '
+               f'{_f3(STEP_UM_TILT)} µm)') if all(abs(x) < STEP_UM_TILT for x in tv) else
+              'a tilt of ' + _span(tv, _signed_fmt(STEP_UM_TILT))
               + ' µm (far side minus near side) would level it')
         bline = (bline + '; ' + tw) if bline else tw[:1].upper() + tw[1:]
     lb = ((w.get('flatness_control') or {}).get('bending') or {})
     if isinstance(lb, dict) and lb.get('status') == 'ACTUATOR_ON':
         tc = lb.get('tangent_check') or {}
         lw_ = (f'the simulated flatness loop ends at '
-               f'{_sign((lb.get("bending_end_n_per_chock") or 0.0) / 1e3)} kN per chock'
+               f'{_signed_fmt(STEP_KN)((lb.get("bending_end_n_per_chock") or 0.0) / 1e3)} kN '
+               'per chock'
+               + (' (bender effect taken' + sym + ')' if sym else '')
                + (' (indicative only: the roll contact changed along the way)'
                   if tc.get('status') == 'ABOVE_THRESHOLD' else ''))
         bline = (bline + '; ' + lw_) if bline else lw_[:1].upper() + lw_[1:]
@@ -6301,8 +6361,10 @@ def _roll_stack_view(result):
             if none_:
                 tail = '; '.join(none_)
                 line = (line + '; ' + tail) if line else tail[:1].upper() + tail[1:]
-            meaning.append(line + '.')
-    et = [lv[n].get('edge_tension') or {} for n in ok]
+            meaning.append(line + sym + '.')
+    # the edge of the state the pass runs in: the full-length one when that model is in use
+    et = [((lv[n].get('full_length') or {}).get('edge_tension') if states[n][0] == 'full'
+           else lv[n].get('edge_tension')) or {} for n in ok]
     edge = None
     if et and all(e.get('status') == 'COMPUTED' for e in et):
         sides = [s for e in et for s in (e.get('edges') or {}).values() if isinstance(s, dict)]
@@ -6311,7 +6373,8 @@ def _roll_stack_view(result):
                     'say, so no edge tension is given.')
         elif sides and all(s.get('tension_deviation_pa') is not None for s in sides):
             edge = ('The strip edge pulls '
-                    + _span([s['tension_deviation_pa'] / 1e6 for s in sides], _f3)
+                    + _span([s['tension_deviation_pa'] / 1e6 for s in sides],
+                            _res_fmt(STEP_MPA))
                     + ' MPa above the mean exit tension ('
                     + ', '.join(dict.fromkeys(EDGE_STATUS_WORDS.get(s.get('status'), 'reported')
                                               for s in sides)) + ').')
@@ -6323,12 +6386,14 @@ def _roll_stack_view(result):
     meaning = meaning[:4]
     # the details: per level, with the engine's names of the levels
     details = []
-    per = '; '.join(f'{_f3(states[n][1]["kiss_force_n"] / 1e3)} kN at the {LEVEL_WORDS[n]}'
+    per = '; '.join(f'{_res(states[n][1]["kiss_force_n"] / 1e3, STEP_KN)} kN at the '
+                    f'{LEVEL_WORDS[n]}'
                     + (f' ({_f3(states[n][1]["kiss_share_of_screw_load"] * 100)} % of the screw '
                        f'load, over {_f3(states[n][1]["kiss_length_per_side_m"] * 1e3)} mm at '
                        'each side)' if states[n][0] == 'half' else
-                       f' ({_f3(states[n][1]["kiss_force_near_side_n"] / 1e3)} kN near side, '
-                       f'{_f3(states[n][1]["kiss_force_far_side_n"] / 1e3)} kN far side)')
+                       f' ({_res(states[n][1]["kiss_force_near_side_n"] / 1e3, STEP_KN)} kN near '
+                       f'side, {_res(states[n][1]["kiss_force_far_side_n"] / 1e3, STEP_KN)} kN '
+                       'far side)')
                     for n in ok if states[n][1]['kiss_force_n'] > 0)
     if per:
         details.append(f'Work rolls touching outside the strip (both sides together): {per}.')
@@ -6336,8 +6401,9 @@ def _roll_stack_view(result):
         f'"{names[n][1]}" is the {LEVEL_WORDS[n]} of the roll model' for n in STACK_LEVELS)
         + ' (the larger the feedback, the more strip tension evens out the gauge).')
     if bf and all(b.get('status') == 'FOUND' for b in bf):
-        details.append('Bending for a flat strip: ' + '; '.join(
-            f'{_sign(b["bending_n_per_chock"] / 1e3)} kN per chock at the {LEVEL_WORDS[n]}'
+        details.append('Bending for a flat strip' + sym + ': ' + '; '.join(
+            f'{_signed_fmt(STEP_KN)(b["bending_n_per_chock"] / 1e3)} kN per chock at the '
+            f'{LEVEL_WORDS[n]}'
             for n, b in zip(ok, bf)) + '.')
     if full:
         details.append('With the entered tilt, entry wedge or strip position the roll model '
@@ -6346,16 +6412,20 @@ def _roll_stack_view(result):
     he = [lv[n].get('with_entry_profile') or {} for n in ok]
     if he and all(h.get('status') == 'COMPUTED' for h in he):
         details.append(
-            f'Of the crown of the incoming strip ({_um(he[0]["entry_crown_25_mm_m"])}) the strip '
-            f'keeps {_span([h["exit_crown_change_m"] * 1e6 for h in he], _f3)} µm at the exit; '
+            ('In the symmetric model (without the tilt, wedge or strip offset): o' if sym
+             else 'O')
+            + f'f the crown of the incoming strip ({_um_gauge(he[0]["entry_crown_25_mm_m"])}) the '
+            f'strip keeps '
+            f'{_span([h["exit_crown_change_m"] * 1e6 for h in he], _res_fmt(STEP_UM_GAUGE))} µm '
+            'at the exit; '
             'a strip '
-            f'that keeps its relative crown would keep {_um(he[0]["proportional_crown_m"])} '
+            f'that keeps its relative crown would keep {_um_gauge(he[0]["proportional_crown_m"])} '
             f'(heredity {_span([h["effective_heredity_coefficient"] for h in he], _f3)}).')
     sides = [s for e in et if e.get('status') == 'COMPUTED'
              for s in (e.get('edges') or {}).values() if isinstance(s, dict)]
     if sides and all(s.get('mean_i_units') is not None for s in sides):
         details.append('Strip edge: the last 25 mm come out longer than the mean by '
-                       + _span([s['mean_i_units'] for s in sides], _f3)
+                       + _span([s['mean_i_units'] for s in sides], _res_fmt(STEP_I_UNITS))
                        + ' I-units at the two levels.')
     ef = ((w.get('thermal_steady') or {}).get('edge_falloff') or {}).get('edges') or {}
     lens = [e['decay_length_m'] for e in ef.values() if isinstance(e, dict)
@@ -6365,15 +6435,17 @@ def _roll_stack_view(result):
                        f'{_span([x * 1e3 for x in lens], _f3)} mm.')
     third = _lv(sec, 'pointwise_with_entry_tension').get('base')
     if isinstance(third, dict) and third.get('crown_25_mm_m') is not None:
-        details.append(f'With the entry-tension term (a third estimate beside the two): '
-                       f'{_um(third["crown_25_mm_m"])} thicker at the centre than 25 mm from '
+        details.append(f'With the entry-tension term (a third estimate beside the two'
+                       + (', symmetric model' if sym else '') + '): '
+                       f'{_um_gauge(third["crown_25_mm_m"])} thicker at the centre than 25 mm from '
                        'the edge.')
     if isinstance(lb, dict) and lb.get('status') == 'ACTUATOR_ON':
         tc = lb.get('tangent_check') or {}
         other = (lb.get('other_level') or {}).get('weighted_ratio_to_used')
         s = (f'In the simulated flatness loop the bender ends at '
-             f'{_f3((lb.get("bending_end_n_per_chock") or 0.0) / 1e3)} kN per chock, driven by '
-             'the pointwise level'
+             f'{_res((lb.get("bending_end_n_per_chock") or 0.0) / 1e3, STEP_KN)} kN per chock, '
+             'driven by '
+             'the pointwise level' + sym
              + (f'; the kernel level\'s effect is {_f3(other)} times that (shown beside, not '
                 'used)' if other is not None else '; the kernel level\'s effect could not be '
                 'formed') + '.')
@@ -6400,11 +6472,11 @@ def _roll_stack_view(result):
         kind, st = states[n]
         cap = names[n][1][:1].upper() + names[n][1][1:]
         alt.append(f'{cap}: the centre is '
-                   + ' and '.join(_um(c) for c in _crowns(kind, st))
+                   + ' and '.join(_um_gauge(c) for c in _crowns(kind, st))
                    + ' thicker than 25 mm from the edge'
-                   + (f'; edge drop {_um(st["edge_drop_m"])}' if st.get('edge_drop_m')
+                   + (f'; edge drop {_um_gauge(st["edge_drop_m"])}' if st.get('edge_drop_m')
                       is not None else '')
-                   + f'; touching outside the strip {_f3(st["kiss_force_n"] / 1e3)} kN')
+                   + f'; touching outside the strip {_res(st["kiss_force_n"] / 1e3, STEP_KN)} kN')
     for s_ in series:
         alt.append(f'{s_["name"][:1].upper() + s_["name"][1:]}: gauge from '
                    f'{_f4(min(s_["gauge_m"]) * 1e6)} to {_f4(max(s_["gauge_m"]) * 1e6)} µm across '

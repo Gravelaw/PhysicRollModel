@@ -1790,14 +1790,14 @@ def _edge_cell(et, side, what):
         return 'not formed'
     e = (et.get('edges') or {}).get(side) or {}
     if what == 'i':
-        return _f(e.get('mean_i_units'), digits=4)
+        return _f_step(e.get('mean_i_units'), digits=4, step=STEP_I_UNITS)
     if what == 'load':
         return _f(e.get('line_load_over_centre'), digits=4)
     if what == 'status':
         return _e(EDGE_WORDS.get(e.get('status'), _txt(e.get('status'))))
     if e.get('tension_deviation_status') == 'OUTSIDE_LINEAR_MODEL':
         return 'not given (slack edge)'
-    return _f(e.get('tension_deviation_pa'), 1e-6, 4)
+    return _f_step(e.get('tension_deviation_pa'), 1e-6, 4, step=STEP_MPA)
 
 
 STACK_LEVEL_NAMES = (('pointwise', 'pointwise level (published form)'),
@@ -1806,9 +1806,26 @@ STACK_ENTRY_TENSION_NAME = ('pointwise_with_entry_tension',
                             'pointwise with the entry-tension term (option)')
 
 
-def _stack_cell(lv, path, scale=1.0, digits=4, unit=''):
+def _stack_cell(lv, path, scale=1.0, digits=4, unit='', step=None):
+    """A roll-stack value (``scale``d); with ``step`` a value smaller than the step of its unit
+    is printed as 0 (lesson 11: no rounding-level number, no signed zero)."""
     v = _get(lv, *path)
-    return _f(v, scale, digits, unit) if _ok(v) else 'not formed'
+    return _f_step(v, scale, digits, unit, step) if _ok(v) else 'not formed'
+
+
+# display steps of the roll-stack tables (lesson 11; display rules, not physics)
+STEP_UM_GAUGE = 0.001     # crown, edge drop, wedge, gauge differences, µm
+STEP_UM_TILT = 0.01       # screw position difference, µm
+STEP_KN = 0.01            # forces, kN
+STEP_MPA = 0.01           # edge tension, MPa
+STEP_I_UNITS = 0.1        # flatness, I-units
+STEP_URAD = 0.001         # work-roll rotation, µrad
+
+
+def _f_step(v, scale=1.0, digits=4, unit='', step=None):
+    if step is not None and _ok(v) and abs(v * scale) < step:
+        return '0' + (f' {unit}' if unit else '')
+    return _f(v, scale, digits, unit)
 
 
 def _stack_search_cell(d, scale, digits, unit):
@@ -1870,14 +1887,15 @@ def _roll_stack_block(w):
     row('screw load [kN]', lambda d: _stack_cell(d, ('base', 'screw_load_n'), 1e-3))
     row('strip force [kN]', lambda d: _stack_cell(d, ('base', 'strip_force_n'), 1e-3))
     row('kiss force (work rolls touching outside the strip) [kN]',
-        lambda d: _stack_cell(d, ('base', 'kiss_force_n'), 1e-3))
+        lambda d: _stack_cell(d, ('base', 'kiss_force_n'), 1e-3, step=STEP_KN))
     row('kiss share of the screw load [%]',
         lambda d: _stack_cell(d, ('base', 'kiss_share_of_screw_load'), 100.0))
     row('kiss length per side [mm]',
         lambda d: _stack_cell(d, ('base', 'kiss_length_per_side_m'), 1e3))
     row('crown 25 mm from the edge [µm]', lambda d: _stack_cell(d, ('base', 'crown_25_mm_m'),
-                                                                 1e6))
-    row('edge drop 115-15 mm [µm]', lambda d: _stack_cell(d, ('base', 'edge_drop_m'), 1e6))
+                                                                 1e6, step=STEP_UM_GAUGE))
+    row('edge drop 115-15 mm [µm]', lambda d: _stack_cell(d, ('base', 'edge_drop_m'), 1e6,
+                                                          step=STEP_UM_GAUGE))
     row('kiss stiffness, mean gauge [N/m]',
         lambda d: _stack_cell(d, ('kiss_stiffness', 'kiss_stiffness_mean_gauge_n_m'))
         + f' ({_txt(_get(d, "kiss_stiffness", "status"))})')
@@ -1932,6 +1950,8 @@ def _roll_stack_block(w):
     def cap(t):
         return _e(t[:1].upper() + t[1:])
     full = _full_length_block(sec, names)                        # SPEC23 package 7
+    if full:
+        head += ('<p class="warn">' + _e(HALF_TABLE_WITH_FULL_LENGTH) + '</p>')
     return (head + '<p>' + cap(sec.get('how_to_read_the_levels', '')) + '. Held '
             'when an actuator moves: ' + _txt(held.get('value')) + ' (' + _e(held.get('source', ''))
             + '). Used by the shortlist: ' + _e(sec.get('used_by_the_evidence', '')) + '.</p>'
@@ -1941,6 +1961,14 @@ def _roll_stack_block(w):
             + _edge_context_line(lv, names)
             + full
             + '<p class="warn">' + cap(sec.get('transfer_note', '')) + '.</p>')
+
+
+HALF_TABLE_WITH_FULL_LENGTH = (
+    'A tilt, an entry wedge or an off-centre strip is entered, so the full-length model is the '
+    'one that applies: the pass runs in its state (the "Full length" table below: screw loads, '
+    'kiss and edge per side). The chart, the table and the sentences just below are the '
+    'symmetric half model without the tilt, wedge or strip offset, kept as the reference of the '
+    'kiss stiffness, bending and onset searches, which the full-length model does not form.')
 
 
 def _edge_context_line(lv, names):
@@ -1968,29 +1996,31 @@ def _full_length_block(sec, names):
     def row(label, fn):
         rows.append([_e(label)] + [fn(blocks.get(n) or {}) for n, _ in names])
 
-    def st(path, scale=1.0, digits=4):
-        return lambda d: _stack_cell(d, ('state',) + path, scale, digits)
+    def st(path, scale=1.0, digits=4, step=None):
+        return lambda d: _stack_cell(d, ('state',) + path, scale, digits, step=step)
     row('full-length model', lambda d: (_txt(d.get('status')) if d.get('status') else
                                         'not formed')
         + (f' ({_e(d.get("reason") or d.get("error"))})'
            if (d.get('reason') or d.get('error')) else ''))
-    row('screw load, near side [kN]', st(('screw_load_near_side_n',), 1e-3))
-    row('screw load, far side [kN]', st(('screw_load_far_side_n',), 1e-3))
-    row('kiss force, near side [kN]', st(('kiss_force_near_side_n',), 1e-3))
-    row('kiss force, far side [kN]', st(('kiss_force_far_side_n',), 1e-3))
-    row('gauge at the strip centre [µm]', st(('centre_gauge_m',), 1e6))
-    row('exit wedge, far edge minus near edge [µm]', st(('exit_wedge_m',), 1e6))
+    row('screw load, near side [kN]', st(('screw_load_near_side_n',), 1e-3, step=STEP_KN))
+    row('screw load, far side [kN]', st(('screw_load_far_side_n',), 1e-3, step=STEP_KN))
+    row('kiss force, near side [kN]', st(('kiss_force_near_side_n',), 1e-3, step=STEP_KN))
+    row('kiss force, far side [kN]', st(('kiss_force_far_side_n',), 1e-3, step=STEP_KN))
+    row('gauge at the strip centre [µm]', st(('centre_gauge_m',), 1e6, step=STEP_UM_GAUGE))
+    row('exit wedge, far edge minus near edge [µm]',
+        st(('exit_wedge_m',), 1e6, step=STEP_UM_GAUGE))
     row('crown 25 mm from the near / far edge [µm]',
-        lambda d: _stack_cell(d, ('state', 'crown_25_mm_near_m'), 1e6) + ' / '
-        + _stack_cell(d, ('state', 'crown_25_mm_far_m'), 1e6))
-    row('work-roll rotation [µrad]', st(('work_roll_rotation_rad',), 1e6))
+        lambda d: _stack_cell(d, ('state', 'crown_25_mm_near_m'), 1e6, step=STEP_UM_GAUGE)
+        + ' / ' + _stack_cell(d, ('state', 'crown_25_mm_far_m'), 1e6, step=STEP_UM_GAUGE))
+    row('work-roll rotation [µrad]', st(('work_roll_rotation_rad',), 1e6, step=STEP_URAD))
     row('tilt influence on the order-1 flatness [I-units per µm]',
         lambda d: _stack_cell(d, ('tilt_influence', 'per_um', 'low_order_i_units', 1))
         + (f' ({_txt(_get(d, "tilt_influence", "status"))})'
            if _get(d, 'tilt_influence', 'status') else ''))
     row('tilt for a level strip [µm]',
-        lambda d: (_f(_get(d, 'tilt_for_level_strip', 'screw_position_difference_m'), 1e6, 4,
-                      '') if _get(d, 'tilt_for_level_strip', 'status') == 'FOUND'
+        lambda d: (_f_step(_get(d, 'tilt_for_level_strip', 'screw_position_difference_m'), 1e6,
+                           4, '', STEP_UM_TILT)
+                   if _get(d, 'tilt_for_level_strip', 'status') == 'FOUND'
                    else (_txt(_get(d, 'tilt_for_level_strip', 'status'))
                          if _get(d, 'tilt_for_level_strip', 'status') else 'not formed')))
     row('strip edge near / far, mean over the last 25 mm [I-units]',      # SPEC23 package 8
@@ -3357,6 +3387,12 @@ def _mill_limits_block(r):
         rows.append([_e(f'{WORDS.get(q, q)}: {ML_CHECK_WORDS.get(chk, chk)}')] + cells)
     rows.append(['pass'] + [_e(ML_WORDS.get(x.get('pass_status'), '')) for x in passes])
     out.append(_table(heads, rows, 'num'))
+    for x in passes:                                             # SPEC23 package 7
+        for c in x.get('checks') or []:
+            if c.get('load_from') == 'full_length':
+                out.append(f'<p class="note">{_e(x.get("label", ""))}, '
+                           f'{_e(WORDS.get(c["quantity"], c["quantity"]))}: '
+                           f'{_e(c.get("reason") or "")} {_e(c.get("basis") or "")}</p>')
     cw = ml.get('case_wide') or {}
     crow = [[_e(f'{WORDS.get(c["quantity"], c["quantity"])}: '
                 f'{ML_CHECK_WORDS.get(c["check"], c["check"])}'),
@@ -4461,6 +4497,8 @@ def _loop_bending_block(b):
            'transfer); the kernel level\'s effect is shown beside it and not used.</p>']
     if b.get('status') != 'ACTUATOR_ON':
         out.append(_state_p(b.get('sentence') or 'The loop ran without the bender.'))
+        if b.get('influence_model_note'):                       # SPEC23 package 7
+            out.append(f'<p class="note">{_e(b["influence_model_note"])}</p>')
         return ''.join(out)
     lo = b.get('low_order_left_to_bending_after_fit') or {}
     tc = b.get('tangent_check') or {}
@@ -4499,7 +4537,7 @@ def _loop_bending_block(b):
                  _v(ratio, 1, 3, other.get('reason') or 'not formed')])
     out.append(_table(['quantity', 'value'], rows, 'num'))
     sent = [b.get('sentence'), b.get('range_limit_sentence'), b.get('kiss_onset_sentence'),
-            tc.get('sentence')]
+            tc.get('sentence'), b.get('influence_model_note')]
     out.append(_ul([_e(x) for x in sent if x]))
     out.append(f'<p class="warn">{_e(b.get("linearisation") or "")} The tilt is not '
                'modelled.</p>')
@@ -4527,6 +4565,8 @@ def _kiss_beside_block(wb):
                'with it are shown here beside the ones above, which still use the '
                + ('entered value' if entered else 'value zero') + '. Both feedback levels are '
                'shown; neither is chosen.</p>')
+    if wb.get('model_note'):                                     # SPEC23 package 7
+        out.append(f'<p class="warn">{_e(wb["model_note"])}</p>')
     lv = wb.get('levels') or {}
     names = [n for n in ('pointwise', 'kernel') if n in lv]
     head = {'pointwise': 'pointwise level (published form)',

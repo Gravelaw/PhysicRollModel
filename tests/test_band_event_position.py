@@ -155,8 +155,11 @@ class PositionOnsetTests(unittest.TestCase):
                     self.assertLessEqual(on, pk * (1 + GRID_TOL))
                 elif on is not None:
                     self.assertGreaterEqual(on, pk * (1 - GRID_TOL))
-        ts = bt.thermal_sensitivity(self.c, self.c['width_model'], self.th, sp, neg,
-                                    self.actual, None, bw)
+        # the negated profile is planted, not a solution of the model, so the block's check
+        # against a direct solve would refuse it: the check is lifted here only
+        with mock.patch.object(bt, 'LINEARITY_TOLERANCE', float('inf')):
+            ts = bt.thermal_sensitivity(self.c, self.c['width_model'], self.th, sp, neg,
+                                        self.actual, None, bw)
         for x in ts['rows']:
             self.assertEqual(x['stripe_sign'], 'COLD_LOW')
             for state, ratio in (('state_in_mill', 'ratio_stripe_to_in_mill_onset'),

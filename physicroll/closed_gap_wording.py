@@ -21,10 +21,18 @@ def trade_claim(claim, tags=TRADE_TAGS):
     return f'Trade sources state that {claim}{tail}; {COUNTER_EVIDENCE}.'
 
 
-def stack_share_sentence(shares):
+HALF_MODEL_SHARE = ('These shares are from the symmetric half model: the entered tilt, entry '
+                    'wedge or strip offset, under which the full-length model applies to the '
+                    'pass, is not in them (the full-length model forms no load-step share).')
+
+
+def stack_share_sentence(shares, half_model_reference=False):
     """The pointer to a computed roll stack's load-step share: ``shares`` is a list of
-    ``(level, share or None)``; a level without a share is worded as not formed (L2)."""
+    ``(level, share or None)``; a level without a share is worded as not formed (L2). With
+    ``half_model_reference`` (the full-length model applies: a tilt, an entry wedge or an
+    off-centre strip) the sentence says the shares are the symmetric half model's."""
     parts = [f'{100 * s:.3g} % at the {name} level' if s is not None else
              f'not formed at the {name} level' for name, s in shares]
     return ('For this case the roll stack gives the share of a 1 % load step that reaches the '
-            'strip: ' + ', '.join(parts) + ' (width.roll_stack, foil_regime.roll_kiss).')
+            'strip: ' + ', '.join(parts) + ' (width.roll_stack, foil_regime.roll_kiss).'
+            + (' ' + HALF_MODEL_SHARE if half_model_reference else ''))

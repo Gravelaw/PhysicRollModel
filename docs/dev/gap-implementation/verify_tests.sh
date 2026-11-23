@@ -1,5 +1,6 @@
 #!/bin/bash
-# Run the band test modules in five parallel groups plus the smoke script; print one line each.
+# Run the band test modules in six parallel groups plus the smoke script; print one line each.
+# Every tests/test_band_*.py module must be named in a group (the older v1 modules are left to CI).
 # Usage (from the repository root): verify_tests.sh [extra test modules...]
 S=/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/vt
 mkdir -p "$S"
@@ -34,6 +35,13 @@ python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_band_spray_calibration \
   tests.test_roll_stack_full tests.test_roll_stack_full_refinement tests.test_band_roll_stack_full \
   tests.test_recipe_rules > "$S/e.txt" 2>&1 &
+python -m unittest tests.test_band_event_position tests.test_band_material_selection \
+  tests.test_band_operating_bite_missing tests.test_band_pass_identity tests.test_band_single_source \
+  tests.test_band_survey_chatter tests.test_band_survey_guards tests.test_band_survey_own_mill \
+  tests.test_band_survey_template_all tests.test_band_survey_template_mill \
+  tests.test_band_thermal_buildup tests.test_band_thermal_case_identity tests.test_band_thermal_rows \
+  tests.test_band_thermal_sensitivity tests.test_mill_dynamics \
+  tests.test_band_stack_operating_state > "$S/f.txt" 2>&1 &
 wait
-for f in a b c d e; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
+for f in a b c d e f; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
 python scripts/smoke.py > "$S/smoke.txt" 2>&1; echo "smoke exit $?"

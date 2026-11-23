@@ -884,10 +884,17 @@ def foil_regime_note(kiss, beside=None):
             + ('entered' if kiss is not None else 'is zero: not given') + ').')
     if isinstance(beside, dict) and beside.get('status') == 'COMPUTED':
         text += ' ' + cgw.stack_share_sentence(
-            [(n, lv.get('load_share_to_strip')) for n, lv in beside['levels'].items()])
+            [(n, lv.get('load_share_to_strip')) for n, lv in beside['levels'].items()],
+            half_model_reference=beside.get('kiss_stiffness_model') == 'half')
     return text
 
 
+KISS_HALF_MODEL_WORDS = ('symmetric half model, without the entered tilt, entry wedge or strip '
+                         'offset: the full-length model forms no kiss stiffness')
+KISS_HALF_MODEL_NOTE = ('A tilt, an entry wedge or an off-centre strip is entered, so the '
+                        'full-length roll stack applies to the pass; the kiss stiffness and load '
+                        'share here are from the ' + KISS_HALF_MODEL_WORDS + ' (with an '
+                        'off-centre strip the half model is not formed and no level gives one).')
 FLAG_KISS_BESIDE = 'KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE'
 FLAG_KISS_SET_CHANGED = 'KISS_SET_CHANGED_WITHIN_STEP'          # as band_roll_stack
 ROLL_STACK_STATUS = 'UNVALIDATED_ROLL_STACK_SCREENING'           # roll_stack.STATUS
@@ -985,9 +992,19 @@ def roll_stack_beside(stack, forces, mill_modulus_n_m, gap_mode, entered_kiss_n_
         status = 'COMPUTED'
     else:
         status = 'NOT_FORMED'
-    return {'status': status, 'not_supplied': False, 'used': False, 'note': BESIDE_NOTE,
-            'compared_with': compared, 'entered_kiss_stiffness_n_m': entered_kiss_n_m,
-            'levels': levels, 'flags': flags}
+    out = {'status': status, 'not_supplied': False, 'used': False, 'note': BESIDE_NOTE,
+           'compared_with': compared, 'entered_kiss_stiffness_n_m': entered_kiss_n_m,
+           'levels': levels, 'flags': flags}
+    if (stack.get('full_length_inputs') or {}).get('model_used') == 'full_length':
+        # SPEC23 package 7: the kiss stiffness exists in the half model only; with the
+        # full-length model applying it is the symmetric reference, and every row says so
+        out['kiss_stiffness_model'] = 'half'
+        out['model_note'] = KISS_HALF_MODEL_NOTE
+        for row in levels.values():
+            if row.get('kiss_stiffness_n_m') is not None or row['status'] == 'OPEN_GAP':
+                row['sentence'] = (row['sentence'].rstrip('.') + ' (' + KISS_HALF_MODEL_WORDS
+                                   + ').')
+    return out
 
 
 # ============================================================================= reels (package 14)
