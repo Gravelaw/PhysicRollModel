@@ -663,5 +663,112 @@ class ControlledRunTests(unittest.TestCase):
         self.assertLess(per_minute, 5.0)   # about 0.5 s per simulated minute here (60 steps)
 
 
+class RollEndsDefaultTests(unittest.TestCase):
+    """SPEC23 package 8: the end loss and heaters are opt-in and the default is bit-identical
+    (every float equal, not close); the opt-in paths close their energy ledgers; the module's
+    Bessel series against this module's own series."""
+
+    @classmethod
+    def setUpClass(cls):
+        from physicroll import roll_thermal as rt
+        cls.rt = rt
+        cls.roll = rt.RollThermalProperties(radius_m=0.135, barrel_length_m=0.6)
+        cls.hdr = rt.SprayHeader(nozzle_pitch_m=0.052, standoff_m=0.2, spray_angle_rad=0.8,
+                                 spray_mean_htc_w_m2k=3400.0, offset_angle_rad=0.17)
+        cls.kw = dict(axial_cell_m=0.02, radial_cells=6)
+        n = len(cls.hdr.nozzle_positions(0.6))
+        cls.lv0 = [1.0] * n
+        cls.lv1 = list(cls.lv0)
+        cls.lv1[4] = 0.0
+
+    @classmethod
+    def seg(cls, lv, d, tc=318.15):
+        return cls.rt.ThermalSegment(duration_s=d, bite_heat_per_width_w_m=8e4,
+                                     roll_heat_fraction_per_roll=0.39, strip_width_m=0.5,
+                                     coolant_temperature_k=tc, nozzle_levels=lv)
+
+    def neutral_ends(self):
+        """Ends that change nothing: absent, all zero, a zero-power heater (the heater code
+        path), an end coefficient of 1e-300 W/m2K (the end-exchange code path)."""
+        rt = self.rt
+        return [rt.RollEnds(), rt.RollEnds(0.0, 330.0, ()),
+                rt.RollEnds(heaters=[{'start_m': 0.0, 'end_m': 0.1, 'power_w': 0.0}]),
+                rt.RollEnds((0.0, 1e-300))]
+
+    def test_steady_bit_identical(self):
+        base = self.rt.steady_state(self.roll, self.hdr, self.seg(self.lv1, 1.0), **self.kw)
+        for ends in self.neutral_ends():
+            r = self.rt.steady_state(self.roll, self.hdr, self.seg(self.lv1, 1.0), ends=ends,
+                                     **self.kw)
+            for key in ('radius_growth_m', 'surface_temperature_k', 'mean_temperature_k',
+                        'field', 'heat_in_w', 'heat_out_w', 'thermal_crown_m'):
+                self.assertEqual(r[key], base[key], (key, ends))
+            self.assertEqual(r['solver']['iterations'], base['solver']['iterations'])
+        self.assertNotIn('ends', base)
+
+    def test_transient_and_controlled_run_bit_identical(self):
+        st = self.rt.steady_state(self.roll, self.hdr, self.seg(self.lv0, 1.0), **self.kw)
+        segs = [self.seg(self.lv1, 20.0), self.seg(self.lv0, 30.0, 320.0)]
+        base = self.rt.simulate(self.roll, self.hdr, segs, initial=st, time_step_s=2.0,
+                                **self.kw)
+        for ends in self.neutral_ends():
+            r = self.rt.simulate(self.roll, self.hdr, segs, initial=st, time_step_s=2.0,
+                                 ends=ends, **self.kw)
+            for key in ('radius_growth_m', 'field', 'stored_j', 'heat_in_j', 'heat_out_j'):
+                self.assertEqual(r[key], base[key], (key, ends))
+            run = self.rt.ControlledRun(self.roll, self.hdr, self.seg(self.lv0, 1.0),
+                                        initial=st, ends=ends, **self.kw)
+            ref = self.rt.ControlledRun(self.roll, self.hdr, self.seg(self.lv0, 1.0),
+                                        initial=st, **self.kw)
+            for a in (run, ref):
+                a.advance(self.lv1, 20.0, 2.0)
+            self.assertEqual(run.result()['field'], ref.result()['field'])
+            self.assertEqual(run.result()['heat_out_j'], ref.result()['heat_out_j'])
+
+    def test_ledgers_close_with_end_loss_and_heater(self):
+        rt = self.rt
+        ends = rt.RollEnds((2000.0, 5e5), 340.0, [{'start_m': 0.0, 'end_m': 0.04,
+                                                   'power_w': 1500.0}])
+        st = rt.steady_state(self.roll, self.hdr, self.seg(self.lv0, 1.0), ends=ends,
+                             **self.kw)
+        # the steady ledger closes to the solver's convergence (the adiabatic run of this case
+        # leaves 5.0e-9 relative at its 1e-6 K stop rule; with the ends 2.2e-9)
+        self.assertLess(abs(st['relative_energy_residual']), 1e-8)
+        self.assertEqual(st['ends']['heater_power_w'], 1500.0)
+        self.assertIn('BARREL_END_LOSS_ENTERED', st['flags'])
+        self.assertNotIn('BARREL_ENDS_ADIABATIC', st['flags'])
+        self.assertIn('ROLL_SURFACE_HEATERS_ENTERED', st['flags'])
+        segs = [self.seg(self.lv1, 20.0), self.seg(self.lv0, 30.0, 320.0)]
+        sim = rt.simulate(self.roll, self.hdr, segs, initial=st, time_step_s=2.0, ends=ends,
+                          **self.kw)
+        self.assertLess(abs(sim['relative_energy_residual']), 1e-9)
+        run = rt.ControlledRun(self.roll, self.hdr, self.seg(self.lv0, 1.0), initial=st,
+                               ends=ends, **self.kw)
+        run.advance(self.lv1, 20.0, 2.0)
+        run.advance(self.lv0, 30.0, 2.0)
+        self.assertLess(abs(run.result()['relative_energy_residual']), 1e-9)
+        # driven like simulate with one coolant, ControlledRun reproduces it with ends too
+        one = rt.simulate(self.roll, self.hdr, [self.seg(self.lv1, 20.0),
+                                                self.seg(self.lv0, 30.0)],
+                          initial=st, time_step_s=2.0, ends=ends, **self.kw)
+        for x, y in zip(one['radius_growth_m'], run.result()['radius_growth_m']):
+            self.assertLessEqual(abs(x - y), 1e-12)
+        for k in ('end_heat_into_roll_near_j', 'end_heat_into_roll_far_j'):
+            self.assertLessEqual(abs(one['ends'][k] - run.result()['ends'][k]),
+                                 1e-9 * abs(one['ends'][k]))
+
+    def test_bessel_series_against_this_module(self):
+        rt = self.rt
+        for x in (0.0, 0.3, 1.0, 1.7, 2.404825557695773, 2.9):
+            self.assertLess(abs(rt.bessel_j0(x) - bessel_j(0, x)), 1e-15)
+            self.assertLess(abs(rt.bessel_j1(x) - bessel_j(1, x)), 1e-15)
+        self.assertLess(abs(rt.bessel_j0(rt.BESSEL_J0_FIRST_ZERO)), 1e-15)
+        # the radial-transient roots of this module are the fall-off roots of the module
+        for bi in (0.5, 3.0, 20.0):
+            self.assertLess(abs(bessel_roots(bi, 1)[0] - rt.falloff_beta(bi)), 1e-9)
+        with self.assertRaises(ValueError):
+            rt.bessel_j0(3.0)
+
+
 if __name__ == '__main__':
     unittest.main()

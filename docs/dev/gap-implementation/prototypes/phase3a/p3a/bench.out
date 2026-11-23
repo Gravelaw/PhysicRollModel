@@ -1,0 +1,14 @@
+JIA11: slices 42
+  Q factor 0.5 open rolling 620.3 kN WR-BUR 620.3 kN kiss 0.0 kN length 0.0 mm crown(10 mm in) 53.18 um CONVERGED (p_c 3.396 kN/mm, a 1.097 mm)
+  Q factor 0.5 kiss rolling 590.7 kN WR-BUR 716.7 kN kiss 125.9 kN length 38.6 mm crown(10 mm in) 32.44 um CONVERGED (p_c 3.396 kN/mm, a 1.097 mm)
+  Q factor 1.0 open rolling 620.3 kN WR-BUR 620.3 kN kiss 0.0 kN length 0.0 mm crown(10 mm in) 38.96 um CONVERGED (p_c 3.213 kN/mm, a 1.083 mm)
+  Q factor 1.0 kiss rolling 582.0 kN WR-BUR 693.2 kN kiss 111.2 kN length 38.6 mm crown(10 mm in) 24.65 um CONVERGED (p_c 3.213 kN/mm, a 1.083 mm)
+  Q factor 2.0 open rolling 620.3 kN WR-BUR 620.3 kN kiss 0.0 kN length 0.0 mm crown(10 mm in) 25.70 um CONVERGED (p_c 3.048 kN/mm, a 1.070 mm)
+  Q factor 2.0 kiss rolling 575.6 kN WR-BUR 673.7 kN kiss 98.1 kN length 35.6 mm crown(10 mm in) 16.83 um CONVERGED (p_c 3.048 kN/mm, a 1.070 mm)
+  source: open 620.25 / 620.25 / 0 / 0 / 45.56; kiss 595.99 / 661.29 / 65.30 / 36.0 / 36.54   (1 s)
+MAS83: camber for a flat strip at J = 0 (crown at 25 mm from the edge): 154.2 um on radius
+  J  -40 tf: kiss 1044 kN = 35.5 % of the load, length 292 mm/side, h_c 17.78 um, centre minus edge(25 mm) -0.578 um CONVERGED_WITH_DAMPED_STEPS
+  J  -20 tf: kiss 779 kN = 26.5 % of the load, length 292 mm/side, h_c 17.64 um, centre minus edge(25 mm) -0.276 um CONVERGED
+  J    0 tf: kiss 517 kN = 17.6 % of the load, length 292 mm/side, h_c 17.51 um, centre minus edge(25 mm) 0.000 um CONVERGED
+  J   20 tf: kiss 271 kN = 9.2 % of the load, length 185 mm/side, h_c 17.41 um, centre minus edge(25 mm) -0.032 um CONVERGED
+  source: kiss about 22 % of the whole at -40 tf (40 s)

@@ -1,0 +1,222 @@
+{
+ "case_pass": "F2",
+ "step": 0.03,
+ "F0_n": 1843256.8799036415,
+ "pairs": [
+  {
+   "x": "exit_thickness_m",
+   "y": "entry_thickness_m",
+   "status": "OK",
+   "mixed_force": -2.0996183972418363,
+   "product_force": -5.247669167991909
+  },
+  {
+   "x": "exit_thickness_m",
+   "y": "entry_tension_pa",
+   "status": "OK",
+   "mixed_force": 0.3456802904388263,
+   "product_force": 0.373957286529455
+  },
+  {
+   "x": "exit_thickness_m",
+   "y": "exit_tension_pa",
+   "status": "OK",
+   "mixed_force": 1.7277540083671825,
+   "product_force": 1.2622384809496843
+  },
+  {
+   "x": "exit_thickness_m",
+   "y": "friction_coefficient",
+   "status": "OK",
+   "mixed_force": -8.478023736691423,
+   "product_force": -6.366056699466157
+  },
+  {
+   "x": "exit_thickness_m",
+   "y": "mean_flow_stress_pa",
+   "status": "OK",
+   "mixed_force": -10.05940873921023,
+   "product_force": -8.02219166458391
+  },
+  {
+   "x": "exit_thickness_m",
+   "y": "work_roll_radius_m",
+   "status": "OK",
+   "mixed_force": -8.22060050214029,
+   "product_force": -6.372132882490563
+  },
+  {
+   "x": "entry_thickness_m",
+   "y": "entry_tension_pa",
+   "status": "OK",
+   "mixed_force": -0.27765246709764685,
+   "product_force": -0.22582140406636295,
+   "mixed_gauge": -0.08249458309981879,
+   "product_gauge": -0.02573942541647157
+  },
+  {
+   "x": "entry_thickness_m",
+   "y": "exit_tension_pa",
+   "status": "OK",
+   "mixed_force": -0.6390014606466403,
+   "product_force": -0.762227335319483,
+   "mixed_gauge": -0.06598735597930896,
+   "product_gauge": -0.0868712381927426
+  },
+  {
+   "x": "entry_thickness_m",
+   "y": "friction_coefficient",
+   "status": "OK",
+   "mixed_force": 4.214695800560092,
+   "product_force": 3.844267551466179,
+   "mixed_gauge": 0.7150077441837198,
+   "product_gauge": 0.43796180181749145
+  },
+  {
+   "x": "entry_thickness_m",
+   "y": "mean_flow_stress_pa",
+   "status": "OK",
+   "mixed_force": 4.272788152480441,
+   "product_force": 4.844356964396579,
+   "mixed_gauge": 0.6791206698428541,
+   "product_gauge": 0.5511132894560026
+  },
+  {
+   "x": "entry_thickness_m",
+   "y": "work_roll_radius_m",
+   "status": "OK",
+   "mixed_force": 3.7839446734686324,
+   "product_force": 3.84793677314299,
+   "mixed_gauge": 0.6227997492259396,
+   "product_gauge": 0.4382148695286225
+  },
+  {
+   "x": "entry_tension_pa",
+   "y": "exit_tension_pa",
+   "status": "OK",
+   "mixed_force": 0.050120327892166194,
+   "product_force": 0.054317537350344315,
+   "mixed_gauge": -0.00330343001356562,
+   "product_gauge": 0.006192264139159843
+  },
+  {
+   "x": "entry_tension_pa",
+   "y": "friction_coefficient",
+   "status": "OK",
+   "mixed_force": -0.15376036262738466,
+   "product_force": -0.27394864581176287,
+   "mixed_gauge": 0.04668643378737703,
+   "product_gauge": -0.031218332052539412
+  },
+  {
+   "x": "entry_tension_pa",
+   "y": "mean_flow_stress_pa",
+   "status": "OK",
+   "mixed_force": -0.12811842483900068,
+   "product_force": -0.34521661472783705,
+   "mixed_gauge": 0.07174054566702558,
+   "product_gauge": -0.03928387726374
+  },
+  {
+   "x": "entry_tension_pa",
+   "y": "work_roll_radius_m",
+   "status": "OK",
+   "mixed_force": -0.19428128384914026,
+   "product_force": -0.2742101204089621,
+   "mixed_gauge": 0.02920913999742436,
+   "product_gauge": -0.03123637095868392
+  },
+  {
+   "x": "exit_tension_pa",
+   "y": "friction_coefficient",
+   "status": "OK",
+   "mixed_force": -1.458499881869604,
+   "product_force": -0.9246738464619446,
+   "mixed_gauge": -0.022846391804556568,
+   "product_gauge": -0.10536269228375213
+  },
+  {
+   "x": "exit_tension_pa",
+   "y": "mean_flow_stress_pa",
+   "status": "OK",
+   "mixed_force": -1.4269028653385727,
+   "product_force": -1.1652285195901262,
+   "mixed_gauge": 0.078867935807744,
+   "product_gauge": -0.13258411964118494
+  },
+  {
+   "x": "exit_tension_pa",
+   "y": "work_roll_radius_m",
+   "status": "OK",
+   "mixed_force": -1.5093918737866996,
+   "product_force": -0.9255564159699188,
+   "mixed_gauge": -0.05248234911296584,
+   "product_gauge": -0.10542357406673913
+  },
+  {
+   "x": "friction_coefficient",
+   "y": "mean_flow_stress_pa",
+   "status": "OK",
+   "mixed_force": 8.064772246915416,
+   "product_force": 5.876790270222676,
+   "mixed_gauge": -0.03874737452144291,
+   "product_gauge": 0.668423532787751
+  },
+  {
+   "x": "friction_coefficient",
+   "y": "work_roll_radius_m",
+   "status": "OK",
+   "mixed_force": 6.391313646852646,
+   "product_force": 4.668012195433979,
+   "mixed_gauge": -0.09139032022852833,
+   "product_gauge": 0.5314935001831953
+  },
+  {
+   "x": "mean_flow_stress_pa",
+   "y": "work_roll_radius_m",
+   "status": "OK",
+   "mixed_force": 8.468562917462284,
+   "product_force": 5.882399465202186,
+   "mixed_gauge": 0.17627742596705026,
+   "product_gauge": 0.668809768328857
+  }
+ ],
+ "single": {
+  "exit_thickness_m": {
+   "E_force": -2.94789270322606,
+   "E_gauge_constant_gap": null,
+   "second_difference_force": 10.277393393502193
+  },
+  "entry_thickness_m": {
+   "E_force": 1.7801425276602039,
+   "E_gauge_constant_gap": 0.6009145130180397,
+   "second_difference_force": -1.6886293389920783
+  },
+  "entry_tension_pa": {
+   "E_force": -0.1268557997786726,
+   "E_gauge_constant_gap": -0.042833755648865254,
+   "second_difference_force": -0.029995963883565156
+  },
+  "exit_tension_pa": {
+   "E_force": -0.4281833187375983,
+   "E_gauge_constant_gap": -0.14456505261695135,
+   "second_difference_force": 0.24301513058079613
+  },
+  "friction_coefficient": {
+   "E_force": 2.159527954494202,
+   "E_gauge_constant_gap": 0.7288254690635899,
+   "second_difference_force": 4.165539075464608
+  },
+  "mean_flow_stress_pa": {
+   "E_force": 2.7213309547544706,
+   "E_gauge_constant_gap": 0.9171242789395868,
+   "second_difference_force": 7.646661605453253
+  },
+  "work_roll_radius_m": {
+   "E_force": 2.1615891499433295,
+   "E_gauge_constant_gap": 0.7292466066890735,
+   "second_difference_force": 4.374288232829635
+  }
+ },
+ "solves": 528
+}

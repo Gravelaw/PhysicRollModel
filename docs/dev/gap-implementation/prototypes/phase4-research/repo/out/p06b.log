@@ -1,0 +1,44 @@
+--- constraints: six equipment maxima of v1 only
+grid 6 log steps 50 -> 18 um: SELECTED_DECLARED_BOUNDS_INDETERMINATE, 16 candidates
+   1 pass(es):   1 INDETERMINATE; example [50.0, 18.0] None
+   2 pass(es):   5 INDETERMINATE; example [50.0, 42.2, 18.0] None
+   3 pass(es):  10 INDETERMINATE; example [50.0, 42.2, 35.6, 18.0] None
+   selected [50.0, 18.0] peak utilisation 0.7222222222222223
+      5e-05 -> 1.8e-05 experimental_mattress [('separating_force_n', 0.606), ('roll_surface_speed_m_s', 0.722), ('entry_tension_force_n', 0.482), ('exit_tension_force_n', 0.348)]
+--- constraints: six equipment maxima of v1 only
+grid 10 log steps 50 -> 18 um: SELECTED_DECLARED_BOUNDS_INDETERMINATE, 46 candidates
+   1 pass(es):   1 INDETERMINATE; example [50.0, 18.0] None
+   2 pass(es):   9 INDETERMINATE; example [50.0, 45.1, 18.0] None
+   3 pass(es):  36 INDETERMINATE; example [50.0, 45.1, 40.8, 18.0] None
+   selected [50.0, 18.0] peak utilisation 0.7222222222222223
+      5e-05 -> 1.8e-05 experimental_mattress [('separating_force_n', 0.606), ('roll_surface_speed_m_s', 0.722), ('entry_tension_force_n', 0.482), ('exit_tension_force_n', 0.348)]
+--- constraints: six maxima + recipe rule 1 + credibility range
+grid 6 log steps 50 -> 18 um: SELECTED_DECLARED_BOUNDS_INDETERMINATE, 16 candidates
+   1 pass(es):   1 VIOLATED; example [50.0, 18.0] ['pass 1 strip exit temperature 367.7 K above 363.15 K (recipe rule 1)', 'pass 1 force per width 3.01 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   2 pass(es):   4 INDETERMINATE; example [50.0, 35.6, 18.0] None
+   2 pass(es):   1 VIOLATED; example [50.0, 42.2, 18.0] ['pass 2 force per width 2.54 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   3 pass(es):  10 INDETERMINATE; example [50.0, 42.2, 35.6, 18.0] None
+   selected [50.0, 21.34, 18.0] peak utilisation 0.48220436280137774
+      5e-05 -> 2.1341359826940353e-05 experimental_mattress [('separating_force_n', 0.417), ('roll_surface_speed_m_s', 0.423), ('entry_tension_force_n', 0.482), ('exit_tension_force_n', 0.412)]
+      2.1341359826940353e-05 -> 1.8e-05 experimental_mattress [('separating_force_n', 0.128), ('roll_surface_speed_m_s', 0.28), ('entry_tension_force_n', 0.206), ('exit_tension_force_n', 0.348)]
+--- constraints: six maxima + recipe rule 1 + credibility range
+grid 10 log steps 50 -> 18 um: SELECTED_DECLARED_BOUNDS_INDETERMINATE, 46 candidates
+   1 pass(es):   1 VIOLATED; example [50.0, 18.0] ['pass 1 strip exit temperature 367.7 K above 363.15 K (recipe rule 1)', 'pass 1 force per width 3.01 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   2 pass(es):   6 INDETERMINATE; example [50.0, 36.8, 18.0] None
+   2 pass(es):   3 VIOLATED; example [50.0, 45.1, 18.0] ['pass 2 force per width 2.73 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   3 pass(es):  35 INDETERMINATE; example [50.0, 45.1, 36.8, 18.0] None
+   3 pass(es):   1 VIOLATED; example [50.0, 45.1, 40.8, 18.0] ['pass 3 force per width 2.45 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   selected [50.0, 24.46, 18.0] peak utilisation 0.48220436280137774
+      5e-05 -> 2.445579328817766e-05 experimental_mattress [('separating_force_n', 0.31), ('roll_surface_speed_m_s', 0.4), ('entry_tension_force_n', 0.482), ('exit_tension_force_n', 0.472)]
+      2.445579328817766e-05 -> 1.8e-05 experimental_mattress [('separating_force_n', 0.204), ('roll_surface_speed_m_s', 0.298), ('entry_tension_force_n', 0.236), ('exit_tension_force_n', 0.348)]
+--- constraints: six maxima + recipe rule 1 + credibility range
+grid 16 log steps 50 -> 18 um: SELECTED_DECLARED_BOUNDS_INDETERMINATE, 121 candidates
+   1 pass(es):   1 VIOLATED; example [50.0, 18.0] ['pass 1 strip exit temperature 367.7 K above 363.15 K (recipe rule 1)', 'pass 1 force per width 3.01 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   2 pass(es):  10 INDETERMINATE; example [50.0, 36.3, 18.0] None
+   2 pass(es):   5 VIOLATED; example [50.0, 46.9, 18.0] ['pass 2 strip exit temperature 364.4 K above 363.15 K (recipe rule 1)', 'pass 2 force per width 2.84 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   3 pass(es):  98 INDETERMINATE; example [50.0, 46.9, 36.3, 18.0] None
+   3 pass(es):   7 VIOLATED; example [50.0, 46.9, 44.0, 18.0] ['pass 3 force per width 2.66 kN/mm above 2.3 kN/mm (roll gap not credible)']
+   selected [50.0, 24.77, 18.0] peak utilisation 0.48220436280137774
+      5e-05 -> 2.4770112189742876e-05 experimental_mattress [('separating_force_n', 0.301), ('roll_surface_speed_m_s', 0.397), ('entry_tension_force_n', 0.482), ('exit_tension_force_n', 0.478)]
+      2.4770112189742876e-05 -> 1.8e-05 experimental_mattress [('separating_force_n', 0.211), ('roll_surface_speed_m_s', 0.3), ('entry_tension_force_n', 0.239), ('exit_tension_force_n', 0.348)]
+seconds 20.0 solves 206

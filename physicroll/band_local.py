@@ -52,6 +52,7 @@ across the barrel; a strip entry temperature across the width.
 import math
 
 from . import bite_tribology as bt
+from . import spray_rows
 from . import strip_shape as ss
 from .band_process import (bite_mean_pressure_pa, keys, not_supplied, num,
                            pass_heat_partition, tribology_objects)
@@ -363,13 +364,25 @@ def _strip_samples(th, steady):
     idx = ss.strip_sample_indices(z_all, th.centre, th.width)
     # the oil SUPPLY reads how much liquid lands: the flow profile (linear in the level),
     # not the cooling weight (level**n)
-    weights = th.header.flow_profile(z_all, th.levels)
-    pos = th.positions
-    near = []
-    for i in idx:
-        j = min(range(len(pos)), key=lambda k: abs(pos[k] - z_all[i]))
-        near.append(th.levels[j])
+    weights = _flow(th, z_all, th.levels)
+    near = _near(th, [z_all[i] for i in idx], th.levels)
     return idx, [z_all[i] for i in idx], [weights[i] for i in idx], near
+
+
+def _flow(th, z_all, levels):
+    """The header's liquid profile (SPEC23 package 9: of all rows with spray rows, each row's
+    share of the header's total flow, linear in its level)."""
+    if getattr(th, 'rows', None) is not None:
+        return th.flow_profile(z_all, levels)
+    return th.header.flow_profile(z_all, levels)
+
+
+def _near(th, zs, levels):
+    """The level of the nearest nozzle at each point (with rows: the largest over the rows)."""
+    if getattr(th, 'rows', None) is not None:
+        return th.nearest_levels(zs, levels)
+    pos = th.positions
+    return [levels[min(range(len(pos)), key=lambda k: abs(pos[k] - x))] for x in zs]
 
 
 def local_state_section(case, w, th, steady, trib, bite, heat_row, friction_row, cycle,
@@ -415,10 +428,8 @@ def local_state_section(case, w, th, steady, trib, bite, heat_row, friction_row,
             if sup is None:
                 return None
             z_all = steady['z_m']
-            wts = th.header.flow_profile(z_all, levels)
-            pos = th.positions
-            near = [levels[min(range(len(pos)), key=lambda k: abs(pos[k] - z_all[i]))]
-                    for i in idx]
+            wts = _flow(th, z_all, levels)
+            near = _near(th, [z_all[i] for i in idx], levels)
             return dict(sup, q_per_length_m2_s=[sup['q_unit_m2_s'] * wts[i] for i in idx],
                         nozzle_level=near)
         # the starting state's roll surface FROM THE HEALTHY-HEADER REFERENCE on the strip
@@ -711,6 +722,15 @@ EVENT_FOLLOWS_LIMITATION = (
     'row or minimum flow that stays on are not modelled (no carry-over time is known; '
     'single-row header). The lower bound holds the supply as before the event.')
 EVENT_SUPPLY_OPTIONS = ('held', 'follows_valves')
+# SPEC23 package 9: with spray rows the supply following the valves keeps the rows that stay on
+EVENT_FOLLOWS_BASIS_ROWS = ('as if the supply of the switched nozzles had already stopped '
+                            '(steady supply model of every row at its levels at the snapshot: a '
+                            'row that stays on goes on supplying; no carry-over)')
+EVENT_FOLLOWS_LIMITATION_ROWS = (
+    'Upper bound of the film effect on a header of rows: the switched nozzles stop supplying at '
+    'once (steady supply model) while the rows that stay on go on; the oil already on the roll '
+    'and strip is not modelled (no carry-over time is known). The lower bound holds the supply '
+    'as before the event.')
 
 
 def supply_params(params, supply_of, levels, mode):
@@ -733,6 +753,46 @@ def _bounds(held, follows, weight):
             'following_valves_i_units': follows['mechanical_net_i_units'],
             'inlet_weight': weight, 'smallest_over_weights_0_to_1_i_units': min(vals),
             'largest_over_weights_0_to_1_i_units': max(vals)}, differs
+
+
+def _event_bound(th, lv_at, ts, snaps):
+    """SPEC23 package 9: the oil-supply bound the header (or the entry) chooses for one event;
+    ``chosen`` None leaves both bounds open (no choice, or the event switches a nozzle of a row
+    that stays on)."""
+    ch = th.oil_choice
+    out = {'chosen': None, 'chosen_by': None, 'basis': ch['basis'] if ch else None}
+    if lv_at is None or ch is None:
+        return out
+    start = lv_at(-1e30)
+    during = [lv_at(ts)] + [lv_at(s['time_s']) for s in snaps]
+    got = spray_rows.event_choice(ch, th.rows_layout['stays_flat'], start, during)
+    if got is None and ch.get('chosen_by') == 'header':
+        out['basis'] = ('this event switches a nozzle of a row that stays on, so the header\'s '
+                        'choice does not hold for it: both bounds are open')
+    elif got is not None:
+        out.update(chosen=got['event_oil_supply'], chosen_by=got['chosen_by'],
+                   basis=got['basis'])
+    return out
+
+
+def _supply_to_need(z, idx, d0, base_s, params, supply_of, lv_at, snaps):
+    """SPEC23 package 9: the supply following the valves over the film's need (the smooth
+    film at the lane's temperature) at the worst strip lane over the event's snapshots; the two
+    bounds coincide when it is at least 1 everywhere (the supply never limits the film)."""
+    worst, at = None, None
+    for snap in snaps:
+        p = supply_params(params, supply_of, lv_at(snap['time_s']), 'follows_valves')
+        d_end = [a + snap['surface_temperature_k'][i] - base_s[i] for a, i in zip(d0, idx)]
+        ch = local_changes(z, d_end, p)
+        for zz, sup, need in zip(z, ch['supplied_film_m'], ch['smooth_film_thickness_m']):
+            r = sup / need
+            if worst is None or r < worst:
+                worst, at = r, zz
+    return {'bounds': 'COINCIDE' if worst >= 1.0 else 'DIFFER',
+            'supply_to_need_ratio_at_worst_lane': worst, 'worst_lane_position_m': at,
+            'bounds_basis': ('the two bounds coincide when the supply following the valves '
+                             'covers the film\'s need on every strip lane (ratio >= 1): the film '
+                             'is then not starved in either bound')}
 
 
 def event_sources(context, sp, sens, th):
@@ -802,8 +862,11 @@ def event_sources(context, sp, sens, th):
                     p = supply_params(params, supply_of, lv_at(snap['time_s']),
                                       'follows_valves')
                     rows[key] = one(snap, *base, p)
+                multi = getattr(th, 'rows', None) is not None
                 out['with_supply_following_valves'] = dict(
-                    rows, basis=EVENT_FOLLOWS_BASIS, limitations=[EVENT_FOLLOWS_LIMITATION])
+                    rows, basis=EVENT_FOLLOWS_BASIS_ROWS if multi else EVENT_FOLLOWS_BASIS,
+                    limitations=[EVENT_FOLLOWS_LIMITATION_ROWS if multi
+                                 else EVENT_FOLLOWS_LIMITATION])
                 nb, differs = {}, False
                 for key in ('at_20_s', 'at_peak'):
                     nb[key], d = _bounds(out[key], rows[key],
@@ -811,6 +874,14 @@ def event_sources(context, sp, sens, th):
                     differs = differs or d
                 out['net_bounds_i_units'] = nb
                 out['sign_depends_on_oil_supply_bound'] = differs
+            if getattr(th, 'rows', None) is not None:          # SPEC23 package 9
+                ob = _event_bound(th, lv_at, ts, (s20, peak))
+                if 'with_supply_following_valves' in out:
+                    ob.update(_supply_to_need(z, idx, d0, ev['base_surface'], params, supply_of,
+                                              lv_at, (s20, peak)))
+                out['oil_supply_bound'] = ob
+                if ob['chosen_by'] is not None or 'with_supply_following_valves' in out:
+                    out['oil_supply_basis'] = spray_rows.CARRY_OVER_BASIS
             return out
         except (ValueError, ArithmeticError) as exc:
             return {'status': 'FAILED', 'not_supplied': False, 'error': f'local_sources: {exc}'}
@@ -887,7 +958,8 @@ def local_sources_section(case, w, context, sp, sens, shape_steady, th, events_r
                    'monitor_position_m': ls['monitor_position_m'],
                    'at_20_s': ls['at_20_s'], 'at_peak': ls['at_peak']}
             for k in ('with_supply_following_valves', 'net_bounds_i_units',
-                      'sign_depends_on_oil_supply_bound'):     # keys only when computed
+                      'sign_depends_on_oil_supply_bound',
+                      'oil_supply_bound'):     # keys only when computed
                 if k in ls:
                     row[k] = ls[k]
             ev_rows.append(row)
@@ -895,7 +967,12 @@ def local_sources_section(case, w, context, sp, sens, shape_steady, th, events_r
             e[k]['sign_depends_on_inlet_weight'] for e in ev_rows for k in ('at_20_s',
                                                                              'at_peak')):
         flags.append(SRC_FLAG_WEIGHT)
-    supply_flag = any(e.get('sign_depends_on_oil_supply_bound') for e in ev_rows)
+    # SPEC23 package 9: a bound chosen by the header (or the entry) on a header of rows leaves
+    # the sign decided; a single-row header has no 'oil_supply_bound' and keeps the flag
+    supply_flag = any(e.get('sign_depends_on_oil_supply_bound')
+                      and not (e.get('oil_supply_bound') or {}).get('chosen') for e in ev_rows)
+    from_rows = any((e.get('oil_supply_bound') or {}).get('chosen_by') == 'header'
+                    for e in ev_rows)
 
     def peak(series_):
         return None if series_ is None else max(series_, key=abs)
@@ -966,5 +1043,6 @@ def local_sources_section(case, w, context, sp, sens, shape_steady, th, events_r
                                     'BELOW_REPORTING_THRESHOLD',
                       'fast_path': f'events: the snapshot nearest start + min({FAST_PATH_TIME_S:g}'
                                    ' s, duration) [D, SPEC19: analyst choice]'},
-            'flags': flags + ([SRC_FLAG_SUPPLY] if supply_flag else []),
+            'flags': flags + ([SRC_FLAG_SUPPLY] if supply_flag else [])
+            + ([spray_rows.FLAG_FROM_ROWS] if from_rows else []),
             'limitations': list(LIMITATIONS) + list(SOURCE_LIMITATIONS)}

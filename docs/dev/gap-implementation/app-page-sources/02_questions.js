@@ -89,7 +89,7 @@
         (q.unknown === 'preset' ? 'none' : "Don't know") + '" aria-describedby="' + ctx.prefix + '-h-' + q.id +
         '">' + unitText(q) + '<span class="small soft">separate with commas</span></div>';
     }
-    if (q.kind === 'list') { return listEditor(q, ctx); }
+    if (q.kind === 'list') { return listEditor(q, ctx) + (q.id === 'spray_rows' && ctx.prefix === 'f' ? '<div data-view="rows">' + VIEWS.rows() + '</div>' : ''); }
     if (q.kind === 'positions') { return bandsInput(q, ctx); }
     if (q.kind === 'nozzles') { return nozzleInput(q, ctx); }
     return '';

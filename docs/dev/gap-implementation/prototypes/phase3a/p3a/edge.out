@@ -1,0 +1,7 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+pointwise edge slice 0.0100 m (48 slices): I at 5 mm from the edge 169.7 I-units = -118.769 MPa; last-slice line load / centre 2.564; CONVERGED 0.24 s
+pointwise edge slice 0.0050 m (69 slices): I at 5 mm from the edge 178.8 I-units = -125.159 MPa; last-slice line load / centre 2.861; CONVERGED 0.70 s
+pointwise edge slice 0.0025 m (111 slices): I at 5 mm from the edge 157.1 I-units = -109.972 MPa; last-slice line load / centre 3.341; CONVERGED 2.81 s
+kernel    edge slice 0.0100 m (48 slices): I at 5 mm from the edge 1586.7 I-units = -1110.681 MPa; last-slice line load / centre 2.525; CONVERGED 0.27 s
+kernel    edge slice 0.0050 m (69 slices): I at 5 mm from the edge 1670.7 I-units = -1169.456 MPa; last-slice line load / centre 2.805; CONVERGED 0.64 s
+kernel    edge slice 0.0025 m (111 slices): I at 5 mm from the edge 1481.6 I-units = -1037.097 MPa; last-slice line load / centre 3.246; CONVERGED 2.80 s

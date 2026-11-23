@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 27 products, 1211 sourced facts, 210 sources. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 27 products, 1214 sourced facts, 210 sources. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -71,7 +71,8 @@ Most important flag of the battery report: the two schedules quoted in earlier v
 ### Closed gap
 
 - Closed gap: roll contact begins at 0.1–0.2 mm [PK-S1]; "<100 µm" [PK-S2]; "~0.080 mm" [PK-S4]. [PK-S1, PK-S2, PK-S4]
-- Roll force is ineffective for gauge below about 50 µm. Tension is the fine control and speed the coarse control (the "speed effect", through oil-film hydrodynamics). [PK-S1, PK-S4]
+- Trade sources state that roll force is ineffective for gauge below about 50 µm, with tension the fine control and speed the coarse control (the "speed effect", through oil-film hydrodynamics) [PK-S1, PK-S4]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. [PK-S1, PK-S4]
+- The speed effect has three named causes: the oil film in the roll gap [PK-S1, PK-S4], the backup-roll necks rising in their oil-film bearings as the speed rises, and the softening of the metal by bite heat [P4-IJCA EX; P4-HTM VP, read in the Phase 4 research]. The tool's speed sensitivity rests on how friction falls with speed, so it covers the friction part only; on a mill with oil-film bearings a measured speed effect also contains a part the roll-gap model cannot give. [PK-S1, PK-S4; vendor_or_trade_page]
 - An Achenbach mill uses position control at 300 µm and constant force on the doubled final pass. [PK-S28]
 
 ### Doubling threshold
@@ -512,7 +513,7 @@ Literature statements, not model outputs: the tool has no roll-wear model and no
 - A curve of strip temperature rise against reduction, speed and gauge; micrometres of gauge per kelvin of oil; oil-film thickness against temperature.
 - Oil flow per metre of barrel on a foil mill; roll-change and regrind intervals for finishing rolls.
 - A direct measurement of temperature against dyne, gloss or roll wear; property or thickness bands traced to a width-wise temperature difference.
-- Full texts on hosts outside the research session's allowed network domains: the heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis, engineeringmechanics.cz, alufoil.org, aluminium-guide.com.
+- Full texts on hosts outside the research session's allowed network domains: the heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis (read in part later, in the Phase 4 research: see PK-S16), engineeringmechanics.cz, alufoil.org, aluminium-guide.com.
 - A published heat partition or spray coefficient for sheet-gauge cold rolling: the survey has foil-mill data only.
 
 ## Alloy groups: hardening and softening data found
@@ -549,6 +550,53 @@ Plane-strain factor (plane-strain yield / uniaxial yield) under Hill's 1948 crit
 | mean normal anisotropy (r_0 + 2 r_45 + r_90)/4 = 1.075 | 1.169130 | +1.2 % | [D, re-derived in SPEC17] |
 
 Hill-type criteria are known to be poor for aluminium [M, from memory, as in the report]. The engine keeps the isotropic 2/sqrt(3); no bite uses these factors.
+
+## Recipe rules: pinhole limits by gauge and softening onsets
+
+Two rule tables read by `physicroll/recipe_rules.py` (the case section `recipe_checks`). Look-ups only: no pinhole model, no softening or recovery model.
+
+### Pinhole acceptance limits by gauge and grade
+
+Maximum pinholes per m², as the standards state them: the limit the product must meet at this gauge; the tool does not predict pinholes. Bands are closed at both ends; a gauge on the end shared by two bands belongs to the LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst choice].
+
+| Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |
+|---|---|---|---|---|---|---|
+| GB/T 3198-2020 | 6.0 µm | 500 | 1000 | 1500 | PK-S14 | V |
+| GB/T 3198-2020 | 6.5-7 µm | 150 | 300 | 500 | PK-S14 | V |
+| GB/T 3198-2020 | 7-9 µm | 100 | 150 | 200 | PK-S14 | V |
+| GB/T 3198-2020 | 9-12 µm | 20 | 50 | 100 | PK-S14 | V |
+| GB/T 3198-2020 | 20-40 µm | 0 | 5 | 10 | PK-S14 | V |
+| GB/T 33143-2022 | up to 10 µm | 15 | 20 | 30 | BF-S2 | EX |
+| GB/T 33143-2022 | 10-13 µm | 6 | 10 | 15 | BF-S2 | EX |
+| GB/T 33143-2022 | 13-15 µm | 3 | 5 | 10 | BF-S2 | EX |
+| GB/T 33143-2022 | 15-20 µm | 0 | 3 | not captured | BF-S2 | EX |
+| T/ZZB 2638-2022 | 8-10 µm | 20 (one limit for every grade) |  |  | BG-G3 | FT |
+| T/ZZB 2638-2022 | 10-13 µm | 10 (one limit for every grade) |  |  | BG-G3 | FT |
+| T/ZZB 2638-2022 | 13-15 µm | 5 (one limit for every grade) |  |  | BG-G3 | FT |
+| T/ZZB 2638-2022 | 15-20 µm | 0 (one limit for every grade) |  |  | BG-G3 | FT |
+
+- GB/T 3198-2020, aluminium and aluminium-alloy foil (packaging and household foil): the standard text was read as excerpts [F]; the pinhole table is a third-party transcription [V]: the standard itself was not seen for it. Not covered: below 6.0 µm; between 6.0 and 6.5 µm; between 12 and 20 µm (not in the transcription); above 40 µm.
+- GB/T 33143-2022, aluminium foil for lithium-ion batteries (collector foil): a draft English translation with tables, read as long excerpts (tables partly garbled in the report's read); the ordinary grade at 15-20 µm was not captured. Not covered: above 20 µm (the standard stops at 20 µm).
+- T/ZZB 2638-2022, battery collector foil (a group standard): full text read by the second battery report; one limit per gauge band. Not covered: below 8 µm; above 20 µm.
+- Missing in every source: any table relating pinhole count to gauge for a given stock, alloy or oil filtration grade, and any filtration-grade data. The rule states the applicable acceptance limit; it does not predict pinholes.
+- Foreign particles of 10-70 µm perforate 40 µm foil; Al-Fe particles of 2-3 µm do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15]
+
+### Softening onsets by alloy group
+
+Published onsets: the onsets come from heating tests, not from a coil cooling down: a rough guide, not a limit.
+
+| Alloy group | Temper | Kind | Onset as stated | Onset [K] | Heating condition | Source | Read |
+|---|---|---|---|---|---|---|---|
+| 8079 and 8021 | any | published test | softening start 200-220 °C | 473.15-493.15 | as-rolled 50 µm foil of an industrial route without intermediate anneal (1050, 1200, 8079, 8021); the heating rate and time of the test are not given in the report | TM-LB6 | EX (figure values partly unreadable) |
+| 1050 | any | published test | softening start above 260 °C (the upper end is not stated) | above 533.15 | as-rolled 50 µm foil of an industrial route without intermediate anneal (1050, 1200, 8079, 8021); the heating rate and time of the test are not given in the report | TM-LB6 | EX (figure values partly unreadable) |
+| 8021 foil, 40 µm | any | published test | softening from 180 °C when heated at 40 °C/h | 453.15 | heated at 40 °C/h; 40 µm foil after 92 % cold reduction, 47.6 HV as rolled; heated at 10 °C/h it softens from the start (no onset temperature) | TM-LB18 | EX |
+| 1235-H18 (a vendor statement) | H18 | vendor statement | softens fast above 220 °C (one vendor page) | above 493.15 | one vendor page on 1235-H18 foil; no test, heating rate or time given; the report lists it under "not found" (recrystallisation temperature by alloy for hard foil) | BG-G43 | VP |
+
+- Battery foil (1060, also 1235 and 1100, 13 µm): strength and elongation were tracked for days after rolling at coil temperatures of 80-110 °C; elongation drops at 90 °C and above (also written "above 90 °C"), by over 20 % at worst; a 98 °C coil decays for over 60 days; coils at or below 80 °C settle in 16-20 days. [PT-T1 PT-T2; EX; figures not seen by the report] Threshold used: 363.15 K.
+- Missing in every source: a time-temperature limit per alloy for a coil. Only the battery-foil 90 °C statement has a time scale, and its figures were not seen. The check compares temperatures only; it has no softening or recovery kinetics.
+- Strip inside the roll gap: "above 200 °C needed before softening shows" (the report names no alloy for this statement). Context only, not used by the rule. [PT-T4]
+- Recovery of 1050 rolled 99.6 %: measured at 140-220 °C from 1 min; activation energy 131 rising to 186 kJ/mol. Context only: a time-temperature model from it is not built. [PT-T32]
+- 1100-H18 tested hot after holding up to 10 000 h: 165 / 150 MPa (tensile / yield) at room temperature; 145 / 130 at 100 °C; 125 at 150 °C; 40 at 205 °C. Context only. [PT-T31, PT-T39]
 
 ## 1. Li-ion cathode current-collector foil (`battery_collector_foil`)
 
@@ -1393,7 +1441,8 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 
 - Per-pass reduction span: 44.0–60.0 % [computed from PK-S2, PK-S3, PK-S16]. Computed from the single passes of the PK-S2, PK-S3 and PK-S16 schedules (multi-pass blocks excluded).
 - Pass speed: 175–1000 m/min [PK-S2, PK-S3]. 700–1000 m/min in the PK-S2 schedule; 175 / 325 / 560 m/min on the three PK-S3 foil mills.
-- Alcoa Yennora (1145): tension-speed AGC; loads 360–460 t; exit stress 4.6–5.0 kg/mm²; target 700 m/min, actual about 490–600 m/min; coolant viscosity 1.9 (unit not shown), 38–55 °C. [PK-S16]
+- Alcoa Yennora (1145): tension-speed AGC; loads 360–460 t; exit stress 4.6–5.0 kg/mm²; target 700 m/min on the last three passes, reached about 490 and 600 m/min on the two single-sheet passes and about 530 m/min on the doubled pass; coolant viscosity 1.9 (unit not shown). [PK-S16]
+- Alcoa Yennora coolant temperature: a working window of 38–42 °C set by two web defects (ladder below 38 °C, herringbone above 42 °C); 55 °C was reached only after the film strength was raised by alcohol additions; the suggested settings table prints ">45 °C". [PK-S16]
 - Alcoa Yennora chromed work rolls "5–7 Ra" and "14–16 Ra" (unit not shown, probably µin). [PK-S16]
 - Alcoa Yennora final anneal between 235 °C / 90 h and 285 °C / 2 h. [PK-S16]
 - PK-S3 TRC 8079: final anneal 270 °C / 11 h; about 10 pinholes/dm² reported. [PK-S3]
@@ -1421,18 +1470,31 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 | 6 | 56 µm | 14 µm | 2 | 75.0 % (computed; mean 50.0 % per pass) | — |
 | 7 | 2×14 µm | 2×6.35 µm | 1 | 54.6 % (computed) | — |
 
-**PK-S16 Alcoa Yennora 1145, 29 µm → 2×6.5 µm** (1145) [PK-S16]. Final pass printed "13D" (2×6.5 µm).
+**PK-S16 Alcoa Yennora 1145, 0.22 mm → 2×6.5 µm** (1145) [PK-S16]. The thesis's process flow path (Table 6.2): passes 1 to 3 on foil mill 1, pass 4 and the doubled pass on foil mill 2; printed reductions 47.3, 50, 50, 51.7 and 53.6 %; the doubled pass printed as 0.0280 → 0.013 mm (two sheets) and "13D"; target 700 m/min on the last three passes, reached about 490, 600 and 530 m/min (400, 498 and 466 m/min before the settings were unified; Table 7.2 and section 7.3).
 
 | Step | Entry | Exit | Passes | Reduction | Speed |
 |---|---|---|---|---|---|
-| 1 | 29 µm | 14 µm | 1 | 51.7 % (computed) | — |
-| 2 | 2×14 µm | 2×6.5 µm | 1 | 53.6 % (computed) | — |
+| 1 | 220 µm | 116 µm | 1 | 47.3 % (computed) | — |
+| 2 | 116 µm | 58 µm | 1 | 50.0 % (computed) | — |
+| 3 | 58 µm | 29 µm | 1 | 50.0 % (computed) | — |
+| 4 | 29 µm | 14 µm | 1 | 51.7 % (computed) | — |
+| 5 | 2×14 µm | 2×6.5 µm | 1 | 53.6 % (computed) | — |
+
+**PK-S16 Alcoa Yennora 1145, 6.35 µm variant, 0.22 mm → 2×6.35 µm** (1145) [PK-S16]. The trial route for 6.35 µm of the same table (passes 1 and 2 as the 6.5 µm route); printed reductions 53.4, 51.9 and 51.2 % for passes 3 to 5; the doubled pass printed as 0.0260 → 0.0127 mm (two sheets); no speeds printed.
+
+| Step | Entry | Exit | Passes | Reduction | Speed |
+|---|---|---|---|---|---|
+| 1 | 220 µm | 116 µm | 1 | 47.3 % (computed) | — |
+| 2 | 116 µm | 58 µm | 1 | 50.0 % (computed) | — |
+| 3 | 58 µm | 27 µm | 1 | 53.4 % (computed) | — |
+| 4 | 27 µm | 13 µm | 1 | 51.9 % (computed) | — |
+| 5 | 2×13 µm | 2×6.35 µm | 1 | 51.2 % (computed) | — |
 
 ### Final pass
 
-- Entry gauge: 14 µm [computed from PK-S2, PK-S3, PK-S16]. Computed from the last (doubled) pass of each schedule.
-- Reduction: 53.6–54.6 % [computed from PK-S2, PK-S3, PK-S16]. Computed from the last (doubled) pass of each schedule.
-- Speed, doubled final pass: 490–700 m/min [PK-S2, PK-S16]. 700 m/min in the PK-S2 schedule; Alcoa Yennora target 700 m/min, actual about 490–600 m/min [PK-S16].
+- Entry gauge: 13–14 µm [computed from PK-S2, PK-S3, PK-S16]. Computed from the last (doubled) pass of each schedule.
+- Reduction: 51.2–54.6 % [computed from PK-S2, PK-S3, PK-S16]. Computed from the last (doubled) pass of each schedule.
+- Speed, doubled final pass: 466–700 m/min [PK-S2, PK-S16]. 700 m/min in the PK-S2 schedule; the Alcoa Yennora doubled pass (2×14 → 2×6.5 µm) ran at 466 m/min and, after the settings were unified, about 530 m/min, against a target of 700 m/min; the 490 and 600 m/min of that source belong to the two single-sheet passes before it [PK-S16].
 
 ### Quality requirements
 
@@ -2391,7 +2453,7 @@ Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
 | PK-S13 | ASTM B373-19 | abstract_or_snippet | S | <https://www.astm.org/b0373-19.html> | — |
 | PK-S14 | GB/T 3198-2020 text; pinhole table transcription | excerpt | F, excerpts / V | <https://www.foodcontactscience.com/uploads/20230517/1a7d21c14a7d15e5b723fcb613cd09c4.pdf><br><https://chinastandards.org/standards/gb-t-3198-2020><br><https://www.zhengchongcai.cn/tools/aluminum-foil.html> | standard text read as excerpts; the pinhole table is a third-party transcription [V] |
 | PK-S15 | YBB00152002-2015 | abstract_or_snippet | S | <https://www.gb-gbt.com/PDF/Chinese.aspx/YBB00152002-2015> | snippet that reproduces the clauses |
-| PK-S16 | Mansell, PhD thesis, UTS 2007 (Alcoa Yennora) | abstract_or_snippet | S | <https://opus.lib.uts.edu.au/bitstream/10453/44028/13/02Whole%20part%202.pdf><br><https://opus.lib.uts.edu.au/bitstream/10453/44028/10/01Front%20part%201.pdf> | — |
+| PK-S16 | Mansell, PhD thesis, UTS 2007 (Alcoa Yennora) | excerpt | FT of the contents, chapter 5.4 and chapters 6 and 7, excerpt | <https://opus.lib.uts.edu.au/bitstream/10453/44028/13/02Whole%20part%202.pdf><br><https://opus.lib.uts.edu.au/bitstream/10453/44028/10/01Front%20part%201.pdf> | read further on 2026-11-23 (Phase 4 research) as the OCR text of a scan: the contents, chapter 5.4 (tension, torque, inertia), chapter 6 (web failure) and chapter 7 (steady-state speed variables); the figures are not legible and the other chapters were not read |
 | PK-S17 | Symetal, foil for food containers | vendor_or_trade_page | V | <https://www.symetal.gr/en/foil-for-food-containers> | — |
 | PK-S18 | Impol foils | vendor_or_trade_page | V | <https://www.impol.com/products/rolled-products/foils/> | — |
 | PK-S19 | Aluberg TDS 39A05, cold-form laminate | vendor_or_trade_page | V | <https://www.aluberg.it/images/certificati/TDS/39A05_Ed_11.pdf> | — |

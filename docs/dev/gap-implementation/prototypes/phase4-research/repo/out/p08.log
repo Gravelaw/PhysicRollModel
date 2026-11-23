@@ -1,0 +1,6 @@
+checked_pass exit_code 0 seconds .101414122
+schedule_search exit_code 0 seconds .157658258
+operating_replay exit_code 0 seconds .094785833
+prescribed_transport_t1 exit_code 0 seconds .095564121
+torque_driven_span_reel_t2 exit_code 0 seconds .252512411
+two_reel_span_t2 exit_code 0 seconds .660875484

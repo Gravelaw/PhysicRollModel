@@ -1,0 +1,12 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+kernel    FOUND J 114.14 kN/chock (c2 -0.0034 I-units, 4 iterations, 6 solves); kiss 0.00 kN; h_c 31.780 um; zone edge -895.8 I; solves {'CONVERGED'}
+          with a range of -50 / +50 kN/chock: ('NOT_IN_RANGE_BELOW', (3159.72984751957, 1926.7108375447958))
+pointwise FOUND J 111.01 kN/chock (c2 -0.0012 I-units, 4 iterations, 6 solves); kiss 0.00 kN; h_c 31.879 um; zone edge -95.5 I; solves {'CONVERGED'}
+          with a range of -50 / +50 kN/chock: ('NOT_IN_RANGE_BELOW', (336.1504786255321, 195.65342444898909))
+8.8 s
+layout quick slices 25
+pointwise CONVERGED | P 1207.2 kN strip 1152.0 kiss 55.22 kN (4.57 %) len 131 mm | crown25 0.0563 um edge drop 0.0200 um | zone 23 136.5 I | 0.2 s
+          K_kiss 3.4730e+10 N/m (mean) 3.4770e+10 (centre); load-step share to strip 0.7185; bending infl. zone 12 0.0337 zone 23 -0.7937 I/(kN/chock); bending for c2 = 0: FOUND 111.31 kN/chock (c2 -0.001) | 0.2 s
+kernel    CONVERGED | P 1228.0 kN strip 1166.3 kiss 61.74 kN (5.03 %) len 131 mm | crown25 0.5273 um edge drop 0.1859 um | zone 23 1281.0 I | 0.2 s
+          K_kiss 3.5247e+10 N/m (mean) 3.5632e+10 (centre); load-step share to strip 0.7155; bending infl. zone 12 0.2212 zone 23 -6.9251 I/(kN/chock); bending for c2 = 0: FOUND 114.24 kN/chock (c2 -0.003) | 0.2 s
+total 0.5 s

@@ -1,0 +1,5 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+Q_in 3.2490e+10 Pa
+none      exit crown change (centre - last strip slice) 0.3631 um, proportional 0.5802 um, eta 0.6258
+kernel    exit crown change (centre - last strip slice) 0.5707 um, proportional 0.5802 um, eta 0.9837
+pointwise exit crown change (centre - last strip slice) 0.5792 um, proportional 0.5802 um, eta 0.9983

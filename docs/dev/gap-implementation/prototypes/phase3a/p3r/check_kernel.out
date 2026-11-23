@@ -1,0 +1,11 @@
+kernel closed form / brute force 0.005 0.015 1.0000008773576947
+kernel closed form / brute force 0.045 0.055 1.0000000379390492
+kernel closed form / brute force 0.195 0.205 1.0000000058211458
+2D limit ratio 0.9999988618535075
+flattening per roll at 0.96 kN/mm, a=1.19 mm, D=270 mm: 14.34 um
+WR-BUR approach 31.5 um, foundation modulus dq/ddelta 2.703e+10 Pa
+EI_w 5.478e+07 N m2; beam-on-foundation length (4EI/k)^0.25 = 0.300 m
+lam 0.05 m: half-space C 8.32e-12, WR beam on BUR foundation 1.83e-14 m2/N
+lam 0.10 m: half-space C 1.02e-11, WR beam on BUR foundation 7.41e-14 m2/N
+lam 0.30 m: half-space C 1.33e-11, WR beam on BUR foundation 7.37e-13 m2/N
+lam 1.00 m: half-space C 1.66e-11, WR beam on BUR foundation 1.26e-11 m2/N

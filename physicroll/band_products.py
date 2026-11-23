@@ -49,6 +49,8 @@ import statistics
 import sys
 from pathlib import Path
 
+from . import closed_gap_wording as cgw
+
 SCHEMA = 'physicroll.band_products.v1'
 STATUS = 'LITERATURE_SURVEY_UNVALIDATED'
 READ_STATUSES = ('full_text', 'excerpt', 'abstract_or_snippet', 'vendor_or_trade_page',
@@ -994,7 +996,12 @@ _SOURCE_LIST = (
        _AB, 'S', 'snippet that reproduces the clauses'),
     _S('PK-S16', 'Mansell, PhD thesis, UTS 2007 (Alcoa Yennora)',
        'https://opus.lib.uts.edu.au/bitstream/10453/44028/13/02Whole%20part%202.pdf '
-       'https://opus.lib.uts.edu.au/bitstream/10453/44028/10/01Front%20part%201.pdf', _AB, 'S'),
+       'https://opus.lib.uts.edu.au/bitstream/10453/44028/10/01Front%20part%201.pdf', _EX,
+       'FT of the contents, chapter 5.4 and chapters 6 and 7, excerpt',
+       'read further on 2026-11-23 (Phase 4 research) as the OCR text of a scan: the contents, '
+       'chapter 5.4 (tension, torque, inertia), chapter 6 (web failure) and chapter 7 '
+       '(steady-state speed variables); the figures are not legible and the other chapters '
+       'were not read'),
     _S('PK-S17', 'Symetal, foil for food containers',
        'https://www.symetal.gr/en/foil-for-food-containers', _VP, 'V'),
     _S('PK-S18', 'Impol foils', 'https://www.impol.com/products/rolled-products/foils/', _VP, 'V'),
@@ -2530,8 +2537,9 @@ PT_NOT_FOUND = (
     _nf('A direct measurement of temperature against dyne, gloss or roll wear; property or '
         'thickness bands traced to a width-wise temperature difference.'),
     _nf('Full texts on hosts outside the research session\'s allowed network domains: the '
-        'heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis, '
-        'engineeringmechanics.cz, alufoil.org, aluminium-guide.com.'),
+        'heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis '
+        '(read in part later, in the Phase 4 research: see PK-S16), engineeringmechanics.cz, '
+        'alufoil.org, aluminium-guide.com.'),
     _nf('A published heat partition or spray coefficient for sheet-gauge cold rolling: the survey '
         'has foil-mill data only.'),
 )
@@ -3131,8 +3139,19 @@ _CONV_SCHED = (
            note='industrial twin-roll cast; homogenise 580 °C / 8 h at 4 mm; anneal 450 °C / 4 h '
                 'at 0.53 mm; speeds 175 / 325 / 560 m/min on the three foil mills; work rolls '
                 '240 mm; final anneal 270 °C / 11 h; about 10 pinholes/dm² reported'),
-    _sched('PK-S16 Alcoa Yennora 1145, 29 µm → 2×6.5 µm', _um(29, 14, 6.5), 'PK-S16',
-           alloy='1145', doubled_from_index=1, note='final pass printed "13D" (2×6.5 µm)'),
+    _sched('PK-S16 Alcoa Yennora 1145, 0.22 mm → 2×6.5 µm', _um(220, 116, 58, 29, 14, 6.5),
+           'PK-S16', alloy='1145', doubled_from_index=4,
+           note='the thesis\'s process flow path (Table 6.2): passes 1 to 3 on foil mill 1, '
+                'pass 4 and the doubled pass on foil mill 2; printed reductions 47.3, 50, 50, '
+                '51.7 and 53.6 %; the doubled pass printed as 0.0280 → 0.013 mm (two sheets) '
+                'and "13D"; target 700 m/min on the last three passes, reached about 490, 600 '
+                'and 530 m/min (400, 498 and 466 m/min before the settings were unified; '
+                'Table 7.2 and section 7.3)'),
+    _sched('PK-S16 Alcoa Yennora 1145, 6.35 µm variant, 0.22 mm → 2×6.35 µm',
+           _um(220, 116, 58, 27, 13, 6.35), 'PK-S16', alloy='1145', doubled_from_index=4,
+           note='the trial route for 6.35 µm of the same table (passes 1 and 2 as the 6.5 µm '
+                'route); printed reductions 53.4, 51.9 and 51.2 % for passes 3 to 5; the doubled '
+                'pass printed as 0.0260 → 0.0127 mm (two sheets); no speeds printed'),
 )
 _ROW_CONV = 'PK-S9 PK-S14 PK-S32'
 CONVERTER = Product(
@@ -3151,15 +3170,23 @@ CONVERTER = Product(
                                       'excluded)'),
     final_pass=_final_pass_from(
         _CONV_SCHED, basis='computed from the last (doubled) pass of each schedule',
-        doubled_speed=_r(490, 700, 'm/min', 'PK-S2 PK-S16',
-                         '700 m/min in the PK-S2 schedule; Alcoa Yennora target 700 m/min, '
-                         'actual about 490–600 m/min [PK-S16]')),
+        doubled_speed=_r(466, 700, 'm/min', 'PK-S2 PK-S16',
+                         '700 m/min in the PK-S2 schedule; the Alcoa Yennora doubled pass '
+                         '(2×14 → 2×6.5 µm) ran at 466 m/min and, after the settings were '
+                         'unified, about 530 m/min, against a target of 700 m/min; the 490 and '
+                         '600 m/min of that source belong to the two single-sheet passes before '
+                         'it [PK-S16]')),
     pass_speed_m_s=_r(175, 1000, 'm/min', 'PK-S2 PK-S3', '700–1000 m/min in the PK-S2 schedule; '
                       '175 / 325 / 560 m/min on the three PK-S3 foil mills'),
     route=(
         _s('Alcoa Yennora (1145): tension-speed AGC; loads 360–460 t; exit stress 4.6–5.0 '
-           'kg/mm²; target 700 m/min, actual about 490–600 m/min; coolant viscosity 1.9 (unit '
-           'not shown), 38–55 °C.', 'PK-S16'),
+           'kg/mm²; target 700 m/min on the last three passes, reached about 490 and 600 m/min '
+           'on the two single-sheet passes and about 530 m/min on the doubled pass; coolant '
+           'viscosity 1.9 (unit not shown).', 'PK-S16'),
+        _s('Alcoa Yennora coolant temperature: a working window of 38–42 °C set by two web '
+           'defects (ladder below 38 °C, herringbone above 42 °C); 55 °C was reached only after '
+           'the film strength was raised by alcohol additions; the suggested settings table '
+           'prints ">45 °C".', 'PK-S16'),
         _s('Alcoa Yennora chromed work rolls "5–7 Ra" and "14–16 Ra" (unit not shown, probably '
            'µin).', 'PK-S16'),
         _s('Alcoa Yennora final anneal between 235 °C / 90 h and 285 °C / 2 h.', 'PK-S16'),
@@ -3665,10 +3692,19 @@ GENERAL_FOIL_ROLLING = (
        '[PK-S4].', 'PK-S1 PK-S2 PK-S4',
        _r(80, 200, 'um', 'PK-S1 PK-S2 PK-S4', 'closed-gap onset; sources disagree'),
        topic='closed_gap'),
-    _s('Roll force is ineffective for gauge below about 50 µm. Tension is the fine control and '
-       'speed the coarse control (the "speed effect", through oil-film hydrodynamics).',
-       'PK-S1 PK-S4', _max(50, 'um', 'PK-S1 PK-S4', 'roll force ineffective below about'),
+    _s(cgw.trade_claim('roll force is ineffective for gauge below about 50 µm, with tension '
+                       'the fine control and speed the coarse control (the "speed effect", '
+                       'through oil-film hydrodynamics)', tags='[PK-S1, PK-S4]'),
+       'PK-S1 PK-S4', _max(50, 'um', 'PK-S1 PK-S4',
+                           'trade sources: roll force ineffective below about'),
        topic='closed_gap'),
+    _s('The speed effect has three named causes: the oil film in the roll gap [PK-S1, PK-S4], '
+       'the backup-roll necks rising in their oil-film bearings as the speed rises, and the '
+       'softening of the metal by bite heat [P4-IJCA EX; P4-HTM VP, read in the Phase 4 '
+       'research]. The tool\'s speed sensitivity rests on how friction falls with speed, so it '
+       'covers the friction part only; on a mill with oil-film bearings a measured speed effect '
+       'also contains a part the roll-gap model cannot give.', 'PK-S1 PK-S4',
+       topic='closed_gap', status=_VP),
     _s('An Achenbach mill uses position control at 300 µm and constant force on the doubled '
        'final pass.', 'PK-S28', topic='closed_gap'),
     _s('Doubling starts below 20 µm and is necessary below 10–15 µm [PK-S1]; below 25 µm '
@@ -4783,6 +4819,246 @@ def anisotropy_reference():
         'engine': 'The engine keeps the isotropic 2/sqrt(3); no bite uses these factors.'})
 
 
+# --------------------------------------------------------------------------- SPEC23 package 10
+# Recipe rule tables (look-ups only, no model; physicroll/recipe_rules.py reads them). Each row
+# carries its source id and its read tag as the research report prints it (never upgraded).
+# The standards state gauges in micrometres and the sources temperatures in degrees Celsius:
+# both are converted once, here (metres, kelvin); the pinhole limits stay in the unit the
+# standard states (all three state pinholes per square metre).
+C_TO_K = 273.15
+PINHOLE_GRADES = ('ultra_high', 'high', 'ordinary')
+PINHOLE_SINGLE = 'single_limit'          # a standard with one limit for every grade
+PINHOLE_UNITS_PER_M2 = {'per_m2': 1.0, 'per_dm2': 100.0}   # stated unit -> pinholes per m²
+
+
+def pinholes_per_m2(value, unit_as_stated):
+    """A pinhole limit in the unit the standard states -> pinholes per square metre (1 dm² =
+    0.01 m², so 1 per dm² is 100 per m²)."""
+    if unit_as_stated not in PINHOLE_UNITS_PER_M2:
+        raise ValueError(f'pinhole unit must be one of {tuple(PINHOLE_UNITS_PER_M2)}')
+    return None if value is None else value * PINHOLE_UNITS_PER_M2[unit_as_stated]
+
+
+def _pband(lo_um, hi_um, limits):
+    """A gauge band (closed at both ends; ``lo_um`` None = no lower bound stated)."""
+    lab = (f'up to {hi_um:g} µm' if lo_um is None else f'{lo_um:.1f} µm' if lo_um == hi_um
+           else f'{lo_um:g}-{hi_um:g} µm')
+    return {'low_m': None if lo_um is None else lo_um / 1e6, 'high_m': hi_um / 1e6,
+            'label': lab, 'limits_as_stated': tuple(limits)}
+
+
+PINHOLE_LIMITS = (
+    {'standard': 'GB/T 3198-2020',
+     'scope': 'aluminium and aluminium-alloy foil (packaging and household foil)',
+     'grades': PINHOLE_GRADES, 'unit_as_stated': 'per_m2',
+     'source': 'PK-S14', 'read_tag': 'V',
+     'read_note': ('the standard text was read as excerpts [F]; the pinhole table is a '
+                   'third-party transcription [V]: the standard itself was not seen for it'),
+     'bands': (_pband(6.0, 6.0, (500, 1000, 1500)), _pband(6.5, 7.0, (150, 300, 500)),
+               _pband(7.0, 9.0, (100, 150, 200)), _pband(9.0, 12.0, (20, 50, 100)),
+               _pband(20.0, 40.0, (0, 5, 10))),
+     'uncovered': ('below 6.0 µm', 'between 6.0 and 6.5 µm', 'between 12 and 20 µm (not in '
+                   'the transcription)', 'above 40 µm')},
+    {'standard': 'GB/T 33143-2022',
+     'scope': 'aluminium foil for lithium-ion batteries (collector foil)',
+     'grades': PINHOLE_GRADES, 'unit_as_stated': 'per_m2',
+     'source': 'BF-S2', 'read_tag': 'EX',
+     'read_note': ('a draft English translation with tables, read as long excerpts (tables '
+                   'partly garbled in the report\'s read); the ordinary grade at 15-20 µm was '
+                   'not captured'),
+     'bands': (_pband(None, 10.0, (15, 20, 30)), _pband(10.0, 13.0, (6, 10, 15)),
+               _pband(13.0, 15.0, (3, 5, 10)), _pband(15.0, 20.0, (0, 3, None))),
+     'uncovered': ('above 20 µm (the standard stops at 20 µm)',)},
+    {'standard': 'T/ZZB 2638-2022',
+     'scope': 'battery collector foil (a group standard)',
+     'grades': (PINHOLE_SINGLE,), 'unit_as_stated': 'per_m2',
+     'source': 'BG-G3', 'read_tag': 'FT',
+     'read_note': 'full text read by the second battery report; one limit per gauge band',
+     'bands': (_pband(8.0, 10.0, (20,)), _pband(10.0, 13.0, (10,)), _pband(13.0, 15.0, (5,)),
+               _pband(15.0, 20.0, (0,))),
+     'uncovered': ('below 8 µm', 'above 20 µm')},
+)
+PINHOLE_STANDARDS = tuple(t['standard'] for t in PINHOLE_LIMITS)
+PINHOLE_NOT_A_PREDICTION = ('the limit the product must meet at this gauge; the tool does not '
+                            'predict pinholes')
+PINHOLE_MISSING = ('Missing in every source: any table relating pinhole count to gauge for a '
+                   'given stock, alloy or oil filtration grade, and any filtration-grade data. '
+                   'The rule states the applicable acceptance limit; it does not predict '
+                   'pinholes.')
+PINHOLE_CONTEXT = (
+    _s('Foreign particles of 10-70 µm perforate 40 µm foil; Al-Fe particles of 2-3 µm do not; '
+       'the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, '
+       'not used by the rule.', 'TM-LB15'),
+)
+
+_ONSET_CONDITION_LB6 = ('as-rolled 50 µm foil of an industrial route without intermediate '
+                        'anneal (1050, 1200, 8079, 8021); the heating rate and time of the test '
+                        'are not given in the report')
+SOFTENING_ONSETS = (
+    {'group': '8079 and 8021', 'alloys': ('8079', '8021'),
+     'onset_low_k': 200 + C_TO_K, 'onset_high_k': 220 + C_TO_K,
+     'as_stated': 'softening start 200-220 °C', 'condition': _ONSET_CONDITION_LB6,
+     'source': 'TM-LB6', 'read_tag': 'EX (figure values partly unreadable)',
+     'temper': None, 'kind': 'published test'},
+    {'group': '1050', 'alloys': ('1050',),
+     'onset_low_k': 260 + C_TO_K, 'onset_high_k': None,
+     'as_stated': 'softening start above 260 °C (the upper end is not stated)',
+     'condition': _ONSET_CONDITION_LB6,
+     'source': 'TM-LB6', 'read_tag': 'EX (figure values partly unreadable)',
+     'temper': None, 'kind': 'published test'},
+    {'group': '8021 foil, 40 µm', 'alloys': ('8021',),
+     'onset_low_k': 180 + C_TO_K, 'onset_high_k': 180 + C_TO_K,
+     'as_stated': 'softening from 180 °C when heated at 40 °C/h',
+     'condition': ('heated at 40 °C/h; 40 µm foil after 92 % cold reduction, 47.6 HV as '
+                   'rolled; heated at 10 °C/h it softens from the start (no onset '
+                   'temperature)'),
+     'source': 'TM-LB18', 'read_tag': 'EX', 'temper': None, 'kind': 'published test'},
+    # battery-foil-grades-by-gauge.md, "Not found": "one vendor page says 1235-H18 softens fast
+    # above 220 °C [G43]" (G43 [VP]); restricted to what it says: alloy 1235, temper H18
+    {'group': '1235-H18 (a vendor statement)', 'alloys': ('1235',),
+     'onset_low_k': 220 + C_TO_K, 'onset_high_k': None,
+     'as_stated': 'softens fast above 220 °C (one vendor page)',
+     'condition': ('one vendor page on 1235-H18 foil; no test, heating rate or time given; '
+                   'the report lists it under "not found" (recrystallisation temperature by '
+                   'alloy for hard foil)'),
+     'source': 'BG-G43', 'read_tag': 'VP', 'temper': 'H18', 'kind': 'vendor statement'},
+)
+ONSET_KINDS = ('published test', 'vendor statement')
+# the battery-foil statement: the only one with a time scale (PT-T1 PT-T2 [EX]; the report did
+# not see the figures); its 90 C is the thermal check's own value
+BATTERY_ELONGATION_DECAY = {
+    'threshold_k': COIL_OUT_FINAL_LIMIT_LOOSE.high + C_TO_K,
+    'statement': ('Battery foil (1060, also 1235 and 1100, 13 µm): strength and elongation '
+                  'were tracked for days after rolling at coil temperatures of 80-110 °C; '
+                  'elongation drops at 90 °C and above (also written "above 90 °C"), by over '
+                  '20 % at worst; a '
+                  '98 °C coil decays for over 60 days; coils at or below 80 °C settle in 16-20 '
+                  'days.'),
+    'source': 'PT-T1 PT-T2', 'read_tag': 'EX; figures not seen by the report'}
+SOFTENING_CONTEXT = (
+    _s('Strip inside the roll gap: "above 200 °C needed before softening shows" (the report '
+       'names no alloy for this statement). Context only, not used by the rule.', 'PT-T4'),
+    _s('Recovery of 1050 rolled 99.6 %: measured at 140-220 °C from 1 min; activation energy '
+       '131 rising to 186 kJ/mol. Context only: a time-temperature model from it is not built.',
+       'PT-T32'),
+    _s('1100-H18 tested hot after holding up to 10 000 h: 165 / 150 MPa (tensile / yield) at '
+       'room temperature; 145 / 130 at 100 °C; 125 at 150 °C; 40 at 205 °C. Context only.',
+       'PT-T31 PT-T39'),
+)
+SOFTENING_NOT_A_LIMIT = ('the onsets come from heating tests, not from a coil cooling down: a '
+                         'rough guide, not a limit')
+SOFTENING_MISSING = ('Missing in every source: a time-temperature limit per alloy for a coil. '
+                     'Only the battery-foil 90 °C statement has a time scale, and its figures '
+                     'were not seen. The check compares temperatures only; it has no '
+                     'softening or recovery kinetics.')
+
+
+def _validate_recipe_tables():
+    for t in PINHOLE_LIMITS:
+        if t['source'] not in _SOURCES:
+            raise ValueError(f'pinhole table {t["standard"]}: unknown source {t["source"]}')
+        pinholes_per_m2(0, t['unit_as_stated'])
+        prev = None
+        for b in t['bands']:
+            if len(b['limits_as_stated']) != len(t['grades']):
+                raise ValueError(f'{t["standard"]}: one limit per grade in every band')
+            if b['low_m'] is not None and b['low_m'] > b['high_m']:
+                raise ValueError(f'{t["standard"]}: band {b["label"]} is reversed')
+            if prev is not None and (b['low_m'] is None or b['low_m'] < prev['high_m'] - 1e-15):
+                raise ValueError(f'{t["standard"]}: bands must increase and may share only an '
+                                 'end')
+            prev = b
+    for r in SOFTENING_ONSETS:
+        for s in _split(r['source']):
+            if s not in _SOURCES:
+                raise ValueError(f'softening onset {r["group"]}: unknown source {s}')
+        if r['kind'] not in ONSET_KINDS:
+            raise ValueError(f'softening onset {r["group"]}: kind must be one of {ONSET_KINDS}')
+        if r['onset_high_k'] is not None and r['onset_high_k'] < r['onset_low_k']:
+            raise ValueError(f'softening onset {r["group"]} is reversed')
+    for s in _split(BATTERY_ELONGATION_DECAY['source']):
+        if s not in _SOURCES:
+            raise ValueError(f'unknown source {s}')
+    for s in PINHOLE_CONTEXT + SOFTENING_CONTEXT:
+        s.validate()
+
+
+_validate_recipe_tables()
+
+
+def recipe_tables_reference():
+    """The two recipe rule tables as one JSON-serialisable dict (metres, kelvin, per m²)."""
+    pin = []
+    for t in PINHOLE_LIMITS:
+        pin.append({'standard': t['standard'], 'scope': t['scope'], 'grades': list(t['grades']),
+                    'unit_as_stated': t['unit_as_stated'], 'source': t['source'],
+                    'read_tag': t['read_tag'], 'read_note': t['read_note'],
+                    'read_status': _SOURCES[t['source']].read_status,
+                    'uncovered': list(t['uncovered']),
+                    'bands': [{'low_m': b['low_m'], 'high_m': b['high_m'], 'label': b['label'],
+                               'limits_per_m2': {g: pinholes_per_m2(v, t['unit_as_stated'])
+                                                 for g, v in zip(t['grades'],
+                                                                 b['limits_as_stated'])}}
+                              for b in t['bands']]})
+    ons = [{'group': r['group'], 'alloys': list(r['alloys']), 'onset_low_k': r['onset_low_k'],
+            'onset_high_k': r['onset_high_k'], 'as_stated': r['as_stated'],
+            'condition': r['condition'], 'source': r['source'], 'read_tag': r['read_tag'],
+            'temper': r['temper'], 'kind': r['kind']}
+           for r in SOFTENING_ONSETS]
+    return _checked({'status': STATUS, 'pinhole_limits': pin, 'pinhole_missing': PINHOLE_MISSING,
+                     'pinhole_note': PINHOLE_NOT_A_PREDICTION,
+                     'softening_onsets': ons, 'softening_note': SOFTENING_NOT_A_LIMIT,
+                     'battery_elongation_decay': dict(BATTERY_ELONGATION_DECAY),
+                     'softening_missing': SOFTENING_MISSING})
+
+
+def _recipe_md():
+    L = ['## Recipe rules: pinhole limits by gauge and softening onsets', '',
+         'Two rule tables read by `physicroll/recipe_rules.py` (the case section '
+         '`recipe_checks`). Look-ups only: no pinhole model, no softening or recovery model.', '',
+         '### Pinhole acceptance limits by gauge and grade', '',
+         f'Maximum pinholes per m², as the standards state them: {PINHOLE_NOT_A_PREDICTION}. '
+         'Bands are closed at both ends; a gauge on the end shared by two bands belongs to the '
+         'LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst '
+         'choice].', '',
+         '| Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |',
+         '|---|---|---|---|---|---|---|']
+    for t in PINHOLE_LIMITS:
+        for b in t['bands']:
+            v = dict(zip(t['grades'], b['limits_as_stated']))
+            if PINHOLE_SINGLE in v:
+                cells = [f'{v[PINHOLE_SINGLE]:g} (one limit for every grade)', '', '']
+            else:
+                cells = ['not captured' if v[g] is None else f'{v[g]:g}'
+                         for g in PINHOLE_GRADES]
+            L.append(f'| {t["standard"]} | {b["label"]} | {" | ".join(cells)} | {t["source"]} | '
+                     f'{t["read_tag"]} |')
+    L += ['']
+    for t in PINHOLE_LIMITS:
+        L.append(f'- {t["standard"]}, {t["scope"]}: {t["read_note"]}. Not covered: '
+                 f'{"; ".join(t["uncovered"])}.')
+    L += [f'- {PINHOLE_MISSING}']
+    L += [f'- {s.text}{_cite(s)}' for s in PINHOLE_CONTEXT]
+    L += ['', '### Softening onsets by alloy group', '',
+          f'Published onsets: {SOFTENING_NOT_A_LIMIT}.', '',
+          '| Alloy group | Temper | Kind | Onset as stated | Onset [K] | Heating condition | '
+          'Source | Read |',
+          '|---|---|---|---|---|---|---|---|']
+    for r in SOFTENING_ONSETS:
+        k = (f'{r["onset_low_k"]:.2f}' if r['onset_high_k'] == r['onset_low_k'] else
+             f'above {r["onset_low_k"]:.2f}' if r['onset_high_k'] is None else
+             f'{r["onset_low_k"]:.2f}-{r["onset_high_k"]:.2f}')
+        L.append(f'| {r["group"]} | {r["temper"] or "any"} | {r["kind"]} | {r["as_stated"]} | '
+                 f'{k} | {r["condition"]} | {r["source"]} | {r["read_tag"]} |')
+    b = BATTERY_ELONGATION_DECAY
+    L += ['', f'- {b["statement"]} [{b["source"]}; {b["read_tag"]}] Threshold used: '
+              f'{b["threshold_k"]:.2f} K.',
+          f'- {SOFTENING_MISSING}']
+    L += [f'- {s.text}{_cite(s)}' for s in SOFTENING_CONTEXT]
+    L.append('')
+    return L
+
+
 def _alloy_md():
     a = alloy_group_reference()
     L = ['## Alloy groups: hardening and softening data found', '',
@@ -4814,8 +5090,18 @@ THERMAL_ITEMS = ('coil_temperature_entering_final_pass', 'coil_temperature_leavi
                  'bite_contact_conductance')
 
 
+def exceeds_published_maximum(value, maximum):
+    """The ONE rule for a value against a published maximum (coil temperature limits in °C:
+    the thermal check, the coil temperature section and the recipe rule all call it): strictly
+    above, with a relative tolerance of 1e-9; a value AT the limit is within it. The battery-foil
+    sources do not settle the boundary itself ("above 90 °C" and "≥90 °C" in the same
+    report, beside the limit "≤90 °C at the least" [PT-T1 PT-T2]); the existing strict reading
+    is kept."""
+    return value > maximum * (1 + _TOL) + 1e-15
+
+
 def _limit_finding(item, value, unit, limit, basis, note=''):
-    v = ('ABOVE_PUBLISHED_LIMIT' if value > limit.high * (1 + _TOL) + 1e-15
+    v = ('ABOVE_PUBLISHED_LIMIT' if exceeds_published_maximum(value, limit.high)
          else 'WITHIN_PUBLISHED_RANGE')
     return _finding(item, value, unit, limit, basis + ' (a published limit)', verdict=v,
                     note=note or limit.note)
@@ -5542,6 +5828,7 @@ def render_reference_markdown():
     L += _grades_md()
     L += _pt_md()
     L += _alloy_md()
+    L += _recipe_md()
     for n, p in enumerate(_PRODUCT_LIST, 1):
         L += _product_md(p, n)
     L += ['## Minor products (one-liners, low confidence)', '']

@@ -887,13 +887,14 @@
       "CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED"
     ],
     "implications": [
-      "In closed gap the load is no longer a gauge actuator: more screw-down only bends the rolls and changes flatness; the gauge is set by tension, speed and lubrication [V S8, S16, S17].",
+      "Trade sources state that in closed gap the load is no longer a gauge actuator, that more screw-down only bends the rolls and changes flatness and that the gauge is set by tension, speed and lubrication [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. How much of a load step reaches the strip depends on the kiss; width_model.roll_stack computes it for an entered mill.",
       "The lever table (critical chatter speed against friction, reduction, tensions, span, damping) and the gauge-control section assume an OPEN roll gap; read them as open-gap reasoning, not as foil-mill predictions.",
       "The local transfer of a roll stripe to the strip is by roll / strip compliance, which the shape chain models, but without the load shunted outside the strip where the rolls touch; the transfer may be misestimated.",
       "Online (shapemeter) and offline flatness diverge at foil gauge: front tension masks the true shape [V S17, S8]; the in-mill and after-release states of the shape chain are the tool's proxy for that difference.",
       "Foil band defects with no physical model in the tool (tension lines, hot spots from roll wipers, creasing from ironing rolls) are screened by rules only.",
       "Single-sheet final pass (stated in the case): both strip faces run against a work roll (no matte sheet-to-sheet face), so observation.faces discriminates [D]: a surface band printed by one work roll (wear band, pick-up, wiper debris) or a stain from one side can show on one face only, while a flatness or thickness band (such as a nozzle thermal stripe) shows on both."
     ],
+    "kiss_onset_basis": "Whether the work rolls touch outside the strip depends on the ground camber, the bending and the strip width, not on the gauge alone; the 50-200 um range above is a trade-source statement (P3 1.2). width_model.roll_stack computes it for the entered mill.",
     "limitations": [
       "No roll-kissing (closed-gap) model; the bite models see only the strip contact.",
       "Foil facts are cited from a research pass (tags V / D / M), not plant-validated.",
@@ -905,6 +906,11 @@
       "case_temper": "H18",
       "product": "battery_collector_foil",
       "text": "Product battery_collector_foil (material.product): the literature proposal for the final gauge 12 um (>10\u201313 \u00b5m band) is standard 1235-H18 (Rm 180 MPa; evidence medium) or high-strength 1100-H18 (Rm 250 MPa; evidence medium); confirm or correct it with the plant (see material_selection). The case states that the final pass is rolled single-sheet (material.final_pass_doubled false). O against H18 changes buckling and winding behaviour; this case uses temper H18."
+    },
+    "roll_kiss": {
+      "not_supplied": true,
+      "reason": "width_model.roll_stack is null or absent",
+      "status": "NOT_SUPPLIED"
     },
     "schedule_bites": [
       {
@@ -2381,7 +2387,7 @@
     "flags": [
       "AGC_CHATTER_INTERACTION_DEPENDS_ON_LOOP_ROLL_OFF"
     ],
-    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling (not modelled), where load is no longer a gauge actuator.",
+    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling, which this section does not model. Trade sources state that in closed gap the load is no longer a gauge actuator [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. How much of a load step reaches the strip depends on the kiss; width_model.roll_stack computes it for an entered mill.",
     "inputs": {
       "bandwidth_hz": 25.0,
       "compensation_gain": 0.9,
@@ -4577,6 +4583,7 @@
       },
       "thickness_gauge": null
     },
+    "mill_limits": null,
     "model_options": {
       "bite_damping_transit_fraction": 0.5,
       "bite_model": "auto",
@@ -4647,6 +4654,7 @@
       "work_roll_radius_m": 0.135
     },
     "provenance": "SYNTHETIC demonstration, not plant data, for EV battery cathode current-collector foil. MATERIAL: 1235-H18 is the LITERATURE PROPOSAL (standard grade) of the catalogue's grade table for the final gauges of this case (>15-20 um band for 18 um, >10-13 um band for 12 um; band_products.proposed_material), to be confirmed or corrected by the plant: alloy and temper are NOT a plant statement (material.alloy_temper_stated false). ROUTE FROM THE PLANT (plant statements): the foil mill takes a 50 um input and reaches final gauge in TWO single-sheet passes; the final gauge is usually 17-19 um and can go down to 12 um. The intermediate gauge, the alloy and the temper were NOT stated: 30 um (50 -> 30 -> 18 um, 40 % per pass; published 34 -> 20 and 32 -> 17 um passes are its neighbours) is ASSUMED for the usual product and 25 um (50 -> 25 -> 12 um, 50 % then 52 %, matching the published 50 -> 25 -> 15 and 55 -> 25 -> 12 um passes) for the thinnest [battery report, catalogue product battery_collector_foil]. Every mill and material number below remains synthetic. Foil mill: single-stand four-high, work roll 0.27 m diameter (230-330 mm reported, 260-280 typical [V S8]), backup roll 0.75 m (2.8 x the work roll; 2.4-2.8 x reported [V S8]), barrel 1.5 m, strip 1.2 m centred. Half-stack masses and stiffnesses are planner ESTIMATES scaled from the sheet demo mill [D]: work roll 1100 kg (steel barrel pi*0.135^2*1.5*7850 = 674 kg plus necks and chocks), backup roll 9000 kg (barrel 5200 kg plus necks and chocks), work/backup contact 2.0e10 N/m (shorter, smaller-diameter contact than the sheet mill 4e10), housing 6.0e9 N/m (lighter foil stand; sheet mill 1.4e10); 3 m free spans. Schedule: S1-S3 0.26 -> 0.135 -> 0.085 -> 0.050 mm is an ASSUMED stock route down to the plant's 50 um input (48 %, 37 %, 41 %), then the plant's two passes F1 0.050 -> 0.030 mm (the case pass) and F2 0.030 -> 0.018 mm (final), then the thinnest product's ALTERNATIVE route ALT1 0.050 -> 0.025 mm and ALT2 0.025 -> 0.012 mm (52 %, inside the extended 65 % reduction domain). F2 and ALT2 lie below 20 um exit gauge: their roll bites come from the experimental mattress model in its extended domain (flag EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN; order of magnitude only; a bite whose force lies outside the range reported for battery-foil passes is marked not credible). The plant rolls the final pass single-sheet (material.final_pass_doubled false). material.product is battery_collector_foil (product check, evidence-neutral). Supplied mean flow stress 150 / 160 / 168 / 175 / 180 MPa along S1-F2 and 178 / 185 MPa for ALT1 / ALT2, inside the ranges of the standard proposal 1235-H18 (finished tensile strength 175-220 MPa at >15-20 um, at least 180 MPa at >10-13 um, 170-200 MPa at >20-30 um in the grade table; used as an indicator of flow stress only; no hardening law), so they are unchanged, friction 0.03 on every pass, tensions 30-38 / 35-42 MPa (entry 29-49, exit 34-44 MPa reported [V S3]), exit speeds 9.5 / 10.5 / 11.5 / 13 m/s on S1-F1 and ALT1 (570-780 m/min, inside the 550-1000 m/min published for earlier passes) and 10 m/s (600 m/min) on the single-sheet final passes F2 and ALT2 (inside the 450-650 m/min published for them), bite_model auto (Hitchcock solves S1-S3; it rejects the case pass and the experimental mattress model solves it, 0.96 kN/mm of width, inside the 0.9-2.3 kN/mm reported [V S3, S4]; the mattress model also gives F2, ALT1 and ALT2). Oil 1.6 mPa s (1.8-2.1 mm2/s at about 0.8 kg/l [V S3, S4]), work-roll Rq 0.15 um (Ra 0.11-0.125 um [V S3, S4] x 1.25 [D]), strip Rq 0.2 um. Neat-oil spray header: 28 nozzles at 52 mm pitch, mean spray coefficient 3.4 kW/m2K, the middle of the SIMULATED 2.5-4.3 kW/m2K for kerosene on a work roll [PT-T18, read as an excerpt of a garbled mirror; no measured value on a roll was found] (2 kW/m2K before SPEC14). HEAT PARTITION: strip share 0.22 of the bite heat (each work roll 0.39), the middle of the only MEASURED foil-mill partition, strip 0.11-0.33 / rolls 0.67-0.89 [PT-T16, read as an ABSTRACT ONLY; a net balance, not necessarily the split inside the bite] (0.84 before SPEC14, as in the sheet demo). width.thermal_sensitivity (model_options.thermal_sensitivity full) keeps 0.84 and 2 kW/m2K as rows. PLANTED CAUSES: nozzle 11 (0.62 m) PARTLY blocked at flow level 0.45, and a 20 s closure of the zone valve of nozzles 18-19. Observations were GENERATED FROM THE MODEL ITSELF at the case pass F1 (cells 256, default thermal numerics): band positions = model steady stripe peak and event stripe peak rounded to 1 mm (0.623, 0.988 m); the model bands are LATENT under the 40 MPa mill tension and MANIFEST after tension release, so visible_only_after_tension_release is true and the appearance loose_or_buckle; intermittent duration = model visible time of the event band after tension release rounded to 10 s (310 s at the SPEC14 heat partition and spray coefficient; it was 80 s at strip share 0.84 and 2 kW/m2K: at foil gauge the after-release threshold is about 0.2 um of stripe, so even a 20 s valve closure leaves a band for minutes); continuity both; positions repeat across coils and do not move after a work-roll change; the bands change with coolant zone switching; they do not change after roll wiper cleaning and do not track speed changes (a thermal stripe follows heat input slowly). worse_at_thinner_gauge is left NULL: on this mill the model gauge trend does NOT reproduce it (the onset heights rise toward the thin pass). The case therefore tests the screening logic at foil gauge, not the physics.",
+    "recipe_checks": null,
     "schedule": [
       {
         "entry_tension_pa": 30000000.0,
@@ -4796,6 +4804,7 @@
         }
       ],
       "flatness_control": {
+        "bending_from_roll_stack": false,
         "control_interval_s": 2.0,
         "control_zone_nozzles": null,
         "dead_band_i_units": 2.0,
@@ -4844,6 +4853,7 @@
       "heredity_coefficient": null,
       "incoming_ridges": [],
       "lateral_compressive_stress_pa": null,
+      "lateral_flow": null,
       "local_coupling": {
         "event_oil_supply": "held",
         "flow_stress_temperature_coefficient_per_k": 0.0015,
@@ -4894,8 +4904,10 @@
         "poisson_ratio": 0.3,
         "specific_heat_j_kgk": 470.0
       },
+      "roll_ends": null,
       "roll_ground_profile": null,
       "roll_heat_fraction_per_roll": null,
+      "roll_stack": null,
       "rolls_carrying_stripe": 1,
       "shape_disturbing_coefficient": null,
       "shape_inputs": null,
@@ -4908,6 +4920,7 @@
         "spray_mean_htc_w_m2k": 3400.0,
         "standoff_m": 0.2
       },
+      "spray_rows": null,
       "spray_wetted_arc_rad": null,
       "strip_centre_m": null,
       "strip_temperature": {
@@ -5027,7 +5040,7 @@
         "raising_parameter_effect_on_critical_speed": "NOT_ASSESSABLE"
       }
     ],
-    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling (not modelled), where load is no longer a gauge actuator.",
+    "foil_regime_note": "OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling, which this section does not model. Trade sources state that in closed gap the load is no longer a gauge actuator [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. How much of a load step reaches the strip depends on the kiss; width_model.roll_stack computes it for an entered mill.",
     "note": "Work-roll radius is not a lever. Ratios are critical exit speed of the variant over the baseline with the supplied bite-damping fraction.",
     "rows": [
       {
@@ -7793,6 +7806,11 @@
       "status": "NOT_SUPPLIED"
     }
   },
+  "mill_limits": {
+    "not_supplied": true,
+    "reason": "mill_limits is null or absent",
+    "status": "NOT_SUPPLIED"
+  },
   "process": {
     "flow_stress": null,
     "friction": {
@@ -10421,6 +10439,11 @@
     "temper_used": "H18"
   },
   "provenance": "SYNTHETIC demonstration, not plant data, for EV battery cathode current-collector foil. MATERIAL: 1235-H18 is the LITERATURE PROPOSAL (standard grade) of the catalogue's grade table for the final gauges of this case (>15-20 um band for 18 um, >10-13 um band for 12 um; band_products.proposed_material), to be confirmed or corrected by the plant: alloy and temper are NOT a plant statement (material.alloy_temper_stated false). ROUTE FROM THE PLANT (plant statements): the foil mill takes a 50 um input and reaches final gauge in TWO single-sheet passes; the final gauge is usually 17-19 um and can go down to 12 um. The intermediate gauge, the alloy and the temper were NOT stated: 30 um (50 -> 30 -> 18 um, 40 % per pass; published 34 -> 20 and 32 -> 17 um passes are its neighbours) is ASSUMED for the usual product and 25 um (50 -> 25 -> 12 um, 50 % then 52 %, matching the published 50 -> 25 -> 15 and 55 -> 25 -> 12 um passes) for the thinnest [battery report, catalogue product battery_collector_foil]. Every mill and material number below remains synthetic. Foil mill: single-stand four-high, work roll 0.27 m diameter (230-330 mm reported, 260-280 typical [V S8]), backup roll 0.75 m (2.8 x the work roll; 2.4-2.8 x reported [V S8]), barrel 1.5 m, strip 1.2 m centred. Half-stack masses and stiffnesses are planner ESTIMATES scaled from the sheet demo mill [D]: work roll 1100 kg (steel barrel pi*0.135^2*1.5*7850 = 674 kg plus necks and chocks), backup roll 9000 kg (barrel 5200 kg plus necks and chocks), work/backup contact 2.0e10 N/m (shorter, smaller-diameter contact than the sheet mill 4e10), housing 6.0e9 N/m (lighter foil stand; sheet mill 1.4e10); 3 m free spans. Schedule: S1-S3 0.26 -> 0.135 -> 0.085 -> 0.050 mm is an ASSUMED stock route down to the plant's 50 um input (48 %, 37 %, 41 %), then the plant's two passes F1 0.050 -> 0.030 mm (the case pass) and F2 0.030 -> 0.018 mm (final), then the thinnest product's ALTERNATIVE route ALT1 0.050 -> 0.025 mm and ALT2 0.025 -> 0.012 mm (52 %, inside the extended 65 % reduction domain). F2 and ALT2 lie below 20 um exit gauge: their roll bites come from the experimental mattress model in its extended domain (flag EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN; order of magnitude only; a bite whose force lies outside the range reported for battery-foil passes is marked not credible). The plant rolls the final pass single-sheet (material.final_pass_doubled false). material.product is battery_collector_foil (product check, evidence-neutral). Supplied mean flow stress 150 / 160 / 168 / 175 / 180 MPa along S1-F2 and 178 / 185 MPa for ALT1 / ALT2, inside the ranges of the standard proposal 1235-H18 (finished tensile strength 175-220 MPa at >15-20 um, at least 180 MPa at >10-13 um, 170-200 MPa at >20-30 um in the grade table; used as an indicator of flow stress only; no hardening law), so they are unchanged, friction 0.03 on every pass, tensions 30-38 / 35-42 MPa (entry 29-49, exit 34-44 MPa reported [V S3]), exit speeds 9.5 / 10.5 / 11.5 / 13 m/s on S1-F1 and ALT1 (570-780 m/min, inside the 550-1000 m/min published for earlier passes) and 10 m/s (600 m/min) on the single-sheet final passes F2 and ALT2 (inside the 450-650 m/min published for them), bite_model auto (Hitchcock solves S1-S3; it rejects the case pass and the experimental mattress model solves it, 0.96 kN/mm of width, inside the 0.9-2.3 kN/mm reported [V S3, S4]; the mattress model also gives F2, ALT1 and ALT2). Oil 1.6 mPa s (1.8-2.1 mm2/s at about 0.8 kg/l [V S3, S4]), work-roll Rq 0.15 um (Ra 0.11-0.125 um [V S3, S4] x 1.25 [D]), strip Rq 0.2 um. Neat-oil spray header: 28 nozzles at 52 mm pitch, mean spray coefficient 3.4 kW/m2K, the middle of the SIMULATED 2.5-4.3 kW/m2K for kerosene on a work roll [PT-T18, read as an excerpt of a garbled mirror; no measured value on a roll was found] (2 kW/m2K before SPEC14). HEAT PARTITION: strip share 0.22 of the bite heat (each work roll 0.39), the middle of the only MEASURED foil-mill partition, strip 0.11-0.33 / rolls 0.67-0.89 [PT-T16, read as an ABSTRACT ONLY; a net balance, not necessarily the split inside the bite] (0.84 before SPEC14, as in the sheet demo). width.thermal_sensitivity (model_options.thermal_sensitivity full) keeps 0.84 and 2 kW/m2K as rows. PLANTED CAUSES: nozzle 11 (0.62 m) PARTLY blocked at flow level 0.45, and a 20 s closure of the zone valve of nozzles 18-19. Observations were GENERATED FROM THE MODEL ITSELF at the case pass F1 (cells 256, default thermal numerics): band positions = model steady stripe peak and event stripe peak rounded to 1 mm (0.623, 0.988 m); the model bands are LATENT under the 40 MPa mill tension and MANIFEST after tension release, so visible_only_after_tension_release is true and the appearance loose_or_buckle; intermittent duration = model visible time of the event band after tension release rounded to 10 s (310 s at the SPEC14 heat partition and spray coefficient; it was 80 s at strip share 0.84 and 2 kW/m2K: at foil gauge the after-release threshold is about 0.2 um of stripe, so even a 20 s valve closure leaves a band for minutes); continuity both; positions repeat across coils and do not move after a work-roll change; the bands change with coolant zone switching; they do not change after roll wiper cleaning and do not track speed changes (a thermal stripe follows heat input slowly). worse_at_thinner_gauge is left NULL: on this mill the model gauge trend does NOT reproduce it (the onset heights rise toward the thin pass). The case therefore tests the screening logic at foil gauge, not the physics.",
+  "recipe_checks": {
+    "not_supplied": true,
+    "reason": "recipe_checks is null or absent",
+    "status": "NOT_SUPPLIED"
+  },
   "recommended_next_measurements": [
     "Spray footprint check (pattern paper or water test) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
     "Log the coolant valve states against the shapemeter zones and the band appearance times; compare the band duration with the valve-off intervals.",
@@ -18419,6 +18442,11 @@
         "regularisation_fraction": "0.01 [D, SPEC19: analyst choice] unless entered",
         "structure": "least squares on actuator influence vectors, dead bands, valve minimum on / off times, target curve [SS-S34 EX, SS-S33 EX, SS-S31 EX]; no law is given in the reports",
         "trim_band_factor": "3.0 x the dead band [D, SPEC19]"
+      },
+      "bending": {
+        "not_supplied": true,
+        "reason": "width_model.flatness_control.bending_from_roll_stack is false or absent",
+        "status": "NOT_SUPPLIED"
       },
       "control_interval_s": 2.0,
       "control_law": "the tool's own control law [D, SPEC19: analyst design]: integral least squares on the spray-zone influence vectors with a dead band, valve dwell times and hysteresis; not a vendor's algorithm and not what the plant's controller does",
@@ -27863,7 +27891,7 @@
       "limitations": [
         "Linear sensitivity chain: dh from dF/dmu times a supplied friction change; the band-wise saturation of the roll-bump chain is not applied.",
         "dF/dmu is a central difference (+-2 %) of a constant-friction bite; at foil gauge that bite is the experimental mattress model, which returns 0.42 of the reference load on the one published benchmark (physicroll.benchmarks, BT-V1).",
-        "The with-feedback level rests on the linear exit-tension feedback, which the literature neither supports nor contradicts (gap study X17); the compliance-only level is shown beside it.",
+        "The with-feedback level rests on the linear exit-tension feedback: published mill models use it in this form [P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19, on entry and exit; P3-MAS83 FT flow chart], none of them validates its size for a narrow band at foil gauge, and P3-ZHA23 [EX] names the assumption that the stress at the bite exit equals the far-field stress; the compliance-only level is shown beside it.",
         "Friction is taken as uniform through the bite; no film model across the width, no starvation (BT-G12), no coupling to the roll temperature (gap A2); entry tension uniform.",
         "No evidence item: the screen does not change any hypothesis score (SPEC17 open decision 3)."
       ],
@@ -35557,6 +35585,11 @@
       "reason": "width_model.roll_ground_profile is null or absent",
       "status": "NOT_SUPPLIED"
     },
+    "roll_stack": {
+      "not_supplied": true,
+      "reason": "width_model.roll_stack is null or absent",
+      "status": "NOT_SUPPLIED"
+    },
     "roll_surface_cycle": {
       "not_supplied": true,
       "reason": "width_model.circumferential_layout is null or absent",
@@ -35565,10 +35598,20 @@
     "shape": {
       "crown": {
         "classification": null,
+        "gap_crown_from_roll_stack": {
+          "not_supplied": true,
+          "reason": "width_model.roll_stack is null or absent",
+          "status": "NOT_SUPPLIED"
+        },
         "half_width_i_units": 0.016531781877673547,
         "healthy_thermal_crown_m": 8.963374111531852e-06,
         "heredity": null,
         "heredity_status": "NOT_SUPPLIED: gap_crown_m, entry_crown_m and heredity_coefficient are all needed",
+        "heredity_with_roll_stack": {
+          "not_supplied": true,
+          "reason": "width_model.roll_stack is null or absent",
+          "status": "NOT_SUPPLIED"
+        },
         "shohet_townsend_window": {
           "beta": 1.86,
           "lower_bound": -2.204237583689806e-07,
@@ -35577,6 +35620,11 @@
           "upper_bound": 1.102118791844903e-07,
           "upper_bound_i_units": 0.01102118791844903
         }
+      },
+      "lateral_flow": {
+        "not_supplied": true,
+        "reason": "width_model.lateral_flow is null or absent",
+        "status": "NOT_SUPPLIED"
       },
       "nozzle_pattern_ripple": {
         "band_count_with_feedback": 17,
@@ -38571,13 +38619,63 @@
           "Linear, small perturbations of a uniform pass; half-infinite spans (a span shorter than about half a band wavelength is not covered).",
           "The lateral closure (how the strip is held at the roll gap) is an analyst choice [D]; the kernel level uses no_lateral_velocity; all three closures are printed, none is picked to agree with the pointwise value.",
           "Slip sensitivities of a constant-friction bite (at foil gauge the experimental mattress or the reduced half-space model); no roll stack, no closed gap, no lateral metal flow.",
-          "The literature neither supports nor contradicts the pointwise exit-tension feedback (gap study X17); this kernel is a re-derivation, not a validation, and it does not confirm the feedback at foil gauge.",
+          "Published mill models use the pointwise exit-tension feedback in this form [P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19, on entry and exit; P3-MAS83 FT flow chart]; none of them validates its size for a narrow band at foil gauge, and P3-ZHA23 [EX] names the assumption that the stress at the bite exit equals the far-field stress, which the kernel removes; this kernel is a re-derivation, not a validation, and it does not confirm the feedback at foil gauge.",
           "The three present levels, the band states, the friction screen, the local sources, the flatness loop, the step test and every evidence item still use the pointwise feedback."
         ],
         "meaning": "For bands the kernel is not wavenumber-dependent: it reduces to a factor on the tension feedback. A smaller feedback suppresses a band less, so with the kernel a band reads larger than with the full (pointwise) feedback; the rigid bound, the compliance-only level, the kernel level and the with-feedback level bracket the answer.",
         "pointwise": {
           "effective_stiffness_over_strip_stiffness": 200.22985731177977,
           "feedback_stiffness_per_width_pa": 14720604602196.254
+        },
+        "pointwise_with_entry_tension": {
+          "basis": "K = (N_x' + N_e')*E*xi/h [derived from P3-OGA91 FT eq. 19]",
+          "entry_tension_force_sensitivity_per_width_m": 0.004060009624894176,
+          "feedback_stiffness_per_width_pa": 24193960393616.0,
+          "note": "the pointwise feedback with the entry-tension term (P3-OGA91 eq. 19 takes the same strain on both sides), beside the closures; the kernel already contains the entry side (K5); nothing reads it",
+          "ratio_to_pointwise": 1.643543933651092,
+          "status": "COMPUTED"
+        },
+        "span_check": {
+          "basis": "kappa*L = 2*pi/wavelength x span length for each span of the case (spans.entry_span_length_m, spans.exit_span_length_m), for the wavelength of the largest band (twice its half-peak width, as the development length) and for the low-order shape (2 x strip width); below 3 the span is shorter than the development length [D, SPEC23: analyst choice; the kernel's criterion of SPEC19 package 8]. Finite spans are checked, not built: the boundary condition at a roller was not derived (open point O10).",
+          "criterion_kappa_l": 3.0,
+          "flags": [],
+          "not_supplied": false,
+          "rows": [
+            {
+              "kappa_l": 60.805019101737926,
+              "span": "entry_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "largest_band",
+              "wavelength_m": 0.31000000000000005
+            },
+            {
+              "kappa_l": 7.853981633974483,
+              "span": "entry_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "low_order_shape",
+              "wavelength_m": 2.4
+            },
+            {
+              "kappa_l": 60.805019101737926,
+              "span": "exit_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "largest_band",
+              "wavelength_m": 0.31000000000000005
+            },
+            {
+              "kappa_l": 7.853981633974483,
+              "span": "exit_span_length_m",
+              "span_length_m": 3.0,
+              "status": "HALF_INFINITE_SPAN_STANDS",
+              "wavelength": "low_order_shape",
+              "wavelength_m": 2.4
+            }
+          ],
+          "sentence": "Every span is long against the wavelengths checked (kappa*L at least 3), so the half-infinite span of the kernel stands.",
+          "status": "CHECKED"
         },
         "status": "SECOND_ESTIMATE_OF_THE_TENSION_FEEDBACK_NOT_VALIDATED",
         "used_by_the_evidence": "the with-feedback level (pointwise exit-tension feedback): every band state, onset, gauge-trend row, screen and evidence item uses it; the kernel level is a second estimate beside it and enters no tally"
@@ -45055,6 +45153,54 @@
     },
     "thermal_steady": {
       "blocked_nozzle_indices": [],
+      "edge_falloff": {
+        "basis": [
+          "Closed form [derived in SPEC23 package 8]: the slowest steady axial mode beyond the strip edge, T ~ J0(beta r/R) exp(-x/l), beta J1(beta) = Bi J0(beta), Bi = h R/k_r, l = (R/beta) sqrt(k_z/k_r); h = the mean mantle coefficient over the overhang, weighted by cell width; Bi -> 0 gives the fin length sqrt(k R/(2h)), Bi -> infinity gives R/2.4048.",
+          "Fitted length: weighted least squares of ln(radius growth) against the distance beyond the strip edge between 0.5 l and 2.5 l, weighted by the cell length inside that window; it reads the solver's own field (end loss, a non-uniform coefficient and heaters included)."
+        ],
+        "edges": {
+          "far": {
+            "beta": 2.1597674623254433,
+            "biot": 9.127129283644908,
+            "decay_length_m": 0.06250672924512167,
+            "fin_length_small_biot_m": 0.031597423389397604,
+            "fit_cells": 0,
+            "fit_status": "OVERHANG_SHORTER_THAN_FIT_WINDOW",
+            "fit_window_beyond_edge_m": [
+              0.031253364622560835,
+              0.15626682311280418
+            ],
+            "fitted_decay_length_m": null,
+            "large_biot_limit_m": 0.05613712793760921,
+            "mantle_htc_w_m2k": 2704.334602561454,
+            "overhang_m": 0.1499999999999999,
+            "side": "far",
+            "status": "COMPUTED",
+            "strip_edge_z_m": 1.35
+          },
+          "near": {
+            "beta": 2.1597674623254433,
+            "biot": 9.127129283644903,
+            "decay_length_m": 0.06250672924512167,
+            "fin_length_small_biot_m": 0.03159742338939762,
+            "fit_cells": 0,
+            "fit_status": "OVERHANG_SHORTER_THAN_FIT_WINDOW",
+            "fit_window_beyond_edge_m": [
+              0.031253364622560835,
+              0.15626682311280418
+            ],
+            "fitted_decay_length_m": null,
+            "large_biot_limit_m": 0.05613712793760921,
+            "mantle_htc_w_m2k": 2704.334602561453,
+            "overhang_m": 0.15000000000000002,
+            "side": "near",
+            "status": "COMPUTED",
+            "strip_edge_z_m": 0.15000000000000002
+          }
+        },
+        "frame": "near edge: the strip edge toward the barrel end z = 0 (mill coordinate x < 0); far edge: toward z = L; distances counted from the strip edge outward",
+        "status": "COMPUTED"
+      },
       "effective_footprint_width_m": 0.16667942237639766,
       "expansion_factor": 1.0,
       "flags": [
@@ -47256,6 +47402,11 @@
         1.4978738341559837e-06
       ],
       "relative_energy_residual": 1.0545216475151508e-09,
+      "rows": {
+        "not_supplied": true,
+        "reason": "width_model.spray_rows is null or absent (a single-row header)",
+        "status": "NOT_SUPPLIED"
+      },
       "solver": {
         "converged": true,
         "iterations": 54,

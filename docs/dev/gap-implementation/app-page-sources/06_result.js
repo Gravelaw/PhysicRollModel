@@ -121,7 +121,7 @@
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
       '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
-      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in docs/limitations.md of the repository.</p>';
+      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations that comes with the tool (limitations.md).</p>';
   }
 
   function profileLine(sum, run) {
@@ -155,7 +155,7 @@
     var svg = drawStrip({label: 'Across the width: bands you saw, positions the model predicts, nozzles and the roll growth', barrel: sv.barrel_length_m,
       edge: sv.strip_start_m, width: sv.strip_end_m - sv.strip_start_m,
       nozzles: (sv.nozzles || []).map(function (n) { return {pos: n.position_m, index: n.index, number: n.number, level: n.level}; }),
-      bands: sv.observed_positions_m.map(function (x) { return {x: x, w: bw}; }), result: sv, compact: compact});
+      bands: sv.observed_positions_m.map(function (x) { return {x: x, w: bw}; }), result: sv, compact: compact, rows: sv.spray_row_count || 1});
     if (compact) { return svg; }
     var items = [LEG_BAND];
     sv.predicted.forEach(function (p) { if (p.positions_m.length) { items.push(legKind(p.kind, p.label)); } });
@@ -233,6 +233,16 @@
     if (!c) { return ''; }
     return '<div class="printonly lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
       chartSvg(c.chart) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
+  }
+  // the printed page: the cards of the mill's data sheet, the roll drawings and the product
+  // rules (SPEC23 package 11) in a compact form: title and takeaway, the chart, the caveat
+  function phase3aPrint(sum) {
+    var cs = (sum.addon_cards || []).filter(function (x) { return ['milllimits', 'rollstack', 'recipe'].indexOf(x.id) >= 0; });
+    if (!cs.length) { return ''; }
+    return '<section class="card printonly p3print">' + cs.map(function (c) {
+      return '<div class="lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
+        (c.chart ? chartSvg(c.chart) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
+    }).join('') + '</section>';
   }
   function nextChecks(sum) {
     if (!sum.next_checks.length) { return '<p class="empty">No further checks listed.</p>'; }
@@ -320,6 +330,7 @@
     h += '<section class="card"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Tick one you have done, answer it, and update the result.</p>' + nextChecks(sum) + pendingBar() + '</section>';
     resetGloss();
     h += addonCards(sum);
+    h += phase3aPrint(sum);
     h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>';
     if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
       h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';

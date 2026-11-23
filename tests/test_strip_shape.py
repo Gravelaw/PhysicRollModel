@@ -1234,3 +1234,133 @@ class SpanLateralStressTests(unittest.TestCase):
             ss.critical_misalignment_rad(1e4, 0.0, 3.0, 1.2)
         with self.assertRaises(ValueError):
             ss.roller_deflection(0.25, 0.01, 1.5, 210e9, 4.0, 1200.0)
+
+
+class LateralFlowFilterTests(unittest.TestCase):
+    """SPEC23 package 6: the lateral-flow filter of P3-OGA91 eq. 18 (an option) in the transfer
+    and the flatness chain, and the pointwise feedback with the entry-tension term."""
+    A = 1.1921e-3                          # the battery-foil demo pass (bite half-length)
+    Q, H, NX, E = 7.3888e10, 30e-6, 6.3088e-3, 70e9
+    LF = {'beta': 0.05, 'reduction': 0.4, 'arc_m': 2 * 1.1921e-3, 'flow_stress_pa': 175e6,
+          'strip_modulus_pa': 70e9}
+    ROLL = {'roll_youngs_modulus_pa': 210e9, 'roll_poisson_ratio': 0.3}
+
+    def common(self):
+        return dict(bite_half_length_m=self.A, strip_stiffness_per_width_pa=self.Q,
+                    roll_radius_m=0.135, **self.ROLL)
+
+    def feedback(self, xi=1.0):
+        return dict(exit_tension_force_sensitivity_per_width_m=self.NX, exit_thickness_m=self.H,
+                    strip_youngs_modulus_pa=self.E, xi=xi)
+
+    @staticmethod
+    def cosine(lam, n=80, period=0.4, amp=1e-6):
+        z = [i * period / n for i in range(n)]
+        return z, [amp * math.cos(2 * math.pi * x / lam) for x in z]
+
+    def test_filter_against_the_research_values(self):
+        # 0.98 / 0.85 / 0.58 / 0.18 at 0.3 / 0.1 / 0.05 / 0.02 m [P3 1.3; p3r/kiss_onset.out]
+        for lam, f in ((0.30, 0.980), (0.10, 0.848), (0.05, 0.582), (0.02, 0.182)):
+            self.assertAlmostEqual(ss.lateral_flow_filter(lam, self.LF), f, delta=1e-3)
+        self.assertEqual(ss.lateral_flow_filter(math.inf, self.LF), 1.0)
+
+    def test_without_the_option_bit_identical(self):
+        z, dr = self.cosine(0.05)
+        a = transfer_radius_profile(z, dr, **self.common(), **self.feedback())
+        b = transfer_radius_profile(z, dr, **self.common(), **self.feedback(), lateral_flow=None)
+        self.assertEqual(dumps(a), dumps(b))
+        self.assertNotIn('length_strain_thickness_change_m', a)
+        # zero strength: the same numbers, and the length strain sees the thickness change
+        c = transfer_radius_profile(z, dr, **self.common(), **self.feedback(),
+                                    lateral_flow=dict(self.LF, beta=0.0))
+        self.assertEqual(c['local_thickness_change_m'], a['local_thickness_change_m'])
+        self.assertEqual(c['length_strain_thickness_change_m'], a['local_thickness_change_m'])
+        zs = [0.75 + (i - 120) * DZ for i in range(240)]
+        prof = [2e-6 * math.exp(-((x - 0.8) / 0.02) ** 2) for x in zs]
+        kw = dict(exit_thickness_m=self.H, strip_stiffness_per_width_pa=self.Q,
+                  bite_half_length_m=self.A, roll_radius_m=0.135, strip_width_m=1.2,
+                  mean_tension_pa=40e6, **self.ROLL,
+                  exit_tension_force_sensitivity_per_width_m=self.NX)
+        t1 = thermal_stripe_flatness(zs, prof, **kw)
+        t2 = thermal_stripe_flatness(zs, prof, **kw, lateral_flow=None)
+        self.assertEqual(dumps(t1), dumps(t2))
+        t3 = thermal_stripe_flatness(zs, prof, **kw, lateral_flow=self.LF)
+        self.assertIn('lateral_flow', t3)
+        self.assertEqual(t3['saturated_bands'], [])
+        self.assertLess(t3['linear_feedback_peak_i_units'], t1['linear_feedback_peak_i_units'])
+
+    def test_single_cosine_closed_form(self):
+        # eps = xi*F*2*T_F/h per unit radius deviation, T_F = 1/(1 + 2*C*(Q + K*F)) [derived]
+        for lam, xi in ((0.05, 1.0), (0.10, 0.8), (0.02, 1.0)):
+            z, dr = self.cosine(lam)
+            tr = transfer_radius_profile(z, dr, **self.common(), **self.feedback(xi),
+                                         lateral_flow=self.LF)
+            el = differential_elongation(z, [self.H] * len(z),
+                                         [self.H + v for v in
+                                          tr['length_strain_thickness_change_m']], xi=xi)
+            f = ss.lateral_flow_filter(lam, self.LF)
+            c = roll_line_compliance_m2_n(lam, self.A, 210e9, 0.3)
+            k = self.NX * self.E * xi / self.H
+            t_f = 1 / (1 + 2 * c * (self.Q + k * f))
+            got = max(el['elongation']) / 1e-6
+            self.assertAlmostEqual(got / (xi * f * 2 * t_f / self.H), 1.0, delta=1e-9)
+            r = ss.lateral_flow_cosine_ratio(lam, bite_half_length_m=self.A,
+                                             strip_stiffness_per_width_pa=self.Q,
+                                             lateral_flow=self.LF,
+                                             feedback_stiffness_per_width_pa=k, **self.ROLL)
+            self.assertAlmostEqual(r['band_ratio'], f * (1 + 2 * c * (self.Q + k)) * t_f,
+                                   delta=1e-12)
+
+    def test_no_feedback_limit_is_the_filter(self):
+        z, dr = self.cosine(0.05)
+        e = []
+        for lf in (None, self.LF):
+            kw = {} if lf is None else {'lateral_flow': lf}
+            tr = transfer_radius_profile(z, dr, **self.common(), **kw)
+            dl = tr.get('length_strain_thickness_change_m', tr['local_thickness_change_m'])
+            e.append(max(differential_elongation(z, [self.H] * len(z),
+                                                 [self.H + v for v in dl])['elongation']))
+        self.assertAlmostEqual(e[1] / e[0], ss.lateral_flow_filter(0.05, self.LF), delta=1e-12)
+
+    def test_planner_values_and_the_pointwise_ratio(self):
+        # SPEC23 section 0 point 7 / p3a/lateral.py: 0.582 without feedback, 0.994 pointwise at
+        # 50 mm; the planner's kernel estimate scales the kernel stiffness with F (0.944)
+        k_p, k_k = self.NX * self.E / self.H, 1.4999e12
+        for lam, none, kern, pw in ((0.02, 0.182, 0.698, 0.954), (0.05, 0.582, 0.944, 0.994),
+                                    (0.10, 0.848, 0.987, 0.999), (0.30, 0.980, 0.999, 1.000)):
+            got = [ss.lateral_flow_cosine_ratio(
+                lam, bite_half_length_m=self.A, strip_stiffness_per_width_pa=self.Q,
+                lateral_flow=self.LF, feedback_stiffness_per_width_pa=k, **self.ROLL)[
+                    'band_ratio'] for k in (0.0, k_k, k_p)]
+            for g, ref in zip(got, (none, kern, pw)):
+                self.assertAlmostEqual(g, ref, delta=1e-3)
+        r = ss.lateral_flow_cosine_ratio(0.05, bite_half_length_m=self.A,
+                                         strip_stiffness_per_width_pa=self.Q,
+                                         lateral_flow=self.LF,
+                                         feedback_stiffness_per_width_pa=k_p, **self.ROLL)
+        self.assertLess(abs(r['band_ratio'] - 0.994), 0.005)
+
+    def test_refusals(self):
+        z, dr = self.cosine(0.05)
+        for bad in (dict(self.LF, beta=1.5), dict(self.LF, beta=-0.1), {'beta': 0.05},
+                    dict(self.LF, reduction=1.0), dict(self.LF, extra=1)):
+            with self.assertRaises(ValueError):
+                ss.lateral_flow_params(bad)
+        with self.assertRaises(ValueError):            # a callable needs the filter
+            transfer_radius_profile(z, dr, **self.common(),
+                                    feedback_stiffness_per_width_pa=lambda f: 1e12)
+
+    def test_entry_tension_feedback(self):
+        # SPEC23 package 6 B: N_x' 6.3088e-3 m, N_e' 4.0600e-3 m, K 2.4194e13 Pa = 1.644 x
+        r = ss.pointwise_feedback_with_entry_tension(6.3088e-3, 4.0600e-3, 30e-6, 70e9, 1.0)
+        self.assertAlmostEqual(r['feedback_stiffness_per_width_pa'] / 2.4194e13, 1.0, delta=1e-4)
+        self.assertAlmostEqual(r['ratio_to_pointwise'], 1.644, delta=1e-3)
+        self.assertAlmostEqual(r['entry_flatness_stiffness_per_width_pa'],
+                               (6.3088e-3 + 4.0600e-3) * 70e9, delta=1e-3)
+        with self.assertRaises(ValueError):
+            ss.pointwise_feedback_with_entry_tension(6.3e-3, -1e-3, 30e-6, 70e9, 1.0)
+
+
+
+if __name__ == '__main__':
+    unittest.main()

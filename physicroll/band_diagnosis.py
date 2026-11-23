@@ -77,6 +77,10 @@ from . import band_thermal
 from . import band_width as bw
 from . import band_sensors
 from . import foil_gauge
+from . import mill_limits
+from . import recipe_rules
+from . import band_roll_stack
+from . import closed_gap_wording as cgw
 from .chatter import (BitePass, BiteResponse, StandModel, StripSpans, critical_speed,
                       derive_bite_response, frequency_response, natural_frequencies, simulate,
                       stability)
@@ -365,7 +369,8 @@ TOP_REQUIRED = ('case_schema', 'name', 'synthetic', 'provenance', 'pass', 'mater
                 'spans', 'kinematics', 'lubrication', 'coolant', 'model_options', 'observation')
 TOP_OPTIONAL = ('notes', 'schedule')
 V2_SECTIONS = ('width_model', 'tribology', 'hardening', 'gauge_control', 'drive',
-               'incoming_variation', 'measurement', 'foil_gauge_control')
+               'incoming_variation', 'measurement', 'foil_gauge_control', 'mill_limits',
+               'recipe_checks')
 
 
 def _speed_value(where, value):
@@ -626,6 +631,10 @@ def _validate_v2_sections(case, out):
         raise ValueError('measurement.thickness_gauge.position_m must be on the barrel '
                          '(in [0, 10] m and not beyond the barrel length) or null')
     res['foil_gauge_control'] = foil_gauge.validate(sec['foil_gauge_control'], tg)
+    res['mill_limits'] = (None if sec['mill_limits'] is None      # SPEC23 package 1
+                          else mill_limits.validate(sec['mill_limits']))
+    res['recipe_checks'] = (None if sec['recipe_checks'] is None    # SPEC23 package 10
+                            else recipe_rules.validate(sec['recipe_checks']))
     for i, rec in enumerate((res['measurement'] or {}).get('pass_records') or []):
         h0 = rec['entry_thickness_m'] or out['pass']['entry_thickness_m']
         h1 = rec['exit_thickness_m'] or out['pass']['exit_thickness_m']
@@ -641,6 +650,8 @@ def _validate_v2_sections(case, out):
                                                is not None else 'zone_step_test')
                              + ' needs measurement.shapemeter')
         bw.check_flatness_control_zones(w, sm)
+    if w is not None and (w.get('flatness_control') or {}).get('bending_from_roll_stack'):
+        _check_bending_from_roll_stack(w, res['mill_limits'])     # SPEC23 package 4
     if w is not None and w['roll_heat_fraction_per_roll'] is None and res['tribology'] is None:
         raise ValueError('width_model.roll_heat_fraction_per_roll is required when tribology '
                          'is null (otherwise it is (1 - tribology.strip_heat_fraction)/2)')
@@ -649,6 +660,26 @@ def _validate_v2_sections(case, out):
             * (1 + 1e-9)):
         raise ValueError('hardening.reference_thickness_m must be >= pass.entry_thickness_m')
     return res
+
+
+def _check_bending_from_roll_stack(w, ml):
+    """SPEC23 package 4: the bending actuator of the spray loop needs the roll stack and the
+    bending range, and the bending in use must lie inside that range (the actuator acts about
+    it; a start outside the range would be clipped at the first step, L10)."""
+    p = 'width_model.flatness_control.bending_from_roll_stack'
+    if w.get('roll_stack') is None:
+        raise ValueError(f'{p} needs width_model.roll_stack: the bending influence comes from '
+                         'the roll stack')
+    rng = (ml or {}).get('bending_force_range_n_per_chock')
+    if rng is None:
+        raise ValueError(f'{p} needs mill_limits.bending_force_range_n_per_chock: the '
+                         'controller must know the bending range')
+    j = w['roll_stack']['bending_n_per_chock']
+    if not rng[0] <= j <= rng[1]:
+        raise ValueError(f'{p}: the bending in use (width_model.roll_stack.bending_n_per_chock, '
+                         f'{j / 1e3:.4g} kN per chock) lies outside '
+                         f'mill_limits.bending_force_range_n_per_chock ({rng[0] / 1e3:.4g} to '
+                         f'{rng[1] / 1e3:.4g} kN per chock)')
 
 
 def load_case(path):
@@ -1236,7 +1267,20 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
     else:
         scr['film'] = scr['film_regime'] = None
     c = case['coolant']
-    if c is not None:
+    if c is not None and (case.get('width_model') or {}).get('spray_rows') is not None:
+        # SPEC23 package 9: the coverage check knows one row of identical nozzles; with a header
+        # of rows it would assess a header the case no longer describes, so it is not assessed
+        # (nothing reads a band-risk stripe from it: the width model's evidence is used)
+        scr['spray_coverage'] = {
+            'status': COVERAGE_NOT_ASSESSED_ROWS, 'not_supplied': False,
+            'reason': ('the coverage check counts the fans of one row of identical nozzles; '
+                       'the case enters a header of several rows (width_model.spray_rows), so '
+                       'the check is not assessed; the rows are assessed by the roll thermal '
+                       'model of the width section')}
+        scr['thermal'] = scr['band_position_match'] = None
+        scr['coverage_profile'] = None
+        scr['band_risk_stripes'] = None
+    elif c is not None:
         cov = bs.spray_coverage(c['barrel_length_m'], c['nozzle_pitch_m'], c['standoff_m'],
                                 c['spray_angle_rad'], c['offset_angle_rad'],
                                 tuple(c['blocked_nozzle_indices']),
@@ -1307,6 +1351,9 @@ def _failed_screens(case, exc, slip, contact_length, flags, no_bite=False):
             'film': None, 'film_regime': None, 'spray_coverage': None, 'thermal': None,
             'band_position_match': None, 'coverage_profile': None, 'band_risk_stripes': None}
 
+
+# SPEC23 package 9: status of the coverage check when the case enters a header of rows
+COVERAGE_NOT_ASSESSED_ROWS = 'NOT_ASSESSED_HEADER_OF_ROWS'
 
 def _coverage_width(case):
     """SPEC22: a supplied pattern width of the width model's header, when the coverage check's
@@ -2626,6 +2673,60 @@ def _chain_passes(eff, cache, bite, result):
     return out
 
 
+def _mill_pass_states(eff, result, bite, bite_error, cache):
+    """[(label, src, nominal state or None, bite model name, reason)] for the case pass and every
+    schedule pass: the state of the model the engine used for that pass (the operating bite;
+    the schedule-sweep row's model), read with ``_BiteCache.state`` (solves, no derivation)."""
+    def one(label, src, model, reason):
+        if model is None:
+            return label, src, None, None, reason or 'no roll-gap result'
+        if model == 'supplied':
+            return (label, src, None, model, 'the roll-gap values were supplied from outside '
+                    'and a supplied roll gap carries no torque')
+        try:
+            st = cache.state(bp.bite_pass(eff, src), mill_limits.STATE_MODEL[model])
+        except ValueError as exc:
+            return label, src, None, model, str(exc)
+        return label, src, st, model, None
+    out = [one('case pass', eff['pass'], bw.bite_model_name(bite), bite_error)]
+    rows = (result.get('schedule_sweep') or {}).get('rows') or []
+    for src, row in zip(eff['schedule'], rows):
+        out.append(one(src['label'], src, row.get('bite_model'), row.get('rejected')))
+    return out
+
+
+def _mill_limits(eff, result, bite, bite_error, cache):
+    if eff.get('mill_limits') is None:
+        return bp.not_supplied('mill_limits is null or absent')
+    try:
+        states = _mill_pass_states(eff, result, bite, bite_error, cache)
+        heat = ((result.get('process') or {}).get('heating')
+                if isinstance(result.get('process'), dict) else None)
+        rows = {}
+        if isinstance(heat, dict) and 'operating' in heat:
+            rows = {x.get('label'): x for x in [heat['operating']] + list(heat.get('schedule')
+                                                                            or [])
+                    if isinstance(x, dict)}
+        stack = (result.get('width') or {}).get('roll_stack') if isinstance(
+            result.get('width'), dict) else None
+        stack_rows = (band_roll_stack.mill_limit_rows(stack) if isinstance(stack, dict)
+                      and stack.get('status') == band_roll_stack.STATUS else None)
+        return mill_limits.section(eff, states, rows, stack_rows)
+    except bp.SECTION_ERRORS as exc:
+        return bp.failed('mill_limits', exc)
+
+
+def _recipe_checks(eff, result):
+    """SPEC23 package 10: the two recipe rules (look-ups against published limits; after
+    thermal_check and width.coil_temperature; evidence-neutral)."""
+    if eff.get('recipe_checks') is None:
+        return bp.not_supplied('recipe_checks is null or absent')
+    try:
+        return recipe_rules.section(eff, result)
+    except bp.SECTION_ERRORS as exc:
+        return bp.failed('recipe_checks', exc)
+
+
 def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, roll_freqs,
                         cache=None):
     fgc = eff.get('foil_gauge_control')
@@ -2665,9 +2766,38 @@ def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, 
             sensitivity_bite_model=ls['bite_model'], sensitivity_basis=ls['basis'],
             bite_model=bp.bite_source_word(bite),
             chain_passes=(_chain_passes(eff, cache, bite, result) if eff['schedule']
-                          and cache is not None else None))
+                          and cache is not None else None),
+            roll_stack=((result.get('width') or {}).get('roll_stack')       # SPEC23 package 4
+                        if isinstance(result.get('width'), dict) else None))
     except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
         return bp.failed('foil_gauge_control', exc)
+
+
+OPEN_GAP_NOTE = (
+    'OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap rolling, which '
+    'this section does not model. '
+    + cgw.trade_claim('in closed gap the load is no longer a gauge actuator'))
+OPEN_GAP_NOTE_NO_STACK = ' ' + cgw.STACK_POINTER
+
+
+def stack_shares(stack):
+    """``[(level, load share or None)]`` of a computed ``width.roll_stack``, else None."""
+    if not isinstance(stack, dict) or stack.get('status') != band_roll_stack.STATUS:
+        return None
+    return [(name, (((stack.get('levels') or {}).get(name) or {}).get('kiss_stiffness') or {})
+             .get('load_share_to_strip')) for name in band_roll_stack.LEVELS]
+
+
+def open_gap_note(stack):
+    """``levers.foil_regime_note`` / ``gauge_control.foil_regime_note`` (SPEC23 package 4
+    correction): the trade sources' statement worded as theirs, the published counter-evidence
+    (``closed_gap_wording``), and, with a computed roll stack, a pointer to its load-step share
+    per level."""
+    shares = stack_shares(stack)
+    if shares is None:
+        return OPEN_GAP_NOTE + OPEN_GAP_NOTE_NO_STACK
+    full = (stack.get('full_length_inputs') or {}).get('model_used') == 'full_length'
+    return OPEN_GAP_NOTE + ' ' + cgw.stack_share_sentence(shares, half_model_reference=full)
 
 
 def _foil_regime(eff, bite, bite_error, result, flags):
@@ -2773,9 +2903,9 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         gauge_clue = (f'The thinnest pass in this case exits at {thinnest * 1e6:.3g} um, which '
                       'fits any of these products or an intermediate pass. ')
     implications = [
-        'In closed gap the load is no longer a gauge actuator: more screw-down only bends '
-        'the rolls and changes flatness; the gauge is set by tension, speed and '
-        'lubrication [V S8, S16, S17].',
+        cgw.trade_claim('in closed gap the load is no longer a gauge actuator, that more '
+                        'screw-down only bends the rolls and changes flatness and that the gauge '
+                        'is set by tension, speed and lubrication') + ' ' + cgw.STACK_POINTER,
         'The lever table (critical chatter speed against friction, reduction, tensions, '
         'span, damping) and the gauge-control section assume an OPEN roll gap; read them '
         'as open-gap reasoning, not as foil-mill predictions.',
@@ -2799,9 +2929,9 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                       'rolled single-sheet, so the missing '
                       'roll-bite result is a limit of the tool (the 8 um floor of the bite '
                       'models and no closed-gap load path), not of an unmodelled doubled pass; '
-                      'a single-sheet pass at this gauge is closed-gap rolling, where the gauge '
-                      'is set by tension, speed and lubrication rather than load '
-                      '[V S8, S16, S17].')
+                      'a single-sheet pass at this gauge is closed-gap rolling. '
+                      + cgw.trade_claim('the gauge is then set by tension, speed and '
+                                        'lubrication rather than load'))
         product_doubling = ('The case states that the final pass is rolled single-sheet '
                             '(material.final_pass_doubled false). ')
         implications.append(
@@ -2874,7 +3004,12 @@ def _foil_regime(eff, bite, bite_error, result, flags):
             'No roll-kissing (closed-gap) model; the bite models see only the strip contact.',
             'Foil facts are cited from a research pass (tags V / D / M), not plant-validated.']
         + extended_lims,
-        'sources': list(FOIL_SOURCES)}
+        'sources': list(FOIL_SOURCES),
+        # SPEC23 package 3: the onset is not a gauge; the roll stack computes it (opt-in)
+        'kiss_onset_basis': band_roll_stack.KISS_ONSET_BASIS,
+        'roll_kiss': band_roll_stack.roll_kiss_block(
+            (result.get('width') or {}).get('roll_stack')
+            if isinstance(result.get('width'), dict) else None)}
     if doubled is not None:
         out['final_pass_doubled'] = doubled
     if not extended:
@@ -3904,6 +4039,11 @@ def diagnose(case):
         cache)
     flags.extend(f for f in (result['foil_gauge_control'].get('flags') or [])
                  if f not in flags)
+    # SPEC23 package 1: the passes against the entered mill limits (a rule check, no physics;
+    # evidence-neutral; nominal bite states only, so bite_derivations is unchanged)
+    result['mill_limits'] = _mill_limits(eff, result, bite, bite_error, cache)
+    flags.extend(f for f in (result['mill_limits'].get('flags') or [])
+                 if f in mill_limits.TOP_FLAGS and f not in flags)
 
     if bite is not None:
         fpw_case = bite.separating_force_n / eff['pass']['width_m']
@@ -3952,9 +4092,14 @@ def diagnose(case):
                      and f not in flags)
         if isinstance(tc, dict) and ctsec.get('status') == bw.CT_STATUS:
             tc['coil_temperature_beside'] = bw.coil_temperature_beside_thermal_check(ctsec)
+    # SPEC23 package 10: softening of the coil and the pinhole limit by gauge (rule checks
+    # against published limits; no model; evidence-neutral)
+    result['recipe_checks'] = _recipe_checks(eff, result)
+    flags.extend(f for f in (result['recipe_checks'].get('flags') or [])
+                 if f in recipe_rules.TOP_FLAGS and f not in flags)
     if result['foil_regime'] is not None:
-        note = ('OPEN ROLL GAP ASSUMED: at this exit gauge the mill is in or near closed-gap '
-                'rolling (not modelled), where load is no longer a gauge actuator.')
+        note = open_gap_note((result.get('width') or {}).get('roll_stack')
+                             if isinstance(result.get('width'), dict) else None)
         for key in ('levers', 'gauge_control'):
             sec = result.get(key)
             if (isinstance(sec, dict) and not sec.get('not_supplied')

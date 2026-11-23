@@ -91,7 +91,8 @@ CASE_IDS = ('BT-V1', 'BT-V2-R89', 'BT-V2-R135', 'BT-V3-FIG1-140UM', 'BT-V3-EQ29'
             'BT-G3-FILM-E6-T42', 'BT-V4-FILM', 'A9-PRESSURE-LAWS-KEROSINE',
             'BT-G3-CRUSHING-LAWS', 'BT-V2-FRICTION-HS', 'TM-LA19-HEAT-SPLIT',
             'TM-LA8-SPRAY-FIT', 'SS-V8-LOOP', 'A6-ZONE-TIME-CONSTANT',
-            'SS-V2-LOCAL-PLATE', 'SS-V2-WIDE-STRIP', 'SS-V3-WIDE-STRIP', 'SS-V14', 'BT-G13-SPEED-EFFECT')
+            'SS-V2-LOCAL-PLATE', 'SS-V2-WIDE-STRIP', 'SS-V3-WIDE-STRIP', 'SS-V14',
+            'BT-G13-SPEED-EFFECT', 'P3-JIA11-T2-KISS', 'P3-MAS83-F17-KISS')
 RECORDED_ON = '2026-11-19, commit 8f10cbe'
 RECORDED_ON_SPEC18_P1 = '2026-11-20, on commit dc1145a (SPEC18 package 1)'
 RECORDED_ON_SPEC18_P4 = '2026-11-20, on commit ec2d7b4 (SPEC18 package 4)'
@@ -102,6 +103,7 @@ RECORDED_ON_SPEC18_P9 = '2026-11-20, on commit 42bd9c3 (SPEC18 package 9)'
 RECORDED_ON_SPEC19_P4 = '2026-11-20, on commit b4248c6 (SPEC19 package 4)'
 RECORDED_ON_SPEC19_P5 = '2026-11-20, on commit c73b7f5 (SPEC19 package 5)'
 RECORDED_ON_SPEC19_P6 = '2026-11-20, on commit 4eddda0 (SPEC19 package 6)'
+RECORDED_ON_SPEC23_P5 = '2026-11-22, on commit 4d0ba4e (SPEC23 package 5)'
 REL_TOL = 1e-6                # software pin, relative
 
 # ---------------------------------------------------------------- published inputs
@@ -270,6 +272,47 @@ RECORDED = {
                          'half_wave_m_15_mpa': 0.06887118337417297,
                          'mode_width_10_percent_m_15_mpa': 0.08500000000000002,
                          'half_wave_over_mode_width_15_mpa': 0.8102492161667406},
+    # [run] at RECORDED_ON_SPEC23_P5 (roll stack with the roll kiss)
+    'P3-JIA11-T2-KISS': {'calibrated_strip_load_per_width_n_m_q_factor_0_5': 3395945.553934304,
+                          'kiss_force_n_q_factor_0_5': 125941.15572910025,
+                          'kiss_length_per_side_m_q_factor_0_5': 0.038566666666666666,
+                          'rolling_force_with_kiss_n_q_factor_0_5': 590748.2315624647,
+                          'wr_bur_force_with_kiss_n_q_factor_0_5': 716689.3872915651,
+                          'crown_10_mm_with_kiss_m_q_factor_0_5': 3.2435920840474995e-05,
+                          'crown_10_mm_without_kiss_m_q_factor_0_5': 5.318038627371739e-05,
+                          'calibrated_strip_load_per_width_n_m_q_factor_1': 3213376.4799811076,
+                          'kiss_force_n_q_factor_1': 111228.99112200901,
+                          'kiss_length_per_side_m_q_factor_1': 0.038566666666666666,
+                          'rolling_force_with_kiss_n_q_factor_1': 582009.9353516032,
+                          'wr_bur_force_with_kiss_n_q_factor_1': 693238.9264736122,
+                          'crown_10_mm_with_kiss_m_q_factor_1': 2.4646797958424998e-05,
+                          'crown_10_mm_without_kiss_m_q_factor_1': 3.896321189311316e-05,
+                          'calibrated_strip_load_per_width_n_m_q_factor_2': 3048416.4034856474,
+                          'kiss_force_n_q_factor_2': 98114.08384706972,
+                          'kiss_length_per_side_m_q_factor_2': 0.03559999999999999,
+                          'rolling_force_with_kiss_n_q_factor_2': 575557.2432069366,
+                          'wr_bur_force_with_kiss_n_q_factor_2': 673671.3270540063,
+                          'crown_10_mm_with_kiss_m_q_factor_2': 1.683025145914139e-05,
+                          'crown_10_mm_without_kiss_m_q_factor_2': 2.5699054173713068e-05},
+    'P3-MAS83-F17-KISS': {'kiss_share_minus_40_tf': 0.35499692615024964,
+                           'kiss_force_n_minus_40_tf': 1044399.1817494197,
+                           'kiss_length_per_side_m_minus_40_tf': 0.2915,
+                           'centre_gauge_m_minus_40_tf': 1.777738106975491e-05,
+                           'centre_minus_edge_25_mm_minus_40_tf': -5.781201604095971e-07,
+                           'kiss_share_minus_20_tf': 0.26490923620318896,
+                           'kiss_force_n_minus_20_tf': 779361.6483636008,
+                           'kiss_length_per_side_m_minus_20_tf': 0.2915,
+                           'centre_gauge_m_minus_20_tf': 1.7637260502791038e-05,
+                           'centre_minus_edge_25_mm_minus_20_tf': -2.7550931468928646e-07,
+                           'kiss_share_0_tf': 0.17572334844537357,
+                           'kiss_force_n_0_tf': 516977.2125095467,
+                           'kiss_length_per_side_m_0_tf': 0.2915,
+                           'centre_gauge_m_0_tf': 1.750584701155134e-05,
+                           'kiss_share_plus_20_tf': 0.09208718043852214,
+                           'kiss_force_n_plus_20_tf': 270920.0244142299,
+                           'kiss_length_per_side_m_plus_20_tf': 0.18461666666666665,
+                           'centre_gauge_m_plus_20_tf': 1.741135629284714e-05,
+                           'centre_minus_edge_25_mm_plus_20_tf': -3.2000151988518036e-08},
 }
 
 NOT_ENCODED = (
@@ -291,10 +334,24 @@ NOT_ENCODED = (
     {'id': 'SS-S14-TABLE', 'reason': 'no wave height or table measurement with its stress '
                                      'profile is in the reports (dead load on a table, SPEC19 '
                                      'package 7)'},
+    # SPEC23 package 5: the roll-stack cases of the Phase 3 research (section 1.7)
+    {'id': 'BT-V11', 'reason': 'the same published case is encoded from the Phase 3 reading as '
+                               'P3-JIA11-T2-KISS (barrels 249 mm as printed, not 254 mm)'},
+    {'id': 'SS-V9', 'reason': 'the same published case is encoded from the Phase 3 reading as '
+                              'P3-MAS83-F17-KISS (30 um is the entry gauge, 15 um the exit '
+                              'gauge)'},
+    {'id': 'P3-OGA91-INDENTATION', 'reason': 'the test case of the indentation kernel is printed '
+                                             'as figures; the closed form is checked against '
+                                             'brute-force integration in '
+                                             'tests/test_roll_stack.py instead'},
+    {'id': 'P3-IHI09-GAUGE', 'reason': 'calculated against measured centre gauge from plots; the '
+                                       'per-pass inputs of the aluminium cases are garbled in '
+                                       'the extraction'},
+    {'id': 'P3-LEE14-EDGE-DROP', 'reason': 'six-high copper foil, figures only'},
 ) + tuple(
     {'id': i, 'reason': 'needs a model of a later phase or data not in the repository'}
-    for i in ('BT-V5', 'BT-V6', 'BT-V7', 'BT-V8', 'BT-V10', 'BT-V11', 'BT-V12', 'BT-V13',
-              'BT-V14', 'BT-V15', 'BT-V16', 'BT-V17', 'SS-V6', 'SS-V7', 'SS-V9',
+    for i in ('BT-V5', 'BT-V6', 'BT-V7', 'BT-V8', 'BT-V10', 'BT-V12', 'BT-V13',
+              'BT-V14', 'BT-V15', 'BT-V16', 'BT-V17', 'SS-V6', 'SS-V7',
               'SS-V10', 'SS-V12', 'SS-V13', 'SS-V16', 'SS-V17', 'SS-V18', 'SS-V19'))
 
 LIMITATIONS = [
@@ -309,6 +366,9 @@ LIMITATIONS = [
     'paper\'s stand structure with the project\'s own bite and is not a re-run of the paper\'s '
     'model. Its speed comparison is indicative only. A tandem mill is outside the single-stand '
     'chatter model.',
+    'P3-JIA11-T2-KISS and P3-MAS83-F17-KISS (roll stack with the roll kiss) are not reproduced: '
+    'the strip law, and for P3-MAS83 the roll cambers and the bite length, are assumed because '
+    'the sources do not print them; every assumed input is listed in the case\'s inputs.',
 ]
 
 
@@ -370,6 +430,9 @@ def _quantity(name, unit, project, recorded, reference, label, row_verdict=None,
         raise ValueError(f'unknown row verdict {row_verdict!r}')
     if row_verdict is not None and (row_verdict == NO_REFERENCE_VALUE) != (reference is None):
         raise ValueError('NO_REFERENCE_VALUE exactly when the reference value is None')
+    if reference is not None and reference == 0:   # L1: a published zero has no ratio
+        raise ValueError(f'{name}: a published value of zero has no ratio project / reference; '
+                         'state it in the label of a row without a reference value')
     q = {'name': name, 'unit': unit, 'project_value': project,
          'recorded_project_value': recorded,
          'recorded_on': (recorded_on or RECORDED_ON) if recorded is not None else None,
@@ -1483,6 +1546,450 @@ def _ss_v3_wide_strip():
         ['ASSUMED_STRESS_PROFILE', 'ASSUMED_TENSION'])
 
 
+# ------------------------------------- roll stack with the roll kiss (SPEC23 package 5)
+# Source of every fact: docs/research/band-screening-2026-11/phase3-roll-stack-and-closed-gap.md
+# section 1.7 and Part 4 (ids P3-..., tags as printed there; a tag is never upgraded). Solver:
+# physicroll.roll_stack.solve_stack. Inputs the sources do not print are ASSUMED (named, with the
+# reason, in the case's ``inputs['assumed']``); nothing is tuned toward a published number.
+SOURCE_P3_JIA11 = ('Jiang Z.Y. (2011) Mechanics of cold rolling of thin strip, in Numerical '
+                   'Analysis - Theory and Application, InTech, pp. 439-462')
+SOURCE_P3_MAS83 = ('Masui T., Yamada J., Nagai T., Nishino T. (1983) Trans. ISIJ 23:846-853 '
+                   '(variable crown roll; title wording not verified)')
+KGF_N = 9.80665                       # one kgf in N (definition)
+TF_N = 1000.0 * KGF_N                 # one metric tonne-force in N (definition)
+
+# P3-JIA11 FT, section 3 and Table 2: laboratory four-high, thin steel strip.
+JIA11_GEOMETRY = {'work_roll_diameter_m': 0.063, 'backup_roll_diameter_m': 0.228,
+                  'work_barrel_length_m': 0.249, 'backup_barrel_length_m': 0.249,
+                  'bearing_centre_distance_m': 0.340, 'bending_centre_distance_m': 0.340,
+                  'youngs_modulus_pa': 22000.0 * KGF_N * 1e6,     # 22000 kg/mm2
+                  'poisson_ratio': 0.3}
+JIA11_STRIP_WIDTH_M = 0.160
+JIA11_ENTRY_M = 0.2e-3
+JIA11_EXIT_M = 0.12e-3
+JIA11_FRICTION = 0.1                  # given; not used (the force formula is not printed)
+JIA11_OPEN_GAP_FORCE_N = 620.25e3     # rolling force without the kiss model [P3-JIA11 FT Table 2]
+JIA11_PUBLISHED = {                   # with the kiss model [P3-JIA11 FT Table 2]
+    'kiss_force_n': 65.30e3, 'kiss_length_per_side_m': 36.0e-3,
+    'rolling_force_with_kiss_n': 595.99e3, 'wr_bur_force_with_kiss_n': 661.29e3,
+    'crown_10_mm_with_kiss_m': 36.54e-6, 'crown_10_mm_without_kiss_m': 45.56e-6}
+JIA11_CROWN_EDGE_DISTANCE_M = 0.010   # crown 10 mm from the edge, as in the table
+# ASSUMED (the source's rolling-force formula is not printed): strip stiffness per width
+# Q = factor*p_c/(H - h), factor 1 the case, 0.5 and 2 the sensitivity row.
+JIA11_Q_FACTORS = (0.5, 1.0, 2.0)
+JIA11_CASE_Q_FACTOR = 1.0
+# Secant on p_c: bracket verified by a sign change (L3), stop at |F - 620.25 kN| <= 1e-9 of it
+JIA11_P_C_BRACKET_N_M = (3.0e6, 3.5e6)
+JIA11_CALIBRATION_TOLERANCE = 1e-9
+JIA11_CALIBRATION_MAX_SOLVES = 30
+JIA11_SLICE_M = 0.003                 # slice layout of SPEC23 package 5: uniform 3 mm, 42 slices
+
+# P3-MAS83 FT pp. 849 and 852: production-size aluminium foil mill, Fig. 17.
+MAS83_GEOMETRY = {'work_roll_diameter_m': 0.270, 'backup_roll_diameter_m': 0.635,
+                  'work_barrel_length_m': 1.683, 'backup_barrel_length_m': 1.683,
+                  'bearing_centre_distance_m': 2.184, 'bending_centre_distance_m': 2.123,
+                  'youngs_modulus_pa': 210e9, 'poisson_ratio': 0.3}   # E, nu ASSUMED (steel)
+MAS83_STRIP_WIDTH_M = 1.1
+MAS83_ENTRY_M = 30e-6
+MAS83_EXIT_M = 15e-6
+MAS83_SCREW_LOAD_N = 300.0 * TF_N     # 300 tf, held
+MAS83_BENDINGS_TF = (-40.0, -20.0, 0.0, 20.0)   # TOTAL; -20 tf is a project point only
+MAS83_PUBLISHED_SHARE_MINUS_40_TF = 0.22        # "about 22 % of the whole" [P3-MAS83 FT p.852]
+MAS83_BITE_HALF_LENGTH_M = 2e-3                 # ASSUMED (no strip data in the source)
+MAS83_CROWN_EDGE_DISTANCE_M = 0.025             # flat strip: centre gauge = gauge 25 mm in
+# ASSUMED work-roll camber (radius, parabolic over the barrel) that makes the strip flat at zero
+# bending; found by mas83_flat_strip_camber() (verified bisection), stored so the module runs
+# in seconds; tests/test_benchmarks.py re-runs the search when PHYSICROLL_SLOW_TESTS=1.
+MAS83_FLAT_STRIP_CAMBER_M = 0.00015419788528233774   # ASSUMED; [run] at RECORDED_ON_SPEC23_P5
+MAS83_CAMBER_BRACKET_M = (0.0, 400e-6)
+MAS83_CAMBER_BISECTION_STEPS = 30
+MAS83_SLICE_M = 0.010                 # slice layout of SPEC23 package 5: uniform 10 mm, 85 slices
+
+
+def _uniform_numerics(width_m):
+    from . import roll_stack as rs
+    return rs.StackNumerics(body_slice_m=width_m, edge_zone_m=0.0, edge_slice_m=width_m,
+                            overhang_slice_m=width_m)
+
+
+def _jia11_bite_half_length_m(p_c):
+    """Hitchcock at the strip load per width ``p_c`` (ASSUMED with the strip law):
+    ``a = 0.5*sqrt(R*(1 + C0*p_c/(H - h))*(H - h))``, ``C0 = 16*(1 - nu^2)/(pi*E)``."""
+    g = JIA11_GEOMETRY
+    c0 = 16.0 * (1.0 - g['poisson_ratio'] ** 2) / (math.pi * g['youngs_modulus_pa'])
+    dh = JIA11_ENTRY_M - JIA11_EXIT_M
+    radius = g['work_roll_diameter_m'] / 2.0
+    return 0.5 * math.sqrt(radius * (1.0 + c0 * p_c / dh) * dh)
+
+
+def _jia11_state(p_c, q_factor, kiss):
+    from . import roll_stack as rs
+    dh = JIA11_ENTRY_M - JIA11_EXIT_M
+    strip = rs.StripLaw(JIA11_STRIP_WIDTH_M, JIA11_EXIT_M, JIA11_ENTRY_M, p_c,
+                        q_factor * p_c / dh, 0.0, _jia11_bite_half_length_m(p_c))
+    return rs.solve_stack(rs.StackGeometry(**JIA11_GEOMETRY), strip,
+                          held=('centre_gauge', JIA11_EXIT_M), kiss=kiss,
+                          numerics=_uniform_numerics(JIA11_SLICE_M))
+
+
+def jia11_calibrate_strip_load(q_factor):
+    """The strip load per width ``p_c`` (N/m) at which the open-gap rolling force is 620.25 kN
+    (the one calibrated number of P3-JIA11-T2-KISS). Secant from the two ends of a bracket whose
+    sign change is verified first by full solves (L3); the returned ``p_c`` is the last full
+    solve, whose force misses the target by ``residual_n``. ``status``: ``CONVERGED``,
+    ``BRACKET_NOT_VERIFIED``, ``STACK_NOT_CONVERGED`` (a solve of the search did not converge)
+    or ``NOT_CONVERGED`` (no solve within the tolerance in the allowed solves)."""
+    from . import roll_stack as rs
+    target = JIA11_OPEN_GAP_FORCE_N
+    solves = 0
+
+    def f(p_c):
+        nonlocal solves
+        solves += 1
+        st = _jia11_state(p_c, q_factor, False)
+        return st['strip_force_n'] - target, st['status']
+
+    x0, x1 = JIA11_P_C_BRACKET_N_M
+    (f0, s0), (f1, s1) = f(x0), f(x1)
+    out = {'q_factor': q_factor, 'bracket_n_m': [x0, x1], 'target_force_n': target,
+           'tolerance': JIA11_CALIBRATION_TOLERANCE}
+    if s0 not in rs.CONVERGED_STATUSES or s1 not in rs.CONVERGED_STATUSES:
+        return dict(out, status='STACK_NOT_CONVERGED', p_c_n_m=None, residual_n=None,
+                    solves=solves)
+    if not f0 < 0.0 < f1:
+        return dict(out, status='BRACKET_NOT_VERIFIED', p_c_n_m=None, residual_n=None,
+                    solves=solves)
+    while solves < JIA11_CALIBRATION_MAX_SOLVES:
+        x2 = x1 - f1 * (x1 - x0) / (f1 - f0)
+        x0, f0 = x1, f1
+        x1 = x2
+        f1, s1 = f(x1)
+        if s1 not in rs.CONVERGED_STATUSES:
+            return dict(out, status='STACK_NOT_CONVERGED', p_c_n_m=x1, residual_n=f1,
+                        solves=solves)
+        if abs(f1) <= JIA11_CALIBRATION_TOLERANCE * target:
+            return dict(out, status='CONVERGED', p_c_n_m=x1, residual_n=f1, solves=solves)
+    return dict(out, status='NOT_CONVERGED', p_c_n_m=x1, residual_n=f1, solves=solves)
+
+
+_JIA11_ROWS = (   # (row name stem, published key, unit, label)
+    ('kiss_force_n', 'kiss_force_n', 'N', 'kiss force 65.30 kN'),
+    ('kiss_length_per_side_m', 'kiss_length_per_side_m', 'm',
+     'kiss length 36.0 mm (project: whole slices outside the strip, 2.97 mm each)'),
+    ('rolling_force_with_kiss_n', 'rolling_force_with_kiss_n', 'N',
+     'rolling force with the kiss 595.99 kN'),
+    ('wr_bur_force_with_kiss_n', 'wr_bur_force_with_kiss_n', 'N',
+     'WR-BUR force with the kiss 661.29 kN (project: the screw load)'),
+    ('crown_10_mm_with_kiss_m', 'crown_10_mm_with_kiss_m', 'm',
+     'crown 10 mm from the edge with the kiss 36.54 um'),
+    ('crown_10_mm_without_kiss_m', 'crown_10_mm_without_kiss_m', 'm',
+     'crown 10 mm from the edge without the kiss model 45.56 um'))
+
+
+def _range_sentence(ranges):
+    """How many solved states lie outside the linear strip law's range (roll_stack: the strip
+    gauge leaves h_ref by more than 10 %), worded from the statuses."""
+    out = sum(1 for r in ranges if r != 'INSIDE')
+    if not out:
+        return ' Every state lies inside the linear strip law\'s range.'
+    return (f' {out} of {len(ranges)} solved states lie outside the linear strip law\'s range '
+            '(strip gauge more than 10 % from the reference gauge): the assumed law is used '
+            'beyond the range roll_stack states for it.')
+
+
+def _factor_tag(qf):
+    return f'q_factor_{qf:g}'.replace('.', '_')
+
+
+def _p3_jia11_t2_kiss():
+    """P3-JIA11 Table 2 [FT] through the roll stack with a calibrated linear strip law. Not
+    reproduced: the kiss force is 1.5 to 1.9 times the published one for every assumed strip
+    stiffness (recorded discrepancy)."""
+    from . import roll_stack as rs
+    rec = RECORDED['P3-JIA11-T2-KISS']
+    q, parts, statuses, flags, ranges = [], [], [], set(), []
+    for qf in JIA11_Q_FACTORS:
+        tag = _factor_tag(qf)
+        cal = jia11_calibrate_strip_load(qf)
+        statuses.append(f'factor {qf:g}: calibration {cal["status"]}')
+        if cal['p_c_n_m'] is None:
+            flags.add('CALIBRATION_FAILED')
+            continue
+        p_c = cal['p_c_n_m']
+        open_st = _jia11_state(p_c, qf, False)
+        kiss_st = _jia11_state(p_c, qf, True)
+        for name, st in (('open gap', open_st), ('kiss', kiss_st)):
+            statuses.append(f'factor {qf:g} {name}: {st["status"]}, range {st["range_status"]}')
+            flags.update(st['flags'])
+            ranges.append(st['range_status'])
+        vals = {'kiss_force_n': kiss_st['kiss_force_n'],
+                'kiss_length_per_side_m': kiss_st['kiss_length_per_side_m'],
+                'rolling_force_with_kiss_n': kiss_st['strip_force_n'],
+                'wr_bur_force_with_kiss_n': kiss_st['screw_load_n'],
+                'crown_10_mm_with_kiss_m': rs.crown_m(kiss_st, JIA11_CROWN_EDGE_DISTANCE_M),
+                'crown_10_mm_without_kiss_m': rs.crown_m(open_st, JIA11_CROWN_EDGE_DISTANCE_M)}
+        q.append(_quantity(f'calibrated_strip_load_per_width_n_m_{tag}', 'N/m', p_c,
+                           rec[f'calibrated_strip_load_per_width_n_m_{tag}'], None,
+                           f'p_c at which the open-gap rolling force is 620.25 kN, strip '
+                           f'stiffness factor {qf:g} (calibrated; no published value)',
+                           recorded_on=RECORDED_ON_SPEC23_P5))
+        for stem, key, unit, label in _JIA11_ROWS:
+            ref = JIA11_PUBLISHED[key]
+            ratio = vals[stem] / ref
+            verdict = ('INDICATIVE_ASSUMED_INPUTS' if AGREEMENT_BAND[0] <= ratio
+                       <= AGREEMENT_BAND[1] else 'RECORDED_DISCREPANCY')
+            q.append(_quantity(f'{stem}_{tag}', unit, vals[stem], rec[f'{stem}_{tag}'], ref,
+                               f'{label} (MODEL_OUTPUT, P3-JIA11 FT Table 2); strip stiffness '
+                               f'factor {qf:g} (ASSUMED)', row_verdict=verdict,
+                               recorded_on=RECORDED_ON_SPEC23_P5))
+        parts.append(f'factor {qf:g}: kiss {vals["kiss_force_n"] / 1e3:.4g} kN '
+                     f'({vals["kiss_force_n"] / JIA11_PUBLISHED["kiss_force_n"]:.3g} of '
+                     f'65.30), crown with kiss {vals["crown_10_mm_with_kiss_m"] * 1e6:.4g} um')
+    flags.update(('ASSUMED_STRIP_LAW', 'CALIBRATED_STRIP_LOAD', 'MODEL_TO_MODEL_REFERENCE',
+                  'NOT_REPRODUCED'))
+    g = JIA11_GEOMETRY
+    inputs = {
+        'geometry': dict(g), 'bending_reaction': 'housing (no bending in the case)',
+        'strip_width_m': JIA11_STRIP_WIDTH_M, 'entry_thickness_m': JIA11_ENTRY_M,
+        'exit_thickness_m': JIA11_EXIT_M, 'friction_coefficient_given_not_used': JIA11_FRICTION,
+        'tension_pa': 0.0, 'bending_n_per_chock': 0.0, 'roll_cambers': 'flat',
+        'held': 'centre gauge 0.12 mm', 'open_gap_rolling_force_target_n': JIA11_OPEN_GAP_FORCE_N,
+        'slice_layout': 'uniform 3 mm, 42 slices (SPEC23 package 5)',
+        'feedback_stiffness_per_width_pa': 0.0,
+        'assumed': [
+            {'name': 'centre gauge held at 0.12 mm', 'value': JIA11_EXIT_M,
+             'why': 'whether the printed exit gauge 0.12 mm is the centre gauge is not stated'},
+            {'name': 'strip law', 'value': 'linear p = p_c - Q*(h - 0.12 mm)',
+             'why': 'the source\'s rolling-force formula is not printed (P3 1.7)'},
+            {'name': 'strip stiffness factor Q/(p_c/(H - h))', 'value': list(JIA11_Q_FACTORS),
+             'why': 'not printed; 1 is the case, 0.5 and 2 the sensitivity row (all reported)'},
+            {'name': 'p_c (calibrated)', 'value': 'open-gap rolling force 620.25 kN (secant)',
+             'why': 'one calibrated number in place of the missing force formula'},
+            {'name': 'bite half-length', 'value': 'Hitchcock at p_c: 0.5*sqrt(R*(1 + C0*p_c/'
+                                                  '(H - h))*(H - h)), C0 = 16*(1 - nu^2)/(pi*E)',
+             'why': 'follows the assumed strip law; the source\'s flattening constants are '
+                    'not known'},
+            {'name': 'kiss contact law', 'value': 'one half-space kernel with the Hertz '
+                                                  'half-width (roll_stack)',
+             'why': 'P3-JIA11 uses a pointwise cylinder approach; its modified half-space '
+                    'constants as used are not known'}],
+        'not_given_by_the_source': ['the rolling-force formula', 'whether 0.12 mm is the '
+                                    'centre gauge', 'the modified half-space constants as used']}
+    notes = [
+        'Mill and strip as printed [P3-JIA11 FT section 3, Table 2]: WR 63 mm, BUR 228 mm, both '
+        'barrels 249 mm, screw and bending centres 340 mm, E 22000 kg/mm2, nu 0.3, strip 0.2 -> '
+        '0.12 mm x 160 mm, friction 0.1, no tension, no bending, flat rolls; the flow stress '
+        '740*(eps + 0.01)^0.23 MPa and the friction are given but not used (no force formula).',
+        'ASSUMED: the strip law (linear, Q = factor*p_c/(H - h), factor 0.5 / 1 / 2), the centre '
+        'gauge held at 0.12 mm, the bite half-length from Hitchcock at p_c; p_c is calibrated on '
+        'the open-gap rolling force 620.25 kN (secant in a verified bracket, tolerance 1e-9 '
+        'relative in force).',
+        'Not verified in the source (P3 Part 4): the operators of P3-JIA11 eq. 4, 16 and 17 were '
+        'lost in text extraction and restored by derivation in the research; the beam influence '
+        'and the WR-BUR approach of roll_stack use those restored forms (the approach with the '
+        'P3-IHI09 constant). Section 4.2 onward was read through a search reader only (EX).',
+        'Missing from the source: the rolling-force formula; whether 0.12 mm is the centre gauge; '
+        'the modified half-space constants as used.',
+        'Rows inside the agreement band carry INDICATIVE_ASSUMED_INPUTS: with an assumed and '
+        'calibrated strip law an agreement is not evidence.',
+        'Solver: ' + '; '.join(statuses) + '.']
+    kr = [x['ratio_project_to_reference'] for x in q if x['name'].startswith('kiss_force_n_')]
+    note = ('Not reproduced; the missing force formula and the different flattening constants '
+            'are enough to explain it, which is not the same as showing it (P3 1.7). '
+            + '; '.join(parts) + (f'. The kiss force is {min(kr):.2g} to {max(kr):.2g} times '
+                                  'the published one over the assumed strip stiffnesses.'
+                                  if kr else '.') + _range_sentence(ranges))
+    return _case('P3-JIA11-T2-KISS', 'Thin steel strip with the roll kiss, laboratory four-high '
+                 '(P3-JIA11 Table 2)', SOURCE_P3_JIA11, 'P3-JIA11 (= BT-S24)',
+                 'FT (sections 1-3 and Table 2; equation operators partly lost)', 'MODEL_OUTPUT',
+                 inputs, notes, q, 'RECORDED_DISCREPANCY', note, sorted(flags))
+
+
+def _mas83_camber(amplitude_m):
+    half = MAS83_GEOMETRY['work_barrel_length_m'] / 2.0
+    return lambda x: amplitude_m * (1.0 - (x / half) ** 2)
+
+
+def _mas83_state(camber_m, bending_tf):
+    from . import roll_stack as rs
+    p = MAS83_SCREW_LOAD_N / MAS83_STRIP_WIDTH_M
+    strip = rs.StripLaw(MAS83_STRIP_WIDTH_M, MAS83_EXIT_M, MAS83_ENTRY_M, p,
+                        p / (MAS83_ENTRY_M - MAS83_EXIT_M), 0.0, MAS83_BITE_HALF_LENGTH_M)
+    return rs.solve_stack(rs.StackGeometry(**MAS83_GEOMETRY), strip,
+                          work_roll_camber=_mas83_camber(camber_m),
+                          bending_n_per_chock=bending_tf * TF_N / 2.0,
+                          held=('screw_load', MAS83_SCREW_LOAD_N),
+                          numerics=_uniform_numerics(MAS83_SLICE_M))
+
+
+def _centre_minus_edge(state):
+    from . import roll_stack as rs
+    return rs.crown_m(state, MAS83_CROWN_EDGE_DISTANCE_M)
+
+
+def mas83_flat_strip_camber():
+    """The ASSUMED work-roll camber (m on radius, parabolic over the barrel) at which the
+    P3-MAS83 strip is flat at zero bending (centre gauge = gauge 25 mm from the edge).
+    Bisection in ``MAS83_CAMBER_BRACKET_M`` after a verified sign change at both ends (L3),
+    ``MAS83_CAMBER_BISECTION_STEPS`` halvings; ``residual_m`` is the centre minus edge of a
+    full solve at the returned camber. About 40 s. ``status``: ``CONVERGED``,
+    ``BRACKET_NOT_VERIFIED`` or ``STACK_NOT_CONVERGED``."""
+    from . import roll_stack as rs
+    lo, hi = MAS83_CAMBER_BRACKET_M
+
+    def f(c):
+        st = _mas83_state(c, 0.0)
+        return _centre_minus_edge(st), st['status']
+
+    (flo, slo), (fhi, shi) = f(lo), f(hi)
+    out = {'bracket_m': [lo, hi], 'steps': MAS83_CAMBER_BISECTION_STEPS}
+    if slo not in rs.CONVERGED_STATUSES or shi not in rs.CONVERGED_STATUSES:
+        return dict(out, status='STACK_NOT_CONVERGED', camber_m=None, residual_m=None)
+    if not flo > 0.0 > fhi:
+        return dict(out, status='BRACKET_NOT_VERIFIED', camber_m=None, residual_m=None)
+    for _ in range(MAS83_CAMBER_BISECTION_STEPS):
+        mid = 0.5 * (lo + hi)
+        fm, sm = f(mid)
+        if sm not in rs.CONVERGED_STATUSES:
+            return dict(out, status='STACK_NOT_CONVERGED', camber_m=mid, residual_m=fm)
+        lo, hi = (mid, hi) if fm > 0.0 else (lo, mid)
+    cam = 0.5 * (lo + hi)
+    res, st = f(cam)
+    return dict(out, status='CONVERGED' if st in rs.CONVERGED_STATUSES else
+                'STACK_NOT_CONVERGED', camber_m=cam, residual_m=res,
+                interval_m=hi - lo)
+
+
+def _tf_tag(tf):
+    return ('minus_' if tf < 0 else 'plus_' if tf > 0 else '') + f'{abs(tf):g}_tf'
+
+
+def _tf_words(tf):
+    return f'{tf:+g} tf' if tf else '0 tf'
+
+
+def _p3_mas83_f17_kiss():
+    """P3-MAS83 Fig. 17 [FT pp. 849, 852] through the roll stack with assumed strip law,
+    bite length and camber. Indicative; not reproduced."""
+    rec = RECORDED['P3-MAS83-F17-KISS']
+    q, statuses, flags, states = [], [], set(), {}
+    cam = MAS83_FLAT_STRIP_CAMBER_M
+    for tf in MAS83_BENDINGS_TF:
+        st = _mas83_state(cam, tf)
+        states[tf] = st
+        statuses.append(f'{_tf_words(tf)}: {st["status"]}, range {st["range_status"]}')
+        flags.update(st['flags'])
+    for tf in MAS83_BENDINGS_TF:
+        st, tag = states[tf], _tf_tag(tf)
+        share = st['kiss_force_n'] / st['screw_load_n']
+        if tf == -40.0:
+            q.append(_quantity(f'kiss_share_{tag}', '1', share, rec[f'kiss_share_{tag}'],
+                               MAS83_PUBLISHED_SHARE_MINUS_40_TF,
+                               'kiss force "about 22 % of the whole" at -40 tf (MODEL_OUTPUT, '
+                               'P3-MAS83 FT p.852); project: kiss force over the screw load; '
+                               f'solver {st["status"]}', recorded_on=RECORDED_ON_SPEC23_P5))
+        else:
+            q.append(_quantity(f'kiss_share_{tag}', '1', share, rec[f'kiss_share_{tag}'],
+                               None, 'not given by the source; kiss force over the screw load; '
+                               f'solver {st["status"]}', recorded_on=RECORDED_ON_SPEC23_P5))
+        for name, unit, val in (('kiss_force_n', 'N', st['kiss_force_n']),
+                                ('kiss_length_per_side_m', 'm', st['kiss_length_per_side_m']),
+                                ('centre_gauge_m', 'm', st['centre_gauge_m'])):
+            q.append(_quantity(f'{name}_{tag}', unit, val, rec[f'{name}_{tag}'], None,
+                               'not given by the source', recorded_on=RECORDED_ON_SPEC23_P5))
+        if tf != 0.0:   # zero bending: zero by the assumed camber (residual in the notes)
+            q.append(_quantity(f'centre_minus_edge_25_mm_{tag}', 'm', _centre_minus_edge(st),
+                               rec[f'centre_minus_edge_25_mm_{tag}'], None,
+                               'not given by the source as a number (profiles in small '
+                               'figures, not digitised)', recorded_on=RECORDED_ON_SPEC23_P5))
+    kiss_everywhere = all(states[tf]['kiss_force_n'] > 0.0 for tf in MAS83_BENDINGS_TF)
+    concave = all(_centre_minus_edge(states[tf]) < 0.0 for tf in MAS83_BENDINGS_TF if tf < 0)
+    flags.add('KISS_AT_EVERY_BENDING_AS_THE_SOURCE_STATES' if kiss_everywhere else
+              'KISS_NOT_AT_EVERY_BENDING_UNLIKE_THE_SOURCE')
+    flags.add('EDGES_THICKER_UNDER_DECREASE_BENDING_AS_THE_SOURCE_STATES' if concave else
+              'EDGES_NOT_THICKER_UNDER_DECREASE_BENDING_UNLIKE_THE_SOURCE')
+    flags.update(('ASSUMED_STRIP_LAW', 'ASSUMED_BITE_LENGTH', 'ASSUMED_ROLL_CAMBER',
+                  'ASSUMED_BENDING_READING', 'NO_TENSION_FEEDBACK', 'MODEL_TO_MODEL_REFERENCE',
+                  'NOT_REPRODUCED'))
+    share40 = q[0]['project_value']
+    g = MAS83_GEOMETRY
+    inputs = {
+        'geometry': dict(g), 'bending_reaction': 'housing',
+        'strip_width_m': MAS83_STRIP_WIDTH_M, 'entry_thickness_m': MAS83_ENTRY_M,
+        'exit_thickness_m': MAS83_EXIT_M, 'screw_load_n': MAS83_SCREW_LOAD_N,
+        'held': 'screw load 300 tf', 'bendings_total_tf': list(MAS83_BENDINGS_TF),
+        'tension_kgf_mm2_given': 10.0, 'feedback_stiffness_per_width_pa': 0.0,
+        'slice_layout': 'uniform 10 mm, 85 slices (SPEC23 package 5)',
+        'assumed': [
+            {'name': 'strip stiffness per width Q', 'value': 'p/(H - h), p = 300 tf / 1.1 m',
+             'why': 'flow stress, friction and the strip formula (the source\'s refs 4 and 11) '
+                    'are not given'},
+            {'name': 'bite half-length', 'value': MAS83_BITE_HALF_LENGTH_M,
+             'why': 'no strip data to compute it'},
+            {'name': 'work-roll camber (radius, parabolic over the barrel)', 'value': cam,
+             'why': 'roll cambers are not given; taken as the camber that makes the strip flat '
+                    '(centre gauge = gauge 25 mm from the edge) at zero bending, found by a '
+                    'verified bisection and stored; not chosen toward the 22 %',
+             # the criterion at the stored camber, from the 0 tf state of this run (not pinned)
+             'centre_minus_edge_at_zero_bending_m': _centre_minus_edge(states[0.0])},
+            {'name': 'backup-roll camber, thermal camber, entry profile', 'value': 'none',
+             'why': 'not given'},
+            {'name': 'bending -40 / -20 / 0 / +20 tf read as the TOTAL, half per chock',
+             'value': [tf * TF_N / 2.0 for tf in MAS83_BENDINGS_TF],
+             'why': 'whether the printed bending is per chock or total is not stated'},
+            {'name': 'bender reacted by the housing', 'value': 'screw load = strip force + '
+                                                              'kiss force + 2*bending per chock',
+             'why': 'not stated in the source'},
+            {'name': 'no tension feedback', 'value': 0.0,
+             'why': 'the tensions (10 kgf/mm2) are given, the source\'s feedback model is not '
+                    'printed; as the research run'},
+            {'name': 'roll modulus and Poisson ratio', 'value': [g['youngs_modulus_pa'],
+                                                                  g['poisson_ratio']],
+             'why': 'steel rolls; not in the research\'s reading of the source'},
+            {'name': 'kiss share basis', 'value': 'kiss force / screw load',
+             'why': '"of the whole" is not defined further'}],
+        'not_given_by_the_source': ['flow stress', 'friction', 'roll cambers', 'entry profile',
+                                    'the strip formula (its refs 4 and 11)',
+                                    'a kiss share at any bending but -40 tf',
+                                    'profile values other than in small figures (not '
+                                    'digitised)']}
+    notes = [
+        'Mill and strip as printed [P3-MAS83 FT pp. 849, 852]: WR 270 mm, BUR 635 mm, barrels '
+        '1683 mm, screw centres 2184 mm, bending centres 2123 mm, foil 30 -> 15 um x 1100 mm '
+        '(30 um is the entry gauge; the Fig. 17 caption reads 15 um thickness), 300 tf, tensions '
+        '10 kgf/mm2, bending -40 / 0 / +20 tf in the figure; "about 22 % of the whole" at -40 tf; '
+        'kiss at every bending of the range; "a slight concave ... a phenomenon peculiar to the '
+        'kiss rolling" under decrease bending.',
+        'ASSUMED (see inputs.assumed): strip stiffness p/(H - h), bite half-length 2 mm, no '
+        'tension feedback, the flat-strip work-roll camber at zero bending '
+        f'({cam * 1e6:.4g} um on radius), no thermal or backup camber, the bending read as '
+        'total, the housing reaction, steel rolls.',
+        'Missing from the source: flow stress, friction, roll cambers, entry profile, the strip '
+        'formula (in its refs 4 and 11); a share at zero bending; profile values only in small '
+        'figures, not digitised.',
+        'Centre minus edge (25 mm) at zero bending is zero by the assumed camber: the stored '
+        'camber was found by a bisection of 30 halvings in 0-400 um (final interval 3.7e-13 m) '
+        'and its centre minus edge is below 1e-12 m (tests/test_benchmarks.py); not a row.',
+        'Solver: ' + '; '.join(statuses) + '.' + (
+            ' A state with CONVERGED_WITH_DAMPED_STEPS cycled between two contact sets with '
+            'full steps and converged after the one damped restart (relaxation 0.5).'
+            if any(states[tf]['status'] == 'CONVERGED_WITH_DAMPED_STEPS'
+                   for tf in MAS83_BENDINGS_TF) else '')]
+    shares = ', '.join(f'{states[tf]["kiss_force_n"] / states[tf]["screw_load_n"] * 100:.3g} % '
+                       f'at {_tf_words(tf)}' for tf in MAS83_BENDINGS_TF)
+    note = (f'Not reproduced: the share is {share40 / MAS83_PUBLISHED_SHARE_MINUS_40_TF:.3g} '
+            'times the published one at -40 tf with cambers, strip law and bite length '
+            'assumed; the source gives no share at zero bending. Kiss shares ' + shares
+            + '. Kiss at every bending: ' + ('yes' if kiss_everywhere else 'no')
+            + ' (source: yes); edges thicker than the centre under decrease bending: '
+            + ('yes' if concave else 'no') + ' (source: yes, "a slight concave").'
+            + _range_sentence([states[tf]['range_status'] for tf in MAS83_BENDINGS_TF]))
+    return _case('P3-MAS83-F17-KISS', 'Aluminium foil with the roll kiss, production-size '
+                 'four-high (P3-MAS83 Fig. 17)', SOURCE_P3_MAS83, 'P3-MAS83 (= SS-S26)',
+                 'FT (pp. 849 and 852, page images); EX for the rest', 'MODEL_OUTPUT', inputs,
+                 notes, q, 'INDICATIVE_ASSUMED_INPUTS', note, sorted(flags))
+
+
 _CASES = {'BT-V1': _bt_v1, 'BT-V2-R89': lambda: _bt_v2('BT-V2-R89', 0.089),
           'BT-V2-R135': lambda: _bt_v2('BT-V2-R135', 0.135),
           'BT-V3-FIG1-140UM': _bt_v3_fig1, 'BT-V3-EQ29': _bt_v3_eq29, 'SS-V2': _ss_v2,
@@ -1500,7 +2007,8 @@ _CASES = {'BT-V1': _bt_v1, 'BT-V2-R89': lambda: _bt_v2('BT-V2-R89', 0.089),
           'A6-ZONE-TIME-CONSTANT': _a6_zone_time_constant,
           'SS-V2-LOCAL-PLATE': _ss_v2_local_plate, 'SS-V2-WIDE-STRIP': _ss_v2_wide_strip,
           'SS-V3-WIDE-STRIP': _ss_v3_wide_strip, 'SS-V14': _ss_v14_foil_factor,
-          'BT-G13-SPEED-EFFECT': _bt_g13_speed_effect}
+          'BT-G13-SPEED-EFFECT': _bt_g13_speed_effect,
+          'P3-JIA11-T2-KISS': _p3_jia11_t2_kiss, 'P3-MAS83-F17-KISS': _p3_mas83_f17_kiss}
 
 
 def run_case(case_id: str) -> dict:

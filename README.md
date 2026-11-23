@@ -56,7 +56,7 @@ This is the battery-foil demo (synthetic). It takes about a minute and prints th
 standings. It writes two files into the `--out` directory, named after the case:
 `<name>.result.json` (here `battery-foil-demo.result.json`) and `<name>.report.html`
 (`battery-foil-demo.report.html`). The same files, already generated, are in
-`artifacts/band_diagnosis/`. The other three demos are listed under [Demos](#demos).
+`artifacts/band_diagnosis/`. The other demos are listed under [Demos](#demos).
 
 ### Guided app
 
@@ -76,7 +76,10 @@ flatness roll, a thickness gauge, a strip temperature scan, a grinder report, pa
 data, the spray nozzles, a flatness control or zone step test, the coil and its cooling, a
 roller alignment survey, gauge control and coil run-out, model choices), and the result shows
 its cards under one heading per group, saying what each would show (for example what each
-shapemeter zone would read, or which friction your logged force corresponds to). See
+shapemeter zone would read, or which friction your logged force corresponds to). Two of the
+groups are the mill's data sheet (every pass is checked against its limits) and the roll
+drawings and grinding (the gauge across the width and where the work rolls touch, always at
+both feedback levels of the roll model); a sixth worked example carries both. See
 [the band app guide](docs/band-app.md).
 
 ### Use it on your own case
@@ -190,9 +193,9 @@ are taken from your file.
 | [`docs/band-app.md`](docs/band-app.md) | The guided app: starting it, the three steps, how to read each picture, quick and detailed runs, the trust rule, where runs are kept, safeguards |
 | [`docs/thin-gauge-products.md`](docs/thin-gauge-products.md) | Product reference, generated from the catalogue |
 | [`docs/simulation-coverage-gaps.md`](docs/simulation-coverage-gaps.md) | What the simulation does not cover yet, from a literature review |
-| [`docs/research/band-screening-2026-11/`](docs/research/band-screening-2026-11/README.md) | The nine research reports behind the tool |
+| [`docs/research/band-screening-2026-11/`](docs/research/band-screening-2026-11/README.md) | The research reports behind the tool (literature and repository research, listed in that folder's README) |
 | [`artifacts/band_diagnosis/`](artifacts/band_diagnosis/) | Committed demo and product-survey results and reports |
-| `scenarios/band_diagnosis_*.json` | The four demos and the template |
+| `scenarios/band_diagnosis_*.json` | The six demos and the template |
 
 ## Core demonstrator: start here — no dependencies or Blender needed
 
@@ -312,7 +315,7 @@ on another build can have a different hierarchy and requires corresponding verif
 | `docs/verification.md` | Actual commands/results, dependency versions and transfer checks |
 | `physicroll/band_*.py` | Band screening: case engine, CLI, report, product catalogue, product survey; uses the physics modules `chatter.py`, `band_signatures.py`, `roll_thermal.py`, `strip_shape.py`, `bite_tribology.py`, `mill_dynamics.py` and `foil_bite.py` |
 | `physicroll/band_plain.py`, `physicroll/band_app.py`, `physicroll/band_app_assets.py`, `start-band-app.*`, `docs/band-app.md` | Band screening: the guided local app (plain-language layer, loopback server, page), its launchers and its guide |
-| `scenarios/band_diagnosis_*.json`, `scenarios/band_survey_overrides_example.json` | Band screening: four synthetic demos, the case template and a synthetic survey overrides example |
+| `scenarios/band_diagnosis_*.json`, `scenarios/band_survey_overrides_example.json` | Band screening: six synthetic demos, the case template and a synthetic survey overrides example |
 | `artifacts/band_diagnosis/` | Band screening: committed demo and product-survey results and HTML reports |
 | `docs/band-diagnosis.md`, `docs/thin-gauge-products.md`, `docs/simulation-coverage-gaps.md` | Band screening guide, generated thin-gauge product reference, literature gap study |
 | `docs/research/` | Research record, including the November 2026 band screening reports (`docs/research/band-screening-2026-11/`) |
@@ -378,8 +381,8 @@ unit-contract defects and runs an explicitly conditional AA5052 comparison and
 two-intermediate-gauge search. See [the specialist audit](docs/mechanics-audit.md)
 and [actual run, source citations and reproducible commands](docs/aa5052-study.md).
 At that review 44 tests passed, including unit factors, independent pressure integration,
-mechanical work, thermal exchange and constrained-search rechecks (the current suite
-collects 740 tests). The source
+mechanical work, thermal exchange and constrained-search rechecks (the suite has grown
+much since; it is in `tests/`). The source
 force/slip mismatch and unresolved material/speed conventions are retained.
 No physical aluminium accuracy, product temper or safe schedule is certified.
 The prior candidate and v0.2.1 are preserved; reviewed commit `09d0d5b2` is published.
@@ -494,7 +497,7 @@ stock passes and stays hidden on the foil passes); see section 3 of the doc.
 
 ### Demos
 
-Five synthetic demos; their committed outputs are in `artifacts/band_diagnosis/`:
+Six synthetic demos; their committed outputs are in `artifacts/band_diagnosis/`:
 
 ```bash
 python -m physicroll.band_cli scenarios/band_diagnosis_battery_foil.json --out artifacts/band_diagnosis
@@ -502,11 +505,20 @@ python -m physicroll.band_cli scenarios/band_diagnosis_lengthwise_bands.json --o
 python -m physicroll.band_cli scenarios/band_diagnosis_thin_gauge_chatter.json --out artifacts/band_diagnosis
 python -m physicroll.band_cli scenarios/band_diagnosis_bearing_order.json --out artifacts/band_diagnosis
 python -m physicroll.band_cli scenarios/band_diagnosis_realistic_header.json --out artifacts/band_diagnosis
+python -m physicroll.band_cli scenarios/band_diagnosis_mill_data.json --out artifacts/band_diagnosis
 ```
 
 The fifth (SPEC22) is the battery-foil demo with a spray header chosen to match nozzle makers'
 overlap practice (footprint 1.3 nozzle pitches, a parabolic stand-in fan profile); it shows how
 much a wide-overlap header smooths a blocked nozzle (`docs/band-diagnosis.md`, section 7.1).
+The sixth (SPEC23, `mill-data-demo`) is the battery-foil demo with a mill-limit record
+(`mill_limits`, synthetic, from sales listings, not this mill): every pass is checked against
+the force, power-against-speed, speed, reel-tension, roll-diameter, width and coil limits of a
+mill data sheet (a rule check, no physics; section 3.13). Later Phase 3a inputs are added to it:
+the roll stack (`width_model.roll_stack`, SPEC23 package 3, assumed bearing and bender centres,
+flat ground rolls) computes at both tension feedback levels whether the work rolls touch outside
+the strip, the kiss onset as a camber, a bending and a strip width, and the bending that would
+take out the slow overall shape, beside the shape chain (section 7.16).
 
 A coil can also be wound lane by lane (`width_model.coil_winding`, opt-in, beside the present
 coil check): it needs the radial stack stiffness of the wound foil, for which no value is
@@ -532,8 +544,11 @@ the machine, the product and the observations.
 
 - A screening tool on synthetic, uncalibrated models. Nothing in it has been validated against
   plant data.
-- It models one stand of a four-high mill. Tandem coupling, six-high layouts and roll bending
-  are not modelled.
+- It models one stand of a four-high mill. Tandem coupling and six-high layouts are not
+  modelled. With the roll drawings entered (a case option) the roll stack computes how the work
+  and backup rolls bend on the pass where the bands show (strip force, roll kiss, bender force)
+  and the bending for a flat strip; the flatness chain and the mill-dynamics sections still take
+  the rolls as not bending (see the register of limitations).
 - At foil gauge there is no closed-gap load path and no doubled pass, and the roll bite comes
   from an experimental model.
 - The demo observations were generated from the model itself, so the demos test the screening

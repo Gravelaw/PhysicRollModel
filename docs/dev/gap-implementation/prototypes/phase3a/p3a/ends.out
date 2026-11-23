@@ -1,0 +1,5 @@
+h     50 W/m2K Bi  0.169: beta 0.56891  l = R/beta 237.3 mm | fin sqrt(kR/2h) 232.4 mm | R/2.405 56.1 mm
+h    500 W/m2K Bi  1.688: beta 1.51569  l = R/beta 89.1 mm | fin sqrt(kR/2h) 73.5 mm | R/2.405 56.1 mm
+h   3400 W/m2K Bi 11.475: beta 2.20655  l = R/beta 61.2 mm | fin sqrt(kR/2h) 28.2 mm | R/2.405 56.1 mm
+repository steady solver, h 500: fitted decay length 88.8 mm (50-250 mm beyond the edge) against R/beta 89.1 mm
+repository steady solver, h 3400: fitted decay length 60.5 mm (50-250 mm beyond the edge) against R/beta 61.2 mm

@@ -76,7 +76,7 @@ class DemoArtifacts(unittest.TestCase):
             self.assertIn('enters no tally', wc['used_by_the_evidence'])
             self.assertIn('not wavenumber-dependent', wc['meaning'])
             self.assertIn('bracket', wc['meaning'])
-            self.assertTrue(any('neither supports nor contradicts' in x
+            self.assertTrue(any('none of them validates its size for a narrow band' in x
                                 for x in wc['limitations']))
             self.assertTrue(any('analyst choice' in x for x in wc['limitations']))
             self.assertIn('An independent estimate of the tension feedback gives', wc['finding'])

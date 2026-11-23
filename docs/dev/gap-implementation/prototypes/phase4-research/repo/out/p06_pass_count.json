@@ -1,0 +1,2292 @@
+{
+ "base_18um": {
+  "status": "REACHED",
+  "passes": [
+   {
+    "inputs": {
+     "entry_thickness_m": 0.00026,
+     "exit_thickness_m": 0.000104,
+     "mean_flow_stress_pa": 155639226.4318613,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 13958333.319375003,
+     "exit_tension_pa": 19911858.954447117,
+     "exit_speed_m_s": 13.0
+    },
+    "reduction": 0.6,
+    "violations": [],
+    "reported": [],
+    "model": "hitchcock",
+    "force_n": 1177077.8639261676,
+    "force_per_width_n_m": 980898.2199384731,
+    "slip": 0.07030965996529925,
+    "motor_power_w": 441874.6955795787,
+    "roll_speed_m_s": 12.146017630469181,
+    "exit_temperature_k": 338.3469883121338,
+    "entry_reel_n": 4354.999995645,
+    "exit_reel_n": 2484.999997515,
+    "margins": {
+     "separating_force_n.maximum": 0.8028345286555834,
+     "motor_power_w.power_curve": 0.3201927760314174,
+     "roll_surface_speed_m_s.maximum": 0.5141592947812328,
+     "entry_reel_tension_n.minimum": 2.87111110724,
+     "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+     "exit_reel_tension_n.minimum": 0.32533333200799996,
+     "exit_reel_tension_n.maximum": 1.0000000384208039e-09,
+     "strip_exit_temperature_vs_363K": 0.4960602337573232
+    },
+    "entry_m": 0.00026,
+    "exit_m": 0.000104,
+    "binding": "r_cap 0.60 (reduction rule)"
+   },
+   {
+    "inputs": {
+     "entry_thickness_m": 0.000104,
+     "exit_thickness_m": 4.16e-05,
+     "mean_flow_stress_pa": 170520350.9910777,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 34104070.19821554,
+     "exit_tension_pa": 39219680.72794787,
+     "exit_speed_m_s": 13.0
+    },
+    "reduction": 0.6,
+    "violations": [],
+    "reported": [],
+    "model": "hitchcock",
+    "force_n": 1348219.5359706578,
+    "force_per_width_n_m": 1123516.2799755482,
+    "slip": 0.14270981341957145,
+    "motor_power_w": 267775.4750887851,
+    "roll_speed_m_s": 11.376466577369595,
+    "exit_temperature_k": 350.96990810088494,
+    "entry_reel_n": 4256.187960737298,
+    "exit_reel_n": 1957.8464619391577,
+    "margins": {
+     "separating_force_n.maximum": 0.7741675819144627,
+     "motor_power_w.power_curve": 0.5880377306326383,
+     "roll_surface_speed_m_s.maximum": 0.5449413369052162,
+     "entry_reel_tension_n.minimum": 2.783278187322043,
+     "entry_reel_tension_n.maximum": 0.02268933163322653,
+     "exit_reel_tension_n.minimum": 0.04418477970088412,
+     "exit_reel_tension_n.maximum": 0.21213422054762265,
+     "strip_exit_temperature_vs_363K": 0.2436018379823008
+    },
+    "entry_m": 0.000104,
+    "exit_m": 4.16e-05,
+    "binding": "r_cap 0.60 (reduction rule)"
+   },
+   {
+    "inputs": {
+     "entry_thickness_m": 4.16e-05,
+     "exit_thickness_m": 1.8521951953125002e-05,
+     "mean_flow_stress_pa": 179720209.19199157,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 35944041.838398315,
+     "exit_tension_pa": 41335648.114158064,
+     "exit_speed_m_s": 10.0
+    },
+    "reduction": 0.5547607703575721,
+    "violations": [],
+    "reported": [
+     "exit_reel_tension_n.minimum not met (margin -0.51)",
+     "strip exit temperature 82.9 C above the published 80 C for a coil leaving the final pass"
+    ],
+    "model": "experimental_mattress",
+    "force_n": 2759941.077688834,
+    "force_per_width_n_m": 2299950.8980740285,
+    "slip": 0.47182146942258707,
+    "motor_power_w": 104102.53250418331,
+    "roll_speed_m_s": 6.794302303473748,
+    "exit_temperature_k": 356.0424098497374,
+    "entry_reel_n": 1794.326568572844,
+    "exit_reel_n": 918.7402659860613,
+    "margins": {
+     "separating_force_n.maximum": 0.5376983119449189,
+     "motor_power_w.power_curve": 0.8398422576858717,
+     "roll_surface_speed_m_s.maximum": 0.7282279078610501,
+     "entry_reel_tension_n.minimum": 0.594956949842528,
+     "entry_reel_tension_n.maximum": 0.5879847144494044,
+     "exit_reel_tension_n.minimum": -0.5100051914741006,
+     "exit_reel_tension_n.maximum": 0.6302856072490699,
+     "strip_exit_temperature_vs_363K": 0.14215180300525163,
+     "force_per_width_vs_2.3kN_mm": 2.1348663465814433e-05
+    },
+    "entry_m": 4.16e-05,
+    "exit_m": 1.8521951953125002e-05,
+    "binding": "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)"
+   },
+   {
+    "inputs": {
+     "entry_thickness_m": 1.8521951953125002e-05,
+     "exit_thickness_m": 1.8e-05,
+     "mean_flow_stress_pa": 180000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 36000000.0,
+     "exit_tension_pa": 41400000.0,
+     "exit_speed_m_s": 10.0
+    },
+    "reduction": 0.028180180709136304,
+    "violations": [],
+    "reported": [
+     "entry_reel_tension_n.minimum not met (margin -0.29)",
+     "exit_reel_tension_n.minimum not met (margin -0.52)",
+     "force per width below 0.9 kN/mm (credibility range)"
+    ],
+    "model": "experimental_mattress",
+    "force_n": 271816.5537789545,
+    "force_per_width_n_m": 226513.7948157954,
+    "slip": 0.016581387381357615,
+    "motor_power_w": 1020.0430988104349,
+    "roll_speed_m_s": 9.836890704598968,
+    "exit_temperature_k": 314.06643324519564,
+    "entry_reel_n": 800.1483243750001,
+    "exit_reel_n": 894.24,
+    "margins": {
+     "separating_force_n.maximum": 0.9544695889817496,
+     "motor_power_w.power_curve": 0.998430702924907,
+     "roll_surface_speed_m_s.maximum": 0.6065243718160412,
+     "entry_reel_tension_n.minimum": -0.2887570449999999,
+     "entry_reel_tension_n.maximum": 0.8162690414753158,
+     "exit_reel_tension_n.minimum": -0.523072,
+     "exit_reel_tension_n.maximum": 0.6401448692152918,
+     "strip_exit_temperature_vs_363K": 0.9816713350960867,
+     "force_per_width_vs_2.3kN_mm": 0.9015157413844368
+    },
+    "entry_m": 1.8521951953125002e-05,
+    "exit_m": 1.8e-05,
+    "binding": "target reached"
+   }
+  ]
+ },
+ "balanced_18um": [
+  {
+   "inputs": {
+    "entry_thickness_m": 0.00026,
+    "exit_thickness_m": 0.00013336692480351548,
+    "mean_flow_stress_pa": 150263078.18615645,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 13958333.319375003,
+    "exit_tension_pa": 15527338.088610664,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.48705028921724813,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 1016765.9049114133,
+   "force_per_width_n_m": 847304.9207595112,
+   "slip": 0.055659210286823635,
+   "motor_power_w": 359295.8323206588,
+   "roll_speed_m_s": 12.314580191525907,
+   "exit_temperature_k": 328.9269765757897,
+   "entry_reel_n": 4354.999995645,
+   "exit_reel_n": 2484.999997515,
+   "margins": {
+    "separating_force_n.maximum": 0.829687453113666,
+    "motor_power_w.power_curve": 0.4472371810451403,
+    "roll_surface_speed_m_s.maximum": 0.5074167923389638,
+    "entry_reel_tension_n.minimum": 2.87111110724,
+    "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+    "exit_reel_tension_n.minimum": 0.32533333200799996,
+    "exit_reel_tension_n.maximum": 1.0000000384208039e-09,
+    "strip_exit_temperature_vs_363K": 0.6844604684842056
+   },
+   "entry_m": 0.00026,
+   "exit_m": 0.00013336692480351548
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 0.00013336692480351548,
+    "exit_thickness_m": 6.841052550594828e-05,
+    "mean_flow_stress_pa": 163273471.57411763,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 27211894.316257324,
+    "exit_tension_pa": 30270682.99720109,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.48705028921724813,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 977488.6097643228,
+   "force_per_width_n_m": 814573.841470269,
+   "slip": 0.09142890346620303,
+   "motor_power_w": 229957.0788542516,
+   "roll_speed_m_s": 11.910991140800913,
+   "exit_temperature_k": 332.93505846980355,
+   "entry_reel_n": 4354.999995645,
+   "exit_reel_n": 2484.9999975149994,
+   "margins": {
+    "separating_force_n.maximum": 0.8362665645285892,
+    "motor_power_w.power_curve": 0.6462198786857668,
+    "roll_surface_speed_m_s.maximum": 0.5235603543679634,
+    "entry_reel_tension_n.minimum": 2.87111110724,
+    "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+    "exit_reel_tension_n.minimum": 0.3253333320079997,
+    "exit_reel_tension_n.maximum": 1.000000221417726e-09,
+    "strip_exit_temperature_vs_363K": 0.6042988306039285
+   },
+   "entry_m": 0.00013336692480351548,
+   "exit_m": 6.841052550594828e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 6.841052550594828e-05,
+    "exit_thickness_m": 3.5091159272772244e-05,
+    "mean_flow_stress_pa": 172851981.45796302,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 34570396.291592605,
+    "exit_tension_pa": 39755955.7353315,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.487050289217248,
+   "violations": [],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.11)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 1291417.7465661087,
+   "force_per_width_n_m": 1076181.4554717573,
+   "slip": 0.20373623271407681,
+   "motor_power_w": 152184.11207267814,
+   "roll_speed_m_s": 10.799708147597055,
+   "exit_temperature_k": 338.7883265630629,
+   "entry_reel_n": 2837.9747727080826,
+   "exit_reel_n": 1674.0990896997607,
+   "margins": {
+    "separating_force_n.maximum": 0.7836821195031645,
+    "motor_power_w.power_curve": 0.7658705968112643,
+    "roll_surface_speed_m_s.maximum": 0.5680116740961177,
+    "entry_reel_tension_n.minimum": 1.5226442424071844,
+    "entry_reel_tension_n.maximum": 0.3483410395618639,
+    "exit_reel_tension_n.minimum": -0.10714715216012762,
+    "exit_reel_tension_n.maximum": 0.32631827376267175,
+    "strip_exit_temperature_vs_363K": 0.48723346873874107
+   },
+   "entry_m": 6.841052550594828e-05,
+   "exit_m": 3.5091159272772244e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 3.5091159272772244e-05,
+    "exit_thickness_m": 1.8000000000000004e-05,
+    "mean_flow_stress_pa": 180000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 36000000.0,
+    "exit_tension_pa": 41400000.0,
+    "exit_speed_m_s": 10.0
+   },
+   "reduction": 0.48705028921724813,
+   "violations": [],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.52)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 2389440.8964440697,
+   "force_per_width_n_m": 1991200.7470367248,
+   "slip": 0.40360028971787054,
+   "motor_power_w": 82948.6668840514,
+   "roll_speed_m_s": 7.124535434521777,
+   "exit_temperature_k": 348.40627708141153,
+   "entry_reel_n": 1515.938080583761,
+   "exit_reel_n": 894.2400000000002,
+   "margins": {
+    "separating_force_n.maximum": 0.5997586438117136,
+    "motor_power_w.power_curve": 0.8723866663322286,
+    "roll_surface_speed_m_s.maximum": 0.715018582619129,
+    "entry_reel_tension_n.minimum": 0.34750051607445415,
+    "entry_reel_tension_n.maximum": 0.651908592288459,
+    "exit_reel_tension_n.minimum": -0.5230719999999999,
+    "exit_reel_tension_n.maximum": 0.6401448692152917,
+    "strip_exit_temperature_vs_363K": 0.2948744583717689,
+    "force_per_width_vs_2.3kN_mm": 0.1342605447666414
+   },
+   "entry_m": 3.5091159272772244e-05,
+   "exit_m": 1.8000000000000004e-05
+  }
+ ],
+ "one_fewer_18um": [
+  {
+   "inputs": {
+    "entry_thickness_m": 0.00026,
+    "exit_thickness_m": 0.0001067594678496384,
+    "mean_flow_stress_pa": 155073162.6760866,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 13958333.319375003,
+    "exit_tension_pa": 19397186.713023823,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.5893866621167754,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 1161371.1918300611,
+   "force_per_width_n_m": 967809.326525051,
+   "slip": 0.06872635236017999,
+   "motor_power_w": 434050.90310451115,
+   "roll_speed_m_s": 12.164011836417005,
+   "exit_temperature_k": 337.2377374039835,
+   "entry_reel_n": 4354.999995645,
+   "exit_reel_n": 2484.999997515,
+   "margins": {
+    "separating_force_n.maximum": 0.8054654620050149,
+    "motor_power_w.power_curve": 0.33222937983921363,
+    "roll_surface_speed_m_s.maximum": 0.5134395265433198,
+    "entry_reel_tension_n.minimum": 2.87111110724,
+    "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+    "exit_reel_tension_n.minimum": 0.32533333200799996,
+    "exit_reel_tension_n.maximum": 1.0000000384208039e-09,
+    "strip_exit_temperature_vs_363K": 0.5182452519203298
+   },
+   "entry_m": 0.00026,
+   "exit_m": 0.0001067594678496384
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 0.0001067594678496384,
+    "exit_thickness_m": 4.383686144437683e-05,
+    "mean_flow_stress_pa": 169802641.9439507,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 33960528.388790146,
+    "exit_tension_pa": 39054607.64710867,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.5893866621167754,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 1279066.6026059184,
+   "force_per_width_n_m": 1065888.835504932,
+   "slip": 0.1359886839520128,
+   "motor_power_w": 261613.02110145407,
+   "roll_speed_m_s": 11.443775966829222,
+   "exit_temperature_k": 348.2459148500786,
+   "entry_reel_n": 4350.729526415728,
+   "exit_reel_n": 2054.4377090289627,
+   "margins": {
+    "separating_force_n.maximum": 0.7857509878382046,
+    "motor_power_w.power_curve": 0.5975184290746861,
+    "roll_surface_speed_m_s.maximum": 0.5422489613268311,
+    "entry_reel_tension_n.minimum": 2.8673151345917587,
+    "entry_reel_tension_n.maximum": 0.0009805909493161224,
+    "exit_reel_tension_n.minimum": 0.09570011148211342,
+    "exit_reel_tension_n.maximum": 0.17326450340886815,
+    "strip_exit_temperature_vs_363K": 0.298081702998428
+   },
+   "entry_m": 0.0001067594678496384,
+   "exit_m": 4.383686144437683e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 4.383686144437683e-05,
+    "exit_thickness_m": 1.8000000000000004e-05,
+    "mean_flow_stress_pa": 180000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 36000000.0,
+    "exit_tension_pa": 41400000.0,
+    "exit_speed_m_s": 10.0
+   },
+   "reduction": 0.5893866621167754,
+   "violations": [
+    "C6 force per width 2.61 kN/mm above 2.3 kN/mm (model not credible)"
+   ],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.52)",
+    "strip exit temperature 87.5 C above the published 80 C for a coil leaving the final pass"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 3127487.5426132316,
+   "force_per_width_n_m": 2606239.6188443596,
+   "slip": 0.5229811080325779,
+   "motor_power_w": 170955.51722183518,
+   "roll_speed_m_s": 10.0,
+   "exit_temperature_k": 360.6879824957547,
+   "entry_reel_n": 1893.752414397079,
+   "exit_reel_n": 894.2400000000002,
+   "margins": {
+    "separating_force_n.maximum": 0.476132739930782,
+    "motor_power_w.power_curve": 0.7369915119664073,
+    "roll_surface_speed_m_s.maximum": 0.6,
+    "entry_reel_tension_n.minimum": 0.6833354794640703,
+    "entry_reel_tension_n.maximum": 0.565154439862898,
+    "exit_reel_tension_n.minimum": -0.5230719999999999,
+    "exit_reel_tension_n.maximum": 0.6401448692152917,
+    "strip_exit_temperature_vs_363K": 0.04924035008490591,
+    "force_per_width_vs_2.3kN_mm": -0.1331476603671129
+   },
+   "entry_m": 4.383686144437683e-05,
+   "exit_m": 1.8000000000000004e-05
+  }
+ ],
+ "base_12um": {
+  "status": "REACHED",
+  "passes": [
+   {
+    "inputs": {
+     "entry_thickness_m": 0.00026,
+     "exit_thickness_m": 0.000104,
+     "mean_flow_stress_pa": 155639226.4318613,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 13958333.319375003,
+     "exit_tension_pa": 19911858.954447117,
+     "exit_speed_m_s": 13.0
+    },
+    "reduction": 0.6,
+    "violations": [],
+    "reported": [],
+    "model": "hitchcock",
+    "force_n": 1177077.8639261676,
+    "force_per_width_n_m": 980898.2199384731,
+    "slip": 0.07030965996529925,
+    "motor_power_w": 441874.6955795787,
+    "roll_speed_m_s": 12.146017630469181,
+    "exit_temperature_k": 338.3469883121338,
+    "entry_reel_n": 4354.999995645,
+    "exit_reel_n": 2484.999997515,
+    "margins": {
+     "separating_force_n.maximum": 0.8028345286555834,
+     "motor_power_w.power_curve": 0.3201927760314174,
+     "roll_surface_speed_m_s.maximum": 0.5141592947812328,
+     "entry_reel_tension_n.minimum": 2.87111110724,
+     "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+     "exit_reel_tension_n.minimum": 0.32533333200799996,
+     "exit_reel_tension_n.maximum": 1.0000000384208039e-09,
+     "strip_exit_temperature_vs_363K": 0.4960602337573232
+    },
+    "entry_m": 0.00026,
+    "exit_m": 0.000104,
+    "binding": "r_cap 0.60 (reduction rule)"
+   },
+   {
+    "inputs": {
+     "entry_thickness_m": 0.000104,
+     "exit_thickness_m": 4.16e-05,
+     "mean_flow_stress_pa": 170520350.9910777,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 34104070.19821554,
+     "exit_tension_pa": 39219680.72794787,
+     "exit_speed_m_s": 13.0
+    },
+    "reduction": 0.6,
+    "violations": [],
+    "reported": [],
+    "model": "hitchcock",
+    "force_n": 1348219.5359706578,
+    "force_per_width_n_m": 1123516.2799755482,
+    "slip": 0.14270981341957145,
+    "motor_power_w": 267775.4750887851,
+    "roll_speed_m_s": 11.376466577369595,
+    "exit_temperature_k": 350.96990810088494,
+    "entry_reel_n": 4256.187960737298,
+    "exit_reel_n": 1957.8464619391577,
+    "margins": {
+     "separating_force_n.maximum": 0.7741675819144627,
+     "motor_power_w.power_curve": 0.5880377306326383,
+     "roll_surface_speed_m_s.maximum": 0.5449413369052162,
+     "entry_reel_tension_n.minimum": 2.783278187322043,
+     "entry_reel_tension_n.maximum": 0.02268933163322653,
+     "exit_reel_tension_n.minimum": 0.04418477970088412,
+     "exit_reel_tension_n.maximum": 0.21213422054762265,
+     "strip_exit_temperature_vs_363K": 0.2436018379823008
+    },
+    "entry_m": 0.000104,
+    "exit_m": 4.16e-05,
+    "binding": "r_cap 0.60 (reduction rule)"
+   },
+   {
+    "inputs": {
+     "entry_thickness_m": 4.16e-05,
+     "exit_thickness_m": 1.852185833333333e-05,
+     "mean_flow_stress_pa": 179720258.6662559,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 35944051.73325118,
+     "exit_tension_pa": 41335659.49323886,
+     "exit_speed_m_s": 10.0
+    },
+    "reduction": 0.5547630208333334,
+    "violations": [],
+    "reported": [
+     "exit_reel_tension_n.minimum not met (margin -0.51)",
+     "strip exit temperature 82.9 C above the published 80 C for a coil leaving the final pass"
+    ],
+    "model": "experimental_mattress",
+    "force_n": 2759974.325492836,
+    "force_per_width_n_m": 2299978.6045773635,
+    "slip": 0.47182584908941805,
+    "motor_power_w": 104102.81336143144,
+    "roll_speed_m_s": 6.794282085877722,
+    "exit_temperature_k": 356.04273872166436,
+    "entry_reel_n": 1794.3270625238988,
+    "exit_reel_n": 918.7358750984101,
+    "margins": {
+     "separating_force_n.maximum": 0.53769274279852,
+     "motor_power_w.power_curve": 0.8398418255977977,
+     "roll_surface_speed_m_s.maximum": 0.7282287165648911,
+     "entry_reel_tension_n.minimum": 0.5949573889101323,
+     "entry_reel_tension_n.maximum": 0.5879846010278074,
+     "exit_reel_tension_n.minimum": -0.5100075332808479,
+     "exit_reel_tension_n.maximum": 0.6302873742058712,
+     "strip_exit_temperature_vs_363K": 0.14214522556671227,
+     "force_per_width_vs_2.3kN_mm": 9.302357668050654e-06
+    },
+    "entry_m": 4.16e-05,
+    "exit_m": 1.852185833333333e-05,
+    "binding": "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)"
+   },
+   {
+    "inputs": {
+     "entry_thickness_m": 1.852185833333333e-05,
+     "exit_thickness_m": 1.2961109496898058e-05,
+     "mean_flow_stress_pa": 184049897.94115824,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 36809979.588231646,
+     "exit_tension_pa": 42331476.5264664,
+     "exit_speed_m_s": 10.0
+    },
+    "reduction": 0.30022629135585877,
+    "violations": [],
+    "reported": [
+     "entry_reel_tension_n.minimum not met (margin -0.27)",
+     "exit_reel_tension_n.minimum not met (margin -0.65)"
+    ],
+    "model": "experimental_mattress",
+    "force_n": 2759945.5185941174,
+    "force_per_width_n_m": 2299954.598828431,
+    "slip": 0.26197998029438696,
+    "motor_power_w": 30187.621233234746,
+    "roll_speed_m_s": 7.924055972478471,
+    "exit_temperature_k": 331.221916092959,
+    "entry_reel_n": 818.1470726233417,
+    "exit_reel_n": 658.395482909881,
+    "margins": {
+     "separating_force_n.maximum": 0.5376975680746872,
+     "motor_power_w.power_curve": 0.9535575057950234,
+     "roll_surface_speed_m_s.maximum": 0.6830377611008612,
+     "entry_reel_tension_n.minimum": -0.2727581576681407,
+     "entry_reel_tension_n.maximum": 0.8121361486513566,
+     "exit_reel_tension_n.minimum": -0.6488557424480634,
+     "exit_reel_tension_n.maximum": 0.7350521195533678,
+     "strip_exit_temperature_vs_363K": 0.6385616781408191,
+     "force_per_width_vs_2.3kN_mm": 1.9739639812499377e-05
+    },
+    "entry_m": 1.852185833333333e-05,
+    "exit_m": 1.2961109496898058e-05,
+    "binding": "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)"
+   },
+   {
+    "inputs": {
+     "entry_thickness_m": 1.2961109496898058e-05,
+     "exit_thickness_m": 1.2e-05,
+     "mean_flow_stress_pa": 185000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 37000000.0,
+     "exit_tension_pa": 42550000.0,
+     "exit_speed_m_s": 10.0
+    },
+    "reduction": 0.07415333518539269,
+    "violations": [],
+    "reported": [
+     "entry_reel_tension_n.minimum not met (margin -0.49)",
+     "exit_reel_tension_n.minimum not met (margin -0.67)"
+    ],
+    "model": "experimental_mattress",
+    "force_n": 1768938.9146708723,
+    "force_per_width_n_m": 1474115.7622257269,
+    "slip": 0.0629006510417518,
+    "motor_power_w": 4542.729210836404,
+    "roll_speed_m_s": 9.408217024045449,
+    "exit_temperature_k": 316.508551744353,
+    "entry_reel_n": 575.4732616622738,
+    "exit_reel_n": 612.72,
+    "margins": {
+     "separating_force_n.maximum": 0.7036953241757332,
+     "motor_power_w.power_curve": 0.9930111858294826,
+     "roll_surface_speed_m_s.maximum": 0.6236713190381821,
+     "entry_reel_tension_n.minimum": -0.4884682118557566,
+     "entry_reel_tension_n.maximum": 0.8678591821671013,
+     "exit_reel_tension_n.minimum": -0.673216,
+     "exit_reel_tension_n.maximum": 0.7534325955734407,
+     "strip_exit_temperature_vs_363K": 0.9328289651129399,
+     "force_per_width_vs_2.3kN_mm": 0.35908010338011875
+    },
+    "entry_m": 1.2961109496898058e-05,
+    "exit_m": 1.2e-05,
+    "binding": "target reached"
+   }
+  ]
+ },
+ "balanced_12um": [
+  {
+   "inputs": {
+    "entry_thickness_m": 0.00026,
+    "exit_thickness_m": 0.0001405448471684856,
+    "mean_flow_stress_pa": 150000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 13958333.319375003,
+    "exit_tension_pa": 14734324.11776704,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.4594428955058245,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 985921.4835708827,
+   "force_per_width_n_m": 821601.236309069,
+   "slip": 0.05268311984536034,
+   "motor_power_w": 341427.68029291945,
+   "roll_speed_m_s": 12.349395326021478,
+   "exit_temperature_k": 327.31884196265804,
+   "entry_reel_n": 4354.999995645,
+   "exit_reel_n": 2484.999997515,
+   "margins": {
+    "separating_force_n.maximum": 0.8348540228524484,
+    "motor_power_w.power_curve": 0.47472664570320083,
+    "roll_surface_speed_m_s.maximum": 0.5060241869591409,
+    "entry_reel_tension_n.minimum": 2.87111110724,
+    "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+    "exit_reel_tension_n.minimum": 0.32533333200799996,
+    "exit_reel_tension_n.maximum": 1.0000000384208039e-09,
+    "strip_exit_temperature_vs_363K": 0.7166231607468387
+   },
+   "entry_m": 0.00026,
+   "exit_m": 0.0001405448471684856
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 0.0001405448471684856,
+    "exit_thickness_m": 7.597251563697299e-05,
+    "mean_flow_stress_pa": 161692780.09968066,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 25822125.365342237,
+    "exit_tension_pa": 27257664.352695234,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.4594428955058245,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 931864.6732098889,
+   "force_per_width_n_m": 776553.894341574,
+   "slip": 0.08200544168471402,
+   "motor_power_w": 224084.4374756021,
+   "roll_speed_m_s": 12.014727005216,
+   "exit_temperature_k": 330.39772904374934,
+   "entry_reel_n": 4354.999995645,
+   "exit_reel_n": 2484.999997515,
+   "margins": {
+    "separating_force_n.maximum": 0.8439087649564675,
+    "motor_power_w.power_curve": 0.6552547115759967,
+    "roll_surface_speed_m_s.maximum": 0.51941091979136,
+    "entry_reel_tension_n.minimum": 2.87111110724,
+    "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+    "exit_reel_tension_n.minimum": 0.32533333200799996,
+    "exit_reel_tension_n.maximum": 1.0000000384208039e-09,
+    "strip_exit_temperature_vs_363K": 0.6550454191250128
+   },
+   "entry_m": 0.0001405448471684856,
+   "exit_m": 7.597251563697299e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 7.597251563697299e-05,
+    "exit_thickness_m": 4.1067483073860595e-05,
+    "mean_flow_stress_pa": 170696897.8805085,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 34139379.576101705,
+    "exit_tension_pa": 39260286.51251696,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.4594428955058244,
+   "violations": [],
+   "reported": [],
+   "model": "experimental_mattress",
+   "force_n": 1100752.5234089422,
+   "force_per_width_n_m": 917293.7695074518,
+   "slip": 0.1521841934431014,
+   "motor_power_w": 148779.5175574995,
+   "roll_speed_m_s": 11.282918194834602,
+   "exit_temperature_k": 334.63866301673414,
+   "entry_reel_n": 3112.385458418332,
+   "exit_reel_n": 1934.7853821932492,
+   "margins": {
+    "separating_force_n.maximum": 0.8156193428125725,
+    "motor_power_w.power_curve": 0.7711084345269239,
+    "roll_surface_speed_m_s.maximum": 0.548683272206616,
+    "entry_reel_tension_n.minimum": 1.766564851927406,
+    "entry_reel_tension_n.maximum": 0.28533054915767353,
+    "exit_reel_tension_n.minimum": 0.03188553716973293,
+    "exit_reel_tension_n.maximum": 0.22141433312142889,
+    "strip_exit_temperature_vs_363K": 0.5702267396653167
+   },
+   "entry_m": 7.597251563697299e-05,
+   "exit_m": 4.1067483073860595e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 4.1067483073860595e-05,
+    "exit_thickness_m": 2.2199319739269646e-05,
+    "mean_flow_stress_pa": 177947539.45004332,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 35589507.890008666,
+    "exit_tension_pa": 40927934.07350997,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.4594428955058245,
+   "violations": [],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.42)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 1753108.1414125708,
+   "force_per_width_n_m": 1460923.4511771423,
+   "slip": 0.31312024630709834,
+   "motor_power_w": 111802.02699752494,
+   "roll_speed_m_s": 9.900083436044822,
+   "exit_temperature_k": 342.8614974451762,
+   "entry_reel_n": 1753.8858154559507,
+   "exit_reel_n": 1090.2867537187158,
+   "margins": {
+    "separating_force_n.maximum": 0.7063470449895191,
+    "motor_power_w.power_curve": 0.8279968815422694,
+    "roll_surface_speed_m_s.maximum": 0.6039966625582072,
+    "entry_reel_tension_n.minimum": 0.5590096137386229,
+    "entry_reel_tension_n.maximum": 0.5972707656817564,
+    "exit_reel_tension_n.minimum": -0.41851373135001824,
+    "exit_reel_tension_n.maximum": 0.5612528154049433,
+    "strip_exit_temperature_vs_363K": 0.4057700510964753
+   },
+   "entry_m": 4.1067483073860595e-05,
+   "exit_m": 2.2199319739269646e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 2.2199319739269646e-05,
+    "exit_thickness_m": 1.1999999999999994e-05,
+    "mean_flow_stress_pa": 185000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 37000000.0,
+    "exit_tension_pa": 42550000.0,
+    "exit_speed_m_s": 10.0
+   },
+   "reduction": 0.4594428955058245,
+   "violations": [
+    "C2 separating_force_n.maximum (margin -0.047)",
+    "C6 force per width 5.21 kN/mm above 2.3 kN/mm (model not credible)"
+   ],
+   "reported": [
+    "entry_reel_tension_n.minimum not met (margin -0.12)",
+    "exit_reel_tension_n.minimum not met (margin -0.67)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 6253376.304260789,
+   "force_per_width_n_m": 5211146.920217325,
+   "slip": 0.3914183479063553,
+   "motor_power_w": 44477.095404106476,
+   "roll_speed_m_s": 7.186911122055303,
+   "exit_temperature_k": 341.6158921722206,
+   "entry_reel_n": 985.6497964235723,
+   "exit_reel_n": 612.7199999999997,
+   "margins": {
+    "separating_force_n.maximum": -0.047466717631623016,
+    "motor_power_w.power_curve": 0.9315736993782978,
+    "roll_surface_speed_m_s.maximum": 0.7125235551177879,
+    "entry_reel_tension_n.minimum": -0.12386684762349129,
+    "entry_reel_tension_n.maximum": 0.7736739847477446,
+    "exit_reel_tension_n.minimum": -0.6732160000000001,
+    "exit_reel_tension_n.maximum": 0.7534325955734408,
+    "strip_exit_temperature_vs_363K": 0.4306821565555879,
+    "force_per_width_vs_2.3kN_mm": -1.2657160522684023
+   },
+   "entry_m": 2.2199319739269646e-05,
+   "exit_m": 1.1999999999999994e-05
+  }
+ ],
+ "one_fewer_12um": [
+  {
+   "inputs": {
+    "entry_thickness_m": 0.00026,
+    "exit_thickness_m": 0.00012051062046774009,
+    "mean_flow_stress_pa": 152454196.28149644,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 13958333.319375003,
+    "exit_tension_pa": 17183824.32373957,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.536497613585615,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 1085481.445064842,
+   "force_per_width_n_m": 904567.8708873683,
+   "slip": 0.06156141594383757,
+   "motor_power_w": 395267.1331862135,
+   "roll_speed_m_s": 12.246112005155782,
+   "exit_temperature_k": 332.4772086292725,
+   "entry_reel_n": 4354.999995645,
+   "exit_reel_n": 2484.9999975149994,
+   "margins": {
+    "separating_force_n.maximum": 0.8181773123844486,
+    "motor_power_w.power_curve": 0.39189671817505617,
+    "roll_surface_speed_m_s.maximum": 0.5101555197937687,
+    "entry_reel_tension_n.minimum": 2.87111110724,
+    "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+    "exit_reel_tension_n.minimum": 0.3253333320079997,
+    "exit_reel_tension_n.maximum": 1.000000221417726e-09,
+    "strip_exit_temperature_vs_363K": 0.6134558274145491
+   },
+   "entry_m": 0.00026,
+   "exit_m": 0.00012051062046774009
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 0.00012051062046774009,
+    "exit_thickness_m": 5.585696017507577e-05,
+    "mean_flow_stress_pa": 166329962.49631435,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 30114911.44059792,
+    "exit_tension_pa": 37073863.75434261,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.536497613585615,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 1079941.6146618943,
+   "force_per_width_n_m": 899951.3455515786,
+   "slip": 0.11190894822026443,
+   "motor_power_w": 240172.73690384816,
+   "roll_speed_m_s": 11.691604803440034,
+   "exit_temperature_k": 338.73391645923283,
+   "entry_reel_n": 4354.999995645,
+   "exit_reel_n": 2484.999997515,
+   "margins": {
+    "separating_force_n.maximum": 0.819105257175562,
+    "motor_power_w.power_curve": 0.6305034816863875,
+    "roll_surface_speed_m_s.maximum": 0.5323358078623986,
+    "entry_reel_tension_n.minimum": 2.87111110724,
+    "entry_reel_tension_n.maximum": 9.999999709787697e-10,
+    "exit_reel_tension_n.minimum": 0.32533333200799996,
+    "exit_reel_tension_n.maximum": 1.0000000384208039e-09,
+    "strip_exit_temperature_vs_363K": 0.48832167081534295
+   },
+   "entry_m": 0.00012051062046774009,
+   "exit_m": 5.585696017507577e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 5.585696017507577e-05,
+    "exit_thickness_m": 2.5889834339000882e-05,
+    "mean_flow_stress_pa": 176442243.49476618,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 35288448.69895323,
+    "exit_tension_pa": 40581716.00379622,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.536497613585615,
+   "violations": [],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.33)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 1860433.1668662876,
+   "force_per_width_n_m": 1550360.972388573,
+   "slip": 0.3325103852930613,
+   "motor_power_w": 156388.69386385713,
+   "roll_speed_m_s": 9.75602152409558,
+   "exit_temperature_k": 348.6856721971406,
+   "entry_reel_n": 2365.3265683411623,
+   "exit_reel_n": 1260.7846854367979,
+   "margins": {
+    "separating_force_n.maximum": 0.6883696537912416,
+    "motor_power_w.power_curve": 0.7594020094402198,
+    "roll_surface_speed_m_s.maximum": 0.6097591390361768,
+    "entry_reel_tension_n.minimum": 1.1025125051921443,
+    "entry_reel_tension_n.maximum": 0.4568710520456573,
+    "exit_reel_tension_n.minimum": -0.3275815011003745,
+    "exit_reel_tension_n.maximum": 0.4926419776914294,
+    "strip_exit_temperature_vs_363K": 0.28928655605718745
+   },
+   "entry_m": 5.585696017507577e-05,
+   "exit_m": 2.5889834339000882e-05
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 2.5889834339000882e-05,
+    "exit_thickness_m": 1.2000000000000002e-05,
+    "mean_flow_stress_pa": 185000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 37000000.0,
+    "exit_tension_pa": 42550000.0,
+    "exit_speed_m_s": 10.0
+   },
+   "reduction": 0.536497613585615,
+   "violations": [
+    "C2 separating_force_n.maximum (margin -0.272)",
+    "C6 force per width 6.33 kN/mm above 2.3 kN/mm (model not credible)"
+   ],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.67)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 7595726.337055716,
+   "force_per_width_n_m": 6329771.94754643,
+   "slip": 0.44367257214958067,
+   "motor_power_w": 54310.96681767183,
+   "roll_speed_m_s": 6.926778407315955,
+   "exit_temperature_k": 347.7985959644713,
+   "entry_reel_n": 1149.508644651639,
+   "exit_reel_n": 612.7200000000001,
+   "margins": {
+    "separating_force_n.maximum": -0.2723159693560663,
+    "motor_power_w.power_curve": 0.9164446664343511,
+    "roll_surface_speed_m_s.maximum": 0.7229288637073619,
+    "entry_reel_tension_n.minimum": 0.02178546191256808,
+    "entry_reel_tension_n.maximum": 0.7360485316528957,
+    "exit_reel_tension_n.minimum": -0.6732159999999998,
+    "exit_reel_tension_n.maximum": 0.7534325955734406,
+    "strip_exit_temperature_vs_363K": 0.30702808071057347,
+    "force_per_width_vs_2.3kN_mm": -1.7520747598027957
+   },
+   "entry_m": 2.5889834339000882e-05,
+   "exit_m": 1.2000000000000002e-05
+  }
+ ],
+ "scenario_schedule": [
+  {
+   "inputs": {
+    "entry_thickness_m": 0.00026,
+    "exit_thickness_m": 0.000135,
+    "mean_flow_stress_pa": 150000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 30000000.0,
+    "exit_tension_pa": 35000000.0,
+    "exit_speed_m_s": 9.5
+   },
+   "reduction": 0.4807692307692307,
+   "violations": [
+    "C-reel entry_reel_tension_n.maximum (margin -1.149)",
+    "C-reel exit_reel_tension_n.maximum (margin -1.282)"
+   ],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 851149.7983244208,
+   "force_per_width_n_m": 709291.498603684,
+   "slip": 0.04525542471139632,
+   "motor_power_w": 243412.1072051709,
+   "roll_speed_m_s": 9.088687583346461,
+   "exit_temperature_k": 327.92191473944587,
+   "entry_reel_n": 9360.0,
+   "exit_reel_n": 5670.0,
+   "margins": {
+    "separating_force_n.maximum": 0.857428844501772,
+    "motor_power_w.power_curve": 0.6255198350689678,
+    "roll_surface_speed_m_s.maximum": 0.6364524966661416,
+    "entry_reel_tension_n.minimum": 7.32,
+    "entry_reel_tension_n.maximum": -1.1492537313432836,
+    "exit_reel_tension_n.minimum": 2.024,
+    "exit_reel_tension_n.maximum": -1.2816901408450705,
+    "strip_exit_temperature_vs_363K": 0.7045617052110822
+   },
+   "entry_m": 0.00026,
+   "exit_m": 0.000135,
+   "label": "S1 0.260->0.135 mm (assumed stock route)"
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 0.000135,
+    "exit_thickness_m": 8.5e-05,
+    "mean_flow_stress_pa": 160000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 32000000.0,
+    "exit_tension_pa": 37000000.0,
+    "exit_speed_m_s": 10.5
+   },
+   "reduction": 0.37037037037037035,
+   "violations": [
+    "C-reel entry_reel_tension_n.maximum (margin -0.190)",
+    "C-reel exit_reel_tension_n.maximum (margin -0.519)"
+   ],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 734729.7673856566,
+   "force_per_width_n_m": 612274.8061547138,
+   "slip": 0.06637141023640614,
+   "motor_power_w": 131257.98502449004,
+   "roll_speed_m_s": 9.846475533015493,
+   "exit_temperature_k": 324.69832286482296,
+   "entry_reel_n": 5184.0,
+   "exit_reel_n": 3774.0000000000005,
+   "margins": {
+    "separating_force_n.maximum": 0.8769296872050826,
+    "motor_power_w.power_curve": 0.7980646384238614,
+    "roll_surface_speed_m_s.maximum": 0.6061409786793803,
+    "entry_reel_tension_n.minimum": 3.608,
+    "entry_reel_tension_n.maximum": -0.19035591274397246,
+    "exit_reel_tension_n.minimum": 1.0128000000000001,
+    "exit_reel_tension_n.maximum": -0.5187122736418512,
+    "strip_exit_temperature_vs_363K": 0.7690335427035404
+   },
+   "entry_m": 0.000135,
+   "exit_m": 8.5e-05,
+   "label": "S2 0.135->0.085 mm (assumed stock route)"
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 8.5e-05,
+    "exit_thickness_m": 5e-05,
+    "mean_flow_stress_pa": 168000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 34000000.0,
+    "exit_tension_pa": 39000000.0,
+    "exit_speed_m_s": 11.5
+   },
+   "reduction": 0.4117647058823529,
+   "violations": [],
+   "reported": [],
+   "model": "hitchcock",
+   "force_n": 883733.6616793189,
+   "force_per_width_n_m": 736444.7180660991,
+   "slip": 0.0934011474400549,
+   "motor_power_w": 126963.09182536804,
+   "roll_speed_m_s": 10.517640325259016,
+   "exit_temperature_k": 330.2615167898735,
+   "entry_reel_n": 3468.0000000000005,
+   "exit_reel_n": 2340.0,
+   "margins": {
+    "separating_force_n.maximum": 0.8519709109414876,
+    "motor_power_w.power_curve": 0.8046721664225107,
+    "roll_surface_speed_m_s.maximum": 0.5792943869896393,
+    "entry_reel_tension_n.minimum": 2.082666666666667,
+    "entry_reel_tension_n.maximum": 0.2036739380022961,
+    "exit_reel_tension_n.minimum": 0.248,
+    "exit_reel_tension_n.maximum": 0.05835010060362173,
+    "strip_exit_temperature_vs_363K": 0.6577696642025296
+   },
+   "entry_m": 8.5e-05,
+   "exit_m": 5e-05,
+   "label": "S3 0.085->0.050 mm (assumed stock route)"
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 5e-05,
+    "exit_thickness_m": 3e-05,
+    "mean_flow_stress_pa": 175000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 35000000.0,
+    "exit_tension_pa": 40000000.0,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.4,
+   "violations": [],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.23)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 1150325.599127737,
+   "force_per_width_n_m": 958604.665939781,
+   "slip": 0.1896489804627004,
+   "motor_power_w": 102498.81427848352,
+   "roll_speed_m_s": 10.927593108131608,
+   "exit_temperature_k": 333.4311536186437,
+   "entry_reel_n": 2100.0,
+   "exit_reel_n": 1440.0,
+   "margins": {
+    "separating_force_n.maximum": 0.80731564503723,
+    "motor_power_w.power_curve": 0.8423095164946408,
+    "roll_surface_speed_m_s.maximum": 0.5628962756747357,
+    "entry_reel_tension_n.minimum": 0.8666666666666667,
+    "entry_reel_tension_n.maximum": 0.5177956371986223,
+    "exit_reel_tension_n.minimum": -0.232,
+    "exit_reel_tension_n.maximum": 0.42052313883299797,
+    "strip_exit_temperature_vs_363K": 0.5943769276271257
+   },
+   "entry_m": 5e-05,
+   "exit_m": 3e-05,
+   "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)"
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 3e-05,
+    "exit_thickness_m": 1.8e-05,
+    "mean_flow_stress_pa": 180000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 38000000.0,
+    "exit_tension_pa": 42000000.0,
+    "exit_speed_m_s": 10.0
+   },
+   "reduction": 0.4,
+   "violations": [],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.52)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 1843256.8799036415,
+   "force_per_width_n_m": 1536047.3999197013,
+   "slip": 0.3078665799118516,
+   "motor_power_w": 61317.126502062696,
+   "roll_speed_m_s": 7.646039858801183,
+   "exit_temperature_k": 339.21281022415366,
+   "entry_reel_n": 1368.0,
+   "exit_reel_n": 907.2,
+   "margins": {
+    "separating_force_n.maximum": 0.6912467537849847,
+    "motor_power_w.power_curve": 0.905665959227596,
+    "roll_surface_speed_m_s.maximum": 0.6941584056479527,
+    "entry_reel_tension_n.minimum": 0.216,
+    "entry_reel_tension_n.maximum": 0.685878300803674,
+    "exit_reel_tension_n.minimum": -0.51616,
+    "exit_reel_tension_n.maximum": 0.6349295774647887,
+    "strip_exit_temperature_vs_363K": 0.4787437955169264,
+    "force_per_width_vs_2.3kN_mm": 0.3321533043827386
+   },
+   "entry_m": 3e-05,
+   "exit_m": 1.8e-05,
+   "label": "F2 0.030->0.018 mm (plant pass 2, final)"
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 5e-05,
+    "exit_thickness_m": 2.5e-05,
+    "mean_flow_stress_pa": 178000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 35000000.0,
+    "exit_tension_pa": 40000000.0,
+    "exit_speed_m_s": 13.0
+   },
+   "reduction": 0.5,
+   "violations": [],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.36)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 1785194.4346726583,
+   "force_per_width_n_m": 1487662.028893882,
+   "slip": 0.31484048735348225,
+   "motor_power_w": 137777.7633092235,
+   "roll_speed_m_s": 9.887130891570328,
+   "exit_temperature_k": 345.5865389131889,
+   "entry_reel_n": 2100.0,
+   "exit_reel_n": 1200.0,
+   "margins": {
+    "separating_force_n.maximum": 0.7009724565037423,
+    "motor_power_w.power_curve": 0.7880342102935024,
+    "roll_surface_speed_m_s.maximum": 0.6045147643371869,
+    "entry_reel_tension_n.minimum": 0.8666666666666667,
+    "entry_reel_tension_n.maximum": 0.5177956371986223,
+    "exit_reel_tension_n.minimum": -0.36,
+    "exit_reel_tension_n.maximum": 0.5171026156941649,
+    "strip_exit_temperature_vs_363K": 0.3512692217362212
+   },
+   "entry_m": 5e-05,
+   "exit_m": 2.5e-05,
+   "label": "ALT1 0.050->0.025 mm (thinnest product, alternative first pass; 25 um assumed)"
+  },
+  {
+   "inputs": {
+    "entry_thickness_m": 2.5e-05,
+    "exit_thickness_m": 1.2e-05,
+    "mean_flow_stress_pa": 185000000.0,
+    "friction_coefficient": 0.03,
+    "entry_tension_pa": 38000000.0,
+    "exit_tension_pa": 42000000.0,
+    "exit_speed_m_s": 10.0
+   },
+   "reduction": 0.52,
+   "violations": [
+    "C2 separating_force_n.maximum (margin -0.244)",
+    "C6 force per width 6.19 kN/mm above 2.3 kN/mm (model not credible)"
+   ],
+   "reported": [
+    "exit_reel_tension_n.minimum not met (margin -0.68)"
+   ],
+   "model": "experimental_mattress",
+   "force_n": 7425304.119814758,
+   "force_per_width_n_m": 6187753.433178965,
+   "slip": 0.42185542006403387,
+   "motor_power_w": 51742.97398516075,
+   "roll_speed_m_s": 7.033063881804273,
+   "exit_temperature_k": 346.0437307862807,
+   "entry_reel_n": 1140.0,
+   "exit_reel_n": 604.8000000000001,
+   "margins": {
+    "separating_force_n.maximum": -0.24376953430732967,
+    "motor_power_w.power_curve": 0.9203954246382143,
+    "roll_surface_speed_m_s.maximum": 0.718677444727829,
+    "entry_reel_tension_n.minimum": 0.013333333333333334,
+    "entry_reel_tension_n.maximum": 0.7382319173363949,
+    "exit_reel_tension_n.minimum": -0.6774399999999999,
+    "exit_reel_tension_n.maximum": 0.7566197183098591,
+    "strip_exit_temperature_vs_363K": 0.34212538427438516,
+    "force_per_width_vs_2.3kN_mm": -1.6903275796430282
+   },
+   "entry_m": 2.5e-05,
+   "exit_m": 1.2e-05,
+   "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)"
+  }
+ ],
+ "sensitivity": [
+  {
+   "assumptions": {
+    "mu": 0.02,
+    "k_y": 0.9
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.02,
+    "k_y": 1.0
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.02,
+    "k_y": 1.1
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.02,
+    "k_y": 1.2
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.03,
+    "k_y": 0.9
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.9,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.03,
+    "k_y": 1.0
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.5,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 5,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.5,
+     13.0,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.03,
+    "k_y": 1.1
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.32 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 7,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     14.4,
+     12.9,
+     12.5,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.32 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.013) | C2 separating_force_n.maximum (margin -0.036) | C2 separating_force_n.maximum (margin -0.059) | C2 separating_force_n.maximum (margin -0.083) | C2 separating_f"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.03,
+    "k_y": 1.2
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.80 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     15.4,
+     14.1,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.80 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.080) | C2 separating_force_n.maximum (margin -0.211) | C2 separating_force_n.maximum (margin -0.367) | C2 separating_force_n.maximum (margin -0.555) | C2 separating_f"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.04,
+    "k_y": 0.9
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.92 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 7,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     15.0,
+     13.7,
+     13.3,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.92 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.021) | C2 separating_force_n.maximum (margin -0.128) | C2 separating_force_n.maximum (margin -0.252) | C2 separating_force_n.maximum (margin -0.397) | C2 separating_f"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.04,
+    "k_y": 1.0
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 3.72 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     16.2,
+     15.1,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 3.72 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i | C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.098) | C2 separating_force_n.maximum (margin -0.357) | C2 separating_force_n.maximum (margin "
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.04,
+    "k_y": 1.1
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 4.86 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     17.4,
+     16.6,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 4.86 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.038) | C2 separating_force_n.maximum (margin -0.353) | C2 separating_force_n.maximum (margin -0.829) | C2 separating_force_n.maximum (margin -1.617) | C2 separating_f"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.04,
+    "k_y": 1.2
+   },
+   "18um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     104.4,
+     43.5,
+     21.8,
+     19.1,
+     18.2,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     104.4,
+     43.5,
+     21.8,
+     19.1,
+     18.2,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.096) | C2 separating_force_n.maximum (margin -0.496) | C2 separating_force_n.maximum (margin -1.158) | C2 separating_force_n.maximum (margin -2.410) | C2 separating_f"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.05,
+    "k_y": 0.9
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 5,
+    "gauges_um": [
+     260.0,
+     104.0,
+     43.4,
+     26.5,
+     19.7,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 7,
+    "gauges_um": [
+     260.0,
+     104.0,
+     43.4,
+     26.5,
+     19.7,
+     17.3,
+     16.6,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i | C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.015) | C2 separating_force_n.maximum (margin -0.410) | C2 separating_force_n.maximum (margin "
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.05,
+    "k_y": 1.0
+   },
+   "18um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 7,
+    "gauges_um": [
+     260.0,
+     104.7,
+     44.7,
+     26.6,
+     20.0,
+     18.7,
+     18.3,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C6 force per width 3.40 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 7,
+    "gauges_um": [
+     260.0,
+     104.7,
+     44.7,
+     26.6,
+     20.0,
+     18.7,
+     18.3,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C6 force per width 3.40 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i | C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.374) | C2 separating_force_n.maximum (margin -1.159) | C2 separating_force_n.maximum (margin "
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.05,
+    "k_y": 1.1
+   },
+   "18um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     115.1,
+     50.5,
+     28.4,
+     21.0,
+     20.0,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "C6 force per width 3.33 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.050) | C2 separating_force_n.maximum (margin -0.143) | C2 separating_force_n.maximum (margin -0.248) | C2 separating_force_n.maximum (margin -0.367) | C2 separating_f"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     115.1,
+     50.5,
+     28.4,
+     21.0,
+     20.0,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "C6 force per width 3.33 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i | C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.221) | C2 separating_force_n.maximum (margin -0.938) | C2 separating_force_n.maximum (margin "
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "mu": 0.05,
+    "k_y": 1.2
+   },
+   "18um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     124.4,
+     56.1,
+     29.8,
+     22.9,
+     21.5,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: Hitchcock fixed point diverging  | C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -0.787) | C2 separating_force_n.maximum (margin -1.150) | C2 separating_force_n.maximum (margin "
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     124.4,
+     56.1,
+     29.8,
+     22.9,
+     21.5,
+     null
+    ],
+    "binding": [
+     "C3 motor_power_w.power_curve (margin -0.000)",
+     "C5 strip exit temperature 363.2 K above 363.15 K",
+     "C1 no roll-gap model runs: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a sl",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "C2 separating_force_n.maximum (margin -0.000)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: Hitchcock fixed point diverging  | C1 no roll-gap model runs: hitchcock: slab/Hitchcock bite domain requi | C2 separating_force_n.maximum (margin -1.138) | C2 separating_force_n.maximum (margin -10.802) | C2 separating_force_n.maximum (margin"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "r_cap": 0.5
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     130.0,
+     65.0,
+     32.5,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.50 (reduction rule)",
+     "r_cap 0.50 (reduction rule)",
+     "r_cap 0.50 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     130.0,
+     65.0,
+     32.5,
+     16.5,
+     12.4,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.50 (reduction rule)",
+     "r_cap 0.50 (reduction rule)",
+     "r_cap 0.50 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "r_cap": 0.65
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     91.0,
+     31.8,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.65 (reduction rule)",
+     "r_cap 0.65 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 5,
+    "gauges_um": [
+     260.0,
+     91.0,
+     31.8,
+     16.3,
+     12.4,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.65 (reduction rule)",
+     "r_cap 0.65 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "use_temperature": false
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.5,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 5,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.5,
+     13.0,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "use_credibility": false
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "use_temperature": false,
+    "use_credibility": false
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "radius": 0.115
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "radius": 0.14
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     19.1,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 6,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     19.1,
+     13.5,
+     12.1,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "fe": 0.1,
+    "fx": 0.115
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.44 kN/mm above 2.3 kN/mm (model not credible)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "STOPPED_NO_FEASIBLE_REDUCTION",
+    "passes": 7,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     20.0,
+     14.6,
+     13.2,
+     12.8,
+     null
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "C6 force per width 2.44 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "C6 force per width 2.30 kN/mm above 2.3 kN/mm (model not credible)",
+     "no reduction between 2 % and the cap is feasible: C1 no roll-gap model runs: hitchcock: bite domain requires reduction i | C2 separating_force_n.maximum (margin -0.009) | C2 separating_force_n.maximum (margin -0.053) | C2 separating_force_n.maximum (margin -0.099) | C2 separating_force_n.maximum (margin -0.149) | C2 separating_f"
+    ]
+   }
+  },
+  {
+   "assumptions": {
+    "fe": 0.3,
+    "fx": 0.345
+   },
+   "18um": {
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     18.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   },
+   "12um": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     104.0,
+     41.6,
+     16.6,
+     12.0
+    ],
+    "binding": [
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "r_cap 0.60 (reduction rule)",
+     "target reached"
+    ]
+   }
+  }
+ ],
+ "seconds": 146.2794952392578,
+ "roll_gap_solves_last_search": 4
+}

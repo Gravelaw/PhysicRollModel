@@ -73,7 +73,9 @@ import sys
 
 from . import band_local
 from . import band_products
+from . import band_roll_stack
 from . import roll_thermal as rt
+from . import spray_rows as srw
 from . import strip_shape as ss
 from .band_process import (SECTION_ERRORS, failed, int_list, keys, not_supplied, num, num_list,
                            use_computed_heat_partition,
@@ -148,7 +150,18 @@ WIDTH_DEFAULTS = {
     # SPEC19 package 11: deflector roll roughness (traction) and the coil temperature
     'deflector_roll_roughness_rq_m': None, 'coil_thermal': None,
     # SPEC19 package 12 (G11): roller alignment survey of the two spans (misalignment, taper)
-    'span_alignment': None}
+    'span_alignment': None,
+    # SPEC23 package 3 (G1, G2, BT-G2, G15): the roll stack at both feedback levels, beside
+    'roll_stack': None,
+    # SPEC23 package 6 (G3): the lateral-flow filter of P3-OGA91 eq. 18, an option beside xi
+    'lateral_flow': None,
+    # SPEC23 package 8 (G7, A7): end loss and surface heaters of the roll thermal model, and the
+    # plant's strip-edge tension limit for the edge indicator of the roll stack
+    'roll_ends': None,
+    # SPEC23 package 9 (L-HEAT-16, L-FRIC-10): a header of 1 to 4 rows per work roll with roles,
+    # flow shares, what stays on and a coolant temperature per row; null = the single row of
+    # spray_header (no default row layout)
+    'spray_rows': None}
 CONTINUITY = ('continuous', 'intermittent', 'both')
 APPEARANCES = ('gloss_or_shade', 'loose_or_buckle', 'tight', 'stain', 'crease_or_flute')
 OBS_V2_BOOL = ('positions_repeat_across_coils', 'positions_change_after_work_roll_change',
@@ -289,7 +302,8 @@ FC_REQUIRED = ('valve_levels', 'minimum_on_time_s', 'minimum_off_time_s', 'dead_
 FC_DEFAULTS = {'initial_level': None, 'control_zone_nozzles': None, 'integral_gain': 0.1,
                'control_interval_s': 2.0, 'low_order_removed': 2, 'target_i_units': None,
                'supplied_actuators': None, 'horizon_s': 1800.0, 'shapemeter_distance_m': None,
-               'display_time_constant_s': 0.0, 'include_local_sources': False}
+               'display_time_constant_s': 0.0, 'include_local_sources': False,
+               'bending_from_roll_stack': False}
 
 
 def _fc_num(key, value, lo, hi, lo_open=False):
@@ -344,10 +358,15 @@ def validate_flatness_control(fc, local_coupling=None):
         for i, g in enumerate(groups):
             if not isinstance(g, list) or not g:
                 raise ValueError(gm)
-            g = int_list(f'{w}.control_zone_nozzles[{i}]', g)
-            if seen & set(g):
+            if any(isinstance(x, list) for x in g):
+                g = _pair_list(f'{w}.control_zone_nozzles[{i}]', g)   # SPEC23 package 9
+                key = {tuple(x) for x in g}
+            else:
+                g = int_list(f'{w}.control_zone_nozzles[{i}]', g)
+                key = set(g)
+            if seen & key:
                 raise ValueError(gm)
-            seen |= set(g)
+            seen |= key
             out_g.append(g)
         groups = out_g
     out['control_zone_nozzles'] = groups
@@ -407,10 +426,90 @@ def validate_flatness_control(fc, local_coupling=None):
     if inc and local_coupling is None:
         raise ValueError(f'{w}.include_local_sources needs width_model.local_coupling')
     out['include_local_sources'] = inc
+    bend = fc.get('bending_from_roll_stack', False)          # SPEC23 package 4
+    if bend is None:
+        bend = False
+    if not isinstance(bend, bool):
+        raise ValueError(f'{w}.bending_from_roll_stack must be true or false')
+    if bend and any(a['name'].strip() == 'bending' for a in acts or []):
+        raise ValueError(f'{w}.supplied_actuators: an actuator named "bending" cannot be '
+                         'supplied with bending_from_roll_stack true (the roll stack gives it)')
+    out['bending_from_roll_stack'] = bend
     pv = fc['provenance']
     if not isinstance(pv, str) or not pv.strip():
         raise ValueError(f'{w}.provenance must be a nonempty string')
     out['provenance'] = pv
+    return out
+
+
+def _pair_list(where, g):
+    """SPEC23 package 9: a control zone given as ``[[row, index], ...]`` (sorted, unique)."""
+    out = []
+    for j, x in enumerate(g):
+        if not isinstance(x, list) or len(x) != 2 or any(
+                isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in x):
+            raise ValueError(f'{where}[{j}] must be a nozzle index or a [row, index] pair of ints '
+                             '>= 0 (all entries of a zone in the same form)')
+        out.append([x[0], x[1]])
+    return [list(x) for x in sorted({tuple(x) for x in out})]
+
+
+def _check_row_references(out, barrel_length_m):
+    """SPEC23 package 9: every nozzle reference of a width model with ``spray_rows`` is
+    ``(row, index)`` (a plain index only with one row); an index beyond its row is refused
+    with the row named; the loop and the step test act only on zone-controlled rows."""
+    sr = out['spray_rows']
+    lay = srw.layout(sr, out['spray_header'], barrel_length_m)
+    n_rows = len(sr['rows'])
+    if n_rows > 1 and (out['blocked_nozzle_indices'] or out['nozzle_levels'] is not None):
+        raise ValueError('width_model.blocked_nozzle_indices and width_model.nozzle_levels refer '
+                         'to the single-row header: with several spray rows give them per row '
+                         '(width_model.spray_rows.rows[r].nozzle_levels, .blocked_nozzle_indices)')
+    if n_rows == 1:
+        row = sr['rows'][0]
+        if (out['blocked_nozzle_indices'] or out['nozzle_levels'] is not None) and (
+                row['blocked_nozzle_indices'] or row['nozzle_levels'] is not None):
+            raise ValueError('width_model.spray_rows.rows[0] and the header both give nozzle '
+                             'levels or blocked nozzles: give them in one place')
+        srw.flat_refs('width_model.blocked_nozzle_indices', lay, None,
+                      out['blocked_nozzle_indices'])
+        if out['nozzle_levels'] is not None and len(out['nozzle_levels']) != lay['counts'][0]:
+            raise ValueError(f'width_model.nozzle_levels needs one level per nozzle '
+                             f'({lay["counts"][0]})')
+    for i, e in enumerate(out['events']):
+        srw.flat_refs(f'width_model.events[{i}]', lay, e.get('row'), e['nozzle_indices'])
+    zt = out['zone_step_test']
+    if zt is not None:
+        flat = srw.flat_refs(ZT_WHERE, lay, zt.get('row'), zt['nozzle_indices'])
+        if any(i not in lay['zone_flat'] for i in flat):
+            raise ValueError(f'{ZT_WHERE}: row {lay["row_of"][flat[0]][0]} is not zone-controlled; '
+                             'the step test acts only on rows the zone valves switch')
+    fc = out['flatness_control']
+    if fc is not None and fc['control_zone_nozzles'] is not None:
+        _fc_flat_groups(fc['control_zone_nozzles'], lay)
+
+
+def _fc_flat_groups(groups, lay):
+    """Flat indices of entered control zones on a header of rows (validated: zone-controlled
+    rows only, disjoint)."""
+    out, seen = [], set()
+    for k, g in enumerate(groups):
+        where = f'{FC_WHERE}.control_zone_nozzles[{k}]'
+        if g and isinstance(g[0], list):
+            flat = []
+            for r, i in g:
+                flat += srw.flat_refs(where, lay, r, [i])
+        else:
+            flat = srw.flat_refs(where, lay, None, g)
+        for i in flat:
+            if i not in lay['zone_flat']:
+                r, j = lay['row_of'][i]
+                raise ValueError(f'{where}: nozzle {j} of row {r} is on a row the zone valves do '
+                                 'not switch; the flatness loop acts only on zone-controlled rows')
+        if seen & set(flat):
+            raise ValueError(f'{FC_WHERE}.control_zone_nozzles must be disjoint')
+        seen |= set(flat)
+        out.append(sorted(flat))
     return out
 
 
@@ -437,7 +536,7 @@ def validate_zone_step_test(st):
     w = ZT_WHERE
     keys(w, st, ('nozzle_indices', 'provenance'),
          ('level', 'hold_s', 'fit_windows_s', 'time_step_s', 'shapemeter_distance_m',
-          'display_time_constant_s'))
+          'display_time_constant_s', 'row'))
     idx = st['nozzle_indices']
     if not isinstance(idx, list) or not idx:
         raise ValueError(f'{w}.nozzle_indices must be a non-empty list of nozzle indices')
@@ -450,6 +549,8 @@ def validate_zone_step_test(st):
            'display_time_constant_s': _zt_num('display_time_constant_s',
                                               st.get('display_time_constant_s', 1.0), 0.0,
                                               60.0)}
+    if st.get('row') is not None:          # SPEC23 package 9: the row of the switched nozzles
+        out['row'] = st['row']
     if st.get('shapemeter_distance_m') is not None:
         out['shapemeter_distance_m'] = _zt_num('shapemeter_distance_m',
                                                st['shapemeter_distance_m'], 0.0, 20.0, True)
@@ -480,7 +581,7 @@ def check_flatness_control_zones(w, shapemeter):
     """Zone-count checks of ``width_model.flatness_control`` against the shapemeter and the
     header (called by the case validation once both sections are validated)."""
     zt = w.get('zone_step_test')
-    if zt is not None:
+    if zt is not None and w.get('spray_rows') is None:     # rows: _check_row_references
         count = len(_header(w).nozzle_positions(w['roll']['barrel_length_m']))
         if max(zt['nozzle_indices']) >= count:
             raise ValueError(f'{ZT_WHERE}.nozzle_indices: nozzle index '
@@ -498,7 +599,7 @@ def check_flatness_control_zones(w, shapemeter):
             raise ValueError(f'{FC_WHERE}.supplied_actuators[{i}].influence_i_units_per_unit '
                              f'needs one value per shapemeter zone ({n})')
     count = len(_header(w).nozzle_positions(w['roll']['barrel_length_m']))
-    for g in fc['control_zone_nozzles'] or []:
+    for g in (fc['control_zone_nozzles'] if w.get('spray_rows') is None else None) or []:
         if max(g) >= count:
             raise ValueError(f'{FC_WHERE}.control_zone_nozzles: nozzle index {max(g)} out of '
                              f'range (header has {count} nozzles)')
@@ -572,7 +673,7 @@ def validate_width_model(w, pass_):
     events = []
     for i, e in enumerate(_listv('width_model.events', w.get('events', []))):
         keys(f'width_model.events[{i}]', e, ('start_s', 'duration_s', 'nozzle_indices', 'level'),
-             ('label',))
+             ('label', 'row'))
         label = e.get('label')
         if label is not None and (not isinstance(label, str) or not label.strip()):
             raise ValueError(f'width_model.events[{i}].label must be a nonempty string or null')
@@ -587,6 +688,8 @@ def validate_width_model(w, pass_):
                        'level': num(f'width_model.events[{i}].level', e['level'], lo=0.0,
                                     hi=1.0),
                        'label': label})
+        if e.get('row') is not None:        # SPEC23 package 9: (row, index) references
+            events[-1]['row'] = e['row']
     out['events'] = events
     if w.get('numerics') is not None:
         keys('width_model.numerics', w['numerics'], ('axial_cell_m', 'radial_cells',
@@ -641,6 +744,13 @@ def validate_width_model(w, pass_):
     out['span_alignment'] = validate_span_alignment(w.get('span_alignment'),
                                                     out['deflector_roll_radius_m'])
     out['shape_inputs'] = validate_shape_inputs(w.get('shape_inputs'))
+    out['roll_stack'] = band_roll_stack.validate(w.get('roll_stack'), roll['barrel_length_m'],
+                                                 pass_['width_m'], out['roll_ground_profile'],
+                                                 entry_thickness_m=pass_['entry_thickness_m'],
+                                                 entry_crown_m=out['entry_crown_m'],
+                                                 strip_centre_m=out['strip_centre_m'])
+    out['lateral_flow'] = validate_lateral_flow(w.get('lateral_flow'))
+    out['roll_ends'] = validate_roll_ends(w.get('roll_ends'), roll['barrel_length_m'])
     out['previous_strip_widths_m'] = num_list('width_model.previous_strip_widths_m',
                                               w.get('previous_strip_widths_m', []),
                                               positive=True)
@@ -657,15 +767,118 @@ def validate_width_model(w, pass_):
         count = len(header.nozzle_positions(roll_obj.barrel_length_m))
     except ValueError as exc:
         raise ValueError(f'width_model: {exc}') from exc
+    out['spray_rows'] = srw.validate(w.get('spray_rows'), out['spray_header'],
+                                     roll['barrel_length_m'], w.get('local_coupling'))
+    if out['spray_rows'] is not None:
+        _check_row_references(out, roll['barrel_length_m'])
+        return out
     for i in out['blocked_nozzle_indices'] + [j for e in events for j in e['nozzle_indices']]:
         if i >= count:
             raise ValueError(f'width_model nozzle index {i} out of range (header has {count} '
                              'nozzles)')
+    for i, e in enumerate(events):
+        if 'row' in e:
+            raise ValueError(f'width_model.events[{i}].row needs width_model.spray_rows (a '
+                             'header of rows)')
+    zt = out['zone_step_test']
+    if zt is not None and 'row' in zt:
+        raise ValueError(f'{ZT_WHERE}.row needs width_model.spray_rows (a header of rows)')
+    fc = out['flatness_control']
+    if fc is not None and any(not isinstance(i, int) for g in fc['control_zone_nozzles'] or []
+                              for i in g):
+        raise ValueError(f'{FC_WHERE}.control_zone_nozzles: [row, index] pairs need '
+                         'width_model.spray_rows (a header of rows)')
     if out['nozzle_levels'] is not None and len(out['nozzle_levels']) != count:
         raise ValueError(f'width_model.nozzle_levels needs one level per nozzle ({count})')
     if out['rolls_carrying_stripe'] not in (1, 2):
         raise ValueError('width_model.rolls_carrying_stripe must be 1 or 2')
     return out
+
+
+def validate_lateral_flow(lf):
+    """SPEC23 package 6: ``width_model.lateral_flow`` = null or ``{"beta": (0, 1],
+    "provenance": text}``. ``beta`` has no default: the one published value, 0.05, is for steel
+    [P3-OGA91 FT eq. 18]."""
+    if lf is None:
+        return None
+    keys('width_model.lateral_flow', lf, ('beta', 'provenance'))
+    beta = num('width_model.lateral_flow.beta', lf['beta'])
+    if not 0 < beta <= 1:
+        raise ValueError('width_model.lateral_flow.beta must be in (0, 1] (the one published '
+                         'value, 0.05, is for steel)')
+    prov = lf['provenance']
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError('width_model.lateral_flow.provenance must be a nonempty text (where '
+                         'beta comes from)')
+    return {'beta': beta, 'provenance': prov}
+
+
+RE_WHERE = 'width_model.roll_ends'
+RE_KEYS = ('end_htc_w_m2k', 'end_temperature_k', 'heaters', 'edge_tension_limit_pa')
+
+
+def validate_roll_ends(re_, barrel_length_m):
+    """SPEC23 package 8: ``width_model.roll_ends`` = null or ``{"end_htc_w_m2k": number or
+    [z = 0, z = L] (default 0: adiabatic), "end_temperature_k": null (the coolant temperature) or
+    a number, "heaters": [{"start_m", "end_m", "power_w"}] (barrel coordinate; W into ONE work
+    roll's surface over the zone, circumferential mean; at most 4, inside the barrel, not
+    overlapping), "edge_tension_limit_pa": null or > 0 (the largest edge tension ABOVE the mean
+    exit tension the plant accepts; no default), "provenance": text}``."""
+    if re_ is None:
+        return None
+    w = RE_WHERE
+    keys(w, re_, ('provenance',), RE_KEYS)
+    prov = re_['provenance']
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{w}.provenance must be a nonempty text (where the end data come from)')
+    hv = re_.get('end_htc_w_m2k', 0.0)
+    if isinstance(hv, list):
+        if len(hv) != 2:
+            raise ValueError(f'{w}.end_htc_w_m2k must be one number or two numbers [z = 0, '
+                             'z = L]')
+        pair = [num(f'{w}.end_htc_w_m2k[{i}]', v, nonnegative=True, hi=rt.END_HTC_MAX_W_M2K)
+                for i, v in enumerate(hv)]
+    else:
+        v = num(f'{w}.end_htc_w_m2k', hv, nonnegative=True, hi=rt.END_HTC_MAX_W_M2K)
+        pair = [v, v]
+    te = opt_num(f'{w}.end_temperature_k', re_.get('end_temperature_k'), lo=200.0, hi=600.0)
+    hs = re_.get('heaters', [])
+    if not isinstance(hs, list) or len(hs) > rt.END_HEATERS_MAX:
+        raise ValueError(f'{w}.heaters must be a list of at most {rt.END_HEATERS_MAX} heaters')
+    heaters = []
+    for i, h in enumerate(hs):
+        hw = f'{w}.heaters[{i}]'
+        keys(hw, h, rt.HEATER_KEYS)
+        a = num(f'{hw}.start_m', h['start_m'], nonnegative=True)
+        b = num(f'{hw}.end_m', h['end_m'], positive=True)
+        pw = num(f'{hw}.power_w', h['power_w'], nonnegative=True, hi=rt.HEATER_POWER_MAX_W)
+        if b <= a:
+            raise ValueError(f'{hw}.end_m must exceed start_m (a heater zone has a length)')
+        if b > barrel_length_m * (1 + 1e-12):
+            raise ValueError(f'{hw} must lie on the barrel: end_m {b:.6g} m is beyond the barrel '
+                             f'end at {barrel_length_m:.6g} m')
+        heaters.append({'start_m': a, 'end_m': b, 'power_w': pw})
+    order = sorted(range(len(heaters)), key=lambda i: heaters[i]['start_m'])
+    for i, j in zip(order, order[1:]):
+        if heaters[j]['start_m'] < heaters[i]['end_m']:
+            raise ValueError(f'{w}.heaters[{i}] and heaters[{j}] overlap '
+                             f'({heaters[i]["start_m"]:.6g} to {heaters[i]["end_m"]:.6g} m and '
+                             f'{heaters[j]["start_m"]:.6g} to {heaters[j]["end_m"]:.6g} m)')
+    lim = opt_num(f'{w}.edge_tension_limit_pa', re_.get('edge_tension_limit_pa'), positive=True,
+                  hi=1e9)
+    return {'end_htc_w_m2k': pair, 'end_temperature_k': te, 'heaters': heaters,
+            'edge_tension_limit_pa': lim, 'provenance': prov}
+
+
+def roll_ends_object(w):
+    """``roll_thermal.RollEnds`` of a validated width model, or None without
+    ``width_model.roll_ends`` (then every thermal call is the adiabatic one, bit for bit)."""
+    re_ = w.get('roll_ends')
+    if re_ is None:
+        return None
+    return rt.RollEnds(end_htc_w_m2k=tuple(re_['end_htc_w_m2k']),
+                       end_temperature_k=re_['end_temperature_k'],
+                       heaters=tuple(dict(h) for h in re_['heaters']))
 
 
 SPAN_ALIGNMENT_SPAN_KEYS = ('misalignment_m_per_m', 'taper_radius_difference_m',
@@ -1359,10 +1572,85 @@ class _Thermal:
         self.numerics = num_
         self.kw = {'axial_cell_m': num_['axial_cell_m'], 'radial_cells': num_['radial_cells'],
                    'expansion_constraint': w['roll']['expansion_constraint']}
+        # SPEC23 package 8: every thermal call (steady, healthy, events, loop, step test) gets
+        # the entered ends; without width_model.roll_ends the calls are unchanged
+        self.ends = roll_ends_object(w)
+        if self.ends is not None:
+            self.kw['ends'] = self.ends
+        # SPEC23 package 9: a header of rows (flat nozzle indices over the rows in order); without
+        # width_model.spray_rows every call and number is the single-row one
+        self.spray_rows = w.get('spray_rows')
+        self.rows_layout = self.rows = self.oil_choice = None
+        if self.spray_rows is not None:
+            self._init_rows(w)
+            return
         base = list(w['nozzle_levels']) if w['nozzle_levels'] is not None else [1.0] * self.count
         for i in w['blocked_nozzle_indices']:
             base[i] = 0.0
         self.levels = base
+
+    def _init_rows(self, w):
+        sr = self.spray_rows
+        lay = srw.layout(sr, w['spray_header'], self.length)
+        if len(sr['rows']) == 1 and (w['nozzle_levels'] is not None
+                                     or w['blocked_nozzle_indices']):
+            # one row: the header-level levels and blocked nozzles are the row's
+            lv = (list(w['nozzle_levels']) if w['nozzle_levels'] is not None
+                  else [1.0] * lay['counts'][0])
+            for i in w['blocked_nozzle_indices']:
+                lv[i] = 0.0
+            lay['levels'] = lv
+        self.rows_layout = lay
+        self.rows = srw.thermal_rows(sr, lay)
+        self.kw['rows'] = self.rows
+        self.positions = [x for h in lay['headers'] for x in h.nozzle_positions(self.length)]
+        self.count = len(self.positions)
+        self.levels = list(lay['levels'])
+        grid = rt._Grid(self.roll, self.kw['axial_cell_m'], self.kw['radial_cells'])
+        self.oil_choice = srw.oil_supply_choice(
+            sr, lay, self.rows, (w.get('local_coupling') or {}).get('event_oil_supply') or 'held',
+            grid.z, self.centre - self.width / 2, self.centre + self.width / 2)
+
+    def weight_profile(self, z, levels):
+        """The header's cooling weight at ``levels`` (flat over the rows with spray_rows)."""
+        if self.rows is None:
+            return self.header.weight_profile(z, levels)
+        return rt.rows_weight_profile(self.rows, z, levels)
+
+    def flow_profile(self, z, levels):
+        """The header's liquid profile at ``levels`` (linear in each level)."""
+        if self.rows is None:
+            return self.header.flow_profile(z, levels)
+        return rt.rows_flow_profile(self.rows, z, levels)
+
+    def nearest_levels(self, z_points, levels):
+        """Per point the level of the nearest nozzle; with rows the largest over the rows of
+        each row's nearest nozzle (a lane any row still sprays reads open)."""
+        pos = self.positions
+        if self.rows is None:
+            return [levels[min(range(len(pos)), key=lambda k: abs(pos[k] - x))] for x in z_points]
+        lay, out = self.rows_layout, []
+        for x in z_points:
+            best = 0.0
+            for o, n in zip(lay['offsets'], lay['counts']):
+                j = min(range(o, o + n), key=lambda k: abs(pos[k] - x))
+                best = max(best, levels[j])
+            out.append(best)
+        return out
+
+    def flat_events(self, events):
+        """Events with flat nozzle indices (with rows: ``row`` and ``row_nozzle_indices``
+        beside); without rows the events themselves."""
+        if self.rows is None:
+            return events
+        out = []
+        for i, e in enumerate(events):
+            row = e.get('row', 0)
+            flat = srw.flat_refs(f'width_model.events[{i}]', self.rows_layout, e.get('row'),
+                                 e['nozzle_indices'])
+            out.append(dict(e, nozzle_indices=flat, row=row,
+                            row_nozzle_indices=list(e['nozzle_indices'])))
+        return out
 
     def segment(self, levels, duration=1.0):
         return rt.ThermalSegment(duration_s=duration, bite_heat_per_width_w_m=self.bite_heat,
@@ -1381,7 +1669,11 @@ def spray_layout(case):
     nozzle (``nozzle_levels``, else 1.0, with every ``blocked_nozzle_indices`` entry at 0.0),
     the nozzle pitch and effective footprint width [m], the barrel length [m], and the strip
     centre, start and end on the barrel [m]. Raises ``ValueError`` for a case without a width
-    model or with an invalid one (the width model's own validation messages)."""
+    model or with an invalid one (the width model's own validation messages). SPEC23 package 9:
+    with ``spray_rows`` the positions and levels are flat over the rows in order (row 0 first)
+    and ``rows`` gives per row its nozzles, levels, role, share, whether the zone valves switch
+    it and whether it stays on (the spray-bar drawing); the pitch and footprint keys are the
+    header's."""
     w = case.get('width_model')
     if w is None:
         raise ValueError('width_model is required for the spray layout')
@@ -1391,7 +1683,9 @@ def spray_layout(case):
             'effective_footprint_width_m': th.header.effective_footprint_width_m,
             'barrel_length_m': th.length, 'strip_centre_m': th.centre,
             'strip_width_m': th.width, 'strip_start_m': th.centre - th.width / 2,
-            'strip_end_m': th.centre + th.width / 2, **header_description(th.header)}
+            'strip_end_m': th.centre + th.width / 2, **header_description(th.header),
+            # SPEC23 package 9: the rows for the drawing (absent for a single-row header)
+            **({'rows': srw.layout_rows(th.spray_rows, th)} if th.rows is not None else {})}
 
 
 def _steady_section(th, sp):
@@ -1455,7 +1749,35 @@ def _steady_section(th, sp):
         notes.append(FP_EXPONENT_NOTE)
     if notes:
         out['footprint_notes'] = notes
+    # SPEC23 package 8: the fall-off beyond the strip edges (always; its own FAILED status, L6)
+    try:
+        out['edge_falloff'] = rt.edge_falloff(actual, th.roll, th.centre, th.width,
+                                              th.ends.heater_list if th.ends else ())
+    except SECTION_ERRORS as exc:
+        out['edge_falloff'] = failed('thermal_steady.edge_falloff', exc)
+    if th.ends is not None:
+        out['roll_ends'] = actual.get('ends')
+    # SPEC23 package 9: the rows of the header (not supplied for a single-row header)
+    try:
+        out['rows'] = srw.steady_rows_block(th.spray_rows, th, actual, healthy)
+    except SECTION_ERRORS as exc:
+        out['rows'] = failed('thermal_steady.rows', exc)
     return out, healthy, actual, dev
+
+
+def _rows_loss_change(th, z, x, t_s, lv_before, lv_after):
+    """SPEC23 package 9: the drop of the surface heat loss at ``x`` (W/m2) when the levels go
+    from ``lv_before`` to ``lv_after``, each row at its own coolant temperature:
+    ``h_spray*sum_r share_r*(w_r,before - w_r,after)*(T_s - T_r)``."""
+    hs = th.header.spray_mean_htc_w_m2k
+    tc = th.w['coolant_temperature_k']
+    lay = th.rows_layout
+    acc = []
+    for (h, s, t), o, n in zip(th.rows, lay['offsets'], lay['counts']):
+        wb = _interp(z, h.weight_profile(z, lv_before[o:o + n]), x)
+        wa = _interp(z, h.weight_profile(z, lv_after[o:o + n]), x)
+        acc.append(s * (wb - wa) * (t_s - (tc if t is None else t)))
+    return hs * math.fsum(acc)
 
 
 def _event_levels(th, active):
@@ -1655,7 +1977,11 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
 
     ``local`` (SPEC19 package 2): None (no key), a dict put into every row as
     ``local_sources`` (not supplied / not assessable), or a callable of the event context
-    returning that row's ``local_sources``; the simulation is the same in every case."""
+    returning that row's ``local_sources``; the simulation is the same in every case.
+
+    SPEC23 package 9: with spray rows the events' ``(row, index)`` references become flat
+    indices (each row reports ``row`` and ``row_nozzle_indices`` beside them)."""
+    events = th.flat_events(events)
     t0 = min(e['start_s'] for e in events)
     marks = sorted({0.0} | {e['start_s'] - t0 for e in events}
                    | {e['start_s'] - t0 + e['duration_s'] for e in events})
@@ -1736,12 +2062,18 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
         x, times, dev, sel, met = gs['x'], gs['times'], gs['dev'], gs['sel'], gs['met']
         # analytic initial growth rate from the change of the local cooling
         lv_after = _event_levels(th, [e])
-        w_after = th.header.weight_profile(z, lv_after)
         hdr = th.header
         h_before = _interp(z, actual['htc_w_m2k'], x)
-        h_after = hdr.background_htc_w_m2k + hdr.spray_mean_htc_w_m2k * _interp(z, w_after, x)
         t_s = _interp(z, actual['surface_temperature_k'], x)
-        dq = (h_before - h_after) * (t_s - th.w['coolant_temperature_k'])
+        if th.rows is None or not any(t is not None for _, _, t in th.rows):
+            w_after = th.weight_profile(z, lv_after)
+            h_after = (hdr.background_htc_w_m2k
+                       + hdr.spray_mean_htc_w_m2k * _interp(z, w_after, x))
+            dq = (h_before - h_after) * (t_s - th.w['coolant_temperature_k'])
+        else:
+            # SPEC23 package 9: the change of each row's loss at its own coolant temperature
+            dq = _rows_loss_change(th, z, x, t_s, th.levels, lv_after)
+            h_after = h_before - _rows_loss_change(th, z, x, t_s + 1.0, th.levels, lv_after) + dq
         roll = th.roll
         analytic = (2 * roll.expansion_coefficient_per_k * actual['expansion_factor'] * dq
                     / (roll.density_kg_m3 * roll.specific_heat_j_kgk))
@@ -1762,6 +2094,8 @@ def _events_section(th, sp, actual, events, shape_reason=None, scales=None, loca
         row = {'index': k, 'label': e.get('label') or f'event {k}',
                'start_s': e['start_s'], 'duration_s': e['duration_s'],
                'nozzle_indices': e['nozzle_indices'], 'level': e['level'],
+               **({'row': e['row'], 'row_nozzle_indices': e['row_nozzle_indices']}
+                  if th.rows is not None else {}),
                'nozzle_positions_m': [th.positions[i] for i in e['nozzle_indices']],
                'monitor_position_m': x,
                'governing_stripe_index': gov,
@@ -2234,9 +2568,11 @@ FS_LIMITATIONS = (
     'dF/dmu is a central difference (+-2 %) of a constant-friction bite; at foil gauge that '
     'bite is the experimental mattress model, which returns 0.42 of the reference load on '
     'the one published benchmark (physicroll.benchmarks, BT-V1).',
-    'The with-feedback level rests on the linear exit-tension feedback, which the literature '
-    'neither supports nor contradicts (gap study X17); the compliance-only level is shown '
-    'beside it.',
+    'The with-feedback level rests on the linear exit-tension feedback: published mill models '
+    'use it in this form [P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19, on entry and exit; P3-MAS83 '
+    'FT flow chart], none of them validates its size for a narrow band at foil gauge, and '
+    'P3-ZHA23 [EX] names the assumption that the stress at the bite exit equals the far-field '
+    'stress; the compliance-only level is shown beside it.',
     'Friction is taken as uniform through the bite; no film model across the width, no '
     'starvation (BT-G12), no coupling to the roll temperature (gap A2); entry tension uniform.',
     'No evidence item: the screen does not change any hypothesis score (SPEC17 open decision '
@@ -3431,6 +3767,17 @@ def roll_surface_cycle_section(case, w, th, actual, bite, steady, healthy=None):
         return not_assessable('needs the steady thermal solution')
     if bite is None:
         return not_assessable('needs the case-pass bite (contact length and forward slip)')
+    if th.rows is not None and any(t is not None and t != w['coolant_temperature_k']
+                                   for _, _, t in th.rows):
+        # SPEC23 package 9: the surface cycle has one coolant temperature per spray arc
+        return not_assessable('spray rows with their own coolant temperature: the surface '
+                              'cycle takes one coolant temperature for every spray arc')
+    if th.ends is not None and any(h['power_w'] > 0.0 for h in th.ends.heater_list):
+        # SPEC23 fix package: the layer takes the steady model's surface flux as the bite flux;
+        # a heater's flux is part of it, and the arc a heater acts on is not entered
+        return not_assessable('roll surface heaters entered: the surface cycle puts the whole '
+                              'surface heat flux of the steady model into the roll gap arc, and '
+                              'the arc a heater acts on is not known')
     roll, hdr = th.roll, th.header
     radius = roll.radius_m
     k = roll.conductivity_w_mk
@@ -3604,7 +3951,10 @@ FC_FLAG_LOW_ORDER = 'LOW_ORDER_FLATNESS_LEFT_TO_BENDING_NOT_MODELLED'
 FC_FLAG_COARSE = 'FLATNESS_LOOP_ON_COARSE_GRID'
 FC_TOP_FLAGS = (FC_FLAG_SIMULATED, FC_FLAG_NOT_SETTLED, FC_FLAG_TRIMMING,
                 'CONTROL_INCREASES_RESIDUAL', 'CONTROL_ZONE_AT_LIMIT', FC_FLAG_MADE,
-                FC_FLAG_LOW_ORDER, FC_FLAG_COARSE, 'CONTROL_ZONE_WITHOUT_AUTHORITY')
+                FC_FLAG_LOW_ORDER, FC_FLAG_COARSE, 'CONTROL_ZONE_WITHOUT_AUTHORITY',
+                'BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE',
+                'KISS_CHANGES_WITHIN_BENDING_RANGE',
+                'BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED')   # last three: SPEC23 p. 4
 FC_FLAG_NO_AUTHORITY = 'CONTROL_ZONE_WITHOUT_AUTHORITY'
 FC_LOW_ORDER_SENTENCE = ('This part is left to the bender and the tilt, which this tool does not '
                          'model.')
@@ -3639,6 +3989,8 @@ FC_LIMITATIONS = (
 
 
 def _fc_groups(fc, th, w):
+    if getattr(th, 'rows', None) is not None:     # SPEC23 package 9: zone-controlled rows only
+        return _fc_row_groups(fc, th, w)
     if fc['control_zone_nozzles'] is not None:
         return [list(g) for g in fc['control_zone_nozzles']], 'entered'
     pitch = w.get('cooling_zone_pitch_m')
@@ -3647,6 +3999,32 @@ def _fc_groups(fc, th, w):
     return groups, (f'groups of {per} adjacent nozzles from nozzle 0 '
                     + ('(round(cooling_zone_pitch_m/nozzle_pitch_m))' if pitch else
                        '(one nozzle per zone: no cooling_zone_pitch_m)'))
+
+
+def _fc_row_groups(fc, th, w):
+    """Control zones on a header of rows (flat indices, zone-controlled rows only). Entered:
+    the ``(row, index)`` lists. Default: zone ``k`` takes nozzles ``k*m_r`` to ``k*m_r + m_r -
+    1`` of every zone-controlled row ``r``, ``m_r = round(cooling_zone_pitch_m / row pitch)``
+    (1 without it), so rows of the same layout switch together; another layout is entered."""
+    lay = th.rows_layout
+    if fc['control_zone_nozzles'] is not None:
+        return _fc_flat_groups(fc['control_zone_nozzles'], lay), 'entered'
+    pitch = w.get('cooling_zone_pitch_m')
+    zc = [r for r, row in enumerate(th.spray_rows['rows']) if row['zone_controlled']]
+    per = {r: (max(1, int(round(pitch / lay['headers'][r].nozzle_pitch_m))) if pitch else 1)
+           for r in zc}
+    nz = max((-(-lay['counts'][r] // per[r]) for r in zc), default=0)
+    groups = []
+    for k in range(nz):
+        g = []
+        for r in zc:
+            o, n = lay['offsets'][r], lay['counts'][r]
+            g += [o + i for i in range(k * per[r], min((k + 1) * per[r], n))]
+        if g:
+            groups.append(sorted(g))
+    return groups, ('zone k takes nozzles k*m to k*m + m - 1 of every zone-controlled row '
+                    '(rows ' + ', '.join(str(r) for r in zc) + '), m = round(cooling_zone_pitch_m'
+                    ' / row pitch) or 1; the rows that are not zone-controlled are not actuators')
 
 
 def _linear_i_units(zs, dev, sp):
@@ -3700,6 +4078,17 @@ class _ReadingOperator:
         return self.bsn.readings(means, self.edges, self.spreading)[0]
 
 
+def _nozzle_words(th, flat):
+    """Nozzle numbers (1-based) for a sentence; with spray rows as 'row r: i, j'."""
+    if th.rows is None:
+        return ', '.join(str(i + 1) for i in flat)
+    by = {}
+    for i in flat:
+        r, j = th.rows_layout['row_of'][i]
+        by.setdefault(r, []).append(str(j + 1))
+    return '; '.join(f'row {r}: {", ".join(v)}' for r, v in sorted(by.items()))
+
+
 def _predicted_events(timeline, groups, initial, dt, horizon):
     """Per control zone every maximal interval with a valve level other than ``initial``."""
     out = []
@@ -3737,16 +4126,41 @@ def _predicted_events(timeline, groups, initial, dt, horizon):
 
 
 SHAPE_FLAG_OUTSIDE_RANGE = 'STRIP_SHAPE_OUTSIDE_MODEL_RANGE'
-def _oil_mode(w):
+def _oil_mode(w, th=None):
+    """The oil-supply bound a transient uses: with spray rows the bound the header (or the
+    entry) chose; else ``event_oil_supply`` (default ``held``)."""
+    ch = getattr(th, 'oil_choice', None)
+    if ch is not None and ch.get('chosen_by') is not None:
+        return ch['event_oil_supply']
     return (w.get('local_coupling') or {}).get('event_oil_supply') or 'held'
 
 
-def oil_supply_note(w, local):
+def oil_supply_note(w, local, th=None):
     """Which oil-supply bound a transient with local terms used (``event_oil_supply``), and
-    the other bound's note; None without local terms."""
+    the other bound's note; None without local terms. SPEC23 package 9: with spray rows the
+    block also says who chose the bound (``chosen_by``: the entry, the header, or nobody)."""
     if local is None:
         return None
-    mode = _oil_mode(w)
+    out = _oil_supply_note(w, local, th)
+    ch = getattr(th, 'oil_choice', None)
+    if ch is not None:
+        out['chosen_by'] = ch['chosen_by']
+        out['choice_basis'] = ch['basis']
+        if out['event_oil_supply'] == 'follows_valves':
+            out['basis'] = ('oil supply following the valves at once (steady supply model of '
+                            'every row at its levels: a row that stays on goes on supplying; no '
+                            'carry-over)')
+        if ch['chosen_by'] == 'header':
+            out['basis'] = ('oil supply following the valves, the bound chosen by the header: '
+                            + srw.ROWS_BASIS)
+            out['note'] = ('the rows that stay on keep supplying, the switched rows stop; the '
+                           'carry-over bound (the supply held as before the switch) was not '
+                           'run; run with event_oil_supply held to see it')
+    return out
+
+
+def _oil_supply_note(w, local, th=None):
+    mode = _oil_mode(w, th)
     has_flow = (local.get('params') or {}).get('supply') is not None
     out = {'event_oil_supply': mode,
            'basis': ('oil supply held as before the valve change' if mode == 'held' else
@@ -3770,15 +4184,20 @@ def oil_supply_note(w, local):
     return out
 
 
+
 FC_MIN_ZONES = 2      # a zone reading is relative to the strip mean: one zone reads zero
 
 
-def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
+def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_stack=None,
+                             bending_resolve=None):
     """``width.flatness_control`` (SPEC19 package 4): a closed spray loop with the tool's own
     control law (``flatness_control``) on ``roll_thermal.ControlledRun``, read through the
     shapemeter operator of ``band_sensors``. Reported beside the width section; never evidence.
     ``local``: ``{'params', 'sens', 'idx'}`` of the local sources (with
-    ``include_local_sources``)."""
+    ``include_local_sources``). ``roll_stack``: ``width.roll_stack``, used only with
+    ``bending_from_roll_stack`` (SPEC23 package 4: the bender as a computed actuator);
+    ``bending_resolve(delta_n_per_chock)``: the stack re-solved at a bending change
+    (``band_roll_stack.resolve_bending``), for the tangent check at the end bending."""
     from . import band_sensors as bsn
     from . import flatness_control as flc
     fc = w.get('flatness_control')
@@ -3795,6 +4214,9 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         return not_assessable('include_local_sources needs width.local_state and the force '
                               'sensitivities of the case-pass bite')
     groups, gbasis = _fc_groups(fc, th, w)
+    if not groups:
+        return not_assessable('no spray row is zone-controlled (width_model.spray_rows): the '
+                              'loop has no zone valve to act on')
     init = fc['initial_level']
 
     def nozzle_levels(u):
@@ -3849,7 +4271,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
         from . import band_local
         dtr = [surface[i] - healthy_s[i] for i in idx]
         # the oil supply held as at the start, or following the valves (event_oil_supply)
-        p_now = band_local.supply_params(lparams, supply_of, now['levels'], _oil_mode(w))
+        p_now = band_local.supply_params(lparams, supply_of, now['levels'], _oil_mode(w, th))
         ch = band_local.local_changes(zs, dtr, p_now)
         dp = [lsens['dforce_per_width_dfriction_n_m'] * d for d in ch['friction_change']]
         if ch.get('flow_stress_change_fraction') is not None:
@@ -3893,6 +4315,20 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
                                                       a['influence_i_units_per_unit'])):
             return not_assessable(f'the supplied actuator "{a["name"]}" has no effect on any '
                                   'zone over the strip, so no gain can be formed')
+    actuators = fc['supplied_actuators']
+    bend_act = bend_block = None
+    if fc.get('bending_from_roll_stack'):                     # SPEC23 package 4
+
+        def to_readings(means):
+            if len(means) != len(op.cov):
+                return None
+            return bsn.readings(list(zip(means, op.cov)), edges,
+                                sm['neighbour_spreading_fraction'])[0]
+        bend_act, bend_block = band_roll_stack.loop_bending(
+            roll_stack, case['mill_limits']['bending_force_range_n_per_chock'], to_readings,
+            weights)
+        if bend_act is not None:
+            actuators = list(actuators or []) + [bend_act]
     centres = [(lo + hi) / 2 for lo, hi in zip(edges, edges[1:])]
     infl = flc.influence_matrix(readings_at, u0, groups)
     diag = []
@@ -3904,14 +4340,36 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
     def why_dead(g):
         return ('blocked' if all(th.levels[i] == 0 for i in g) else
                 'no effect on the measured zones')
+
+    def dead_note(g):
+        """SPEC23 package 9: a zone whose zone-controlled nozzles are blocked has no authority
+        even where a row that is not zone-controlled still sprays (that row is no actuator)."""
+        if th.rows is None or why_dead(g) != 'blocked':
+            return {}
+        lay = th.rows_layout
+        xs = [th.positions[i] for i in g]
+        other = [r for r, row in enumerate(th.spray_rows['rows']) if not row['zone_controlled']
+                 and any(th.levels[j] > 0 and min(xs) - lay['headers'][r].nozzle_pitch_m
+                         <= th.positions[j] <= max(xs) + lay['headers'][r].nozzle_pitch_m
+                         for j in range(lay['offsets'][r], lay['offsets'][r] + lay['counts'][r]))]
+        if not other:
+            return {}
+        return {'rows_still_spraying': other,
+                'note': 'its zone-controlled nozzles are blocked; row(s) '
+                        + ', '.join(str(r) for r in other) + ' still spray there but are not '
+                        'switched by the zone valves, so the zone has no authority'}
     try:
         ctrl = flc.ZoneController(
             infl, weights, groups, fc['valve_levels'], init, fc['minimum_on_time_s'],
             fc['minimum_off_time_s'], fc['dead_band_i_units'], integral_gain=fc['integral_gain'],
             low_order=fc['low_order_removed'], targets=fc['target_i_units'],
-            supplied_actuators=fc['supplied_actuators'], zone_centres_m=centres)
+            supplied_actuators=actuators, zone_centres_m=centres)
     except flc.NoAuthorityError:
         blocked = all(why_dead(g) == 'blocked' for g in groups)
+        if blocked and any(dead_note(g) for g in groups):
+            return not_assessable('the selected spray zones have no effect: their '
+                                  'zone-controlled nozzles are blocked (rows that are not '
+                                  'zone-controlled still spray there but are not actuators)')
         return not_assessable(
             'the selected spray zones have no effect: their nozzles are blocked' if blocked
             else 'the selected spray zones have no effect on the measured zones (their nozzles '
@@ -3924,7 +4382,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
             + ') act alike, so no gain separates them')
     dead = [k for k, a in enumerate(ctrl.authority) if not a]
     no_authority = [{'control_zone': k, 'nozzle_indices': groups[k], 'reason': why_dead(groups[k]),
-                     'held_at_level': init} for k in dead]
+                     'held_at_level': init, **dead_note(groups[k])} for k in dead]
     ts = min(th.numerics['time_step_s'], fc['control_interval_s'])
     ci = max(1, int(round(fc['control_interval_s'] / ts))) * ts
     u_exit = case['pass']['exit_speed_m_s']
@@ -3932,11 +4390,15 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
              else int(round(fc['shapemeter_distance_m'] / (u_exit * ci))))
     run = rt.ControlledRun(th.roll, th.header, th.segment(nozzle_levels(u0)), initial=start,
                            **th.kw)
-    timeline, zhist = [], []
+    timeline, zhist, bhist = [], [], []
 
     def on_step(t, shown, res, levels):
         timeline.append((t, list(levels)))
         zhist.append((t, shown, res))
+        if bend_act is not None:
+            a = [x for x in ctrl.last['actuators'] if x['name'] == 'bending'][0]
+            # the bending change is minus the controller's setting (band_roll_stack.loop_bending)
+            bhist.append((-a['setting'], -a['unclipped']))
     now['levels'] = nozzle_levels(u0)
     out = flc.run_loop(advance, readings_of,
                        ctrl, horizon_s=fc['horizon_s'], control_interval_s=ci, time_step_s=ts,
@@ -3989,6 +4451,9 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
                   'reading_i_units': [zhist[i][1][j] for i in keep],
                   'residual_i_units': [zhist[i][2][j] for i in keep]} for j in pick[:4]]
     ev = _predicted_events(timeline, groups, init, ci, horizon)
+    if th.rows is not None:                 # SPEC23 package 9: (row, index) to copy per row
+        for e in ev:
+            e['row_references'] = [list(th.rows_layout['row_of'][i]) for i in e['nozzle_indices']]
     # valve map (thinned): control zones against time
     vmap = {'time_s': [timeline[i][0] for i in keep],
             'levels': [timeline[i][1] for i in keep]}
@@ -4080,8 +4545,9 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
             'control_zones_without_authority_note': (
                 'control zone ' + ', '.join(str(x['control_zone'] + 1) for x in no_authority)
                 + ' has no authority (' + '; '.join(
-                    f'nozzles {", ".join(str(i + 1) for i in x["nozzle_indices"])}: '
-                    f'{x["reason"]}' for x in no_authority)
+                    f'nozzles {_nozzle_words(th, x["nozzle_indices"])}: '
+                    f'{x["reason"]}' + (f', {x["note"]}' if x.get('note') else '')
+                    for x in no_authority)
                 + '): it is held at its starting level and the loop runs with the others')}
            if no_authority else {}),
         'predicted_events': ev[:PREDICTED_EVENTS_MAX], 'predicted_event_count': len(ev),
@@ -4089,7 +4555,10 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
                                   'law; not a log of what happened. In the key names of '
                                   'width_model.events: one can be copied into events to get '
                                   'the event analysis for it (the valve level, not times the '
-                                  "nozzles' own levels). They enter no evidence."),
+                                  "nozzles' own levels). They enter no evidence."
+                                  + (' With spray rows the nozzle indices are flat over the '
+                                     'rows; row_references gives the (row, index) pairs, one '
+                                     'event per row to copy.' if th.rows is not None else '')),
         'zone_outcomes': outcomes, 'bands_made_by_switching': made,
         'limit_cycle': cycle,
         'low_order': {'coefficients_start': lo_e, 'coefficients_end': fin_e,
@@ -4099,8 +4568,108 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None):
             'SETTLED', 'TRIMMING_WITHIN_BAND') else None),
         'status_vocabulary': list(flc.LOOP_STATUSES), 'model_status': FC_STATUS,
         'flags': flags, 'limitations': list(FC_LIMITATIONS) + list(out['limitations']),
-        **({'oil_supply': oil_supply_note(w, local)} if hot else {})})
+        **({'oil_supply': oil_supply_note(w, local, th)} if hot else {})})
+    if bend_block is None:
+        out['bending'] = not_supplied('width_model.flatness_control.bending_from_roll_stack is '
+                                      'false or absent')
+    else:
+        out['bending'] = _fc_bending_result(bend_block, bend_act, bhist, keep, zhist, ctrl,
+                                            out, centres, bending_resolve, to_readings)
+        for f in out['bending']['flags']:
+            if f not in out['flags']:
+                out['flags'].append(f)
+        if bend_act is not None:
+            out['low_order']['low_order_with_bending'] = (
+                band_roll_stack.LOW_ORDER_WITH_BENDING
+                + (' ' + FC_INDICATIVE_NOTE if band_roll_stack.FLAG_TANGENT_MISS
+                   in out['bending']['flags'] else ''))
+            out['basis']['bending'] = (
+                'the bender is a supplied actuator of step 2 with the pointwise bending '
+                'influence of width.roll_stack (the kernel level\'s vector stays in '
+                'width.roll_stack.levels.kernel.bending_influence and in bending.other_level) '
+                '[D, SPEC23: analyst choice; open point O4]; a tangent at the base state')
     return out
+
+
+FC_INDICATIVE_NOTE = ('Indicative only: the roll contact changed along the way, so the '
+                      'bender\'s effect used by the loop no longer holds at the bending it ends '
+                      'at (bending.tangent_check).')
+
+
+def _fc_bending_result(block, act, bhist, keep, zhist, ctrl, out, centres, resolve=None,
+                       to_readings=None):
+    """``width.flatness_control.bending`` (SPEC23 package 4) after the run."""
+    from . import flatness_control as flc
+    res = dict(block)
+    res['flags'] = list(block['flags'])
+    if act is None:
+        return res
+    res['setting_history'] = {
+        'time_s': [zhist[i][0] for i in keep],
+        'bending_setting_n_per_chock': [bhist[i][0] for i in keep],
+        'unclipped_setting_n_per_chock': [bhist[i][1] for i in keep],
+        'note': 'the bending change from the bending in use at each control step (step 2 of '
+                'the law: an instant least-squares fit, clipped to the bending range), thinned'}
+    clipped = sum(1 for s, u in bhist if s != u)
+    s_end = bhist[-1][0]
+    res.update({'setting_start_n_per_chock': bhist[0][0], 'setting_end_n_per_chock': s_end,
+                'bending_end_n_per_chock': block['bending_in_use_n_per_chock'] + s_end,
+                'control_steps_at_range_limit': clipped,
+                'at_range_limit_at_end': bhist[-1][0] != bhist[-1][1]})
+    if clipped:
+        res['range_limit_sentence'] = (
+            f'In {clipped} of {len(bhist)} control steps the bending the fit asked for lay '
+            'outside the bending range and the range limit was used instead; the rest of the '
+            'error was left to the sprays.')
+    else:
+        res['range_limit_sentence'] = ('The bending the fit asked for stayed inside the bending '
+                                       'range at every control step.')
+    w = ctrl.w
+    basis2 = flc.low_order_basis(centres, w, 2)
+    rows = {}
+    for when, key in (('start', 'initial'), ('end', 'final')):
+        rd = out[key]['readings_i_units']
+        raw = [None if (r is None or wi <= 0) else r - t
+               for r, t, wi in zip(rd, ctrl.targets, w)]
+        after = ctrl.error_terms(rd)[0]
+        cb = flc.remove_low_order(raw, basis2, w)[1]
+        ca = flc.remove_low_order(after, basis2, w)[1]
+        row = {'before_fit_i_units': cb, 'after_fit_i_units': ca}
+        if len(cb) == 3 and cb[2] != 0.0:
+            row['order2_taken_by_bending_fraction'] = 1.0 - ca[2] / cb[2]
+            row['order2_status'] = 'COMPUTED'
+        else:
+            row['order2_taken_by_bending_fraction'] = None
+            row['order2_status'] = 'NO_ORDER2_PART_BEFORE_THE_FIT'
+        rows[when] = row
+    res['low_order_left_to_bending_after_fit'] = dict(
+        rows, basis='order 0, 1, 2 coefficients (mean, tilt, parabola; weighted Gram-Schmidt '
+                    'on the covered zones) of the zone error before and after the bender\'s fit; '
+                    'the loop then removes the low-order part up to low_order_removed as if by '
+                    'ideal actuators',
+        low_order_removed=ctrl.low_order)
+    parts = []
+    for when in ('start', 'end'):
+        r = rows[when]
+        if r['order2_status'] == 'COMPUTED':
+            share = 100 * r['order2_taken_by_bending_fraction']
+            parts.append(f'at the {when} the bender takes, by its straight-line effect, '
+                         f'{share:.3g} % of the order-2 part '
+                         f'({r["before_fit_i_units"][2]:.4g} to '
+                         f'{r["after_fit_i_units"][2]:.4g} I-units)')
+        else:
+            parts.append(f'at the {when} the zone error has no order-2 part')
+    res['sentence'] = ('The bender acts as a computed actuator with the pointwise bending '
+                       f'influence; {parts[0]}; {parts[1]}; the bending change ends at '
+                       f'{s_end / 1e3:.4g} kN per chock from the bending in use.')
+    tc = band_roll_stack.tangent_check(
+        None if resolve is None else resolve(s_end), act['influence_i_units_per_unit'], s_end,
+        to_readings, ctrl.w, basis2)
+    res['tangent_check'] = tc
+    res['flags'] += tc['flags']
+    if tc['flags']:
+        res['sentence'] += ' ' + FC_INDICATIVE_NOTE
+    return res
 
 
 # ======================================== zone step test emulation (SPEC19 package 5, A6; X5)
@@ -4190,7 +4759,10 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                            sm['edge_zone_width_m'], sm['edge_zone_count_per_side'])
     spread = sm['neighbour_spreading_fraction']
     op = _ReadingOperator(zs, sp, a0, a1, edges, spread)
-    x = sum(th.positions[i] for i in zt['nozzle_indices']) / len(zt['nozzle_indices'])
+    # SPEC23 package 9: with spray rows the (row, index) references as flat indices
+    zidx = (zt['nozzle_indices'] if th.rows is None else
+            srw.flat_refs(ZT_WHERE, th.rows_layout, zt.get('row'), zt['nozzle_indices']))
+    x = sum(th.positions[i] for i in zidx) / len(zidx)
     j = bsn.zone_of(edges, x)
     if j is None or op.m[j] is None:
         return not_assessable('the switched nozzles are under no shapemeter zone over the strip')
@@ -4199,11 +4771,11 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                               'a zone reads its mean minus the strip mean, so one zone reads '
                               'zero whatever the sprays do')
     lv = list(th.levels)
-    if all(lv[i] == zt['level'] for i in zt['nozzle_indices']):
+    if all(lv[i] == zt['level'] for i in zidx):
         return not_assessable(f'the switched nozzles are already at level {zt["level"]:g} in '
                               'the case: the test switches nothing, so there is no step '
                               'response to fit')
-    for i in zt['nozzle_indices']:
+    for i in zidx:
         lv[i] = zt['level']
     ts = zt['time_step_s']
     # whole steps that reach the hold time (a hold time that is not a multiple of the step is
@@ -4219,7 +4791,7 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
         force_rows = [None if r is None else [v * 1e3 for v in band_local._force_i_units(
             zs, [q * 1e-3 for q in r], sp, True)] for r, _ in rows_w]
         lp, ls_ = local['params'], local['sens']
-        lp_sw = band_local.supply_params(lp, local.get('supply_of'), lv, _oil_mode(w))
+        lp_sw = band_local.supply_params(lp, local.get('supply_of'), lv, _oil_mode(w, th))
     cov = [c for _, c in rows_w]
 
     def reading(means):
@@ -4348,7 +4920,9 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
     flags = [ZT_FLAG] + sorted({fl for nm in names for f in series[nm]['fits']
                                 for fl in f['flags']})
     return {'status': 'SCREENING_RESULT_NOT_PLANT_VALIDATED', 'not_supplied': False,
-            'provenance': zt['provenance'], 'nozzle_indices': zt['nozzle_indices'],
+            'provenance': zt['provenance'], 'nozzle_indices': zidx,
+            **({'row': zt.get('row', 0), 'row_nozzle_indices': zt['nozzle_indices']}
+               if th.rows is not None else {}),
             'level': zt['level'], 'hold_s': zt['hold_s'], 'time_step_s': ts,
             'shapemeter_zone_index': j, 'nozzle_mean_position_m': x,
             'transport_delay_s': delay,
@@ -4388,7 +4962,7 @@ def zone_step_test_section(case, w, th, sp, actual, local=None, bite=None):
                       'fit': '[D, SPEC19: least squares on a fixed grid; no plant fitting '
                              'protocol is recorded]'},
             'flags': flags, 'limitations': list(ZT_LIMITATIONS),
-            **({'oil_supply': oil_supply_note(w, local)} if have_local else {})}
+            **({'oil_supply': oil_supply_note(w, local, th)} if have_local else {})}
 
 # ======================================== winding by lanes (SPEC19 package 10, G9; I7; X8)
 CW_STATUS = 'UNVALIDATED_LANE_WINDING_MODEL_BESIDE_THE_LINEAR_CRITERION'
@@ -5115,7 +5689,9 @@ def coil_temperature_section(case, result):
         for key, lim_c in tc['coil_limits_c'].items():
             lim_k = lim_c + 273.15
             theta = (lim_k - ta) / (t_wind - ta) if t_wind != ta else None
-            above = t_wind > lim_k
+            # the one rule for a published maximum (strict; shared with thermal_check and
+            # recipe_checks): band_products.exceeds_published_maximum, in degrees Celsius
+            above = bpr.exceeds_published_maximum(t_wind - 273.15, lim_c)
             tfall = (None if not above or theta is None or theta <= 0 else
                      wr.time_to_fall_below(cool['hottest_history'], theta))
             # the null time has two meanings: the coil never gets below a limit under the
@@ -5222,8 +5798,11 @@ WC_LIMITATIONS = (
     'agree with the pointwise value.',
     'Slip sensitivities of a constant-friction bite (at foil gauge the experimental mattress or '
     'the reduced half-space model); no roll stack, no closed gap, no lateral metal flow.',
-    'The literature neither supports nor contradicts the pointwise exit-tension feedback (gap '
-    'study X17); this kernel is a re-derivation, not a validation, and it does not confirm the '
+    'Published mill models use the pointwise exit-tension feedback in this form [P3-IHI09 FT '
+    'eq. 17; P3-OGA91 FT eq. 19, on entry and exit; P3-MAS83 FT flow chart]; none of them '
+    'validates its size for a narrow band at foil gauge, and P3-ZHA23 [EX] names the '
+    'assumption that the stress at the bite exit equals the far-field stress, which the kernel '
+    'removes; this kernel is a re-derivation, not a validation, and it does not confirm the '
     'feedback at foil gauge.',
     'The three present levels, the band states, the friction screen, the local sources, the '
     'flatness loop, the step test and every evidence item still use the pointwise feedback.',
@@ -5233,6 +5812,66 @@ WC_MEANING = ('For bands the kernel is not wavenumber-dependent: it reduces to a
               'band reads larger than with the full (pointwise) feedback; the rigid bound, the '
               'compliance-only level, the kernel level and the with-feedback level bracket the '
               'answer.')
+
+
+WC_ENTRY_TENSION_NOTE = ('the pointwise feedback with the entry-tension term (P3-OGA91 eq. 19 '
+                         'takes the same strain on both sides), beside the closures; the kernel '
+                         'already contains the entry side (K5); nothing reads it')
+WC_FLAG_SPAN = 'SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH'
+WC_TOP_FLAGS = WC_TOP_FLAGS + (WC_FLAG_SPAN,)
+# [D, SPEC23 package 6: analyst choice; the kernel's own criterion of SPEC19 package 8] a span
+# with kappa*L below this is shorter than the length over which the far-field stress develops
+SPAN_DEVELOPMENT_KAPPA_L = 3.0           # [D, SPEC23: analyst choice]
+SPAN_CHECK_BASIS = ('kappa*L = 2*pi/wavelength x span length for each span of the case (spans.'
+                    'entry_span_length_m, spans.exit_span_length_m), for the wavelength of the '
+                    'largest band (twice its half-peak width, as the development length) and for '
+                    'the low-order shape (2 x strip width); below 3 the span is shorter than the '
+                    'development length [D, SPEC23: analyst choice; the kernel\'s criterion of '
+                    'SPEC19 package 8]. Finite spans are checked, not built: the boundary '
+                    'condition at a roller was not derived (open point O10).')
+
+
+def span_check(band_wavelength_m, sp, spans):
+    """SPEC23 package 6 (finite spans, not built): ``kappa*L`` for each span and wavelength,
+    with the flag ``SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH`` below 3."""
+    if not isinstance(spans, dict):
+        return not_supplied('no spans given to the check')
+    waves = [('largest_band', band_wavelength_m), ('low_order_shape', 2 * sp['strip_width_m'])]
+    rows, flags = [], []
+    for skey in ('entry_span_length_m', 'exit_span_length_m'):
+        length = spans.get(skey)
+        for wname, lam in waves:
+            row = {'span': skey, 'span_length_m': length, 'wavelength': wname,
+                   'wavelength_m': lam}
+            if lam is None:
+                row.update(status='NO_BAND', kappa_l=None)
+            elif length is None:
+                row.update(status='NO_SPAN_LENGTH', kappa_l=None)
+            else:
+                kl = 2 * math.pi / lam * length
+                row['kappa_l'] = kl
+                if kl < SPAN_DEVELOPMENT_KAPPA_L:
+                    row['status'] = 'SHORTER_THAN_DEVELOPMENT_LENGTH'
+                    if WC_FLAG_SPAN not in flags:
+                        flags.append(WC_FLAG_SPAN)
+                else:
+                    row['status'] = 'HALF_INFINITE_SPAN_STANDS'
+            rows.append(row)
+    short = [r for r in rows if r['status'] == 'SHORTER_THAN_DEVELOPMENT_LENGTH']
+    if short:
+        sentence = ('At least one span is shorter than the length over which the stress across '
+                    'the width develops (' + ', '.join(
+                        f'{r["span"].replace("_length_m", "").replace("_", " ")} for the '
+                        f'{r["wavelength"].replace("_", " ")}, kappa*L {r["kappa_l"]:.3g}'
+                        for r in short) + '): the half-infinite span of the kernel does not '
+                    'hold there, and a finite span is not built.')
+    else:
+        sentence = ('Every span is long against the wavelengths checked (kappa*L at least '
+                    f'{SPAN_DEVELOPMENT_KAPPA_L:g}), so the half-infinite span of the kernel '
+                    'stands.')
+    return {'status': 'CHECKED', 'not_supplied': False, 'rows': rows,
+            'criterion_kappa_l': SPAN_DEVELOPMENT_KAPPA_L, 'sentence': sentence,
+            'basis': SPAN_CHECK_BASIS, 'flags': flags}
 
 
 def _kernel(sp, closure):
@@ -5286,9 +5925,11 @@ def _kernel_level(lv, sp, k):
             'note': 'linear, no band-wise saturation (as the linear-feedback level)'}
 
 
-def width_coupling_section(lv, sp, w=None):
+def width_coupling_section(lv, sp, w=None, spans=None):
     """SPEC19 package 8: the width-coupling kernel, a second estimate of the tension feedback,
-    BESIDE the present levels (always computed for a derived bite; nothing reads it)."""
+    BESIDE the present levels (always computed for a derived bite; nothing reads it). SPEC23
+    package 6 adds the row ``pointwise_with_entry_tension`` and, with ``spans`` (the case's
+    ``spans``), the ``span_check``."""
     if sp is None or not sp.get('kernel_inputs'):
         return not_assessable('needs the slip sensitivities of a derived case-pass bite '
                               '(supplied shape inputs carry none)')
@@ -5352,8 +5993,22 @@ def width_coupling_section(lv, sp, w=None):
         finding += (f' With the first, the band would read {level["peak_i_units"]:.3g} '
                     f'I-units instead of {abs(lv["linear_feedback_peak_i_units"]):.3g} (linear, '
                     'no saturation).')
+    try:
+        et = ss.pointwise_feedback_with_entry_tension(
+            sp['exit_tension_force_sensitivity_per_width_m'],
+            sp['kernel_inputs']['entry_tension_force_sensitivity_per_width_m'],
+            sp['exit_thickness_m'], sp['strip_youngs_modulus_pa'], sp['xi'])
+        et_row = {k: et[k] for k in ('feedback_stiffness_per_width_pa', 'ratio_to_pointwise',
+                                     'entry_tension_force_sensitivity_per_width_m', 'basis')}
+        et_row.update(status='COMPUTED', note=WC_ENTRY_TENSION_NOTE)
+    except ValueError as exc:
+        et_row = {'status': 'NOT_DEFINED', 'reason': str(exc),
+                  'feedback_stiffness_per_width_pa': None, 'ratio_to_pointwise': None}
+    span = span_check(dev['wavelength_m'], sp, spans)
+    flags += [f for f in span.get('flags', []) if f not in flags]
     return {'status': WC_STATUS, 'used_by_the_evidence': WC_USED_BY_EVIDENCE,
             'meaning': WC_MEANING, 'finding': finding, 'closures': closures,
+            'pointwise_with_entry_tension': et_row, 'span_check': span,
             'pointwise': {'feedback_stiffness_per_width_pa': pt,
                           'effective_stiffness_over_strip_stiffness':
                               1 + pt / sp['strip_stiffness_per_width_pa']},
@@ -5364,6 +6019,209 @@ def width_coupling_section(lv, sp, w=None):
                       'development': '1 - (1 + c*kappa*x)*exp(-kappa*x), c = b/(kappa*a) of the '
                                      'closure, kappa = 2*pi/wavelength'},
             'flags': flags, 'limitations': list(WC_LIMITATIONS)}
+
+
+# ======================================== lateral-flow filter (SPEC23 package 6, G3; option)
+LF_STATUS = 'OPTION_LATERAL_FLOW_FILTER_NOT_VALIDATED'
+LF_FLAG = 'LATERAL_FLOW_FILTER_REPORTED'
+LF_TOP_FLAGS = (LF_FLAG,)
+LF_WAVELENGTHS_M = (0.02, 0.05, 0.10, 0.30)   # the research's table (P3 1.3)
+LF_USED_BY_EVIDENCE = ('nothing: the standard levels, every band state, onset, screen and '
+                       'evidence item stay without the filter; it is reported beside them')
+LF_READING = ('The published lateral-flow relation filters short wavelengths in the bite; with '
+              'the tension feedback included its effect on a band is small, because the exit '
+              'tension follows the length strain and the feedback is filtered with it.')
+LF_LIMITATIONS = (
+    'The relation is "ad hoc" in its source, written for steel (E 206 GPa there), attributed to '
+    'Matsumoto et al. (not read) and unverified for aluminium foil; beta has no default here.',
+    'Linear: no band-wise saturation; the arc of contact is the case bite\'s, the reduction the '
+    'case pass\'s, the flow stress the case pass\'s mean flow stress.',
+    'It does not settle which feedback level holds, nor the local stripe transfer spread.')
+
+
+def _lf_params(case, sp, lf_in):
+    p = case['pass']
+    return {'beta': lf_in['beta'],
+            'reduction': 1.0 - p['exit_thickness_m'] / p['entry_thickness_m'],
+            'arc_m': 2.0 * sp['bite_half_length_m'],
+            'flow_stress_pa': p['mean_flow_stress_pa'],
+            'strip_modulus_pa': sp['strip_youngs_modulus_pa']}
+
+
+def _lf_flatness(zs, tr, sp):
+    h = sp['exit_thickness_m']
+    exit_profile = [h + v for v in tr['local_thickness_change_m']]
+    if min(exit_profile) <= 0:
+        raise ValueError('the filtered thickness change reaches the exit gauge')
+    el = ss.differential_elongation(zs, [h] * len(zs),
+                                    [h + v for v in tr['length_strain_thickness_change_m']],
+                                    xi=sp['xi'])
+    return ss.flatness_from_elongation(
+        zs, el['elongation'], youngs_modulus_pa=sp['strip_youngs_modulus_pa'],
+        poisson_ratio=sp['strip_poisson_ratio'], thickness_m=h,
+        mean_tension_pa=sp['mean_tension_pa'], yield_stress_pa=sp['yield_stress_pa'])
+
+
+def _lf_level(fl, unfiltered_peak):
+    peak = max(abs(fl['max_i_units']), abs(fl['min_i_units']))
+    return {'status': fl['status'], 'released_status': fl['released_status'],
+            'i_units': fl['i_units'], 'peak_i_units': peak, 'bands': _bands(fl['bands']),
+            'unfiltered_peak_i_units': unfiltered_peak,
+            'peak_ratio_to_unfiltered': (peak / abs(unfiltered_peak) if unfiltered_peak
+                                         else None)}
+
+
+def lateral_flow_section(case, w, lv, sp, wc):
+    """SPEC23 package 6: ``width.shape.lateral_flow``. The linear-feedback level and the
+    kernel level of the steady profile with the lateral-flow filter of P3-OGA91 eq. 18, their
+    peaks against the unfiltered ones, and the single-cosine band ratios at the research's four
+    wavelengths. ``NOT_SUPPLIED`` without ``width_model.lateral_flow``; nothing reads it."""
+    lf_in = w.get('lateral_flow')
+    if lf_in is None:
+        return not_supplied('width_model.lateral_flow is null or absent')
+    if sp is None or not isinstance(lv, dict) or 'z_m' not in lv:
+        return not_assessable('needs the steady flatness profile of the case pass')
+    try:
+        lf = _lf_params(case, sp, lf_in)
+        zs = lv['z_m']
+        common = dict(bite_half_length_m=sp['bite_half_length_m'],
+                      strip_stiffness_per_width_pa=sp['strip_stiffness_per_width_pa'],
+                      roll_radius_m=sp['roll_radius_m'], n_rolls=sp['n_rolls'],
+                      roll_youngs_modulus_pa=sp['roll_youngs_modulus_pa'],
+                      roll_poisson_ratio=sp['roll_poisson_ratio'])
+        tr = ss.transfer_radius_profile(
+            zs, lv['local_radius_deviation_m'], **common, lateral_flow=lf,
+            exit_tension_force_sensitivity_per_width_m=sp[
+                'exit_tension_force_sensitivity_per_width_m'],
+            exit_thickness_m=sp['exit_thickness_m'],
+            strip_youngs_modulus_pa=sp['strip_youngs_modulus_pa'], xi=sp['xi'])
+        linear = _lf_level(_lf_flatness(zs, tr, sp), lv.get('linear_feedback_peak_i_units'))
+        linear['level'] = 'linear feedback (pointwise) with the filter'
+    except (ValueError, ArithmeticError) as exc:
+        return failed('shape.lateral_flow', exc)
+    kernel, k_of_f = _lf_kernel(zs, lv, sp, lf, wc, common)
+    rows = []
+    for lam in LF_WAVELENGTHS_M:
+        row = {'wavelength_m': lam}
+        for name, k in (('no_feedback', 0.0),
+                        ('kernel', k_of_f),
+                        ('pointwise', linear_k(sp))):
+            if k is None:
+                row[name] = None
+                continue
+            try:
+                r = ss.lateral_flow_cosine_ratio(
+                    lam, bite_half_length_m=sp['bite_half_length_m'],
+                    strip_stiffness_per_width_pa=sp['strip_stiffness_per_width_pa'],
+                    lateral_flow=lf, feedback_stiffness_per_width_pa=k,
+                    roll_youngs_modulus_pa=sp['roll_youngs_modulus_pa'],
+                    roll_poisson_ratio=sp['roll_poisson_ratio'])
+            except ValueError:
+                row[name] = None
+                row[name + '_status'] = 'NOT_DEFINED'
+                continue
+            row['filter'] = r['filter']
+            row[name] = r['band_ratio']
+        rows.append(row)
+    pk, ratio = linear['peak_i_units'], linear['peak_ratio_to_unfiltered']
+    finding = (f'With the lateral-flow filter (beta {lf["beta"]:.3g}) the band of the linear '
+               f'feedback level reads {pk:.4g} I-units'
+               + (f', {ratio:.4g} of the unfiltered value' if ratio is not None else '') + '.')
+    if kernel.get('peak_ratio_to_unfiltered') is not None:
+        finding += (f' At the kernel level it reads {kernel["peak_i_units"]:.4g} I-units, '
+                    f'{kernel["peak_ratio_to_unfiltered"]:.4g} of the unfiltered value.')
+    else:
+        finding += ' At the kernel level it is not formed: ' + kernel['reason'] + '.'
+    r50 = [r for r in rows if r['wavelength_m'] == 0.05]
+    if r50 and r50[0].get('pointwise') is not None:
+        finding += (' For one 50 mm band the filter alone gives '
+                    f'{r50[0]["no_feedback"]:.3g}; with the feedback the band keeps '
+                    f'{r50[0]["pointwise"]:.3g} (pointwise)'
+                    + (f' and {r50[0]["kernel"]:.3g} (kernel level)'
+                       if r50[0].get('kernel') is not None else '') + ' of its height.')
+    return {'status': LF_STATUS, 'not_supplied': False, 'provenance': lf_in['provenance'],
+            'parameters': lf, 'used_by_the_evidence': LF_USED_BY_EVIDENCE,
+            'how_to_read': LF_READING, 'finding': finding,
+            'linear_feedback': linear, 'kernel_level': kernel,
+            'single_cosine_band_ratio': rows,
+            'single_cosine_note': ('band height with / without the filter for one cosine of the '
+                                   'wavelength, per feedback level (no feedback, kernel called '
+                                   'with xi*F, pointwise); the filter value is F'),
+            'basis': {'filter': ss.LATERAL_FLOW_BASIS,
+                      'kernel': 'width_coupling_kernel called with xi*F per component (the '
+                                'kernel takes xi in K3 and K4, the length-strain relations) '
+                                '[derived in SPEC23]',
+                      'parameters': 'r = 1 - h/H of the case pass, l_d = the bite\'s arc of '
+                                    'contact (2a), k_f = the case pass mean flow stress, E = the '
+                                    'strip modulus'},
+            'flags': [LF_FLAG], 'limitations': list(LF_LIMITATIONS)}
+
+
+class _KernelUndefined(ValueError):
+    """The kernel called with ``xi*F`` has no linear steady state (``Q + K <= 0``)."""
+
+
+LF_KERNEL_F_FLOOR = 1e-9                 # the bisection's lower end (xi*F must be > 0)
+
+
+def linear_k(sp):
+    """The pointwise feedback stiffness of the shape chain, ``N_x'*E*xi/h``."""
+    return ss._feedback(sp['exit_tension_force_sensitivity_per_width_m'],
+                        sp['exit_thickness_m'], sp['strip_youngs_modulus_pa'], sp['xi'])[1]
+
+
+def _lf_kernel(zs, lv, sp, lf, wc, common):
+    """(kernel level with the filter, ``F -> K`` or None)."""
+    if not sp.get('kernel_inputs'):
+        return ({'status': 'NOT_DEFINED', 'reason': 'the kernel needs the slip sensitivities '
+                 'of a derived case-pass bite'}, None)
+
+    def defined(f):
+        return _kernel(dict(sp, xi=sp['xi'] * f), ss.KERNEL_CLOSURE)['defined']
+
+    def k_of_f(f):
+        k = _kernel(dict(sp, xi=sp['xi'] * f), ss.KERNEL_CLOSURE)
+        if not k['defined']:
+            raise _KernelUndefined(f)
+        return k['feedback_stiffness_per_width_pa']
+    unf = ((wc or {}).get('kernel_level') or {}).get('peak_i_units')
+    try:
+        tr = ss.transfer_radius_profile(zs, lv['local_radius_deviation_m'], **common,
+                                        lateral_flow=lf, feedback_stiffness_per_width_pa=k_of_f)
+        out = _lf_level(_lf_flatness(zs, tr, sp), unf)
+        out['level'] = 'kernel level with the filter (kernel called with xi*F)'
+        return out, k_of_f
+    except _KernelUndefined:
+        if not defined(1.0):
+            return ({'status': 'NOT_DEFINED', 'unfiltered_peak_i_units': unf,
+                     'reason': 'the kernel level itself has no linear steady state'}, k_of_f)
+        # the filter value below which the kernel called with xi*F has no linear steady
+        # state, by bisection (L3: the bracket is verified: defined at 1, not at lo)
+        lo, hi = LF_KERNEL_F_FLOOR, 1.0
+        if defined(lo):
+            return ({'status': 'NOT_DEFINED', 'unfiltered_peak_i_units': unf,
+                     'reason': 'the kernel called with xi*F had no linear steady state for '
+                               'one component'}, k_of_f)
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            if defined(mid):
+                hi = mid
+            else:
+                lo = mid
+        f_c = hi
+        lam_c = 2 * math.pi * lf['arc_m'] / math.sqrt(
+            (1.0 / f_c - 1.0) * lf['flow_stress_pa']
+            / (lf['beta'] * lf['strip_modulus_pa'] * lf['reduction']))
+        return ({'status': 'OUTSIDE_THE_KERNELS_RANGE', 'unfiltered_peak_i_units': unf,
+                 'filter_bound': f_c, 'wavelength_bound_m': lam_c,
+                 'reason': (f'called with xi*F the kernel has no linear steady state for '
+                            f'components shorter than {lam_c * 1e3:.3g} mm (filter below '
+                            f'{f_c:.3g}), and the profile contains them; the kernel level '
+                            'with the filter is not formed (no component is dropped)')},
+                k_of_f)
+    except ValueError as exc:
+        return {'status': 'NOT_DEFINED', 'unfiltered_peak_i_units': unf,
+                'reason': str(exc)}, k_of_f
 
 
 # ======================================== buckling with a wavelength search (SPEC19 package 6, G4)
@@ -5687,6 +6545,15 @@ def thermal_heat_inputs(w, trib, heat_row):
     return fraction, fbasis, heat, hbasis, f_c
 
 
+def roll_stack_section(case, w, sp, steady, wc, bite):
+    """SPEC23 package 3: ``width.roll_stack`` (``band_roll_stack.section``); an error is this
+    section's own FAILED status (L6), never an abort of ``diagnose``."""
+    try:
+        return band_roll_stack.section(case, w, sp, steady, wc, bite)
+    except SECTION_ERRORS as exc:
+        return failed('roll_stack', exc)
+
+
 def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
                   friction_sensitivity=None, friction_row=None, friction_get_bite=None,
                   local_sensitivity=None):
@@ -5814,11 +6681,17 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
             out['failures'].append(shape['steady']['error'])
         # SPEC19 package 8: the width-coupling kernel beside the levels (always on)
         try:
-            shape['width_coupling'] = width_coupling_section(shape.get('steady'), sp, w)
+            shape['width_coupling'] = width_coupling_section(shape.get('steady'), sp, w,
+                                                             case.get('spans'))
         except SECTION_ERRORS as exc:
             shape['width_coupling'] = failed('shape.width_coupling', exc)
         flags += [f for f in (shape['width_coupling'].get('flags') or [])
                   if f in WC_TOP_FLAGS and f not in flags]
+        # SPEC23 package 6: the lateral-flow filter (option; NOT_SUPPLIED without the key)
+        shape['lateral_flow'] = lateral_flow_section(case, w, shape.get('steady'), sp,
+                                                     shape.get('width_coupling'))
+        flags += [f for f in (shape['lateral_flow'].get('flags') or [])
+                  if f in LF_TOP_FLAGS and f not in flags]
         try:
             rip = steady['nozzle_pattern_ripple']['profile_m']
             if max(abs(v) for v in rip) > 0:
@@ -5839,11 +6712,29 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         shape['steady'] = not_assessable(shape_reason)
     if steady is not None and sp is None:
         shape['width_coupling'] = not_assessable(shape_reason)
+    if 'lateral_flow' not in shape:
+        shape['lateral_flow'] = (not_supplied('width_model.lateral_flow is null or absent')
+                                 if w.get('lateral_flow') is None else
+                                 not_assessable(shape_reason or 'needs the steady flatness '
+                                                'profile of the case pass'))
     try:
         shape['crown'] = _crown(case, w, steady['healthy_thermal_crown_m'] if steady else None)
     except SECTION_ERRORS as exc:
         shape['crown'] = failed('shape.crown', exc)
         out['failures'].append(shape['crown']['error'])
+    # SPEC23 package 3: the roll stack at both feedback levels (beside; never evidence)
+    out['roll_stack'] = roll_stack_section(case, w, sp, steady, shape.get('width_coupling'),
+                                           bite)
+    if out['roll_stack'].get('status') == 'FAILED':
+        out['failures'].append(out['roll_stack']['error'])
+    flags += [f for f in (out['roll_stack'].get('flags') or [])
+              if f in band_roll_stack.TOP_FLAGS and f not in flags]
+    if isinstance(shape['crown'], dict) and shape['crown'].get('status') != 'FAILED':
+        try:
+            shape['crown'].update(band_roll_stack.crown_rows(out['roll_stack'], shape['crown'],
+                                                             case, w))
+        except SECTION_ERRORS as exc:
+            shape['crown']['gap_crown_from_roll_stack'] = failed('shape.crown roll stack', exc)
     # SPEC19 package 2: the force sensitivities and the event callback of the local sources
     local_sens, local_ev, local_reason = None, None, None
     if w.get('local_coupling') is None:
@@ -5868,7 +6759,7 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
             from . import band_thermal
             out['thermal_events'] = _events_section(
                 th, sp, actual, w['events'], shape_reason,
-                scales=band_thermal.event_scales(case, th.fraction), local=local_ev)
+                scales=band_thermal.event_scales(case, th.fraction, th), local=local_ev)
         except SECTION_ERRORS as exc:
             out['thermal_events'] = failed('thermal_events', exc)
             out['failures'].append(out['thermal_events']['error'])
@@ -5883,7 +6774,10 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         lp = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
                'supply_of': local_ctx.get('supply_of')}
               if local_ctx and local_sens is not None else None)
-        out['flatness_control'] = flatness_control_section(case, w, th, sp, healthy, actual, lp)
+        out['flatness_control'] = flatness_control_section(
+            case, w, th, sp, healthy, actual, lp, roll_stack=out['roll_stack'],
+            bending_resolve=lambda dj: band_roll_stack.resolve_bending(
+                case, w, sp, steady, shape.get('width_coupling'), bite, dj))
     except SECTION_ERRORS as exc:
         out['flatness_control'] = failed('flatness_control', exc)
         out['failures'].append(out['flatness_control']['error'])
@@ -5911,7 +6805,15 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         out['local_sources'] = failed('local_sources', exc)
         out['failures'].append(out['local_sources']['error'])
     flags += [f for f in (out['local_sources'].get('flags') or [])
-              if f in band_local.SOURCE_FLAGS and f not in flags]
+              if f in band_local.SOURCE_FLAGS + srw.TOP_FLAGS and f not in flags]
+    # SPEC23 package 9: a header of rows; its choice of the oil-supply bound where it was used
+    if th.rows is not None:
+        used = [(out.get(k) or {}).get('oil_supply') or {} for k in ('flatness_control',
+                                                                    'zone_step_test')]
+        for f in [srw.FLAG_MODELLED] + ([srw.FLAG_FROM_ROWS] if any(
+                u.get('chosen_by') == 'header' for u in used) else []):
+            if f not in flags:
+                flags.append(f)
     cell = th.numerics['axial_cell_m']
     z = steady['z_m'] if steady else [(i + 0.5) * cell for i in
                                       range(max(4, int(round(th.length / cell))))]
@@ -6200,7 +7102,8 @@ class Facts:
                            if 'rejected' not in r]
             self.troughs = width.get('troughs')
             self.feed_pitch = width.get('grinding_feed_pitch_m')
-        elif screens is not None and screens.get('spray_coverage') is not None:
+        elif screens is not None and isinstance(screens.get('spray_coverage'), dict) and \
+                screens['spray_coverage'].get('status') != 'NOT_ASSESSED_HEADER_OF_ROWS':
             self.header_known = True
             self.l1_predicted = [s['center_m'] for s in screens['band_risk_stripes'] or []]
             self.l1_intervals = [dict(s) for s in screens['band_risk_stripes'] or []]

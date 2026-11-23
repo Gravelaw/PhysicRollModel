@@ -1,0 +1,178 @@
+{
+ "case_pass": "F2",
+ "rows": [
+  {
+   "exit_speed_m_s": 10.0,
+   "friction_coefficient": 0.03,
+   "mattress": {
+    "force_n": 1843256.8799036415,
+    "forward_slip": 0.3078665799118516,
+    "torque_nm": 541.3136885658569,
+    "motor_power_w": 61317.126502062696,
+    "flags": [
+     "MATTRESS_REGIME_FOIL"
+    ],
+    "seconds": 7.486343383789062e-05
+   },
+   "half_space": {
+    "force_n": 3892661.793414466,
+    "forward_slip": 0.3673822019708499,
+    "torque_nm": 699.0962945463577,
+    "motor_power_w": 75743.13989533932,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL"
+    ],
+    "seconds": 1.4016749858856201
+   }
+  },
+  {
+   "exit_speed_m_s": 8.0,
+   "friction_coefficient": 0.03423648105718864,
+   "mattress": {
+    "force_n": 2494195.145576949,
+    "forward_slip": 0.3506045724033475,
+    "torque_nm": 610.4166456027377,
+    "motor_power_w": 53565.40174237952,
+    "flags": [
+     "MATTRESS_REGIME_FOIL"
+    ],
+    "seconds": 0.02617931365966797
+   },
+   "half_space": {
+    "force_n": 5718048.606328951,
+    "forward_slip": 0.3871718131695008,
+    "torque_nm": 783.2467643642511,
+    "motor_power_w": 66919.78979501601,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL"
+    ],
+    "seconds": 1.1540534496307373
+   }
+  },
+  {
+   "exit_speed_m_s": 6.0,
+   "friction_coefficient": 0.03878534263909786,
+   "mattress": {
+    "force_n": 3494145.814655512,
+    "forward_slip": 0.38610881758570237,
+    "torque_nm": 657.4703081911374,
+    "motor_power_w": 42162.49433744917,
+    "flags": [
+     "MATTRESS_REGIME_FOIL"
+    ],
+    "seconds": 0.02939295768737793
+   },
+   "half_space": {
+    "force_n": 8343530.487974252,
+    "forward_slip": 0.40087082868101875,
+    "torque_nm": 860.6438568425763,
+    "motor_power_w": 54610.08581056273,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL"
+    ],
+    "seconds": 0.08788228034973145
+   }
+  },
+  {
+   "exit_speed_m_s": 4.0,
+   "friction_coefficient": 0.043669618388722325,
+   "mattress": {
+    "force_n": 5378809.0570078725,
+    "forward_slip": 0.40811227885609513,
+    "torque_nm": 660.5034955198548,
+    "motor_power_w": 27796.752056203146,
+    "flags": [
+     "MATTRESS_REGIME_FOIL"
+    ],
+    "seconds": 0.027667999267578125
+   },
+   "half_space": {
+    "force_n": 12118279.672137884,
+    "forward_slip": 0.4106922283435772,
+    "torque_nm": 932.4793868891104,
+    "motor_power_w": 39170.867061811514,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL",
+     "SHEAR_CAP_ACTIVE"
+    ],
+    "seconds": 0.11848783493041992
+   }
+  },
+  {
+   "exit_speed_m_s": 2.0,
+   "friction_coefficient": 0.04891404035426311,
+   "mattress": {
+    "status": "FAILED: Coulomb shear mu*p reaches 1.05 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+    "seconds": 0.0017447471618652344
+   },
+   "half_space": {
+    "force_n": 17492827.03460428,
+    "forward_slip": 0.4180410135380259,
+    "torque_nm": 1001.2082002184392,
+    "motor_power_w": 20920.007158752687,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL",
+     "SHEAR_CAP_ACTIVE"
+    ],
+    "seconds": 0.11543011665344238
+   }
+  },
+  {
+   "exit_speed_m_s": 1.0,
+   "friction_coefficient": 0.05167952997343522,
+   "mattress": {
+    "status": "FAILED: Coulomb shear mu*p reaches 1.16 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+    "seconds": 0.0016200542449951172
+   },
+   "half_space": {
+    "force_n": 20939191.41712614,
+    "forward_slip": 0.42119538054850025,
+    "torque_nm": 1035.1628466136465,
+    "motor_power_w": 10790.73721013574,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL",
+     "SHEAR_CAP_ACTIVE"
+    ],
+    "seconds": 0.10128641128540039
+   }
+  },
+  {
+   "exit_speed_m_s": 0.5,
+   "friction_coefficient": 0.05309960538855141,
+   "mattress": {
+    "status": "FAILED: Coulomb shear mu*p reaches 1.21 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+    "seconds": 0.0016107559204101562
+   },
+   "half_space": {
+    "force_n": 22897283.759844374,
+    "forward_slip": 0.42261556993986726,
+    "torque_nm": 1051.9562147684405,
+    "motor_power_w": 5477.423713191453,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL",
+     "SHEAR_CAP_ACTIVE"
+    ],
+    "seconds": 0.10567569732666016
+   }
+  },
+  {
+   "exit_speed_m_s": 0.3,
+   "friction_coefficient": 0.053674745485026154,
+   "mattress": {
+    "status": "FAILED: Coulomb shear mu*p reaches 1.24 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+    "seconds": 0.0015110969543457031
+   },
+   "half_space": {
+    "force_n": 23728130.720975347,
+    "forward_slip": 0.42315865163937083,
+    "torque_nm": 1058.6439046215323,
+    "motor_power_w": 3306.0853862780814,
+    "flags": [
+     "HALF_SPACE_REGIME_FOIL",
+     "SHEAR_CAP_ACTIVE"
+    ],
+    "seconds": 0.10325860977172852
+   }
+  }
+ ]
+}

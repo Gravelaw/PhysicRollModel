@@ -1,7 +1,9 @@
 # Band screening research reports (November 2026)
 
-These are the nine literature reports written for the band screening work, and one later research
-note on the equations and constants they cite. They are kept as they were delivered: only file
+These are the research reports written for the band screening work: the nine literature reports
+of the first round, and the later research notes and reports listed in the table below (the
+equations and constants the gap reports cite, roll grinding, spray nozzles, the Phase 3 research
+and the two Phase 4 reports, literature side and repository side), fifteen in all. They are kept as they were delivered: only file
 names in cross-references were changed when they were moved here. They are working research
 notes, not maintained documents. Where a later check corrected a statement,
 the maintained documents below carry the correction and the report does not.
@@ -31,6 +33,8 @@ Maintained documents built from these reports:
 | [roll-grinding.md](roll-grinding.md) (2026-11-20) | Roll grinding for foil and thin-strip mills: ground camber, accuracy and roughness, grinding marks that print, wear, open data | `RG` (ids `RG1`-`RG51`) |
 | [spray-nozzles.md](spray-nozzles.md) (2026-11-20) | Coolant nozzles and spray headers on aluminium cold and foil mills: nozzle types, rows and pitch, zone control and valves, flow and pressure, footprint and heat transfer, the basis of published coefficients | `SN` |
 | [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md) (2026-11-21) | Research for Phase 3, before it is built: the four-high roll stack, the closed gap (roll kiss), the width-coupled strip model, edge drop and roll ends, spray rows, mill limits, published cases to check against, and a ranked plan | `P3` |
+| [phase4-literature.md](phase4-literature.md) (2026-11-23) | Research for Phase 4, before it is built, literature side: published pass-schedule and set-up systems, the transitions of a coil (threading, ramps, steady running, tail-out), rejects by pass, links from product property to process value, product-first approaches already tried, checkable data | `P4` |
+| [phase4-repo-and-framing.md](phase4-repo-and-framing.md) (2026-11-23) | Research for Phase 4, repository side: what the code can already compute toward a product-first recipe, the recorded limitations against that goal, three Houses of Quality worked for one product with computed sensitivities, a pass-count search, a speed sweep along a coil, which rejects have a margin, and candidate packages | none (repository results and its own calculations only) |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.
@@ -57,15 +61,97 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 
 ## Statements later corrected
 
-- **Found by the Phase 3 research, not yet corrected in the guide or the register** (to be
-  corrected with the Phase 3 strip-coupling work; see part 4 of
-  [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md)): the guide (7.14)
-  and register rows L-SHAPE-02 and L-SHAPE-19 say the literature neither supports nor
-  contradicts the pointwise exit-tension feedback; three published roll-stack models use it in
-  that form, although none validates its size for a narrow band at foil gauge. The gap study
-  (G2) and guide 3.2 overstate what is lost at closed gap (bender and screw-down still act in
-  part), and the quoted 22 % load share is at extreme decrease bending. Closed gap is not set
-  by gauge alone: it depends on ground camber, bending and strip width.
+- **The count of reject classes** (Phase 4 repository report, finding 10 and Part 6.4). "Of 38
+  reject classes ... 9 have a margin for every pass, 17 for the case pass only, 11 nothing" adds
+  up to 37. Recounted from the three tables of Part 6 (9 rows in 6.1, 20 in 6.2, 9 in 6.3: 38),
+  with the report's own grouping: 9 classes with a margin for every pass, 17 for the case pass
+  only, 11 with nothing computed, and 1 more, pinholes, with a limit and no margin (Part 6.4 says
+  so in its last sentence; finding 10 leaves it out). Two of the nine "every pass" classes carry a
+  narrower scope in their table row: the entered strength against the standard minimum is for the
+  final pass (a check of an input), and the herringbone screen runs for the case pass (the
+  reduction it reads is known per pass). The report is not changed.
+
+- **Roll power at a forward slip of 0.5** (Phase 4 repository report, appendix item 1;
+  corrected after the Phase 4 research). `mill_limits` took the roll surface speed as the strip
+  exit speed where the forward slip was 0.5 or more, so the roll and motor power stepped up by the
+  factor 1 + slip. The roll speed and power now use the roll gap's own slip at any value and are
+  continuous in the reduction; a slip of 0.5 or more is flagged per pass
+  (`FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED`). Corrected in `physicroll/mill_limits.py`,
+  register row L-BITE-04, guide 3.13 ("Frames") and the bite-failure paragraph of guide 6.4;
+  test `tests/test_mill_limits.py` (power continuous across the crossing).
+- **Two register tables that did not render** (Phase 4 repository report, appendix item 2).
+  Blank lines cut the tables of `docs/limitations.md` sections 2.8 and 2.9 before L-COIL-13 and
+  L-DYN-09, and two headings followed a table row. Corrected in `docs/limitations.md` (hand-written
+  part); `tests/test_limitations_register.py` now checks every register row and heading.
+- **Two stale sentences** (Phase 4 repository report, appendix item 3). The gap study's section 8
+  now says it was the proposal as written and points to section 11 for what was built (Phases 0
+  to 3a); `docs/limitations.md` section 6 now names the phases built through Phase 3a.
+- **Coil sizes of the mill-data scenario** (Phase 4 repository report, appendix item 4). The
+  finished exit coil `width_model.coil.outer_radius_m` is now 0.5 m (was 0.6 m), the size a coil
+  wound from the 1.0 m entry coil on the same 0.3 m core has; the mill-limit check reads an exit
+  coil of 1.0 m and 2316 kg (was 1.2 m and 3435 kg). Corrected in
+  `scenarios/band_diagnosis_mill_data.json`, the mill-data artifact pair, guide 3.13 and 5.3 (what
+  each of the three coil inputs means) and `tests/test_mill_limits.py`; no score moved.
+- **The converter-foil record PK-S16** (Phase 4 literature report, part 9 items 1 to 4). The
+  doubled final pass ran at 466 m/min and, after the settings were unified, about 530 m/min (490
+  and 600 m/min belong to the two single-sheet passes); the oil window was 38 to 42 C, 55 C only
+  after the film strength was raised by additions; the route from 0.22 mm in five passes and the
+  6.35 um variant are added; the speed effect has three named causes, and the tool's speed
+  sensitivity covers the friction part only; the read status records the OCR reading of
+  2026-11-23. Corrected in `physicroll/band_products.py`, `docs/thin-gauge-products.md`
+  (generated), the product-survey artifact pair and `tests/test_band_products.py`.
+- **Gauge section and roll stack** (Phase 4 repository report, appendix item 5, not an error).
+  Guide 7.16 now says that `foil_gauge_control` with `gap_mode: "position"` changes what the roll
+  stack holds when an actuator moves, and with it the bending for a flat profile (about 118 / 121
+  against 111 / 114 kN per chock on the mill-data demo), with a pointer to L-SHAPE-23.
+- **The tension feedback and the literature** (Phase 3 research, part 4 item 1; corrected by
+  SPEC23 package 3). The guide (7.8, 7.14, 14) and register rows L-SHAPE-02, L-SHAPE-19 and part
+  3 said the literature neither supports nor contradicts the pointwise exit-tension feedback.
+  Published mill models use it in this form [P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19, on entry and
+  exit; P3-MAS83 FT flow chart]; none of them validates its size for a narrow band at foil gauge,
+  and P3-ZHA23 [EX] names the assumption that the stress at the bite exit equals the far-field
+  stress, which the kernel removes. The guide sections 7.8, 7.14 and 14, the register rows and
+  the width-coupling and friction-screen limitation sentences now say so.
+- **What is lost at closed gap** (Phase 3 research, part 4 items 3, 4, 7 and 8; corrected by
+  SPEC23 package 3). The gap study (G2) and guide 3.2 said that in closed gap more screw-down only
+  bends the rolls and the bender hardly reaches the strip: in the research prototype 71 % of a
+  load step still reaches the strip at a 14 % kiss share, positive bending keeps its authority
+  and only negative bending is shunted [P3 1.2 computed], and P3-MAS83 Fig. 18 [FT] shows the
+  load still moving the thickness at closed gap. The quoted 22 % load share is at the largest
+  decrease bending of the range (-40 tf); the source gives no share at zero bending [P3-MAS83 FT
+  p.852] (register L-BITE-15, gap study section 11). A kiss stiffness of zero (L-DYN-09, guide
+  9.5) is right only when the camber keeps the gap open. Closed gap is not set by gauge alone:
+  it depends on ground camber, bending and strip width (guide 3.2 and 7.16; the roll stack
+  computes the onset as a camber, a bending and a width). The note "OPEN ROLL GAP ASSUMED" of the
+  lever and gauge-control sections stated the trade claim as fact ("where load is no longer a
+  gauge actuator"); SPEC23 package 4 words it as the trade sources' statement [V S8, S16, S17],
+  the limit of a long, hard kiss and not the rule, with P3-MAS83 Fig. 18 [FT], and points to the
+  roll stack's load-step share when the case has one (guide 3, 12).
+- **The P3-MAS83 foil kiss case: entry and exit gauge** (Phase 3 research, part 4 item 5;
+  corrected by SPEC23 package 5). [gap-shape-stack-winding.md](gap-shape-stack-winding.md) 2.1
+  and the gap study's Appendix A row SS-V9 describe the computed case as "30 um x 1100 mm": 30 um
+  is the entry gauge; the figure caption reads "15 um thickness" [P3-MAS83 FT Fig. 17]. The case
+  is now a benchmark entry (`P3-MAS83-F17-KISS`, `physicroll/benchmarks.py`; gap study section 11,
+  row SS-V9).
+- **The P3-JIA11 thin-strip kiss case: barrel length** (Phase 3 research, part 4 item 6;
+  corrected by SPEC23 package 5). [gap-bite-tribology.md](gap-bite-tribology.md) row V11 and the
+  gap study's Appendix A row BT-V11 give a barrel of 254 mm: the simulation conditions print
+  work-roll and backup-roll barrels of 249 mm [P3-JIA11 FT section 3]; 254 mm was not seen in the
+  part the Phase 3 research read. The case is now a benchmark entry (`P3-JIA11-T2-KISS`, with
+  249 mm; gap study section 11, row BT-V11).
+- **Width coupling and lateral flow** (Phase 3 research, part 4 item 2 of
+  [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md); corrected by SPEC23
+  package 6). The guide (7.14) said that for bands the width-coupling kernel is only a factor on
+  the feedback. That holds for the elastic spans; the published lateral-flow relation is a
+  wavelength filter in the bite, 0.58 at 50 mm for the demo pass [P3-OGA91 FT eq. 18; derived].
+  The research adds that it "would lower a 50 mm band by roughly 0.6 on top of whichever feedback
+  level holds"; that is the value without feedback: the filter acts on the length strain and the
+  exit tension follows the length strain, so it scales the feedback too, and with the feedback a
+  50 mm band keeps 0.994 of its height at the pointwise level [derived in SPEC23; computed]. At
+  the kernel level the planner's estimate gave 0.944; the engine, which calls the kernel with
+  `xi*F`, gives 1.02 (the kernel's feedback falls faster than the filter). The guide (7.2, 7.14)
+  and register rows L-SHAPE-15 (the filter as an option) and L-SHAPE-19 (the entry-tension term
+  and the span check) now say so. With this the statements of part 4 are all corrected.
 
 - **8011 minimum strength.** The first battery-foil report grouped 8011 with the high-strength
   grades of the collector-foil standard, at about 220–230 MPa or more. The grade report found the

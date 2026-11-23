@@ -1,0 +1,14 @@
+p_ref 9.5860e+05 N/m  Q 7.3888e+10 Pa  a 1.1921e-03 m  K_pointwise 1.4721e+13  K_kernel 1.4999e+12  ratio 0.1019
+none      base: CONVERGED it 14 res 6.2e-11 | P 1751.5 kN strip 1510.2 kiss 241.3 kN (13.78 %) len 150 mm | crown25 10.3468 um edge drop 2.4695 um | I edge 29044.6 | 0.83 s
+          kiss stiffness 4.3799e+10 N/m (mean gauge), 5.2609e+10 (centre); share of a load step to the strip 0.6694; it 10/10
+          bending influence, I-units per kN/chock, zones 12..23 (centre to edge): -3.663 -1.592 2.342 7.696 13.751 19.410 22.919 22.004 13.471 -6.872 -44.490 -83.528
+          base zone readings 12..23: -15171.8 -14540.8 -13236.1 -11258.1 -8529.2 -4994.3 -656.2 4547.0 10479.9 16782.0 22372.0 26381.6
+kernel    base: CONVERGED it 13 res 4.3e-11 | P 1228.7 kN strip 1167.4 kiss 61.3 kN (4.99 %) len 130 mm | crown25 0.5259 um edge drop 0.1609 um | I edge 1587.2 | 0.88 s
+          kiss stiffness 3.4924e+10 N/m (mean gauge), 3.5308e+10 (centre); share of a load step to the strip 0.7174; it 9/9
+          bending influence, I-units per kN/chock, zones 12..23 (centre to edge): 0.173 0.279 0.480 0.753 1.058 1.331 1.470 1.336 0.727 -0.642 -3.241 -6.913
+          base zone readings 12..23: -616.9 -596.9 -553.5 -486.0 -387.9 -254.6 -81.5 139.9 408.5 712.8 1005.9 1319.2
+pointwise base: RESIDUAL_ABOVE_TOLERANCE it 13 res 6.0e-06 | P 1206.6 kN strip 1152.1 kiss 54.4 kN (4.51 %) len 130 mm | crown25 0.0560 um edge drop 0.0173 um | I edge 169.6 | 0.98 s
+          kiss stiffness 3.3591e+10 N/m (mean gauge), 3.3631e+10 (centre); share of a load step to the strip 0.7252; it 9/9
+          bending influence, I-units per kN/chock, zones 12..23 (centre to edge): 0.026 0.038 0.059 0.088 0.120 0.148 0.162 0.145 0.077 -0.075 -0.364 -0.785
+          base zone readings 12..23: -65.1 -63.0 -58.5 -51.5 -41.2 -27.2 -8.9 14.5 43.0 75.5 106.8 140.5
+total 10.3 s

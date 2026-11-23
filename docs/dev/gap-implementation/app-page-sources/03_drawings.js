@@ -18,7 +18,12 @@
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
     var res = o.result, hasTh = res && res.thermal_profile;
-    var yN = 38, yTop = hasTh ? 146 : 92, yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44;
+    // the caption under the top label says what the view is (wrapped to the drawing width)
+    var cap = wrapWords(captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
+    var off = 15 * cap.length, narrow = W < 600;
+    // nozzle row, then the work roll (the fans end on it), then the strip under it
+    var yN = 38 + off, yRoll = (hasTh ? 146 : 92) + off, RH = 14;
+    var yTop = yRoll + RH + 20, yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44 + (narrow ? 16 : 0);
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.label) + '"' +
       (o.id ? ' id="' + o.id + '"' : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
       '" data-width="' + o.width + '" data-ml="' + ML + '" data-sx="' + sx + '">';
@@ -26,9 +31,13 @@
       '<path d="M0 4L4 0" stroke="var(--ink)" stroke-width="1.4"/></pattern>' +
       '<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
       '<rect width="2" height="6" fill="var(--soft)"/></pattern></defs>';
-    // roll barrel and spray header
-    s += '<rect class="roll" x="' + X(0) + '" y="' + (yN - 14) + '" width="' + (barrel * sx) + '" height="' + (yBot - yN + 18) + '"/>';
-    s += '<text x="' + X(0) + '" y="13" font-size="12" class="softtext">Roll barrel ' + mmInt(barrel) + ', coolant nozzles numbered from nozzle 1</text>';
+    // top label and caption, then the work roll as one thin bar of barrel length
+    s += '<text x="' + X(0) + '" y="13" font-size="12" class="softtext">Coolant nozzles, numbered from nozzle 1</text>';
+    cap.forEach(function (line, k) {
+      s += '<text x="' + X(0) + '" y="' + (28 + 15 * k) + '" font-size="12" class="softtext drawcap">' + esc(line) + '</text>';
+    });
+    s += '<rect class="workroll" x="' + X(0) + '" y="' + yRoll + '" width="' + (barrel * sx) + '" height="' + RH + '" rx="3"/>';
+    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="11" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
     var noz = o.nozzles || [];
     var pitch = noz.length > 1 ? (noz[1].pos - noz[0].pos) * sx : 30;
     var r = Math.max(4, Math.min(10, pitch * 0.32));
@@ -41,7 +50,7 @@
       var st = n.level <= 0 ? 'blocked' : n.level >= 1 ? 'healthy' : 'weak';
       if (n.level > 0) {
         s += '<path class="spray' + (st === 'weak' ? ' weak' : '') + '" d="M' + X(n.pos) + ' ' + (yN + r) + 'L' +
-          (X(n.pos) - pitch * 0.62) + ' ' + yTop + 'L' + (X(n.pos) + pitch * 0.62) + ' ' + yTop + 'Z"/>';
+          (X(n.pos) - pitch * 0.62) + ' ' + yRoll + 'L' + (X(n.pos) + pitch * 0.62) + ' ' + yRoll + 'Z"/>';
       }
     });
     noz.forEach(function (n) {
@@ -74,7 +83,7 @@
       var z = res.thermal_profile.z_m, d = res.thermal_profile.local_deviation_m;
       var mx = 0;
       d.forEach(function (v) { mx = Math.max(mx, Math.abs(v)); });
-      var y0 = yTop - 14, k = mx > 0 ? 44 / mx : 0, pts = [];
+      var y0 = yRoll - 14, k = mx > 0 ? 44 / mx : 0, pts = [];
       z.forEach(function (zz, i) { pts.push(X(zz).toFixed(1) + ',' + (y0 - d[i] * k).toFixed(1)); });
       s += '<line x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + y0 + '" y2="' + y0 + '" class="tick" stroke-dasharray="2 3"/>';
       s += '<polyline class="thermal" points="' + pts.join(' ') + '"/>';
@@ -145,7 +154,24 @@
       }
     }
     s += '<text x="' + X(o.edge) + '" y="' + (yRul + 36) + '" font-size="12" class="softtext">' + (W < 600 ? 'mm from the strip edge nearest nozzle 1' : 'mm across the strip, from the strip edge nearest nozzle 1') + '</text>';
+    // the rolling direction: the strip (and every lengthwise band) runs up the page
+    var yA = narrow ? yRul + 52 : yRul + 36, xA = narrow ? X(o.edge) + 5 : X(o.edge + o.width) - 5;
+    s += '<g class="rolldir" aria-hidden="true"><path d="M' + xA + ' ' + (yA + 2) + 'V' + (yA - 11) + 'M' + (xA - 4) + ' ' + (yA - 7) + 'L' + xA + ' ' + (yA - 12) + 'L' + (xA + 4) + ' ' + (yA - 7) + '"/>' +
+      '<text x="' + (narrow ? xA + 9 : xA - 9) + '" y="' + yA + '" font-size="12"' + (narrow ? '' : ' text-anchor="end"') + '>rolling direction</text></g>';
     return s + '</svg>';
+  }
+
+  function captionOf(rows) {
+    return 'Seen from above: the coolant nozzles ' + (rows > 1 ? 'of the spray bar\'s ' + rows + ' rows are drawn in one line' : 'sit in one row') +
+      ' along the work roll, across the strip width, and spray the roll; the strip runs up the page, under the roll.';
+  }
+  function wrapWords(text, max) {
+    var out = [], line = '';
+    text.split(' ').forEach(function (w) {
+      if (line && (line + ' ' + w).length > max) { out.push(line); line = w; } else { line = line ? line + ' ' + w : w; }
+    });
+    if (line) { out.push(line); }
+    return out;
   }
 
   function legend(items) {
@@ -173,6 +199,7 @@
     var bw = m.bands.band_width_m;
     return m.bands.positions_m.map(function (x) { return {x: x, w: withWidth && isNum(bw) ? bw : null}; });
   }
+  function rowCount(m) { return m.spray_rows && m.spray_rows.rows ? m.spray_rows.rows.length : 1; }
   function stripArgs(m) { return {barrel: m.strip.barrel_length_m, edge: m.strip.edge_m, width: m.strip.width_m}; }
   function zonesOf(m) { return m.shapemeter ? m.shapemeter.zones : null; }
   // the shapemeter zones in words, beside the drawing (the drawing's zone lines are not focusable)
@@ -196,7 +223,7 @@
     var a = stripArgs(m);
     var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it; with the keyboard use the arrow keys on a band, Delete removes it.',
       barrel: a.barrel, edge: a.edge, width: a.width,
-      nozzles: nozzlesOf(m), bands: bandsOf(m, true), interactive: 'bands', zones: zonesOf(m)});
+      nozzles: nozzlesOf(m), bands: bandsOf(m, true), interactive: 'bands', zones: zonesOf(m), rows: rowCount(m)});
     var list = '<ol class="poslist" aria-label="Band positions">' + pos.map(function (mm, i) {
       return '<li><label for="bp-' + i + '">Band ' + (i + 1) + '</label><input type="number" step="1" id="bp-' + i + '" data-bandpos="' + i +
         '" value="' + esc(mm) + '"><span class="unit">mm</span><button type="button" class="btn" data-band-del="' + i +
@@ -219,7 +246,7 @@
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked; with the keyboard press Enter or Space on a nozzle.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +
@@ -273,8 +300,63 @@
       'The pass where the bands show is not one of the route passes: the tool treats it as one more pass.') +
       (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>';
   }
+  // the rows of the spray bar (SPEC23 package 11), each from the engine's own row layout: one
+  // line of nozzles per row on the barrel scale of the header drawing
+  function rowsView() {
+    var m = model(), sr = m.spray_rows;
+    if (!sr || !sr.rows.length) { return ''; }
+    var a = stripArgs(m), w = drawW(), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
+    function X(z) { return ML + z * sx; }
+    var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
+    sr.rows.forEach(function (r, k) {
+      var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
+        (r.stays_on ? 'stays on when its zone closes' : r.zone_controlled ? 'switched by the flatness zones' : 'not switched by the zones') +
+        (isNum(r.coolant_temperature_k) ? ', coolant ' + sig(r.coolant_temperature_k - 273.15, 3) + ' °C' : '') + '; ' + r.positions_m.length + ' nozzles';
+      r.positions_m.forEach(function (z, i) {
+        var t = 'Row ' + r.number + ', nozzle ' + (i + 1) + ': ' + mmInt(z - a.edge) + ' from the strip edge';
+        s += '<circle class="rownoz' + (r.stays_on ? ' on' : '') + '" cx="' + X(z).toFixed(1) + '" cy="' + y + '" r="3.5" tabindex="0" data-tip="' + esc(t) + '" aria-label="' + esc(t) + '"/>';
+      });
+      s += '<text x="' + X(0) + '" y="' + (y + 18) + '" font-size="12" class="dlab">' + esc(words) + '</text>';
+    });
+    var yb = 22 + rowH * sr.rows.length + 4;
+    s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="11" class="softtext">the strip</text></svg>';
+    return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
+  }
+
+  // the roll outline of the roll model (SPEC23 package 11): the barrels, the backup-roll bearing
+  // centres and the work-roll bending cylinders about the mill centre, as the run reads them
+  function rollOutlineView() {
+    var o = model().roll_outline;
+    if (!o) { return ''; }
+    var w = Math.min(760, drawW()), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
+    var sx = (w - 20) / span, cx = w / 2;
+    function X(dx) { return cx + dx * sx; }
+    var yb = 34, hb = 34, yw = yb + hb + 6, hw = 18, ys = yw + hw + 4, H = ys + 58;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
+    s += '<rect class="roll" x="' + X(-o.backup_barrel_m / 2) + '" y="' + yb + '" width="' + (o.backup_barrel_m * sx) + '" height="' + hb + '"/>';
+    s += '<rect class="roll" x="' + X(-o.work_barrel_m / 2) + '" y="' + yw + '" width="' + (o.work_barrel_m * sx) + '" height="' + hw + '"/>';
+    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
+    [-1, 1].forEach(function (sd) {
+      var xb = X(sd * o.bearing_centres_m / 2), xj = X(sd * o.bending_centres_m / 2);
+      var tb = 'Backup-roll bearing centre: ' + mmInt(o.bearing_centres_m / 2) + ' from the mill centre (' + mmInt(o.bearing_centres_m) + ' apart)';
+      var tj = 'Work-roll bending cylinder: ' + mmInt(o.bending_centres_m / 2) + ' from the mill centre (' + mmInt(o.bending_centres_m) + ' apart); it pushes back on the ' + (o.bending_reaction === 'backup_chock' ? 'backup-roll chocks' : 'housing');
+      s += '<g class="mark" tabindex="0" data-tip="' + esc(tb) + '" aria-label="' + esc(tb) + '"><path class="bearing" d="M' + xb + ' ' + (yb + hb / 2 - 9) + 'L' + (xb + 8) + ' ' + (yb + hb / 2 + 7) + 'L' + (xb - 8) + ' ' + (yb + hb / 2 + 7) + 'Z"/></g>';
+      s += '<g class="mark" tabindex="0" data-tip="' + esc(tj) + '" aria-label="' + esc(tj) + '"><path class="bender" d="M' + xj + ' ' + (yw + hw / 2 - 7) + 'L' + xj + ' ' + (yw + hw / 2 + 7) + 'M' + (xj - 5) + ' ' + (yw + hw / 2) + 'L' + (xj + 5) + ' ' + (yw + hw / 2) + '"/></g>';
+    });
+    s += '<text x="' + X(0) + '" y="' + (yb - 10) + '" font-size="12" text-anchor="middle">bearing centres ' + mmInt(o.bearing_centres_m) + ' apart (triangles)</text>';
+    s += '<line class="tick" x1="' + X(-o.bending_centres_m / 2) + '" x2="' + X(o.bending_centres_m / 2) + '" y1="' + (ys + 18) + '" y2="' + (ys + 18) + '"/>';
+    s += '<text x="' + X(0) + '" y="' + (ys + 34) + '" font-size="12" text-anchor="middle">bending cylinders ' + mmInt(o.bending_centres_m) + ' apart (crosses)</text>';
+    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="11" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
+    return '<div class="fig">' + s + '</div>';
+  }
+
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
-    coverage: function () { return coverageView() || ''; }, covnote: coverageNote};
+    coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
+    rows: rowsView, rolloutline: rollOutlineView};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;
@@ -287,7 +369,14 @@
     tipEl.style.display = 'block';
     var x = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2));
     var y = r.top - tipEl.offsetHeight - 8;
-    if (y < 8) { y = r.bottom + 8; }
+    // a mark of an add-on chart: the tip goes under the chart, clear of the card's takeaway and
+    // of the labels drawn on the chart (above it only when there is no room below)
+    var fig = target.closest && target.closest('.addon .fig svg');
+    if (fig) {
+      var fr = fig.getBoundingClientRect();
+      y = fr.bottom + 6;
+      if (y + tipEl.offsetHeight > window.innerHeight - 8) { y = Math.max(8, fr.top - tipEl.offsetHeight - 6); }
+    } else if (y < 8) { y = r.bottom + 8; }
     tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
   }
   function hideTip() { if (tipEl) { tipEl.style.display = 'none'; } }

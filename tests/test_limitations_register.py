@@ -35,6 +35,33 @@ class LimitationsRegisterTest(unittest.TestCase):
                              f'block {name}: run python -m physicroll.limitations --write '
                              'docs/limitations.md')
 
+    def test_tables_and_headings_render(self):
+        # Phase 4 repository report, appendix item 2: in Markdown a blank line ends a table, so
+        # every register row must lie in a table whose header and separator rows precede it
+        # without a blank line, and every heading must follow a blank line
+        lines = self.text.split('\n')
+        fenced = False
+        for i, line in enumerate(lines):
+            if line.startswith('```'):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
+            if line.startswith('#') and i > 0:
+                self.assertEqual(lines[i - 1].strip(), '',
+                                 f'line {i + 1}: heading without a blank line before it')
+            if line.startswith('| L-'):
+                j = i
+                while j > 0 and lines[j - 1].startswith('|'):
+                    j -= 1
+                self.assertLess(j + 1, i, f'line {i + 1}: register row outside a table')
+                self.assertTrue(lines[j].startswith('| ') and
+                                re.fullmatch(r'\|(\s*:?-+:?\s*\|)+', lines[j + 1]),
+                                f'line {i + 1}: the table above it has no header and '
+                                'separator row')
+                self.assertFalse(lines[j].startswith('| L-'),
+                                 f'line {i + 1}: the table above it starts with a row')
+
     def test_register_ids_unique(self):
         ids = lim.register_ids(self.text)
         self.assertGreater(len(ids), 100)
