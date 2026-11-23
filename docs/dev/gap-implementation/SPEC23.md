@@ -183,6 +183,18 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   model only (a full-length case gives its numbers in words). Tests:
   `tests/test_band_app_phase3a.py`.
 
+- **A13, end of phase 3a (section E, as run on 2026-11-23).** The complete suite, module by
+  module, on Python 3.12 and 3.11 in a separate worktree at package 11: 140 modules, 1,674 tests
+  on each, all passing, with the smoke run and the wheel check. One module was above the 50 s
+  rule alone and was split (`tests/test_band_thermal_sensitivity_review.py`).
+  `tests/test_limitations_register.py` and `tests/test_benchmarks.py` sit at 45 to 56 s because
+  both run the whole benchmark harness once; they are not split. Against the merge of Phases 0
+  to 2 the committed results differ by added keys and by the five text paths declared in
+  package 3; no score, standing or leader changed. After that run, one correction package
+  followed (roll power at a forward slip of 0.5 or more, two register tables, the coil sizes of
+  the mill-data scenario, the PK-S16 catalogue record): its changed paths are in its commit
+  message and in the README of `docs/research/band-screening-2026-11/`.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`
