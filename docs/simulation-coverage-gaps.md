@@ -432,7 +432,8 @@ The appendix gives the full tables with all values. The most useful ones:
 
 ## 8. A possible order of work
 
-**This is a proposal. Nothing in it has been started.** The order follows two rules: cheap and
+**This was the proposal as first written, before any of it was started.** Section 11 reports
+what has been built since (Phases 0 to 3a), item by item. The order follows two rules: cheap and
 decisive first; a prerequisite before what depends on it. Efforts are the reports' rough ratings.
 
 **Phase 0. Corrections and checks that need no new solver (days each).** (status: section 11)

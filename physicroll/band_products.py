@@ -996,7 +996,12 @@ _SOURCE_LIST = (
        _AB, 'S', 'snippet that reproduces the clauses'),
     _S('PK-S16', 'Mansell, PhD thesis, UTS 2007 (Alcoa Yennora)',
        'https://opus.lib.uts.edu.au/bitstream/10453/44028/13/02Whole%20part%202.pdf '
-       'https://opus.lib.uts.edu.au/bitstream/10453/44028/10/01Front%20part%201.pdf', _AB, 'S'),
+       'https://opus.lib.uts.edu.au/bitstream/10453/44028/10/01Front%20part%201.pdf', _EX,
+       'FT of the contents, chapter 5.4 and chapters 6 and 7, excerpt',
+       'read further on 2026-11-23 (Phase 4 research) as the OCR text of a scan: the contents, '
+       'chapter 5.4 (tension, torque, inertia), chapter 6 (web failure) and chapter 7 '
+       '(steady-state speed variables); the figures are not legible and the other chapters '
+       'were not read'),
     _S('PK-S17', 'Symetal, foil for food containers',
        'https://www.symetal.gr/en/foil-for-food-containers', _VP, 'V'),
     _S('PK-S18', 'Impol foils', 'https://www.impol.com/products/rolled-products/foils/', _VP, 'V'),
@@ -2532,8 +2537,9 @@ PT_NOT_FOUND = (
     _nf('A direct measurement of temperature against dyne, gloss or roll wear; property or '
         'thickness bands traced to a width-wise temperature difference.'),
     _nf('Full texts on hosts outside the research session\'s allowed network domains: the '
-        'heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis, '
-        'engineeringmechanics.cz, alufoil.org, aluminium-guide.com.'),
+        'heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis '
+        '(read in part later, in the Phase 4 research: see PK-S16), engineeringmechanics.cz, '
+        'alufoil.org, aluminium-guide.com.'),
     _nf('A published heat partition or spray coefficient for sheet-gauge cold rolling: the survey '
         'has foil-mill data only.'),
 )
@@ -3133,8 +3139,19 @@ _CONV_SCHED = (
            note='industrial twin-roll cast; homogenise 580 °C / 8 h at 4 mm; anneal 450 °C / 4 h '
                 'at 0.53 mm; speeds 175 / 325 / 560 m/min on the three foil mills; work rolls '
                 '240 mm; final anneal 270 °C / 11 h; about 10 pinholes/dm² reported'),
-    _sched('PK-S16 Alcoa Yennora 1145, 29 µm → 2×6.5 µm', _um(29, 14, 6.5), 'PK-S16',
-           alloy='1145', doubled_from_index=1, note='final pass printed "13D" (2×6.5 µm)'),
+    _sched('PK-S16 Alcoa Yennora 1145, 0.22 mm → 2×6.5 µm', _um(220, 116, 58, 29, 14, 6.5),
+           'PK-S16', alloy='1145', doubled_from_index=4,
+           note='the thesis\'s process flow path (Table 6.2): passes 1 to 3 on foil mill 1, '
+                'pass 4 and the doubled pass on foil mill 2; printed reductions 47.3, 50, 50, '
+                '51.7 and 53.6 %; the doubled pass printed as 0.0280 → 0.013 mm (two sheets) '
+                'and "13D"; target 700 m/min on the last three passes, reached about 490, 600 '
+                'and 530 m/min (400, 498 and 466 m/min before the settings were unified; '
+                'Table 7.2 and section 7.3)'),
+    _sched('PK-S16 Alcoa Yennora 1145, 6.35 µm variant, 0.22 mm → 2×6.35 µm',
+           _um(220, 116, 58, 27, 13, 6.35), 'PK-S16', alloy='1145', doubled_from_index=4,
+           note='the trial route for 6.35 µm of the same table (passes 1 and 2 as the 6.5 µm '
+                'route); printed reductions 53.4, 51.9 and 51.2 % for passes 3 to 5; the doubled '
+                'pass printed as 0.0260 → 0.0127 mm (two sheets); no speeds printed'),
 )
 _ROW_CONV = 'PK-S9 PK-S14 PK-S32'
 CONVERTER = Product(
@@ -3153,15 +3170,23 @@ CONVERTER = Product(
                                       'excluded)'),
     final_pass=_final_pass_from(
         _CONV_SCHED, basis='computed from the last (doubled) pass of each schedule',
-        doubled_speed=_r(490, 700, 'm/min', 'PK-S2 PK-S16',
-                         '700 m/min in the PK-S2 schedule; Alcoa Yennora target 700 m/min, '
-                         'actual about 490–600 m/min [PK-S16]')),
+        doubled_speed=_r(466, 700, 'm/min', 'PK-S2 PK-S16',
+                         '700 m/min in the PK-S2 schedule; the Alcoa Yennora doubled pass '
+                         '(2×14 → 2×6.5 µm) ran at 466 m/min and, after the settings were '
+                         'unified, about 530 m/min, against a target of 700 m/min; the 490 and '
+                         '600 m/min of that source belong to the two single-sheet passes before '
+                         'it [PK-S16]')),
     pass_speed_m_s=_r(175, 1000, 'm/min', 'PK-S2 PK-S3', '700–1000 m/min in the PK-S2 schedule; '
                       '175 / 325 / 560 m/min on the three PK-S3 foil mills'),
     route=(
         _s('Alcoa Yennora (1145): tension-speed AGC; loads 360–460 t; exit stress 4.6–5.0 '
-           'kg/mm²; target 700 m/min, actual about 490–600 m/min; coolant viscosity 1.9 (unit '
-           'not shown), 38–55 °C.', 'PK-S16'),
+           'kg/mm²; target 700 m/min on the last three passes, reached about 490 and 600 m/min '
+           'on the two single-sheet passes and about 530 m/min on the doubled pass; coolant '
+           'viscosity 1.9 (unit not shown).', 'PK-S16'),
+        _s('Alcoa Yennora coolant temperature: a working window of 38–42 °C set by two web '
+           'defects (ladder below 38 °C, herringbone above 42 °C); 55 °C was reached only after '
+           'the film strength was raised by alcohol additions; the suggested settings table '
+           'prints ">45 °C".', 'PK-S16'),
         _s('Alcoa Yennora chromed work rolls "5–7 Ra" and "14–16 Ra" (unit not shown, probably '
            'µin).', 'PK-S16'),
         _s('Alcoa Yennora final anneal between 235 °C / 90 h and 285 °C / 2 h.', 'PK-S16'),
@@ -3673,6 +3698,13 @@ GENERAL_FOIL_ROLLING = (
        'PK-S1 PK-S4', _max(50, 'um', 'PK-S1 PK-S4',
                            'trade sources: roll force ineffective below about'),
        topic='closed_gap'),
+    _s('The speed effect has three named causes: the oil film in the roll gap [PK-S1, PK-S4], '
+       'the backup-roll necks rising in their oil-film bearings as the speed rises, and the '
+       'softening of the metal by bite heat [P4-IJCA EX; P4-HTM VP, read in the Phase 4 '
+       'research]. The tool\'s speed sensitivity rests on how friction falls with speed, so it '
+       'covers the friction part only; on a mill with oil-film bearings a measured speed effect '
+       'also contains a part the roll-gap model cannot give.', 'PK-S1 PK-S4',
+       topic='closed_gap', status=_VP),
     _s('An Achenbach mill uses position control at 300 µm and constant force on the doubled '
        'final pass.', 'PK-S28', topic='closed_gap'),
     _s('Doubling starts below 20 µm and is necessary below 10–15 µm [PK-S1]; below 25 µm '

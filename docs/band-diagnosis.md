@@ -1298,8 +1298,12 @@ formed).
 
 **Frames.** Force: total roll force (both sides). Torque: one work roll, roll shaft. Roll power:
 both work rolls at the rolls, `P_roll = 2*T*V_r/R` [D] with the roll surface speed
-`V_r = u_x/(1 + f)` (`u_x` strip exit speed, `f` forward slip; with `f` unknown or 0.5 or more,
-`V_r = u_x`, the rule of the roll-mark kinematics, L-BITE-04). Motor power: `P_roll/efficiency`
+`V_r = u_x/(1 + f)` (`u_x` strip exit speed, `f` forward slip of the roll gap at any value, so
+speed and power are continuous in the reduction; with `f` unknown, `V_r = u_x`, flag
+`FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS`). A slip of 0.5 or more is unusually large: it is
+used here all the same and flagged per pass (`FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED`; doubt
+the roll-gap result of that pass); the 0.5 limit belongs to the roll-mark spacings only
+(L-BITE-04). Motor power: `P_roll/efficiency`
 on the motor shaft (no efficiency entered: equal to `P_roll`, flag `DRIVE_LOSSES_NOT_INCLUDED`).
 The power curve is linear between its points and not extrapolated (one point: that power from
 zero up to its speed). Reel tension FORCES over the whole width: entry `sigma_e*B*H`, exit
@@ -1352,7 +1356,7 @@ screen are left out, and the heat-share table uses its default, to keep the run 
 | ALT1 | experimental mattress | 1785.2 | 940.6 | 0.3148 | 9.887 | 137.78 | 2100 / 1200 | rewind reel minimum | `SOME_OUTSIDE` |
 | ALT2 | experimental mattress | 7425.3 | 496.6 | 0.4219 | 7.033 | 51.74 | 1140 / 605 | force (margin -1455.3 kN); rewind reel minimum | `SOME_OUTSIDE` |
 
-Exit coil 3435 kg, 1.2 m outer and 0.3 m core diameter (no coil limit entered); work-roll
+Exit coil 2316 kg, 1.0 m outer and 0.3 m core diameter (no coil limit entered); work-roll
 diameter 270 mm and width 1.2 m within the entered ranges; bending: since SPEC23 package 3 the
 demo also carries `width_model.roll_stack` (assumed bearing and bender centres 2.2 and 2.0 m,
 flat ground rolls), so the bending row compares the bending for a flat low-order profile with
@@ -1580,6 +1584,16 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `width_model.spray_header.footprint_profile` (`"tophat"` default / `"parabolic"`), `footprint_width_m` (null = geometric), `htc_flow_exponent` (0.5 to 1.0, default 1) | SPEC22 opt-in header options: the fan profile (parabolic is a stand-in, no measured profile is published), the pattern width along the barrel as built, how cooling follows flow (section 7.1) | –, m, – | nozzle data sheet: the catalogue spray width at your standoff; leave the profile and the exponent at their defaults unless a pressure-film print or a measurement says otherwise |
 | `width_model.spray_header`, `coolant_temperature_k`, `roll_heat_fraction_per_roll`, `numerics`, `rolls_carrying_stripe`, `shape_disturbing_coefficient`, `heredity_coefficient`, `cooling_zone_pitch_m`, `strip_centre_m` | spray header and cooling zones of the roll thermal model, coolant temperature, heat share into each roll, numerics | m, W/(m² K), K, – | spray header drawing, coolant system data; flatness-controller zone map; the spray coefficient can be fitted to a roll temperature scan or camber with `--calibrate-spray` (section 7.1) |
 | `width_model.coil`, `width_model.deflector_roll_radius_m`, `width_model.grinding` | coil inner and outer radius, winding tension and compaction; deflector (or ironing) roll radius; grinder traverse | m, Pa, m/s, Hz | winder data, line drawing, roll-grinder settings |
+
+Three inputs give coil sizes, and they must describe the same coil.
+`kinematics.entry_coil_diameter_m` and `kinematics.exit_coil_diameter_m` are typical diameters of
+the coil being unwound and of the coil being wound: they set the pitch of marks that repeat once
+per coil turn, and the mill-limit check (section 3.13) reads the entry value as the size of the
+entry coil. `width_model.coil` is the finished exit coil (core and outer radius), from which the
+coil checks and the exit coil mass are formed. Strip wound from the entry coil onto the same core
+and width keeps its volume, so the finished exit coil has the entry coil's outer diameter (the
+mill-data demo: a 1.0 m entry coil and an exit coil of 0.3 m core and 1.0 m outer diameter,
+2316 kg).
 
 **(a2) The mill data sheet (`mill_limits`, optional, section 3.13).** Not a machine key of the
 product survey; a diagnosis checks every pass against it.
@@ -2046,7 +2060,8 @@ backup-roll barrel inspection; tensile test for a yield plateau; ...).
   `FORWARD_SLIP_OUTSIDE_KINEMATICS_DOMAIN_ZERO_USED_IN_KINEMATICS` and a limitation sentence;
   the forward-slip screen is `NOT_ASSESSABLE` with the reason (never skidding), the skidding
   hypothesis's slip item is `NEUTRAL`, and every other result (bite, film inlet roll speed,
-  gauge-control roll frequencies, schedule rows, survey, report) uses the actual slip.
+  gauge-control roll frequencies, schedule rows, the roll speed and power of the mill-limit
+  check (section 3.13), survey, report) uses the actual slip.
   The friction-speed curve accepts a slip of at most 0.4 and otherwise reads `FAILED` with
   the reason.
 - **Rule changed against the written specification:** `CONSISTENT_LEADING` requires at
@@ -4214,7 +4229,13 @@ its own search with `FOUND` (and the side on which the rolls touch), `ROLLS_TOUC
 *Held quantity when an actuator moves.* Entered (`held_when_actuator_moves`) or by rule: the screw
 position (stiff-housing limit: the bearing axis is held) when `foil_gauge_control.gap_mode` is
 `"position"`, else the screw load (open point O1). It changes every sensitivity (P3 open decision
-4); the result says which was used and why.
+4); the result says which was used and why. So switching on `foil_gauge_control` with `gap_mode:
+"position"` also changes the roll-stack numbers: the stack then holds the screw position instead of
+the screw load when an actuator moves (`width.roll_stack.held_when_actuator_moves`), and the
+bending for a flat low-order profile reads differently. On the mill-data demo it reads about 118 /
+121 kN per chock (pointwise / kernel level) instead of the committed 111 / 114 kN per chock
+(Phase 4 research, repository appendix item 5, computed with the gauge section switched on);
+register row L-SHAPE-23.
 
 *Couplings, beside.* `width.shape.crown.gap_crown_from_roll_stack` (the stack's crown per level,
 `used: false`; with a supplied `gap_crown_m` also `difference_to_supplied_m` against the supplied

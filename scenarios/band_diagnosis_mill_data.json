@@ -289,7 +289,7 @@
     "incoming_ridges": [],
     "coil": {
       "inner_radius_m": 0.15,
-      "outer_radius_m": 0.6,
+      "outer_radius_m": 0.5,
       "winding_tension_pa": 30000000.0,
       "compaction_factor": 0.5
     },

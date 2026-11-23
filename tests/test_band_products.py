@@ -261,7 +261,16 @@ class ReductionTests(unittest.TestCase):
                  if kind == 'equal_split_mean'}
         self.assertLessEqual(abs(means[1] * 100 - 40), 0.5)  # "about 40 % each"
         self.assertLessEqual(abs(means[5] * 100 - 50), 0.5)  # "about 50 % each"
-        self.assert_printed(schedule(c, 'PK-S16 Alcoa Yennora 1145, 29 µm → 2×6.5 µm'), [52, 54])
+        # the thesis's Table 6.2 as printed (Phase 4 literature report, Part 1.6 and Part 9)
+        y = schedule(c, 'PK-S16 Alcoa Yennora 1145, 0.22 mm → 2×6.5 µm')
+        self.assert_printed(y, [47.3, 50, 50, 51.7, 53.6], places=1)
+        self.assertEqual([y.is_doubled(i) for i in range(5)], [False] * 4 + [True])
+        v = schedule(c, 'PK-S16 Alcoa Yennora 1145, 6.35 µm variant, 0.22 mm → 2×6.35 µm')
+        self.assert_printed(v, [47.3, 50, 53.4, 51.9, 51.2], places=1)
+        fp = product(c).final_pass
+        self.assertAlmostEqual(fp.doubled_speed_m_s.low * 60, 466)
+        self.assertIn('the 490 and 600 m/min of that source belong to the two single-sheet',
+                      fp.doubled_speed_m_s.note)
         span = bp._general_foil_span()
         self.assertAlmostEqual(span.low, 0.44)
         self.assertAlmostEqual(span.high, 0.60)

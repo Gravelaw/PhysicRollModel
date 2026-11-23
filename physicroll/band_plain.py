@@ -3863,6 +3863,10 @@ FLAGS = {
     'FORWARD_SLIP_OUTSIDE_KINEMATICS_DOMAIN_ZERO_USED_IN_KINEMATICS': (
         'The forward slip is too large for the roll-mark spacings, so zero is used there.',
         'Mark spacings tied to roll turns are slightly approximate.'),
+    'FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED': (
+        'The forward slip of this pass is 0.5 or more, which is unusually large; the roll speed '
+        'and the roll power are computed with it.',
+        'Doubt the roll-gap result of this pass, and with it its roll speed and power.'),
     'MATERIAL_NOT_STATED_LITERATURE_PROPOSAL_SHOWN': (
         'Alloy and temper are a suggestion from the literature, not the plant\'s statement.',
         'Confirm the alloy and temper with the plant and mark them as stated.'),

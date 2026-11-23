@@ -223,17 +223,66 @@ class CheckTests(unittest.TestCase):
         self.assertNotIn(ml.DRIVE_LOSS_FLAG, sec['flags'])
         json.dumps(sec, allow_nan=False)
 
-    def test_large_slip_uses_exit_speed(self):
+    def test_large_slip_uses_the_roll_gap_slip(self):
+        # Phase 4 research, appendix item 1: power is torque times the roll speed of the roll
+        # gap's own slip at any value; a slip of 0.5 or more is only flagged (L-BITE-04)
         case = _hand_case(FULL)
         st = dict(_states(500.0), forward_slip_fraction=0.6,
                   flags=[ml.LARGE_SLIP_BITE_FLAG])
         sec = ml.section(case, [('case pass', case['pass'], st, 'experimental_mattress',
                                  None)], {})
         x = sec['passes'][0]
-        self.assertEqual(x['roll_surface_speed_m_s'], 10.0)
-        self.assertEqual(sorted(x['flags']), [ml.SLIP_OUTSIDE_FLAG, ml.LARGE_SLIP_POWER_FLAG])
+        self.assertAlmostEqual(x['roll_surface_speed_m_s'], 10.0 / 1.6)
+        self.assertEqual(sorted(x['flags']),
+                         sorted([ml.SLIP_HALF_OR_MORE_FLAG, ml.LARGE_SLIP_POWER_FLAG]))
         self.assertIn(ml.LARGE_SLIP_POWER_FLAG, sec['flags'])
-        self.assertAlmostEqual(x['roll_mechanical_power_w'], 2 * 500.0 * 10.0 / 0.2)
+        self.assertNotIn(ml.SLIP_HALF_OR_MORE_FLAG, sec['flags'])   # a per-pass flag
+        self.assertAlmostEqual(x['roll_mechanical_power_w'], 2 * 500.0 * (10.0 / 1.6) / 0.2)
+        self.assertIn(ml.SLIP_HALF_OR_MORE_FLAG, FLAGS)
+        for s in FLAGS[ml.SLIP_HALF_OR_MORE_FLAG]:
+            self.assertIsNone(BAD_TOKENS.search(s))
+        # just below 0.5: the same formula, no flag
+        q, fl = ml.pass_quantities(case, case['pass'], dict(st, forward_slip_fraction=0.4999),
+                                   1.0)
+        self.assertAlmostEqual(q['roll_surface_speed_m_s'], 10.0 / 1.4999)
+        self.assertNotIn(ml.SLIP_HALF_OR_MORE_FLAG, fl)
+        # L1: a slip of -1 or less gives no positive roll speed and is refused by name
+        with self.assertRaises(ValueError) as cm:
+            ml.pass_quantities(case, case['pass'], dict(st, forward_slip_fraction=-1.0), 1.0)
+        self.assertIn('no positive roll surface speed', str(cm.exception))
+
+    def test_power_continuous_where_the_slip_crosses_half(self):
+        # Phase 4 research, appendix item 1 (prototypes/phase4-research/repo/
+        # p13_slip_half_power_step.py): 41.6 um entry, friction 0.04, the experimental mattress
+        # model of the mill-data demo; before the correction the roll power stepped up by the
+        # factor 1 + slip (about 1.5) between 49.7 % and 49.8 % reduction
+        from physicroll import band_diagnosis as bd
+        case = validate_case(json.loads((SCEN / 'band_diagnosis_mill_data.json').read_text(
+            encoding='utf-8')))
+        cache, p = bd._BiteCache(case), case['pass']
+        h0, y = 41.6e-6, 178e6
+        rows = []
+        for red in (0.495, 0.497, 0.498, 0.500):
+            src = {'entry_thickness_m': h0, 'exit_thickness_m': h0 * (1 - red),
+                   'mean_flow_stress_pa': y, 'friction_coefficient': 0.04,
+                   'entry_tension_pa': 0.20 * y, 'exit_tension_pa': 0.23 * y,
+                   'exit_speed_m_s': 13.0}
+            st = cache.state(bd.BitePass(h0, src['exit_thickness_m'], p['width_m'],
+                                         p['work_roll_radius_m'], y, 0.04,
+                                         src['entry_tension_pa'], src['exit_tension_pa']),
+                             'mattress')
+            q, fl = ml.pass_quantities(case, src, st, 1.0)
+            rows.append((st['forward_slip_fraction'], q['roll_mechanical_power_w'],
+                         q['motor_power_w'], q['roll_surface_speed_m_s'], fl))
+        slips = [r[0] for r in rows]
+        self.assertLess(slips[1], 0.5)
+        self.assertGreaterEqual(slips[2], 0.5)
+        for (f, *_, fl) in rows:
+            self.assertEqual(ml.SLIP_HALF_OR_MORE_FLAG in fl, f >= 0.5)
+        for a, b in zip(rows, rows[1:]):
+            for k in (1, 2):
+                self.assertLess(abs(b[k] / a[k] - 1), 0.02)
+            self.assertLess(abs(b[3] / a[3] - 1), 0.02)
 
     def test_case_wide_coil_and_statuses(self):
         case = _hand_case(dict(FULL, spool_diameters_m=[0.3 + 2e-7, 0.6]))
@@ -344,8 +393,11 @@ class MillDataDemoTests(unittest.TestCase):
                 digits = len(str(w).split('.')[1]) if isinstance(w, float) else 0
                 self.assertLessEqual(abs(g - w), 0.5 * 10 ** -digits + 1e-9,
                                      (x['label'], g, w))
-        self.assertAlmostEqual(self.m['case_wide']['coil']['exit_coil_mass_kg'], 3435.33, 1)
-        self.assertEqual(self.m['case_wide']['coil']['exit_coil_outer_diameter_m'], 1.2)
+        # Phase 4 research, appendix item 4: the exit coil wound from the 1.0 m entry coil on
+        # the same 0.3 m core (pi*(0.5^2 - 0.15^2)*1.2*2700 kg)
+        self.assertAlmostEqual(self.m['case_wide']['coil']['exit_coil_mass_kg'], 2315.67, 1)
+        self.assertEqual(self.m['case_wide']['coil']['exit_coil_outer_diameter_m'], 1.0)
+        self.assertEqual(self.m['case_wide']['coil']['entry_coil_outer_diameter_m'], 1.0)
         self.assertEqual(self.m['case_wide']['coil']['exit_coil_core_diameter_m'], 0.3)
 
     def test_demo_statuses(self):

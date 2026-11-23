@@ -3530,7 +3530,7 @@
           "observed_spacing_m": 0.365,
           "pitch_range_m": [
             0.00672850500496235,
-            0.014741415878017155
+            0.0134570100099247
           ],
           "poisson_ratio": 0.33,
           "published_pitch_m": [
@@ -3549,8 +3549,8 @@
               "where": "width_model.coil.inner_radius_m"
             },
             {
-              "pitch_m": 0.014741415878017155,
-              "radius_m": 0.6,
+              "pitch_m": 0.0134570100099247,
+              "radius_m": 0.5,
               "where": "width_model.coil.outer_radius_m"
             },
             {
@@ -4923,7 +4923,7 @@
       "coil": {
         "compaction_factor": 0.5,
         "inner_radius_m": 0.15,
-        "outer_radius_m": 0.6,
+        "outer_radius_m": 0.5,
         "winding_tension_pa": 30000000.0
       },
       "coil_thermal": null,
@@ -7916,7 +7916,7 @@
   "mill_limits": {
     "basis": [
       "Per pass: the nominal state of the roll-gap model the engine used for that pass (force, forward slip, torque per work roll); no other model.",
-      "Roll surface speed V_r = u_x/(1 + f); with f unknown or |f| >= 0.5, V_r = u_x (the rule of the roll-mark kinematics, L-BITE-04).",
+      "Roll surface speed V_r = u_x/(1 + f) with the roll gap's own slip at any value (a slip of 0.5 or more is used and flagged); with f unknown, V_r = u_x (L-BITE-04).",
       "Roll power P_roll = 2*T*V_r/R, both work rolls, at the rolls [D]; motor power P_roll/efficiency (efficiency 1 when not entered).",
       "Reel tension forces: entry tension stress * width * entry thickness, exit tension stress * width * exit thickness (whole width).",
       "Exit coil mass rho*pi*(R_o^2 - R_i^2)*width, rho 2700 kg/m3 [M: textbook value, not in the reports]; core diameter against the spools within 1e-6 m [D, SPEC23].",
@@ -8022,7 +8022,7 @@
           "reason": "No maximum exit coil mass was entered, so it was not checked (an empty limit is unknown, not unlimited).",
           "status": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
           "unit": "kg",
-          "value": 3435.3315667004385
+          "value": 2315.6679449610365
         },
         {
           "check": "maximum",
@@ -8033,7 +8033,7 @@
           "reason": "No maximum exit coil outer diameter was entered, so it was not checked (an empty limit is unknown, not unlimited).",
           "status": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
           "unit": "m",
-          "value": 1.2
+          "value": 1.0
         },
         {
           "check": "maximum",
@@ -8117,8 +8117,8 @@
         "density_kg_m3": 2700.0,
         "entry_coil_outer_diameter_m": 1.0,
         "exit_coil_core_diameter_m": 0.3,
-        "exit_coil_mass_kg": 3435.3315667004385,
-        "exit_coil_outer_diameter_m": 1.2
+        "exit_coil_mass_kg": 2315.6679449610365,
+        "exit_coil_outer_diameter_m": 1.0
       },
       "status": "WITHIN_WHERE_EVALUATED"
     },
@@ -20110,7 +20110,7 @@
       "status": "NOT_SUPPLIED"
     },
     "gauge_trend": {
-      "bite_free_text": "Bite-free thresholds (no roll bite needed), thickest to thinnest pass, S1 0.260->0.135 mm (assumed stock route) (135 um) to ALT2 0.025->0.012 mm (thinnest product, alternative final pass) (12 um): flatness dead band half-width 0.271 -> 0.00301 I-units (x0.011, falls on every pass); critical coil ridge height 0.694 -> 0.0617 um (x0.089, falls on every pass); trough onset lateral stress, exit span -135 -> -13.2 kPa (x0.097, in magnitude falls on every pass); trough onset lateral stress, entry span -241 -> -26.1 kPa (x0.11, in magnitude not monotonic); roller-wrinkle threshold, exit span -46.2 -> -4.11 MPa (x0.089, in magnitude falls on every pass); roller-wrinkle threshold, entry span -89.1 -> -8.56 MPa (x0.096, in magnitude not monotonic).",
+      "bite_free_text": "Bite-free thresholds (no roll bite needed), thickest to thinnest pass, S1 0.260->0.135 mm (assumed stock route) (135 um) to ALT2 0.025->0.012 mm (thinnest product, alternative final pass) (12 um): flatness dead band half-width 0.271 -> 0.00301 I-units (x0.011, falls on every pass); critical coil ridge height 0.744 -> 0.0661 um (x0.089, falls on every pass); trough onset lateral stress, exit span -135 -> -13.2 kPa (x0.097, in magnitude falls on every pass); trough onset lateral stress, entry span -241 -> -26.1 kPa (x0.11, in magnitude not monotonic); roller-wrinkle threshold, exit span -46.2 -> -4.11 MPa (x0.089, in magnitude falls on every pass); roller-wrinkle threshold, entry span -89.1 -> -8.56 MPa (x0.096, in magnitude not monotonic).",
       "evaluation_grid_m": 0.009966666666666667,
       "excluded_not_credible": [
         "ALT2 0.025->0.012 mm (thinnest product, alternative final pass) (extended-domain bite force 6.19 kN/mm, x2.7 the nearer end of the 0.9-2.3 kN/mm reported for battery-foil passes)"
@@ -20134,7 +20134,7 @@
           "bite_source": "derived_slab_hitchcock",
           "buckling_utilisation": 37205.36825067332,
           "compliance_only_i_units": 1745.6612601038269,
-          "critical_ridge_height_m": 6.942857142857144e-07,
+          "critical_ridge_height_m": 7.438775510204082e-07,
           "effective_buckling_width_m": 0.966828700508055,
           "entry_thickness_m": 0.00026,
           "exit_tension_pa": 35000000.0,
@@ -20185,7 +20185,7 @@
           "bite_source": "derived_slab_hitchcock",
           "buckling_utilisation": 100059.58183568447,
           "compliance_only_i_units": 2477.6215984711193,
-          "critical_ridge_height_m": 4.371428571428572e-07,
+          "critical_ridge_height_m": 4.6836734693877563e-07,
           "effective_buckling_width_m": 0.9677630755080551,
           "entry_thickness_m": 0.000135,
           "exit_tension_pa": 37000000.0,
@@ -20236,7 +20236,7 @@
           "bite_source": "derived_slab_hitchcock",
           "buckling_utilisation": 79279.37197067545,
           "compliance_only_i_units": 3374.9687376474126,
-          "critical_ridge_height_m": 2.5714285714285716e-07,
+          "critical_ridge_height_m": 2.755102040816327e-07,
           "effective_buckling_width_m": 0.8221752966374397,
           "entry_thickness_m": 8.5e-05,
           "exit_tension_pa": 39000000.0,
@@ -20293,7 +20293,7 @@
           "bite_source": "supplied",
           "buckling_utilisation": 0.0,
           "compliance_only_i_units": 3128.341617925614,
-          "critical_ridge_height_m": 1.542857142857143e-07,
+          "critical_ridge_height_m": 1.653061224489796e-07,
           "effective_buckling_width_m": null,
           "entry_thickness_m": 5e-05,
           "exit_tension_pa": 40000000.0,
@@ -20354,7 +20354,7 @@
           "bite_source": "supplied",
           "buckling_utilisation": 0.0,
           "compliance_only_i_units": 2081.7385170135544,
-          "critical_ridge_height_m": 9.257142857142858e-08,
+          "critical_ridge_height_m": 9.918367346938777e-08,
           "effective_buckling_width_m": null,
           "entry_thickness_m": 3e-05,
           "exit_tension_pa": 42000000.0,
@@ -20411,7 +20411,7 @@
           "bite_source": "supplied",
           "buckling_utilisation": 0.0,
           "compliance_only_i_units": 2669.181716033433,
-          "critical_ridge_height_m": 1.2857142857142858e-07,
+          "critical_ridge_height_m": 1.3775510204081635e-07,
           "effective_buckling_width_m": null,
           "entry_thickness_m": 5e-05,
           "exit_tension_pa": 40000000.0,
@@ -20473,7 +20473,7 @@
           "bite_source": "supplied",
           "buckling_utilisation": null,
           "compliance_only_i_units": 296.7398539559598,
-          "critical_ridge_height_m": 6.171428571428573e-08,
+          "critical_ridge_height_m": 6.612244897959184e-08,
           "effective_buckling_width_m": null,
           "entry_thickness_m": 2.5e-05,
           "exit_tension_pa": 42000000.0,

@@ -10,8 +10,11 @@ unknown, not unlimited", as ``operating.EquipmentLimits`` says).
 Frames (L7). Force: total roll force of the pass (both sides), N. Torque: at ONE work roll, on
 the roll shaft, N m. Roll mechanical power: both work rolls, at the rolls, W,
 ``P_roll = 2*T*V_r/R`` [D] with ``R`` the work-roll RADIUS and ``V_r = u_x/(1 + f)`` the roll
-surface speed (``u_x`` strip exit speed, ``f`` forward slip; with ``f`` unknown or ``|f| >= 0.5``
-``V_r = u_x``, the rule of the roll-mark kinematics, L-BITE-04). Motor power: on the motor shaft,
+surface speed (``u_x`` strip exit speed, ``f`` forward slip, the roll gap's own slip at any
+value, so power is continuous in the reduction; with ``f`` unknown ``V_r = u_x``, flag
+``FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS``; ``|f| >= 0.5`` is used and flagged
+``FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED``, L-BITE-04; the 0.5 limit of the roll-mark
+kinematics applies to the mark spacings only). Motor power: on the motor shaft,
 ``P_motor = P_roll/eta`` (null efficiency: eta = 1, flag ``DRIVE_LOSSES_NOT_INCLUDED``). Reel
 tension FORCE over the whole width: entry ``sigma_e*B*H``, exit ``sigma_x*B*h`` (the case's
 tensions are stresses). Self-check (L9): ``P_roll`` equals the bite's dissipation minus the net
@@ -94,8 +97,10 @@ DENSITY_FLAG = 'COIL_MASS_DENSITY_FROM_MEMORY'
 LARGE_SLIP_POWER_FLAG = 'POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP'
 LARGE_SLIP_BITE_FLAG = 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL'
 SLIP_UNKNOWN_FLAG = 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS'
-SLIP_OUTSIDE_FLAG = 'FORWARD_SLIP_OUTSIDE_KINEMATICS_DOMAIN_ZERO_USED_IN_KINEMATICS'
-SLIP_KINEMATICS_LIMIT = 0.5      # as band_diagnosis.SLIP_KINEMATICS_LIMIT (band_signatures)
+SLIP_HALF_OR_MORE_FLAG = 'FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED'
+# as band_diagnosis.SLIP_KINEMATICS_LIMIT (band_signatures): a slip this large is only flagged
+# here; the roll speed and power use it (Phase 4 research, appendix item 1)
+SLIP_KINEMATICS_LIMIT = 0.5
 TOP_FLAGS = (CHECKED_FLAG, EXCEEDED_FLAG, REEL_BELOW_FLAG, CASE_WIDE_FLAG, DRIVE_LOSS_FLAG,
              DENSITY_FLAG, LARGE_SLIP_POWER_FLAG)
 
@@ -386,11 +391,16 @@ def pass_quantities(case, src, state, eta):
     if f is None:
         v_r = u_x
         flags.append(SLIP_UNKNOWN_FLAG)
-    elif abs(f) >= SLIP_KINEMATICS_LIMIT:
-        v_r = u_x
-        flags.append(SLIP_OUTSIDE_FLAG)
+    elif 1 + f <= 0:
+        # L1: no bite model gives this (BiteResponse refuses a slip of -0.5 or less); refused
+        raise ValueError(f'the forward slip of the roll-gap result, {f:.4g}, gives no positive '
+                         'roll surface speed (1 + slip must be above zero)')
     else:
+        # the roll gap's own slip at any value: torque times roll speed is the roll power, and
+        # the 0.5 limit belongs to the roll-mark spacings, not to power (L-BITE-04)
         v_r = u_x / (1 + f)
+        if abs(f) >= SLIP_KINEMATICS_LIMIT:
+            flags.append(SLIP_HALF_OR_MORE_FLAG)
     torque = None if state is None else state.get('torque_per_work_roll_nm')
     p_roll = None if torque is None else 2 * torque * v_r / radius
     q = {'force_n': None if state is None else state['force_n'],
@@ -750,8 +760,8 @@ def section(case, pass_states, heat_rows, stack_rows=None):
     basis = [
         'Per pass: the nominal state of the roll-gap model the engine used for that pass '
         '(force, forward slip, torque per work roll); no other model.',
-        'Roll surface speed V_r = u_x/(1 + f); with f unknown or |f| >= 0.5, V_r = u_x (the '
-        'rule of the roll-mark kinematics, L-BITE-04).',
+        'Roll surface speed V_r = u_x/(1 + f) with the roll gap\'s own slip at any value (a '
+        'slip of 0.5 or more is used and flagged); with f unknown, V_r = u_x (L-BITE-04).',
         'Roll power P_roll = 2*T*V_r/R, both work rolls, at the rolls [D]; motor power '
         'P_roll/efficiency (efficiency 1 when not entered).',
         'Reel tension forces: entry tension stress * width * entry thickness, exit tension '

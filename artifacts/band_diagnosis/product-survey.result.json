@@ -3037,7 +3037,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -3288,7 +3288,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -3511,7 +3511,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -3729,7 +3729,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -3941,7 +3941,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -4161,7 +4161,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -4411,7 +4411,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -4667,7 +4667,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -4940,7 +4940,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -5423,7 +5423,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -5535,9 +5535,9 @@
       "bite_status": "DOUBLED_PASS_NOT_MODELLED",
       "catalogue_values_used": [
         {
-          "basis": "last pass of the published schedule \"PK-S16 Alcoa Yennora 1145, 29 \u00b5m \u2192 2\u00d76.5 \u00b5m\" (step 2; doubled pass, gauges per sheet)",
+          "basis": "last pass of the published schedule \"PK-S16 Alcoa Yennora 1145, 0.22 mm \u2192 2\u00d76.5 \u00b5m\" (step 5; doubled pass, gauges per sheet)",
           "item": "final pass gauges",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S16"
           ],
@@ -5563,15 +5563,15 @@
           "value": "doubled"
         },
         {
-          "basis": "middle of the published doubled final-pass speed span 490-700 m/min",
+          "basis": "middle of the published doubled final-pass speed span 466-700 m/min",
           "item": "exit speed",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S16"
           ],
           "unit": "m/s",
-          "value": 9.916666666685
+          "value": 9.716666666685
         }
       ],
       "closed_gap_likely": true,
@@ -5580,7 +5580,7 @@
       "doubled": true,
       "entry_tension_pa": 36000000.0,
       "entry_thickness_m": 1.4e-05,
-      "exit_speed_m_s": 9.916666666685,
+      "exit_speed_m_s": 9.716666666685,
       "exit_tension_pa": 41400000.0,
       "exit_thickness_m": 6.5e-06,
       "family": "packaging_household",
@@ -5654,7 +5654,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -5664,7 +5664,7 @@
         },
         {
           "item": "final_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -5674,7 +5674,7 @@
         },
         {
           "item": "final_pass_entry_gauge",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -5684,7 +5684,7 @@
         },
         {
           "item": "exit_speed",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S16"
@@ -5737,7 +5737,7 @@
       "reduction_fraction": 0.5357142857142858,
       "roller_wrinkle_threshold_pa": -2226268.46431488,
       "rolling_mode_published": "doubled",
-      "schedule": "PK-S16 Alcoa Yennora 1145, 29 \u00b5m \u2192 2\u00d76.5 \u00b5m",
+      "schedule": "PK-S16 Alcoa Yennora 1145, 0.22 mm \u2192 2\u00d76.5 \u00b5m",
       "trough_onset_lateral_stress_pa": -7087.079687042292,
       "vendor_level_input": true,
       "weakest_read_status": "vendor_or_trade_page"
@@ -5899,7 +5899,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -6156,7 +6156,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -6425,7 +6425,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -6691,7 +6691,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",
@@ -6952,7 +6952,7 @@
         },
         {
           "item": "per_pass_reduction",
-          "read_status": "abstract_or_snippet",
+          "read_status": "excerpt",
           "sources": [
             "PK-S2",
             "PK-S3",

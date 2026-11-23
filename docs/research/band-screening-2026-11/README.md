@@ -59,14 +59,39 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 
 ## Statements later corrected
 
-- **Pending: found by the Phase 4 research, not yet corrected.** Literature report, part 9: the
-  converter-foil record PK-S16 in the products guide (the doubled final pass ran at 466 and later
-  about 530 m/min, not 490-600 m/min; the oil window was 38-42 C, 55 C only after the additive
-  change; the thesis prints five passes from 0.22 mm; its read status), and the cause of the
-  speed effect (backup-roll bearing float and softening by bite heat beside the oil film).
-  Repository report, appendix: a step in the roll power of `mill_limits` where the forward slip
-  crosses 0.5, two tables of `docs/limitations.md` broken by blank lines, two stale sentences, and
-  coil sizes in the mill-data scenario that contradict each other.
+- **Roll power at a forward slip of 0.5** (Phase 4 repository report, appendix item 1;
+  corrected after the Phase 4 research). `mill_limits` took the roll surface speed as the strip
+  exit speed where the forward slip was 0.5 or more, so the roll and motor power stepped up by the
+  factor 1 + slip. The roll speed and power now use the roll gap's own slip at any value and are
+  continuous in the reduction; a slip of 0.5 or more is flagged per pass
+  (`FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED`). Corrected in `physicroll/mill_limits.py`,
+  register row L-BITE-04, guide 3.13 ("Frames") and the bite-failure paragraph of guide 6.4;
+  test `tests/test_mill_limits.py` (power continuous across the crossing).
+- **Two register tables that did not render** (Phase 4 repository report, appendix item 2).
+  Blank lines cut the tables of `docs/limitations.md` sections 2.8 and 2.9 before L-COIL-13 and
+  L-DYN-09, and two headings followed a table row. Corrected in `docs/limitations.md` (hand-written
+  part); `tests/test_limitations_register.py` now checks every register row and heading.
+- **Two stale sentences** (Phase 4 repository report, appendix item 3). The gap study's section 8
+  now says it was the proposal as written and points to section 11 for what was built (Phases 0
+  to 3a); `docs/limitations.md` section 6 now names the phases built through Phase 3a.
+- **Coil sizes of the mill-data scenario** (Phase 4 repository report, appendix item 4). The
+  finished exit coil `width_model.coil.outer_radius_m` is now 0.5 m (was 0.6 m), the size a coil
+  wound from the 1.0 m entry coil on the same 0.3 m core has; the mill-limit check reads an exit
+  coil of 1.0 m and 2316 kg (was 1.2 m and 3435 kg). Corrected in
+  `scenarios/band_diagnosis_mill_data.json`, the mill-data artifact pair, guide 3.13 and 5.3 (what
+  each of the three coil inputs means) and `tests/test_mill_limits.py`; no score moved.
+- **The converter-foil record PK-S16** (Phase 4 literature report, part 9 items 1 to 4). The
+  doubled final pass ran at 466 m/min and, after the settings were unified, about 530 m/min (490
+  and 600 m/min belong to the two single-sheet passes); the oil window was 38 to 42 C, 55 C only
+  after the film strength was raised by additions; the route from 0.22 mm in five passes and the
+  6.35 um variant are added; the speed effect has three named causes, and the tool's speed
+  sensitivity covers the friction part only; the read status records the OCR reading of
+  2026-11-23. Corrected in `physicroll/band_products.py`, `docs/thin-gauge-products.md`
+  (generated), the product-survey artifact pair and `tests/test_band_products.py`.
+- **Gauge section and roll stack** (Phase 4 repository report, appendix item 5, not an error).
+  Guide 7.16 now says that `foil_gauge_control` with `gap_mode: "position"` changes what the roll
+  stack holds when an actuator moves, and with it the bending for a flat profile (about 118 / 121
+  against 111 / 114 kN per chock on the mill-data demo), with a pointer to L-SHAPE-23.
 - **The tension feedback and the literature** (Phase 3 research, part 4 item 1; corrected by
   SPEC23 package 3). The guide (7.8, 7.14, 14) and register rows L-SHAPE-02, L-SHAPE-19 and part
   3 said the literature neither supports nor contradicts the pointwise exit-tension feedback.
