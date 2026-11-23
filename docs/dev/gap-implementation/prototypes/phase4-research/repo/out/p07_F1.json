@@ -1,0 +1,404 @@
+{
+ "case_pass": "F1",
+ "sweep": [
+  {
+   "exit_speed_m_s": 0.3,
+   "friction_coefficient": 0.055211354524957415,
+   "closure_friction_coefficient": 0.08928393097315324,
+   "film_thickness_m": 2.19272531318698e-09,
+   "film_ratio": 0.00877090125274792,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "status": "FAILED: Coulomb shear mu*p reaches 1.16 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+  },
+  {
+   "exit_speed_m_s": 0.5,
+   "friction_coefficient": 0.054737452503148806,
+   "closure_friction_coefficient": 0.08881002895134463,
+   "film_thickness_m": 3.6545421886449658e-09,
+   "film_ratio": 0.014618168754579863,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "status": "FAILED: Coulomb shear mu*p reaches 1.14 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+  },
+  {
+   "exit_speed_m_s": 1.0,
+   "friction_coefficient": 0.053564750126403674,
+   "closure_friction_coefficient": 0.0876373265745995,
+   "film_thickness_m": 7.3090843772899316e-09,
+   "film_ratio": 0.029236337509159726,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "status": "FAILED: Coulomb shear mu*p reaches 1.09 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+  },
+  {
+   "exit_speed_m_s": 2.0,
+   "friction_coefficient": 0.05127015262435798,
+   "closure_friction_coefficient": 0.0853427290725538,
+   "film_thickness_m": 1.4618168754579863e-08,
+   "film_ratio": 0.05847267501831945,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "gauge_at_constant_gap_m": 3.9375306904886516e-05,
+   "gauge_change_percent": 31.251023016288393,
+   "gauge_change_percent_with_kiss_spring": 25.442382733428293,
+   "force_at_gauge_n": 3153460.7304486763,
+   "forward_slip": 0.3654733613429739,
+   "screw_move_to_hold_gauge_m": -0.000868025223572407,
+   "entry_tension_note": "tensions must stay below the mean flow stress",
+   "entry_tension_to_hold_gauge_pa": null,
+   "entry_tension_status": "NOT_ATTAINABLE_BELOW_FLOW_STRESS_OR_NEGATIVE",
+   "motor_power_w": 26287.43474785851,
+   "torque_per_work_roll_nm": 1211.4492261606829,
+   "roll_surface_speed_m_s": 1.4646935316504122,
+   "bite_heat_per_width_w_m": 22206.195623215426,
+   "strip_exit_temperature_k": 346.6572910638367,
+   "steady_thermal_crown_m": 2.2854558591958175e-06,
+   "steady_max_surface_excess_k": 3.0650891739683175
+  },
+  {
+   "exit_speed_m_s": 4.0,
+   "friction_coefficient": 0.04687739599559025,
+   "closure_friction_coefficient": 0.08094997244378607,
+   "film_thickness_m": 2.9236337509159726e-08,
+   "film_ratio": 0.1169453500366389,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "gauge_at_constant_gap_m": 3.8026213510087036e-05,
+   "gauge_change_percent": 26.75404503362344,
+   "gauge_change_percent_with_kiss_spring": 21.397918485384682,
+   "force_at_gauge_n": 2622743.056692137,
+   "forward_slip": 0.33583810598253594,
+   "screw_move_to_hold_gauge_m": -0.0006380475649445733,
+   "entry_tension_note": "tensions must stay below the mean flow stress",
+   "entry_tension_to_hold_gauge_pa": null,
+   "entry_tension_status": "NOT_ATTAINABLE_BELOW_FLOW_STRESS_OR_NEGATIVE",
+   "motor_power_w": 48891.229162342555,
+   "torque_per_work_roll_nm": 1102.119192507068,
+   "roll_surface_speed_m_s": 2.9943748288703884,
+   "bite_heat_per_width_w_m": 41342.6909686188,
+   "strip_exit_temperature_k": 344.34133063476037,
+   "steady_thermal_crown_m": 4.2549789667876916e-06,
+   "steady_max_surface_excess_k": 5.70647204324149
+  },
+  {
+   "exit_speed_m_s": 6.5,
+   "friction_coefficient": 0.04173561825386109,
+   "closure_friction_coefficient": 0.07580819470205691,
+   "film_thickness_m": 4.7509048452384555e-08,
+   "film_ratio": 0.19003619380953823,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "gauge_at_constant_gap_m": 3.6144075311328305e-05,
+   "gauge_change_percent": 20.48025103776101,
+   "gauge_change_percent_with_kiss_spring": 15.993345296456663,
+   "force_at_gauge_n": 2083498.3206060366,
+   "forward_slip": 0.2967251414397034,
+   "screw_move_to_hold_gauge_m": -0.0004043748459739298,
+   "entry_tension_note": "no neutral point or no-slip zone found in the bite (outside domain)",
+   "entry_tension_to_hold_gauge_pa": null,
+   "entry_tension_status": "NOT_ATTAINABLE_BELOW_FLOW_STRESS_OR_NEGATIVE",
+   "motor_power_w": 71281.09115140657,
+   "torque_per_work_roll_nm": 959.8705927471809,
+   "roll_surface_speed_m_s": 5.0126274198580765,
+   "bite_heat_per_width_w_m": 60375.909292838805,
+   "strip_exit_temperature_k": 341.1814446437154,
+   "steady_thermal_crown_m": 6.213872961908238e-06,
+   "steady_max_surface_excess_k": 8.333599600048899
+  },
+  {
+   "exit_speed_m_s": 9.0,
+   "friction_coefficient": 0.03695625159276274,
+   "closure_friction_coefficient": 0.07102882804095856,
+   "film_thickness_m": 6.578175939560938e-08,
+   "film_ratio": 0.26312703758243755,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "gauge_at_constant_gap_m": 3.401548139425355e-05,
+   "gauge_change_percent": 13.38493798084517,
+   "gauge_change_percent_with_kiss_spring": 10.183470337126966,
+   "force_at_gauge_n": 1653657.3047463947,
+   "forward_slip": 0.25599372840661516,
+   "screw_move_to_hold_gauge_m": -0.000218110405768085,
+   "entry_tension_to_hold_gauge_pa": 99407850.72512038,
+   "entry_tension_status": "FOUND",
+   "entry_tension_change_percent": 184.0224306432011,
+   "entry_reel_force_n": 5964.471043507223,
+   "inside_trim_limit_10_percent": false,
+   "inside_entry_reel_range": false,
+   "motor_power_w": 87280.0929522317,
+   "torque_per_work_roll_nm": 822.1743702206207,
+   "roll_surface_speed_m_s": 7.165640875784964,
+   "bite_heat_per_width_w_m": 74083.41079352642,
+   "strip_exit_temperature_k": 337.99125952534035,
+   "steady_thermal_crown_m": 7.624645469487509e-06,
+   "steady_max_surface_excess_k": 10.225626243817374
+  },
+  {
+   "exit_speed_m_s": 11.0,
+   "friction_coefficient": 0.033376467099760734,
+   "closure_friction_coefficient": 0.06744904354795656,
+   "film_thickness_m": 8.039992815018926e-08,
+   "film_ratio": 0.32159971260075704,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "gauge_at_constant_gap_m": 3.2110494640563287e-05,
+   "gauge_change_percent": 7.034982135210943,
+   "gauge_change_percent_with_kiss_spring": 5.2324085167381185,
+   "force_at_gauge_n": 1376207.9343553486,
+   "forward_slip": 0.22280721326304165,
+   "screw_move_to_hold_gauge_m": -9.788234526529832e-05,
+   "entry_tension_to_hold_gauge_pa": 71566965.49774826,
+   "entry_tension_status": "FOUND",
+   "entry_tension_change_percent": 104.47704427928075,
+   "entry_reel_force_n": 4294.017929864895,
+   "inside_trim_limit_10_percent": false,
+   "inside_entry_reel_range": true,
+   "motor_power_w": 96167.96990047612,
+   "torque_per_work_roll_nm": 721.6049901221506,
+   "roll_surface_speed_m_s": 8.995694399484833,
+   "bite_heat_per_width_w_m": 81789.97491706343,
+   "strip_exit_temperature_k": 335.5889505945304,
+   "steady_thermal_crown_m": 8.417803054977425e-06,
+   "steady_max_surface_excess_k": 11.289352164468312
+  },
+  {
+   "exit_speed_m_s": 13.0,
+   "friction_coefficient": 0.03,
+   "closure_friction_coefficient": 0.06407257644819582,
+   "film_thickness_m": 9.501809690476911e-08,
+   "film_ratio": 0.38007238761907647,
+   "regime": "MIXED_SUBSTANTIAL_CONTACT",
+   "gauge_at_constant_gap_m": 3e-05,
+   "gauge_change_percent": 0.0,
+   "gauge_change_percent_with_kiss_spring": 0.0,
+   "force_at_gauge_n": 1150325.599127737,
+   "forward_slip": 0.1896489804627004,
+   "screw_move_to_hold_gauge_m": -0.0,
+   "entry_tension_to_hold_gauge_pa": 35000000.0,
+   "entry_tension_status": "FOUND",
+   "entry_tension_change_percent": 0.0,
+   "entry_reel_force_n": 2100.0,
+   "inside_trim_limit_10_percent": true,
+   "inside_entry_reel_range": true,
+   "motor_power_w": 102498.81427848352,
+   "torque_per_work_roll_nm": 633.1375898915206,
+   "roll_surface_speed_m_s": 10.927593108131608,
+   "bite_heat_per_width_w_m": 87365.67856540294,
+   "strip_exit_temperature_k": 333.4311536186437,
+   "steady_thermal_crown_m": 8.991653031728789e-06,
+   "steady_max_surface_excess_k": 12.058958489872396
+  }
+ ],
+ "thermal_transient": {
+  "ramp_75s": {
+   "ramp_s": 75.0,
+   "run_s": 2640.570565606552,
+   "coil_length_m": 35342.917352885175,
+   "total_s": 2850.570565606552,
+   "steady_run_crown_m": 8.991653031728789e-06,
+   "snapshots": [
+    {
+     "time_s": 0.0,
+     "thermal_crown_m": 0.0,
+     "fraction_of_steady_run_crown": 0.0
+    },
+    {
+     "time_s": 60.0,
+     "thermal_crown_m": 6.225103859696468e-07,
+     "fraction_of_steady_run_crown": 0.06923202928015554
+    },
+    {
+     "time_s": 135.0,
+     "thermal_crown_m": 2.3509107858985498e-06,
+     "fraction_of_steady_run_crown": 0.2614547934181741
+    },
+    {
+     "time_s": 165.0,
+     "thermal_crown_m": 3.1172943470835273e-06,
+     "fraction_of_steady_run_crown": 0.34668757080411694
+    },
+    {
+     "time_s": 195.0,
+     "thermal_crown_m": 3.719720611066921e-06,
+     "fraction_of_steady_run_crown": 0.4136859594049244
+    },
+    {
+     "time_s": 255.0,
+     "thermal_crown_m": 4.664604542909139e-06,
+     "fraction_of_steady_run_crown": 0.5187705226668754
+    },
+    {
+     "time_s": 375.0,
+     "thermal_crown_m": 5.991058261228521e-06,
+     "fraction_of_steady_run_crown": 0.6662910857534107
+    },
+    {
+     "time_s": 615.0,
+     "thermal_crown_m": 7.517876066920423e-06,
+     "fraction_of_steady_run_crown": 0.83609499169865
+    },
+    {
+     "time_s": 1035.0,
+     "thermal_crown_m": 8.57323508738143e-06,
+     "fraction_of_steady_run_crown": 0.9534659597216563
+    },
+    {
+     "time_s": 1935.0,
+     "thermal_crown_m": 8.965407773975329e-06,
+     "fraction_of_steady_run_crown": 0.9970811531916491
+    },
+    {
+     "time_s": 2775.570565606552,
+     "thermal_crown_m": 8.989840505017138e-06,
+     "fraction_of_steady_run_crown": 0.9997984211907137
+    },
+    {
+     "time_s": 2850.570565606552,
+     "thermal_crown_m": 7.760017791745413e-06,
+     "fraction_of_steady_run_crown": 0.8630246034141539
+    }
+   ],
+   "relative_energy_residual": -7.280244941733665e-14,
+   "wall_s": 0.9891366958618164
+  },
+  "ramp_25s": {
+   "ramp_s": 25.4,
+   "run_s": 2691.3151809911674,
+   "coil_length_m": 35342.917352885175,
+   "total_s": 2802.1151809911676,
+   "steady_run_crown_m": 8.991653031728789e-06,
+   "snapshots": [
+    {
+     "time_s": 0.0,
+     "thermal_crown_m": 0.0,
+     "fraction_of_steady_run_crown": 0.0
+    },
+    {
+     "time_s": 60.0,
+     "thermal_crown_m": 6.225103859696468e-07,
+     "fraction_of_steady_run_crown": 0.06923202928015554
+    },
+    {
+     "time_s": 85.4,
+     "thermal_crown_m": 1.390865522406075e-06,
+     "fraction_of_steady_run_crown": 0.15468407394036854
+    },
+    {
+     "time_s": 115.4,
+     "thermal_crown_m": 2.3997610705839885e-06,
+     "fraction_of_steady_run_crown": 0.26688764147326044
+    },
+    {
+     "time_s": 145.4,
+     "thermal_crown_m": 3.1296766575250895e-06,
+     "fraction_of_steady_run_crown": 0.3480646602444978
+    },
+    {
+     "time_s": 205.4,
+     "thermal_crown_m": 4.221962005838096e-06,
+     "fraction_of_steady_run_crown": 0.469542362337613
+    },
+    {
+     "time_s": 325.4,
+     "thermal_crown_m": 5.701733021239927e-06,
+     "fraction_of_steady_run_crown": 0.6341139945147192
+    },
+    {
+     "time_s": 565.4,
+     "thermal_crown_m": 7.37655745524157e-06,
+     "fraction_of_steady_run_crown": 0.8203783474753705
+    },
+    {
+     "time_s": 985.4,
+     "thermal_crown_m": 8.53230018866313e-06,
+     "fraction_of_steady_run_crown": 0.9489134154259796
+    },
+    {
+     "time_s": 1885.4,
+     "thermal_crown_m": 8.96275646771399e-06,
+     "fraction_of_steady_run_crown": 0.9967862901389953
+    },
+    {
+     "time_s": 2776.7151809911675,
+     "thermal_crown_m": 8.989954278869787e-06,
+     "fraction_of_steady_run_crown": 0.9998110744650613
+    },
+    {
+     "time_s": 2802.1151809911676,
+     "thermal_crown_m": 8.431262937650998e-06,
+     "fraction_of_steady_run_crown": 0.937676632750358
+    }
+   ],
+   "relative_energy_residual": -1.3143401032234583e-13,
+   "wall_s": 0.9140193462371826
+  }
+ },
+ "time_scales": {
+  "per_revolution_s": 0.07762276725311508,
+  "skin_depth_m": 0.0005175661474666747,
+  "surface_film_s": 12.404296909671533,
+  "bulk_s": 72.2010662184971,
+  "mean_htc_w_m2k": 3449.273854853385,
+  "scale_meaning": {
+   "per_revolution_s": "the skin cycle under bite and sprays (this module)",
+   "surface_film_s": "a step in the spray coefficient reaches 0.57 of its surface change (half-space, constant h)",
+   "bulk_s": "the lumped roll body (roll_thermal, radially lumped limit)"
+  },
+  "events": [
+   {
+    "duration_s": 75.0,
+    "over_per_revolution": 966.2113662533743,
+    "over_surface_film": 6.046291905631756,
+    "over_bulk": 1.0387658233887112
+   },
+   {
+    "duration_s": 25.4,
+    "over_per_revolution": 327.2235827044761,
+    "over_surface_film": 2.0476775253739548,
+    "over_bulk": 0.3517953588543101
+   },
+   {
+    "duration_s": 2640.570565606552,
+    "over_per_revolution": 34017.99058510869,
+    "over_surface_film": 212.87547249435153,
+    "over_bulk": 36.572459437310464
+   }
+  ]
+ },
+ "reels": {
+  "entry": {
+   "coil_radius_m": 0.5,
+   "inertia_kg_m2": 365.50975750094125,
+   "tension_force_n": 2100.0,
+   "ramp_75s": {
+    "strip_acceleration_m_s2": 0.10160000000000001,
+    "inertia_torque_nm": 74.27158272419126,
+    "as_strip_force_n": 148.54316544838252,
+    "fraction_of_tension_force": 0.07073484068970597,
+    "bare_core_fraction_of_tension_force": 0.10751322751322752
+   },
+   "ramp_0.5_m_s2": {
+    "strip_acceleration_m_s2": 0.3,
+    "inertia_torque_nm": 219.30585450056475,
+    "as_strip_force_n": 438.6117090011295,
+    "fraction_of_tension_force": 0.20886271857196642,
+    "bare_core_fraction_of_tension_force": 0.3174603174603175
+   }
+  },
+  "exit": {
+   "coil_radius_m": 0.45,
+   "inertia_kg_m2": 256.11989400202634,
+   "tension_force_n": 1440.0,
+   "ramp_75s": {
+    "strip_acceleration_m_s2": 0.16933333333333334,
+    "inertia_torque_nm": 96.3769675207625,
+    "as_strip_force_n": 214.17103893502778,
+    "fraction_of_tension_force": 0.14872988814932483,
+    "bare_core_fraction_of_tension_force": 0.26131687242798357
+   },
+   "ramp_0.5_m_s2": {
+    "strip_acceleration_m_s2": 0.5,
+    "inertia_torque_nm": 284.5776600022515,
+    "as_strip_force_n": 632.3948000050033,
+    "fraction_of_tension_force": 0.43916305555903007,
+    "bare_core_fraction_of_tension_force": 0.771604938271605
+   }
+  }
+ },
+ "mean_htc_over_strip_w_m2k": 3449.273854853385,
+ "revolution_time_s": 0.07762276725311508,
+ "roll_gap_solves": 121
+}

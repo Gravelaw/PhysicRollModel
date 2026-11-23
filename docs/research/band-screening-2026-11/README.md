@@ -31,6 +31,8 @@ Maintained documents built from these reports:
 | [roll-grinding.md](roll-grinding.md) (2026-11-20) | Roll grinding for foil and thin-strip mills: ground camber, accuracy and roughness, grinding marks that print, wear, open data | `RG` (ids `RG1`-`RG51`) |
 | [spray-nozzles.md](spray-nozzles.md) (2026-11-20) | Coolant nozzles and spray headers on aluminium cold and foil mills: nozzle types, rows and pitch, zone control and valves, flow and pressure, footprint and heat transfer, the basis of published coefficients | `SN` |
 | [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md) (2026-11-21) | Research for Phase 3, before it is built: the four-high roll stack, the closed gap (roll kiss), the width-coupled strip model, edge drop and roll ends, spray rows, mill limits, published cases to check against, and a ranked plan | `P3` |
+| [phase4-literature.md](phase4-literature.md) (2026-11-23) | Research for Phase 4, before it is built, literature side: published pass-schedule and set-up systems, the transitions of a coil (threading, ramps, steady running, tail-out), rejects by pass, links from product property to process value, product-first approaches already tried, checkable data | `P4` |
+| [phase4-repo-and-framing.md](phase4-repo-and-framing.md) (2026-11-23) | Research for Phase 4, repository side: what the code can already compute toward a product-first recipe, the recorded limitations against that goal, three Houses of Quality worked for one product with computed sensitivities, a pass-count search, a speed sweep along a coil, which rejects have a margin, and candidate packages | none (repository results and its own calculations only) |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.
@@ -57,6 +59,14 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 
 ## Statements later corrected
 
+- **Pending: found by the Phase 4 research, not yet corrected.** Literature report, part 9: the
+  converter-foil record PK-S16 in the products guide (the doubled final pass ran at 466 and later
+  about 530 m/min, not 490-600 m/min; the oil window was 38-42 C, 55 C only after the additive
+  change; the thesis prints five passes from 0.22 mm; its read status), and the cause of the
+  speed effect (backup-roll bearing float and softening by bite heat beside the oil film).
+  Repository report, appendix: a step in the roll power of `mill_limits` where the forward slip
+  crosses 0.5, two tables of `docs/limitations.md` broken by blank lines, two stale sentences, and
+  coil sizes in the mill-data scenario that contradict each other.
 - **The tension feedback and the literature** (Phase 3 research, part 4 item 1; corrected by
   SPEC23 package 3). The guide (7.8, 7.14, 14) and register rows L-SHAPE-02, L-SHAPE-19 and part
   3 said the literature neither supports nor contradicts the pointwise exit-tension feedback.

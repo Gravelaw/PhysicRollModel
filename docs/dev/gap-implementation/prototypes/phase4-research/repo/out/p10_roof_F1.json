@@ -1,0 +1,620 @@
+{
+ "case_pass": "F1",
+ "base": {
+  "stack.pointwise.kiss_force_n": 54428.7830858011,
+  "stack.kernel.kiss_force_n": 61129.00952325462,
+  "stack.pointwise.low_order_i_units": 304.7252096341898,
+  "stack.kernel.low_order_i_units": 2873.5990987830364,
+  "stack.pointwise.crown_25_mm_m": 5.5402801315101156e-08,
+  "stack.pointwise.edge_drop_m": 1.7485853668061316e-08,
+  "stack.pointwise.open_gap_outside_strip_m": -2.1702104101029493e-05,
+  "stack.pointwise.bending_for_flat_n_per_chock": 118131.90697133307,
+  "roll.thermal_crown_m": 8.963374111531852e-06,
+  "case.force_n": 1150325.599127737,
+  "stack.pointwise.exit_crown_with_entry_profile_m": 6.015514655505688e-07
+ },
+ "pairs": [
+  {
+   "x": "bending",
+   "y": "camber",
+   "x_unit": "per 10 kN per chock",
+   "y_unit": "per um",
+   "status": "OK",
+   "outputs": {
+    "stack.pointwise.kiss_force_n": {
+     "base": 54428.7830858011,
+     "d_dx": -22681.189114466702,
+     "d_dy": -5531.761976404647,
+     "mixed": 784.6502215828277,
+     "mixed_times_steps_over_main": 0.1383790272410992
+    },
+    "stack.kernel.kiss_force_n": {
+     "base": 61129.00952325462,
+     "d_dx": -23636.07359017222,
+     "d_dy": -6116.962526601565,
+     "mixed": 640.6778530537431,
+     "mixed_times_steps_over_main": 0.10842373638913264
+    },
+    "stack.pointwise.low_order_i_units": {
+     "base": 304.7252096341898,
+     "d_dx": -9.847283766631989,
+     "d_dy": -9.354994856534598,
+     "mixed": -0.48293374868227446,
+     "mixed_times_steps_over_main": -0.10324618155079761
+    },
+    "stack.kernel.low_order_i_units": {
+     "base": 2873.5990987830364,
+     "d_dx": -86.95893280518561,
+     "d_dy": -86.58073822759897,
+     "mixed": -3.7024974996578095,
+     "mixed_times_steps_over_main": -0.08552704852030427
+    },
+    "stack.pointwise.crown_25_mm_m": {
+     "base": 5.5402801315101156e-08,
+     "d_dx": -2.334526838306445e-09,
+     "d_dy": -1.828344764291631e-09,
+     "mixed": -1.0362505989986886e-10,
+     "mixed_times_steps_over_main": -0.1133539602855122
+    },
+    "stack.pointwise.edge_drop_m": {
+     "base": 1.7485853668061316e-08,
+     "d_dx": -2.3352935333152153e-09,
+     "d_dy": -7.737938844552543e-10,
+     "mixed": -8.466117726838355e-11,
+     "mixed_times_steps_over_main": -0.14501162455273425
+    },
+    "stack.pointwise.open_gap_outside_strip_m": {
+     "base": -2.1702104101029493e-05,
+     "d_dx": 7.910049926257322e-06,
+     "d_dy": 1.8049327975723532e-06,
+     "mixed": 4.325644757185159e-09,
+     "mixed_times_steps_over_main": 0.0021874171705673967
+    },
+    "stack.pointwise.bending_for_flat_n_per_chock": {
+     "base": 118131.90697133307,
+     "d_dx": -626.0164175251703,
+     "d_dy": -4989.815848746974,
+     "mixed": 99.9429560505987,
+     "mixed_times_steps_over_main": 0.04005877534566573
+    },
+    "roll.thermal_crown_m": {
+     "base": 8.963374111531852e-06,
+     "d_dx": 0.0,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "case.force_n": {
+     "base": 1150325.599127737,
+     "d_dx": 0.0,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.exit_crown_with_entry_profile_m": {
+     "base": 6.015514655505688e-07,
+     "d_dx": -2.179231454929008e-09,
+     "d_dy": -1.754181041744588e-09,
+     "mixed": -7.628308900542903e-11,
+     "mixed_times_steps_over_main": -0.08697288043834189
+    }
+   }
+  },
+  {
+   "x": "camber",
+   "y": "spray",
+   "x_unit": "per um",
+   "y_unit": "per %",
+   "status": "OK",
+   "outputs": {
+    "stack.pointwise.kiss_force_n": {
+     "base": 54428.7830858011,
+     "d_dx": -6424.741912800622,
+     "d_dy": 1573.8783673887308,
+     "mixed": -57.529551014109344,
+     "mixed_times_steps_over_main": -0.044771877061308696
+    },
+    "stack.kernel.kiss_force_n": {
+     "base": 61129.00952325462,
+     "d_dx": -6847.932765998843,
+     "d_dy": 1633.5975412591433,
+     "mixed": -48.61303494596977,
+     "mixed_times_steps_over_main": -0.03549467891050406
+    },
+    "stack.pointwise.low_order_i_units": {
+     "base": 304.7252096341898,
+     "d_dx": -8.81209123114068,
+     "d_dy": 0.5584234727905084,
+     "mixed": 0.030146245621767775,
+     "mixed_times_steps_over_main": 0.017105046254647944
+    },
+    "stack.kernel.low_order_i_units": {
+     "base": 2873.5990987830364,
+     "d_dx": -82.48516476576111,
+     "d_dy": 4.964649154559356,
+     "mixed": 0.2376884306330112,
+     "mixed_times_steps_over_main": 0.014407950284635524
+    },
+    "stack.pointwise.crown_25_mm_m": {
+     "base": 5.5402801315101156e-08,
+     "d_dx": -1.7111798721592486e-09,
+     "d_dy": 1.6040283157975083e-10,
+     "mixed": 6.431388872543453e-12,
+     "mixed_times_steps_over_main": 0.018792264265088683
+    },
+    "stack.pointwise.edge_drop_m": {
+     "base": 1.7485853668061316e-08,
+     "d_dx": -6.851702982928602e-10,
+     "d_dy": 2.1842782795705209e-10,
+     "mixed": 5.74941383861026e-12,
+     "mixed_times_steps_over_main": 0.04195609363785356
+    },
+    "stack.pointwise.open_gap_outside_strip_m": {
+     "base": -2.1702104101029493e-05,
+     "d_dx": 1.806301095960785e-06,
+     "d_dy": -4.0226725531570057e-07,
+     "mixed": 9.452965756751971e-11,
+     "mixed_times_steps_over_main": 0.0002616663904453833
+    },
+    "stack.pointwise.bending_for_flat_n_per_chock": {
+     "base": 118131.90697133307,
+     "d_dx": -5097.680423610724,
+     "d_dy": 716.1730012555956,
+     "mixed": -8.666850050515496,
+     "mixed_times_steps_over_main": -0.008500778128787351
+    },
+    "roll.thermal_crown_m": {
+     "base": 8.963374111531852e-06,
+     "d_dx": -1.0587911840678754e-22,
+     "d_dy": -8.875746412822056e-08,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "case.force_n": {
+     "base": 1150325.599127737,
+     "d_dx": 0.0,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.exit_crown_with_entry_profile_m": {
+     "base": 6.015514655505688e-07,
+     "d_dx": -1.6712413814878531e-09,
+     "d_dy": 1.523780565778387e-10,
+     "mixed": 4.918255847793996e-12,
+     "mixed_times_steps_over_main": 0.014714379090516025
+    }
+   }
+  },
+  {
+   "x": "bending",
+   "y": "speed",
+   "x_unit": "per 10 kN per chock",
+   "y_unit": "per %",
+   "status": "OK",
+   "outputs": {
+    "stack.pointwise.kiss_force_n": {
+     "base": 54428.7830858011,
+     "d_dx": -23860.914187107166,
+     "d_dy": -1551.060001493289,
+     "mixed": 206.02111506389483,
+     "mixed_times_steps_over_main": 0.043171253508638575
+    },
+    "stack.kernel.kiss_force_n": {
+     "base": 61129.00952325462,
+     "d_dx": -24657.366215072816,
+     "d_dy": -1646.8779490981433,
+     "mixed": 167.63394999184493,
+     "mixed_times_steps_over_main": 0.03399267150628843
+    },
+    "stack.pointwise.low_order_i_units": {
+     "base": 304.7252096341898,
+     "d_dx": -9.100004996690458,
+     "d_dy": -0.552741329794219,
+     "mixed": -0.12206282197158203,
+     "mixed_times_steps_over_main": -0.0670674477739158
+    },
+    "stack.kernel.low_order_i_units": {
+     "base": 2873.5990987830364,
+     "d_dx": -81.0932235184838,
+     "d_dy": -4.704084498958037,
+     "mixed": -0.9464553575289756,
+     "mixed_times_steps_over_main": -0.05835600784282841
+    },
+    "stack.pointwise.crown_25_mm_m": {
+     "base": 5.5402801315101156e-08,
+     "d_dx": -2.173138362024767e-09,
+     "d_dy": -1.6070566538995758e-10,
+     "mixed": -2.6071954026995114e-11,
+     "mixed_times_steps_over_main": -0.059986870791566234
+    },
+    "stack.pointwise.edge_drop_m": {
+     "base": 1.7485853668061316e-08,
+     "d_dx": -2.21400484531446e-09,
+     "d_dy": -2.220244794079744e-10,
+     "mixed": -2.1709386118821884e-11,
+     "mixed_times_steps_over_main": -0.049027413297594774
+    },
+    "stack.pointwise.open_gap_outside_strip_m": {
+     "base": -2.1702104101029493e-05,
+     "d_dx": 7.909337393063142e-06,
+     "d_dy": 4.3149962918327246e-07,
+     "mixed": 8.519476806288047e-10,
+     "mixed_times_steps_over_main": 0.0005385708298245074
+    },
+    "stack.pointwise.bending_for_flat_n_per_chock": {
+     "base": 118131.90697133307,
+     "d_dx": -766.5878743202284,
+     "d_dy": -709.6637659672218,
+     "mixed": 26.396444119820444,
+     "mixed_times_steps_over_main": 0.07439141008937929
+    },
+    "roll.thermal_crown_m": {
+     "base": 8.963374111531852e-06,
+     "d_dx": 0.0,
+     "d_dy": 8.963374111523961e-08,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "case.force_n": {
+     "base": 1150325.599127737,
+     "d_dx": 0.0,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.exit_crown_with_entry_profile_m": {
+     "base": 6.015514655505688e-07,
+     "d_dx": -2.0630737171071294e-09,
+     "d_dy": -1.4755769077959441e-10,
+     "mixed": -2.026495751279489e-11,
+     "mixed_times_steps_over_main": -0.04911350802629267
+    }
+   }
+  },
+  {
+   "x": "bending",
+   "y": "exit_tension",
+   "x_unit": "per 10 kN per chock",
+   "y_unit": "per %",
+   "status": "OK",
+   "outputs": {
+    "stack.pointwise.kiss_force_n": {
+     "base": 54428.7830858011,
+     "d_dx": -23973.791129226956,
+     "d_dy": -773.2032209026235,
+     "mixed": 100.83152732953894,
+     "mixed_times_steps_over_main": 0.02102953320691384
+    },
+    "stack.kernel.kiss_force_n": {
+     "base": 61129.00952325462,
+     "d_dx": -24765.594118682522,
+     "d_dy": -822.1401031537222,
+     "mixed": 82.74632629497538,
+     "mixed_times_steps_over_main": 0.016705903742594588
+    },
+    "stack.pointwise.low_order_i_units": {
+     "base": 304.7252096341898,
+     "d_dx": -9.03591468994582,
+     "d_dy": -0.19196883446998642,
+     "mixed": -0.0768114121286942,
+     "mixed_times_steps_over_main": -0.042503396039230854
+    },
+    "stack.kernel.low_order_i_units": {
+     "base": 2873.5990987830364,
+     "d_dx": -80.55361121312319,
+     "d_dy": 3.4052321935243755,
+     "mixed": -0.7609313653380809,
+     "mixed_times_steps_over_main": -0.047231362683720114
+    },
+    "stack.pointwise.crown_25_mm_m": {
+     "base": 5.5402801315101156e-08,
+     "d_dx": -2.1593785481209306e-09,
+     "d_dy": -4.1440016127905824e-11,
+     "mixed": -1.677870541962916e-11,
+     "mixed_times_steps_over_main": -0.03885077360389131
+    },
+    "stack.pointwise.edge_drop_m": {
+     "base": 1.7485853668061316e-08,
+     "d_dx": -2.2037030630439665e-09,
+     "d_dy": -3.1419241589957654e-11,
+     "mixed": -1.4659158365602625e-11,
+     "mixed_times_steps_over_main": -0.033260284952714964
+    },
+    "stack.pointwise.open_gap_outside_strip_m": {
+     "base": -2.1702104101029493e-05,
+     "d_dx": 7.909303304166381e-06,
+     "d_dy": 2.220688162174471e-07,
+     "mixed": 9.636153575075278e-10,
+     "mixed_times_steps_over_main": 0.0006091657636899097
+    },
+    "stack.pointwise.bending_for_flat_n_per_chock": {
+     "base": 118131.90697133307,
+     "d_dx": -780.4571629303955,
+     "d_dy": -512.4422004956723,
+     "mixed": 13.011017441029981,
+     "mixed_times_steps_over_main": 0.05078042920136068
+    },
+    "roll.thermal_crown_m": {
+     "base": 8.963374111531852e-06,
+     "d_dx": 2.117582368135751e-22,
+     "d_dy": -4.026178287996127e-09,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "case.force_n": {
+     "base": 1150325.599127737,
+     "d_dx": 2.9103830456733704e-11,
+     "d_dy": -3028.316243505501,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.exit_crown_with_entry_profile_m": {
+     "base": 6.015514655505688e-07,
+     "d_dx": -2.050369458423347e-09,
+     "d_dy": -3.510814795196752e-11,
+     "mixed": -1.4049945369102662e-11,
+     "mixed_times_steps_over_main": -0.034261984617900317
+    }
+   }
+  },
+  {
+   "x": "bending",
+   "y": "exit_gauge",
+   "x_unit": "per 10 kN per chock",
+   "y_unit": "per %",
+   "status": "OK",
+   "outputs": {
+    "stack.pointwise.kiss_force_n": {
+     "base": 54428.7830858011,
+     "d_dx": -23512.074493927037,
+     "d_dy": -5686.343571462824,
+     "mixed": 758.6291881881237,
+     "mixed_times_steps_over_main": 0.09679654447982516
+    },
+    "stack.kernel.kiss_force_n": {
+     "base": 61129.00952325462,
+     "d_dx": -24269.84974377232,
+     "d_dy": -6094.320738457252,
+     "mixed": 618.8717261792553,
+     "mixed_times_steps_over_main": 0.07649883283740462
+    },
+    "stack.pointwise.low_order_i_units": {
+     "base": 304.7252096341898,
+     "d_dx": -9.449614039277954,
+     "d_dy": 3.23887659248633,
+     "mixed": -0.7136741093813109,
+     "mixed_times_steps_over_main": -0.22657246309157497
+    },
+    "stack.kernel.low_order_i_units": {
+     "base": 2873.5990987830364,
+     "d_dx": -83.98524248817483,
+     "d_dy": 21.7134242910862,
+     "mixed": -5.5225463013035965,
+     "mixed_times_steps_over_main": -0.1972684535172179
+    },
+    "stack.pointwise.crown_25_mm_m": {
+     "base": 5.5402801315101156e-08,
+     "d_dx": -2.263407952557469e-09,
+     "d_dy": 1.1913067884046782e-09,
+     "mixed": -1.8081177687233083e-10,
+     "mixed_times_steps_over_main": -0.23965424792472084
+    },
+    "stack.pointwise.edge_drop_m": {
+     "base": 1.7485853668061316e-08,
+     "d_dx": -2.282648752646916e-09,
+     "d_dy": 5.31724154289018e-10,
+     "mixed": -1.6441322990251963e-10,
+     "mixed_times_steps_over_main": -0.21608216732233004
+    },
+    "stack.pointwise.open_gap_outside_strip_m": {
+     "base": -2.1702104101029493e-05,
+     "d_dx": 7.909115878962636e-06,
+     "d_dy": 1.6088296172153155e-06,
+     "mixed": 7.651044160528646e-09,
+     "mixed_times_steps_over_main": 0.0029021110365368024
+    },
+    "stack.pointwise.bending_for_flat_n_per_chock": {
+     "base": 118131.90697133307,
+     "d_dx": -725.691757243434,
+     "d_dy": -3605.653474451575,
+     "mixed": 97.38336947348277,
+     "mixed_times_steps_over_main": 0.05401704304837276
+    },
+    "roll.thermal_crown_m": {
+     "base": 8.963374111531852e-06,
+     "d_dx": -2.117582368135751e-22,
+     "d_dy": -1.6661267516219016e-07,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "case.force_n": {
+     "base": 1150325.599127737,
+     "d_dx": -2.9103830456733704e-11,
+     "d_dy": -26641.07434063665,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.exit_crown_with_entry_profile_m": {
+     "base": 6.015514655505688e-07,
+     "d_dx": -2.148979020957135e-09,
+     "d_dy": 6.693439189609345e-09,
+     "mixed": -1.566239021464534e-10,
+     "mixed_times_steps_over_main": -0.046799230622604514
+    }
+   }
+  },
+  {
+   "x": "spray",
+   "y": "speed",
+   "x_unit": "per %",
+   "y_unit": "per %",
+   "status": "OK",
+   "outputs": {
+    "stack.pointwise.kiss_force_n": {
+     "base": 54428.7830858011,
+     "d_dx": 1624.77970534226,
+     "d_dy": -1759.481993486342,
+     "mixed": -1.4843471742624388,
+     "mixed_times_steps_over_main": -0.004218136871413118
+    },
+    "stack.kernel.kiss_force_n": {
+     "base": 61129.00952325462,
+     "d_dx": 1700.9805793222527,
+     "d_dy": -1840.024954076845,
+     "mixed": 2.9830528230220805,
+     "mixed_times_steps_over_main": 0.008106011867971382
+    },
+    "stack.pointwise.low_order_i_units": {
+     "base": 304.7252096341898,
+     "d_dx": 0.531475330431212,
+     "d_dy": -0.4391249568359029,
+     "mixed": 0.014725926600792149,
+     "mixed_times_steps_over_main": 0.1385381950733657
+    },
+    "stack.kernel.low_order_i_units": {
+     "base": 2873.5990987830364,
+     "d_dx": 4.614016395778458,
+     "d_dy": -3.7116052580520544,
+     "mixed": 0.11762701788851246,
+     "mixed_times_steps_over_main": 0.12746705667987435
+    },
+    "stack.pointwise.crown_25_mm_m": {
+     "base": 5.5402801315101156e-08,
+     "d_dx": 1.5445248872103127e-10,
+     "d_dy": -1.3623051277601537e-10,
+     "mixed": 3.556669667948689e-12,
+     "mixed_times_steps_over_main": 0.11513798506583693
+    },
+    "stack.pointwise.edge_drop_m": {
+     "base": 1.7485853668061316e-08,
+     "d_dx": 2.1474549425561665e-10,
+     "d_dy": -2.0449530192861504e-10,
+     "mixed": 3.9805333357730594e-12,
+     "mixed_times_steps_over_main": 0.09268025272360166
+    },
+    "stack.pointwise.open_gap_outside_strip_m": {
+     "base": -2.1702104101029493e-05,
+     "d_dx": -4.0227783447161747e-07,
+     "d_dy": 4.3269143356489596e-07,
+     "mixed": -4.002867836271663e-09,
+     "mixed_times_steps_over_main": -0.04625545510911189
+    },
+    "stack.pointwise.bending_for_flat_n_per_chock": {
+     "base": 118131.90697133307,
+     "d_dx": 722.5157920484708,
+     "d_dy": -736.7071677540916,
+     "mixed": 4.711948063185991,
+     "mixed_times_steps_over_main": 0.031979789728059295
+    },
+    "roll.thermal_crown_m": {
+     "base": 8.963374111531852e-06,
+     "d_dx": -8.875746412819167e-08,
+     "d_dy": 8.985166649495716e-08,
+     "mixed": -8.875746412830915e-10,
+     "mixed_times_steps_over_main": -0.049391106248035235
+    },
+    "case.force_n": {
+     "base": 1150325.599127737,
+     "d_dx": 0.0,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.exit_crown_with_entry_profile_m": {
+     "base": 6.015514655505688e-07,
+     "d_dx": 1.4495033796039565e-10,
+     "d_dy": -1.2607924083973196e-10,
+     "mixed": 2.976277910751886e-12,
+     "mixed_times_steps_over_main": 0.10266543537018472
+    }
+   }
+  },
+  {
+   "x": "bending",
+   "y": "entry_crown",
+   "x_unit": "per 10 kN per chock",
+   "y_unit": "per %",
+   "status": "OK",
+   "outputs": {
+    "stack.pointwise.kiss_force_n": {
+     "base": 54428.7830858011,
+     "d_dx": -24002.051268904725,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.kernel.kiss_force_n": {
+     "base": 61129.00952325462,
+     "d_dx": -24793.747781509708,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.low_order_i_units": {
+     "base": 304.7252096341898,
+     "d_dx": -9.016158926014825,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.kernel.low_order_i_units": {
+     "base": 2873.5990987830364,
+     "d_dx": -80.35140083086822,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.crown_25_mm_m": {
+     "base": 5.5402801315101156e-08,
+     "d_dx": -2.155138156337989e-09,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.edge_drop_m": {
+     "base": 1.7485853668061316e-08,
+     "d_dx": -2.2005630594314156e-09,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.open_gap_outside_strip_m": {
+     "base": -2.1702104101029493e-05,
+     "d_dx": 7.909293636717753e-06,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.bending_for_flat_n_per_chock": {
+     "base": 118131.90697133307,
+     "d_dx": -783.8617124899647,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "roll.thermal_crown_m": {
+     "base": 8.963374111531852e-06,
+     "d_dx": 0.0,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "case.force_n": {
+     "base": 1150325.599127737,
+     "d_dx": 0.0,
+     "d_dy": 0.0,
+     "mixed": 0.0,
+     "mixed_times_steps_over_main": 0.0
+    },
+    "stack.pointwise.exit_crown_with_entry_profile_m": {
+     "base": 6.015514655505688e-07,
+     "d_dx": -2.0464136699779215e-09,
+     "d_dy": 5.4263717841775465e-09,
+     "mixed": 9.665384411305532e-13,
+     "mixed_times_steps_over_main": 0.0003562374564709438
+    }
+   }
+  }
+ ]
+}

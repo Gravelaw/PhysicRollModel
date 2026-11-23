@@ -1,0 +1,29 @@
+exit_thickness_m       E(force)   -2.316  curvature d2F/dlnx2 /F0    +6.36  E(gauge at constant gap) None
+entry_thickness_m      E(force)   +1.695  curvature d2F/dlnx2 /F0    -1.82  E(gauge at constant gap) 0.7143
+entry_tension_pa       E(force)   -0.148  curvature d2F/dlnx2 /F0    -0.03  E(gauge at constant gap) -0.0625
+exit_tension_pa        E(force)   -0.263  curvature d2F/dlnx2 /F0    +0.05  E(gauge at constant gap) -0.111
+friction_coefficient   E(force)   +1.609  curvature d2F/dlnx2 /F0    +2.42  E(gauge at constant gap) 0.6784
+mean_flow_stress_pa    E(force)   +2.039  curvature d2F/dlnx2 /F0    +2.63  E(gauge at constant gap) 0.8592
+work_roll_radius_m     E(force)   +1.618  curvature d2F/dlnx2 /F0    +1.81  E(gauge at constant gap) 0.682
+exit_thickness_m     x entry_thickness_m    force: mixed   -1.359 product   -3.926
+exit_thickness_m     x entry_tension_pa     force: mixed   +0.398 product   +0.343
+exit_thickness_m     x exit_tension_pa      force: mixed   +0.738 product   +0.610
+exit_thickness_m     x friction_coefficient force: mixed   -5.736 product   -3.726
+exit_thickness_m     x mean_flow_stress_pa  force: mixed   -5.401 product   -4.722
+exit_thickness_m     x work_roll_radius_m   force: mixed   -5.000 product   -3.747
+entry_thickness_m    x entry_tension_pa     force: mixed   -0.349 product   -0.251   gauge: mixed  -0.1111 product  -0.0446
+entry_thickness_m    x exit_tension_pa      force: mixed   -0.395 product   -0.446   gauge: mixed  -0.0931 product  -0.0793
+entry_thickness_m    x friction_coefficient force: mixed   +3.727 product   +2.727   gauge: mixed  +0.7546 product  +0.4846
+entry_thickness_m    x mean_flow_stress_pa  force: mixed   +3.374 product   +3.456   gauge: mixed  +0.9497 product  +0.6137
+entry_thickness_m    x work_roll_radius_m   force: mixed   +3.179 product   +2.742   gauge: mixed  +0.7501 product  +0.4872
+entry_tension_pa     x exit_tension_pa      force: mixed   +0.041 product   +0.039   gauge: mixed  -0.0020 product  +0.0069
+entry_tension_pa     x friction_coefficient force: mixed   -0.166 product   -0.238   gauge: mixed  +0.0811 product  -0.0424
+entry_tension_pa     x mean_flow_stress_pa  force: mixed   -0.092 product   -0.302   gauge: mixed  +0.1036 product  -0.0537
+entry_tension_pa     x work_roll_radius_m   force: mixed   -0.197 product   -0.240   gauge: mixed  +0.0487 product  -0.0426
+exit_tension_pa      x friction_coefficient force: mixed   -0.607 product   -0.423   gauge: mixed  +0.0210 product  -0.0753
+exit_tension_pa      x mean_flow_stress_pa  force: mixed   -0.431 product   -0.537   gauge: mixed  +0.0819 product  -0.0953
+exit_tension_pa      x work_roll_radius_m   force: mixed   -0.606 product   -0.426   gauge: mixed  -0.0126 product  -0.0757
+friction_coefficient x mean_flow_stress_pa  force: mixed   +3.967 product   +3.280   gauge: mixed  -0.3836 product  +0.5828
+friction_coefficient x work_roll_radius_m   force: mixed   +3.611 product   +2.603   gauge: mixed  -0.3135 product  +0.4627
+mean_flow_stress_pa  x work_roll_radius_m   force: mixed   +4.058 product   +3.298   gauge: mixed  -0.0787 product  +0.5860
+solves 517

@@ -1,0 +1,77 @@
+[
+ {
+  "reduction": 0.49,
+  "forward_slip": 0.4858173528918961,
+  "torque_nm": 1151.975213569576,
+  "roll_surface_speed_used_m_s": 8.749393035892107,
+  "roll_power_mill_limits_w": 149319.76164631065,
+  "roll_power_with_the_slip_w": 149319.76164631065,
+  "ratio": 1.0,
+  "flags": [
+   "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+  ]
+ },
+ {
+  "reduction": 0.495,
+  "forward_slip": 0.4956050066287687,
+  "torque_nm": 1166.387091724723,
+  "roll_surface_speed_used_m_s": 8.69213458258153,
+  "roll_power_mill_limits_w": 150198.42335788385,
+  "roll_power_with_the_slip_w": 150198.42335788385,
+  "ratio": 1.0,
+  "flags": [
+   "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+  ]
+ },
+ {
+  "reduction": 0.497,
+  "forward_slip": 0.49954149843410756,
+  "torque_nm": 1172.025944643196,
+  "roll_surface_speed_used_m_s": 8.66931659682324,
+  "roll_power_mill_limits_w": 150528.35516744733,
+  "roll_power_with_the_slip_w": 150528.35516744733,
+  "ratio": 1.0,
+  "flags": [
+   "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+  ]
+ },
+ {
+  "reduction": 0.498,
+  "forward_slip": 0.5015140035592618,
+  "torque_nm": 1174.816812275855,
+  "roll_surface_speed_used_m_s": 13.0,
+  "roll_power_mill_limits_w": 226261.01569757206,
+  "roll_power_with_the_slip_w": 150688.58176562583,
+  "ratio": 1.501514003559262,
+  "flags": [
+   "FORWARD_SLIP_OUTSIDE_KINEMATICS_DOMAIN_ZERO_USED_IN_KINEMATICS",
+   "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+  ]
+ },
+ {
+  "reduction": 0.5,
+  "forward_slip": 0.5054670793476432,
+  "torque_nm": 1180.3393711165522,
+  "roll_surface_speed_used_m_s": 13.0,
+  "roll_power_mill_limits_w": 227324.61962244706,
+  "roll_power_with_the_slip_w": 150999.39596218374,
+  "ratio": 1.5054670793476432,
+  "flags": [
+   "FORWARD_SLIP_OUTSIDE_KINEMATICS_DOMAIN_ZERO_USED_IN_KINEMATICS",
+   "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+  ]
+ },
+ {
+  "reduction": 0.505,
+  "forward_slip": 0.515392213475232,
+  "torque_nm": 1193.7805309348587,
+  "roll_surface_speed_used_m_s": 13.0,
+  "roll_power_mill_limits_w": 229913.2874393061,
+  "roll_power_with_the_slip_w": 151718.66754683168,
+  "ratio": 1.5153922134752318,
+  "flags": [
+   "FORWARD_SLIP_OUTSIDE_KINEMATICS_DOMAIN_ZERO_USED_IN_KINEMATICS",
+   "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+  ]
+ }
+]

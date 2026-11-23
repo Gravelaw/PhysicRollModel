@@ -1,0 +1,2749 @@
+{
+ "steps_6_v1_only": {
+  "status": "SELECTED_DECLARED_BOUNDS_INDETERMINATE",
+  "evaluations": 16,
+  "selected_gauges_m": [
+   5e-05,
+   1.8e-05
+  ],
+  "peak_utilisation": 0.7222222222222223,
+  "candidates": [
+   {
+    "gauges_um": [
+     50.0,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7222222222222223,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.4887497134947757,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     35.56893304490062,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     25.30297995905245,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.4887497134947757,
+    "reason": null
+   }
+  ]
+ },
+ "steps_10_v1_only": {
+  "status": "SELECTED_DECLARED_BOUNDS_INDETERMINATE",
+  "evaluations": 46,
+  "selected_gauges_m": [
+   5e-05,
+   1.8e-05
+  ],
+  "peak_utilisation": 0.7222222222222223,
+  "candidates": [
+   {
+    "gauges_um": [
+     50.0,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7222222222222223,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48362941325497805,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     40.759655480296125,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     36.80109614089165,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     36.80109614089165,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.45579328817766,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.45579328817766,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     22.080657684534973,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   }
+  ]
+ },
+ "steps_6_extra": {
+  "status": "SELECTED_DECLARED_BOUNDS_INDETERMINATE",
+  "evaluations": 16,
+  "selected_gauges_m": [
+   5e-05,
+   2.1341359826940353e-05,
+   1.8e-05
+  ],
+  "peak_utilisation": 0.48220436280137774,
+  "candidates": [
+   {
+    "gauges_um": [
+     50.0,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 1 strip exit temperature 367.7 K above 363.15 K (recipe rule 1)",
+     "pass 1 force per width 3.01 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 force per width 2.54 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.4887497134947757,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     35.56893304490062,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     42.17163326508746,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8145828558246269,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     35.56893304490062,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6870457891972754,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     25.30297995905245,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     25.30297995905245,
+     21.34135982694035,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.4887497134947757,
+    "reason": null
+   }
+  ]
+ },
+ "steps_10_extra": {
+  "status": "SELECTED_DECLARED_BOUNDS_INDETERMINATE",
+  "evaluations": 46,
+  "selected_gauges_m": [
+   5e-05,
+   2.445579328817766e-05,
+   1.8e-05
+  ],
+  "peak_utilisation": 0.48220436280137774,
+  "candidates": [
+   {
+    "gauges_um": [
+     50.0,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 1 strip exit temperature 367.7 K above 363.15 K (recipe rule 1)",
+     "pass 1 force per width 3.01 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 force per width 2.73 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 force per width 2.45 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 1 force per width 2.41 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     40.759655480296125,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 3 force per width 2.45 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     36.80109614089165,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     45.1440225723717,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8719972166896749,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     36.80109614089165,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     40.759655480296125,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7873092406656798,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     33.22699029744868,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.80109614089165,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7108461226409655,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     33.22699029744868,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6418090681197332,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     27.086413543423006,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     24.45579328817766,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     27.086413543423006,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5231983300138046,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.45579328817766,
+     22.080657684534973,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.45579328817766,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     22.080657684534973,
+     19.936194178469197,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   }
+  ]
+ },
+ "steps_16_extra": {
+  "status": "SELECTED_DECLARED_BOUNDS_INDETERMINATE",
+  "evaluations": 121,
+  "selected_gauges_m": [
+   5e-05,
+   2.4770112189742876e-05,
+   1.8e-05
+  ],
+  "peak_utilisation": 0.48220436280137774,
+  "candidates": [
+   {
+    "gauges_um": [
+     50.0,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 1 strip exit temperature 367.7 K above 363.15 K (recipe rule 1)",
+     "pass 1 force per width 3.01 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 strip exit temperature 364.4 K above 363.15 K (recipe rule 1)",
+     "pass 2 force per width 2.84 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 force per width 2.66 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 force per width 2.48 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 force per width 2.30 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5436319905910704,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5100043867132739,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 1 strip exit temperature 363.8 K above 363.15 K (recipe rule 1)",
+     "pass 1 force per width 2.62 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     44.00558683966967,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 3 force per width 2.66 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     41.28352031623815,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 3 force per width 2.48 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     38.72983346207416,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 3 force per width 2.30 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     36.33411076646969,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     34.08658099402496,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     31.978077331521174,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.9060533176517845,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     46.90713529926426,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 2 force per width 2.45 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     41.28352031623815,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 3 force per width 2.48 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     38.72983346207416,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 3 force per width 2.30 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     36.33411076646969,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     34.08658099402496,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     31.978077331521174,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     44.00558683966967,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.8500073111887905,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     38.72983346207416,
+     18.0
+    ],
+    "status": "VIOLATED",
+    "utilisation": null,
+    "reason": [
+     "pass 3 force per width 2.30 kN/mm above 2.3 kN/mm (roll gap not credible)"
+    ]
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     36.33411076646969,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     34.08658099402496,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     31.978077331521174,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     41.28352031623815,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7974281590259281,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     36.33411076646969,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     34.08658099402496,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     31.978077331521174,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     38.72983346207416,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7481014109374485,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     34.08658099402496,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     31.978077331521174,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     36.33411076646969,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.7018258820082678,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     31.978077331521174,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     34.08658099402496,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6584128320777457,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     29.99999999999998,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     31.978077331521174,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.6176851959408517,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     28.144281179558536,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     29.99999999999998,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5794768611670016,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     28.144281179558536,
+     26.40335210380178,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5436319905910704,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     28.144281179558536,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5436319905910704,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     28.144281179558536,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5436319905910704,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     28.144281179558536,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5436319905910704,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     28.144281179558536,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5436319905910704,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     28.144281179558536,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5436319905910704,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     26.40335210380178,
+     24.770112189742875,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5100043867132739,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     26.40335210380178,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5100043867132739,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     26.40335210380178,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5100043867132739,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     26.40335210380178,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5100043867132739,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     26.40335210380178,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.5100043867132739,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.770112189742875,
+     23.23790007724448,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.770112189742875,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.770112189742875,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     24.770112189742875,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     23.23790007724448,
+     21.800466459881804,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     23.23790007724448,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     23.23790007724448,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     21.800466459881804,
+     20.451948596414965,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     21.800466459881804,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   },
+   {
+    "gauges_um": [
+     50.0,
+     20.451948596414965,
+     19.18684639891269,
+     18.0
+    ],
+    "status": "INDETERMINATE",
+    "utilisation": 0.48220436280137774,
+    "reason": null
+   }
+  ]
+ },
+ "seconds": 19.976820468902588,
+ "roll_gap_solves": 206
+}
