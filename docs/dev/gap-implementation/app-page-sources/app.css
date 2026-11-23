@@ -124,6 +124,9 @@ svg text{fill:var(--ink);font-family:inherit}
 svg .softtext{fill:var(--soft)}
 svg .strip{fill:var(--strip);stroke:var(--strip-edge);stroke-width:1.5}
 svg .roll{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:4 3}
+svg .workroll{fill:var(--card);stroke:var(--ink);stroke-width:1}
+svg .rolldir path{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .rolldir text{fill:var(--ink)}
 svg .band{fill:var(--ink);opacity:.82;cursor:grab}
 svg .band:focus{outline:none;stroke:var(--orange);stroke-width:4;opacity:1}
 svg .band.drag{cursor:grabbing}

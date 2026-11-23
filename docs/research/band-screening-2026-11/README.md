@@ -1,7 +1,9 @@
 # Band screening research reports (November 2026)
 
-These are the nine literature reports written for the band screening work, and one later research
-note on the equations and constants they cite. They are kept as they were delivered: only file
+These are the research reports written for the band screening work: the nine literature reports
+of the first round, and the later research notes and reports listed in the table below (the
+equations and constants the gap reports cite, roll grinding, spray nozzles, the Phase 3 research
+and the two Phase 4 reports, literature side and repository side), fifteen in all. They are kept as they were delivered: only file
 names in cross-references were changed when they were moved here. They are working research
 notes, not maintained documents. Where a later check corrected a statement,
 the maintained documents below carry the correction and the report does not.
@@ -58,6 +60,16 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 - "as printed": transcribed although it looks wrong, with the reason given beside it.
 
 ## Statements later corrected
+
+- **The count of reject classes** (Phase 4 repository report, finding 10 and Part 6.4). "Of 38
+  reject classes ... 9 have a margin for every pass, 17 for the case pass only, 11 nothing" adds
+  up to 37. Recounted from the three tables of Part 6 (9 rows in 6.1, 20 in 6.2, 9 in 6.3: 38),
+  with the report's own grouping: 9 classes with a margin for every pass, 17 for the case pass
+  only, 11 with nothing computed, and 1 more, pinholes, with a limit and no margin (Part 6.4 says
+  so in its last sentence; finding 10 leaves it out). Two of the nine "every pass" classes carry a
+  narrower scope in their table row: the entered strength against the standard minimum is for the
+  final pass (a check of an input), and the herringbone screen runs for the case pass (the
+  reduction it reads is known per pass). The report is not changed.
 
 - **Roll power at a forward slip of 0.5** (Phase 4 repository report, appendix item 1;
   corrected after the Phase 4 research). `mill_limits` took the roll surface speed as the strip

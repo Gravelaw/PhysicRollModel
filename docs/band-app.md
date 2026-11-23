@@ -74,8 +74,9 @@ Every question has a "Don't know / not checked" answer, and that is where every 
 - For a **mill, pass or material value**, "Don't know" keeps the starting point's typical value
   and marks it as "left at the typical value".
 
-Each step shows a short "ask first" set: the questions that separate the causes best (from
-sections 3.8, 5.1 and 5.2 of `docs/band-diagnosis.md`). "More details" opens the rest.
+Each step shows a short "ask first" set: the questions that separate the causes best (the
+engineering guide `docs/band-diagnosis.md` explains how they were chosen, in its sections on what
+each observation separates and on the inputs). "More details" opens the rest.
 
 ### 2.1 What do you see?
 
@@ -163,9 +164,11 @@ and a backup-roll change did; and whether the marks are on one face or both.
   - **A strip temperature scan** (1) across the width after the roll gap (a pyrometer or probe
     reading; at least three points, positions from the strip edge, °C). The tool uses the scan as
     given and never works out a strip temperature itself;
-  - **A roll grinder report** (1): the deviation of the radius (half of a diameter deviation), in
-    µm, at positions from the barrel end where nozzle 1 is (at least five points). The tool removes
-    the smooth crown and keeps the local marks;
+  - **A roll grinder report** (2): the deviation of the radius (half of a diameter deviation), in
+    µm, at positions from the barrel end where nozzle 1 is (at least five points; the tool removes
+    the smooth crown and keeps the local marks), and grinder or chatter marks on a roll (the
+    number of marks counted around the roll, or the wheel and roll speeds of the last grinding
+    pass from the grinder's program sheet);
   - **The mill's data sheet** (18): the limits the mill maker's data sheet gives: the largest
     rolling force, the largest torque per work roll, the main-drive power (one value, or a short
     table of roll speed and power), the drive efficiency, the highest roll speed and the highest
@@ -260,7 +263,7 @@ and a backup-roll change did; and whether the marks are on one face or both.
   engine runs it from the command line only (`python -m physicroll.band_cli CASE.json
   --calibrate-spray FILE.json`, with a case file downloaded from a run and the scan in its own
   file).
-- Under "More details": everything else of section 5.3 of the guide (stand masses and stiffnesses,
+- Under "More details": every other mill input the engine takes (stand masses and stiffnesses,
   spans, bearings and gears, rolling oil, gauge control, drive, coil, grinder, model settings).
 
 If an answer is not accepted (for example an exit gauge above the entry gauge), the question is
@@ -344,7 +347,8 @@ Each block starts with a one-line "How to read this".
 2. **The shortlist.** One horizontal bar per cause of the kind of mark you described, on one
    scale that includes negative scores: bars to the right fit what you entered, bars left of
    zero do not. Each bar has a small sketch of the mechanism, its plain name and its standing word
-   (fits best, fits, weakened, cannot tell, does not fit; colour is never the only signal). The
+   (fits best, fits, weakened, cannot tell, does not fit; the bar colours are green, blue,
+   amber, grey and red in that order, and colour is never the only signal). The
    score is a tally of what fits minus what speaks against; it is not a measure of how likely a
    cause is. Select a bar to open its detail: a one-sentence description, a labelled sketch, what
    fits and what speaks against (each line says whether it is something you saw, something the
@@ -394,9 +398,11 @@ Each block starts with a one-line "How to read this".
    cards names the groups that would add more.
    Every chart is drawn from one description in the plain layer: each series has one shape,
    fill, colour and line style, and its legend entry is drawn by the same code as the mark
-   itself. One colour carries one meaning in a chart (blue, orange and purple, readable for
-   colour-blind people in the light and dark theme, with filled and open marks, shapes and
-   dashes so that colour is never the only signal); reference lines and ranges (the friction of
+   itself. One colour carries one meaning in a chart: the data series of the card charts are
+   blue, orange and purple, readable for colour-blind people in the light and dark theme, with
+   filled and open marks, shapes and dashes so that colour is never the only signal (the
+   shortlist bars are the exception: they carry the standing colours named above, with the
+   standing word beside each bar); reference lines and ranges (the friction of
    the case, the band level, half, no change, the measured foil-mill range, the published
    figure) are always the neutral grey. The value axes carry their title with the unit; the
    legend appears only where the series cannot be labelled on the chart (on a phone the roll
@@ -477,7 +483,7 @@ Each block starts with a one-line "How to read this".
 **Previous runs** (top right) lists every run with its time, product, gauge, best-fitting causes
 and trust level; updates and what-ifs are listed under the run they came from.
 
-**The Phase 2 cards** (each only when its group is in use). Several results are ranges or not
+**The cards of the add-on groups** (each only when its group is in use). Several results are ranges or not
 decided, and they look the same everywhere: one **range chart**, a bar from low to high, the
 value the scores use as an orange diamond, other values as points, neutral reference lines; the
 takeaway states the range first.
@@ -503,7 +509,7 @@ takeaway states the range first.
 - **Gauge control and coil run-out**: the gauge change per MPa and per % of friction; the loop is
   the tool's own; the speed effect on gauge is not the mill's speed effect.
 
-**The cards of the mill data and the roll drawings** (SPEC23; each only when its input is
+**The cards of the mill data and the roll drawings** (each only when its input is
 there; the worked example "battery foil with the mill's data sheet and roll drawings" shows all
 three). They use the same card pattern and are printed in a compact form (title and takeaway,
 chart, caveat) on the one-page summary.
@@ -571,7 +577,9 @@ supply to the film's need at the worst lane.
 
 ## 5. Quick and detailed runs
 
-**Quick** is the default. It leaves out up to seven things:
+**Quick** is the default. It leaves out up to seven things; most of them apply only when the case
+carries the input they need, so a result lists only those that applied to this run ("What the
+quick run left out (5)" means five of the seven applied):
 
 - the heat-share and spray-coefficient sensitivity table;
 - the fine roll-temperature grid: it uses 20 mm cells, 6 radial cells and a 5 s step instead of
@@ -590,21 +598,28 @@ supply to the film's need at the worst lane.
   beyond them instead of 20 and 10 mm (only with the roll drawings, and when the case does not set
   its own slices); on the mill-data example the crown moves by under 1 % and the kiss force by
   about 8 %, so read the detailed run for those digits.
-The flatness loop and the zone step test run on the quick grid. Measured one at a time (seconds,
-before and after this package): typical foil mill 5.8 / 6.3, sheet mill 10.8 / 11.3,
-battery-foil example (with its loop and step test) 16.2 / 16.1, lengthwise example 19.8 / 20.3,
-thin-gauge example 9.1 / 8.7, bearing example 4.7 / 4.3, typical spray header example 15.2 / 15.3;
-the battery-foil example with every Phase 2 group answered takes about 21 s. After SPEC23 package 11
-(the same, without the page; the other examples do not change): typical foil mill 5.5 / 5.3,
-sheet mill 11.3 / 10.3, battery-foil example 15.4 / 14.9, lengthwise example 18.7 / 17.6,
-thin-gauge example 8.0 / 7.9, bearing example 3.4 / 4.1, typical spray header example 13.7 / 12.9;
-the new mill-data example takes 13.4 s quick and 34 s in detail.
+The flatness loop and the zone step test run on the quick grid. Quick runs, measured one at a
+time on the development machine (seconds; each case measured twice, the two values given):
+typical foil mill 5.8 / 6.3, sheet mill 10.8 / 11.3, battery-foil example (with its loop and step
+test) 16.2 / 16.1, lengthwise example 19.8 / 20.3, thin-gauge example 9.1 / 8.7, bearing example
+4.7 / 4.3, typical spray header example 15.2 / 15.3; the battery-foil example with every add-on
+group of the first release answered takes about 21 s. Measured again after the mill's data sheet
+and the roll drawings were added to the app (the engine alone, without the page): typical foil
+mill 5.5 / 5.3, sheet mill 11.3 / 10.3, battery-foil example 15.4 / 14.9, lengthwise example
+18.7 / 17.6, thin-gauge example 8.0 / 7.9, bearing example 3.4 / 4.1, typical spray header
+example 13.7 / 12.9; the mill-data example takes 13.4 s quick and 34 s in detail.
 
 **Detailed** runs the case as entered with the engine's own settings. Every result says which
 kind produced it and what quick left out, and offers "Run in detail".
 
-Measured one run at a time on the development machine (seconds). On the four demos and on two
-plant dry-run cases the quick runs gave the same scores, standings and ranks as the detailed runs:
+No automatic test compares quick and detailed runs; the tests check only that leaving out the
+friction stripe estimate changes nothing else (on the battery-foil example's pass). The
+comparison was made by hand: when the app was built, on four of the demos and two plant dry-run
+cases (the table below), and again on 2026-11-23 on all six worked examples (battery foil,
+lengthwise bands, thin-gauge chatter, bearing order, typical spray header, mill data). Each time
+the quick runs gave the same scores, standings and ranks (and the same best-fitting causes) as the
+detailed runs. Measured one run at a time on the development machine (seconds), when the app was
+built:
 
 | Case | Quick | Detailed |
 |---|---|---|

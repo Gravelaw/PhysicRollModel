@@ -193,9 +193,9 @@ are taken from your file.
 | [`docs/band-app.md`](docs/band-app.md) | The guided app: starting it, the three steps, how to read each picture, quick and detailed runs, the trust rule, where runs are kept, safeguards |
 | [`docs/thin-gauge-products.md`](docs/thin-gauge-products.md) | Product reference, generated from the catalogue |
 | [`docs/simulation-coverage-gaps.md`](docs/simulation-coverage-gaps.md) | What the simulation does not cover yet, from a literature review |
-| [`docs/research/band-screening-2026-11/`](docs/research/band-screening-2026-11/README.md) | The nine research reports behind the tool |
+| [`docs/research/band-screening-2026-11/`](docs/research/band-screening-2026-11/README.md) | The research reports behind the tool (literature and repository research, listed in that folder's README) |
 | [`artifacts/band_diagnosis/`](artifacts/band_diagnosis/) | Committed demo and product-survey results and reports |
-| `scenarios/band_diagnosis_*.json` | The four demos and the template |
+| `scenarios/band_diagnosis_*.json` | The six demos and the template |
 
 ## Core demonstrator: start here — no dependencies or Blender needed
 
@@ -315,7 +315,7 @@ on another build can have a different hierarchy and requires corresponding verif
 | `docs/verification.md` | Actual commands/results, dependency versions and transfer checks |
 | `physicroll/band_*.py` | Band screening: case engine, CLI, report, product catalogue, product survey; uses the physics modules `chatter.py`, `band_signatures.py`, `roll_thermal.py`, `strip_shape.py`, `bite_tribology.py`, `mill_dynamics.py` and `foil_bite.py` |
 | `physicroll/band_plain.py`, `physicroll/band_app.py`, `physicroll/band_app_assets.py`, `start-band-app.*`, `docs/band-app.md` | Band screening: the guided local app (plain-language layer, loopback server, page), its launchers and its guide |
-| `scenarios/band_diagnosis_*.json`, `scenarios/band_survey_overrides_example.json` | Band screening: four synthetic demos, the case template and a synthetic survey overrides example |
+| `scenarios/band_diagnosis_*.json`, `scenarios/band_survey_overrides_example.json` | Band screening: six synthetic demos, the case template and a synthetic survey overrides example |
 | `artifacts/band_diagnosis/` | Band screening: committed demo and product-survey results and HTML reports |
 | `docs/band-diagnosis.md`, `docs/thin-gauge-products.md`, `docs/simulation-coverage-gaps.md` | Band screening guide, generated thin-gauge product reference, literature gap study |
 | `docs/research/` | Research record, including the November 2026 band screening reports (`docs/research/band-screening-2026-11/`) |
@@ -381,8 +381,8 @@ unit-contract defects and runs an explicitly conditional AA5052 comparison and
 two-intermediate-gauge search. See [the specialist audit](docs/mechanics-audit.md)
 and [actual run, source citations and reproducible commands](docs/aa5052-study.md).
 At that review 44 tests passed, including unit factors, independent pressure integration,
-mechanical work, thermal exchange and constrained-search rechecks (the current suite
-collects 740 tests). The source
+mechanical work, thermal exchange and constrained-search rechecks (the suite has grown
+much since; it is in `tests/`). The source
 force/slip mismatch and unresolved material/speed conventions are retained.
 No physical aluminium accuracy, product temper or safe schedule is certified.
 The prior candidate and v0.2.1 are preserved; reviewed commit `09d0d5b2` is published.
@@ -544,8 +544,11 @@ the machine, the product and the observations.
 
 - A screening tool on synthetic, uncalibrated models. Nothing in it has been validated against
   plant data.
-- It models one stand of a four-high mill. Tandem coupling, six-high layouts and roll bending
-  are not modelled.
+- It models one stand of a four-high mill. Tandem coupling and six-high layouts are not
+  modelled. With the roll drawings entered (a case option) the roll stack computes how the work
+  and backup rolls bend on the pass where the bands show (strip force, roll kiss, bender force)
+  and the bending for a flat strip; the flatness chain and the mill-dynamics sections still take
+  the rolls as not bending (see the register of limitations).
 - At foil gauge there is no closed-gap load path and no doubled pass, and the roll bite comes
   from an experimental model.
 - The demo observations were generated from the model itself, so the demos test the screening

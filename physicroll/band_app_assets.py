@@ -154,6 +154,9 @@ svg text{fill:var(--ink);font-family:inherit}
 svg .softtext{fill:var(--soft)}
 svg .strip{fill:var(--strip);stroke:var(--strip-edge);stroke-width:1.5}
 svg .roll{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:4 3}
+svg .workroll{fill:var(--card);stroke:var(--ink);stroke-width:1}
+svg .rolldir path{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .rolldir text{fill:var(--ink)}
 svg .band{fill:var(--ink);opacity:.82;cursor:grab}
 svg .band:focus{outline:none;stroke:var(--orange);stroke-width:4;opacity:1}
 svg .band.drag{cursor:grabbing}
@@ -915,7 +918,12 @@ APP_JS = r''''use strict';
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
     var res = o.result, hasTh = res && res.thermal_profile;
-    var yN = 38, yTop = hasTh ? 146 : 92, yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44;
+    // the caption under the top label says what the view is (wrapped to the drawing width)
+    var cap = wrapWords(captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
+    var off = 15 * cap.length, narrow = W < 600;
+    // nozzle row, then the work roll (the fans end on it), then the strip under it
+    var yN = 38 + off, yRoll = (hasTh ? 146 : 92) + off, RH = 14;
+    var yTop = yRoll + RH + 20, yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44 + (narrow ? 16 : 0);
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.label) + '"' +
       (o.id ? ' id="' + o.id + '"' : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
       '" data-width="' + o.width + '" data-ml="' + ML + '" data-sx="' + sx + '">';
@@ -923,9 +931,13 @@ APP_JS = r''''use strict';
       '<path d="M0 4L4 0" stroke="var(--ink)" stroke-width="1.4"/></pattern>' +
       '<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
       '<rect width="2" height="6" fill="var(--soft)"/></pattern></defs>';
-    // roll barrel and spray header
-    s += '<rect class="roll" x="' + X(0) + '" y="' + (yN - 14) + '" width="' + (barrel * sx) + '" height="' + (yBot - yN + 18) + '"/>';
-    s += '<text x="' + X(0) + '" y="13" font-size="12" class="softtext">Roll barrel ' + mmInt(barrel) + ', coolant nozzles numbered from nozzle 1</text>';
+    // top label and caption, then the work roll as one thin bar of barrel length
+    s += '<text x="' + X(0) + '" y="13" font-size="12" class="softtext">Coolant nozzles, numbered from nozzle 1</text>';
+    cap.forEach(function (line, k) {
+      s += '<text x="' + X(0) + '" y="' + (28 + 15 * k) + '" font-size="12" class="softtext drawcap">' + esc(line) + '</text>';
+    });
+    s += '<rect class="workroll" x="' + X(0) + '" y="' + yRoll + '" width="' + (barrel * sx) + '" height="' + RH + '" rx="3"/>';
+    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="11" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
     var noz = o.nozzles || [];
     var pitch = noz.length > 1 ? (noz[1].pos - noz[0].pos) * sx : 30;
     var r = Math.max(4, Math.min(10, pitch * 0.32));
@@ -938,7 +950,7 @@ APP_JS = r''''use strict';
       var st = n.level <= 0 ? 'blocked' : n.level >= 1 ? 'healthy' : 'weak';
       if (n.level > 0) {
         s += '<path class="spray' + (st === 'weak' ? ' weak' : '') + '" d="M' + X(n.pos) + ' ' + (yN + r) + 'L' +
-          (X(n.pos) - pitch * 0.62) + ' ' + yTop + 'L' + (X(n.pos) + pitch * 0.62) + ' ' + yTop + 'Z"/>';
+          (X(n.pos) - pitch * 0.62) + ' ' + yRoll + 'L' + (X(n.pos) + pitch * 0.62) + ' ' + yRoll + 'Z"/>';
       }
     });
     noz.forEach(function (n) {
@@ -971,7 +983,7 @@ APP_JS = r''''use strict';
       var z = res.thermal_profile.z_m, d = res.thermal_profile.local_deviation_m;
       var mx = 0;
       d.forEach(function (v) { mx = Math.max(mx, Math.abs(v)); });
-      var y0 = yTop - 14, k = mx > 0 ? 44 / mx : 0, pts = [];
+      var y0 = yRoll - 14, k = mx > 0 ? 44 / mx : 0, pts = [];
       z.forEach(function (zz, i) { pts.push(X(zz).toFixed(1) + ',' + (y0 - d[i] * k).toFixed(1)); });
       s += '<line x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + y0 + '" y2="' + y0 + '" class="tick" stroke-dasharray="2 3"/>';
       s += '<polyline class="thermal" points="' + pts.join(' ') + '"/>';
@@ -1042,7 +1054,24 @@ APP_JS = r''''use strict';
       }
     }
     s += '<text x="' + X(o.edge) + '" y="' + (yRul + 36) + '" font-size="12" class="softtext">' + (W < 600 ? 'mm from the strip edge nearest nozzle 1' : 'mm across the strip, from the strip edge nearest nozzle 1') + '</text>';
+    // the rolling direction: the strip (and every lengthwise band) runs up the page
+    var yA = narrow ? yRul + 52 : yRul + 36, xA = narrow ? X(o.edge) + 5 : X(o.edge + o.width) - 5;
+    s += '<g class="rolldir" aria-hidden="true"><path d="M' + xA + ' ' + (yA + 2) + 'V' + (yA - 11) + 'M' + (xA - 4) + ' ' + (yA - 7) + 'L' + xA + ' ' + (yA - 12) + 'L' + (xA + 4) + ' ' + (yA - 7) + '"/>' +
+      '<text x="' + (narrow ? xA + 9 : xA - 9) + '" y="' + yA + '" font-size="12"' + (narrow ? '' : ' text-anchor="end"') + '>rolling direction</text></g>';
     return s + '</svg>';
+  }
+
+  function captionOf(rows) {
+    return 'Seen from above: the coolant nozzles ' + (rows > 1 ? 'of the spray bar\'s ' + rows + ' rows are drawn in one line' : 'sit in one row') +
+      ' along the work roll, across the strip width, and spray the roll; the strip runs up the page, under the roll.';
+  }
+  function wrapWords(text, max) {
+    var out = [], line = '';
+    text.split(' ').forEach(function (w) {
+      if (line && (line + ' ' + w).length > max) { out.push(line); line = w; } else { line = line ? line + ' ' + w : w; }
+    });
+    if (line) { out.push(line); }
+    return out;
   }
 
   function legend(items) {
@@ -1070,6 +1099,7 @@ APP_JS = r''''use strict';
     var bw = m.bands.band_width_m;
     return m.bands.positions_m.map(function (x) { return {x: x, w: withWidth && isNum(bw) ? bw : null}; });
   }
+  function rowCount(m) { return m.spray_rows && m.spray_rows.rows ? m.spray_rows.rows.length : 1; }
   function stripArgs(m) { return {barrel: m.strip.barrel_length_m, edge: m.strip.edge_m, width: m.strip.width_m}; }
   function zonesOf(m) { return m.shapemeter ? m.shapemeter.zones : null; }
   // the shapemeter zones in words, beside the drawing (the drawing's zone lines are not focusable)
@@ -1093,7 +1123,7 @@ APP_JS = r''''use strict';
     var a = stripArgs(m);
     var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it; with the keyboard use the arrow keys on a band, Delete removes it.',
       barrel: a.barrel, edge: a.edge, width: a.width,
-      nozzles: nozzlesOf(m), bands: bandsOf(m, true), interactive: 'bands', zones: zonesOf(m)});
+      nozzles: nozzlesOf(m), bands: bandsOf(m, true), interactive: 'bands', zones: zonesOf(m), rows: rowCount(m)});
     var list = '<ol class="poslist" aria-label="Band positions">' + pos.map(function (mm, i) {
       return '<li><label for="bp-' + i + '">Band ' + (i + 1) + '</label><input type="number" step="1" id="bp-' + i + '" data-bandpos="' + i +
         '" value="' + esc(mm) + '"><span class="unit">mm</span><button type="button" class="btn" data-band-del="' + i +
@@ -1116,7 +1146,7 @@ APP_JS = r''''use strict';
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked; with the keyboard press Enter or Space on a nozzle.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +
@@ -1549,12 +1579,18 @@ APP_JS = r''''use strict';
     }
     var g = sd.exit_gauge, sp = sd.exit_speed, prod = sd.product;
     var pname = '';
-    if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = p.name.toLowerCase(); } }); }); }
+    if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = sentenceName(p.name); } }); }); }
     parts.push((isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') + ' ' : '') + (pname || 'strip') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
     var oc = {measured: sd.measured, estimated: sd.estimated};
     parts.push((sd.starting_point || preset().label) + (oc.measured || oc.estimated ? ', ' + oc.measured + ' value' + (oc.measured === 1 ? '' : 's') + ' measured, ' + oc.estimated + ' estimated' : ', no values of your own yet') +
       (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
+  }
+
+  function sentenceName(name) {
+    // a product name inside a sentence: an ordinary first word in lower case, a name such as
+    // "Li-ion" or an abbreviation such as "HVAC" as written
+    return name.replace(/^([A-Z])([a-z]+)(?=[\s,]|$)/, function (m, a, b) { return a.toLowerCase() + b; });
   }
 
   function updateSide() {
@@ -1718,7 +1754,7 @@ APP_JS = r''''use strict';
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
       '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
-      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in docs/limitations.md of the repository.</p>';
+      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations that comes with the tool (limitations.md).</p>';
   }
 
   function profileLine(sum, run) {
@@ -1752,7 +1788,7 @@ APP_JS = r''''use strict';
     var svg = drawStrip({label: 'Across the width: bands you saw, positions the model predicts, nozzles and the roll growth', barrel: sv.barrel_length_m,
       edge: sv.strip_start_m, width: sv.strip_end_m - sv.strip_start_m,
       nozzles: (sv.nozzles || []).map(function (n) { return {pos: n.position_m, index: n.index, number: n.number, level: n.level}; }),
-      bands: sv.observed_positions_m.map(function (x) { return {x: x, w: bw}; }), result: sv, compact: compact});
+      bands: sv.observed_positions_m.map(function (x) { return {x: x, w: bw}; }), result: sv, compact: compact, rows: sv.spray_row_count || 1});
     if (compact) { return svg; }
     var items = [LEG_BAND];
     sv.predicted.forEach(function (p) { if (p.positions_m.length) { items.push(legKind(p.kind, p.label)); } });

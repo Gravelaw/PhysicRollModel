@@ -134,12 +134,18 @@
     }
     var g = sd.exit_gauge, sp = sd.exit_speed, prod = sd.product;
     var pname = '';
-    if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = p.name.toLowerCase(); } }); }); }
+    if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = sentenceName(p.name); } }); }); }
     parts.push((isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') + ' ' : '') + (pname || 'strip') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
     var oc = {measured: sd.measured, estimated: sd.estimated};
     parts.push((sd.starting_point || preset().label) + (oc.measured || oc.estimated ? ', ' + oc.measured + ' value' + (oc.measured === 1 ? '' : 's') + ' measured, ' + oc.estimated + ' estimated' : ', no values of your own yet') +
       (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
+  }
+
+  function sentenceName(name) {
+    // a product name inside a sentence: an ordinary first word in lower case, a name such as
+    // "Li-ion" or an abbreviation such as "HVAC" as written
+    return name.replace(/^([A-Z])([a-z]+)(?=[\s,]|$)/, function (m, a, b) { return a.toLowerCase() + b; });
   }
 
   function updateSide() {

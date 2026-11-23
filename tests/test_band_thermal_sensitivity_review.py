@@ -98,7 +98,13 @@ class ReviewFindingTests(unittest.TestCase):
         idx = bw._inside(z, th.centre, th.width)
         neg['stripes'] = bw._runs([z[i] for i in idx], [neg['local_deviation_m'][i]
                                                         for i in idx], bw.STRIPE_THRESHOLD_M)
-        ts = bt.thermal_sensitivity(c, w, th, sp, neg, actual, None, bw)
+        # the planted profile is not a solution of the model, so the block's check against a
+        # direct solve would refuse it (review of Phase 3a): the check is lifted here only
+        from unittest import mock
+        with mock.patch.object(bt, 'LINEARITY_TOLERANCE', float('inf')):
+            ts = bt.thermal_sensitivity(c, w, th, sp, neg, actual, None, bw)
+        refused = bt.thermal_sensitivity(c, w, th, sp, neg, actual, None, bw)
+        self.assertEqual(refused['status'], 'NOT_EVALUATED_SCALING_CHECK_FAILED')
         pos = bt.thermal_sensitivity(c, w, th, sp, steady, actual, None, bw)
         r0, p0 = ts['rows'][0], pos['rows'][0]
         self.assertEqual(r0['stripe_sign'], 'COLD_LOW')

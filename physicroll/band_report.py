@@ -4195,7 +4195,9 @@ def _thermal_block(r):
         out.append('<h3>Sensitivity of the stripe to the heat partition and the spray '
                    'coefficient</h3>'
                    f'<p class="note">{_e(ts.get("share_conversion"))}; {_e(ts.get("note"))} '
-                   f'{_e(ts.get("linearity_note"))}. {_e(ts.get("spray_rows_note") or "")}</p>'
+                   f'{_e(ts.get("linearity_note"))}. {_e(ts.get("spray_rows_note") or "")}'
+                   + (f' {_e(ts["independent_sources_note"])}.'
+                      if ts.get('independent_sources_note') else '') + '</p>'
                    + _table(['strip share', 'spray [kW/m²K]', 'stripe (radius)', 'in mill',
                              'stripe / in-mill onset', 'event peak', 'event in mill',
                              'event visible [s]'], rows, 'wrapall'))
@@ -4207,6 +4209,9 @@ def _thermal_block(r):
         elif ts.get('per_pass_onsets_not_given_reason'):
             out.append('<p class="note">No per-pass onset or ratio: '
                        f'{_e(ts["per_pass_onsets_not_given_reason"])}.</p>')
+    elif isinstance(ts, dict) and ts.get('status') == 'NOT_EVALUATED_SCALING_CHECK_FAILED':
+        out.append('<h3>Sensitivity of the stripe to the heat partition and the spray '
+                   f'coefficient</h3><p class="note">Not shown: {_e(ts.get("reason"))}.</p>')
     out.append('</section>')
     return ''.join(out)
 

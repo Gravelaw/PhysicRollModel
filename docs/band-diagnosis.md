@@ -1088,7 +1088,14 @@ event scaled linearly with the roll heat at a fixed spray coefficient, checked b
 solve; the stripe is detected on every row's own scaled profile and its flatness states and, in
 `full` mode, its onsets over its own extent are recomputed for every row, as a direct run at that
 share would; in the default `partition` mode one onset window per spray coefficient is used, about
-1 % from a direct run). The share the interface model computes for the case pass, 0.338
+1 % from a direct run). Scaling is exact only while the roll-gap heat is the one source. With a
+source that does not scale with it (surface heaters, an end exchange at its own end temperature,
+spray rows at their own coolant temperature; `independent_sources`) each steady row is the
+solution without roll-gap heat plus the share ratio times the rest, every other share's valve
+events are a direct run, each row's onsets are its own, and the per-pass table gives stripe
+heights without onset ratios; when the check against a direct solve misses by more than 1e-6 of
+the largest deviation the block is `NOT_EVALUATED_SCALING_CHECK_FAILED` with its reason and shows
+no rows (register row L-HEAT-18). The share the interface model computes for the case pass, 0.338
 (section 8.2), is shown beside these rows as `computed_strip_share`; it moves no stripe unless
 `tribology.use_computed_heat_partition` is set):
 

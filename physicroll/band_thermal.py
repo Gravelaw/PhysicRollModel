@@ -142,10 +142,85 @@ def share_rows(case_frac):
     return shares
 
 
-def event_scales(case, case_frac):
-    """Roll-heat scale factors the event section must also evaluate (None: no block)."""
+def independent_sources(th):
+    """The terms of the roll thermal problem of ``th`` (a ``band_width._Thermal``) that do not
+    scale with the bite heat, as ``[{'source', 'text'}]`` (empty: the stripe, the crown and
+    every event history are proportional to the roll heat share).
+
+    The problem is written in the excess over the coolant temperature, which is also the zero
+    of the radius growth (``_Thermal`` passes no ``reference_temperature_k``) and the start of
+    every transient of the block (the steady states it starts from are themselves solutions of
+    the same problem). Term by term (``roll_thermal._Problem``): the bite flux is the share
+    times the bite heat; the mantle and background exchange are with the coolant (zero
+    excess); a surface heater adds a flux of its own (``SURFACE_HEATERS``); the end exchange
+    is with the end temperature, which is a source only where it differs from the coolant
+    (``END_EXCHANGE_AT_ITS_OWN_TEMPERATURE``); a spray row with its own coolant temperature
+    exchanges with that temperature (``SPRAY_ROWS_AT_OWN_COOLANT_TEMPERATURE``). Every
+    segment of the block carries the case coolant temperature. The surface-cycle layer
+    (``roll_skin``, with its backup-roll arc) is not used by the table or the events."""
+    out = []
+    tc = th.w['coolant_temperature_k']
+    ends = th.ends
+    if ends is not None:
+        power = math.fsum(h['power_w'] for h in ends.heater_list)
+        if power > 0.0:
+            out.append({'source': 'SURFACE_HEATERS',
+                        'text': f'roll surface heaters ({power:.4g} W into the roll)'})
+        te = ends.end_temperature_k
+        if any(h > 0.0 for h in ends.end_htc_pair) and te is not None and float(te) != tc:
+            out.append({'source': 'END_EXCHANGE_AT_ITS_OWN_TEMPERATURE',
+                        'text': f'heat exchange at the barrel ends with {float(te):.4g} K '
+                                f'(coolant {tc:.4g} K)'})
+    if th.rows is not None:
+        own = [t for _, _, t in th.rows if t is not None and t != tc]
+        if own:
+            out.append({'source': 'SPRAY_ROWS_AT_OWN_COOLANT_TEMPERATURE',
+                        'text': 'spray rows at their own coolant temperature ('
+                                + ', '.join(f'{t:.4g} K' for t in own)
+                                + f'; header coolant {tc:.4g} K)'})
+    return out
+
+
+def _sources_words(src):
+    return '; '.join(s['text'] for s in src)
+
+
+def zero_bite_parts(th):
+    """The part of the steady solution that does not depend on the bite heat (the problem of
+    ``th`` with the bite heat set to zero and every other source kept): the deviation actual
+    header minus healthy header and the actual header's thermal crown. Cached per spray
+    coefficient on ``th`` (two steady solves)."""
+    cache = th.__dict__.setdefault('_zero_bite_cache', {})
+    key = (th.header.spray_mean_htc_w_m2k, tuple(th.levels))
+    if key not in cache:
+        import copy
+        t0 = copy.copy(th)
+        t0.bite_heat = 0.0
+        healthy = t0.steady([1.0] * t0.count)
+        actual = healthy if all(v == 1.0 for v in t0.levels) else t0.steady(t0.levels)
+        cache[key] = {'local_deviation_m': [a - b for a, b in zip(actual['radius_growth_m'],
+                                                                  healthy['radius_growth_m'])],
+                      'thermal_crown_m': actual['thermal_crown_m']}
+    return cache[key]
+
+
+def scaled_profile(dev, k, zero=None):
+    """The steady deviation at ``k`` times the case roll heat share: ``k*dev`` without an
+    independent source (the floats as before), else ``V + k*(dev - V)`` with ``V`` the zero-bite
+    deviation (exact: the problem is linear in its sources at a fixed spray coefficient)."""
+    if zero is None:
+        return [v * k for v in dev]
+    return [a + k * (d - a) for a, d in zip(zero, dev)]
+
+
+def event_scales(case, case_frac, th=None):
+    """Roll-heat scale factors the event section must also evaluate (None: no block, or a case
+    with a source that does not scale with the bite heat: the sensitivity block then runs each
+    share's events directly)."""
     mode = case['model_options'].get('thermal_sensitivity', DEFAULT_MODE)
     if mode == 'off' or not case_frac or case_frac <= 0:
+        return None
+    if th is not None and independent_sources(th):
         return None
     return [share_to_fraction(s) / case_frac for s, _ in share_rows(case_frac)[1:]]
 
@@ -163,13 +238,20 @@ def thermal_shape_off_case_share(case, th, steady, bw):
     z, dev = steady['z_m'], steady['local_deviation_m']
     idx = bw._inside(z, th.centre, th.width)
     zi = [z[i] for i in idx]
+    # a source that does not scale with the bite heat: the profile at each share is
+    # V + k*(dev - V), and its shape changes with the share (the shape at the window share)
+    zero = (zero_bite_parts(th)['local_deviation_m'] if independent_sources(th) else None)
     for share, _ in share_rows(frac):
         k = share_to_fraction(share) / frac
-        runs = bw._runs(zi, [dev[i] * k for i in idx], bw.STRIPE_THRESHOLD_M)
+        if zero is None:
+            runs = bw._runs(zi, [dev[i] * k for i in idx], bw.STRIPE_THRESHOLD_M)
+        else:
+            prof = scaled_profile(dev, k, zero)
+            runs = bw._runs(zi, [prof[i] for i in idx], bw.STRIPE_THRESHOLD_M)
         if runs:
             big = max(runs, key=lambda x: abs(x['peak_deviation_m']))
-            return {'shape': bw._isolate(z, dev, big), 'window_share': share,
-                    'position_m': big['peak_position_m']}
+            return {'shape': bw._isolate(z, dev if zero is None else prof, big),
+                    'window_share': share, 'position_m': big['peak_position_m']}
     return None
 
 
@@ -196,7 +278,15 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
     if sp is None:
         return bw.not_assessable('no shape parameters (no bite and no shape inputs)')
     case_frac = th.fraction
+    src = independent_sources(th)
     if not case_frac > 0 or not th.bite_heat > 0:
+        if src:
+            return bw.not_assessable(
+                'the bite puts no heat into the roll (roll heat fraction per roll '
+                f'{case_frac:g}, bite heat {th.bite_heat:g} W/m), so the bite\'s part of the '
+                'stripe cannot be told apart from the part of the sources that do not depend '
+                f'on it ({_sources_words(src)}); give a non-zero roll heat fraction to see the '
+                'sensitivity')
         return bw.not_assessable(
             'the case puts no heat into the roll (roll heat fraction per roll '
             f'{case_frac:g}, bite heat {th.bite_heat:g} W/m): a zero baseline has nothing to '
@@ -211,6 +301,12 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                                               'value before SPEC14'),):
             if all(abs(h - x) > 1e-6 for x, _ in htcs):
                 htcs.append((h, why))
+    # SPEC23 fix package (review of Phase 3a): with a source that does not scale with the bite
+    # heat (heaters, end exchange at its own temperature, rows at their own coolant
+    # temperature) the steady rows are V + k*(case - V), V the zero-bite solution (two more
+    # steady solves per spray coefficient), and each share's events are a direct run (one
+    # steady solve and one transient per share): the event metrics are not linear in the history
+    zero0 = zero_bite_parts(th)['local_deviation_m'] if src else None
     # linearity check: one direct solve at the first other share, case HTC
     lin = None
     if len(shares) > 1:
@@ -223,22 +319,55 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
         k = f2 / case_frac
         ref = max(abs(v) for v in d2)
         if ref > 0:
-            lin = max(abs(p - k * q) for p, q in zip(d2, steady['local_deviation_m'])) / ref
+            if zero0 is None:
+                lin = max(abs(p - k * q) for p, q in zip(d2, steady['local_deviation_m'])) / ref
+            else:
+                pred = scaled_profile(steady['local_deviation_m'], k, zero0)
+                lin = max(abs(p - q) for p, q in zip(d2, pred)) / ref
+    if lin is not None and lin > LINEARITY_TOLERANCE:
+        # the rows would not be what a direct solve gives: no table (lessons 2 and 12)
+        return {'status': 'NOT_EVALUATED_SCALING_CHECK_FAILED', 'not_supplied': False,
+                'mode': mode,
+                'reason': ('the table scales the stripe with the roll heat share, and a direct '
+                           f'solve at strip share {shares[1][0]:.3g} differs from the scaled '
+                           f'profile by {lin:.2g} of its largest value (allowed '
+                           f'{LINEARITY_TOLERANCE:g}); the rows are not shown because they '
+                           'would not be what the model gives'),
+                'linearity_check_max_relative_difference': lin,
+                'linearity_tolerance': LINEARITY_TOLERANCE,
+                'case_strip_heat_share': case_share, 'case_roll_heat_fraction_per_roll': case_frac,
+                'case_spray_htc_w_m2k': case_htc,
+                **({'independent_sources': src} if src else {})}
     rows, htc_info = [], []
     for htc, hwhy in htcs:
         if htc == case_htc:
-            st, ev = steady, events_out
+            st, ev, th_h = steady, events_out, th
             ev_basis = ('the event section itself; other shares from its scaled entries '
                         '(band_width.event_metrics)') if w['events'] else 'no width_model.events'
         else:
             th2, _, act2, st = _variant(th, htc, bw)
+            th_h = th2
             ev, ev_basis = None, 'no width_model.events'
             if w['events']:
                 try:
-                    ev = bw._events_section(th2, sp, act2, w['events'], scales=scales[1:])
+                    ev = bw._events_section(th2, sp, act2, w['events'],
+                                            scales=None if src else scales[1:])
                     ev_basis = 'event transient rerun at this spray coefficient'
                 except ValueError as exc:
                     ev_basis = f'event transient failed: {exc}'
+        zero = zero_bite_parts(th_h)['local_deviation_m'] if src else None
+        zero_crown = zero_bite_parts(th_h)['thermal_crown_m'] if src else None
+        ev_direct = {}
+        if src and ev is not None:
+            # each other share's events from a direct run at that share
+            ev_basis = ('direct event runs at every share (sources that do not scale with the '
+                        'bite heat: ' + _sources_words(src) + ')')
+            for sc in scales[1:]:
+                try:
+                    ev_direct[sc] = _direct_events(th_h, sp, w, case_frac * sc, bw)
+                except ValueError as exc:
+                    ev_direct[sc] = None
+                    ev_basis += f'; the run at {sc * case_frac:.3g} failed: {exc}'
         # SPEC14 review: the detector (band_width._runs) is a height threshold whose run
         # EXTENT also depends on the height, so a stripe is detected on every row's own scaled
         # profile; the position and shape are the same at every share for a fixed spray
@@ -250,7 +379,11 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                 'thermal_crown_at_case_share_m': st['thermal_crown_m']}
         per_row = []
         for k in scales:
-            runs = bw._runs(zi, [dev[i] * k for i in idx], bw.STRIPE_THRESHOLD_M)
+            if zero is None:
+                runs = bw._runs(zi, [dev[i] * k for i in idx], bw.STRIPE_THRESHOLD_M)
+            else:
+                pk_ = scaled_profile(dev, k, zero)
+                runs = bw._runs(zi, [pk_[i] for i in idx], bw.STRIPE_THRESHOLD_M)
             per_row.append(max(runs, key=lambda x: abs(x['peak_deviation_m'])) if runs
                            else None)
         ref_i = next((i for i, x in enumerate(per_row) if x is not None), None)
@@ -266,7 +399,7 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                           (('mill', 'manifest_onset_peak_height_m'),
                            ('released', 'released_onset_peak_height_m'))}
             else:
-                sd = [v * scales[ref_i] for v in dev]
+                sd = scaled_profile(dev, scales[ref_i], zero)
                 o = bw.onsets(z, bw._isolate(z, sd, ref), sp, position=ref['peak_position_m'])
                 ref_on = {kk: None if o[kk] is None else o[kk] * pk_ref
                           for kk in ('mill', 'released')}
@@ -284,22 +417,36 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
         # the largest deviation inside the strip at the case share (unthresholded)
         peak_any = max((abs(dev[i]) for i in idx), default=0.0)
         for (share, swhy), k, s_row in zip(shares, scales, per_row):
+            if zero is None:
+                crown_k, largest_k = st['thermal_crown_m'] * k, peak_any * k
+                ev_k = _event_rows(ev, k) if ev is not None else None
+            else:
+                pk_ = scaled_profile(dev, k, zero)
+                crown_k = zero_crown + k * (st['thermal_crown_m'] - zero_crown)
+                largest_k = max((abs(pk_[i]) for i in idx), default=0.0)
+                if ev is None:
+                    ev_k = None
+                elif abs(k - 1.0) <= 1e-12:
+                    ev_k = _event_rows(ev, 1.0)
+                else:
+                    ev_k = (None if ev_direct.get(k) is None
+                            else _event_rows(ev_direct[k], 1.0))
             row = {'strip_heat_share': share, 'share_basis': swhy,
                    'roll_heat_fraction_per_roll': share_to_fraction(share),
                    'spray_htc_w_m2k': htc, 'spray_basis': hwhy,
-                   'thermal_crown_m': st['thermal_crown_m'] * k,
-                   'largest_deviation_in_strip_m': peak_any * k,
-                   'events': _event_rows(ev, k) if ev is not None else None}
+                   'thermal_crown_m': crown_k,
+                   'largest_deviation_in_strip_m': largest_k,
+                   'events': ev_k}
             if s_row is None:
                 row.update(status='NO_STEADY_STRIPE_ABOVE_THRESHOLD', stripe_peak_m=None,
                            stripe_threshold_m=bw.STRIPE_THRESHOLD_M,
                            state_in_mill=None, state_after_tension_release=None)
             else:
-                sd = [v * k for v in dev]
+                sd = scaled_profile(dev, k, zero)
                 lv = bw.shape_levels(z, sd, sp)
                 mill, rel, iu = _state(bw.stripe_states(lv, s_row['peak_position_m']))
                 peak = abs(s_row['peak_deviation_m'])  # magnitude; the sign is in stripe_sign
-                if mode == 'full':
+                if mode == 'full' or zero is not None:
                     # a direct run isolates the stripe over its OWN extent: same onsets
                     o = bw.onsets(z, bw._isolate(z, sd, s_row), sp,
                                   position=s_row['peak_position_m'])
@@ -377,11 +524,38 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                            'temperature as the zero); checked by one direct solve: maximum '
                            'relative difference ' + _linearity_words(lin) if lin is not None else
                            'linearity not checked (no stripe in the direct solve)'),
+        **({'independent_sources': src, 'zero_bite_profile': _zero_bite_profile(
+            th, steady, zero0, bw), 'independent_sources_note': (
+            'sources that do not scale with the bite heat: ' + _sources_words(src) + '. The '
+            'steady rows are the zero-bite solution V plus the share ratio times (case minus '
+            'V), exact for the linear model; every other share\'s events are a direct run; '
+            'onsets from each row\'s own stripe')} if src else {}),
         'literature_check_of_case_inputs': check,
         'note': ('The heat partition [PT-T16] was read as an abstract only and is a net balance '
                  '(not necessarily the split inside the bite); the spray coefficients are '
                  'simulated [PT-T18] or computed from a plate test [PT-T19]. Model '
                  'sensitivities, not plant data.')}
+
+
+def _zero_bite_profile(th, steady, zero, bw):
+    """Inside the strip, the case deviation and its zero-bite part at the case spray
+    coefficient: the per-pass table forms a pass's stripe as ``V + s*(case - V)`` from them."""
+    z, dev = steady['z_m'], steady['local_deviation_m']
+    idx = bw._inside(z, th.centre, th.width)
+    return {'z_m': [z[i] for i in idx], 'case_deviation_m': [dev[i] for i in idx],
+            'zero_bite_deviation_m': [zero[i] for i in idx],
+            'basis': 'deviation actual header minus healthy header inside the strip, at the '
+                     'case heat share and with the bite heat set to zero (case spray '
+                     'coefficient)'}
+
+
+def _direct_events(th, sp, w, fraction, bw):
+    """The event section run directly at another roll heat fraction (its own steady start)."""
+    import copy
+    t2 = copy.copy(th)
+    t2.fraction = fraction
+    act = t2.steady(t2.levels)
+    return bw._events_section(t2, sp, act, w['events'])
 
 
 BUILD_UP_S = 1800.0
@@ -559,6 +733,15 @@ def attach_per_pass(result):
     # only where its scaled height clears the detection threshold, as a direct run would
     peak0 = base_row.get('largest_deviation_in_strip_m') or 0.0
     thr = STRIPE_THRESHOLD_M
+    # SPEC23 fix package: a source that does not scale with the bite heat; a pass's stripe is
+    # V + s*(case - V) (s = share ratio x bite-heat ratio), and its shape is not the case
+    # stripe's, so the gauge-trend onsets (the case stripe's shape) are not compared with it
+    zbp = ts.get('zero_bite_profile') if ts.get('independent_sources') else None
+
+    def pass_height(s_):
+        return max((abs(v + s_ * (d - v)) for v, d in zip(zbp['zero_bite_deviation_m'],
+                                                           zbp['case_deviation_m'])),
+                   default=0.0)
     op_heat = None if op.get('rejected') else op.get('bite_heat_per_width_w_m')
     # SPEC14 review: the onsets must belong to the stripe they are compared with. With a model
     # steady stripe the gauge trend's onsets are that stripe's; with the Gaussian reference
@@ -583,6 +766,13 @@ def attach_per_pass(result):
         shape_basis = None
         shape_reason = ('the gauge-trend onsets are for the Gaussian reference stripe, not for '
                         'a thermal stripe shape')
+    if zbp is not None:
+        on_keys = None
+        shape_basis = None
+        shape_reason = ('with sources that do not scale with the bite heat ('
+                        + _sources_words(ts['independent_sources']) + ') the stripe of a pass '
+                        'has another shape than the case-pass stripe the gauge-trend onsets '
+                        'belong to')
     out = []
     for j, g in enumerate(gt['rows']):
         h = sched[j] if sched else op
@@ -598,7 +788,8 @@ def attach_per_pass(result):
         for sh in ts['shares']:
             share = sh['strip_heat_share']
             k = share_to_fraction(share) / ts['case_roll_heat_fraction_per_roll']
-            height = None if heat is None else peak0 * k * heat / op_heat
+            height = (None if heat is None else peak0 * k * heat / op_heat if zbp is None
+                      else pass_height(k * heat / op_heat))
             stripe = height if height is not None and height > thr else None
             on = None if g.get('rejected') or on_keys is None else g.get(on_keys[0])
             ron = None if g.get('rejected') or on_keys is None else g.get(on_keys[1])
@@ -642,10 +833,14 @@ def attach_per_pass(result):
                        'detection threshold at any heat share of the case pass).')
     else:
         onset_words = ''
+    if zbp is not None:
+        onset_words = (' The stripe heights include the part of the sources that do not depend '
+                       'on the bite heat; no ratio to an onset is given: ' + shape_reason + '.')
     ts['per_pass_text'] = (
         f'Two questions, two answers. The gauge trend holds {held} unchanged on every pass. '
         'The stripe each pass would itself '
-        'produce scales with that pass\'s bite heat (same spray, same nozzle, steady state; the '
+        + ('produce scales with that pass\'s bite heat' if zbp is None else
+           'produce changes with that pass\'s bite heat') + ' (same spray, same nozzle, steady state; the '
         'roll needs minutes to reach it, radial time constant about 4-7 min computed for a '
         '260 mm roll [PT-T25]): at the case heat share '
         + '; '.join(x for x in (
@@ -663,17 +858,21 @@ def attach_per_pass(result):
                                 else 'the Gaussian reference stripe') + ' on every pass. '
                              + ts['per_pass_text'].split('. ', 2)[-1]
                              + ' (width.thermal_sensitivity.per_pass)')
-    ts['per_pass_note'] = (
-        'Stripe at a pass = the case-pass stripe x (that pass\'s bite heat / the case pass\'s) x '
-        '(roll share / case roll share), at the case spray coefficient (linear model, same '
-        'stripe shape); onsets from the gauge trend '
-        + ('(the case stripe\'s shape at each pass)' if not gaussian
-           else 'for ' + shape_basis if shape_basis
-           else '(none: ' + shape_reason + ')') + '. '
+    ts['per_pass_note'] = ((
+        ('Stripe at a pass = the case-pass stripe x (that pass\'s bite heat / the case pass\'s) x '
+         '(roll share / case roll share), at the case spray coefficient (linear model, same '
+         'stripe shape); onsets from the gauge trend '
+         + ('(the case stripe\'s shape at each pass)' if not gaussian
+            else 'for ' + shape_basis if shape_basis
+            else '(none: ' + shape_reason + ')') + '. ') if zbp is None else (
+        'Stripe at a pass = the largest deviation inside the strip of V + s x (case - V), V the '
+        'zero-bite deviation and s = (that pass\'s bite heat / the case pass\'s) x (roll share / '
+        'case roll share), at the case spray coefficient (zero_bite_profile); no onsets (' +
+        shape_reason + '). ')) + (
         'Strip exit temperature = entry + pass-heating rise x (share / the strip fraction that '
         'pass-heating row used, tribology.strip_heat_fraction); a strip '
         'exit temperature is not a coil temperature (the 80 C battery limit is for the coil '
-        '[PT-T1]), and the experimental mattress bite inflates friction heat.')
+        '[PT-T1]), and the experimental mattress bite inflates friction heat.'))
 
 
 # --------------------------------------------------------------------------- thermal_check
@@ -1253,19 +1452,13 @@ def _calibration_model(case, w, heat, fraction, numerics):
         elif cal['seconds_after_stop'] == 0:
             prof = steady['surface_temperature_k']
         else:
-            seg = rt.ThermalSegment(duration_s=cal['seconds_after_stop'],
-                                    bite_heat_per_width_w_m=0.0,
-                                    roll_heat_fraction_per_roll=frac,
-                                    strip_width_m=th.width, strip_centre_m=th.centre,
-                                    coolant_temperature_k=w['coolant_temperature_k'],
-                                    nozzle_levels=[0.0] * th.count)
+            # sprays off (every nozzle of every row at 0) and no bite heat; the same solver
+            # arguments as the steady solution (grid, expansion, ends and rows: th.kw)
+            seg = replace(th.segment([0.0] * th.count, cal['seconds_after_stop']),
+                          bite_heat_per_width_w_m=0.0)
             sim = rt.simulate(th.roll, th.header, [seg], initial=steady,
-                              time_step_s=numerics['time_step_s'],
-                              axial_cell_m=numerics['axial_cell_m'],
-                              radial_cells=numerics['radial_cells'],
-                              record_times_s=[cal['seconds_after_stop']],
-                              expansion_constraint=w['roll']['expansion_constraint'],
-                              **({'ends': th.ends} if th.ends is not None else {}))
+                              time_step_s=th.numerics['time_step_s'],
+                              record_times_s=[cal['seconds_after_stop']], **th.kw)
             prof = sim['snapshots'][-1]['surface_temperature_k']
         return [rt._interp(z, prof, x) for x in cal['positions_m']]
     return evaluate

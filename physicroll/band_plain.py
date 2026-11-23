@@ -4772,6 +4772,10 @@ def _strip_view(result):
                              'end_m': s['end_m'], 'peak_deviation_m': s['peak_deviation_m'],
                              'width_at_half_peak_m': s['width_at_half_peak_m'],
                              'sign': s['sign']} for s in ts.get('stripes') or []])
+        sr = (case.get('width_model') or {}).get('spray_rows')
+        if isinstance(sr, dict) and sr.get('rows'):
+            # the page's drawing says how many rows its one line of nozzles holds
+            out['spray_row_count'] = len(sr['rows'])
     elif _good(result.get('screens')) and case.get('coolant') is not None and (
             (result['screens'].get('spray_coverage') or {}).get('status')
             != 'NOT_ASSESSED_HEADER_OF_ROWS'):

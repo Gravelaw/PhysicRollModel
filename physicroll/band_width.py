@@ -3772,6 +3772,12 @@ def roll_surface_cycle_section(case, w, th, actual, bite, steady, healthy=None):
         # SPEC23 package 9: the surface cycle has one coolant temperature per spray arc
         return not_assessable('spray rows with their own coolant temperature: the surface '
                               'cycle takes one coolant temperature for every spray arc')
+    if th.ends is not None and any(h['power_w'] > 0.0 for h in th.ends.heater_list):
+        # SPEC23 fix package: the layer takes the steady model's surface flux as the bite flux;
+        # a heater's flux is part of it, and the arc a heater acts on is not entered
+        return not_assessable('roll surface heaters entered: the surface cycle puts the whole '
+                              'surface heat flux of the steady model into the roll gap arc, and '
+                              'the arc a heater acts on is not known')
     roll, hdr = th.roll, th.header
     radius = roll.radius_m
     k = roll.conductivity_w_mk
@@ -6753,7 +6759,7 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
             from . import band_thermal
             out['thermal_events'] = _events_section(
                 th, sp, actual, w['events'], shape_reason,
-                scales=band_thermal.event_scales(case, th.fraction), local=local_ev)
+                scales=band_thermal.event_scales(case, th.fraction, th), local=local_ev)
         except SECTION_ERRORS as exc:
             out['thermal_events'] = failed('thermal_events', exc)
             out['failures'].append(out['thermal_events']['error'])
