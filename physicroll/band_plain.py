@@ -77,6 +77,10 @@ from . import band_sensors as bsensors
 from . import band_survey as bsurvey
 from . import band_thermal as bthermal
 from . import band_width as bw
+from . import mill_limits as mlim
+from . import band_roll_stack as brs
+from . import spray_rows as bsr
+from . import recipe_rules as rrules
 from . import roll_thermal as rt
 
 SCHEMA = 'physicroll.band_plain.v1'
@@ -121,6 +125,10 @@ UNITS = {
     'kn_per_m': ('kN/m', 1e3, 1.0, 0.0), 'w_m2k': ('W/(m²·K)', 1.0, 1.0, 0.0),
     'w_mk': ('W/(m·K)', 1.0, 1.0, 0.0), 'kg_m2': ('kg·m²', 1.0, 1.0, 0.0),
     'm_s2': ('m/s²', 1.0, 1.0, 0.0), 'kpa': ('kPa', 1e3, 1.0, 0.0),
+    # SPEC23 package 11: the mill's data sheet and the roll drawings
+    'n': ('N', 1.0, 1.0, 0.0), 'kn_per_chock': ('kN per chock', 1e3, 1.0, 0.0),
+    'kw': ('kW', 1e3, 1.0, 0.0), 'h': ('h', 3600.0, 1.0, 0.0),
+    'mm_from_centre': ('mm from the strip centre', 1.0, 1e3, 0.0),
 }
 INTEGER_UNITS = ('count', 'nozzle_no')
 
@@ -1141,9 +1149,15 @@ PHASE2_SECTIONS = ('width_model.coil_winding.radial_law', 'width_model.coil_wind
                    'width_model.zone_step_test', 'width_model.local_coupling',
                    'width_model.coil_winding', 'width_model.coil_thermal',
                    'width_model.span_alignment', 'foil_gauge_control')
+# SPEC23 package 11: sub-objects first (a crown or entry profile without answers is not described)
+PHASE3A_SECTIONS = ('width_model.roll_stack.work_roll_ground_camber',
+                    'width_model.roll_stack.backup_roll_ground_camber',
+                    'width_model.roll_stack.entry_profile', 'width_model.roll_stack',
+                    'width_model.roll_ends', 'width_model.spray_rows', 'width_model.lateral_flow',
+                    'mill_limits')
 OPTIONAL_SECTIONS = MEASUREMENT_SECTIONS + ('hardening.rate_temperature',
                                             'width_model.circumferential_layout') \
-    + PHASE2_SECTIONS
+    + PHASE2_SECTIONS + PHASE3A_SECTIONS
 # list questions stored as parallel arrays of one case object: key -> ({field: array}, defaults)
 PARALLEL_LISTS = {
     'width_model.strip_temperature': ({'position': 'positions_m', 'temperature': 'temperature_k'},
@@ -1153,6 +1167,7 @@ PARALLEL_LISTS = {
                                          'deviation': 'radius_deviation_m'},
                                         {'detrend_order': 4, 'rolls_carrying': 1,
                                          'provenance': 'entered in the band app'}),
+    'width_model.roll_stack.entry_flatness_i_units': ({'x_m': 'x_m', 'i_units': 'i_units'}, {}),
 }
 
 # ============================================================================= add-on groups
@@ -1231,7 +1246,9 @@ PHASE2_QUESTIONS = (
     _meas('event_oil_supply', 'width_model.local_coupling.event_oil_supply', 'choice',
           'When a spray zone closes, does the oil on that lane stop too?',
           'If you do not know, leave it: the tool then keeps the oil as before and still shows '
-          'both answers for the valve events. It matters only with an oil flow per nozzle.',
+          'both answers for the valve events; with rows of the spray bar entered (under the '
+          'spray nozzles) the rows that stay on decide it. It matters only with an oil flow per '
+          'nozzle.',
           choices=_choices(('held', 'follows_valves'), EVENT_OIL_WORDS)),
     # the coil: build-up, stack press test, ironing roll, cooling
     _meas('stack_law_kind', 'width_model.coil_winding.radial_law.kind', 'choice',
@@ -1347,6 +1364,231 @@ PHASE2_QUESTIONS = (
           'from the gauge record.', unit='mm', unknown='empty'),
 )
 
+# ================================================================ Phase 3a inputs (SPEC23 pkg 11)
+# All optional, all "Don't know" by default, none ask-first, none moves the trust level. Nothing
+# without a published value is filled in: a required value the tool needs (the bearing and
+# bending centres of the roll model) is asked with where to look it up, never preset.
+ML_HELP = (' From the mill\'s data sheet. "Don\'t know" leaves it unchecked: an unknown limit is '
+           'not taken as unlimited.')
+RANGE_HELP = ' Enter the lowest and the highest value, separated by a comma.'
+DRAWING_HELP = (' No typical value is filled in: the tool needs your drawing for it.')
+ROW_ROLE_WORDS = {'basic': 'Basic row (stays on, follows the strip width)',
+                  'selective': 'Selective row (switched by the flatness zones)',
+                  'edge': 'Edge row (narrow nozzles at the strip edges)',
+                  'hot_edge': 'Hot-edge row (outside the strip edge)'}
+ROW_STAYS_ON = (('by_role', 'As its kind of row'), ('yes', 'Yes, stays on'),
+                ('no', 'No, closes with its zone'))
+HELD_WORDS = {'screw_load': 'The load (the screws hold the force)',
+              'screw_position': 'The screw position',
+              'centre_gauge': 'The gauge (the gauge control holds it)'}
+BENDING_REACTION_WORDS = {'housing': 'On the mill housing (the published model\'s layout)',
+                          'backup_chock': 'On the backup-roll chocks'}
+CAMBER_FORM_WORDS = {'parabolic': 'A ground crown (enter it below; 0 for a roll ground flat)',
+                     'roll_ground_profile': 'The measured roll profile of the grinder report '
+                                            '(under "A roll grinder report")'}
+ENTRY_FORM_WORDS = {'parabolic': 'A crown I enter below',
+                    'from_entry_crown': 'The entry strip crown I gave under "What are you '
+                                        'rolling?"'}
+PINHOLE_GRADE_WORDS = {'ultra_high': 'Ultra-high grade', 'high': 'High grade',
+                       'ordinary': 'Ordinary grade'}
+PHASE3A_QUESTIONS = (
+    # the mill's data sheet (mill_limits)
+    _meas('ml_max_force', 'mill_limits.max_separating_force_n', 'number',
+          'Largest rolling force of the mill',
+          'The total roll force over both sides.' + ML_HELP, unit='kn'),
+    _meas('ml_max_torque', 'mill_limits.max_torque_per_work_roll_nm', 'number',
+          'Largest torque per work roll',
+          'At one work roll, on the roll shaft (not the motor shaft).' + ML_HELP, unit='knm'),
+    _meas('ml_drive_power', 'mill_limits.main_drive_power_curve', 'list',
+          'Main drive power against roll speed',
+          'One row for one value (the motor power up to the top roll speed), or a short table '
+          'of roll speed and power from the drive\'s data sheet, speeds rising. Motor power on '
+          'the motor shaft; the tool never extends the table beyond its last speed.' + ML_HELP,
+          fields=(Field('roll_surface_speed_m_s', 'Up to roll speed', unit='m_min'),
+                  Field('max_motor_power_w', 'Motor power', unit='kw'))),
+    _meas('ml_drive_efficiency', 'mill_limits.drive_efficiency', 'number',
+          'Efficiency of the main drive (motor to roll)',
+          'From the drive\'s data sheet. "Don\'t know": the tool counts no drive losses and says '
+          'so beside the power check.', unit='percent', lo_si=1e-6, hi_si=1.0),
+    _meas('ml_max_roll_speed', 'mill_limits.max_roll_surface_speed_m_s', 'number',
+          'Highest roll surface speed',
+          'A data sheet\'s "rolling speed" may mean either the roll surface speed or the strip '
+          'speed: enter it here when it is the roll speed, below when it is the strip '
+          'speed.' + ML_HELP, unit='m_min'),
+    _meas('ml_max_strip_speed', 'mill_limits.max_exit_speed_m_s', 'number',
+          'Highest strip speed after the mill',
+          'A data sheet\'s "rolling speed" may mean either the roll surface speed or the strip '
+          'speed: enter it here when it is the strip speed.' + ML_HELP, unit='m_min'),
+    _meas('ml_unwind_range', 'mill_limits.entry_reel_tension_range_n', 'numbers',
+          'Unwind reel: lowest and highest steady tension',
+          'The tension force over the whole strip width. The lowest steady tension matters most '
+          'for foil. Many listings give tension in kgf: multiply by 9.81 for N.' + RANGE_HELP
+          + ML_HELP, unit='n'),
+    _meas('ml_rewind_range', 'mill_limits.exit_reel_tension_range_n', 'numbers',
+          'Rewind reel: lowest and highest steady tension',
+          'The tension force over the whole strip width. The lowest steady tension matters most '
+          'for foil. Many listings give tension in kgf: multiply by 9.81 for N.' + RANGE_HELP
+          + ML_HELP, unit='n'),
+    _meas('ml_bending_range', 'mill_limits.bending_force_range_n_per_chock', 'numbers',
+          'Work-roll bending: most negative and most positive force per chock',
+          'Positive bending pushes the work-roll ends apart and opens the roll gap at the barrel '
+          'ends; negative bending closes it. A listing\'s "per side" usually means per chock: '
+          'check with the bender drawing.' + RANGE_HELP + ML_HELP, unit='kn_per_chock'),
+    _meas('ml_tilt_range', 'mill_limits.screw_position_difference_range_m', 'numbers',
+          'Tilt: smallest and largest screw position difference',
+          'Far side minus near side (the near side is the barrel end where nozzle 1 is); '
+          'positive opens the far end.' + RANGE_HELP + ML_HELP, unit='um'),
+    _meas('ml_work_roll_range', 'mill_limits.work_roll_diameter_range_m', 'numbers',
+          'Work roll diameter: smallest and largest the mill takes',
+          'New and fully reground work rolls.' + RANGE_HELP + ML_HELP, unit='mm'),
+    _meas('ml_backup_roll_range', 'mill_limits.backup_roll_diameter_range_m', 'numbers',
+          'Backup roll diameter: smallest and largest the mill takes',
+          'New and fully reground backup rolls.' + RANGE_HELP + ML_HELP, unit='mm'),
+    _meas('ml_width_range', 'mill_limits.strip_width_range_m', 'numbers',
+          'Strip width: narrowest and widest the mill rolls', RANGE_HELP.strip() + ML_HELP,
+          unit='mm'),
+    _meas('ml_max_entry_gauge', 'mill_limits.max_entry_thickness_m', 'number',
+          'Thickest strip the mill takes in', 'Entry gauge.' + ML_HELP, unit='um'),
+    _meas('ml_min_exit_gauge', 'mill_limits.min_exit_thickness_m', 'number',
+          'Thinnest strip the mill rolls', 'Exit gauge.' + ML_HELP, unit='um'),
+    _meas('ml_max_coil_mass', 'mill_limits.max_coil_mass_kg', 'number',
+          'Heaviest coil', 'The exit coil the rewind reel takes.' + ML_HELP, unit='kg'),
+    _meas('ml_max_coil_diameter', 'mill_limits.max_coil_outer_diameter_m', 'number',
+          'Largest coil diameter', 'Outer diameter of a coil the reels take.' + ML_HELP,
+          unit='mm'),
+    _meas('ml_spools', 'mill_limits.spool_diameters_m', 'numbers',
+          'Spool (core) diameters the rewind reel takes',
+          'One or more core diameters, separated by commas.' + ML_HELP, unit='mm'),
+    # roll drawings and grinding (width_model.roll_stack, width_model.roll_ends)
+    _meas('rs_bearing_centres', 'width_model.roll_stack.bearing_centre_distance_m', 'number',
+          'Distance between the backup-roll bearing centres',
+          'From the roll drawing or the stand drawing: centre to centre of the two backup-roll '
+          'bearings, which carry the load into the housing. Needed for the roll model.'
+          + DRAWING_HELP, unit='mm'),
+    _meas('rs_bending_centres', 'width_model.roll_stack.bending_centre_distance_m', 'number',
+          'Distance between the work-roll bending cylinders',
+          'From the stand or chock drawing: centre to centre of the bending cylinders of one '
+          'work roll. Needed for the roll model.' + DRAWING_HELP, unit='mm'),
+    _meas('rs_backup_barrel', 'width_model.roll_stack.backup_barrel_length_m', 'number',
+          'Backup roll barrel length',
+          'From the backup-roll drawing. "Don\'t know": the same as the work roll barrel.',
+          unit='mm'),
+    _meas('rs_backup_diameter', 'width_model.roll_stack.backup_roll_diameter_m', 'number',
+          'Backup roll diameter for the roll model',
+          'Only if it differs from the backup-roll diameter under "More details" of your mill '
+          '(for example a reground roll). From the roll shop record.', unit='mm'),
+    _meas('rs_work_camber', 'width_model.roll_stack.work_roll_ground_camber.form', 'choice',
+          'How the work rolls are ground',
+          'From the grinding sheet. "Don\'t know": the tool takes the rolls as ground flat and '
+          'the result says so.', choices=_choices(('parabolic', 'roll_ground_profile'),
+                                                  CAMBER_FORM_WORDS)),
+    _meas('rs_work_crown', 'width_model.roll_stack.work_roll_ground_camber.radius_amplitude_m',
+          'number', 'Ground crown of the work roll, on the radius',
+          'From the grinding sheet: centre minus barrel end, on the RADIUS (half of a crown on '
+          'the diameter); positive = thicker in the middle.', unit='um_radius',
+          show_if=('rs_work_camber', ('parabolic',))),
+    _meas('rs_backup_crown',
+          'width_model.roll_stack.backup_roll_ground_camber.radius_amplitude_m', 'number',
+          'Ground crown of the backup roll, on the radius',
+          'From the grinding sheet: centre minus barrel end, on the radius; positive = thicker '
+          'in the middle. "Don\'t know": ground flat.', unit='um_radius'),
+    _meas('rs_bending_reaction', 'width_model.roll_stack.bending_reaction', 'choice',
+          'Where the bending cylinders push back',
+          'From the stand drawing. "Don\'t know": on the housing, as in the published model the '
+          'tool follows.', choices=_choices(('housing', 'backup_chock'), BENDING_REACTION_WORDS)),
+    _meas('rs_bending_in_use', 'width_model.roll_stack.bending_n_per_chock', 'number',
+          'Work-roll bending in use on this pass',
+          'Per chock, from the pass log or the level-2 setting; positive opens the roll gap at '
+          'the barrel ends. "Don\'t know": no bending.', unit='kn_per_chock'),
+    _meas('rs_tilt_in_use', 'width_model.roll_stack.screw_position_difference_m', 'number',
+          'Tilt in use on this pass',
+          'The screw position of the far side minus the near side (the near side is the barrel '
+          'end where nozzle 1 is); positive opens the far end. A tilt needs the full-length '
+          'roll model, about 1 s more per roll state.', unit='um'),
+    _meas('rs_held', 'width_model.roll_stack.held_when_actuator_moves', 'choice',
+          'When you move the bender, what stays the same: the load, the screw position, or the '
+          'gauge?',
+          'How the mill answers a bending change. "Don\'t know": the tool takes it from how the '
+          'roll gap is held (under "Gauge control"), otherwise the load, and says which.',
+          choices=_choices(('screw_load', 'screw_position', 'centre_gauge'), HELD_WORDS)),
+    _meas('rs_entry_profile', 'width_model.roll_stack.entry_profile.form', 'choice',
+          'Thickness profile of the incoming strip',
+          'From an entry thickness scan or the previous pass. "Don\'t know": an incoming strip '
+          'of even thickness.', choices=_choices(('parabolic', 'from_entry_crown'),
+                                                  ENTRY_FORM_WORDS)),
+    _meas('rs_entry_crown', 'width_model.roll_stack.entry_profile.crown_m', 'number',
+          'Crown of the incoming strip (centre minus edge)',
+          'Thicker in the middle is positive.', unit='um',
+          show_if=('rs_entry_profile', ('parabolic',))),
+    _meas('rs_entry_flatness', 'width_model.roll_stack.entry_flatness_i_units', 'list',
+          'Flatness of the incoming strip across the width',
+          'A flatness reading of the incoming strip (a shapemeter record of the previous pass), '
+          'from the strip centre to the edge; longer fibres positive. At least two points.',
+          fields=(Field('x_m', 'Position', unit='mm_from_centre'),
+                  Field('i_units', 'Flatness', unit='i_units'))),
+    _meas('rs_entry_wedge', 'width_model.roll_stack.entry_wedge_m', 'number',
+          'Wedge of the incoming strip',
+          'Entry thickness at the far strip edge minus the near edge (the near edge is nearest '
+          'nozzle 1). A wedge needs the full-length roll model.', unit='um'),
+    _meas('re_end_loss', 'width_model.roll_ends.end_htc_w_m2k', 'number',
+          'How fast the roll end faces give off heat',
+          'A heat transfer coefficient at both barrel end faces (sprayed ends lose more). '
+          '"Don\'t know": no heat through the ends, the tool\'s standard model.', unit='w_m2k'),
+    _meas('re_edge_heaters', 'width_model.roll_ends.heaters', 'list',
+          'Edge heaters on the work roll',
+          'Each heated zone along the barrel, measured from the barrel end where nozzle 1 is, '
+          'and the power it puts into one work roll.',
+          fields=(Field('start_m', 'From', unit='mm'), Field('end_m', 'To', unit='mm'),
+                  Field('power_w', 'Power', unit='kw'))),
+    _meas('re_edge_tension_limit', 'width_model.roll_ends.edge_tension_limit_pa', 'number',
+          'Largest strip edge tension you accept above the mean',
+          'From your process rules (an edge that pulls too hard can crack). "Don\'t know": the '
+          'edge is reported, not judged.', unit='mpa'),
+    # questions of existing groups
+    _meas('spray_rows', 'width_model.spray_rows.rows', 'list',
+          'Rows of the spray header per work roll',
+          'From the spray bar drawing: one entry per row of nozzles, with its kind, its share of '
+          'the header\'s flow (the shares add up to 100 %), whether it stays on when a flatness '
+          'zone closes, and its own coolant temperature if it differs. The rows use the nozzle '
+          'spacing of the header above.',
+          fields=(Field('role', 'Kind of row', kind='choice',
+                        choices=tuple(ROW_ROLE_WORDS.items())),
+                  Field('flow_share', 'Share of the flow', unit='percent'),
+                  Field('stays_on_when_zone_closes', 'Stays on when its zone closes',
+                        kind='choice', choices=ROW_STAYS_ON),
+                  Field('coolant_temperature_k', 'Coolant temperature', unit='degc',
+                        optional=True))),
+    _meas('bending_in_loop', 'width_model.flatness_control.bending_from_roll_stack', 'yesno',
+          'Does the flatness control also move the bender?',
+          'Yes lets the simulated loop use the work-roll bending as well as the sprays. It needs '
+          'the bending range (under "The mill\'s data sheet") and the roll drawings.'),
+    _meas('coil_hold_temperature', 'recipe_checks.coil_temperature_k', 'number',
+          'Temperature of the coil after rolling',
+          'Measured on the coil, or the highest you expect. It is checked against the published '
+          'limits for softening; without it the tool uses the coil cooling, if you described it.',
+          unit='degc'),
+    _meas('coil_hold_time', 'recipe_checks.hold_time_s', 'number',
+          'How long the coil stays at that temperature', 'From the coil store records.',
+          unit='h'),
+    _meas('pinhole_standard', 'recipe_checks.pinhole_standard', 'choice',
+          'Product standard for pinholes',
+          'The standard your customer orders to. "Don\'t know": the tool lists every standard '
+          'that applies to the product.',
+          choices=tuple((v, v) for v in bprod.PINHOLE_STANDARDS)),
+    _meas('pinhole_grade', 'recipe_checks.pinhole_grade', 'choice',
+          'Pinhole grade ordered',
+          'The grade on the order. "Don\'t know": every grade is listed.',
+          choices=_choices(bprod.PINHOLE_GRADES, PINHOLE_GRADE_WORDS)),
+    _meas('lateral_flow_beta', 'width_model.lateral_flow.beta', 'number',
+          'Sideways metal flow in the roll gap (a factor)',
+          'The one published value is 0.05, for steel; nothing is published for aluminium foil. '
+          'Leave it empty unless you want to compare.', unit='ratio', lo_si=1e-9, hi_si=1.0),
+    _meas('entry_tension_feedback', 'width_model.roll_stack.include_entry_tension_feedback',
+          'yesno', 'Show the roll model also with the entry-tension term?',
+          'A third estimate beside the two the roll model always shows; it needs the roll '
+          'drawings.'),
+)
+
 
 ADDON_GROUPS = (
     ('flatness_roll', 'A flatness roll (shapemeter)',
@@ -1366,6 +1608,25 @@ ADDON_GROUPS = (
      'speeds of the last grinding pass: the result shows the bands the profile would make and '
      'whether a grinder pattern fits the mark pitch.',
      ('roll_profile_scan', 'grinder_marks')),
+    ('mill_data_sheet', 'The mill\'s data sheet',
+     'The limits your mill\'s data sheet gives (force, torque, drive power, speeds, reel '
+     'tensions, bending, roll and strip sizes, coils): the result checks every pass of the route '
+     'against them. Only what you enter is checked.',
+     ('ml_max_force', 'ml_max_torque', 'ml_drive_power', 'ml_drive_efficiency',
+      'ml_max_roll_speed', 'ml_max_strip_speed', 'ml_unwind_range', 'ml_rewind_range',
+      'ml_max_coil_mass', 'ml_max_coil_diameter', 'ml_spools', 'ml_bending_range',
+      'ml_tilt_range', 'ml_work_roll_range', 'ml_backup_roll_range', 'ml_width_range',
+      'ml_max_entry_gauge', 'ml_min_exit_gauge')),
+    ('roll_drawings', 'Roll drawings and grinding',
+     'The bearing and bender centres from the roll drawings, the ground crowns from the grinding '
+     'sheet, the bending and tilt in use, the incoming strip and the roll ends: the result shows '
+     'the gauge across the width, where the work rolls touch outside the strip, and the bending '
+     'for a flat strip.',
+     ('rs_bearing_centres', 'rs_bending_centres', 'rs_backup_barrel', 'rs_backup_diameter',
+      'rs_bending_reaction', 'rs_work_camber', 'rs_work_crown', 'rs_backup_crown',
+      'rs_bending_in_use', 'rs_tilt_in_use', 'rs_held', 'rs_entry_profile', 'rs_entry_crown',
+      'rs_entry_flatness', 'rs_entry_wedge', 're_end_loss', 're_edge_heaters',
+      're_edge_tension_limit')),
     ('pass_records', 'Pass records (force, torque, slip)',
      'Logged rolling force, torque or forward slip: the result shows which friction each one '
      'corresponds to.', ('pass_records',)),
@@ -1376,25 +1637,29 @@ ADDON_GROUPS = (
      ('oil_viscosity_table', 'oil_pressure_law', 'oil_roelands_z', 'oil_eyring_stress',
       'oil_eyring_coefficient', 'oil_limiting_shear', 'oil_limiting_shear_coefficient',
       'oil_flash_point', 'oil_supply_temperature_cap', 'inlet_weight', 'softening_per_kelvin',
-      'oil_flow_per_nozzle', 'event_oil_supply', 'friction_stripes')),
+      'oil_flow_per_nozzle', 'event_oil_supply', 'friction_stripes', 'lateral_flow_beta')),
     ('sprays', 'The spray nozzles: data sheet and where they hit the roll',
-     'The nozzle maker\'s data (fan pattern, pattern width, how cooling follows flow) and '
-     'where around the roll the sprays hit: the header drawing and the roll surface within one '
-     'turn use them.',
+     'The nozzle maker\'s data (fan pattern, pattern width, how cooling follows flow), where '
+     'around the roll the sprays hit, and the rows of the spray bar: the header drawing, the '
+     'roll surface within one turn and the cooling of each row use them.',
      ('nozzle_fan_pattern', 'nozzle_pattern_width', 'nozzle_flow_exponent', 'spray_wetted_arc',
-      'spray_arcs')),
+      'spray_arcs', 'spray_rows')),
     ('flatness_control', 'A flatness control on the sprays, or a zone step test',
      'How the flatness control switches the spray valves, or a test with one zone closed: the '
      'result shows what such a loop would do and the response time a test would give.',
      ('valve_levels_kind', 'valve_min_on', 'valve_min_off', 'flatness_dead_band',
       'control_zone_size', 'flatness_control_interval', 'shapemeter_distance',
-      'flatness_display_filter', 'step_test_nozzles', 'step_test_hold', 'step_test_filter')),
-    ('coil', 'The coil: build-up, stack press test, ironing roll, cooling',
+      'flatness_display_filter', 'step_test_nozzles', 'step_test_hold', 'step_test_filter',
+      'bending_in_loop')),
+    ('coil', 'The coil: build-up, stack press test, ironing roll, cooling, product rules',
      'How the coil is wound, how stiff a stack of your foil is, the ironing roll and how the '
-     'coil cools: the result shows the coil lane by lane and its temperature.',
+     'coil cools: the result shows the coil lane by lane and its temperature. The coil '
+     'temperature, the pinhole standard and grade: the result checks them against the '
+     'published limits.',
      ('stack_law_kind', 'stack_modulus', 'stack_ratio', 'stack_k1', 'stack_k2',
       'core_stiffness', 'winding_taper', 'ironing_roll_load', 'ironing_roll_traction',
-      'coil_surface_htc', 'coil_ambient', 'strip_conductivity', 'coil_gap_medium', 'coil_gap')),
+      'coil_surface_htc', 'coil_ambient', 'strip_conductivity', 'coil_gap_medium', 'coil_gap',
+      'coil_hold_temperature', 'coil_hold_time', 'pinhole_standard', 'pinhole_grade')),
     ('alignment', 'A roller alignment survey',
      'Misalignment and taper of the rollers before and after the mill: the result shows the '
      'sideways stress they put into the strip.',
@@ -1415,15 +1680,37 @@ ADDON_GROUPS = (
       'closure_valley_model', 'closure_contact_ratio_curve', 'closure_valley_film_curve',
       'interface_conductance', 'use_computed_heat_partition', 'rate_sensitivity',
       'rate_reference', 'temperature_softening', 'rate_reference_temperature',
-      'use_rate_temperature', 'buckling_model')),
+      'use_rate_temperature', 'buckling_model', 'entry_tension_feedback')),
 )
+# SPEC23 package 11: plain sub-headings of the two long groups (dividers only; each question
+# under exactly one, in the group's order)
+ADDON_SUBHEADINGS = {
+    'mill_data_sheet': (('Force and drive', ('ml_max_force', 'ml_max_torque', 'ml_drive_power',
+                                             'ml_drive_efficiency')),
+                        ('Speeds', ('ml_max_roll_speed', 'ml_max_strip_speed')),
+                        ('Reels and coil', ('ml_unwind_range', 'ml_rewind_range',
+                                            'ml_max_coil_mass', 'ml_max_coil_diameter',
+                                            'ml_spools')),
+                        ('Bending and tilt', ('ml_bending_range', 'ml_tilt_range')),
+                        ('Sizes', ('ml_work_roll_range', 'ml_backup_roll_range', 'ml_width_range',
+                                   'ml_max_entry_gauge', 'ml_min_exit_gauge'))),
+    'roll_drawings': (('The stand', ('rs_bearing_centres', 'rs_bending_centres',
+                                     'rs_backup_barrel', 'rs_backup_diameter',
+                                     'rs_bending_reaction')),
+                      ('How the rolls are ground', ('rs_work_camber', 'rs_work_crown',
+                                                    'rs_backup_crown')),
+                      ('In use on this pass', ('rs_bending_in_use', 'rs_tilt_in_use', 'rs_held')),
+                      ('The incoming strip', ('rs_entry_profile', 'rs_entry_crown',
+                                              'rs_entry_flatness', 'rs_entry_wedge')),
+                      ('Roll ends and edges', ('re_end_loss', 're_edge_heaters',
+                                               're_edge_tension_limit')))}
 # a group whose data needs another group says so in its line (instead of failing later)
 GROUP_NEEDS = {'flatness_control': ('flatness_roll',)}
 ADDON_BY_QUESTION = {q: g[0] for g in ADDON_GROUPS for q in g[3]}
 
 QUESTIONS = tuple(q.validate() for q in OBSERVATION_QUESTIONS + PASS_QUESTIONS + FAULT_QUESTIONS
                   + MILL_QUESTIONS + MEASUREMENT_QUESTIONS + PHASE1_QUESTIONS
-                  + PHASE2_QUESTIONS)
+                  + PHASE2_QUESTIONS + PHASE3A_QUESTIONS)
 QUESTION_BY_ID = {q.id: q for q in QUESTIONS}
 if len(QUESTION_BY_ID) != len(QUESTIONS):
     raise RuntimeError('duplicate question id')
@@ -1501,6 +1788,20 @@ SECTIONS = {
     'width_model.circumferential_layout': ('the spray layout around the roll', ('spray_arcs',),
                                            {'backup_contact': None,
                                             'provenance': 'entered in the band app'}),
+    # SPEC23 package 11
+    'mill_limits': ('the mill\'s data sheet', (), APP_PROV),
+    'width_model.roll_stack': ('the roll model of your drawings',
+                               ('bearing_centre_distance_m', 'bending_centre_distance_m'),
+                               APP_PROV),
+    'width_model.roll_stack.work_roll_ground_camber': ('the work-roll crown', ('form',), {}),
+    'width_model.roll_stack.backup_roll_ground_camber': ('the backup-roll crown',
+                                                         ('radius_amplitude_m',),
+                                                         {'form': 'parabolic'}),
+    'width_model.roll_stack.entry_profile': ('the profile of the incoming strip', ('form',), {}),
+    'width_model.roll_ends': ('the roll ends', (), dict(APP_PROV, heaters=[])),
+    'width_model.spray_rows': ('the rows of the spray bar', ('rows',), APP_PROV),
+    'width_model.lateral_flow': ('the sideways metal flow', ('beta',), APP_PROV),
+    'recipe_checks': ('the product rules', (), APP_PROV),
 
 }
 SECTION_NAMES = {'width_model': 'a roll thermal model (width model)',
@@ -1721,6 +2022,8 @@ def answer_to_si(q, value, origin_m=0.0):
                 for item in value]
         return dict(defaults, **{arr: [r[name] for r in rows] for name, arr in arrays.items()})
     if (q.key in NULL_WHEN_EMPTY_LISTS or q.key in ('measurement.pass_records',
+                                                    'mill_limits.main_drive_power_curve',
+                                                    'width_model.spray_rows.rows',
                                                     'width_model.circumferential_layout.'
                                                     'spray_arcs')) and not value:
         return None                     # no points: the single viscosity value is used
@@ -1739,6 +2042,8 @@ def answer_to_si(q, value, origin_m=0.0):
             for k in ('forward_slip_fraction', 'torque_per_work_roll_nm', 'exit_speed_m_s'):
                 if rec.get(k) is None:
                     rec.pop(k, None)
+        if q.key == 'width_model.spray_rows.rows':        # SPEC23 package 11
+            rec.update(_row_to_case(rec))
         if q.key == 'kinematics.gear_meshes' and not rec.get('name'):
             rec['name'] = f'gear mesh {len(out) + 1}'
         if q.key == 'kinematics.bearings' and not rec.get('name'):
@@ -1765,10 +2070,29 @@ def answer_from_si(q, value, origin_m=0.0):
         n = len(value[next(iter(arrays.values()))])
         return [{name: _field_display(fields[name], value[arr][i], origin_m)
                  for name, arr in arrays.items()} for i in range(n)]
+    if q.kind == 'list' and q.key == 'width_model.spray_rows.rows':
+        return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields},
+                     stays_on_when_zone_closes=ROW_STAYS_ON_FROM_CASE[
+                         item.get('stays_on_when_zone_closes')]) for item in value]
     if q.kind == 'list':
         return [{f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields}
                 for item in value]
     return value
+
+
+ROW_STAYS_ON_FROM_CASE = {None: 'by_role', True: 'yes', False: 'no'}
+
+
+def _row_to_case(rec):
+    """A spray row of the page -> the engine's row keys: "stays on" yes / no / as its kind; a
+    row said to stay on is not switched by the zone valves (the engine refuses both)."""
+    so = {'by_role': None, 'yes': True, 'no': False}[rec['stays_on_when_zone_closes']]
+    out = {'stays_on_when_zone_closes': so}
+    if so:
+        out['zone_controlled'] = False
+    if rec.get('coolant_temperature_k') is None:
+        out['coolant_temperature_k'] = None
+    return out
 
 
 def _empty(value):
@@ -1797,6 +2121,12 @@ WORKED_EXAMPLES = (
      'The battery-foil example with nozzles that overlap as nozzle makers recommend and a fan '
      'that is stronger in the middle (a stand-in shape). The observations were generated by '
      'the model for the battery-foil example\'s header, not seen on a plant.'),
+    ('example_mill_data', 'band_diagnosis_mill_data.json',
+     'Worked example: battery foil with the mill\'s data sheet and roll drawings',
+     'The battery-foil example with a mill data sheet (a synthetic record from sales listings, '
+     'not this mill), assumed bearing and bender centres, and the product rules: the result '
+     'checks every pass against the data sheet and shows what the rolls do. The observations '
+     'were generated by the model, not seen on a plant.'),
 )
 MILL_PRESETS = (
     ('foil_mill', 'foil', 'Typical foil mill',
@@ -2014,6 +2344,7 @@ def case_from_answers(answers, preset):
     _phase2_to_case(case)
     _tidy_optional(case, values)
     _phase2_tidy(case)
+    _phase3a_tidy(case)
     if case.get('hardening') is not None:
         law = case['hardening'].get('law')
         if law not in bproc.HARDENING_LAW_KEYS:
@@ -2127,6 +2458,73 @@ def _phase2_tidy(case):
     if isinstance(reels, dict) and isinstance(reels.get('entry'), dict):
         if reels['entry'].get('regulator_bandwidth_hz') is None:
             reels['entry'].pop('regulator_bandwidth_hz', None)
+
+
+def _need(qid, label):
+    raise AnswerError(f'To use {label}, also answer: {QUESTION_BY_ID[qid].wording}. The tool '
+                      'never fills in a number for it.', qid)
+
+
+def _phase3a_tidy(case):
+    """SPEC23 package 11: a crown or an entry profile carries exactly the keys of its form (the
+    engine checks the key set); the heater list of the roll ends is a list."""
+    rs_ = (case.get('width_model') or {}).get('roll_stack')
+    if isinstance(rs_, dict):
+        c = rs_.get('work_roll_ground_camber')
+        if isinstance(c, dict):
+            if c.get('form') == 'parabolic':
+                if c.get('radius_amplitude_m') is None:
+                    _need('rs_work_crown', 'a ground work-roll crown')
+            else:
+                c.pop('radius_amplitude_m', None)
+        e = rs_.get('entry_profile')
+        if isinstance(e, dict):
+            if e.get('form') == 'parabolic':
+                if e.get('crown_m') is None:
+                    _need('rs_entry_crown', 'a crown of the incoming strip')
+            else:
+                e.pop('crown_m', None)
+    w = case.get('width_model') or {}
+    if (w.get('flatness_control') or {}).get('bending_from_roll_stack') and \
+            (case.get('measurement') or {}).get('shapemeter'):
+        lack = ([GROUP_TITLES['roll_drawings']] if w.get('roll_stack') is None else []) + (
+            [GROUP_TITLES['mill_data_sheet'] + ': the bending range'] if (
+                case.get('mill_limits') or {}).get('bending_force_range_n_per_chock') is None
+            else [])
+        if lack:
+            raise AnswerError('The bender in the flatness loop needs ' + ' and '.join(
+                f'"{x}"' for x in lack) + ': the bending effect comes from the roll model, and '
+                'the loop must know the bending range.', 'bending_in_loop')
+    sr = w.get('spray_rows')
+    if isinstance(sr, dict) and sr.get('rows'):
+        marks = [x for x, used in (
+            ('the nozzle marks of the drawing', w.get('nozzle_levels') is not None
+             or bool(w.get('blocked_nozzle_indices'))),
+            ('the valve events', bool(w.get('events'))),
+            ('the zone step test', w.get('zone_step_test') is not None),
+            ('the nozzles one valve switches', bool((w.get('flatness_control') or {}).get(
+                'control_zone_nozzles')))) if used]
+        if len(sr['rows']) > 1 and marks:
+            raise AnswerError('With more than one row of the spray bar, ' + _join_names(marks)
+                              + ' would have to be given row by row, which the app does not '
+                              'ask. Set them back to "Don\'t know", enter one row, or give the '
+                              'rows in a case file.', 'spray_rows')
+        total = math.fsum(r['flow_share'] for r in sr['rows'])
+        if abs(total - 1.0) > rt.SPRAY_ROWS_SHARE_TOL:
+            raise AnswerError('The shares of the flow of the rows must add up to 100 % (they add '
+                              f'up to {_f3(total * 100)} %).', 'spray_rows')
+    ml = case.get('mill_limits')
+    for q in ADDON_QUESTIONS['mill_data_sheet']:
+        v = _get(case, QUESTION_BY_ID[q].key) if isinstance(ml, dict) else None
+        if q.endswith('_range') and v is not None and len(v) != 2:
+            raise AnswerError(f'"{QUESTION_BY_ID[q].wording}": enter two numbers, the lowest '
+                              'and the highest, separated by a comma.', q)
+    re_ = w.get('roll_ends')
+    if isinstance(re_, dict):
+        if re_.get('heaters') is None:
+            re_['heaters'] = []
+        if 'end_htc_w_m2k' in re_ and re_['end_htc_w_m2k'] is None:
+            del re_['end_htc_w_m2k']             # absent: the engine's adiabatic end
 
 
 def _control_zone_size(case):
@@ -2630,7 +3028,55 @@ def drawing_model(case, starting_point=None):
     out['shapemeter'] = _shapemeter_layout(case)
     out['addons'] = addon_status(case)
     out['control_zones'] = _control_zone_layout(case)
+    out['spray_rows'] = _spray_rows_layout(case)
+    out['roll_outline'] = _roll_outline(case)
     return out
+
+
+ROW_SHORT_WORDS = {'basic': 'basic', 'selective': 'selective', 'edge': 'edge',
+                   'hot_edge': 'hot edge'}
+
+
+def _spray_rows_layout(case):
+    """The rows of a header of rows (SPEC23 package 9) as the engine lays them out: each row's
+    nozzle positions from ``spray_rows.row_header`` on the validated header (None without rows)."""
+    w = case.get('width_model')
+    if not isinstance(w, dict) or not isinstance(w.get('spray_rows'), dict):
+        return None
+    wn = bw.validate_width_model(w, case['pass'])
+    sr = wn.get('spray_rows')
+    if not sr:
+        return None
+    barrel = wn['roll']['barrel_length_m']
+    rows = []
+    for k, r in enumerate(sr['rows']):
+        pos = bsr.row_header(r, wn['spray_header']).nozzle_positions(barrel)
+        rows.append({'number': k + 1, 'role': r['role'], 'role_words': ROW_SHORT_WORDS[r['role']],
+                     'flow_share': r['flow_share'], 'zone_controlled': r['zone_controlled'],
+                     'stays_on': r['stays_on_when_zone_closes'],
+                     'coolant_temperature_k': r['coolant_temperature_k'],
+                     'positions_m': list(pos)})
+    return {'rows': rows}
+
+
+def _roll_outline(case):
+    """The roll outline of the roll model (SPEC23 packages 2, 3) as the engine reads it: barrels,
+    bearing and bending centres about the mill centre, in barrel coordinates (None without
+    ``width_model.roll_stack``)."""
+    w = case.get('width_model')
+    if not isinstance(w, dict) or not isinstance(w.get('roll_stack'), dict):
+        return None
+    barrel = w['roll']['barrel_length_m']
+    v = brs.validate(w['roll_stack'], barrel, case['pass']['width_m'],
+                     entry_thickness_m=case['pass']['entry_thickness_m'],
+                     entry_crown_m=w.get('entry_crown_m'))
+    lw = v['work_barrel_length_m'] or barrel
+    lb = v['backup_barrel_length_m'] or lw
+    return {'centre_m': barrel / 2.0, 'work_barrel_m': lw, 'backup_barrel_m': lb,
+            'bearing_centres_m': v['bearing_centre_distance_m'],
+            'bending_centres_m': v['bending_centre_distance_m'],
+            'bending_reaction': v['bending_reaction'],
+            'bending_n_per_chock': v['bending_n_per_chock']}
 
 
 def _shapemeter_layout(case):
@@ -2653,6 +3099,10 @@ def _shapemeter_layout(case):
 # ============================================================================= run profiles
 QUICK_NUMERICS = {'axial_cell_m': 0.02, 'radial_cells': 6, 'time_step_s': 5.0}  # tests' COARSE
 QUICK_CELLS = 128
+# SPEC23 package 11: the roll stack's quick slices (tests/test_band_roll_stack.py QUICK; the edge
+# zone keeps the engine default of 60 mm)
+QUICK_STACK_NUMERICS = {'body_slice_m': 0.04, 'edge_zone_m': 0.06, 'edge_slice_m': 0.02,
+                        'overhang_slice_m': 0.02}
 PROFILES = {
     'quick': {'label': 'Quick', 'description': 'A faster run on a coarser grid, without the '
               'heat-share sensitivity table.',
@@ -2668,7 +3118,10 @@ PROFILES = {
                            'detail to see it',
                            'the effects of a hot stripe on the oil and the metal across the width '
                            '(they need the fine roll-temperature grid); run in detail to see '
-                           'them']},
+                           'them',
+                           'the fine roll-model slices: 40 mm across the strip body and 20 mm '
+                           'at the strip edges and beyond them, instead of 20 and 10 mm (only '
+                           'when the case does not set its own)']},
     'detailed': {'label': 'Detailed', 'description': 'The case as entered, with the engine\'s '
                  'own settings (slower: up to a few minutes).', 'left_out': []},
 }
@@ -2707,6 +3160,12 @@ def apply_profile(case, profile):
         if isinstance(w, dict) and isinstance(w.get('local_coupling'), dict) and \
                 w.get('numerics') == QUICK_NUMERICS:
             changed.append(PROFILES['quick']['left_out'][5])
+        # SPEC23 package 11: the roll model on coarser slices (the stack tests' layout)
+        rs_ = w.get('roll_stack') if isinstance(w, dict) else None
+        if isinstance(rs_, dict) and rs_.get('numerics') is None and \
+                out['pass']['width_m'] > 2 * QUICK_STACK_NUMERICS['edge_zone_m']:
+            rs_['numerics'] = dict(QUICK_STACK_NUMERICS)
+            changed.append(PROFILES['quick']['left_out'][6])
     return out, changed
 
 
@@ -3792,12 +4251,33 @@ GLOSSARY = {
     'onset': 'The point where something starts to happen, for example the stripe height at '
              'which a band starts to buckle.',
     'closed gap': 'At foil gauge the work rolls may touch each other beside the strip; the '
-                  'tool does not model this.',
+                  'shortlist assumes an open gap, and only the roll model of your roll drawings '
+                  'shows the touching, beside it.',
     'I-unit': 'A flatness unit: 1 I-unit is a length difference of 10 µm per metre between '
               'fibres of the strip.',
     'latent band': 'A band that is flat under strip tension and only buckles once the tension '
                    'is released.',
     'barrel coordinate': 'Position along the roll face, 0 at the start of the coolant header.',
+    # SPEC23 package 11
+    'roll kiss': 'The work rolls touching each other beside the strip, where the strip no longer '
+                 'keeps them apart (at foil gauge).',
+    'bending': 'Work-roll bending: cylinders push the work-roll ends apart (positive) or together '
+               '(negative) to change the gauge across the width.',
+    'tilt': 'One side of the roll gap set more open than the other (the two screw positions '
+            'differ).',
+    'crown': 'How much thicker the strip, or a roll, is in the middle than near the edge.',
+    'edge drop': 'How much thinner the strip gets close to its edge (here: 115 mm minus 15 mm from '
+                 'the edge).',
+    'screw load': 'The total force the screws or hydraulic cylinders put on the roll stack.',
+    'pinhole grade': 'The quality class of a foil standard (its pinhole class): a stricter grade '
+                     'allows fewer pinholes per square metre.',
+    'pointwise level': 'The roll model with strip tension acting at each place across the width '
+                       'on its own: the form of the published mill models.',
+    'kernel level': 'The roll model with strip tension spreading sideways across the width: this '
+                    'tool\'s second estimate.',
+    'heredity': 'How much of the crown of the incoming strip the rolled strip keeps.',
+    'data sheet': 'The mill maker\'s list of what the mill can do (largest force, speeds, reel '
+                  'tensions, roll and strip sizes).',
     'forward slip': 'How much faster the strip leaves the roll gap than the roll surface turns.',
 }
 
@@ -4166,8 +4646,8 @@ _CAP_MODERATE_FLAGS = {
     'REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN': 'The pass reduction is beyond the '
                                                       'reviewed roll-gap range.',
     'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED': 'At this gauge the rolls may touch '
-                                                          '(closed gap), which is not '
-                                                          'modelled.',
+                                                          '(closed gap), which the shortlist '
+                                                          'does not model.',
     'MATERIAL_NOT_STATED_LITERATURE_PROPOSAL_SHOWN': 'Alloy and temper are a literature '
                                                     'suggestion, not the plant\'s statement.'}
 
@@ -5001,11 +5481,15 @@ def _hot_stripe_view(result, case=None):
         nb = (e.get('net_bounds_i_units') or {}).get('at_20_s')
         if not isinstance(nb, dict):
             continue
+        ob = e.get('oil_supply_bound') if isinstance(e.get('oil_supply_bound'), dict) else {}
         ev_rows.append({'label': f'{e.get("label") or "event"}, 20 s after the switch',
                         'low': nb['smallest_over_weights_0_to_1_i_units'],
                         'high': nb['largest_over_weights_0_to_1_i_units'],
                         'used': nb['held_i_units'], 'follows': nb['following_valves_i_units'],
                         'hot': None, 'event': True, 'terms': {},
+                        'chosen': ob.get('chosen'), 'chosen_by': ob.get('chosen_by'),
+                        'bounds': ob.get('bounds'),
+                        'ratio': ob.get('supply_to_need_ratio_at_worst_lane'),
                         # SPEC23 package 9: a bound chosen by the spray header decides it
                         'sign_depends': bool(e.get('sign_depends_on_oil_supply_bound'))
                         and not (e.get('oil_supply_bound') or {}).get('chosen')})
@@ -5015,10 +5499,17 @@ def _hot_stripe_view(result, case=None):
                  'how much the roll warms the oil.')
     if ev_rows:
         e0 = ev_rows[0]
-        text = (f'{e0["label"][0].upper() + e0["label"][1:]}: the net lies between '
-                f'{_f3(e0["low"])} and {_f3(e0["high"])} I-units, from {_f3(e0["used"])} with '
-                f'the oil held as before to {_f3(e0["follows"])} with the oil following the '
-                'valves, depending also on how much the roll warms the oil. ' + band_text)
+        head = (f'{e0["label"][0].upper() + e0["label"][1:]}: the net lies between '
+                f'{_f3(e0["low"])} and {_f3(e0["high"])} I-units, ')
+        if e0['chosen'] is not None:
+            head += _oil_bound_words(e0)
+        elif _f3(e0['used']) == _f3(e0['follows']):
+            head += (f'{_f3(e0["used"])} with the oil held as before and with it following the '
+                     'valves alike')
+        else:
+            head += (f'from {_f3(e0["used"])} with the oil held as before to '
+                     f'{_f3(e0["follows"])} with the oil following the valves')
+        text = head + ', depending also on how much the roll warms the oil. ' + band_text
     else:
         text = band_text
     rows = ev_rows + rows
@@ -5032,6 +5523,25 @@ def _hot_stripe_view(result, case=None):
                                                    if not r.get('event')) else
                              'The sign is the same at both ends of that assumption.')),
             'caveat': 'Read the signs, not the digits: each effect rests on an assumption.'}
+
+
+def _oil_bound_words(r):
+    """SPEC23 package 9 as the engine reports it: which oil-supply bound the spray header (or
+    the entry) chose for an event, the other beside it, and whether the two coincide."""
+    follows = r['chosen'] == 'follows_valves'
+    taken, other = (r['follows'], r['used']) if follows else (r['used'], r['follows'])
+    who = ('the header\'s rows that stay on decide the oil supply' if r['chosen_by'] == 'header'
+           else 'you entered which oil supply to take')
+    out = (f'{who}, so the value with the oil '
+           + ('following the valves' if follows else 'held as before')
+           + f', {_f3(taken)}, is taken; with the oil '
+           + ('held as before (the carry-over bound)' if follows else 'following the valves')
+           + f' it is {_f3(other)}')
+    if r.get('ratio') is not None:
+        out += (f'; the rows still supplying give {_f3(r["ratio"])} times what the film needs '
+                'at the worst lane, so the two bounds '
+                + ('coincide' if r.get('bounds') == 'COINCIDE' else 'differ'))
+    return out
 
 
 def _feedback_check_view(result):
@@ -5304,6 +5814,676 @@ def _gauge_loop_view(result):
 # One card pattern for every add-on result: a one-sentence takeaway, one chart, one "how to
 # read this" line, details collapsed, a text alternative. A card appears only when its result
 # exists; a quiet line names what else the tool could show and which group to fill in.
+# ----------------------------------------------------------------- Phase 3a views (SPEC23 pkg 11)
+# Numbers are read from the result; only units are changed for reading (N -> kN, m/s -> m/min).
+def _f4(x):
+    return _fixed(x, 4)
+
+
+def _qty(value, unit):
+    """A result value with its unit for a sentence (at most 4 significant figures)."""
+    a = abs(value)
+    if unit == 'N':
+        return (f'{_f4(value / 1e6)} MN' if a >= 1e7 else f'{_f4(value / 1e3)} kN' if a >= 1e5
+                else f'{_f4(value)} N')
+    if unit == 'N m':
+        return f'{_f4(value / 1e3)} kN·m' if a >= 1e4 else f'{_f4(value)} N·m'
+    if unit == 'W':
+        return f'{_f4(value / 1e6)} MW' if a >= 1e7 else f'{_f4(value / 1e3)} kW'
+    if unit == 'm/s':
+        return f'{_f4(value * 60)} m/min'
+    if unit == 'N per chock':
+        return f'{_f4(value / 1e3)} kN per chock'
+    if unit == 'm':
+        return f'{_f4(value * 1e6)} µm' if a < 1e-3 else f'{_f4(value * 1e3)} mm'
+    return f'{_f4(value)} {unit}'
+
+
+def _um(x):
+    return f'{_f3(x * 1e6)} µm'
+
+
+def _span(values, fmt, joiner=' to '):
+    """'a to b' for two or more values (one value once), lowest first."""
+    lo, hi = min(values), max(values)
+    return fmt(lo) if fmt(lo) == fmt(hi) else f'{fmt(lo)}{joiner}{fmt(hi)}'
+
+
+ML_ROWS = (('force', 'roll force', 'force', ('separating_force_n',)),
+           ('torque', 'torque per work roll', 'torque', ('torque_per_work_roll_nm',)),
+           ('roll_power', 'power at the rolls', 'roll power', ('roll_mechanical_power_w',)),
+           ('motor_power', 'main-drive power', 'drive power', ('motor_power_w',)),
+           ('roll_speed', 'roll speed', 'roll speed', ('roll_surface_speed_m_s',)),
+           ('strip_speed', 'strip speed', 'strip speed', ('exit_speed_m_s',)),
+           ('unwind', 'unwind reel tension', 'unwind', ('entry_reel_tension_n',)),
+           ('rewind', 'rewind reel tension', 'rewind', ('exit_reel_tension_n',)),
+           ('screw', 'screw load of the roll model', 'screw load',
+            ('screw_load_from_roll_stack_n',)))
+ML_CASE_WORDS = {'work_roll_diameter_m': 'work roll diameter',
+                 'backup_roll_diameter_m': 'backup roll diameter', 'strip_width_m': 'strip width',
+                 'entry_thickness_m': 'thickest entry gauge of the route',
+                 'exit_thickness_m': 'thinnest exit gauge of the route',
+                 'exit_coil_mass_kg': 'exit coil mass',
+                 'exit_coil_outer_diameter_m': 'exit coil diameter',
+                 'entry_coil_outer_diameter_m': 'entry coil diameter',
+                 'entry_coil_mass_kg': 'entry coil mass',
+                 'exit_coil_core_diameter_m': 'exit coil core',
+                 'bending_force_n_per_chock': 'bending for a flat strip (roll model)',
+                 'screw_position_difference_m': 'tilt for a level strip (roll model)'}
+ML_NOT_WORDS = {'NOT_EVALUATED_LIMIT_NOT_ENTERED': 'not checked: no limit entered',
+                'NOT_EVALUATED_NO_BITE': 'not checked: no roll-gap result for this pass',
+                'NOT_EVALUATED_REGENERATIVE_LIMIT_UNKNOWN': 'not checked: the rolls brake here '
+                'and no braking limit is known',
+                'NOT_EVALUATED_NO_MODEL': 'not checked: needs the roll drawings',
+                'NOT_EVALUATED_ROLL_STACK_UNDECIDED': 'not checked: the roll model gave no '
+                'value at one of its two levels',
+                'NOT_EVALUATED_ENTRY_COIL_MASS_UNKNOWN': 'not checked: the entry coil mass needs '
+                'its core diameter',
+                'NOT_EVALUATED_COIL_NOT_ENTERED': 'not checked: no coil entered',
+                'OUTSIDE_ENTERED_POWER_CURVE': 'not checked: the roll speed lies beyond the '
+                'power table entered (it is never extended)'}
+ML_WITHIN = ('WITHIN_DECLARED_LIMIT', 'FITS_A_DECLARED_SPOOL')
+ML_OUTSIDE = ('OUTSIDE_DECLARED_LIMIT', 'BELOW_DECLARED_MINIMUM', 'NO_MATCHING_SPOOL')
+ML_CLOSE_FRACTION = 0.10      # SPEC23 package 11: a margin under 10 % of the limit is "close"
+LEVEL_WORDS = {'pointwise': 'pointwise level', 'kernel': 'kernel level',
+               'pointwise_with_entry_tension': 'with the entry-tension term'}
+ML_CAVEAT = ('A rule check against the data sheet as you entered it: no physics is added and the '
+             'limits themselves are not checked. One steady speed per pass; threading and speed '
+             'changes are not checked.')
+
+
+def _ml_limit_words(c):
+    if c['check'] == 'minimum':
+        what = ('lowest steady tension' if 'reel' in str(c.get('quantity')) else 'smallest')
+        return f'the data sheet\'s {what} of {_qty(c["limit"], c["unit"])}'
+    if c['check'] == 'power_curve':
+        return f'the {_qty(c["limit"], c["unit"])} the drive gives at that speed'
+    if c['check'] == 'range':
+        lo, hi = c['range']
+        return f'the data sheet\'s {_qty(lo, c["unit"])} to {_qty(hi, c["unit"])}'
+    return f'the data sheet\'s {_qty(c["limit"], c["unit"])}'
+
+
+def _ml_check_words(c, what, names=None):
+    """One check in plain words (``what``: the quantity's name)."""
+    st = c['status']
+    if c.get('levels'):
+        lv = c['levels']
+        vals = '; '.join(f'{_qty(lv[n]["value"], c["unit"])} '
+                         + (names[n] if names else f'at the {LEVEL_WORDS[n]}')
+                         for n in mlim.STACK_LEVELS if isinstance(lv.get(n), dict)
+                         and lv[n].get('value') is not None)
+        verdict = (('within for both estimates' if names else 'within at both levels')
+                   if st in ML_WITHIN else ('outside for an estimate' if names else
+                                            'outside at a level')
+                   if st in ML_OUTSIDE else ML_NOT_WORDS.get(st, 'not checked'))
+        return (f'{what}: {vals or "no value"}, against {_ml_limit_words(c)}: {verdict}'
+                if c.get('limit') is not None or c.get('range') else f'{what}: {verdict}')
+    if st in ML_NOT_WORDS or c.get('value') is None:
+        return (f'{what} {_qty(c["value"], c["unit"])}: ' if c.get('value') is not None
+                else f'{what}: ') + ML_NOT_WORDS.get(st, 'not checked')
+    v = _qty(c['value'], c['unit'])
+    lim = _ml_limit_words(c)
+    mf = c.get('margin_fraction')
+    pct = f', {_f3(abs(mf) * 100)} % of the limit' if mf is not None else ''
+    if st in ML_WITHIN:
+        return f'{what} {v}: within {lim}' + (f' ({_f3(mf * 100)} % to spare)'
+                                              if mf is not None else '')
+    if st == 'BELOW_DECLARED_MINIMUM':
+        return f'{what} {v}: below {lim} (short by {_qty(-c["margin"], c["unit"])}{pct})'
+    return f'{what} {v}: above {lim} (over by {_qty(-c["margin"], c["unit"])}{pct})'
+
+
+def _ml_class(c):
+    st = c['status']
+    if st in ML_OUTSIDE:
+        return 'outside'
+    if st in ML_WITHIN:
+        mf = c.get('margin_fraction')
+        if mf is None and c.get('levels'):
+            fr = [x.get('margin_fraction') for x in c['levels'].values()
+                  if isinstance(x, dict) and x.get('margin_fraction') is not None]
+            mf = min(fr) if fr else None
+        return 'close' if mf is not None and mf < ML_CLOSE_FRACTION else 'within'
+    return 'not_checked'
+
+
+def _ml_fraction(c):
+    if c.get('margin_fraction') is not None:
+        return c['margin_fraction']
+    fr = [x.get('margin_fraction') for x in (c.get('levels') or {}).values()
+          if isinstance(x, dict) and x.get('margin_fraction') is not None]
+    return min(fr) if fr else None
+
+
+ML_SAME_PASS_KEYS = ('entry_thickness_m', 'exit_thickness_m', 'exit_speed_m_s',
+                     'entry_tension_pa', 'exit_tension_pa')
+
+
+def _ml_passes(result, ml):
+    """The pass rows of the rule check, each pass once: a schedule row that is the pass where
+    the bands show (the same gauges, speed and tensions in the inputs, and every check it shares
+    with the case pass equal in status and value) is dropped; the case pass row is kept."""
+    ps = ml['passes']
+    case = next((p for p in ps if p.get('label') in CASE_PASS_LABELS), None)
+    inp = result.get('inputs') or {}
+    cp = inp.get('pass') or {}
+    rows = {r.get('label'): r for r in inp.get('schedule') or [] if isinstance(r, dict)}
+    if case is None:
+        return ps
+
+    def checks(p):
+        return {(c.get('quantity'), c.get('check')): (c.get('status'), c.get('value'))
+                for c in p.get('checks') or []}
+    cc = checks(case)
+    out = []
+    for p in ps:
+        r = rows.get(p.get('label'))
+        if p is not case and r is not None and all(
+                r.get(k) == cp.get(k) for k in ML_SAME_PASS_KEYS):
+            pc = checks(p)
+            shared = set(pc) & set(cc)
+            if shared and all(pc[k] == cc[k] for k in shared):
+                continue
+        out.append(p)
+    return out
+
+
+def _mill_limits_view(result):
+    """SPEC23 package 1 in plain words: every pass against the entered data sheet."""
+    ml = result.get('mill_limits')
+    if not isinstance(ml, dict) or ml.get('not_supplied') or not isinstance(
+            ml.get('passes'), list):
+        return {'available': False}
+    rs_ = (result.get('width') or {}).get('roll_stack') if isinstance(result.get('width'),
+                                                                        dict) else None
+    plain = {n: x[1] for n, x in _level_plain(rs_).items()} if isinstance(rs_, dict) else None
+    rows, cells_all, shown = [], [], set()
+    for p in _ml_passes(result, ml):
+        by = {}
+        for c in p.get('checks') or []:
+            for rid, _, _, qs in ML_ROWS:
+                if c.get('quantity') in qs:
+                    by.setdefault(rid, []).append(c)
+        cells = {}
+        for rid, what, _, _ in ML_ROWS:
+            cs = by.get(rid)
+            if not cs:
+                continue
+            if any(c['status'] != 'NOT_EVALUATED_LIMIT_NOT_ENTERED' for c in cs):
+                shown.add(rid)
+            ev = [c for c in cs if _ml_class(c) != 'not_checked']
+            worst = min(ev, key=lambda c: (_ml_fraction(c) if _ml_fraction(c) is not None
+                                           else 0.0)) if ev else cs[0]
+            cell = {'class': _ml_class(worst), 'fraction': _ml_fraction(worst),
+                    'tip': f'{p["label"]}: ' + '; '.join(_ml_check_words(c, what, plain)
+                                                         for c in cs),
+                    'check': worst}
+            cells[rid] = cell
+            cells_all.append((p['label'], rid, what, worst, cell['class']))
+        rows.append({'label': p['label'], 'cells': cells})
+    cols = [{'id': rid, 'label': what, 'short': short} for rid, what, short, _ in ML_ROWS
+            if rid in shown]
+    for r in rows:
+        r['cells'] = [dict({k: v for k, v in r['cells'][c['id']].items() if k != 'check'},
+                           col=c['id']) if c['id'] in r['cells'] else
+                      {'col': c['id'], 'class': 'none', 'fraction': None,
+                       'tip': f'{r["label"]}: {c["label"]} not formed for this pass'
+                              + (' (the roll model covers the pass where the bands show)'
+                                 if c['id'] == 'screw' else '')} for c in cols]
+    unchecked = [what for rid, what, _, _ in ML_ROWS if rid not in shown
+                 and any(x[1] == rid for x in cells_all)]
+    cw = (ml.get('case_wide') or {}).get('checks') or []
+    case_lines, case_ev, pairs = [], [], {}
+    for c in cw:
+        if c['status'] != 'NOT_EVALUATED_LIMIT_NOT_ENTERED' or c.get('levels'):
+            pairs.setdefault(c.get('quantity'), []).append(c)
+    for qty, cs in pairs.items():
+        what = ML_CASE_WORDS.get(qty, mlim.WORDS.get(qty, 'a limit'))
+        cap = what[:1].upper() + what[1:]
+        lo = [c for c in cs if c['check'] == 'minimum']
+        hi = [c for c in cs if c['check'] == 'maximum']
+        if len(cs) == 2 and lo and hi and all(c['status'] in ML_WITHIN for c in cs) and \
+                lo[0].get('value') is not None:
+            case_lines.append(f'{cap} {_qty(lo[0]["value"], lo[0]["unit"])}: within the data '
+                              f'sheet\'s {_qty(lo[0]["limit"], lo[0]["unit"])} to '
+                              f'{_qty(hi[0]["limit"], hi[0]["unit"])}.')
+        else:
+            case_lines += [_ml_check_words(c, cap) + '.' for c in cs]
+        case_ev += [(None, None, what, c, _ml_class(c)) for c in cs
+                    if _ml_class(c) != 'not_checked']
+    case_unchecked = list(dict.fromkeys(
+        ML_CASE_WORDS.get(c.get('quantity'), 'a limit') for c in cw
+        if c['status'] == 'NOT_EVALUATED_LIMIT_NOT_ENTERED' and not c.get('levels')))
+    evaluated = [x for x in cells_all + case_ev if x[4] != 'not_checked']
+    outside = [x for x in evaluated if x[4] == 'outside']
+    if not evaluated:
+        text = ('No pass could be checked against the data sheet: '
+                + (ML_NOT_WORDS.get(cells_all[0][3]['status'], 'not checked') if cells_all
+                   else 'nothing was entered') + '.')
+    else:
+        pool = outside or evaluated
+        worst = min(pool, key=lambda x: _ml_fraction(x[3]) if _ml_fraction(x[3]) is not None
+                    else 0.0)
+        label, _, what, c, _ = worst
+        where = f'on the pass {label} ' if label else ''
+        if outside:
+            if c['check'] == 'minimum' and 'reel' in what:
+                reel = what.split(' reel')[0]
+                tail = (f'{where}the {reel} reel would have to hold {_qty(c["value"], c["unit"])}'
+                        f'; it holds {_qty(c["limit"], c["unit"])} or more')
+            elif c.get('levels') or c['check'] == 'range':
+                tail = f'{where}' + _ml_check_words(c, 'the ' + what)
+            else:
+                tail = (f'{where}the {what} would be {_qty(c["value"], c["unit"])}, above '
+                        f'{_ml_limit_words(c)}')
+            text = (f'{len(outside)} of the {len(evaluated)} checked values lie outside the '
+                    f'mill\'s data sheet; the furthest: {tail}.')
+        else:
+            mf = _ml_fraction(c)
+            text = ('Every checked value lies within the mill\'s data sheet; the closest: the '
+                    f'{what} {where.strip()}'
+                    + (f', {_f3(mf * 100)} % from its limit.' if mf is not None else '.'))
+    return {'available': True, 'columns': cols, 'rows': rows, 'text': text,
+            'case_lines': case_lines,
+            'unchecked_text': ('Not checked, no limit entered: ' + ', '.join(
+                unchecked + case_unchecked) + '.') if unchecked or case_unchecked else None,
+            'flag_lines': [FLAGS[f][0] for f in ml.get('flags') or [] if f in FLAGS
+                           and f not in ('MILL_LIMITS_CHECKED',)],
+            'caveat': ML_CAVEAT}
+
+
+# the roll model at its feedback levels (SPEC23 packages 3, 4, 6, 7, 8)
+STACK_LEVELS = ('pointwise', 'kernel')
+STACK_CAVEAT = ('Both estimates are shown because the tool does not know which holds: strip '
+                'tension acts on the gauge, and nobody has measured how strongly for this case. '
+                'Nothing here changes the shortlist.')
+EDGE_STATUS_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT':
+                     'tight, above the limit you entered', 'EDGE_AT_MEAN_TENSION':
+                     'at the mean tension', 'LOOSE_EDGE': 'loose'}
+HELD_RESULT_WORDS = {'screw_load': 'the screw load', 'screw_position': 'the screw position',
+                     'centre_gauge': 'the centre gauge'}
+
+
+def _lv(sec, name):
+    d = (sec.get('levels') or {}).get(name)
+    return d if isinstance(d, dict) else {}
+
+
+def _level_plain(sec):
+    """{level: (chart label, full plain name)} of the two feedback levels by what they mean: the
+    level with the larger feedback stiffness is the one where strip tension acts strongly on the
+    gauge (read from the result, never assumed)."""
+    k = {n: _lv(sec, n).get('feedback_stiffness_per_width_pa') for n in STACK_LEVELS}
+    if all(isinstance(v, (int, float)) for v in k.values()) and k['pointwise'] != k['kernel']:
+        strong = max(STACK_LEVELS, key=lambda n: k[n])
+        return {n: (('if strip tension acts strongly on the gauge',) * 2 if n == strong else
+                    ('if it acts weakly', 'if strip tension acts weakly on the gauge'))
+                for n in STACK_LEVELS}
+    return {n: (f'estimate {i + 1}', f'estimate {i + 1} of the roll model')
+            for i, n in enumerate(STACK_LEVELS)}
+
+
+ONSET_RANGE_WORDS = {'bending': ('bending', 1e-3, ' kN per chock'),
+                     'added_camber': ('added work-roll crown', 1e6, ' µm'),
+                     'strip_width': ('strip width', 1.0, ' m')}
+
+
+def _onset_words(kind, d1, d2, touching):
+    """What changes the touching at the two levels, worded from the result's own ``rolls_touch``
+    side and status (a search that found nothing in its range says so), or None."""
+    ds = [d for d in (d1, d2) if isinstance(d, dict)]
+    if len(ds) != 2:
+        return None
+    what, scale, unit = ONSET_RANGE_WORDS[kind]
+    found = [d for d in ds if d.get('status') == 'FOUND' and d.get('value') is not None]
+    if len(found) == 2 and found[0].get('rolls_touch') == found[1].get('rolls_touch'):
+        touch_side = found[0]['rolls_touch']
+        apart_side = 'above' if touch_side == 'below' else 'below'
+        side = apart_side if touching else touch_side
+        nums = _span([d['value'] * scale for d in found], _f3)
+        rng = nums + unit
+        if kind == 'strip_width':
+            return f'a strip {"wider" if side == "above" else "narrower"} than about {rng}'
+        if kind == 'added_camber':
+            more = 'or more' if side == 'above' else 'or less'
+            return f'with about {rng} {more} added work-roll crown (on the radius)'
+        return f'{side} about {nums} kN of bending per chock'
+    st = {d.get('status') for d in ds}
+    rng = ds[0].get('range') or []
+    span = (f' ({_f3(rng[0] * scale)} to {_f3(rng[1] * scale)}{unit})' if len(rng) == 2
+            else '')
+    if st == {'GAP_OPEN_THROUGHOUT_RANGE'}:
+        return ('', f'no {what} in the range searched{span} makes them touch')
+    if st == {'ROLLS_TOUCH_THROUGHOUT_RANGE'}:
+        return ('', f'no {what} in the range searched{span} parts them')
+    return ('', f'the two estimates disagree on the {what}')
+
+
+def _stack_profile(base, centre_m):
+    """The exit gauge across the strip from a half-model state, mirrored about the strip
+    centre (the half model is symmetric): barrel positions and gauges of the strip slices."""
+    pr = (base or {}).get('profile') or {}
+    xs, on, hs = pr.get('x_m') or [], pr.get('on_strip') or [], pr.get('exit_gauge_m') or []
+    pts = [(x, h) for x, o, h in zip(xs, on, hs) if o and h is not None]
+    if len(pts) < 2:
+        return None
+    left = [(centre_m - x, h) for x, h in reversed(pts)]
+    right = [(centre_m + x, h) for x, h in pts]
+    if left[-1][0] == right[0][0]:
+        right = right[1:]
+    both = left + right
+    return {'z_m': [z for z, _ in both], 'gauge_m': [h for _, h in both]}
+
+
+def _stack_state(d):
+    """(kind, state) of one level: the full-length state when the full-length model is in use
+    (a tilt, a wedge or an off-centre strip), otherwise the half model's base; (None, None)
+    when the level gave no converged state."""
+    fl = d.get('full_length') if isinstance(d.get('full_length'), dict) else {}
+    st = fl.get('state')
+    if isinstance(st, dict) and st.get('status') == 'CONVERGED':
+        return 'full', st
+    b = d.get('base')
+    if d.get('status') == 'COMPUTED' and isinstance(b, dict) and b.get('status') == 'CONVERGED':
+        return 'half', b
+    return None, None
+
+
+def _crowns(kind, st):
+    return ([st['crown_25_mm_m']] if kind == 'half' else
+            [x for x in (st.get('crown_25_mm_near_m'), st.get('crown_25_mm_far_m'))
+             if x is not None])
+
+
+def _sign(x):
+    return ('+' if x > 0 else '−' if x < 0 else '') + _f3(abs(x))
+
+
+def _roll_stack_view(result):
+    """SPEC23 packages 3, 4, 6-8 in plain words: the gauge across the width at both feedback
+    levels (always together), the roll kiss, the onsets, bending and tilt, the edge."""
+    w = result.get('width') if isinstance(result.get('width'), dict) else {}
+    sec = w.get('roll_stack')
+    if not isinstance(sec, dict) or sec.get('not_supplied'):
+        return {'available': False}
+    if sec.get('status') in ('FAILED', 'NOT_ASSESSABLE'):
+        return {'available': False, 'reason': clean(sec.get('reason') or sec.get('error'))}
+    names = _level_plain(sec)
+    lv = {n: _lv(sec, n) for n in STACK_LEVELS}
+    states = {n: _stack_state(lv[n]) for n in STACK_LEVELS}
+    ok = [n for n in STACK_LEVELS if states[n][1] is not None]
+    missing = [n for n in STACK_LEVELS if states[n][1] is None]
+    miss_words = '; '.join('the other estimate of the roll model could not be formed here'
+                           + (f' ({clean(lv[n].get("reason"))})' if lv[n].get('reason') else '')
+                           for n in missing)
+    if not ok:
+        return {'available': False, 'reason': miss_words}
+    full = any(states[n][0] == 'full' for n in ok)
+    crowns = [c for n in ok for c in _crowns(*states[n])]
+    kiss = [states[n][1]['kiss_force_n'] for n in ok]
+    lead = ('Depending on how strongly strip tension acts, which nobody has measured for this '
+            'case, ' if len(ok) == 2 else 'With only one of the two estimates formed, ')
+    where = (' at the two strip edges' if full else '')
+    text = (lead + 'the gauge at the strip centre is ' + (
+        f'between {_span([c * 1e6 for c in crowns], _f3, " and ")} µm ' if len(crowns) > 1
+        else f'{_um(crowns[0])} ') + f'thicker than 25 mm from the edge{where}')
+    touch = [k > 0 for k in kiss]
+    if all(touch):
+        text += (', and the work rolls touch outside the strip (the roll kiss) with '
+                 f'{_span([k / 1e3 for k in kiss], _f3)} kN in total (both sides).')
+    elif not any(touch):
+        text += ', and the work rolls stay apart outside the strip.'
+    else:
+        text += (', and the work rolls touch outside the strip in one estimate only ('
+                 + ', '.join(f'{_f3(k / 1e3)} kN {names[n][1]}' for n, k in zip(ok, kiss))
+                 + ').')
+    if missing:
+        text += ' ' + miss_words[:1].upper() + miss_words[1:] + '.'
+    # what this means for the mill: at most four lines, each a range over the two levels
+    meaning = []
+    if all(touch):
+        meaning.append(f'The work rolls touch outside the strip with '
+                       f'{_span([k / 1e3 for k in kiss], _f3)} kN in total (both sides).')
+    elif not any(touch):
+        meaning.append('The work rolls stay apart outside the strip.')
+    else:
+        meaning.append('The work rolls touch outside the strip in one estimate only.')
+    bf = [lv[n].get('bending_for_flat_low_order') or {} for n in ok]
+    bline = None
+    if len(ok) == 2 and all(b.get('status') == 'FOUND' for b in bf):
+        rng = bf[0].get('range_n_per_chock') or []
+        bline = (f'A flat strip needs {_span([b["bending_n_per_chock"] / 1e3 for b in bf], _sign)} '
+                 'kN of bending per chock' + (
+                     f'; your data sheet allows {_sign(rng[0] / 1e3)} to {_sign(rng[1] / 1e3)}'
+                     if bf[0].get('range_source') == 'mill_limits' and len(rng) == 2 else
+                     ' (no bending range entered: the tool searched its own range)'))
+    elif len(ok) == 2 and bf and all(b.get('status') for b in bf):
+        bwords = {'BEYOND_MAXIMUM_BENDING': 'more than the largest bending of the range',
+                  'BEYOND_MINIMUM_BENDING': 'less than the most negative bending of the range',
+                  'NOT_FOUND_IN_RANGE': 'no bending in the range searched',
+                  'NOT_CONVERGED': 'no answer (the roll model did not settle)'}
+        bline = 'A flat strip needs ' + ' or '.join(dict.fromkeys(
+            bwords.get(b.get('status'), 'no answer') for b in bf))
+    tl = [(lv[n].get('full_length') or {}).get('tilt_for_level_strip') or {} for n in ok]
+    if len(ok) == 2 and all(t.get('status') == 'FOUND' for t in tl):
+        tw = ('a tilt of ' + _span([t['screw_position_difference_m'] * 1e6 for t in tl], _sign)
+              + ' µm (far side minus near side) would level it')
+        bline = (bline + '; ' + tw) if bline else tw[:1].upper() + tw[1:]
+    lb = ((w.get('flatness_control') or {}).get('bending') or {})
+    if isinstance(lb, dict) and lb.get('status') == 'ACTUATOR_ON':
+        tc = lb.get('tangent_check') or {}
+        lw_ = (f'the simulated flatness loop ends at '
+               f'{_sign((lb.get("bending_end_n_per_chock") or 0.0) / 1e3)} kN per chock'
+               + (' (indicative only: the roll contact changed along the way)'
+                  if tc.get('status') == 'ABOVE_THRESHOLD' else ''))
+        bline = (bline + '; ' + lw_) if bline else lw_[:1].upper() + lw_[1:]
+    if bline:
+        meaning.append(bline + '.')
+    if len(ok) == 2:
+        ons = [x for x in (_onset_words(k, (lv[ok[0]].get('kiss_onset') or {}).get(k),
+                                        (lv[ok[1]].get('kiss_onset') or {}).get(k), all(touch))
+                           for k in ('bending', 'added_camber', 'strip_width')) if x]
+        found = [x for x in ons if isinstance(x, str)]
+        none_ = [x[1] for x in ons if isinstance(x, tuple)]
+        if ons and (all(touch) or not any(touch)):
+            line = ((('The rolls stop touching ' if all(touch) else
+                      'The rolls would start to touch ') + ', or '.join(found))
+                    if found else '')
+            if none_:
+                tail = '; '.join(none_)
+                line = (line + '; ' + tail) if line else tail[:1].upper() + tail[1:]
+            meaning.append(line + '.')
+    et = [lv[n].get('edge_tension') or {} for n in ok]
+    edge = None
+    if et and all(e.get('status') == 'COMPUTED' for e in et):
+        sides = [s for e in et for s in (e.get('edges') or {}).values() if isinstance(s, dict)]
+        if sides and all(s.get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL' for s in sides):
+            edge = ('The model\'s strip edge comes out slack: outside what this linear model can '
+                    'say, so no edge tension is given.')
+        elif sides and all(s.get('tension_deviation_pa') is not None for s in sides):
+            edge = ('The strip edge pulls '
+                    + _span([s['tension_deviation_pa'] / 1e6 for s in sides], _f3)
+                    + ' MPa above the mean exit tension ('
+                    + ', '.join(dict.fromkeys(EDGE_STATUS_WORDS.get(s.get('status'), 'reported')
+                                              for s in sides)) + ').')
+        elif sides:
+            edge = ('The strip edge comes out slack in one estimate (outside what this linear '
+                    'model can say) and is reported in the other.')
+    if edge:
+        meaning.append(edge)
+    meaning = meaning[:4]
+    # the details: per level, with the engine's names of the levels
+    details = []
+    per = '; '.join(f'{_f3(states[n][1]["kiss_force_n"] / 1e3)} kN at the {LEVEL_WORDS[n]}'
+                    + (f' ({_f3(states[n][1]["kiss_share_of_screw_load"] * 100)} % of the screw '
+                       f'load, over {_f3(states[n][1]["kiss_length_per_side_m"] * 1e3)} mm at '
+                       'each side)' if states[n][0] == 'half' else
+                       f' ({_f3(states[n][1]["kiss_force_near_side_n"] / 1e3)} kN near side, '
+                       f'{_f3(states[n][1]["kiss_force_far_side_n"] / 1e3)} kN far side)')
+                    for n in ok if states[n][1]['kiss_force_n'] > 0)
+    if per:
+        details.append(f'Work rolls touching outside the strip (both sides together): {per}.')
+    details.append('The two estimates: ' + '; '.join(
+        f'"{names[n][1]}" is the {LEVEL_WORDS[n]} of the roll model' for n in STACK_LEVELS)
+        + ' (the larger the feedback, the more strip tension evens out the gauge).')
+    if bf and all(b.get('status') == 'FOUND' for b in bf):
+        details.append('Bending for a flat strip: ' + '; '.join(
+            f'{_sign(b["bending_n_per_chock"] / 1e3)} kN per chock at the {LEVEL_WORDS[n]}'
+            for n, b in zip(ok, bf)) + '.')
+    if full:
+        details.append('With the entered tilt, entry wedge or strip position the roll model '
+                       'runs over the full length; the gauge across the width is then given in '
+                       'words only (the chart draws the symmetric model).')
+    he = [lv[n].get('with_entry_profile') or {} for n in ok]
+    if he and all(h.get('status') == 'COMPUTED' for h in he):
+        details.append(
+            f'Of the crown of the incoming strip ({_um(he[0]["entry_crown_25_mm_m"])}) the strip '
+            f'keeps {_span([h["exit_crown_change_m"] * 1e6 for h in he], _f3)} µm at the exit; '
+            'a strip '
+            f'that keeps its relative crown would keep {_um(he[0]["proportional_crown_m"])} '
+            f'(heredity {_span([h["effective_heredity_coefficient"] for h in he], _f3)}).')
+    sides = [s for e in et if e.get('status') == 'COMPUTED'
+             for s in (e.get('edges') or {}).values() if isinstance(s, dict)]
+    if sides and all(s.get('mean_i_units') is not None for s in sides):
+        details.append('Strip edge: the last 25 mm come out longer than the mean by '
+                       + _span([s['mean_i_units'] for s in sides], _f3)
+                       + ' I-units at the two levels.')
+    ef = ((w.get('thermal_steady') or {}).get('edge_falloff') or {}).get('edges') or {}
+    lens = [e['decay_length_m'] for e in ef.values() if isinstance(e, dict)
+            and e.get('decay_length_m') is not None]
+    if lens:
+        details.append(f'Beyond the strip edge the roll\'s heat growth fades over about '
+                       f'{_span([x * 1e3 for x in lens], _f3)} mm.')
+    third = _lv(sec, 'pointwise_with_entry_tension').get('base')
+    if isinstance(third, dict) and third.get('crown_25_mm_m') is not None:
+        details.append(f'With the entry-tension term (a third estimate beside the two): '
+                       f'{_um(third["crown_25_mm_m"])} thicker at the centre than 25 mm from '
+                       'the edge.')
+    if isinstance(lb, dict) and lb.get('status') == 'ACTUATOR_ON':
+        tc = lb.get('tangent_check') or {}
+        other = (lb.get('other_level') or {}).get('weighted_ratio_to_used')
+        s = (f'In the simulated flatness loop the bender ends at '
+             f'{_f3((lb.get("bending_end_n_per_chock") or 0.0) / 1e3)} kN per chock, driven by '
+             'the pointwise level'
+             + (f'; the kernel level\'s effect is {_f3(other)} times that (shown beside, not '
+                'used)' if other is not None else '; the kernel level\'s effect could not be '
+                'formed') + '.')
+        if tc.get('status') == 'ABOVE_THRESHOLD':
+            s += (' Indicative only: the roll contact changed along the way, so the straight-'
+                  'line effect misses the recomputed rolls by '
+                  f'{_f3((tc.get("miss_fraction") or 0.0) * 100)} %.')
+        details.append(s)
+    held = (sec.get('held_when_actuator_moves') or {}).get('value')
+    if held in HELD_RESULT_WORDS:
+        details.append(f'When the bender moves, the model holds {HELD_RESULT_WORDS[held]}.')
+    centre = None
+    sv = _strip_view(result)
+    if sv.get('strip_start_m') is not None and sv.get('strip_end_m') is not None:
+        centre = (sv['strip_start_m'] + sv['strip_end_m']) / 2.0
+    series = []
+    if centre is not None and not full:
+        for n in ok:
+            pr = _stack_profile(states[n][1], centre)
+            if pr:
+                series.append(dict(pr, id=n, label=names[n][0], name=names[n][1]))
+    alt = []
+    for n in ok:
+        kind, st = states[n]
+        cap = names[n][1][:1].upper() + names[n][1][1:]
+        alt.append(f'{cap}: the centre is '
+                   + ' and '.join(_um(c) for c in _crowns(kind, st))
+                   + ' thicker than 25 mm from the edge'
+                   + (f'; edge drop {_um(st["edge_drop_m"])}' if st.get('edge_drop_m')
+                      is not None else '')
+                   + f'; touching outside the strip {_f3(st["kiss_force_n"] / 1e3)} kN')
+    for s_ in series:
+        alt.append(f'{s_["name"][:1].upper() + s_["name"][1:]}: gauge from '
+                   f'{_f4(min(s_["gauge_m"]) * 1e6)} to {_f4(max(s_["gauge_m"]) * 1e6)} µm across '
+                   'the strip')
+    return {'available': True, 'text': text, 'details': details, 'series': series,
+            'levels': ok, 'alt': alt, 'edge_text': edge, 'meaning': meaning,
+            'caveat': STACK_CAVEAT}
+
+
+# the two recipe rules (SPEC23 package 10)
+RECIPE_CAVEAT = ('Published limits the product must meet, not a model: the tool does not predict '
+                 'pinholes, and a coil below a softening onset is not shown to be safe.')
+ONSET_STATUS_WORDS = {'BELOW_PUBLISHED_SOFTENING_ONSET': 'below the published softening onset',
+                      'INSIDE_PUBLISHED_ONSET_RANGE': 'inside the published softening range',
+                      'ABOVE_PUBLISHED_SOFTENING_ONSET': 'above the published softening onset',
+                      'NO_PUBLISHED_ONSET_FOR_THIS_ALLOY': 'no published softening onset for '
+                                                           'this alloy',
+                      'ONSET_STATED_FOR_ANOTHER_TEMPER': 'the published onset is for another '
+                                                         'temper'}
+GRADE_WORDS = {'ultra_high': 'ultra-high grade', 'high': 'high grade', 'ordinary': 'ordinary grade',
+               'single_limit': 'every grade'}
+
+
+def _recipe_view(result):
+    rc = result.get('recipe_checks')
+    if not isinstance(rc, dict) or rc.get('not_supplied') or rc.get('status') == 'FAILED':
+        return {'available': False}
+    ph = rc.get('pinholes') or {}
+    so = rc.get('softening') or {}
+    rows, lines = [], []
+    gauge = ph.get('final_gauge_m')
+    for st in ph.get('standards') or []:
+        for r in st.get('rows') or []:
+            g = GRADE_WORDS.get(r.get('grade'), 'a grade')
+            if r.get('status') == 'LIMIT_FOUND' and r.get('limit_per_m2') is not None:
+                lab = f'{r["standard"]}, {g}'
+                rows.append({'label': lab, 'value': r['limit_per_m2'],
+                             'tip': f'{lab}: at most {_f3(r["limit_per_m2"])} pinholes per m² '
+                                    f'at {_um(gauge)} (band {st["band"]["label"]}); the limit the '
+                                    'product must meet, not a prediction'})
+                lines.append(rows[-1]['tip'] + '.')
+            elif r.get('status') == 'GRADE_NOT_CAPTURED_IN_SOURCE':
+                lines.append(f'{r["standard"]}, {g}: the source does not give this grade at this '
+                             'gauge.')
+        if st.get('gauge_status') not in (None, 'IN_BAND'):
+            lines.append(f'{st["standard"]}: the gauge of {_um(gauge)} is not covered by the '
+                         'table (it is never extended).')
+    ct = so.get('coil_temperature') or {}
+    tk = ct.get('value_k')
+    b90 = so.get('battery_90_c') or {}
+    on = so.get('onset') or {}
+    refs = []
+    if b90.get('threshold_k') is not None and \
+            b90.get('status') != 'NOT_APPLICABLE_NOT_BATTERY_FOIL':
+        refs.append(('b90', 'elongation decay of battery foil (90 °C)', b90['threshold_k']))
+    for k, r in enumerate(on.get('rows') or []):
+        if r.get('onset_low_k') is not None:
+            refs.append((f'onset{k}', f'softening onset, {r.get("group")}', r['onset_low_k']))
+    if tk is not None:
+        status = ONSET_STATUS_WORDS.get(on.get('status'), 'compared with no onset')
+        above90 = b90.get('status')
+        part90 = ('' if not b90 or above90 == 'NOT_APPLICABLE_NOT_BATTERY_FOIL' else
+                  'above the 90 °C line of battery foil' if above90 == rrules.ABOVE_90 else
+                  'at or below the 90 °C line of battery foil')
+        soft_text = (f'The coil at {_c(tk)} °C lies ' + (part90 + ' and ' if part90 else '')
+                     + status + '.')
+    else:
+        soft_text = ('Softening: not checked, no coil temperature (enter one under the coil, or '
+                     'describe how the coil cools).')
+    if rows:
+        vals = [r['value'] for r in rows]
+        pin_text = (f'At the final gauge of {_um(gauge)} the standards allow at most '
+                    f'{_span(vals, _f3)} pinholes per m², by standard and grade: limits the '
+                    'product must meet; the tool does not predict pinholes.')
+    elif ph.get('status') == 'NOT_ASSESSABLE' or not ph:
+        pin_text = 'Pinholes: no published limit for this product.'
+    else:
+        pin_text = ('Pinholes: no published limit at the final gauge of '
+                    f'{_um(gauge) if gauge else "the route"}.')
+    if tk is None and not rows:
+        return {'available': False}
+    return {'available': True, 'coil_temperature_k': tk, 'refs': refs, 'rows': rows,
+            'text': soft_text if tk is not None else pin_text,
+            'other_text': pin_text if tk is not None else soft_text,
+            'lines': lines, 'gauge_m': gauge, 'caveat': RECIPE_CAVEAT}
+
+
 CARD_SPECS = (
     # card id, view, group, title, what else it would show (for the quiet line)
     ('shapemeter', 'shapemeter_view', 'flatness_roll', 'What your flatness roll would show',
@@ -5345,6 +6525,13 @@ CARD_SPECS = (
      'the tool\'s own heat-share estimate beside the one entered'),
     ('rollgap', 'roll_gap_model_view', 'model_choices', 'Which roll-gap model',
      'which roll-gap model gave the numbers and how the half-space option compares'),
+    ('milllimits', 'mill_limits_view', 'mill_data_sheet', 'Can the mill do these passes?',
+     'every pass of the route checked against the mill\'s data sheet'),
+    ('rollstack', 'roll_stack_view', 'roll_drawings',
+     'What the rolls do: gauge across the width, kiss and bending',
+     'the gauge across the width and where the work rolls touch outside the strip'),
+    ('recipe', 'recipe_view', 'coil', 'Coil and product rules',
+     'the coil temperature and the pinhole limit against the published rules'),
 )
 # cards whose result every foil run has: shown only once their group is in use, so that a
 # person who uses no add-on sees no new card (the owner's rule: the default path does not grow)
@@ -5600,6 +6787,79 @@ def _cards_from_views(views, result):
             [v['benchmark_text'], v['option_text']],
             [v['benchmark_text']]))
     cards += _phase2_cards(views)
+    cards += _phase3a_cards(views, sc)
+    return cards
+
+
+ML_CLASS_WORDS = {'within': 'within', 'close': 'within, under 10 % to spare',
+                  'outside': 'outside', 'not_checked': 'not checked', 'none': 'not formed'}
+
+
+def _phase3a_cards(views, sc):
+    """SPEC23 package 11: the mill limits, the roll model and the recipe rules."""
+    cards = []
+    v = views.get('mill_limits_view') or {}
+    if v.get('available') and v['columns']:
+        cards.append(_card(
+            'milllimits', 'Can the mill do these passes?', 'mill_data_sheet', v['text'],
+            'Right of the middle line: room left to the limit; left of it: how far the pass goes '
+            'past it; a dash: not checked.',
+            _spec({'type': 'limits_grid', 'columns': v['columns'], 'rows': v['rows']},
+                  {'title': 'room to the limit (right) or past it (left), up to 100 % of the '
+                   'limit each side of the middle line', 'unit': '%'}, PASS_AXIS,
+                  [_mk('within', 'within the data sheet', 'bar', 'solid', 'blue'),
+                   _mk('close', 'within, under 10 % to spare', 'diamond', 'solid', 'orange'),
+                   _mk('outside', 'outside the data sheet', 'bar', 'open', 'purple')],
+                  [_ref('not_checked', 'not checked (a dash)')]),
+            v['case_lines'] + [x for x in (v['unchecked_text'],) if x] + v['flag_lines'],
+            [f'{r["label"]}: ' + '; '.join(
+                f'{c["short"]} {ML_CLASS_WORDS[x["class"]]}' for c, x in zip(v['columns'],
+                                                                          r['cells']))
+             for r in v['rows']], caveat=v['caveat']))
+    v = views.get('roll_stack_view') or {}
+    if v.get('available'):
+        marks = [_mk(s_['id'], s_['label'], 'line', 'solid', ('blue', 'orange')[k % 2],
+                     ('solid', 'dashed')[k % 2], direct=True)
+                 for k, s_ in enumerate(v['series'])]
+        chart = None
+        if v['series']:
+            chart = _spec(dict({'type': 'width_band', 'unit': 'µm', 'series': [
+                {'id': s_['id'], 'label': s_['label'], 'name': s_['name'], 'z_m': s_['z_m'],
+                 'values': [g * 1e6 for g in s_['gauge_m']]} for s_ in v['series']]}, **sc),
+                ACROSS, {'title': 'exit gauge', 'unit': 'µm'}, marks,
+                [_ref('between', 'between the two estimates', 'range')]
+                if len(v['series']) == 2 else [])
+        cards.append(_card(
+            'rollstack', 'What the rolls do: gauge across the width, kiss and bending',
+            'roll_drawings', v['text'],
+            'The two lines are the two estimates of the roll model; the shading is how far '
+            'they differ.', chart, v['details'], v['alt'], caveat=v['caveat'],
+            meaning=v['meaning']))
+    v = views.get('recipe_view') or {}
+    if v.get('available'):
+        if v['coil_temperature_k'] is not None:
+            tc = _r12(v['coil_temperature_k'] - 273.15)
+            chart = _rng([{'label': 'the coil', 'low': tc, 'high': tc,
+                           'points': [{'id': 'coil', 'value': tc,
+                                       'tip': f'the coil: {_c(v["coil_temperature_k"])} °C'}]}],
+                         {'title': 'coil temperature', 'unit': '°C'},
+                         [_mk('coil', 'the coil', 'circle', 'solid', 'blue')],
+                         [_ref_at(rid, lab, _r12(k - 273.15)) for rid, lab, k in v['refs']],
+                         meaning='the coil temperature against the published limits')
+            how = 'The lines are the published limits; the dot is the coil.'
+        else:
+            chart = _rng([{'label': r['label'], 'low': r['value'], 'high': r['value'],
+                           'points': [{'id': 'limit', 'value': r['value'], 'tip': r['tip']}]}
+                          for r in v['rows']],
+                         {'title': f'most pinholes allowed at {_um(v["gauge_m"])}',
+                          'unit': 'per m²'},
+                         [_mk('limit', 'acceptance limit', 'circle', 'solid', 'blue')],
+                         meaning='the acceptance limit of the standard')
+            how = 'Each dot is the most pinholes per m² a standard allows at this gauge.'
+        cards.append(_card('recipe', 'Coil and product rules', 'coil', v['text'], how, chart,
+                           [v['other_text']] + v['lines'],
+                           [v['text'], v['other_text']] + [r['tip'] for r in v['rows']],
+                           caveat=v['caveat']))
     return cards
 
 
@@ -5624,6 +6884,27 @@ def _rng(rows, x_axis, marks, refs=(), log=False, legend=None, meaning=''):
                             'result of this run)')
     return _spec({'type': 'range', 'log': log, 'rows': _range_rows(rows, unit, meaning)},
                  x_axis, {'title': '', 'unit': None, 'categories': True}, marks, refs, legend)
+
+
+def _hot_points(r):
+    """The marks of one row of the hot-stripe card: the value the model takes (with a header of
+    rows: the bound the header chose) and, beside it, the other oil-supply bound."""
+    if r.get('chosen'):
+        follows = r['chosen'] == 'follows_valves'
+        taken, other = (r['follows'], r['used']) if follows else (r['used'], r['follows'])
+        return [{'id': 'other', 'value': other,
+                 'tip': f'{r["label"]}: {_f3(other)} I-units with the oil '
+                        + ('held as before (the carry-over bound, beside it)' if follows else
+                           'following the valves (the other bound, beside it)')},
+                {'id': 'used', 'value': taken,
+                 'tip': f'{r["label"]}: {_f3(taken)} I-units with the oil '
+                        + ('following the valves, the bound the header\'s rows choose' if follows
+                           else 'held as before, the bound chosen')}]
+    return [{'id': 'used', 'value': r['used'],
+             'tip': (f'{r["label"]}: {_f3(r["used"])} I-units at the inlet weight used'
+                     + (f' with the oil held as before; {_f3(r["follows"])} with the oil '
+                        'following the valves (the bar spans both and the inlet weights 0 to 1)'
+                        if r.get('follows') is not None else ''))}]
 
 
 def _ref_at(rid, label, value, kind='line'):
@@ -5705,13 +6986,7 @@ def _phase2_cards(views):
             'The bar runs from oil entering at the strip to oil entering at the roll '
             'temperature.',
             _rng([{'label': r['label'], 'low': r['low'], 'high': r['high'],
-                   'points': [{'id': 'used', 'value': r['used'],
-                               'tip': (f'{r["label"]}: {_f3(r["used"])} I-units at the inlet '
-                                       'weight used'
-                                       + (f' with the oil held as before; {_f3(r["follows"])} '
-                                          'with the oil following the valves (the bar spans '
-                                          'both and the inlet weights 0 to 1)'
-                                          if r.get('follows') is not None else ''))}]
+                   'points': _hot_points(r)
                    + ([{'id': 'hot', 'value': r['hot'], 'tip': f'{r["label"]}: '
                         f'{_f3(r["hot"])} I-units read hot'}] if r['hot'] is not None else [])
                   }
@@ -5721,14 +6996,17 @@ def _phase2_cards(views):
                  [_mk(*RANGE_MARK), _mk('used', 'at the inlet weight used', 'diamond', 'solid',
                                         'orange'),
                   _mk('hot', 'as the flatness roll reads it hot', 'circle', 'solid',
-                      'purple')],
+                      'purple')]
+                 + ([_mk('other', 'the other oil-supply bound', 'square', 'open', 'purple')]
+                    if any(r.get('chosen') for r in v['rows']) else []),
                  [_ref_at('zero', 'no band', 0.0)],
                  meaning='where it lies depends on how much the roll warms the oil'),
             [v['sign_text']] + [f'{r["label"]}: ' + ', '.join(
                 f'{k} {_f3(x)}' for k, x in r['terms'].items() if x is not None) + ' I-units'
                 for r in v['rows'] if r['terms']],
             [f'{r["label"]}: between {_f3(r["low"])} and {_f3(r["high"])} I-units, '
-             + (f'{_f3(r["used"])} with the oil held, {_f3(r["follows"])} with it following '
+             + (_oil_bound_words(r) if r.get('chosen') else
+                f'{_f3(r["used"])} with the oil held, {_f3(r["follows"])} with it following '
                 'the valves' if r.get('event') else f'{_f3(r["used"])} at the weight used')
              for r in v['rows']], caveat=v['caveat']))
     v = views['feedback_check_view']
@@ -5954,6 +7232,21 @@ def _group_line(gid, vals):
                                                               'grinder_report')
                 else f'{n} record{"s" if n != 1 else ""}' if gid == 'pass_records'
                 else f'{n} place{"s" if n != 1 else ""}') if n else None
+    if gid == 'mill_data_sheet':
+        n = sum(1 for q in ADDON_QUESTIONS[gid] if has(q))
+        return f'{n} limit{"s" if n != 1 else ""} entered' if n else None
+    if gid == 'roll_drawings':
+        bits = []
+        if has('rs_bearing_centres') and has('rs_bending_centres'):
+            bits.append(f'bearings {_f3(vals["rs_bearing_centres"])} mm and benders '
+                        f'{_f3(vals["rs_bending_centres"])} mm apart')
+        if has('rs_work_camber') or has('rs_backup_crown'):
+            bits.append('ground crowns')
+        if has('rs_entry_profile') or has('rs_entry_flatness'):
+            bits.append('incoming strip')
+        if any(has(q) for q in ('re_end_loss', 're_edge_heaters', 're_edge_tension_limit')):
+            bits.append('roll ends')
+        return ', '.join(bits) or None
     if gid == 'sprays':
         bits = []
         if has('nozzle_fan_pattern') or has('nozzle_pattern_width') or \
@@ -5964,6 +7257,9 @@ def _group_line(gid, vals):
         if has('spray_arcs'):
             n = len(vals['spray_arcs'])
             bits.append(f'{n} spray band{"s" if n != 1 else ""} placed')
+        if has('spray_rows'):
+            n = len(vals['spray_rows'])
+            bits.append(f'{n} row{"s" if n != 1 else ""} of the spray bar')
         return ', '.join(bits) or None
     if gid == 'oil_data':
         names = [QUESTION_GROUP_WORDS.get(q, q) for q in ADDON_QUESTIONS['oil_data'] if has(q)
@@ -5980,6 +7276,8 @@ def _group_line(gid, vals):
                 'valve_levels_kind'].choices)[tuple(vals['valve_levels_kind'])].lower())
         if has('step_test_nozzles'):
             bits.append('a zone step test')
+        if vals.get('bending_in_loop'):
+            bits.append('the bender in the loop')
         return ', '.join(bits) or None
     if gid == 'coil':
         bits = []
@@ -5989,6 +7287,9 @@ def _group_line(gid, vals):
             bits.append('ironing roll')
         if has('coil_surface_htc'):
             bits.append('cooling')
+        if any(has(q) for q in ('coil_hold_temperature', 'coil_hold_time', 'pinhole_standard',
+                                'pinhole_grade')):
+            bits.append('product rules')
         return ', '.join(bits) or None
     if gid == 'alignment':
         n = sum(1 for q in ('entry_misalignment', 'exit_misalignment') if has(q))
@@ -6018,6 +7319,8 @@ def _group_line(gid, vals):
             bits.append('friction cap entered')
         if vals.get('buckling_model') == 'sine_mode_and_fe':
             bits.append('wavelength search for waves')
+        if vals.get('entry_tension_feedback'):
+            bits.append('roll model with the entry-tension term')
         return ', '.join(bits) or None
     return None
 
@@ -6034,7 +7337,7 @@ QUESTION_GROUP_WORDS = {'oil_viscosity_table': 'viscosity table', 'oil_pressure_
                         'oil_flow_per_nozzle': 'oil and metal across the width',
                         'event_oil_supply': 'oil and metal across the width',
                         'oil_flash_point': 'flash point', 'oil_supply_temperature_cap':
-                        'site limit'}
+                        'site limit', 'lateral_flow_beta': 'sideways metal flow'}
 
 
 def addon_status(case):
@@ -6046,10 +7349,13 @@ def addon_status(case):
         line = _group_line(gid, vals)
         need = [GROUP_TITLES[n].lower() for n in GROUP_NEEDS.get(gid, ())
                 if _group_line(n, vals) is None]
+        empty = ('standard choices' if gid == 'model_choices' else
+                 'not filled in; the starting point checks the product rules'
+                 if gid == 'coil' and isinstance(case.get('recipe_checks'), dict)
+                 else 'not filled in')
         out[gid] = {'filled': line is not None,
                     'summary': ('needs: ' + ', '.join(need) + (f' ({line} entered)' if line else
-                                                               '')) if need else
-                    line or ('standard choices' if gid == 'model_choices' else 'not filled in'),
+                                                               '')) if need else line or empty,
                     'needs': need}
     return out
 
@@ -6136,7 +7442,8 @@ def _not_assessable(result, causes):
 
 STANDING_LIMITATIONS = (
     'One stand of a four-high mill is modelled; multi-stand effects are not.',
-    'Closed-gap rolling (work rolls touching beside the strip at foil gauge) is not modelled.',
+    'Closed-gap rolling (work rolls touching beside the strip at foil gauge) is not modelled in '
+    'the shortlist; the roll model of your roll drawings shows it beside the shortlist.',
     'Nothing in the tool has been compared with plant data; the weights of the evidence rules '
     'are engineering judgement.',
     'The score is an ordinal tally of fit, not a measure of how likely a cause is.')
@@ -6147,7 +7454,7 @@ STANDING_LIMITATIONS = (
 # "this pass" on the pass where the bands show and "alternative route" where the route row says
 # so; never the case's short pass codes (S1, F2, ALT1, "case pass").
 PASS_VIEWS = ('gauge_view', 'temperature_view', 'friction_view', 'heat_share_view',
-              'flow_stress_view')
+              'flow_stress_view', 'mill_limits_view')
 CASE_PASS_LABELS = ('case', 'case pass')
 ALTERNATIVE = re.compile(r'(?<![\w-])(alt(ernative)?|ALT\d+)(?![\w-])', re.I)
 PASS_CODE = re.compile(r'[A-Z]{1,4}\d{1,2}')
@@ -6282,6 +7589,9 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'coil_view': _coil_view(result),
         'alignment_view': _alignment_view(result),
         'gauge_loop_view': _gauge_loop_view(result),
+        'mill_limits_view': _mill_limits_view(result),
+        'roll_stack_view': _roll_stack_view(result),
+        'recipe_view': _recipe_view(result),
         'not_assessable': _not_assessable(result, causes),
         'roll_gap_failed': bool(result.get('bite_error')),
         'limitations': list(STANDING_LIMITATIONS),

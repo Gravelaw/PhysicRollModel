@@ -441,6 +441,99 @@
     return svgOpen(w, yb + 22 + xt.h, 'Zone step test: flatness roll reading over time') + s + xt.s + '</svg>';
   }
 
+  // the mill's data sheet (SPEC23 package 11): one row per pass, one column per limit; each cell
+  // a bar of the room left to the limit (right of the cell's middle line) or how far the pass
+  // goes past it (left), a share of the limit capped at 100 %; a dash: not checked
+  function limitsGrid(c) {
+    var w = Math.min(860, chartWidth()), lw = Math.round(Math.min(200, Math.max(96, w * 0.27)));
+    var n = c.columns.length, cw = (w - lw - 6) / Math.max(1, n);
+    var rl = rowLabels(c.rows, lw, 30);
+    // narrow columns (a phone): smaller words, every second column one line lower
+    var px = cw < 56 ? 10 : 11, narrow = c.columns.some(function (col) { return col.short.split(' ').some(function (wd) { return wd.length * px * 0.56 > cw - 2; }); });
+    var hdr = c.columns.map(function (col) { return wrapLines(col.short, cw - 2, px); });
+    var hh = 8 + 13 * (Math.max.apply(null, hdr.map(function (l) { return l.length; }).concat([1])) + (narrow ? 1 : 0));
+    var lg = chartLegend(c, w, 0), top = lg.h + 12 + hh, yb = top + rl.total;
+    var s = lg.s, mk = {};
+    ['within', 'close', 'outside'].forEach(function (k) { mk[k] = markOf(c, k); });
+    c.columns.forEach(function (col, j) {
+      var xm = lw + j * cw + cw / 2;
+      s += '<text x="' + xm + '" y="' + (lg.h + 20 + (narrow && j % 2 ? 13 : 0)) + '" font-size="' + px + '" text-anchor="middle" class="colhead">' + hdr[j].map(function (t, i) { return '<tspan x="' + xm + '" dy="' + (i ? 13 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+      s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + (top - 4) + '" y2="' + yb + '"/>';
+      if (!narrow || j === 0) { s += '<text x="' + xm + '" y="' + (yb + 13) + '" font-size="10" text-anchor="middle" class="softtext">limit</text>'; }
+    });
+    c.rows.forEach(function (r, i) {
+      var y = top + rl.tops[i] + rl.hs[i] / 2;
+      if (i % 2) { s += '<rect class="rowband" x="' + lw + '" y="' + (top + rl.tops[i]) + '" width="' + (w - lw - 6) + '" height="' + rl.hs[i] + '"/>'; }
+      s += rowLabel(rl.lines[i], lw - 8, y);
+      r.cells.forEach(function (cell, j) {
+        var xm = lw + j * cw + cw / 2, half = cw / 2 - 5;
+        if (cell['class'] === 'none') { return; }
+        if (cell['class'] === 'not_checked') {
+          s += markG(refLine(xm - 7, y, xm + 7, y, 'not_checked'), cell.tip);
+          return;
+        }
+        var m = mk[cell['class']], f = isNum(cell.fraction) ? Math.max(-1, Math.min(1, cell.fraction)) : 0.5;
+        var len = Math.max(3, Math.abs(f) * half), bx = f >= 0 ? xm : xm - len;
+        var inner = barRect({id: m.id, shape: 'bar', fill: m.shape === 'diamond' ? 'solid' : m.fill, colour: m.colour}, bx, y - 6, len, 12);
+        if (cell['class'] === 'close') { inner += glyph(m, xm + len, y); }
+        if (isNum(cell.fraction) && cell.fraction < -1) { inner += '<text x="' + (xm - half - 2) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" class="softtext" aria-hidden="true">‹</text>'; }
+        s += markG(inner, cell.tip);
+      });
+    });
+    var xt = xTitle(c, yb + 30, w);
+    return svgOpen(w, yb + 20 + xt.h, 'Every pass against the mill data sheet: room to each limit') + s + xt.s + '</svg>';
+  }
+
+  // the exit gauge across the strip at the two feedback levels of the roll model (SPEC23 package
+  // 11): both lines, labelled on the chart, and the shading between them; the strip picture's scale
+  function widthBand(c) {
+    var w = chartWidth(), barrel = c.barrel_length_m || (c.strip_end_m + c.strip_start_m);
+    var sx = (w - ML - MR) / barrel;
+    function X(m) { return ML + m * sx; }
+    var all = []; c.series.forEach(function (ser) { all = all.concat(ser.values); });
+    var r = niceRange(Math.min.apply(null, all), Math.max.apply(null, all));
+    r[1] += (r[1] - r[0]) * 0.14;               // headroom for the label above the upper line
+    var lg = chartLegend(c, w, 0), top = lg.h + 26, hh = 170;
+    function Y(v) { return top + (r[1] - v) / (r[1] - r[0]) * hh; }
+    var s = lg.s + yTitle(c, 4, top - 12);
+    s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
+    ticks(r[0], r[1], 4).forEach(function (t) {
+      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="11" class="softtext">' + sig(t, 4) + '</text>';
+    });
+    var a = c.series[0], b = c.series[1];
+    if (b && a.z_m.length === b.z_m.length) {
+      var poly = a.z_m.map(function (z, i) { return X(z).toFixed(1) + ',' + Y(a.values[i]).toFixed(1); }).concat(
+        b.z_m.map(function (z, i) { return X(z).toFixed(1) + ',' + Y(b.values[i]).toFixed(1); }).reverse());
+      s += '<polygon class="ref-area" data-ref="between" points="' + poly.join(' ') + '"/>';
+    }
+    var mid = (c.strip_start_m + c.strip_end_m) / 2;
+    c.series.forEach(function (ser, k) {
+      var m = markOf(c, ser.id);
+      s += lineOf(m, ser.z_m.map(function (z, i) { return X(z).toFixed(1) + ',' + Y(ser.values[i]).toFixed(1); }));
+      var ic = 0, ie = 0;
+      ser.z_m.forEach(function (z, i) { if (Math.abs(z - mid) < Math.abs(ser.z_m[ic] - mid)) { ic = i; } });
+      [ie, ic, ser.z_m.length - 1].forEach(function (i, q) {
+        var tip = (ser.name || ser.label) + ': exit gauge ' + sig(ser.values[i], 4) + ' ' + c.unit + ', ' + mmInt(ser.z_m[i] - c.strip_start_m) + ' from the strip edge' + (q === 1 ? ' (near the strip centre)' : '');
+        s += markG(glyph({id: m.id, shape: 'circle', fill: q === 1 ? 'solid' : 'open', colour: m.colour}, X(ser.z_m[i]), Y(ser.values[i])), tip);
+      });
+    });
+    // labels a fifth of the way in, where the lines are apart: the higher one above its line,
+    // the lower one below it
+    var at = Math.floor(a.z_m.length * 0.2);
+    var ys = c.series.map(function (ser) { return Y(ser.values[Math.min(at, ser.values.length - 1)]); });
+    c.series.forEach(function (ser, k) {
+      var m = markOf(c, ser.id), other = ys.length > 1 ? ys[1 - k] : ys[k] + 1;
+      var above = ys[k] <= other, ly = above ? ys[k] - 8 : ys[k] + 17;
+      ly = Math.max(top + 11, Math.min(top + hh - 4, ly));
+      s += labelText(m, X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), ly, 'start', 12);
+    });
+    var yb = top + hh;
+    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    if (b) { s += refText(X(c.strip_end_m), top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
+    var xt = xTitle(c, yb + 32, w);
+    return svgOpen(w, yb + 22 + xt.h, 'Exit gauge across the strip at the two levels of the roll model') + s + xt.s + '</svg>';
+  }
+
   function chartSvg(c) {
     if (!c) { return ''; }
     if (c.type === 'zones') { return shapemeterSvg(c, false, c); }
@@ -454,6 +547,8 @@
     if (c.type === 'range') { return rangeChart(c); }
     if (c.type === 'valve_map') { return valveMap(c); }
     if (c.type === 'step_response') { return stepResponse(c); }
+    if (c.type === 'limits_grid') { return limitsGrid(c); }
+    if (c.type === 'width_band') { return widthBand(c); }
     return '';
   }
 
@@ -465,13 +560,18 @@
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
     if (card.chart) { h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; }
-    h += '<p class="howto">' + gloss(card.how_to_read) + '</p>';
+    h += '<p class="howto">' + gloss(card.how_to_read) + '</p>' + meaningBlock(card);
     if (card.caveat) { h += '<p class="warnline">' + gloss(card.caveat) + '</p>'; }
     // one fold: the details, then the chart as a list (its text alternative)
     h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
     return h + '<p class="small soft">From "' + esc(card.group_title) + '" in step 3.</p></section>';
+  }
+  // the short "what this means for the mill" block of the roll-model card (at most four lines)
+  function meaningBlock(card) {
+    if (!card.meaning || !card.meaning.length) { return ''; }
+    return '<div class="meaning"><p class="meaning-h">What this means for the mill</p><ul>' + card.meaning.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>';
   }
   function addonCards(sum) {
     var cards = sum.addon_cards || [], by = {};
@@ -515,9 +615,15 @@
       '<p class="howto">A flatness roll, a gauge, a scan, pass records, oil data, or a model choice: each adds what it would show to the result. None of them changes the shortlist unless a model choice says so.</p><ul class="groups">';
     M.addon_groups.forEach(function (g) {
       var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && shown(q) && visible(q); });
+      // plain sub-headings of a long group: a divider before the first shown question of each part
+      var sub = {};
+      (g.subheadings || []).forEach(function (sh) {
+        var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
+        if (first) { sub[first.id] = sh.title; }
+      });
       var gopen = S.openGroups && S.openGroups[g.id];
       h += '<li class="addon-group"><details data-group="' + g.id + '"' + (gopen ? ' open' : '') + '><summary><span class="g-title">' + esc(g.title) + '</span><span data-view="addon:' + g.id + '">' + addonStatusHtml(g.id) + '</span></summary>' +
-        '<p class="help">' + gloss(g.help) + '</p>' + qs.map(function (q) { return renderQ(q); }).join('') +
+        '<p class="help">' + gloss(g.help) + '</p>' + (g.id === 'roll_drawings' ? '<div data-view="rolloutline">' + VIEWS.rolloutline() + '</div>' : '') + qs.map(function (q) { return (sub[q.id] ? '<p class="subhead" data-subhead="' + esc(sub[q.id]) + '">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q); }).join('') +
         '</details><span data-view="addonclear:' + g.id + '">' + addonClearHtml(g.id) + '</span></li>';
     });
     return h + '</ul></details>';

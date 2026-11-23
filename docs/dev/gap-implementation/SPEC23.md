@@ -166,6 +166,23 @@ Then: the end-of-phase checklist (section E), the open points for the reviewer (
   limit reads as within, and the basis says the source does not define the boundary. The
   mill-data demo has no coil temperature, so its softening check is not assessable and says so.
 
+- **A12, package 11 as built.** The guided app has 14 add-on groups and 139 questions (from 12
+  and 95); the default path keeps its three steps and question counts. Two new groups, "The
+  mill's data sheet" and "Roll drawings and grinding", each with sub-headings
+  (`band_plain.ADDON_SUBHEADINGS`; every question under exactly one). Three new cards: "Can the
+  mill do these passes?", "What the rolls do: gauge across the width, kiss and bending", "Coil
+  and product rules". The roll-model card names its two lines by what they assume ("if strip
+  tension acts strongly on the gauge" / "if it acts weakly", decided from the larger feedback
+  stiffness), never "pointwise" or "kernel" outside the details and the glossary, and carries a
+  block "What this means for the mill" of at most four lines. A schedule row that repeats the
+  case pass is shown once. A quick run uses coarser roll-model slices (40 / 20 mm instead of
+  20 / 10 mm) and says so; on the mill-data example the kiss force then reads 58.7 to 65.2 kN
+  instead of 54.4 to 61.1 kN. App limits on record as `L-APP-09` to `L-APP-11`: several spray
+  rows together with nozzle marks, valve events, a step test or valve groups are refused; a
+  thickness scan as entry profile is case-file only; the width chart is drawn for the half
+  model only (a full-length case gives its numbers in words). Tests:
+  `tests/test_band_app_phase3a.py`.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s30/`

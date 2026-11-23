@@ -273,8 +273,63 @@
       'The pass where the bands show is not one of the route passes: the tool treats it as one more pass.') +
       (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>';
   }
+  // the rows of the spray bar (SPEC23 package 11), each from the engine's own row layout: one
+  // line of nozzles per row on the barrel scale of the header drawing
+  function rowsView() {
+    var m = model(), sr = m.spray_rows;
+    if (!sr || !sr.rows.length) { return ''; }
+    var a = stripArgs(m), w = drawW(), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
+    function X(z) { return ML + z * sx; }
+    var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
+    sr.rows.forEach(function (r, k) {
+      var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
+        (r.stays_on ? 'stays on when its zone closes' : r.zone_controlled ? 'switched by the flatness zones' : 'not switched by the zones') +
+        (isNum(r.coolant_temperature_k) ? ', coolant ' + sig(r.coolant_temperature_k - 273.15, 3) + ' °C' : '') + '; ' + r.positions_m.length + ' nozzles';
+      r.positions_m.forEach(function (z, i) {
+        var t = 'Row ' + r.number + ', nozzle ' + (i + 1) + ': ' + mmInt(z - a.edge) + ' from the strip edge';
+        s += '<circle class="rownoz' + (r.stays_on ? ' on' : '') + '" cx="' + X(z).toFixed(1) + '" cy="' + y + '" r="3.5" tabindex="0" data-tip="' + esc(t) + '" aria-label="' + esc(t) + '"/>';
+      });
+      s += '<text x="' + X(0) + '" y="' + (y + 18) + '" font-size="12" class="dlab">' + esc(words) + '</text>';
+    });
+    var yb = 22 + rowH * sr.rows.length + 4;
+    s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="11" class="softtext">the strip</text></svg>';
+    return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
+  }
+
+  // the roll outline of the roll model (SPEC23 package 11): the barrels, the backup-roll bearing
+  // centres and the work-roll bending cylinders about the mill centre, as the run reads them
+  function rollOutlineView() {
+    var o = model().roll_outline;
+    if (!o) { return ''; }
+    var w = Math.min(760, drawW()), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
+    var sx = (w - 20) / span, cx = w / 2;
+    function X(dx) { return cx + dx * sx; }
+    var yb = 34, hb = 34, yw = yb + hb + 6, hw = 18, ys = yw + hw + 4, H = ys + 58;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
+    s += '<rect class="roll" x="' + X(-o.backup_barrel_m / 2) + '" y="' + yb + '" width="' + (o.backup_barrel_m * sx) + '" height="' + hb + '"/>';
+    s += '<rect class="roll" x="' + X(-o.work_barrel_m / 2) + '" y="' + yw + '" width="' + (o.work_barrel_m * sx) + '" height="' + hw + '"/>';
+    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
+    [-1, 1].forEach(function (sd) {
+      var xb = X(sd * o.bearing_centres_m / 2), xj = X(sd * o.bending_centres_m / 2);
+      var tb = 'Backup-roll bearing centre: ' + mmInt(o.bearing_centres_m / 2) + ' from the mill centre (' + mmInt(o.bearing_centres_m) + ' apart)';
+      var tj = 'Work-roll bending cylinder: ' + mmInt(o.bending_centres_m / 2) + ' from the mill centre (' + mmInt(o.bending_centres_m) + ' apart); it pushes back on the ' + (o.bending_reaction === 'backup_chock' ? 'backup-roll chocks' : 'housing');
+      s += '<g class="mark" tabindex="0" data-tip="' + esc(tb) + '" aria-label="' + esc(tb) + '"><path class="bearing" d="M' + xb + ' ' + (yb + hb / 2 - 9) + 'L' + (xb + 8) + ' ' + (yb + hb / 2 + 7) + 'L' + (xb - 8) + ' ' + (yb + hb / 2 + 7) + 'Z"/></g>';
+      s += '<g class="mark" tabindex="0" data-tip="' + esc(tj) + '" aria-label="' + esc(tj) + '"><path class="bender" d="M' + xj + ' ' + (yw + hw / 2 - 7) + 'L' + xj + ' ' + (yw + hw / 2 + 7) + 'M' + (xj - 5) + ' ' + (yw + hw / 2) + 'L' + (xj + 5) + ' ' + (yw + hw / 2) + '"/></g>';
+    });
+    s += '<text x="' + X(0) + '" y="' + (yb - 10) + '" font-size="12" text-anchor="middle">bearing centres ' + mmInt(o.bearing_centres_m) + ' apart (triangles)</text>';
+    s += '<line class="tick" x1="' + X(-o.bending_centres_m / 2) + '" x2="' + X(o.bending_centres_m / 2) + '" y1="' + (ys + 18) + '" y2="' + (ys + 18) + '"/>';
+    s += '<text x="' + X(0) + '" y="' + (ys + 34) + '" font-size="12" text-anchor="middle">bending cylinders ' + mmInt(o.bending_centres_m) + ' apart (crosses)</text>';
+    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="11" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
+    return '<div class="fig">' + s + '</div>';
+  }
+
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
-    coverage: function () { return coverageView() || ''; }, covnote: coverageNote};
+    coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
+    rows: rowsView, rolloutline: rollOutlineView};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;
@@ -287,7 +342,14 @@
     tipEl.style.display = 'block';
     var x = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2));
     var y = r.top - tipEl.offsetHeight - 8;
-    if (y < 8) { y = r.bottom + 8; }
+    // a mark of an add-on chart: the tip goes under the chart, clear of the card's takeaway and
+    // of the labels drawn on the chart (above it only when there is no room below)
+    var fig = target.closest && target.closest('.addon .fig svg');
+    if (fig) {
+      var fr = fig.getBoundingClientRect();
+      y = fr.bottom + 6;
+      if (y + tipEl.offsetHeight > window.innerHeight - 8) { y = Math.max(8, fr.top - tipEl.offsetHeight - 6); }
+    } else if (y < 8) { y = r.bottom + 8; }
     tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
   }
   function hideTip() { if (tipEl) { tipEl.style.display = 'none'; } }

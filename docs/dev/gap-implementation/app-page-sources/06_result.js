@@ -234,6 +234,16 @@
     return '<div class="printonly lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
       chartSvg(c.chart) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
   }
+  // the printed page: the cards of the mill's data sheet, the roll drawings and the product
+  // rules (SPEC23 package 11) in a compact form: title and takeaway, the chart, the caveat
+  function phase3aPrint(sum) {
+    var cs = (sum.addon_cards || []).filter(function (x) { return ['milllimits', 'rollstack', 'recipe'].indexOf(x.id) >= 0; });
+    if (!cs.length) { return ''; }
+    return '<section class="card printonly p3print">' + cs.map(function (c) {
+      return '<div class="lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
+        (c.chart ? chartSvg(c.chart) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
+    }).join('') + '</section>';
+  }
   function nextChecks(sum) {
     if (!sum.next_checks.length) { return '<p class="empty">No further checks listed.</p>'; }
     var more = sum.next_checks.length - 3;
@@ -320,6 +330,7 @@
     h += '<section class="card"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Tick one you have done, answer it, and update the result.</p>' + nextChecks(sum) + pendingBar() + '</section>';
     resetGloss();
     h += addonCards(sum);
+    h += phase3aPrint(sum);
     h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>';
     if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
       h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';

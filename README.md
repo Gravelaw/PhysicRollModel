@@ -76,7 +76,10 @@ flatness roll, a thickness gauge, a strip temperature scan, a grinder report, pa
 data, the spray nozzles, a flatness control or zone step test, the coil and its cooling, a
 roller alignment survey, gauge control and coil run-out, model choices), and the result shows
 its cards under one heading per group, saying what each would show (for example what each
-shapemeter zone would read, or which friction your logged force corresponds to). See
+shapemeter zone would read, or which friction your logged force corresponds to). Two of the
+groups are the mill's data sheet (every pass is checked against its limits) and the roll
+drawings and grinding (the gauge across the width and where the work rolls touch, always at
+both feedback levels of the roll model); a sixth worked example carries both. See
 [the band app guide](docs/band-app.md).
 
 ### Use it on your own case
