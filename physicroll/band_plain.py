@@ -4202,6 +4202,27 @@ FLAGS = {
     'FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE': (
         'No published pinhole limit was found for this final gauge in at least one standard.',
         'Agree the pinhole limit with the customer; no limit is assumed.'),
+    # SPEC24 package 4: the set-up check (a table of margins, not a verdict)
+    'SET_UP_CHECKED': (
+        'The set-up was checked against the product\'s published limits, pass by pass.',
+        'Read the set-up table; each row is a screening margin, not a prediction.'),
+    'SET_UP_OUTSIDE_A_LIMIT': (
+        'On at least one pass a value is outside a published or entered limit.',
+        'Look at the rows outside the limit first; check the value and the limit behind each.'),
+    'SET_UP_DEPENDS_ON_UNKNOWN_ESTIMATE': (
+        'On at least one pass the tool has two estimates and the limit lies between them.',
+        'Which estimate holds has not been measured for this case; treat that row as open.'),
+    'PASS_OUTSIDE_MODEL_RANGE_DOUBTFUL': (
+        'On at least one pass the roll-gap model is outside its range, so that pass\'s values '
+        'are doubtful.',
+        'The rows of that pass are kept; read them as rough guides only.'),
+    'PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE': (
+        'This product is usually rolled on another kind of mill than one stand, or is a layered '
+        'strip, which the tool does not model.',
+        'The table is for the passes as entered; it does not cover the coupled or clad mill.'),
+    'LAST_PASS_DOUBLED_NOT_CHECKED': (
+        'The last pass is doubled; the tool checks the route up to the pass before it.',
+        'The doubled pass and its marks are outside the tool.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 

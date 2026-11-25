@@ -213,9 +213,17 @@ class EnginePathTests(unittest.TestCase):
                 self.assertIsNone(INTERNAL.search(name), name)
 
     def test_opt_in_paths_are_in_no_committed_result(self):
-        for path in rr.OPT_IN_PATHS:
+        # SPEC24 package 4: the set-up check demo switches two opt-in sections on (assumed
+        # inputs); every other committed result holds none of these paths
+        for path, (switch, _) in rr.OPT_IN_PATHS.items():
             for name, res in self.results.items():
-                self.assertEqual(rr.resolve(res, path), [], (name, path))
+                node = res.get('inputs') or {}
+                for k in switch.split('.'):
+                    node = node.get(k) if isinstance(node, dict) else None
+                if node is None:
+                    self.assertEqual(rr.resolve(res, path), [], (name, path))
+                else:
+                    self.assertTrue(rr.resolve(res, path), (name, path))
 
     def test_full_path_only_paths_equal_the_skip_lists(self):
         skipped = []

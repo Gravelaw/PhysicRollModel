@@ -52,7 +52,7 @@ ROW_STATUSES = (
     'DEPENDS_ON_THE_ESTIMATE', 'NO_PUBLISHED_LIMIT', 'LIMIT_ONLY_NO_MODEL', 'INFORMATION_ONLY',
     'NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING', 'ARISES_IN_DOUBLED_PASS_NOT_MODELLED',
     'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED', 'LIMIT_NOT_ENTERED', 'CASE_PASS_ONLY',
-    'NOT_ASSESSABLE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'WAITING_FOR_PACKAGE_6')
+    'NOT_ASSESSABLE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'COMPARISON_NOT_IN_THIS_VERSION')
 STATUS_SENTENCES = {
     'WITHIN_LIMIT': 'The computed value is within the limit; the margin is the distance to it.',
     'OUTSIDE_LIMIT': 'The computed value is outside the limit; the margin says by how much.',
@@ -86,7 +86,7 @@ STATUS_SENTENCES = {
                                           'millimetres, a sag) than the tool computes (I-units), '
                                           'and no sourced conversion exists, so the two are not '
                                           'compared.',
-    'WAITING_FOR_PACKAGE_6': 'This comparison is not built yet in this version of the tool.',
+    'COMPARISON_NOT_IN_THIS_VERSION': 'This comparison is not in this version of the tool.',
 }
 TREATMENT_SENTENCES = {
     'EXIST_EVERY': 'The tool computes a value for every pass of the route.',
@@ -203,6 +203,10 @@ FULL_PATH_ONLY_PATHS = (
     'width.gauge_trend.rows[].critical_ridge_height_m',
     'width.gauge_trend.rows[].trough_critical_lateral_stress_pa',
 )
+
+# classes whose comparison with the product's thickness tolerance is the gauge-tolerance budget
+# of a later step of the phase (SPEC24 package 6); the set-up check shows their values only
+WAITING_FOR_GAUGE_BUDGET = ('off_gauge_speed_change',)
 
 _C = RegisterClass
 _PRODUCT_CLASSES = (
@@ -508,7 +512,7 @@ def statuses_allowed(cls, treatment, doubled):
     elif treatment == 'ROUTE_WINDOW':
         out = ['INFORMATION_ONLY', 'NOT_ASSESSABLE']
     elif treatment == 'FLAT_OTHER':
-        out = ['LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'NOT_ASSESSABLE', 'WAITING_FOR_PACKAGE_6']
+        out = ['LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'NOT_ASSESSABLE', 'COMPARISON_NOT_IN_THIS_VERSION']
     else:
         out = ['WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'NO_PUBLISHED_LIMIT', 'NOT_ASSESSABLE']
         if cls.estimates:
@@ -517,8 +521,12 @@ def statuses_allowed(cls, treatment, doubled):
             out.append('LIMIT_NOT_ENTERED')
         if treatment != 'EXIST_EVERY' and cls.scope_today != 'final_pass':
             out.append('CASE_PASS_ONLY')
-        if treatment in ('NEW_GAUGE', 'NEW_FLAT_I'):
-            out.append('WAITING_FOR_PACKAGE_6')
+        # SPEC24 A5: a class whose per-pass value comes from the gauge trend (full path only)
+        # is shown for the pass under study only by the set-up check (package 4)
+        if treatment == 'EXIST_EVERY' and set(cls.engine_paths) & set(FULL_PATH_ONLY_PATHS):
+            out.append('CASE_PASS_ONLY')
+        if treatment in ('NEW_GAUGE', 'NEW_FLAT_I') or cls.id in WAITING_FOR_GAUGE_BUDGET:
+            out.append('COMPARISON_NOT_IN_THIS_VERSION')
     if doubled == 'not_known' and treatment in _PER_PASS + ('RULE_LIMIT', 'DOUBLED'):
         out.append('NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED')
     return tuple(s for s in ROW_STATUSES if s in out)

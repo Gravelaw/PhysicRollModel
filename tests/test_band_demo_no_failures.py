@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
 DEMOS = ('battery-foil-demo', 'lengthwise-bands-demo', 'thin-gauge-chatter-demo',
-         'bearing-order-demo', 'realistic-header-demo', 'mill-data-demo', 'product-survey')
+         'bearing-order-demo', 'realistic-header-demo', 'mill-data-demo', 'setup-check-demo',
+         'product-survey')
 FAILED_FLAG = re.compile(r'(SECTION|PER_PASS)_FAILED$')
 
 

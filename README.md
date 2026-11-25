@@ -59,7 +59,9 @@ python -m physicroll.band_cli scenarios/band_diagnosis_battery_foil.json --out m
 
 This runs the synthetic battery-foil demo (about a minute) and prints the ranked standings. It
 writes `battery-foil-demo.result.json` and `battery-foil-demo.report.html` into `my_demo/`. The
-committed outputs of all six demos are in [`artifacts/band_diagnosis/`](artifacts/band_diagnosis/).
+committed outputs of all seven demos (the newest, `setup-check-demo`, is the set-up check: the
+product's reject classes per pass with value, limit, margin and status) are in
+[`artifacts/band_diagnosis/`](artifacts/band_diagnosis/).
 
 Your own case: copy `scenarios/band_diagnosis_template.json`, enter your observations (leave
 `null` what nobody has looked at), the pass and your mill values in SI units, then run

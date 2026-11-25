@@ -1433,6 +1433,17 @@ def _crit(c, scan_range):
     return c['critical_exit_speed_m_s']
 
 
+CHATTER_NOT_RELIABLE = 'NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT'
+CHATTER_RELIABLE = 'WITHIN_SPAN_WAVE_LIMIT'
+
+
+def chatter_reliability(onsets_hz, limit_hz):
+    """The one rule of the chatter reliability (SPEC12 A3): not reliable when any chatter
+    onset frequency lies above the span-wave limit (the lumped spans hold below it)."""
+    onsets = [f for f in onsets_hz if f]
+    return CHATTER_NOT_RELIABLE if onsets and max(onsets) > limit_hz else CHATTER_RELIABLE
+
+
 def span_wave_limit_hz(case):
     sp = case['spans']
     c = math.sqrt(sp['strip_youngs_modulus_pa'] / STRIP_DENSITY_KG_M3)

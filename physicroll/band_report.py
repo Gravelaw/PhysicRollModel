@@ -4146,6 +4146,145 @@ def _recipe_block(r):
     return ''.join(out) + '</section>'
 
 
+# SPEC24 package 4: the set-up check, one table per checked pass (status in words, never a
+# verdict); every status of reject_register.ROW_STATUSES has its words here
+SETUP_STATUS_WORDS = {
+    'WITHIN_LIMIT': 'within the limit', 'OUTSIDE_LIMIT': 'outside the limit',
+    'WITHIN_FOR_EVERY_ESTIMATE': 'within the limit for each estimate',
+    'OUTSIDE_FOR_EVERY_ESTIMATE': 'outside the limit for each estimate',
+    'DEPENDS_ON_THE_ESTIMATE': 'depends on the estimate',
+    'NO_PUBLISHED_LIMIT': 'no published limit',
+    'LIMIT_ONLY_NO_MODEL': 'limit only; the tool has no model for this',
+    'INFORMATION_ONLY': 'published window, for information',
+    'NO_MODEL': 'the tool has no model for this',
+    'SET_BEFORE_OR_AFTER_ROLLING': 'set before or after rolling: the tool cannot say',
+    'ARISES_IN_DOUBLED_PASS_NOT_MODELLED': 'arises in the doubled pass: not modelled',
+    'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED': 'not known whether the last pass is doubled',
+    'LIMIT_NOT_ENTERED': 'no limit entered', 'CASE_PASS_ONLY': 'pass under study only',
+    'NOT_ASSESSABLE': 'not assessable',
+    'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'limit in another unit: not compared',
+    'COMPARISON_NOT_IN_THIS_VERSION': 'comparison not in this version'}
+
+
+def _sc_value(row):
+    from .setup_check import q
+    if row.get('value_range') and row['value_range'][0] != row['value_range'][1]:
+        return (f'{q(row["value_range"][0], row["value_unit"])} to '
+                f'{q(row["value_range"][1], row["value_unit"])}')
+    return q(row['value'], row['value_unit']) if row.get('value') is not None else ''
+
+
+def _sc_limit(row):
+    from .setup_check import q
+    lim, u = row.get('limit'), row.get('limit_unit') or ''
+    if row.get('limit_range'):
+        return f'{q(row["limit_range"][0], u)} to {q(row["limit_range"][1], u)}'
+    if lim is None:
+        return ''
+    if isinstance(lim, list):
+        return f'{q(lim[0], u)} to {q(lim[1], u)}'
+    return q(lim, u)
+
+
+def _sc_margin(row):
+    from .setup_check import q
+    u = 'K difference' if row.get('value_unit') == 'K' else (row.get('value_unit') or '')
+    if row.get('margin_range'):
+        return f'{q(row["margin_range"][0], u)} to {q(row["margin_range"][1], u)}'
+    if row.get('margin') is None:
+        return ''
+    out = q(row['margin'], u)
+    f = row.get('margin_fraction')
+    if f is not None and abs(f) <= 1:
+        out += f', {100 * f:.3g} %'
+    return out
+
+
+def _sc_source(row):
+    s = row.get('limit_source') or {}
+    origin = SC_ORIGIN_WORDS.get(row.get('limit_origin'), '')
+    ids = ', '.join(s.get('sources') or [])
+    tag = s.get('read_tag') or ''
+    return '; '.join(x for x in (origin, s.get('standard') or '', ids, tag) if x)
+
+
+SC_ORIGIN_WORDS = {'entered': 'entered', 'published': 'published',
+                   'computed': 'computed by the tool', 'tool_threshold': 'set by the tool',
+                   'none': ''}
+
+
+def _sc_status(r):
+    """Status in words; a limit the tool computes itself is said at a glance."""
+    w = SETUP_STATUS_WORDS.get(r['status'], r['status'])
+    if r.get('limit_origin') in ('computed', 'tool_threshold') and r['status'] in (
+            'WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE',
+            'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE'):
+        w += ' the tool computes itself' if r['limit_origin'] == 'computed' else \
+            ' the tool sets itself'
+    return w
+
+
+def _sc_rows(rows):
+    return [[_e(r['plain_name']), _e(_sc_value(r)), _e(_sc_limit(r)), _e(_sc_source(r)),
+             _e(_sc_margin(r)), _e(_sc_status(r)), _e(r['sentence'])] for r in rows]
+
+
+SC_COLUMNS = ('class', 'value', 'limit', 'where the limit comes from', 'margin', 'status',
+              'what it means')
+
+
+def _setup_check_block(r):
+    """SPEC24 package 4: "Set-up check: what the product is rejected on" (nothing when the case
+    has no setup_check): one table per checked pass, the route rows, the smallest margin, the
+    classes without a model collapsed."""
+    sc = r.get('setup_check')
+    if not isinstance(sc, dict) or sc.get('not_supplied'):
+        return ''
+    head = '<section><h2>Set-up check: what the product is rejected on</h2>'
+    if _bad(sc):
+        return head + _state_p(_bad(sc)) + '</section>'
+    pr, rt = sc.get('product') or {}, sc.get('route') or {}
+    out = [head]
+    for t in sc.get('sentences') or []:
+        out.append(f'<p class="warn">{_e(t)}</p>')
+    out.append(f'<p>Product: {_e(pr.get("name") or "")}. Route: '
+               f'{_e(", ".join(rt.get("labels") or []))}'
+               + (f'; left out: {_e(", ".join(rt["left_out"]))}' if rt.get('left_out') else '')
+               + f'. Checked: {_e(", ".join(rt.get("checked_labels") or []) or "no pass")}. '
+               f'Inputs from: {_e(sc.get("provenance") or "")}.</p>')
+    for p in sc.get('passes') or []:
+        mr = p.get('model_range') or {}
+        title = (p.get('pass_name') or p['label']) + (', the pass under study'
+                                                      if p.get('is_case_pass') else '')
+        out.append(f'<h3>{_e(title)}</h3>')
+        if mr.get('status') == 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL':
+            out.append(_state_p('Doubtful: ' + '; '.join(mr.get('reasons') or []) + '.'))
+        out.append(f'<p>{_e((p.get("weakest") or {}).get("sentence") or "")}</p>')
+        out.append(_table(SC_COLUMNS, _sc_rows(p['rows']), 'wrapall'))
+    shown = [x for x in sc.get('route_rows') or []
+             if x['status'] not in ('NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING',
+                                    'ARISES_IN_DOUBLED_PASS_NOT_MODELLED')]
+    hidden = [x for x in sc.get('route_rows') or [] if x not in shown]
+    out.append('<h3>The route and the final gauge</h3>')
+    if shown:
+        out.append(_table(SC_COLUMNS, _sc_rows(shown), 'wrapall'))
+    if hidden:
+        out.append(f'<details><summary>Classes the tool has no model for, classes set before '
+                   f'or after rolling and classes of the doubled pass ({len(hidden)})</summary>'
+                   + _ul([_e(x['sentence']) for x in hidden]) + '</details>')
+    near = sc.get('closest_to_computed_limits') or []
+    if near:
+        out.append('<h3>Closest to a limit the tool computes itself</h3>'
+                   '<p>These limits are results of the tool\'s own models, not published or '
+                   'entered limits; read them as screening numbers.</p>'
+                   + _ul([_e(x['sentence']) for x in near]))
+    counts = sc.get('status_counts') or {}
+    out.append('<p>Rows by status: ' + _e('; '.join(
+        f'{SETUP_STATUS_WORDS.get(k, k)} {v}' for k, v in counts.items())) + '.</p>')
+    out.append(_ul([_e(t) for t in sc.get('limitations') or []]))
+    return ''.join(out) + '</section>'
+
+
 def _thermal_block(r):
     """SPEC14 Part 2: process temperatures against the literature (and the sensitivity)."""
     tc = r.get('thermal_check')
@@ -5210,7 +5349,7 @@ def render_band_report(result):
         new = [_width_section(r), _measurement_section(r), _events_section(r),
                _gauge_section(r)]
         tail = [_process_section(r), _thermal_block(r), _recipe_block(r),
-                _dynamics_section(r)]
+                _setup_check_block(r), _dynamics_section(r)]
         if lengthwise:
             s += new
             s.append(_hyp_section(r, fam or ''))

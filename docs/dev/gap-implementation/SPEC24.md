@@ -153,6 +153,38 @@ These hold over the packages below.
   an I-unit limit); the test lists each. The class ids stay in `band_products` (no circular
   import). Register row L-SET-12; a generated block `reject-classes` in the limitations
   register.
+- **A6, package 4 as built (holds for packages 5 to 10).** `physicroll/setup_check.py`; input and
+  result section `setup_check` (in `V2_SECTIONS`, inside its own guard); demo
+  `scenarios/band_diagnosis_setup_check.json` with `artifacts/band_diagnosis/setup-check-demo.*`
+  (the mill-data route S1 to F2, F2 as the pass under study, 119 rows). Rules added in review,
+  which every later package keeps:
+  (a) every row has `limit_origin` (`entered`, `published`, `computed`, `tool_threshold`) and
+  says in plain words where its limit comes from; a limit the tool computes itself (chatter
+  critical speed, critical ridge height, trough threshold) is marked as such in the status
+  column;
+  (b) the headline (`weakest`) is named among rows against entered or published limits only;
+  rows against computed limits have their own list `closest_to_computed_limits`; no sentence
+  gives a margin as more than 100 % of a limit;
+  (c) a row whose model result the engine marks unreliable for that pass is `NOT_ASSESSABLE`
+  with the engine's reason (chatter with its onset above the span-wave limit);
+  (d) the per-pass chatter sweep now says whether no critical speed was found in the scan or
+  the pass is unstable at the lowest speed scanned (`critical_status_without_bite_damping`,
+  `onset_frequency_without_bite_damping_hz`: added keys in five committed results); the second
+  is outside a computed limit;
+  (e) a quantity whose zero is arbitrary (temperature) has a margin in its unit only, no
+  fraction, and is named apart from the fraction ranking; sentences give temperatures in deg C;
+  (f) one sentence pattern for a row with a value and a limit (what, pass, value, limit, where
+  the limit comes from, room to the limit), three significant figures, no square-bracket tags;
+  (g) the status for a comparison that a later package adds is `COMPARISON_NOT_IN_THIS_VERSION`.
+  Other as-built points: coil ridge and coil build are `CASE_PASS_ONLY` on the set-up path and
+  take the critical ridge height from `strip_shape.coil_ridge_buildup` with the gauge trend's
+  arguments (`width.coil` does not exist; the table is identical on both paths); when
+  `setup_check.product` differs from `material.product` the temperature and strength rows are
+  not assessable, because the engine looked those limits up for the other product. **For
+  package 9** (report consolidation): the column "where the limit comes from" repeats itself
+  ("entered; the mill limits entered (mill data sheet); entered"), the herringbone margin reads
+  as two percentages where one is in percentage points, and the demo's provenance sentence
+  carries an internal name; clean these there.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

@@ -79,6 +79,7 @@ from . import band_sensors
 from . import foil_gauge
 from . import mill_limits
 from . import recipe_rules
+from . import setup_check
 from . import band_roll_stack
 from . import closed_gap_wording as cgw
 from .chatter import (BitePass, BiteResponse, StandModel, StripSpans, critical_speed,
@@ -384,7 +385,7 @@ TOP_REQUIRED = ('case_schema', 'name', 'synthetic', 'provenance', 'pass', 'mater
 TOP_OPTIONAL = ('notes', 'schedule')
 V2_SECTIONS = ('width_model', 'tribology', 'hardening', 'gauge_control', 'drive',
                'incoming_variation', 'measurement', 'foil_gauge_control', 'mill_limits',
-               'recipe_checks')
+               'recipe_checks', 'setup_check')
 
 
 def _speed_value(where, value):
@@ -649,6 +650,8 @@ def _validate_v2_sections(case, out):
                           else mill_limits.validate(sec['mill_limits']))
     res['recipe_checks'] = (None if sec['recipe_checks'] is None    # SPEC23 package 10
                             else recipe_rules.validate(sec['recipe_checks']))
+    res['setup_check'] = (None if sec['setup_check'] is None        # SPEC24 package 4
+                          else setup_check.validate(sec['setup_check'], out))
     for i, rec in enumerate((res['measurement'] or {}).get('pass_records') or []):
         h0 = rec['entry_thickness_m'] or out['pass']['entry_thickness_m']
         h1 = rec['exit_thickness_m'] or out['pass']['exit_thickness_m']
@@ -759,6 +762,7 @@ BITE_FLOOR_REASON = ('not derivable (exit gauge {:.3g} um below the 8 um floor o
 EXTENDED_BITE_FLAGS = (REDUCTION_EXTENDED_FLAG, EXTENDED_GAUGE_FLAG)
 PRODUCT_CLUE_GAUGE_M = 2e-5          # collector-foil final gauges (product clue only)
 _span_wave_limit_hz = bp.span_wave_limit_hz   # (bp is shadowed inside _schedule_rows)
+_chatter_reliability = bp.chatter_reliability
 
 
 class _BiteCache:
@@ -1572,6 +1576,10 @@ def _schedule_rows(case, cache, stand, spans, beta, op_bite=None):
                 bite_flags=list(b.flags),
                 critical_exit_speed_m_s=uc, critical_status=cr['status'],
                 critical_exit_speed_without_bite_damping_m_s=uc0,
+                # SPEC24 package 4: the scan's status without the heuristic (one null, one
+                # meaning: stable over the scan or unstable already at its lowest speed)
+                critical_status_without_bite_damping=cr0['status'],
+                onset_frequency_without_bite_damping_hz=cr0['onset_frequency_hz'],
                 speed_ratio=(u / uc) if uc else None,
                 speed_ratio_without_bite_damping=(u / uc0) if uc0 else None,
                 onset_frequency_hz=cr['onset_frequency_hz'],
@@ -1596,9 +1604,7 @@ def _schedule_rows(case, cache, stand, spans, beta, op_bite=None):
                 limit = _span_wave_limit_hz(case)
                 onsets = [f for f in (cr['onset_frequency_hz'], cr0['onset_frequency_hz'])
                           if f]
-                out['chatter_reliability'] = ('NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT'
-                                              if onsets and max(onsets) > limit else
-                                              'WITHIN_SPAN_WAVE_LIMIT')
+                out['chatter_reliability'] = _chatter_reliability(onsets, limit)
                 out['extended_domain_note'] = (
                     'roll bite from the extended domain (' + ', '.join(ext) + '): the critical '
                     'speeds of this row are open-gap screening numbers, not predictions')
@@ -2741,6 +2747,18 @@ def _recipe_checks(eff, result):
         return bp.failed('recipe_checks', exc)
 
 
+def _setup_check(eff, result):
+    """SPEC24 package 4: the reject table per pass from the results above (after the
+    credibility marks; reads result sections only; evidence-neutral). An error is the section's
+    FAILED status, never an aborted diagnosis (L6)."""
+    if eff.get('setup_check') is None:
+        return bp.not_supplied('setup_check is null or absent')
+    try:
+        return setup_check.section(eff, result)
+    except bp.SECTION_ERRORS as exc:
+        return bp.failed('setup_check', exc)
+
+
 def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, roll_freqs,
                         cache=None):
     fgc = eff.get('foil_gauge_control')
@@ -3762,9 +3780,8 @@ def diagnose(case, *, path='diagnosis', lean=False):
         chat['span_wave_limit_hz'] = limit
         chat['span_wave_limit_basis'] = (f'c/(2L) of the shorter span, c = sqrt(E/rho), rho = '
                                          f'{bp.STRIP_DENSITY_KG_M3:g} kg/m3')
-        chat['reliability'] = 'WITHIN_SPAN_WAVE_LIMIT'
-        if onset and max(onset) > limit:
-            chat['reliability'] = 'NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT'
+        chat['reliability'] = bp.chatter_reliability(onset, limit)
+        if chat['reliability'] == bp.CHATTER_NOT_RELIABLE:
             flags.append('CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT')
             ctx.chatter_unreliable = True
         result['chatter'] = chat
@@ -4223,6 +4240,11 @@ def diagnose(case, *, path='diagnosis', lean=False):
     if HALF_SPACE_USED_FLAG in ext_flags or (bite is not None and bp.is_half_space(bite)):
         result['limitations'].append(HALF_SPACE_LIMITATION)
     _apply_credibility(result, eff, bite, flags)
+    # SPEC24 package 4: the set-up check reads the sections above, the credibility marks
+    # included; nothing it computes feeds a hypothesis or a score
+    result['setup_check'] = _setup_check(eff, result)
+    flags.extend(f for f in (result['setup_check'].get('flags') or [])
+                 if f in setup_check.TOP_FLAGS and f not in flags)
     result['flags'] = sorted(set(flags))
     result['sources'] = list(SOURCES)
     result['source_disagreements'] = list(DISAGREEMENTS)
