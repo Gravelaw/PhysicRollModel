@@ -1,13 +1,18 @@
   // ------------------------------------------------------------------ input view
   var STEP_IDS = ['see', 'rolling', 'mill'];
+  // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
+  // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
+  // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
+  var PICK_DIR = '<g class="rolldir"><path d="M86 72V10M81 16l5-6 5 6"/>' +
+    '<text x="94" y="38" font-size="13">rolling</text><text x="94" y="54" font-size="13">direction</text></g>';
+  var PICK_STRIP = '<rect x="6" y="4" width="68" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>';
   var PICK_ART = {
-    longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="10" width="148" height="60" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      '<rect x="40" y="10" width="7" height="60" fill="var(--ink)"/><rect x="92" y="10" width="7" height="60" fill="var(--ink)"/>' +
-      '<rect x="118" y="10" width="5" height="60" fill="var(--ink)" opacity=".7"/><path d="M14 76h40m-6-4l6 4-6 4" stroke="var(--soft)" fill="none"/>' +
-      '<text x="58" y="79" font-size="9" class="softtext">rolling direction</text></svg>',
-    transverse: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="10" width="148" height="60" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      [24, 46, 68, 90, 112, 134].map(function (x) { return '<rect x="' + x + '" y="10" width="3.5" height="60" fill="var(--ink)"/>'; }).join('') +
-      '<path d="M14 76h40m-6-4l6 4-6 4" stroke="var(--soft)" fill="none"/><text x="58" y="79" font-size="9" class="softtext">rolling direction</text></svg>',
+    longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
+      '<rect x="18" y="4" width="6" height="72" fill="var(--ink)"/><rect x="42" y="4" width="6" height="72" fill="var(--ink)"/>' +
+      '<rect x="58" y="4" width="4" height="72" fill="var(--ink)" opacity=".7"/>' + PICK_DIR + '</svg>',
+    transverse: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
+      [10, 22, 34, 46, 58, 70].map(function (y) { return '<rect x="6" y="' + (y - 1.5) + '" width="68" height="3" fill="var(--ink)"/>'; }).join('') +
+      PICK_DIR + '</svg>',
     unsure: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="10" width="148" height="60" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
       '<text x="80" y="52" font-size="34" text-anchor="middle" class="softtext">?</text></svg>'
   };

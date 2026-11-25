@@ -82,7 +82,10 @@ each observation separates and on the inputs). "More details" opens the rest.
 
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
-sure**. Diagonal, V-shaped and irregular marks are below the pictures.
+sure**. In the pictures, as in the strip drawing below them, the strip runs up the page (the
+"rolling direction" arrow points up): stripes along the strip are bars parallel to the arrow,
+marks across the strip are lines across it. Diagonal, V-shaped and irregular marks are below the
+pictures.
 
 For stripes along the strip the step asks, first:
 

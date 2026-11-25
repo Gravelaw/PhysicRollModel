@@ -523,5 +523,154 @@ class StripLettersTest(unittest.TestCase):
                 self.assertEqual(top - roll_bottom, 20)
 
 
+PICTURE_HARNESS = r"""
+function esc(x) { return String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+%(cards)s
+%(pictos)s
+console.log(JSON.stringify({cards: PICK_ART, pictos: {tension_lines: picto('tension_lines', true),
+                                                     herringbone: picto('herringbone', true)}}));
+"""
+
+
+def drawn_pictures():
+    """The step-1 direction cards and the top-view cause pictograms, from the built assets."""
+    js = assets.APP_JS
+    cards = js[js.index('var PICK_DIR'):js.index('function pickCard(')]
+    pictos = js[js.index('var STRK'):js.index('function alongSvg(')]
+    src = PICTURE_HARNESS % {'cards': cards, 'pictos': pictos}
+    out = subprocess.run([NODE, '-e', src], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def subpaths(d):
+    """The polylines of an SVG path made of M/m, L/l, H/h and V/v commands (absolute points)."""
+    out, x, y = [], 0.0, 0.0
+    for cmd, args in re.findall(r'([MmLlHhVv])([^MmLlHhVv]*)', d):
+        nums = [float(n) for n in re.findall(r'-?\d*\.?\d+', args)]
+        if cmd in 'Hh':
+            pairs = [(n, None) for n in nums]
+        elif cmd in 'Vv':
+            pairs = [(None, n) for n in nums]
+        else:
+            pairs = list(zip(nums[::2], nums[1::2]))
+        for i, (a, b) in enumerate(pairs):
+            rel = cmd.islower()
+            nx = x if a is None else (x + a if rel else a)
+            ny = y if b is None else (y + b if rel else b)
+            x, y = nx, ny
+            if cmd in 'Mm' and i == 0:
+                out.append([(x, y)])
+            else:
+                out[-1].append((x, y))
+    return out
+
+
+def arrow_of(path):
+    """(tail, tip) of an arrow drawn as a shaft and a head (a path's d, or its subpaths): the
+    tip is the shaft end that the head's apex sits on."""
+    shaft, head = (subpaths(path) if isinstance(path, str) else path)[:2]
+    apex = head[len(head) // 2]
+    a, b = shaft[0], shaft[-1]
+    d = lambda p: (p[0] - apex[0]) ** 2 + (p[1] - apex[1]) ** 2
+    return (a, b) if d(b) < d(a) else (b, a)
+
+
+def unit(v):
+    n = (v[0] ** 2 + v[1] ** 2) ** 0.5
+    return (v[0] / n, v[1] / n)
+
+
+def cos_between(u, v):
+    u, v = unit(u), unit(v)
+    return abs(u[0] * v[0] + u[1] * v[1])
+
+
+@unittest.skipUnless(NODE, 'needs node to run the page script')
+class PictureDirectionTest(unittest.TestCase):
+    """Every top view of the strip runs up the page, as in the strip drawing: its arrow points
+    up, lengthwise marks lie parallel to the arrow and marks across the strip perpendicular to
+    it. Read from the drawn SVG geometry, not from its text."""
+
+    @classmethod
+    def setUpClass(cls):
+        import xml.etree.ElementTree as ET
+        cls.ET = ET
+        cls.pics = drawn_pictures()
+        main = drawn_strips([StripLettersTest().base()], 1200)[0]
+        g = re.search(r'<g class="rolldir"[^>]*><path d="([^"]+)"', main)
+        tail, tip = arrow_of(g.group(1))
+        cls.main_dir = unit((tip[0] - tail[0], tip[1] - tail[1]))
+
+    def parse(self, svg):
+        root = self.ET.fromstring(svg)
+        return [e for e in root.iter() if e.tag in ('rect', 'path', 'text', 'g')]
+
+    def card(self, key):
+        els = self.parse(self.pics['cards'][key])
+        rects = [e for e in els if e.tag == 'rect']
+        strip, marks = rects[0], [r for r in rects[1:] if r.get('fill') == 'var(--ink)']
+        arrow = [e for e in els if e.tag == 'path'][0]
+        sx0, sw = float(strip.get('x')), float(strip.get('width'))
+        sy0, sh = float(strip.get('y')), float(strip.get('height'))
+        axes = [(float(r.get('width')), 0.0) if float(r.get('width')) > float(r.get('height'))
+                else (0.0, float(r.get('height'))) for r in marks]
+        centres = [(float(r.get('x')) + float(r.get('width')) / 2,
+                    float(r.get('y')) + float(r.get('height')) / 2) for r in marks]
+        return {'strip': (sx0, sy0, sx0 + sw, sy0 + sh), 'axes': axes, 'centres': centres,
+                'arrow': arrow_of(arrow.get('d')), 'arrow_d': arrow.get('d'),
+                'labels': [(t.get('x'), t.get('y'), t.get('font-size'), t.text)
+                           for t in els if t.tag == 'text']}
+
+    def test_the_main_drawing_runs_up_the_page(self):
+        self.assertAlmostEqual(self.main_dir[0], 0.0)
+        self.assertAlmostEqual(self.main_dir[1], -1.0)
+
+    def test_direction_cards_agree_with_their_arrow_and_the_drawing(self):
+        along, across = self.card('longitudinal'), self.card('transverse')
+        for c in (along, across):
+            tail, tip = c['arrow']
+            arrow = (tip[0] - tail[0], tip[1] - tail[1])
+            self.assertAlmostEqual(cos_between(arrow, self.main_dir), 1.0)   # same way as drawing
+            self.assertLess(tip[1], tail[1])                                  # points up the page
+            self.assertGreater(min(tail[0], tip[0]), c['strip'][2])           # beside the strip
+            self.assertGreaterEqual(len(c['axes']), 3)
+        for ax in along['axes']:          # lengthwise bars parallel to the arrow
+            self.assertAlmostEqual(cos_between(ax, self.main_dir), 1.0)
+        for ax in across['axes']:         # lines across the strip perpendicular to it
+            self.assertAlmostEqual(cos_between(ax, self.main_dir), 0.0)
+        # across: evenly spaced up the strip, spanning its width
+        ys = sorted(y for _, y in across['centres'])
+        gaps = {round(b - a, 6) for a, b in zip(ys, ys[1:])}
+        self.assertEqual(len(gaps), 1)
+        self.assertTrue(all(abs(ax[0] - (across['strip'][2] - across['strip'][0])) < 1e-9
+                            for ax in across['axes']))
+        # the arrow and its label are the same in both cards
+        self.assertEqual(along['arrow_d'], across['arrow_d'])
+        self.assertEqual(along['labels'], across['labels'])
+        self.assertEqual(' '.join(t for *_, t in along['labels']), 'rolling direction')
+
+    def test_top_view_cause_pictograms_run_up_the_page(self):
+        for key in ('tension_lines', 'herringbone'):
+            els = self.parse(self.pics['pictos'][key])
+            paths = [subpaths(e.get('d')) for e in els if e.tag == 'path']
+            arrows = [p for p in paths if len(p) == 2 and len(p[1]) == 3]
+            self.assertEqual(len(arrows), 1, key)
+            tail, tip = arrow_of(arrows[0])
+            arrow = (tip[0] - tail[0], tip[1] - tail[1])
+            with self.subTest(key=key):
+                self.assertAlmostEqual(cos_between(arrow, self.main_dir), 1.0)
+                self.assertLess(tip[1], tail[1])
+                marks = [p[0] for p in paths if p is not arrows[0]]
+                self.assertTrue(marks)
+                for m in marks:
+                    if key == 'tension_lines':     # fine lengthwise lines: parallel
+                        v = (m[-1][0] - m[0][0], m[-1][1] - m[0][1])
+                        self.assertAlmostEqual(cos_between(v, arrow), 1.0)
+                    else:                          # V marks: the V spans the width, apex along
+                        v = (m[-1][0] - m[0][0], m[-1][1] - m[0][1])
+                        self.assertAlmostEqual(cos_between(v, arrow), 0.0)
+                        self.assertEqual(len(m), 3)
+
+
 if __name__ == '__main__':
     unittest.main()
