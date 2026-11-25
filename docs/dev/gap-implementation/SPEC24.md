@@ -131,6 +131,28 @@ These hold over the packages below.
   15 um (15 um reads 0; `recipe_rules.pinhole_band`); the product mapping of `recipe_checks` is
   unchanged. The fifteen corrections are made; the product survey changes in three source lists
   of the closure sheet row (HX-S38 replaced by PQS-YS91 and PQS-GB40319; values unchanged).
+- **A5, package 2 as built (holds for packages 4, 5, 6, 9 and 10).** `physicroll/reject_register.py`:
+  59 classes (the catalogue's 36 product classes, 14 pass-and-mill classes, 6 mark classes with
+  an engine result plus `chatter_marks` and `herringbone`, and 3 mark classes shown only where
+  a product's catalogue entry names them) and 807 register entries over the 27 products. The
+  status vocabulary has 17 words (package 4's 16 and `LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED`).
+  Engine paths use `[k=v]` selectors; a class with two estimates names both paths. Three lists
+  that packages 4 and 5 must respect: `OPT_IN_PATHS` (paths that exist only with an optional
+  input: `foil_gauge_control.*`, `width.coil_temperature`; checked against the modules that
+  write them, since no committed result holds them); `FULL_PATH_ONLY_PATHS` (**the gauge trend
+  is skipped on the set-up path, so the coil ridge height, coil build and the per-pass trough
+  threshold have no value there: package 4 shows these classes for the case pass from
+  `width.coil` and `width.troughs`, and package 5 gives them per pass through the sub-states;
+  neither may read `width.gauge_trend` on the set-up path**); and the paths that wait for
+  package 6 (`setup_check.gauge_tolerance`, `setup_check.flatness`). The brief's
+  `schedule_sweep.rows[].bite_credibility` does not exist: the path is
+  `foil_regime.extended_bite_domain.passes[].bite_credibility`. Nine matrix lines get another
+  treatment than section 0 counted (eight read "set before or after rolling" in the prototype
+  and "arises in rolling, no model" in the register, because the record names gauge, the last
+  reduction or the final-pass surface among the origins; the closure sheet's flatness carries
+  an I-unit limit); the test lists each. The class ids stay in `band_products` (no circular
+  import). Register row L-SET-12; a generated block `reject-classes` in the limitations
+  register.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

@@ -16,7 +16,7 @@ import re
 import sys
 
 INFORMATIONAL = 'informational'
-BLOCKS = ('discrepancies', 'flag-index')
+BLOCKS = ('discrepancies', 'flag-index', 'reject-classes')
 _BEGIN = '<!-- BEGIN GENERATED BLOCK: {} (python -m physicroll.limitations --write docs/limitations.md; do not edit by hand) -->'
 _END = '<!-- END GENERATED BLOCK: {} -->'
 
@@ -344,7 +344,9 @@ def render_flag_index():
 
 
 def render_blocks(result=None):
-    return {'discrepancies': render_discrepancies(result), 'flag-index': render_flag_index()}
+    from .reject_register import render_limitations_block
+    return {'discrepancies': render_discrepancies(result), 'flag-index': render_flag_index(),
+            'reject-classes': render_limitations_block()}
 
 
 def block_text(text, name):

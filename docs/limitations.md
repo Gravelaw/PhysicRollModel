@@ -270,6 +270,73 @@ input, or the gap of the gap study and its phase (section 8 of the gap study).
 | id | what the tool assumes or cannot do | what it means for a reader | how the result shows it | what would lift it | kind |
 |---|---|---|---|---|---|
 | L-SET-01 | The set-up path leaves out the search for sources of marks: `diagnose(case, path='setup')` computes no signatures, candidate sources (hypotheses), shortlist, strip map, next measurements, time simulation, forced response, gauge trend over the schedule, flatness loop, zone step test or per-pass extension of the thermal sensitivity; with `lean=True` (the per-pass states of a set-up check) also no levers, no speed-consistent chatter scan and no kiss-onset search by added camber or by strip width (the onset by bending stays). Every value it does compute equals the full run's exactly (a test compares every leaf on the battery-foil and the half-space fixtures). | A set-up result names no source of marks and ranks nothing; the parts left out are not failed or empty, they were not computed. A lean result can carry fewer roll-stack solver flags (the left-out searches raise none). | `path: "setup"` or `"setup_lean"`; each part left out reads `NOT_SUPPLIED` with the reason "not computed on the set-up path"; the candidate list reads `hypotheses_status: NOT_COMPUTED_SETUP_PATH` | a full run (the default path) | limitation |
+| L-SET-12 | The reject register (`physicroll/reject_register.py`) lists for every catalogue product each reject class the product-requirements reports name, the pass-and-mill classes and the mark classes with an engine result, and the engine result that gives each value. It sorts the classes by what the tool can say: a value for every pass, a value for the pass under study only, a comparison still to be built, a published limit without a model (pinholes), a published window of the route, no model, set before or after rolling, the doubled pass. Most classes a customer rejects on (surface, oil, slitting, coating, forming, conductivity, splices and the named streaks without a model) have no model; they are listed with that status, never left out. The coil ridge height and the per-pass trough threshold come from the gauge trend, which the set-up path does not compute. | A class listed with a value is one the tool computes; it is not a prediction of the reject. A class listed as "no model" or "set before or after rolling" says nothing either way about the set-up. | the register's treatment and status words per class; the table below | models for the classes without one; the gauge trend on the set-up path | limitation |
+
+Where each class's value comes from (generated from the register; `<level>` stands for each feedback level of the roll model, `[]` for every pass row, `[quantity=...]` for the row of that quantity):
+
+<!-- BEGIN GENERATED BLOCK: reject-classes (python -m physicroll.limitations --write docs/limitations.md; do not edit by hand) -->
+| class | group | where the value comes from | scope today | after this phase | limit from | register rows |
+|---|---|---|---|---|---|---|
+| `thickness` | product | `foil_gauge_control.sensitivities` (with `foil_gauge_control`); `setup_check.gauge_tolerance` (added by package 6) | case_pass_only | every_pass | catalogue | L-DATA-15, L-DATA-14, L-DYN-09 |
+| `flatness` | product | `width.roll_stack.levels.<level>.base.low_order`; `width.shape.steady.levels.with_feedback`; `setup_check.flatness` (added by package 6); estimates: the two tension-feedback levels of the roll model (pointwise and kernel) | case_pass_only | every_pass | catalogue | L-SHAPE-01, L-SHAPE-19, L-DATA-14 |
+| `profile` | product | `width.roll_stack.levels.<level>.base.crown_25_mm_m`; `width.roll_stack.levels.<level>.base.edge_drop_m`; estimates: the two tension-feedback levels of the roll model (pointwise and kernel) | case_pass_only | every_pass | catalogue | L-SHAPE-23, L-SHAPE-15 |
+| `pinholes` | product | `recipe_checks.pinholes` | final_pass | final_pass | catalogue | L-DATA-13 |
+| `roll_holes` | product | none (no model) | none | none | catalogue | L-GRIND-05, L-SET-12 |
+| `strength_elongation` | product | `material_selection.comparison.final_pass.mean_flow_stress_pa`; `material_selection.comparison.final_pass.standard_min_pa` | final_pass | final_pass | catalogue | L-MAT-10, L-DATA-14 |
+| `strength_after_heating` | product | none (no model) | none | none | catalogue | L-MAT-10, L-SET-12 |
+| `softening_in_coil` | product | `thermal_check.strip_exit_temperatures[].value`; `thermal_check.coil_limits_c`; `recipe_checks.softening`; `width.coil_temperature.limit_rows` (with `width_model.coil_thermal`) | every_pass | every_pass | catalogue | L-MAT-11, L-COIL-07 |
+| `surface_oil_wettability` | product | none (no model) | none | none | catalogue | L-FRIC-08, L-SET-12 |
+| `surface_roughness` | product | none (no model) | none | none | catalogue | L-FRIC-06, L-GRIND-05 |
+| `stripes_gloss` | product | none (no model) | none | none | catalogue | L-DATA-14, L-SET-12 |
+| `bright_spots_doubling` | product | none (no model) | none | none | catalogue | L-BITE-16 |
+| `surface_marks` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `torn_surface` | product | `schedule_sweep.rows[].entry_thickness_m`; `schedule_sweep.rows[].exit_thickness_m`; `schedule_sweep.rows[].reduction_fraction` | route | route | catalogue | L-SET-12, L-DATA-14 |
+| `roll_marks` | product | none (no model) | none | none | catalogue | L-GRIND-01, L-GRIND-05 |
+| `pick_up_rolled_in` | product | none (no model) | none | none | catalogue | L-GRIND-05, L-SET-12 |
+| `chatter_marks` | marks | `schedule_sweep.rows[].critical_exit_speed_m_s`; `schedule_sweep.rows[].critical_exit_speed_without_bite_damping_m_s`; `schedule_sweep.rows[].exit_speed_m_s`; estimates: the critical speed with and without the roll-gap damping heuristic | every_pass | every_pass | model | L-DYN-01, L-DYN-02, L-DYN-06 |
+| `herringbone` | marks | `screens.herringbone.reduction_thresholds`; `schedule_sweep.rows[].reduction_fraction` | every_pass | every_pass | published_rule | L-FRIC-06 |
+| `splices` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `slit_edge` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `stickiness` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `burst` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `dead_fold` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `forming` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `earing` | product | `schedule_sweep.rows[].entry_thickness_m`; `schedule_sweep.rows[].exit_thickness_m`; `schedule_sweep.rows[].reduction_fraction` | route | route | catalogue | L-SET-12, L-DATA-14 |
+| `clad_ratio` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `sag` | product | `schedule_sweep.rows[].entry_thickness_m`; `schedule_sweep.rows[].exit_thickness_m`; `schedule_sweep.rows[].reduction_fraction` | route | route | catalogue | L-SET-12, L-DATA-14 |
+| `cube_texture` | product | `schedule_sweep.rows[].entry_thickness_m`; `schedule_sweep.rows[].exit_thickness_m`; `schedule_sweep.rows[].reduction_fraction` | route | route | catalogue | L-SET-12, L-DATA-14 |
+| `corrosion_rate` | product | `schedule_sweep.rows[].entry_thickness_m`; `schedule_sweep.rows[].exit_thickness_m`; `schedule_sweep.rows[].reduction_fraction` | route | route | catalogue | L-SET-12, L-DATA-14 |
+| `conductivity` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `coating_seal` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `coil_build` | product | `width.gauge_trend.rows[].critical_ridge_height_m` (full path only) | every_pass | every_pass | model | L-COIL-01, L-COIL-03 |
+| `side_camber` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `temper` | product | none (no model) | none | none | catalogue | L-MAT-10, L-SET-12 |
+| `core_erosion` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `graining_streaks` | product | none (no model) | none | none | catalogue | L-SET-12, L-DATA-14 |
+| `mill_force` | pass_and_mill | `mill_limits.passes[].checks[quantity=separating_force_n]`; `mill_limits.passes[].checks[quantity=screw_load_from_roll_stack_n]`; estimates: the roll force of the roll-gap model and the screw load of the roll model | every_pass | every_pass | mill_limits | L-LIM-01, L-LIM-02 |
+| `mill_torque` | pass_and_mill | `mill_limits.passes[].checks[quantity=torque_per_work_roll_nm]` | every_pass | every_pass | mill_limits | L-LIM-01, L-LIM-03 |
+| `mill_power` | pass_and_mill | `mill_limits.passes[].checks[quantity=motor_power_w]`; `mill_limits.passes[].checks[quantity=roll_mechanical_power_w]` | every_pass | every_pass | mill_limits | L-LIM-01, L-LIM-03, L-LIM-04 |
+| `mill_speed` | pass_and_mill | `mill_limits.passes[].checks[quantity=roll_surface_speed_m_s]`; `mill_limits.passes[].checks[quantity=exit_speed_m_s]` | every_pass | every_pass | mill_limits | L-LIM-01, L-LIM-02 |
+| `reel_tension_entry` | pass_and_mill | `mill_limits.passes[].checks[quantity=entry_reel_tension_n]` | every_pass | every_pass | mill_limits | L-LIM-01, L-LIM-02 |
+| `reel_tension_exit` | pass_and_mill | `mill_limits.passes[].checks[quantity=exit_reel_tension_n]` | every_pass | every_pass | mill_limits | L-LIM-01, L-LIM-02 |
+| `bending_range` | pass_and_mill | `mill_limits.case_wide.checks[quantity=bending_force_n_per_chock]`; `width.roll_stack.levels.<level>.bending_for_flat_low_order`; estimates: the two tension-feedback levels of the roll model (pointwise and kernel) | case_pass_only | every_pass | mill_limits | L-LIM-01, L-SHAPE-23 |
+| `roll_kiss` | pass_and_mill | `width.roll_stack.levels.<level>.base.kiss_force_n`; `width.roll_stack.levels.<level>.kiss_onset.bending`; estimates: the two tension-feedback levels of the roll model (pointwise and kernel) | case_pass_only | every_pass | model | L-SHAPE-24, L-BITE-15 |
+| `edge_tension` | pass_and_mill | `width.roll_stack.levels.<level>.edge_tension`; estimates: the two tension-feedback levels of the roll model (pointwise and kernel) | case_pass_only | every_pass | entered | L-SHAPE-27 |
+| `fire` | pass_and_mill | `thermal_check.fire_limits` | every_pass | every_pass | entered | L-HEAT-11 |
+| `model_domain` | pass_and_mill | `bite_error`; `foil_regime.extended_bite_domain.passes[].bite_credibility` | every_pass | every_pass | published_rule | L-BITE-13, L-BITE-14 |
+| `off_gauge_speed_change` | pass_and_mill | `gauge_control.speed_change_gauge_shift.exit_thickness_change_m`; `foil_gauge_control.speed` (with `foil_gauge_control`); estimates: the stand's gauge control and the foil gauge control by speed and tension | case_pass_only | case_pass_only | catalogue | L-DYN-10, L-FRIC-01 |
+| `telescoping` | pass_and_mill | none (no model) | none | none | none | L-SET-12, L-COIL-09 |
+| `threading_wrinkle_break` | pass_and_mill | none (no model) | none | none | none | L-LIM-02, L-COIL-16 |
+| `skidding` | marks | `mill_limits.passes[].forward_slip_fraction`; `schedule_sweep.rows[].forward_slip_fraction`; `screens.forward_slip.marginal_threshold_fraction` | every_pass | every_pass | published_rule | L-BITE-03 |
+| `heat_stripes` | marks | `width.shape.steady.levels`; `width.thermal_steady.stripes` | case_pass_only | every_pass | model | L-SHAPE-05, L-HEAT-12 |
+| `troughs_creases` | marks | `width.troughs.entry_span`; `width.troughs.exit_span`; `width.gauge_trend.rows[].trough_critical_lateral_stress_pa` (full path only) | case_pass_only | every_pass | model | L-COIL-04, L-COIL-14 |
+| `coil_ridges` | marks | `width.gauge_trend.rows[].critical_ridge_height_m` (full path only) | every_pass | every_pass | model | L-COIL-01, L-COIL-03 |
+| `coil_locked_gauge_marks` | marks | `foil_gauge_control.reels` (with `foil_gauge_control`) | case_pass_only | case_pass_only | none | L-DYN-12 |
+| `profile_flatness_mismatch` | marks | `width.roll_stack.levels.<level>.base.low_order`; `width.roll_stack.levels.<level>.bending_for_flat_low_order`; `width.shape.crown.shohet_townsend_window`; estimates: the two tension-feedback levels of the roll model (pointwise and kernel) | case_pass_only | every_pass | published_rule | L-SHAPE-15, L-SHAPE-23 |
+| `tension_lines` | marks (only where the catalogue names it) | none (no model) | none | none | none | L-COIL-06 |
+| `rolling_stripes` | marks (only where the catalogue names it) | none (no model) | none | none | none | L-GRIND-05 |
+| `grooves` | marks (only where the catalogue names it) | none (no model) | none | none | none | L-SET-12 |
+<!-- END GENERATED BLOCK: reject-classes -->
 
 ## 3. Outcomes that depend on an unmeasured input
 
