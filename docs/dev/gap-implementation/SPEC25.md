@@ -90,6 +90,22 @@ These hold over the packages below.
   tags. If they are obtained, package 1 uses them and the benchmark verdicts are decided again
   on the real tensions; if not, the default (assumed tensions, torque without a reference)
   holds and the benchmark says so.
+  **Done on 2026-11-25: obtained.** The transcription is
+  `docs/dev/gap-implementation/prototypes/transitions-research/boe20/` (`boe20-tables.md`,
+  `boe20_tables.json` in SI units, the build-and-check script; 0 mismatches against the
+  thesis's own derived quantities). For all four tests, every row [FT, Tables E.21, E.39, E.24,
+  E.42]: entry tension 113 to 122 MPa and exit tension 179 to 200 MPa on the thin strip (tests
+  5B, 10B), 37 to 45 MPa and 115 to 120 MPa on the thick strip (tests 6, 11); torque as the mean
+  of the two rolls, per roll and per metre of strip width. Package 1 therefore reads the
+  benchmark from that file, not from `tr_checks.py`, and section 0's benchmark numbers are
+  re-run on the real inputs before the verdicts are written. Three things section 0 assumed are
+  wrong for this table: the tensions are not 100 MPa; the strip is 75 mm wide in tests 5B and
+  10B (100 mm in 6 and 11); the exit gauge varies from row to row (it is computed from the
+  elongation, not measured). The table has three rows `tr_checks.py` left out (two repeats at
+  about 22 m/min and one row of test 11 flagged as not steady): the repeats are used, the
+  not-steady row is listed and left out of the fit. Not printed in the thesis, so not to be
+  assumed silently: a strain-rate term, the roll material, the method and uncertainty of the
+  forward-slip measurement, motor power.
 - **A2, wording that follows from the benchmark.** The sheet roll-gap model does not reproduce
   the steel table: a recorded discrepancy on the thin hard strip and a force trend of the wrong
   sign on the thick soft strip (no rate term). No sentence of this phase may say that the

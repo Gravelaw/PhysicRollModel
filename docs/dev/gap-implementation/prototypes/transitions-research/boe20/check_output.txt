@@ -1,0 +1,89 @@
+A  transcription against the PDF text layer
+   test 5B : 8 rows in the text layer, 0 differ from the transcription
+   test 10B: 7 rows in the text layer, 0 differ from the transcription
+   test 6  : 7 rows in the text layer, 0 differ from the transcription
+   test 11 : 6 rows in the text layer, 0 differ from the transcription
+B  derived columns of appendix E recomputed (Eq. E.6-E.11)
+   test 5B : max |dev|  v 0.060 m/min   t_out 0.0005 mm   r 0.064 %-pt   T_mean 0.5 C   F_r 5.1 N/mm
+   test 10B: max |dev|  v 0.040 m/min   t_out 0.0005 mm   r 0.058 %-pt   T_mean 0.5 C   F_r 6.4 N/mm
+   test 6  : max |dev|  v 0.040 m/min   t_out 0.0009 mm   r 0.046 %-pt   T_mean 0.5 C   F_r 4.1 N/mm
+   test 11 : max |dev|  v 0.060 m/min   t_out 0.0008 mm   r 0.036 %-pt   T_mean 0.5 C   F_r 4.4 N/mm
+C  roughness conversions (Eq. E.1-E.5, 2.14) and Table 3.2 labels
+   test 5B : conversions reproduce the printed values; top/bottom labels against Table 3.2 (after coil 5): SWAPPED
+   test 10B: conversions reproduce the printed values; top/bottom labels against Table 3.2 (after coil 11): SWAPPED
+   test 6  : conversions reproduce the printed values; top/bottom labels against Table 3.2 (after coil 5): SWAPPED
+   test 11 : conversions reproduce the printed values; top/bottom labels against Table 3.2 (after coil 11): SWAPPED
+D  numbers quoted in the thesis text
+   Sec. 5.3.2.1 (5B, first data file, 7 rows): mean sigma_in 118.1 (printed 118.1), mean sigma_out 187.0 (printed 187.0), t_out at 30 % 0.577 (printed 0.577)
+   Tab. 5.1/5.4, Test 5B-4: t_out 0.584 mm, sigma_in 122.0, sigma_out 184.3 MPa, v 3291 mm/s -> equal to the appendix row
+   Tab. 5.7, Test 6-3: t_out 2.146 mm, sigma_in 36.6, sigma_out 120.3 MPa, v 3297 mm/s -> equal to the appendix row
+   Tab. 5.8, Test 11-3: t_out 2.146 mm, sigma_in 37.2, sigma_out 118.7 MPa, v 3295 mm/s -> equal to the appendix row
+   Tab. P.1, Test 10B-4: t_out 0.579 mm, sigma_in 120.0, sigma_out 184.8 MPa, v 3297 mm/s -> equal to the appendix row
+   Chap. 5 footnote 1: (7511-7281)/7511 = 3.1 % (printed 3 %), (4.59-4.22)/4.59 = 8.1 % (printed 8 %)
+   R0 = 391/2 = 195.5 mm (Tab. 5.1 prints 195.5)
+E  repository transcription (tr_checks.py) against the thesis rows
+   T5B: 7 points in the repository, 0 not found in the thesis; 1 thesis rows not in the repository
+        thesis row not in repository: Yes, 22.2 m/min, 10753 N/mm, 8.79 %, file 2014-03-05_17.44.35
+   T10B: 7 points in the repository, 0 not found in the thesis; 0 thesis rows not in the repository
+   T6: 6 points in the repository, 0 not found in the thesis; 1 thesis rows not in the repository
+        thesis row not in repository: Yes, 22.6 m/min, 6115 N/mm, 4.32 %, file 2014-03-06_11.11.28
+   T11: 5 points in the repository, 0 not found in the thesis; 1 thesis rows not in the repository
+        thesis row not in repository: No (sigma_in), 398.4 m/min, 6663 N/mm, 2.4 %, file 2014-03-10_14.51.03
+F  [computed, not printed]
+   test 5B : sigma_in 113.2-122.0 MPa (mean 118.4), sigma_out 180.0-199.9 MPa (mean 188.3), t_out 0.576-0.584 mm
+         498.2 m/min  T_in    6368 N  T_out    8179 N  M/roll   1230 N.m  P(2 rolls)  104.5 kW  lever/arc 0.46  mean Ludwik 785.5 MPa (eps1 0.303)
+         398.8 m/min  T_in    6598 N  T_out    8105 N  M/roll   1245 N.m  P(2 rolls)   84.7 kW  lever/arc 0.45  mean Ludwik 785.5 MPa (eps1 0.303)
+         297.8 m/min  T_in    6564 N  T_out    8060 N  M/roll   1268 N.m  P(2 rolls)   64.4 kW  lever/arc 0.44  mean Ludwik 785.2 MPa (eps1 0.297)
+         197.5 m/min  T_in    6862 N  T_out    8072 N  M/roll   1275 N.m  P(2 rolls)   42.9 kW  lever/arc 0.43  mean Ludwik 784.8 MPa (eps1 0.289)
+          98.0 m/min  T_in    6728 N  T_out    7816 N  M/roll   1448 N.m  P(2 rolls)   24.2 kW  lever/arc 0.41  mean Ludwik 785.3 MPa (eps1 0.299)
+          47.6 m/min  T_in    6604 N  T_out    7947 N  M/roll   1560 N.m  P(2 rolls)   12.7 kW  lever/arc 0.40  mean Ludwik 785.3 MPa (eps1 0.299)
+          22.5 m/min  T_in    6778 N  T_out    8666 N  M/roll   1620 N.m  P(2 rolls)    6.2 kW  lever/arc 0.39  mean Ludwik 785.4 MPa (eps1 0.301)
+          22.2 m/min  T_in    6761 N  T_out    8554 N  M/roll   1620 N.m  P(2 rolls)    6.1 kW  lever/arc 0.38  mean Ludwik 785.6 MPa (eps1 0.305)
+   test 10B: sigma_in 113.2-122.1 MPa (mean 118.2), sigma_out 178.6-200.1 MPa (mean 187.5), t_out 0.576-0.585 mm
+         498.7 m/min  T_in    6368 N  T_out    8126 N  M/roll   1170 N.m  P(2 rolls)   99.5 kW  lever/arc 0.45  mean Ludwik 785.6 MPa (eps1 0.305)
+         397.9 m/min  T_in    6548 N  T_out    8101 N  M/roll   1162 N.m  P(2 rolls)   78.9 kW  lever/arc 0.45  mean Ludwik 785.5 MPa (eps1 0.303)
+         297.8 m/min  T_in    6806 N  T_out    8126 N  M/roll   1155 N.m  P(2 rolls)   58.7 kW  lever/arc 0.45  mean Ludwik 785.2 MPa (eps1 0.297)
+         197.8 m/min  T_in    6750 N  T_out    8025 N  M/roll   1140 N.m  P(2 rolls)   38.5 kW  lever/arc 0.44  mean Ludwik 785.3 MPa (eps1 0.299)
+          97.4 m/min  T_in    6548 N  T_out    7836 N  M/roll   1162 N.m  P(2 rolls)   19.3 kW  lever/arc 0.43  mean Ludwik 784.7 MPa (eps1 0.287)
+          47.5 m/min  T_in    6666 N  T_out    8075 N  M/roll   1290 N.m  P(2 rolls)   10.5 kW  lever/arc 0.41  mean Ludwik 785.5 MPa (eps1 0.303)
+          22.4 m/min  T_in    6868 N  T_out    8644 N  M/roll   1372 N.m  P(2 rolls)    5.2 kW  lever/arc 0.40  mean Ludwik 785.6 MPa (eps1 0.305)
+   test 6  : sigma_in 36.6-44.5 MPa (mean 39.3), sigma_out 115.5-120.3 MPa (mean 118.1), t_out 2.146-2.159 mm
+         398.6 m/min  T_in   10472 N  T_out   25874 N  M/roll   2230 N.m  P(2 rolls)  151.5 kW  lever/arc 0.48  mean Ludwik 425.5 MPa (eps1 0.301)
+         298.3 m/min  T_in   10528 N  T_out   25805 N  M/roll   2210 N.m  P(2 rolls)  112.4 kW  lever/arc 0.48  mean Ludwik 425.9 MPa (eps1 0.303)
+         197.8 m/min  T_in   10248 N  T_out   25816 N  M/roll   2150 N.m  P(2 rolls)   72.5 kW  lever/arc 0.48  mean Ludwik 426.7 MPa (eps1 0.307)
+          97.7 m/min  T_in   10612 N  T_out   25325 N  M/roll   2080 N.m  P(2 rolls)   34.7 kW  lever/arc 0.47  mean Ludwik 426.5 MPa (eps1 0.306)
+          47.5 m/min  T_in   10444 N  T_out   25321 N  M/roll   1900 N.m  P(2 rolls)   15.4 kW  lever/arc 0.47  mean Ludwik 425.8 MPa (eps1 0.302)
+          22.7 m/min  T_in   12236 N  T_out   24990 N  M/roll   1960 N.m  P(2 rolls)    7.6 kW  lever/arc 0.47  mean Ludwik 425.5 MPa (eps1 0.301)
+          22.6 m/min  T_in   12460 N  T_out   24936 N  M/roll   1970 N.m  P(2 rolls)    7.6 kW  lever/arc 0.47  mean Ludwik 425.4 MPa (eps1 0.300)
+   test 11 : sigma_in 36.5-43.9 MPa (mean 38.6), sigma_out 115.4-119.0 MPa (mean 117.8), t_out 2.146-2.164 mm
+         398.4 m/min  T_in   11032 N  T_out   25643 N  M/roll   2210 N.m  P(2 rolls)  150.1 kW  lever/arc 0.49  mean Ludwik 424.9 MPa (eps1 0.298)
+         298.4 m/min  T_in   10220 N  T_out   25621 N  M/roll   2130 N.m  P(2 rolls)  108.4 kW  lever/arc 0.49  mean Ludwik 426.0 MPa (eps1 0.303)
+         197.7 m/min  T_in   10416 N  T_out   25473 N  M/roll   2100 N.m  P(2 rolls)   70.8 kW  lever/arc 0.48  mean Ludwik 426.7 MPa (eps1 0.307)
+          97.2 m/min  T_in   10416 N  T_out   25325 N  M/roll   1990 N.m  P(2 rolls)   33.0 kW  lever/arc 0.48  mean Ludwik 426.5 MPa (eps1 0.306)
+          47.4 m/min  T_in   10444 N  T_out   25333 N  M/roll   1830 N.m  P(2 rolls)   14.8 kW  lever/arc 0.47  mean Ludwik 425.7 MPa (eps1 0.302)
+          22.2 m/min  T_in   12292 N  T_out   24961 N  M/roll   1900 N.m  P(2 rolls)    7.2 kW  lever/arc 0.47  mean Ludwik 425.0 MPa (eps1 0.298)
+   oil L1: eta(p=0) Pa.s {'40degC': 0.13205, '60degC': 0.0546, '75degC': 0.03214, '110degC': 0.01253}; tangent pressure coefficient 1/Pa {'40degC': 1.904e-08, '60degC': 1.7e-08, '75degC': 1.573e-08}
+   oil L3: eta(p=0) Pa.s {'40degC': 0.0443, '60degC': 0.02117, '75degC': 0.0135, '110degC': 0.00599}; tangent pressure coefficient 1/Pa {'40degC': 1.791e-08, '60degC': 1.611e-08, '75degC': 1.498e-08}
+G  all tests of appendix E (from the text layer): rows, speed range, elongation range
+   1    S1/RE L2 2%/Rolling speed                    rows  7 (steady  3)  v    22.5-  398.8 m/min  e_x 27.2-31.1 %
+   2    S1/RE L2 2% + FL L3 20%/Rolling speed        rows  6 (steady  5)  v    22.4-  397.9 m/min  e_x 29.0-30.6 %
+   3    S1/RE L2 0 - 2% + FL L3 0 - 20%/Lubrication  rows  3 (steady  3)  v   298.3-  298.4 m/min  e_x 29.7-30.2 %
+   4A   S2/RE L2 2%/Rolling speed                    rows  9 (steady  9)  v    22.6-  499.3 m/min  e_x 28.8-30.1 %
+   4B   S2/RE L2 2% + FL L3 20%/Rolling speed        rows  7 (steady  7)  v    22.4-  499.0 m/min  e_x 29.5-30.3 %
+   5A   S2/RE L2 2% + FL L3 0 - 20%/Lubrication      rows  4 (steady  4)  v    22.6-  398.6 m/min  e_x 29.6-29.9 %
+   5B   S2/FL L3 100%/Rolling speed                  rows  8 (steady  8)  v    22.2-  498.2 m/min  e_x 28.4-30.1 %
+   6    S1/FL L3 100%/Rolling speed                  rows  7 (steady  7)  v    22.6-  398.6 m/min  e_x 29.7-30.5 %
+   7    S1/FL L3 100%/Elongation                     rows  6 (steady  6)  v    97.2-   97.5 m/min  e_x  5.1-40.0 %
+   8    S2/FL L3 100%/Elongation                     rows  5 (steady  5)  v    97.2-   97.6 m/min  e_x  4.9-40.0 %
+   9    S3/FL L3 100%/Rolling speed                  rows  3 (steady  1)  v   696.7- 1195.4 m/min  e_x 29.6-30.7 %
+   10A  S2/FL L1 100%/Rolling speed                  rows  4 (steady  3)  v    22.5-  499.0 m/min  e_x 29.7-30.0 %
+   10B  S2/FL L1 100%/Rolling speed                  rows  7 (steady  7)  v    22.4-  498.7 m/min  e_x 28.3-30.1 %
+   11   S1/FL L1 100%/Rolling speed                  rows  6 (steady  5)  v    22.2-  398.4 m/min  e_x 29.4-30.5 %
+   12A  S3/FL L1 100%/Rolling speed                  rows  6 (steady  4)  v    22.4- 1197.2 m/min  e_x 29.8-31.2 %
+   12B  S3/RE L1 2%/Rolling speed                    rows  1 (steady  1)  v    22.7-   22.7 m/min  e_x 30.3-30.3 %
+   13   S1/RE L1 2%/Rolling speed                    rows  6 (steady  5)  v    22.5-  398.3 m/min  e_x 29.0-30.3 %
+   14A  S2/FL L1 100%/Elongation                     rows  9 (steady  7)  v    97.2-   97.8 m/min  e_x  4.9-49.5 %
+   14B  S2/FL L1 100%/Elongation                     rows  4 (steady  1)  v   499.0-  499.2 m/min  e_x  9.6-39.2 %
+   15   S2/FL L3 100%/Elongation                     rows  3 (steady  3)  v    47.6-   47.9 m/min  e_x 11.1-50.5 %
+
+MISMATCHES: 0
