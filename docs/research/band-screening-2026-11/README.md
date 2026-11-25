@@ -64,14 +64,31 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 
 ## Statements later corrected
 
-- **Pending: found by the product-requirements research, not yet corrected.** Foil report, part 5:
-  the JIS H 4160 alloy list, the EN 546-4 burst and stickiness values, the GB/T 3615 low-voltage
-  anode gauge, the wrinkle-wall tempers and the 8006-O strength range, the lidding pinhole limits,
-  the strip-pack gauge and the tab-foil gauge. Strip report: 8011 as a closure alloy, the can-body
-  earing limit, three "not found" items that are now found, "Rolled: not published" for can body
-  and can end, two litho roll-roughness ranges that do not agree, the closure sheet edge wave cited under
-  HX-S38 (strip report item 3) and the fin alloys 8006 and 7072 (item 6). Fifteen in all; the
-  Phase 4a brief (SPEC24, package 1) corrects them.
+- **Done: found by the product-requirements research, corrected in the catalogue** (SPEC24
+  package 1; `physicroll/band_products.py`, `CATALOGUE_CORRECTIONS`; the generated guide
+  `docs/thin-gauge-products.md` lists them under "Corrections from the product-requirements
+  reading"). Each was checked against the source text the report quotes; a qualification keeps
+  the catalogue's fact with the report's statement beside it, and no value the product survey
+  reads was changed. Foil report, part 5: (1) the JIS H 4160 alloy list, read in full (collector
+  foil, "Standards"; the memory-only entry removed from "What was not found"); (2) EN 546-4,
+  stickiness at most 2 m and no burst value (heavy-duty household foil, "Quality requirements");
+  (3) the GB/T 3615 low-voltage anode gauge, 0.050-0.150 mm in three copies (low-voltage anode
+  foil, "Disagreements" and "Standards"); (4) the wrinkle-wall tempers, a caveat (no H21 column;
+  8006 in O and H24 only); (5) the 8006-O strength, 80-135 / 85-140 MPa by gauge band (household
+  foil, "Caveats"); (6) the lidding pinhole limits, the IS 16011 guideline beside the vendor
+  values ("Quality requirements", "Disagreements"); (7) the strip-pack gauge, a caveat (IS 16011
+  30-40 um); (8) the tab-foil gauge, a caveat (tab strip 0.1-0.4 mm). Strip report: (9) 8011 as a
+  closure alloy, re-sourced to YS/T 91-2020 and GB/T 40319-2021 (closure sheet, "Alloys and why",
+  "Tempers and properties", "Caveats"); (10) the can-body earing limit, qualified with <=3 % and
+  0.5-3 % ("Quality requirements"); (11) the edge wave and buckle ratio for closure sheet (strip
+  report item 3, which the earlier pending list had left out; "Quality requirements"); (12) the
+  three "not found" items: clad ratio by JIS Z 3263 (brazing sheet and brazed fin, "Quality
+  requirements"), one brazing-sheet schedule as a statement ("Rolling route and schedules"), CTP
+  litho <=6 I-units ("Quality requirements"; fin stock still vendor only); (13) "Rolled: not
+  published": can body on a three-stand tandem, can end on a four-high then a six-high ("Rolling
+  route and schedules"); (14) the fin alloys 8006 and 7072 (strip report item 6, also left out
+  earlier; HVAC fin stock, "Alloys and why" and "Caveats"); (15) the two litho roll-roughness
+  ranges, carried as a disagreement (litho sheet, "Disagreements"). Fifteen in all.
 - **The count of reject classes** (Phase 4 repository report, finding 10 and Part 6.4). "Of 38
   reject classes ... 9 have a margin for every pass, 17 for the case pass only, 11 nothing" adds
   up to 37. Recounted from the three tables of Part 6 (9 rows in 6.1, 20 in 6.2, 9 in 6.3: 38),

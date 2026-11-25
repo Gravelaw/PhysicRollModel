@@ -295,7 +295,32 @@ source relates pinhole count to gauge for a given stock, alloy or oil filtration
 filtration-grade data was found, so the rule states the applicable limit and does not predict
 pinholes (open point O16; register L-DATA-13). On the mill-data demo (product battery collector
 foil, smallest exit gauge 12 um at the ALT2 row) the limits are 6 / 10 / 15 per m² (ultra-high /
-high / ordinary, GB/T 33143-2022, band 10-13 um) and 10 per m² (T/ZZB 2638-2022).
+high / ordinary, GB/T 33143-2022, band 10-13 um) and 10 per m² (T/ZZB 2638-2022). Two more
+tables can be entered as `pinhole_standard` (SPEC24 package 1); no product selects them, so the
+committed results are unchanged: IS 16011:2012 [PQF-IS16011 FT], a guideline of 25 / 20 / 10
+per m² at 20 / 25 / 30 um and 5 per m² above 40 um (the band taken to 60 um, the largest pharma
+final gauge [derived]), and T/ZZB 1203-2019 [PQF-TZZB1203 FT], at most 5 per m² below 15 um and
+none from 15 to 16 um (the band below 15 um is open at 15 um, so 15 um reads 0).
+
+**What each product is rejected on (the catalogue's acceptance limits, SPEC24 package 1).** The
+catalogue now carries, for all 27 products, every reject class of the two product-requirements
+reports' matrices as a sourced record (`band_products.Product.reject_limits`; 152 matrix lines,
+171 product rows, 176 records: the two lines that name no class give none, and thick collector
+foil takes the seven collector-foil classes "as collector foil", with its own vendor strength
+of 170-200 MPa only). Each record holds the limit as published with its numbers as sourced
+ranges in SI units, how it is judged, where the reject arises (rolling, upstream, downstream,
+the doubled pass), the read tag and the report's "tool today"; the generated guide prints them
+per product under "What the product is rejected on". The limits are literature values: many
+are by agreement or vendor-level, and a line with no number says "no number found" and carries
+none (register L-DATA-14). Foil thickness is judged by weight in the foil standards (a mean
+over a weighed piece, 100 x 100 mm in IS 16011), strip thickness as an absolute local or
+coil-average deviation in mm (L-DATA-15). For battery collector foil this adds T/ZZB 1203-2019
+[PQF-TZZB1203 FT]: thickness ±2 % of nominal and ±1.0 g/m² areal density, wetting tension at
+least 30 mN/m below 12 um and 32 mN/m from 12 um, strength minima by alloy and temper. Each
+product also says whether its final pass is doubled (collector foil: either; pouch foil:
+probably, inferred from one-side-bright) and whether it is usually rolled outside a single-stand
+four-high screen (can body: a tandem; can end: a six-high) or is a layered strip outside it
+(brazing sheet, clad brazed fin). Nothing in the tool compares a pass with these limits yet.
 
 ### 3.2 Closed-gap rolling
 
@@ -1027,6 +1052,18 @@ for every product, literature inputs (many from excerpts, patents, standards pre
 vendor or trade pages), many assumed flow stresses, open-gap models in the closed-gap regime,
 nothing validated. It compares model sensitivities, not plant defect rates.
 
+**Catalogue corrections and the survey (SPEC24 package 1).** Fifteen catalogue statements that
+the product-requirements reports contradict or qualify were corrected, each against the source
+text the report quotes (listed in `docs/thin-gauge-products.md`, "Corrections from the
+product-requirements reading"). Where a correction would move a value the survey reads, the
+report's statement is added beside the kept value: the strip-pack and tab-foil final gauges,
+the wrinkle-wall temper order, the HVAC fin first alloy and the can-stock rolling mode and
+schedules are unchanged. One survey row moved, in its sources only: the closure sheet's 8011
+rows cite YS/T 91-2020 and GB/T 40319-2021 [PQS-YS91, PQS-GB40319 EX] instead of the can-sheet
+producer specification, so its flow-stress basis, its alloy check and its flow-stress indicator
+list HX-S39, PQS-YS91 and PQS-GB40319 (before: HX-S38, HX-S39); the values and the weakest read
+status (vendor or trade page) are unchanged, and the survey's source list gains the two ids.
+
 ### 3.12 Process temperatures
 
 The plant asked for process temperatures because thermal interaction with the material and the
@@ -1665,7 +1702,7 @@ product survey; a diagnosis checks every pass against it.
 | `provenance` | required: where the values come from | - |
 | `coil_temperature_k` | null or 250-600 K: the coil temperature to check (null = the winding temperature of `width_model.coil_thermal` when given, else not assessable) | a contact probe on the coil after the final pass |
 | `hold_time_s` | null or 0 to 1e8 s: the time the coil stays at the entered temperature (needs `coil_temperature_k`) | the coil temperature log |
-| `pinhole_standard` | null (by `material.product`) or `"GB/T 3198-2020"`, `"GB/T 33143-2022"`, `"T/ZZB 2638-2022"` | the customer's specification |
+| `pinhole_standard` | null (by `material.product`) or `"GB/T 3198-2020"`, `"GB/T 33143-2022"`, `"T/ZZB 2638-2022"`, `"IS 16011:2012"`, `"T/ZZB 1203-2019"` | the customer's specification |
 | `pinhole_grade` | null (every grade listed) or `ultra_high`, `high`, `ordinary` | the customer's specification |
 | `final_gauge_m` | null (the smallest exit gauge of the pass list) or (0, 1e-3] m | the order |
 
@@ -6087,6 +6124,7 @@ real mill.
 | robustness / `tests/test_band_robustness.py` | the reviewer's duplicate positions on the lengthwise demo case (`[0.6, 0.6, 0.7]`, which raised `gaps_m[0] must be > 0`): returns, flag set, merged list `[0.6, 0.7]` used and recorded, nozzle spacing evidence on the 0.1 m gap; the merge rule; a planted `ValueError` in one lengthwise and one transverse hypothesis leaves the others intact and shows the escaped reason in the result and the report; a sweep of accepted degenerate observations on a small v1 and a small v2 case (duplicate, identical, single, unsorted, edge and out-of-strip positions; tiny spacing and spacing at the 10 m limit; band width larger than the strip; duplicate pitch observations, two pitches at one speed, a pitch larger than a coil circumference; a huge intermittent duration; duplicated and barrel-end blocked nozzles in the coolant screen and the width model; all observations null, every boolean true, every boolean false): `diagnose` returns and the report renders; the inputs rejected at validation are rejected with their message. Also the coil single-source, trough-spacing and perturbed-bite-model tests, moved here from `tests/test_band_v2_sections.py` |
 | extended domain, product check, credibility / `tests/test_band_extended_domain.py` | **extended domain** (`CollectorFoilExtendedDomainTests`, 30 -> 17 um case pass): `bite_model: "hitchcock"` keeps its 20 um floor (`test_hitchcock_only_keeps_its_20_um_floor`); the mattress bite, its extended-domain flags and limitation (`test_extended_bite_flags_and_limitations`); tension lines lead, no model contradiction (`test_tension_lines_lead_and_no_model_contradiction`); report renders (`test_report_renders`). **Below the 8 um floor** (`BelowBiteFloorTests`, 12 -> 7 um): loads and diagnoses, floor and closed-gap flags, chatter and levers not assessable, shape chain not assessable, bite-free parts present (`test_loads_diagnoses_and_flags`, `test_report_renders`). **Product check** (`ProductCheckTests`): unknown ids, non-string and v1 use rejected with the list of ids (`test_validation`); `NOT_SUPPLIED` with the ids at foil gauge, absent at sheet gauge (`test_not_supplied_at_foil_gauge_absent_at_sheet_gauge`); a 36 -> 30 um pass reads `BELOW_PUBLISHED_RANGE` for the per-pass reduction, with the case and final-pass flags, and every score equals the run without a product (`test_findings_flags_and_no_score_change`). **Credibility gate** (`CredibilityGateTests`, the demo's final-pass material on the foil mill): a 25 -> 12 um case pass gets no model-based support or contradiction from the bite-dependent items, the gated items keep their verdict without the gate, scores are the tally of the gated evidence and the leading rule is unchanged; a 30 -> 18 um case pass (force inside the range) keeps its model evidence. **Coil, trough spacing, perturbed bites** (now in `tests/test_band_robustness.py`): one coil for all pitches (`CoilSingleSourceTests`: the reviewer's pitches 1 m at 2 m/s and 1.4 m at 20 m/s on coils of 1 m and 1.4 m pitch no longer give two exact matches; the coil hypothesis contradicts weakly and does not lead; two pitches on one coil still support; a single pitch as before); trough spacing (`TroughSpacingEstablishedTests`: one gap weak and never contradicting, irregular gaps weak, regular or stated spacing strong, a stated spacing outside a factor 4 still contradicts); perturbed bites (`PerturbedBiteModelTests`: an `auto` case with a mattress operating bite has every lever row equal to a direct mattress derivation; a Hitchcock operating bite reports the friction x1.3 variant Hitchcock rejects as a rejected row). **Onset search** (`OnsetSearchDomainTests`): the reviewer's soft-strip case (1e9 Pa, 9 um bump) no longer reports the old 4.28 um in-mill onset: the reported onset is manifest with feedback and the scale just below is not; a stubbed feedback calculation that leaves its domain before buckling gives the domain-limit outcome with its height, one that buckles first gives the onset, one that stays latent gives not-reached; a sheet-gauge case gives exactly the onset of the old search. **Undefined bound levels** (`UndefinedBoundLevelTests`, the reviewer's 8 um pass, one striped roll, 9 um bump, shape inputs 1e12 Pa / 1 mm / 0.01 m): `shape_levels` keeps both compliant levels with the rigid bound not defined and its reason, a very soft strip (1e9 Pa) keeps the feedback level with the compliance-only level not defined, a normal bump reports the rigid bound exactly as the direct calculation; through `diagnose` the steady shape and the gauge-trend row are assessed, the trend text names the pass without a rigid bound, the report omits the rigid curve with a note and has no nan / inf. **Large forward slip** (`LargeForwardSlipTests`, the reviewer's 30 -> 12 um pass on a 0.14 m roll): the mattress slip is at least 0.5, `diagnose` returns, both slip flags are set, the signatures use slip 0, the schedule row keeps its slip; the forward-slip screen is not assessable with the actual slip, the skid evidence does not support. **Case-pass credibility** (`CaseBiteCredibilityTests`): a 25 -> 12 um case pass with `auto` gets `FORCE_OUTSIDE_REPORTED_RANGE` with ratio above 2, the top flag, the limitation, the gated items (`model not credible`, "NOT CREDIBLE BASIS", `NEUTRAL`) and only bite-free model items left with basis `model`, a failed time simulation instead of an exception, and a report (`test_not_credible_case_pass`); a 30 -> 18 um case pass is marked inside the range with no flag (`test_credible_case_pass_has_no_mark`) |
 | `band_products.py` / `tests/test_band_products.py` | catalogue integrity (unique ids, sources with URLs and valid read status, every fact sourced and its status never upgraded, ordered ranges with units, products validate, JSON round trip, battery depth); published reductions of the battery, pouch, packaging, litho and heat-exchanger schedules; `check_pass` on 50 -> 30 um, the 30 -> 18 um final pass, a 70 % pass, mode checks, flow-stress, alloy and fallbacks, errors and JSON; nearest published passes; `docs/thin-gauge-products.md` matches the generator and is complete; CLI; alloy-group and anisotropy tables (`AlloyAndAnisotropyTests`, SPEC17): the nine `TM-` sources with the read tags of the gap study and never an upgraded read status, ten alloy-group rows, the Hill 1948 plane-strain factor 1.154701 / 1.014185 / 1.046734 / 1.169130 for (1, 1), (0.2, 0.2), (0.2, 1.1), (1.075, 1.075) and `ValueError` for r <= 0, both sections in the generated document |
+| acceptance limits and corrections / `tests/test_reject_limits.py`, `tests/test_band_products.py` (`CorrectionTests`) | the 152 matrix lines of the two product-requirements reports read from the reports and compared cell by cell with the catalogue (171 product rows, 176 records); the count per product; every record's class, ranges and kind valid, its read status never stronger than the printed tags or its sources; the class and "arises in" rules; spot values against the report text (T/ZZB 1203 ±2 % and ±1.0 g/m², GB/T 40319 ±0.005 / ±0.003 mm, GB/T 32183 ≤6 I-units, JIS Z 3263 ±1 point at 5-6 %, IS 16011 25 per m² at 20 um, a computed kg/cm² conversion, EN 14121 35.4 MS/m); the doubled-pass and mill-type facts; the two new pinhole tables (open band end at 15 um) with the recipe rule's product mapping unchanged; the 15 corrections (new statement and source; the memory-only entry gone; kept survey values); the generator `--check` |
 | `band_sensors.py` / `tests/test_band_sensors.py` | zone edges and coverage (body and edge zones, centre default, end zones 54 % covered); a 20 mm top-hat of 25 reads 9.6154 as the mean of a 52 mm zone; a 20 mm band of 3.1 I-units reads 1.19; a uniform profile reads zero; the roll mean of a mean-free, fully covered profile is zero; spreading conserves the sum and s = 0 is the identity; the dilution closed forms against the numbers of SPEC17 and a sampled Gaussian; on the committed battery-foil profile the zone readings 6.5973 / 20.4506 / 24.4912 / 20.4517 / 6.5979, the tight edges, the half-peak width 0.160 m, spreading 23.4812, the event 19.3326, the ripple 0.5296 and 23 zones 23.5348; one nozzle per zone (zone j holds nozzle j + 2 at its centre) from `band_width.spray_layout` and the boundary rule; every validation message, v1 and a non-null thickness gauge rejected; a small case with and without a shapemeter differs only in `measurement`, `inputs` and the new flags, hypotheses identical, the report escapes the provenance; no width model is not assessable with the dilution table |
 | `band_width.roll_profile_section` / `tests/test_band_roll_profile.py` | the hand profile of SPEC17: local deviation +2.5827e-7 m at 0.4975 m (half-peak 22.7 mm) and -1.8181e-7 m at 0.9525 m, bands +3.1289 (latent / manifest after release) and -2.0433 (latent / flat), compliance only 360.27, rigid 860.90; a 23-zone shapemeter reads 1.1780 (0.3765) and -1.0989 (0.5378), "would probably not show"; strip foundation modulus 958605/20e-6, roll term 6.212e10 Pa at 45.4 mm (the brief's 6.493e10 is the same formula at 40 mm); no de-trending keeps the crown, two rolls double the rigid bound, the combination with the thermal stripe, not assessable without shape parameters, validation; a small case with and without a profile differs only in `width.roll_profile`, `inputs` and its flags, hypotheses identical |
 | `band_width.candidate_tension_line_pitch` / `tests/test_band_foil.py` (`CandidateTensionLinePitchTests`) | coefficient 3.4746; the pitches 6.7285 / 7.3707 / 12.766 / 14.7414 mm at 30 um, 5.2119 / 5.7093 / 11.4187 at 18 um, 4.2555 at 12 um; the critical stress 10.2751 MPa = minus the roller-wrinkle value; the three statuses; the battery-foil block; every evidence item and the score of `foil_tension_lines` equal the committed ones |
@@ -6584,3 +6622,12 @@ Known disagreements:
 - Onset of closed-gap rolling: 0.1-0.2 mm [S8] against below 100 um, about 80 um [S16],
   against below 50 um [S17]; the tool reports the range 50-200 um.
 - Onset gauge of tension lines: below 15 um [S27] against below 30 um for battery foil [S28].
+
+Product requirements (SPEC24 package 1): the two product-requirements reports, foil families
+[`PQF-`] and strip families [`PQS-`], with the sources they cite from the Phase 4 literature
+report [`P4-US974` EX, `P4-PIT` EX]; their standards read as excerpts of document mirrors or
+previews unless marked FT (IS 16011:2012, T/ZZB 1203-2019, JIS H 4160:1994, JIS Z 3263:2002
+tables, EN 14121:2009 preview). Disagreements carried, not resolved: litho final-pass work-roll
+Ra 0.07-0.18 um [HX-S34] against 0.2-0.5 um [P4-PIT]; can-body earing <=3 % (GB/T 40319)
+against 0.5-3 % (can makers) against <=4 % (one producer's own test); blister-lidding pinholes
+from vendors against the IS 16011 guideline.

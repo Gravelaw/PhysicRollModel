@@ -113,6 +113,24 @@ These hold over the packages below.
   9 s and a lean sheet pass 11.4 to 13.4 s at the planner's machine speed. Packages 5 and 7
   plan with 9 s and 13 s per state. Test module `tests/test_band_setup_path.py` (12 tests,
   three spawned processes; 38 s on Python 3.12, 44 to 46 s on 3.11).
+- **A4, package 1 as built (holds for packages 2, 4, 6 and 10).** `band_products.REJECT_LIMITS`
+  is a dict of product id to a tuple of `RejectLimit` records; `REJECT_CLASS_IDS`,
+  `REJECT_MATRIX`, `reject_class_of`, `reject_limit_count`. **176 records, not 171:** the 171
+  product rows of the two matrices, less the two lines without a class, plus seven records of
+  thick collector foil that spell out the matrix line "as collector foil" (the collector classes
+  without the collector-standard numbers, which stop at 16 to 20 um, and its own vendor
+  strength). Fields beyond the brief: `limit_text`, `matrix` and `report_read` keep the matrix
+  cells verbatim (a test compares them with the reports); a record's `read_status` of `None`
+  means the weakest of its sources, as elsewhere in the catalogue. `judged_by` is `by_weight`
+  for 10 thickness records, `local` or `absolute_local` for 4 and `not_stated` for 12: package 6
+  treats `not_stated` as a local limit and says so in the row. One class id was added
+  (`graining_streaks`, litho). `single_stand_scope` also marks brazing sheet and brazed fin
+  stock (a layered strip; second status word `LAYERED_STRIP_OUTSIDE_THE_TOOL_RANGE`): package 4
+  gives them the same scope sentence as can body and can end stock. `final_pass_doubled` is
+  `no` for the two anode foils and tab foil. The T/ZZB 1203 pinhole band below 15 um is open at
+  15 um (15 um reads 0; `recipe_rules.pinhole_band`); the product mapping of `recipe_checks` is
+  unchanged. The fifteen corrections are made; the product survey changes in three source lists
+  of the closure sheet row (HX-S38 replaced by PQS-YS91 and PQS-GB40319; values unchanged).
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
