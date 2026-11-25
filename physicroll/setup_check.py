@@ -194,11 +194,11 @@ def validate(section, case):
     out['targets'] = stg.validate_targets(section.get('targets'),
                                           prod or case['material'].get('product'))
     out['disturbances'] = stg.validate_disturbances(section.get('disturbances'))
-    v = section.get('sensitivity')
-    if v is not None and (not isinstance(v, dict) or v):
-        raise ValueError('setup_check.sensitivity must be null or an empty object: its keys '
-                         'come with a later version of the set-up check')
-    out['sensitivity'] = None if v is None else dict(v)
+    # SPEC24 package 7: Part B (null = not run)
+    from . import setup_sensitivity
+    out['sensitivity'] = setup_sensitivity.validate(
+        section.get('sensitivity'), _route_label_list(out['route_labels'],
+                                                      case.get('schedule') or []))
     out['per_pass'] = _per_pass(section.get('per_pass', 'all'), out['route_labels'],
                                 case.get('schedule') or [])
     w = section.get('per_pass_workers')
@@ -873,30 +873,94 @@ def _bending_range(ctx):
     return list(rng) if rng is not None else None
 
 
+BEYOND_BENDING = ('BEYOND_MAXIMUM_BENDING', 'BEYOND_MINIMUM_BENDING')
+OUTSIDE_AMOUNT_NOT_KNOWN = 'OUTSIDE_AMOUNT_NOT_KNOWN'
+
+
 def _fill_bending(ctx, row, p):
+    """Bending for a flat strip against the entered bending range, per roll-model level. A
+    level whose search ends beyond the data sheet's range (the range the roll model searches
+    when one is entered) is outside the limit with the amount not known: no margin number,
+    never an invented one (SPEC24 package 7 review). Beyond the roll model's own search range
+    (no data sheet) it is no limit of the mill: that level has no value
+    (``estimates_without_value``)."""
     rs, lv = _levels(ctx)
     if lv is None:
         return _no_stack(row, ctx)
-    est = []
+    rng = _bending_range(ctx)
+    est, beyond, missing = [], [], []
     for k, v in lv.items():
         b = v.get('bending_for_flat_low_order') or {}
         if b.get('status') == 'FOUND':
             est.append({'name': _LEVEL_NAMES[k], 'value': b['bending_n_per_chock']})
-    if not est:
-        return _not_assessable(row, 'the bending that gives a flat strip was not found')
-    rng = _bending_range(ctx)
-    row.update(value=min(e['value'] for e in est), value_unit='N per chock',
-               value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
+        elif (rng is not None and b.get('status') in BEYOND_BENDING
+              and b.get('range_source') == 'mill_limits'):
+            beyond.append({'name': _LEVEL_NAMES[k], 'value': None, 'limit': rng,
+                           'margin': None, 'margin_fraction': None, 'within': False,
+                           'value_status': OUTSIDE_AMOUNT_NOT_KNOWN,
+                           'search_status': b['status'], 'words': _bending_missing_words(b),
+                           'short': _bending_beyond_short(b)})
+        else:
+            missing.append({'name': _LEVEL_NAMES[k], 'status': b.get('status'),
+                            'words': _bending_missing_words(b)})
+    if missing:
+        # SPEC24 package 7: which estimate has no value and why (a state of Part B reads it)
+        row['estimates_without_value'] = missing
+    if beyond:
+        # SPEC24 package 7: the estimates outside the bending range by an amount not known
+        row['outside_amount_not_known'] = [{k: e[k] for k in ('name', 'search_status', 'words',
+                                                              'short')} for e in beyond]
+    if not est and not beyond:
+        return _not_assessable(row, '; '.join(dict.fromkeys(m['words'] for m in missing))
+                               or 'the bending that gives a flat strip was not found')
+    if missing and len(est) + len(beyond) == 1:
+        row['single_estimate'] = (est or beyond)[0]['name']
+    vals = [e['value'] for e in est]
+    row.update(value=min(vals) if vals else None, value_unit='N per chock',
+               value_range=[min(vals), max(vals)] if vals else None,
                estimates_of=_LEVELS_OF, quantity='bending for a flat strip (order 2)')
     if rng is None:
         row.update(status='LIMIT_NOT_ENTERED', estimates=est if len(est) > 1 else None,
                    _why='no bending range entered in the mill data sheet')
         return row
-    row.update(judge([dict(e, limit=rng) for e in est], 'window'))
+    allest = [dict(e, limit=rng) for e in est] + beyond
+    row.update(judge(allest, 'window'))
+    if len(allest) == 1 and beyond:
+        row['estimates'] = beyond          # one estimate, outside by an amount not known
     row.update(limit=rng, limit_kind='window', limit_unit='N per chock',
                limit_source=_source('the bending range entered (mill data sheet)', (),
                                     'entered', ''))
+    if beyond:
+        row['margin_outside_amount_not_known'] = True
+        if not est:
+            row['_why'] = '; '.join(dict.fromkeys(e['words'] for e in beyond))
     return row
+
+
+def _bending_beyond_short(b):
+    hi = b['status'] == 'BEYOND_MAXIMUM_BENDING'
+    rng = b['range_n_per_chock']
+    return (f'{"above" if hi else "below"} {q(rng[1] if hi else rng[0], "N per chock")} (the '
+            f'{"top" if hi else "bottom"} of the mill\'s bending range) by an amount not known')
+
+
+def _bending_missing_words(b):
+    """Plain words for a bending-for-flat search that gave no value at one level."""
+    st, rng = b.get('status'), b.get('range_n_per_chock')
+    if st in BEYOND_BENDING and rng:
+        hi = st == 'BEYOND_MAXIMUM_BENDING'
+        lim = q(rng[1] if hi else rng[0], 'N per chock')
+        if b.get('range_source') == 'mill_limits':
+            return (f'the bending needed for a flat strip lies {"above" if hi else "below"} '
+                    f'{lim}, the {"top" if hi else "bottom"} of the mill\'s bending range; by '
+                    'how much is not known')
+        return (f'the bending needed for a flat strip lies {"above" if hi else "below"} {lim}, '
+                f'the {"top" if hi else "bottom"} of the range the roll model searches, so it '
+                'has no number')
+    if st == 'NOT_CONVERGED':
+        return ('the roll stack did not converge in the search for the bending that gives a '
+                'flat strip')
+    return 'no bending in the range the roll model searches gives a flat strip'
 
 
 def _fill_kiss(ctx, row, p):
@@ -1157,9 +1221,22 @@ BUDGET_WHAT = ('A gauge variation the model expects from these at {held}, not a 
                'the mill\'s gauge performance.')
 
 
+def _is_last(ctx, p):
+    """Whether ``p`` is the last checked pass of the route (by label: a pass of a re-solved
+    state of package 7 is a copy of the route's pass)."""
+    last = getattr(ctx, 'last_label', None)
+    if last is None:
+        last = ctx.checked[-1]['label'] if ctx.checked else None
+    return p['label'] == last
+
+
 def _state_of(ctx, p):
     """The result a pass's values come from: the main result for the pass under study, its own
-    sub-state otherwise (None with the reason when there is none)."""
+    sub-state otherwise (None with the reason when there is none). A context of re-solved states
+    (package 7, ``local_states``) reads each pass's own state."""
+    local = getattr(ctx, 'local_states', None)
+    if local is not None:
+        return local[p['label']], ''
     if p['is_case_pass']:
         return ctx.result, ''
     e = ctx.states.get(p['label']) or {'status': 'NOT_SELECTED'}
@@ -1177,7 +1254,9 @@ def _engine_reason(ctx, p):
 
 
 def _forces_of(ctx, p, state):
-    if p['is_case_pass']:
+    if getattr(ctx, 'local_states', None) is not None:
+        f = (state or {}).get('setup_gauge_forces')
+    elif p['is_case_pass']:
         f = ctx.gauge_forces() if callable(ctx.gauge_forces) else None
     else:
         f = (state or {}).get('setup_gauge_forces')
@@ -1310,16 +1389,20 @@ def _loop_decider(ctx, p, g_abs, lam):
     return decide
 
 
-def gauge_block(ctx, sc):
+def gauge_block(ctx, sc, stock=None, carry0=None):
     """``setup_check.gauge_tolerance``: per checked pass the elasticities of each gauge response
     (gap open; work rolls touching outside the strip, each level of the roll model), the budget
-    chain over the route and what it rests on. The rows read it."""
+    chain over the route and what it rests on. The rows read it. ``stock`` and ``carry0``
+    (package 7, a part of the route re-solved on its own): the stock gauge of the whole route
+    and, per gauge response, the variation carried into the first pass of ``ctx.checked``
+    (default: the stock variation)."""
     case = ctx.case
     fgc = case.get('foil_gauge_control')
     sizes, drows = disturbance_rows(sc, ctx.product_id)
     entry_override = (sc.get('disturbances') or {}).get('entry_thickness_fraction')
     d_coil = (case.get('kinematics') or {}).get('entry_coil_diameter_m')
-    stock = ctx.checked[0]['src']['entry_thickness_m'] if ctx.checked else None
+    if stock is None:
+        stock = ctx.checked[0]['src']['entry_thickness_m'] if ctx.checked else None
     entered_k = fgc['kiss_stiffness_n_m'] if fgc else None
     steps = {e: [] for e in GAUGE_ESTIMATES}
     info = []
@@ -1375,9 +1458,10 @@ def gauge_block(ctx, sc):
             steps[est].append({'e': e, 'loop': (_loop_decider(ctx, p, g, lam) if e else 1.0),
                                'carry_in': override})
         info.append(ent)
-    carry0 = stg.stock_carry(sizes['stock_thickness_fraction'])
+    stock_carry = stg.stock_carry(sizes['stock_thickness_fraction'])
     for est in GAUGE_ESTIMATES:
-        for ent, b in zip(info, stg.chain(steps[est], sizes, carry0)):
+        c0 = stock_carry if carry0 is None else carry0.get(est)
+        for ent, b in zip(info, stg.chain(steps[est], sizes, c0)):
             ent.setdefault('budgets', {})[est] = b
             for t in (b or {}).get('terms') or []:
                 t['words'] = term_words(t)
@@ -1663,7 +1747,7 @@ def _fill_thickness(ctx, row, p):
                quantity='gauge variation as a share of the gauge (worst-case sum)',
                budget_reasons=dict(ent['reasons']))
     what = _gauge_value_words(ctx, est, raw)
-    last = p is ctx.checked[-1]
+    last = _is_last(ctx, p)
     tail = _budget_tail(ctx, ent, budgets.get('gap_open') or next(iter(budgets.values())))
     if not last:
         row.update(status='NO_PUBLISHED_LIMIT',
@@ -1823,7 +1907,7 @@ def _fill_off_gauge(ctx, row, p):
     law = (' It rests on the tool\'s placeholder law of friction against speed; published '
            'measurements on steel show another shape, and nothing is published for aluminium '
            'in kerosene.' if ent.get('friction_slope_per_m_s') is not None else '')
-    if p is not ctx.checked[-1]:
+    if not _is_last(ctx, p):
         row.update(status='NO_PUBLISHED_LIMIT', _own=(
             f'{row["plain_name"]} on {row["pass_name"]}: {what}; the product\'s tolerance '
             'applies to the finished strip, so no limit is compared on this pass.' + law))
@@ -1979,7 +2063,7 @@ def _fill_flatness(ctx, row, p):
                                                  if max(bend) != min(bend) else '')
              + ' (shown beside, not used).') if bend else '') + (f' Note: {note}.' if note
                                                                   else '')
-    if p is not ctx.checked[-1]:
+    if not _is_last(ctx, p):
         row.update(status='NO_PUBLISHED_LIMIT', _own=(
             head + '; the product\'s limit applies to the finished strip, so no limit is '
             'compared on this pass.' + tail))
@@ -2466,6 +2550,8 @@ def _limit_words(row):
 
 
 def _est_value(row, e):
+    if e.get('value_status') == OUTSIDE_AMOUNT_NOT_KNOWN:
+        return e['short']
     if e.get('value_status') == NO_CRITICAL_SPEED:
         return f'no critical speed up to {_g(SPEED_SCAN_M_S[1])} m/s'
     if e.get('value_status') == 'UNSTABLE_AT_LOWEST_SCANNED_SPEED':
@@ -2486,6 +2572,14 @@ def _room(row):
     """'Room to the limit: x, y % of it.' or 'Outside the limit by x.' (a percentage only up
     to 100 % of the limit; temperatures in kelvin only)."""
     dm = _diff_unit(row['value_unit'] or row['limit_unit'])
+    if row.get('margin_outside_amount_not_known'):
+        # SPEC24 package 7 review: no number for the estimate outside the limit
+        m = row['margin']
+        if m is None:
+            return ' Outside the limit by an amount not known.'
+        return (' Outside the limit by an amount not known for one estimate; '
+                + (f'room to the limit for the other: {q(m, dm)}.' if m >= 0 else
+                   f'the other is outside it by {q(-m, dm)}.'))
     f = row['margin_fraction']
     pct = (f', {_pct(abs(f))} of the limit' if f is not None and abs(f) <= 1 else '')
     if row.get('margin_range'):
@@ -2695,7 +2789,7 @@ def _pass_row(ctx, reg, p, doubled):
         _not_assessable(row, 'the row could not be formed', bproc.failed(cid, exc)['error'])
     if ctx.model_ranges[p['label']]['status'] == MODEL_RANGE[1]:
         row['doubtful'] = True
-    if doubled == 'not_known' and p is ctx.checked[-1]:
+    if doubled == 'not_known' and _is_last(ctx, p):
         _finish(row)
         row['status_if_single'] = row['status']
         row['sentence_if_single'] = row['sentence']
@@ -2761,11 +2855,23 @@ def _route_row(ctx, reg, doubled):
 
 
 def _order(rows, origins):
+    """Rows by room to their limit: first those outside by a known amount (by fraction),
+    then those outside (for an estimate) by an amount not known, which cannot be ranked by size
+    and are taken in register class order, then those within (by fraction)."""
     order = {c: i for i, c in enumerate(rr.CLASS_IDS)}
-    cand = [(r['margin_fraction'], order[r['class_id']], i, r) for i, r in enumerate(rows)
-            if r['status'] in MARGIN_STATUSES and r['margin_fraction'] is not None
-            and r['limit_origin'] in origins]
-    return [x[3] for x in sorted(cand, key=lambda x: x[:3])]
+    cand = []
+    for i, r in enumerate(rows):
+        if r['status'] not in MARGIN_STATUSES or r['limit_origin'] not in origins:
+            continue
+        f = r['margin_fraction']
+        if r.get('margin_outside_amount_not_known'):
+            group, f = (0, f) if f is not None and f < 0 else (1, 0.0)
+        elif f is None:
+            continue
+        else:
+            group = 0 if f < 0 else 2
+        cand.append(((group, f, order[r['class_id']], i), r))
+    return [r for _, r in sorted(cand, key=lambda x: x[0])]
 
 
 def _short(r):
@@ -2828,6 +2934,7 @@ def section(case, result, gauge_forces=None):
     checked = passes[:-1] if doubled == 'yes' else list(passes)
     ctx = _Ctx(case, result, passes)
     ctx.checked = checked
+    ctx.last_label = checked[-1]['label'] if checked else None
     ctx.product_id = pid
     ctx.model_ranges = {p['label']: model_range(ctx, p) for p in passes}
     ctx.per_pass = sc['per_pass']
@@ -2854,6 +2961,11 @@ def section(case, result, gauge_forces=None):
     every = [r for p in out_passes for r in p['rows']] + route_rows
     for e in ctx.gauge['passes']:
         e.pop('_src', None)
+    # SPEC24 package 7: Part B, how each setting moves each margin of a pass (opt-in; inside
+    # its own guard, L6: an error is this block's FAILED status, the table stands)
+    ctx.per_pass_reg = per_pass_reg
+    ctx.rows_by_label = {p['label']: {r['class_id']: r for r in p['rows']} for p in out_passes}
+    sensitivity = _sensitivity(ctx, sc)
     sentences = []
     flags = [CHECKED_FLAG]
     if scope['status'] != 'SINGLE_STAND_SCREEN':
@@ -2914,9 +3026,67 @@ def section(case, result, gauge_forces=None):
            'gauge_tolerance': ctx.gauge,
            'flatness': {'status': 'COMPUTED', 'not_supplied': False, 'what': FLATNESS_WHAT,
                         'passes': ctx.flat_passes, 'classes': ctx.flat_classes or [],
-                        'basis': list(FLATNESS_BASIS)}}
+                        'basis': list(FLATNESS_BASIS)},
+           'sensitivity': sensitivity}
     json.dumps(out, allow_nan=False)
     return out
+
+
+def _sensitivity(ctx, sc):
+    """``setup_check.sensitivity`` (SPEC24 package 7): not supplied without the input, else
+    the block of ``setup_sensitivity.section``; an error is the block's FAILED status (L6)."""
+    if sc.get('sensitivity') is None:
+        return bproc.not_supplied('setup_check.sensitivity is null or absent')
+    from . import setup_sensitivity
+    try:
+        return setup_sensitivity.section(ctx, sc)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.sensitivity', exc)
+
+
+def rows_from_states(mctx, items):
+    """The table rows of one or more consecutive checked passes from re-solved states (SPEC24
+    package 7). ``items``: in rolling order, ``(p, sub, state, src)`` with ``p`` the route's
+    pass, ``sub`` its (perturbed) sub-case, ``state`` the reduced result of ``sub`` and
+    ``src`` the pass's values in that state. Each pass's rows are formed by the fillers of the
+    table, with the pass as the pass under study of its own state (L15: nothing of another
+    state is read); the gauge budget runs over these passes, from the variation the route
+    carries into the first of them at the operating point (the passes before it are not
+    perturbed), with the route's stock gauge. Returns ``{label: {class_id: row}}`` and the gauge
+    entries ``{label: entry}``."""
+    local = [dict(p, src=src) for p, _, _, src in items]
+    g = _Ctx(mctx.case, None, local)
+    g.checked = local
+    g.local_states = {lp['label']: st for lp, (_, _, st, _) in zip(local, items)}
+    g.product_id, g.sc, g.doubled, g.loops = mctx.product_id, mctx.sc, mctx.doubled, {}
+    g.gauge_forces = None
+    labels = [p['label'] for p in mctx.checked]
+    i = labels.index(local[0]['label'])
+    carry0 = None
+    if i > 0:
+        prev = mctx.gauge_by_label[labels[i - 1]].get('budgets') or {}
+        carry0 = {e: (prev.get(e) or {}).get('exit') for e in GAUGE_ESTIMATES}
+    stock = mctx.checked[0]['src']['entry_thickness_m']
+    gauge = gauge_block(g, mctx.sc, stock=stock, carry0=carry0)
+    gauge['classes'] = None
+    by_label = {e['label']: e for e in gauge['passes']}
+    out = {}
+    for lp, (p, sub, state, _) in zip(local, items):
+        sp = dict(lp, is_case_pass=True, row_index=0)
+        pc = _Ctx(sub, state, [sp])
+        pc.checked, pc.last_label = mctx.checked, mctx.last_label
+        pc.product_id, pc.sc, pc.doubled = mctx.product_id, mctx.sc, mctx.doubled
+        pc.per_pass, pc.case_scope = 'all', 'this_pass'
+        pc.states = {sp['label']: {'label': sp['label'], 'status': 'CASE_PASS'}}
+        pc.model_ranges = {sp['label']: model_range(pc, sp)}
+        pc.gauge, pc.gauge_by_label = gauge, by_label
+        pc.gauge_forces = (lambda st=state: st.get('setup_gauge_forces'))
+        pc.loops, pc.flat_passes, pc.flat_classes = {}, [], None
+        out[sp['label']] = {r['id']: _pass_row(pc, r, sp, mctx.doubled)
+                            for r in mctx.per_pass_reg}
+    for e in gauge['passes']:
+        e.pop('_src', None)
+    return out, by_label
 
 
 CASE_ONLY_BASIS_START = 'The pass under study carries the roll stack'

@@ -738,6 +738,87 @@ def render_limitations_block():
     return '\n'.join(L)
 
 
+# ---------------------------------------------------------------- links (SPEC24 package 7)
+# Which per-pass class each setting of the sensitivity run can reach through the engine (P4R
+# 3.4, the structural zeros of house 3, read from the code paths): a class not named for a
+# setting has no path from it in the model. A structural zero is a missing link of the model,
+# not of the mill (register L-SET-10). The sensitivity run confirms every declared zero by
+# exactly equal re-solved values and says so when one is contradicted.
+_ROLL_GAP = ('mill_force', 'mill_torque', 'mill_power', 'mill_speed', 'skidding',
+             'model_domain', 'chatter_marks')
+_GAUGE = ('thickness', 'off_gauge_speed_change')
+_STACK = ('bending_range', 'roll_kiss', 'edge_tension', 'profile', 'flatness',
+          'profile_flatness_mismatch')
+_ROLL_HEAT = ('heat_stripes',)
+_STRIP_TEMPERATURE = ('fire', 'softening_in_coil')
+_TENSIONS = ('reel_tension_entry', 'reel_tension_exit', 'troughs_creases')
+_COIL = ('coil_ridges', 'coil_build', 'coil_locked_gauge_marks')
+LINK_CLASS_IDS = (_ROLL_GAP + _GAUGE + _STACK + _ROLL_HEAT + _STRIP_TEMPERATURE + _TENSIONS
+                  + _COIL + ('herringbone',))
+_ROLL_GAP_ALL = _ROLL_GAP + _GAUGE + _STACK + _ROLL_HEAT + _STRIP_TEMPERATURE
+LINKS = {
+    # speed with friction held: the roll speed, the power, the chatter margin and the heat
+    # going with it (roll temperatures, thermal crown, and through it the roll stack and the
+    # kiss stiffness of the gauge budget); the reel frequencies; not the roll gap, not the
+    # strip temperature
+    'exit_speed': ('mill_speed', 'mill_power', 'chatter_marks') + _GAUGE + _STACK
+                  + _ROLL_HEAT + ('coil_locked_gauge_marks',),
+    'entry_tension': _ROLL_GAP_ALL + ('reel_tension_entry', 'troughs_creases',
+                                      'coil_locked_gauge_marks'),
+    'exit_tension': _ROLL_GAP_ALL + ('reel_tension_exit', 'troughs_creases',
+                                     'coil_locked_gauge_marks'),
+    # the exit gauge of the pass; the next pass starts from it (``NEXT_PASS_LINKS``)
+    'reduction': tuple(c for c in LINK_CLASS_IDS if c != 'reel_tension_entry'),
+    # with friction held the oil film reaches only the friction slope of the speed term
+    'oil_inlet_temperature': _GAUGE,
+    'roll_roughness': _GAUGE,
+    # the roll stack is computed beside the roll gap and feeds nothing back (L-SHAPE-23); the
+    # gauge budget reads its kiss stiffness and edge drop
+    'bending': _STACK + _GAUGE,
+    'work_roll_camber': _STACK + _GAUGE,
+    'spray_level': _STACK + _ROLL_HEAT + _GAUGE,
+    # P4R 3.4 found the coolant temperature to reach nothing but the computed heat share; in
+    # the code it enters the roll temperature field, from which the thermal camber of the roll
+    # stack is formed (relative to it, so the change is at the solver's accuracy)
+    'coolant_temperature': _STACK + _GAUGE,
+    'work_roll_radius': _ROLL_GAP_ALL + ('coil_locked_gauge_marks',),
+    # added on to the strip temperature; no effect on flow stress or film
+    'coil_start_temperature': _STRIP_TEMPERATURE,
+}
+# the next pass, whose entry gauge the exit gauge of this pass moves: everything but its own
+# exit gauge (the rewind reel tension, the coil it winds)
+NEXT_PASS_LINKS = {'reduction': tuple(c for c in LINK_CLASS_IDS if c not in (
+    'reel_tension_exit', 'coil_ridges', 'coil_build'))}
+# with ``tribology.use_computed_friction`` the oil film sets the friction: these settings reach
+# the roll gap and everything that reads it
+FILM_SETTINGS = ('exit_speed', 'oil_inlet_temperature', 'roll_roughness')
+_FILM_REACH = _ROLL_GAP_ALL + ('coil_locked_gauge_marks',)
+# with friction held the oil film reaches the gauge budget only through the speed term, which
+# counts only with a stated size of the speed change
+_SPEED_TERM_ONLY = ('oil_inlet_temperature', 'roll_roughness')
+
+
+def linked(setting, class_id, case=None, next_pass=False):
+    """Whether the engine has a path from ``setting`` to the value of ``class_id`` on the pass
+    whose setting moves (``next_pass``: on the pass after it, for the settings of
+    ``NEXT_PASS_LINKS``; any other setting reaches nothing there). A class outside
+    ``LINK_CLASS_IDS`` counts as linked: nothing is declared for it."""
+    if class_id not in LINK_CLASS_IDS:
+        return True
+    if next_pass:
+        return class_id in NEXT_PASS_LINKS.get(setting, ())
+    reach = LINKS[setting]
+    case = case or {}
+    trib = case.get('tribology') or {}
+    if setting in FILM_SETTINGS and trib.get('use_computed_friction'):
+        return class_id in tuple(reach) + _FILM_REACH
+    if setting in _SPEED_TERM_ONLY:
+        dist = (case.get('setup_check') or {}).get('disturbances') or {}
+        if dist.get('exit_speed_fraction') is None:
+            return False
+    return class_id in reach
+
+
 def _validate_all():
     if CLASS_IDS[:len(bp.REJECT_CLASS_IDS)] != bp.REJECT_CLASS_IDS:
         raise ValueError('the product class ids must come first, in catalogue order')
@@ -747,6 +828,11 @@ def _validate_all():
         c.validate()
     for cid in DEFECT_CLASS.values():
         register_class(cid)
+    for cid in LINK_CLASS_IDS:
+        register_class(cid)
+    for reach in tuple(LINKS.values()) + tuple(NEXT_PASS_LINKS.values()):
+        for cid in reach:
+            register_class(cid)
     if set(ROW_STATUSES) != set(STATUS_SENTENCES) or set(TREATMENTS) != set(
             TREATMENT_SENTENCES):
         raise ValueError('every status and treatment needs its sentence')

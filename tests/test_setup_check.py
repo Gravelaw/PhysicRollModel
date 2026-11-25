@@ -127,8 +127,9 @@ class ValidationTests(unittest.TestCase):
                    'setup_check.provenance must be given')
         self.check(lambda c: c['setup_check'].update(per_pass='some'),
                    'setup_check.per_pass must be one of')
+        # SPEC24 package 7: the steps are fixed, not an input
         self.check(lambda c: c['setup_check'].update(sensitivity={'steps': 2}),
-                   'setup_check.sensitivity must be null or an empty object')
+                   'setup_check.sensitivity has unknown keys')
         self.check(lambda c: c['setup_check'].update(extra=1), 'setup_check has unknown keys')
 
     def test_defaults_and_v1(self):

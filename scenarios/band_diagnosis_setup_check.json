@@ -460,7 +460,11 @@
     "targets": null,
     "disturbances": null,
     "per_pass": "all",
-    "sensitivity": null,
+    "sensitivity": {
+      "passes": "last_checked",
+      "settings": null,
+      "workers": null
+    },
     "provenance": "synthetic demonstration of the set-up check: the mill-data demo route S1 to F2 with F2 as the pass under study; nothing entered but the route, the product comes from material.product"
   }
 }

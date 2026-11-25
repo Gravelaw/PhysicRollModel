@@ -61,7 +61,9 @@ def fixture(case_pass='F1', per_pass='all', workers=None):
     row = next(s for s in c['schedule'] if s['label'].startswith(case_pass))
     for k in sc.SUB_PASS_KEYS:
         c['pass'][k] = row[k]
-    c['setup_check'].update(route_labels=None, per_pass=per_pass, per_pass_workers=workers)
+    # Part B (package 7) is the demo's; not run here
+    c['setup_check'].update(route_labels=None, per_pass=per_pass, per_pass_workers=workers,
+                            sensitivity=None)
     return c
 
 

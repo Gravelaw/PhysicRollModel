@@ -241,6 +241,62 @@ These hold over the packages below.
   screw position, no gauge control credited"), so that the word "outside" is never read without
   it; the long row sentence is split into a short takeaway and details.
 
+- **A9, package 7 as built (Part B, first half).** `physicroll/setup_sensitivity.py`; opt-in
+  through `setup_check.sensitivity` (`passes`: `last_checked` or `all`; `settings`; `workers`;
+  null = not run); result block `setup_check.sensitivity`; tests
+  `tests/test_setup_check_sensitivity.py` (35 tests, two workers, about 45 s here). Demo, final
+  pass F2: 68 re-solved states, Part B about 3.2 min of a 4.2 min run with four processes. The
+  only artifact change is the declared one in the set-up demo
+  (`inputs.setup_check.sensitivity` from null to the entered object; `setup_check.sensitivity`
+  added). As built:
+  (a) twelve settings without tilt (O10); steps 2 % and 5 % of a relative setting (3.5 % for the
+  roll radius), 2 and 5 K, 10 and 25 kN per chock, 2 and 5 µm of camber; a cell is the change of
+  a margin in its own unit per unit of the setting, never an elasticity; linear when the two
+  steps agree within 15 % plus what the model resolves (base state re-solved with the solver
+  tolerances tightened tenfold, L13);
+  (b) cell statuses `NO_LINK_IN_MODEL`, `NO_EFFECT_AT_THIS_POINT` (worded "below what the model
+  resolves"), `LINEAR`, `NONLINEAR`, `STATUS_CHANGED_IN_STEP`, `FAILED`, `NOT_ASSESSABLE`; the
+  link table lives in `reject_register.LINKS` and each declared missing link is checked by
+  exactly equal re-solved values (the code contradicts P4R 3.4 on one point: the coolant
+  temperature does reach the roll stack; it is declared linked, the change is below what the
+  solver resolves);
+  (c) the planner's three figures in section 0 were F1 values; on F2 the cells reproduce the
+  research's F2 table (force against friction +2.16 on the coarse fixture, kiss force against
+  exit gauge -4.38/-4.42, strip exit temperature against entry tension -3.69 K per 100 %);
+  (d) "what moves it" (`moves`): the margins at risk against entered or published limits first,
+  each with the three settings that move it most; margins against computed limits follow and
+  say so ("Beside, against a limit the tool computes itself");
+  (e) one statement per pass (`pass_statements`): the margins already outside at the operating
+  point with what would bring each back (a bring-back figure is a linear estimate, says that it
+  is not checked, and says when the same move is ended first by another margin), and the rows
+  not counted in any window with their plain reasons;
+  (f) one line per setting (`setting_windows`, the per-direction data stays in `windows`), among
+  the margins still within their limits, ended only by margins against entered or published
+  limits, computed-limit margins beside. Window statuses: `CONFIRMED`, `LINEAR_ESTIMATE_ONLY`,
+  `NO_MARGIN_USED_UP_IN_RANGE`, `NO_LINK_IN_MODEL` (no state is run; "a gap of the model, says
+  nothing about the mill"; oil temperature and roughness add "act only through friction, which
+  is held here"), `CHECK_STATE_LOST_A_ROW` (a row with a margin at the operating point that is
+  not assessable in the check state ends the claim; never "no margin used up"),
+  `USED_UP_AMOUNT_NOT_KNOWN`, `NOT_ESTABLISHED`, and `ALREADY_OUTSIDE` over them;
+  (g) search ranges: the entered bending range and work-roll diameter range, else ±50 % of the
+  setting, ±20 K for a temperature and never below 0 °C, ±200 µm of camber, the pass's own
+  gauges for the exit gauge;
+  (h) a change to Part A found here: a bending-for-flat search that ends beyond the bending
+  range of the entered data sheet is **outside the limit by an amount not known**
+  (`outside_amount_not_known`), not "not assessable"; beyond the roll model's own ±500 kN
+  without a data sheet it stays without a value (`estimates_without_value`). Headline order:
+  rows outside by a known amount first by size, then rows outside by an amount not known in
+  register order, then rows within;
+  (i) speed, oil inlet temperature and roughness cells and windows read "with friction held".
+  **For package 8:** these are the cells and windows it turns into ranges; with friction held,
+  oil temperature and roughness have no link at all, so their windows read `NO_LINK_IN_MODEL`
+  until the second end exists. The speed-change row of the budget (A8 (f)) is still the
+  budget's own term. A window sentence must never read as bracketing a mill (A2).
+  **For packages 9 and 10:** the report block is a plain list (statement per pass, what moves
+  it, one line per setting); the roll model's estimates still appear under their internal names
+  ("pointwise level", "kernel level") in these sentences; the run costs minutes, so the app must
+  offer it as a separate, announced step and never run it by default.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s40/p4a/`

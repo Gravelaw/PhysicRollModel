@@ -4286,7 +4286,39 @@ def _setup_check_block(r):
     out.append('<p>Rows by status: ' + _e('; '.join(
         f'{SETUP_STATUS_WORDS.get(k, k)} {v}' for k, v in counts.items())) + '.</p>')
     out.append(_ul([_e(t) for t in sc.get('limitations') or []]))
+    out.append(_sensitivity_block(sc.get('sensitivity')))
     return ''.join(out) + '</section>'
+
+
+SENS_CELL_WORDS = {'NO_LINK_IN_MODEL': 'the model has no link here',
+                   'NO_EFFECT_AT_THIS_POINT': 'no effect at this point',
+                   'LINEAR': 'linear (the two steps agree)', 'NONLINEAR': 'not linear',
+                   'STATUS_CHANGED_IN_STEP': 'changes within the step',
+                   'FAILED': 'a state did not finish', 'NOT_ASSESSABLE': 'not assessable'}
+
+
+def _sensitivity_block(sv):
+    """SPEC24 package 7: Part B of the set-up check (nothing when it was not run): what moves
+    each margin at risk, the window of each setting, the cells by status. Package 9
+    consolidates the set-up page."""
+    if not isinstance(sv, dict) or sv.get('not_supplied'):
+        return ''
+    out = ['<h3>What moves it, and how far a setting can go (Part B)</h3>']
+    if _bad(sv):
+        return out[0] + _state_p(_bad(sv))
+    out.append('<p>From re-solved states of the pass, one setting at a time with the others '
+               'held; a window is a linear estimate checked by one re-solved state.</p>')
+    for p in sv.get('pass_statements') or []:
+        out.append(f'<p>{_e(p["sentence"])}</p>')
+    out.append('<h4>Margins at risk and the settings that move them most</h4>')
+    out.append(_ul([_e(m['sentence']) for m in sv.get('moves') or []]))
+    out.append('<h4>How far each setting can go</h4>')
+    out.append(_ul([_e(w['sentence']) for w in sv.get('setting_windows') or []]))
+    counts = sv.get('margin_cell_counts') or {}
+    out.append('<p>Margin cells by status: ' + _e('; '.join(
+        f'{SENS_CELL_WORDS.get(k, k)} {v}' for k, v in counts.items())) + '.</p>')
+    out.append(_ul([_e(t) for t in sv.get('limitations') or []]))
+    return ''.join(out)
 
 
 def _thermal_block(r):

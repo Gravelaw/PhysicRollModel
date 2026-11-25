@@ -50,7 +50,8 @@ def fixture():
     c['model_options']['cells'] = 64
     c['gauge_control'] = c['drive'] = None
     c['schedule'] = [s for s in c['schedule'] if s['label'].split()[0] in KEEP]
-    c['setup_check'].update(route_labels=None, per_pass='all', per_pass_workers=1)
+    # Part B (package 7) is the demo's; not run here
+    c['setup_check'].update(route_labels=None, per_pass='all', per_pass_workers=1, sensitivity=None)
     return c
 
 
