@@ -37,6 +37,7 @@ Maintained documents built from these reports:
 | [phase4-repo-and-framing.md](phase4-repo-and-framing.md) (2026-11-23) | Research for Phase 4, repository side: what the code can already compute toward a product-first recipe, the recorded limitations against that goal, three Houses of Quality worked for one product with computed sensitivities, a pass-count search, a speed sweep along a coil, which rejects have a margin, and candidate packages | none (repository results and its own calculations only) |
 | [product-requirements-foil.md](product-requirements-foil.md) (2026-11-25) | What each of the 19 foil products is rejected on, with numbers; which rejects arise in rolling and what drives them; published last-pass set-ups; a matrix of product against reject class | `PQF` |
 | [product-requirements-strip.md](product-requirements-strip.md) (2026-11-25) | The same for the 8 thin strip products (fin stock, brazing sheet, litho sheet, can stock, closure sheet, transformer strip) | `PQS` |
+| [transitions-models-and-open-data.md](transitions-models-and-open-data.md) (2026-11-25) | Threading, acceleration, deceleration and tail-out: which published equations are complete enough to code, which open data exist to check them (one steel pilot-mill table for the steady speed effect; no time series through a ramp), a judgement per phase, and the plant measurements that would close the gap | `TR` |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.
