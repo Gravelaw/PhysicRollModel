@@ -80,6 +80,22 @@ distinction (R21).
 
 Total about 4,650-6,050 lines. Then section E (end of phase) and section O (open points).
 
+## Reviewer's amendments
+
+These hold over the packages below.
+
+- **A1, open points.** The defaults of section O are accepted as written, with one exception:
+  **O1.** Before package 1 is built, a short research pass transcribes the strip tensions and
+  the torque column of the four TR-BOE20 tests from the thesis (appendix E), with their read
+  tags. If they are obtained, package 1 uses them and the benchmark verdicts are decided again
+  on the real tensions; if not, the default (assumed tensions, torque without a reference)
+  holds and the benchmark says so.
+- **A2, wording that follows from the benchmark.** The sheet roll-gap model does not reproduce
+  the steel table: a recorded discrepancy on the thin hard strip and a force trend of the wrong
+  sign on the thick soft strip (no rate term). No sentence of this phase may say that the
+  benchmark supports the tool's speed results. What it supports is the form of the
+  friction-against-speed law backed out from measured slip.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s41/p4b/`
