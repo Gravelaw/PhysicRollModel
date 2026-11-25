@@ -11,8 +11,12 @@ verification only; the screening itself is not validated against plant data.
 import copy
 import json
 import random
+import re
+import shutil
+import subprocess
 import unittest
 
+from physicroll import band_app_assets as assets
 from physicroll import band_plain as bpl
 from physicroll import band_sensors as bsensors
 from physicroll import band_width as bw
@@ -420,6 +424,103 @@ class EditRuleTest(ServerCase):
             if preset['case'].get('width_model'):
                 self.assertEqual(engine_levels(out['case']), engine_levels(preset['case']))
                 self.assertEqual(out['model'], p['model'] | {'side': out['model']['side']})
+
+
+NODE = shutil.which('node')
+STRIP_HARNESS = r"""
+var window = {innerWidth: %(width)d}, app = {clientWidth: %(width)d};
+function esc(x) { return String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function mmInt(m) { return Math.round(m * 1000) + ' mm'; }
+function mmSmall(m) { return (m * 1000).toFixed(1) + ' mm'; }
+function sig(x) { return String(x); }
+function um(m) { return (m * 1e6).toFixed(1) + ' um'; }
+%(code)s
+var out = [];
+JSON.parse(%(cases)s).forEach(function (o) { out.push(drawStrip(o)); });
+console.log(JSON.stringify(out));
+"""
+
+
+def drawn_strips(cases, width=1200):
+    """The SVG text of the page's own drawStrip (from the built assets) for each option set."""
+    js = assets.APP_JS
+    code = js[js.index('var W = 1000'):js.index('function legend(')]
+    src = STRIP_HARNESS % {'width': width, 'code': code, 'cases': json.dumps(json.dumps(cases))}
+    out = subprocess.run([NODE, '-e', src], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def strip_layout(svg):
+    """Roll bar bottom, strip top, baseline of the roll-growth line and the candidate letters
+    (x, baseline y) of one drawn strip."""
+    roll = re.search(r'class="workroll" x="[^"]+" y="([^"]+)" width="[^"]+" height="([^"]+)"', svg)
+    strip = re.search(r'class="strip" data-strip="1" x="[^"]+" y="([^"]+)"', svg)
+    base = re.search(r'class="tick" stroke-dasharray="2 3"', svg)
+    y0 = float(re.search(r'y1="([^"]+)" y2="[^"]+" class="tick" stroke-dasharray', svg).group(1)) \
+        if base else None
+    letters = [(float(x), float(y)) for x, y in
+               re.findall(r'<text x="([^"]+)" y="([^"]+)"[^>]*class="predletter"', svg)]
+    return float(roll.group(1)) + float(roll.group(2)), float(strip.group(1)), y0, letters
+
+
+@unittest.skipUnless(NODE, 'needs node to run the page script')
+class StripLettersTest(unittest.TestCase):
+    """Candidate letters stacked over close marks keep clear of the work-roll bar, its label
+    and the roll-growth line; without letters the strip sits where it always did."""
+
+    def base(self, **kw):
+        nozzles = [{'index': i, 'number': i + 1, 'pos': 0.03 + 0.052 * i, 'level': 1.0}
+                   for i in range(28)]
+        o = {'barrel': 1.5, 'edge': 0.15, 'width': 1.2, 'rows': 1, 'nozzles': nozzles,
+             'label': 'strip', 'bands': [{'x': 0.62}, {'x': 0.99}]}
+        o.update(kw)
+        return o
+
+    def result(self, positions):
+        z = [0.015 * i for i in range(101)]
+        return {'tolerance_m': 0.013,
+                'thermal_profile': {'z_m': z, 'local_deviation_m': [1e-6 * (i == 40) for i in
+                                                                    range(101)]},
+                'predicted': [{'kind': k, 'label': k, 'positions_m': xs} for k, xs in positions],
+                'matches': []}
+
+    def test_letters_clear_the_roll_bar(self):
+        kinds = ('steady_stripes', 'blocked_or_low_level_nozzles', 'event_nozzles',
+                 'event_stripe_peaks', 'two_tone')
+        cases = [
+            self.result([('steady_stripes', [0.62]), ('blocked_or_low_level_nozzles', [0.615]),
+                         ('event_nozzles', [0.985, 1.03]), ('event_stripe_peaks', [0.99])]),
+            # more close marks than rows: the letters stop at the largest stack
+            self.result([(k, [0.62 + 0.001 * i]) for i, k in enumerate(kinds)]),
+            self.result([('steady_stripes', [0.9])]),
+        ]
+        for width in (1200, 390):
+            for off_centre in (False, True):
+                for rows in (1, 3):
+                    opts = [self.base(result=r, rows=rows,
+                                      edge=0.05 if off_centre else 0.15) for r in cases]
+                    for o, svg in zip(opts, drawn_strips(opts, width)):
+                        roll_bottom, top, y0, letters = strip_layout(svg)
+                        stacked = len({y for _, y in letters})       # rows of letters
+                        with self.subTest(width=width, off_centre=off_centre, rows=rows,
+                                          stacked=stacked):
+                            self.assertTrue(letters)
+                            self.assertLessEqual(stacked, 4)
+                            # a 12 px bold capital reaches about 9 px above its baseline
+                            self.assertGreater(min(y for _, y in letters) - 10, roll_bottom)
+                            self.assertGreater(top, max(y for _, y in letters))
+                            self.assertLess(y0, roll_bottom - 14)
+                        self.assertEqual(top - roll_bottom, 20 + 13 * (max(
+                            round((top - 4 - y) / 13) for _, y in letters)))
+
+    def test_no_gap_without_letters(self):
+        for width in (1200, 390):
+            plain, with_line = drawn_strips([self.base(), self.base(result={
+                'thermal_profile': self.result([])['thermal_profile']})], width)
+            for svg in (plain, with_line):
+                roll_bottom, top, _, letters = strip_layout(svg)
+                self.assertEqual(letters, [])
+                self.assertEqual(top - roll_bottom, 20)
 
 
 if __name__ == '__main__':
