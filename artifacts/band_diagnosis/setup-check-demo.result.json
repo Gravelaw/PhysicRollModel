@@ -16004,6 +16004,10 @@
     "not_supplied": false,
     "passes": [
       {
+        "estimate_names": {
+          "kernel": "if strip tension acts weakly on the gauge",
+          "pointwise": "if strip tension acts strongly on the gauge"
+        },
         "is_case_pass": false,
         "label": "S1 0.260->0.135 mm (assumed stock route)",
         "model_range": {
@@ -17197,6 +17201,10 @@
         }
       },
       {
+        "estimate_names": {
+          "kernel": "if strip tension acts weakly on the gauge",
+          "pointwise": "if strip tension acts strongly on the gauge"
+        },
         "is_case_pass": false,
         "label": "S2 0.135->0.085 mm (assumed stock route)",
         "model_range": {
@@ -18413,6 +18421,10 @@
         }
       },
       {
+        "estimate_names": {
+          "kernel": "if strip tension acts weakly on the gauge",
+          "pointwise": "if strip tension acts strongly on the gauge"
+        },
         "is_case_pass": false,
         "label": "S3 0.085->0.050 mm (assumed stock route)",
         "model_range": {
@@ -19606,6 +19618,10 @@
         }
       },
       {
+        "estimate_names": {
+          "kernel": "if strip tension acts weakly on the gauge",
+          "pointwise": "if strip tension acts strongly on the gauge"
+        },
         "is_case_pass": false,
         "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
         "model_range": {
@@ -20777,6 +20793,10 @@
         }
       },
       {
+        "estimate_names": {
+          "kernel": "if strip tension acts weakly on the gauge",
+          "pointwise": "if strip tension acts strongly on the gauge"
+        },
         "is_case_pass": true,
         "label": "F2 0.030->0.018 mm (plant pass 2, final)",
         "model_range": {
@@ -37244,7 +37264,7 @@
                 0.115,
                 0.14
               ],
-              "range_from": "the work-roll diameter range of the mill data sheet you entered",
+              "range_from": "the work-roll radius range, from the diameter range of the mill data sheet you entered",
               "status": "COMPUTED",
               "steps": [
                 0.02,
@@ -37327,7 +37347,7 @@
         "An added parabolic work-roll camber (on radius) on F2, 30 \u2192 18 \u00b5m: raised by about 200 \u00b5m (the end of the range searched), the re-solved state has bending for a flat strip against the bending range (pointwise level of the roll model and kernel level of the roll model) below -250 kN per chock (the bottom of the mill's bending range) by an amount not known; so the margin is used up somewhere between about 5 \u00b5m (the larger step, where it still has room) and 200 \u00b5m; it can fall by about 16.3 \u00b5m before the first margin, bending for a flat strip against the bending range (kernel level of the roll model), is used up (linear estimate, checked by one re-solved state); by the other estimate about 17.1 \u00b5m; in that state bending for a flat strip against the bending range (kernel level of the roll model) above 400 kN per chock (the top of the mill's bending range) by an amount not known, past the limit already, so the margin is used up at or before this change. One setting at a time, the others held.",
         "The spray level (as its heat-transfer coefficient, which the header's flow exponent links to the flow) on F2, 30 \u2192 18 \u00b5m: it can rise or fall to either end of the range searched (1700 W/m2K to 5100 W/m2K, a search range of 50 % either way) without using up a margin against an entered or published limit, checked by one re-solved state at each end. One setting at a time, the others held.",
         "The coolant temperature on F2, 30 \u2192 18 \u00b5m: the model links it to the margins, but the change is below what the model resolves at this point; it can rise or fall to either end of the range searched (25 \u00b0C to 65 \u00b0C, a search range of 20 K either way) without using up a margin against an entered or published limit, checked by one re-solved state at each end. One setting at a time, the others held.",
-        "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can rise or fall to either end of the range searched (115 mm to 140 mm, the work-roll diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state at each end. One setting at a time, the others held.",
+        "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can rise or fall to either end of the range searched (115 mm to 140 mm, the work-roll radius range, from the diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state at each end. One setting at a time, the others held.",
         "The work-roll roughness on F2, 30 \u2192 18 \u00b5m: with friction held, the tool has no link from it to any margin of the table against an entered or published limit, so no window is given; this is a gap of the model and says nothing about the mill (it acts only through friction, which is held here). With friction from the tool's unfitted placeholder law, raised by about 0.0723 \u00b5m (48.2 %) (the linear estimate), the re-solved state has bending for a flat strip against the bending range (pointwise level of the roll model and kernel level of the roll model) above 400 kN per chock (the top of the mill's bending range) by an amount not known; so the margin is used up somewhere between about 0.0075 \u00b5m (5 %) (the larger step, where it still has room) and 0.0723 \u00b5m (48.2 %); it can fall to the end of the range searched (0.075 \u00b5m to 0.225 \u00b5m, a search range of 50 % either way) without using up a margin against an entered or published limit, checked by one re-solved state there. One setting at a time, the others held.",
         "The strip temperature at the entry coil on F2, 30 \u2192 18 \u00b5m: the tool has no link from it to any margin of the table against an entered or published limit, so no window is given; this is a gap of the model and says nothing about the mill. One setting at a time, the others held.",
         "Speed term of the gauge budget on F2, 30 \u2192 18 \u00b5m, from re-solved states: with friction held, the model has no link from the speed to the roll gap; with friction from the tool's unfitted placeholder law, the roll force falls by 271 kN per m/s of exit speed, a gauge elasticity to speed of -0.496 with the gap open and -0.34 with the work rolls touching outside the strip. The budget's own estimate from the mean slope of the tool's unfitted placeholder law: -0.451 with the gap open and -0.308 with the work rolls touching outside the strip."
@@ -37456,7 +37476,7 @@
         {
           "already_outside": true,
           "label": "F2 0.030->0.018 mm (plant pass 2, final)",
-          "sentence": "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can rise or fall to either end of the range searched (115 mm to 140 mm, the work-roll diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state at each end. One setting at a time, the others held.",
+          "sentence": "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can rise or fall to either end of the range searched (115 mm to 140 mm, the work-roll radius range, from the diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state at each end. One setting at a time, the others held.",
           "setting": "work_roll_radius",
           "statuses": [
             "NO_MARGIN_USED_UP_IN_RANGE",
@@ -39829,8 +39849,8 @@
             0.115,
             0.14
           ],
-          "range_from": "the work-roll diameter range of the mill data sheet you entered",
-          "sentence": "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can rise to the end of the range searched (115 mm to 140 mm, the work-roll diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state there. One setting at a time, the others held.",
+          "range_from": "the work-roll radius range, from the diameter range of the mill data sheet you entered",
+          "sentence": "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can rise to the end of the range searched (115 mm to 140 mm, the work-roll radius range, from the diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state there. One setting at a time, the others held.",
           "setting": "work_roll_radius",
           "status": "ALREADY_OUTSIDE",
           "unit": "m",
@@ -39935,8 +39955,8 @@
             0.115,
             0.14
           ],
-          "range_from": "the work-roll diameter range of the mill data sheet you entered",
-          "sentence": "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can fall to the end of the range searched (115 mm to 140 mm, the work-roll diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state there. One setting at a time, the others held.",
+          "range_from": "the work-roll radius range, from the diameter range of the mill data sheet you entered",
+          "sentence": "The work-roll radius (regrind) on F2, 30 \u2192 18 \u00b5m: it can fall to the end of the range searched (115 mm to 140 mm, the work-roll radius range, from the diameter range of the mill data sheet you entered) without using up a margin against an entered or published limit, checked by one re-solved state there. One setting at a time, the others held.",
           "setting": "work_roll_radius",
           "status": "ALREADY_OUTSIDE",
           "unit": "m",

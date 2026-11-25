@@ -564,8 +564,14 @@ class CommittedArtifactTests(unittest.TestCase):
         self.assertEqual(s['route']['case_pass_label'].split()[0], 'F2')
         html = (ART / 'setup-check-demo.report.html').read_text(encoding='utf-8')
         self.assertIn('Set-up check: what the product is rejected on', html)
+        # SPEC24 package 9: a pass's weakest-margin sentence is replaced by the one-line summary
+        # at the top of the part; every other sentence is on the page with the roll model's
+        # estimates under their plain names (A7)
+        weakest = {p['weakest']['sentence'] for p in s['passes']} - set(s['sentences'])
+        names = s['passes'][-1]['estimate_names']
         for t in sc.all_sentences(s):
-            self.assertIn(brep._e(t), html)
+            if t not in weakest:
+                self.assertIn(brep._e(brep.sc_plain(t, names)), html)
 
 
 class HelperTests(unittest.TestCase):

@@ -1543,6 +1543,14 @@ such rows (it cannot be ranked by size).
 and for the route (a range: its lower end; ties by the register's class order). It is named to
 read first, never as a verdict on the pass.
 
+**The two estimates of the roll model by name** (SPEC24 package 9). Each checked pass carries
+`estimate_names`, the plain name of each roll-model level on that pass, read from the pass's
+own feedback stiffness as the app does: the level with the larger stiffness reads "if strip
+tension acts strongly on the gauge", the other "if strip tension acts weakly on the gauge" (in
+the demo the pointwise level is the strong one on every pass). The row sentences keep the
+internal names; the report shows them under these names (section 12) and keeps the internal
+names in its provenance lines only.
+
 **Product targets, the gauge budget and flatness (SPEC24 package 6).** The product's targets
 are the catalogue's acceptance limits (its thickness tolerance classes and flatness limits, each
 with its source and read tag); `setup_check.targets` (section 5.3) confirms them, picks one
@@ -6358,7 +6366,7 @@ case". Sections of the lengthwise demo report
 | Transverse-band (chatter) screening: supporting detail | Key model numbers, What the model predicts on the strip, Chatter stability, Pass-schedule sweep, Frequency-speed map, Forced response and time trace, Levers (with coolant spray coverage and other screens) |
 | Process: friction, flow stress, pass heating | section 8: friction against speed, flow stress per pass (supplied, computed, used), pass heating, speed-consistent critical speed; with pass records, the block "Friction from your pass records" (section 8.5: one row per record with the friction from force, slip and torque and their first-order intervals, the joint value, the agreement, the load and slip exponents; the summary sentence; the implied contact friction; a warning that nothing is applied); with `mill_limits`, the block "Mill limits" (section 3.13: one table with the passes as columns, the roll-gap model, force, torque, slip, roll speed, roll and motor power and reel tensions, then every check as a word (within, above the limit, below the minimum, no limit entered, ...) and the pass status; a table of the roll, strip and coil checks with their reasons; the flags and limitations of the section) |
 | Recipe rules: softening of the coil, pinhole limit by gauge | with `recipe_checks` (sections 3.1 and 3.12): the coil temperature and where it comes from; a table of the battery 90 C row, the alloy's softening-onset status and each published onset row (status in words and the plain sentence); the pinhole limits at the final gauge per standard and grade (gauge band, maximum per m², status, source and read tag, sentence); what the sources do not give; flags and limitations. Nothing without the section |
-| Set-up check: what the product is rejected on | with `setup_check` (section 3.14): the product's scope sentence first where it applies; the route, what is left out and what is checked; per checked pass a doubtful line where the roll-gap model is outside its range, the smallest margin and a table of every class (value, limit, where the limit comes from, margin, status in words, the plain sentence); the route rows; the classes without a model, set before or after rolling or of the doubled pass collapsed; rows by status; limitations; with `setup_check.sensitivity` (SPEC24 package 7) the Part B lists: per margin at risk the settings that move it most, the window of each setting in each direction, the margin cells by status and the limitations of Part B (package 9 consolidates the set-up page). Nothing without the section |
+| Set-up check: what the product is rejected on | with `setup_check` (section 3.14); laid out block by block under "The set-up check part" below: the answer first (product, route, the margin closest to an entered or published limit per checked pass, the statement that it is not a verdict), one table per checked pass (the last open), the route rows, then Part B with `setup_check.sensitivity`. Nothing without the section |
 | Gauge control, drive and incoming variation | section 9 |
 | Limitations and sources | result limitations, known disagreements in the literature, sources |
 
@@ -6505,6 +6513,96 @@ unchanged. Onset heights limited
 by the reporting threshold are printed as "≤ ... (limited)" and are upper bounds. The global
 (whole-sheet) released mode is printed as an indicator only, not charted, and is not a band
 prediction (7.2).
+
+**The set-up check part** (SPEC24 package 9; `artifacts/band_diagnosis/setup-check-demo.report.html`)
+is one part of the report, shown only when the result carries `setup_check` (the page of a
+result without it is unchanged, its style included). It is built so that the first screen gives
+the answer and everything else opens on demand (`<details>`, no script); it prints with the
+collapsed headings visible. Block by block:
+
+1. **The answer, on one screen.** The product (and the product's scope sentence where the tool's
+   single-stand screen does not cover it, framed as a warning); the route in short labels with
+   the pass under study, the passes checked, the rows left out and whether the last pass is
+   doubled (hover a label for the full schedule label); then one line per checked pass: the
+   row closest to an entered or published limit, its value against its limit and where the
+   limit comes from, the status in words with the margin, and, for a thickness row, its
+   condition ("at a held screw position, no gauge control credited"). The route's closest row
+   is marked. Directly under it: "A margin from a screening model compared with a literature
+   limit; not a verdict on the product." A legend gives the six kinds of status (mark, colour
+   and words) and the four origins of a limit.
+2. **How to read this part** (collapsed): what a margin and a status are, why a limit the tool
+   computes itself is read apart, and the two estimates of the roll model by name.
+3. **Closest to a limit the tool computes itself** (collapsed): the rows against the chatter
+   critical speed, the kiss bending, the critical ridge height or the trough threshold, each
+   with its status and full sentence (A6 (b): they never enter the headline).
+4. **The table, pass by pass.** One collapsible block per checked pass; its heading carries the
+   pass, "pass under study", "doubtful" where the roll-gap model is outside its range, and the
+   row count per kind of status. The last checked pass is open. Rows are grouped: what the
+   product must meet, the pass and the mill, marks and defects on the strip. Columns: what is
+   checked, value (a range where there are estimates), limit with its kind ("at most", "at
+   least", a window) and a mark saying where it comes from (entered, published, computed by the
+   tool, threshold set by the tool; the source and its tag in the mark's title and in the
+   details), margin ("room ...", "outside by ...", "none: at the limit"; a share of the limit
+   only up to 100 %; a percentage quantity in percentage points), and status. A row with a
+   status and no number says what kind of check it is ("inside its range", "a check without a
+   number" for the roll-gap model's range); a row without a model reads "no model", one that
+   needs an input "needs your value". The roll-kiss row reads as what it compares: "bending in
+   use: 0 kN per chock", "the rolls clear above 241 to 244 kN per chock" (computed by the tool:
+   the work rolls touch below it) and "241 to 244 kN per chock short", with no share of the
+   limit anywhere (the value is a setting, so the share carries no information). The status is in
+   words with a mark (✓ within, ▲ close: within with less than 10 % of the limit left, ✕
+   outside, ◐ depends on the estimate, ⊖ not assessed, dashed circle: no comparison) and a
+   colour, all three formed from the same status (L17). Under the status a few words of
+   condition: the gauge budget's ("at a held screw position, no gauge control credited", or
+   the loop credited for the once-per-revolution part only), "against a limit the tool computes
+   itself", or the plain reason a row is not assessable. A row's "details" (closed) holds the
+   long sentence, the estimates, for a thickness row what the gauge variation is made of and
+   the disturbances, the limit's source line and a provenance line (where the values come
+   from, the engine paths and the internal names of the roll model's estimates; the only
+   place those appear).
+5. **The route and the final gauge**: the classes judged once for the route in the same
+   table; the classes with no model, set before or after rolling or of the doubled pass
+   collapsed with their sentences.
+6. **How this check was made, and its limits** (collapsed): the section's own sentences, rows
+   by status, the limitations and the provenance of the inputs (an input path in the app's
+   words: "the product under What are you rolling").
+7. **Part B** (only with `setup_check.sensitivity`): the number of re-solved states; per pass
+   what is already outside at the operating point with what would bring each back (a linear
+   estimate, not checked, and what the same move uses up first), the rows not counted in any
+   window collapsed with their reasons, and the full statement collapsed; the box **Friction
+   ends** with the once-per-pass sentence on the tool's two assumptions on friction, placed
+   above everything that shows an end (A2, A10); **What moves it**: one table per group of
+   limits (entered or published first, then "beside, against a limit the tool computes
+   itself"), per margin at risk its status and margin, then the settings that move it most
+   with the step, the estimate and the friction end where they apply, the change of the margin
+   ("more room" / "less room" in the margin's unit) and a bar to the right (more room) or left
+   (less room) scaled to the largest change of that margin, and a line with the settings the
+   model has no link from ("a gap of the model that says nothing about the mill") and those
+   below what it resolves; **How far each setting can go**: one table, a line on the margins
+   already outside first; per setting its value now, a range bar, how far down, how far up,
+   what ends it and the status of each direction ("↕" when both agree); a setting's name is
+   short, its qualifier on a second line. A setting with two
+   friction ends has a heading row and one row per end, each named. The range bar draws only
+   what the run holds: the range searched (grey), the operating point (tick), solid to where a
+   margin is used up (with an end mark), solid to the range end where none is, light over a
+   bracket where the amount is not known, nothing where there is no window. The status words
+   are short ("ends here (checked)", "linear estimate only", "none used up in range", "no link in the
+   model", "amount not known", "not established", "others already outside"), each explained in
+   the legend under the table; "no link" reads "no window: a gap of the model" in the row. The
+   full sentence of each setting, the speed term of the gauge budget, the full sentence of each
+   margin and the matrix of every cell (margin against setting, the change for the smaller step
+   or the cell status in words, both friction ends) are collapsed below, with Part B's
+   limitations.
+
+The roll model's two estimates are named in the part by what they mean for the pass, as in the
+app: "if strip tension acts strongly on the gauge" (the roll model with tension acting at each
+place across the width on its own, the published form; in the engine the pointwise level) and
+"if strip tension acts weakly on the gauge" (tension spreading sideways across the width, the
+tool's second estimate; the kernel level). Which one acts strongly is read from each pass's own
+feedback stiffness (`setup_check.passes[].estimate_names`). The page has a dark theme (it follows
+the reader's system setting; the charts of the other sections keep a light card) and keeps text
+contrast at 4.5:1 or more in both themes; at a phone's width the wide tables scroll inside their
+own box.
 
 ## 13. Verification evidence
 

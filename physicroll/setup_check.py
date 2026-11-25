@@ -3084,7 +3084,10 @@ def section(case, result, gauge_forces=None):
                            'is_case_pass': p['is_case_pass'],
                            'model_range': ctx.model_ranges[p['label']],
                            'pass_name': pass_name(p['label'], p['src']),
-                           'rows': rows, 'weakest': _weakest(rows)})
+                           'rows': rows, 'weakest': _weakest(rows),
+                           # SPEC24 package 9 (added key): the plain names of the roll
+                           # model's two estimates on this pass, from its own state (A7)
+                           'estimate_names': _level_words(ctx, p)})
     route_rows = [_route_row(ctx, r, doubled) for r in route_reg]
     for e in ctx.gauge['passes']:
         e.pop('_src', None)

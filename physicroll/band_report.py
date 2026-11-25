@@ -4150,8 +4150,14 @@ def _recipe_block(r):
     return ''.join(out) + '</section>'
 
 
-# SPEC24 package 4: the set-up check, one table per checked pass (status in words, never a
-# verdict); every status of reject_register.ROW_STATUSES has its words here
+# ============================================================================== set-up check
+# SPEC24 packages 4 to 9: the part "Set-up check" of the report (only with ``setup_check``).
+# Package 9 lays the part out for a plant reader: the answer on the first screen (scope, route,
+# per checked pass the margin closest to an entered or published limit), one table per checked
+# pass (the final pass open, the others collapsed), then Part B (what moves it, windows). Every
+# status is shown in words with a mark and a colour computed from the same status (L17); the
+# long sentences, the estimates and the provenance open on demand. Presentation only: every
+# number, status and sentence is read from the result.
 SETUP_STATUS_WORDS = {
     'WITHIN_LIMIT': 'within the limit', 'OUTSIDE_LIMIT': 'outside the limit',
     'WITHIN_FOR_EVERY_ESTIMATE': 'within the limit for each estimate',
@@ -4168,159 +4174,1290 @@ SETUP_STATUS_WORDS = {
     'NOT_ASSESSABLE': 'not assessable',
     'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'limit in another unit or condition: not compared',
     'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'not assessed: needs your value'}
+SC_NOT_ASSESSED = ('NOT_ASSESSABLE', 'LIMIT_NOT_ENTERED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE',
+                   'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED')
+SC_CLOSE_FRACTION = 0.10   # SPEC24 package 9: amber "within 10 %" (as band_plain.ML_CLOSE_FRACTION)
+# the mark, colour class and legend words of each kind of status (one source for all three)
+SC_KINDS = {'within': 'within', 'close': 'close', 'outside': 'outside',
+            'depends': 'depends on the estimate', 'not_assessed': 'not assessed',
+            'no_comparison': 'no comparison'}
+SC_KIND_LEGEND = {'within': 'within the limit', 'close': 'within, less than 10 % of the limit left',
+                  'outside': 'outside the limit', 'depends': 'depends on the estimate',
+                  'not_assessed': 'not assessed: no limit entered, a value needed, a limit in '
+                                  'another unit, or not assessable',
+                  'no_comparison': 'no comparison: no published limit or no model'}
+SC_ORIGIN_WORDS = {'entered': 'entered', 'published': 'published',
+                   'computed': 'computed by the tool',
+                   'tool_threshold': 'threshold set by the tool', 'none': ''}
+SC_GROUPS = (('product', 'What the product must meet'), ('pass_and_mill', 'The pass and the mill'),
+             ('marks', 'Marks and defects on the strip'))
+SC_COLUMNS = ('what is checked', 'value', 'limit', 'margin', 'status')
+SC_STATEMENT = ('A margin from a screening model compared with a literature limit; not a verdict '
+                'on the product.')
+# A7: the roll model's two estimates in user text (internal names only in the provenance line)
+SC_LEVEL_INTERNAL = {'pointwise': 'pointwise level of the roll model',
+                     'kernel': 'kernel level of the roll model'}
+SC_LEVELS_OF = 'the two tension-feedback levels of the roll model (pointwise and kernel)'
+SC_LEVEL_FALLBACK = {'pointwise': 'by the first estimate of the roll model',
+                     'kernel': 'by the second estimate of the roll model'}
+SC_LEVEL_WHAT = {'pointwise': 'strip tension acting at each place across the width on its own '
+                              '(the form of the published mill models)',
+                 'kernel': 'strip tension spreading sideways across the width (the tool\'s '
+                           'second estimate)'}
+# A6: an input path in the provenance text, in the app's words
+SC_INPUT_WORDS = (('setup_check.product', 'the product entered for the set-up check'),
+                  ('material.product', 'the product under What are you rolling'))
+SC_DOUBLED_WORDS = {'no': 'the last pass is not doubled',
+                    'yes': 'the last pass is doubled and is not checked',
+                    'either': 'whether the last pass is doubled is not known',
+                    'inferred_yes': 'whether the last pass is doubled is not known'}
+SC_FROM_WORDS = {'main_result': 'the main result (the pass under study)',
+                 'setup_lean': 'this pass computed as the pass under study of its own case'}
+SC_LOOP_WORDS = {'CREDITED': 'the gauge loop credited for the once-per-revolution part only',
+                 'NO_GAUGE_LOOP_ENTERED': 'no gauge control credited'}
+# SVG marks (aria-hidden; the words beside them carry the meaning)
+_SC_MARK = {
+    'within': '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
+    'close': '<path d="M6 1 11 10.6H1z"/>',
+    'outside': '<rect x="1" y="1" width="10" height="10" rx="1.5"/>'
+               '<path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" class="k"/>',
+    'depends': '<circle cx="6" cy="6" r="4.8" class="o"/><path d="M6 1.2a4.8 4.8 0 0 1 0 9.6z"/>',
+    'not_assessed': '<circle cx="6" cy="6" r="4.6" class="o"/><path d="M3.4 6h5.2" class="k2"/>',
+    'no_comparison': '<circle cx="6" cy="6" r="4.6" class="o d"/>'}
+
+
+def _sc_icon(kind):
+    return (f'<svg class="mk" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">'
+            f'{_SC_MARK[kind]}</svg>')
+
+
+def _sc_chip(kind, words, cls='st'):
+    return f'<span class="{cls} k-{kind}">{_sc_icon(kind)}{_e(words)}</span>'
+
+
+def _sc_low_fraction(row):
+    fr = row.get('margin_fraction_range')
+    if fr and all(_ok(x) for x in fr):
+        return min(fr)
+    return row.get('margin_fraction') if _ok(row.get('margin_fraction')) else None
+
+
+def sc_status_kind(row):
+    """The kind of a table row's status (colour, mark and legend): the one place it is formed,
+    so the word and the colour always come from the same status (L17)."""
+    st = row.get('status')
+    if st in ('OUTSIDE_LIMIT', 'OUTSIDE_FOR_EVERY_ESTIMATE'):
+        return 'outside'
+    if st == 'DEPENDS_ON_THE_ESTIMATE':
+        return 'depends'
+    if st in ('WITHIN_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE'):
+        f = _sc_low_fraction(row)
+        return 'close' if f is not None and f < SC_CLOSE_FRACTION else 'within'
+    if st in SC_NOT_ASSESSED:
+        return 'not_assessed'
+    return 'no_comparison'
+
+
+def sc_status_words(row):
+    """(kind, words) of a table row's status."""
+    kind = sc_status_kind(row)
+    w = SETUP_STATUS_WORDS.get(row.get('status'), _txt(row.get('status')))
+    if kind == 'close':
+        w += (': at the limit, which counts as within it' if row.get('margin') == 0
+              else ', less than 10 % of the limit left')
+    return kind, w
+
+
+def _sc_names(sc, label, r=None):
+    """{level: plain name} of the roll model's two estimates on a pass (A7): the pass's own
+    ``estimate_names`` (package 9); for an older result the pass under study's from the main
+    result's roll stack, else the neutral first / second estimate."""
+    for p in sc.get('passes') or []:
+        if p.get('label') == label and isinstance(p.get('estimate_names'), dict):
+            return p['estimate_names']
+    case = (sc.get('route') or {}).get('case_pass_label')
+    rs = _get(r or {}, 'width', 'roll_stack')
+    if label == case and isinstance(rs, dict):
+        from .band_plain import _level_plain
+        try:
+            lp = _level_plain(rs)
+            return {k: lp[k][1] for k in lp}
+        except Exception:                   # noqa: BLE001 (wording only)
+            pass
+    return dict(SC_LEVEL_FALLBACK)
+
+
+def sc_plain(text, names):
+    """A sentence of the set-up check with the roll model's estimates under their plain names
+    and an input path in the app's words (A6, A7); every other word unchanged."""
+    if not isinstance(text, str):
+        return text
+    for k, internal in SC_LEVEL_INTERNAL.items():
+        n = names.get(k) or SC_LEVEL_FALLBACK[k]
+        text = text.replace('for the ' + internal, n).replace('the ' + internal, n)
+        text = text.replace(internal, n)
+    text = text.replace(SC_LEVELS_OF, 'the two estimates of the roll model')
+    for a, b in SC_INPUT_WORDS:
+        text = text.replace(a, b)
+    return text
+
+
+def _q(v, u):
+    from .setup_check import q
+    return q(v, u)
+
+
+def _g3(x):
+    from .setup_check import _g
+    return _g(x)
+
+
+def _sc_diff_unit(u):
+    return {'K': 'K difference', 'fraction': 'points'}.get(u, u or '')
+
+
+def _sc_span(a, b, u):
+    """'94.3 to 97.3 kN per chock' (the unit once when both ends carry the same one)."""
+    qa, qb = _q(a, u), _q(b, u)
+    na, _, ua = qa.partition(' ')
+    nb, _, ub = qb.partition(' ')
+    return f'{na} to {qb}' if ua and ua == ub else f'{qa} to {qb}'
+
+
+# The roll-kiss class compares the bending in use (the value) with the bending above which the
+# work rolls clear each other outside the strip (the limit, computed by the roll model: the rolls
+# touch below it). Its value is a setting, not a quantity that grows towards the limit, so a
+# share of the limit carries no information (it is always 100 % when the bending in use is 0):
+# it is shown as "bending in use", "the rolls clear above", "... short" and no share.
+SC_KISS = ('roll_kiss',)
 
 
 def _sc_value(row):
-    from .setup_check import q
+    pre = 'bending in use: ' if row.get('class_id') in SC_KISS else ''
     if row.get('value_range') and row['value_range'][0] != row['value_range'][1]:
-        return (f'{q(row["value_range"][0], row["value_unit"])} to '
-                f'{q(row["value_range"][1], row["value_unit"])}')
-    return q(row['value'], row['value_unit']) if row.get('value') is not None else ''
+        return pre + _sc_span(row['value_range'][0], row['value_range'][1], row['value_unit'])
+    return pre + _q(row['value'], row['value_unit']) if row.get('value') is not None else ''
+
+
+SC_LIMIT_KIND = {'maximum': 'at most ', 'minimum': 'at least '}
 
 
 def _sc_limit(row):
-    from .setup_check import q
+    """The limit with its kind ('at most 3 %'), '' without one."""
     lim, u = row.get('limit'), row.get('limit_unit') or ''
+    pre = SC_LIMIT_KIND.get(row.get('limit_kind'), '')
+    if row.get('class_id') in SC_KISS:
+        pre = 'the rolls clear above '
     if row.get('limit_range'):
-        return f'{q(row["limit_range"][0], u)} to {q(row["limit_range"][1], u)}'
+        a, b = row['limit_range'][:2]
+        return pre + (_q(a, u) if a == b else _sc_span(a, b, u))
     if lim is None:
         return ''
     if isinstance(lim, list):
-        return f'{q(lim[0], u)} to {q(lim[1], u)}'
-    return q(lim, u)
+        return _sc_span(lim[0], lim[1], u)
+    return pre + _q(lim, u)
+
+
+def _sc_has_limit(row):
+    return row.get('limit') is not None or bool(row.get('limit_range'))
 
 
 def _sc_margin(row):
-    from .setup_check import q
-    u = 'K difference' if row.get('value_unit') == 'K' else (row.get('value_unit') or '')
-    if row.get('margin_range'):
-        return f'{q(row["margin_range"][0], u)} to {q(row["margin_range"][1], u)}'
-    if row.get('margin') is None:
+    """'room 4.13 MN (69.1 % of the limit)', 'outside by 0.76 to 3.64 percentage points', 'none:
+    at the limit'; a fraction only where it is at most 100 % of the limit (A6 (b)); a fraction
+    quantity in percentage points (A6, the herringbone fix)."""
+    u = _sc_diff_unit(row.get('value_unit'))
+    kiss = row.get('class_id') in SC_KISS
+    mr = row.get('margin_range')
+    if mr and mr[0] != mr[1]:
+        a, b = sorted(mr[:2])
+        if a >= 0:
+            out = f'room {_sc_span(a, b, u)}'
+        elif b <= 0:
+            out = (f'{_sc_span(-b, -a, u)} short' if kiss
+                   else f'outside by {_sc_span(-b, -a, u)}')
+        else:
+            out = f'outside by {_q(-a, u)} to room {_q(b, u)}'
+        fr = row.get('margin_fraction_range') or []
+        if kiss:
+            return out
+        if len(fr) == 2 and all(_ok(x) and abs(x) <= 1 for x in fr) and a * b > 0:
+            lo, hi = sorted(abs(x) for x in fr)
+            out += (f' ({_g3(100 * lo)} % of the limit)' if _g3(100 * lo) == _g3(100 * hi)
+                    else f' ({_g3(100 * lo)} % to {_g3(100 * hi)} % of the limit)')
+        return out
+    m = row.get('margin')
+    if m is None:
         return ''
-    out = q(row['margin'], u)
+    if m == 0:
+        return 'none: at the limit'
+    if kiss:
+        return f'room {_q(m, u)}' if m > 0 else f'{_q(-m, u)} short'
+    out = f'room {_q(m, u)}' if m > 0 else f'outside by {_q(-m, u)}'
     f = row.get('margin_fraction')
-    if f is not None and abs(f) <= 1:
-        out += f', {100 * f:.3g} %'
+    if _ok(f) and abs(f) <= 1:
+        out += f' ({_g3(100 * abs(f))} % of the limit)'
     return out
 
 
-def _sc_source(row):
-    s = row.get('limit_source') or {}
-    origin = SC_ORIGIN_WORDS.get(row.get('limit_origin'), '')
-    ids = ', '.join(s.get('sources') or [])
-    tag = s.get('read_tag') or ''
-    return '; '.join(x for x in (origin, s.get('standard') or '', ids, tag) if x)
+def _sc_loop(sc, label):
+    """The words of the gauge loop's credit on a pass (A8: the budget row's condition)."""
+    gt = sc.get('gauge_tolerance') or {}
+    for e in gt.get('passes') or []:
+        if e.get('label') == label:
+            for b in (e.get('budgets') or {}).values():
+                if isinstance(b, dict):
+                    st = (b.get('loop') or {}).get('status')
+                    return SC_LOOP_WORDS.get(st or 'NO_GAUGE_LOOP_ENTERED',
+                                             'no gauge control credited')
+    return 'no gauge control credited'
 
 
-SC_ORIGIN_WORDS = {'entered': 'entered', 'published': 'published',
-                   'computed': 'computed by the tool', 'tool_threshold': 'set by the tool',
-                   'none': ''}
+SC_BUDGET_CLASSES = ('thickness', 'off_gauge_speed_change')
 
 
-def _sc_status(r):
-    """Status in words; a limit the tool computes itself is said at a glance."""
-    w = SETUP_STATUS_WORDS.get(r['status'], r['status'])
-    if r.get('limit_origin') in ('computed', 'tool_threshold') and r['status'] in (
+def _sc_condition(row, sc, label):
+    """The few words the status cell carries beside the status: the budget's condition (A8),
+    a limit the tool computes itself (A6 (a)), the reason of a row not assessable."""
+    st = row.get('status')
+    out = []
+    if row.get('class_id') in SC_BUDGET_CLASSES and st in (
             'WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE',
             'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE'):
-        w += ' the tool computes itself' if r['limit_origin'] == 'computed' else \
-            ' the tool sets itself'
-    return w
+        held = (sc.get('gauge_tolerance') or {}).get('held') or 'a held screw position'
+        out.append(f'at {held}, {_sc_loop(sc, label)}')
+    if _sc_has_limit(row) and row.get('limit_origin') == 'computed':
+        out.append('against a limit the tool computes itself')
+    elif _sc_has_limit(row) and row.get('limit_origin') == 'tool_threshold':
+        out.append('against a threshold the tool sets itself')
+    if st == 'NOT_ASSESSABLE':
+        out.append(_sc_reason(row))
+    return '; '.join(x for x in out if x)
 
 
-def _sc_rows(rows):
-    return [[_e(r['plain_name']), _e(_sc_value(r)), _e(_sc_limit(r)), _e(_sc_source(r)),
-             _e(_sc_margin(r)), _e(_sc_status(r)), _e(r['sentence'])] for r in rows]
+def _sc_reason(row):
+    """The plain reason of a row not assessable: its ``reason`` when that is words, else the
+    clause after "not assessable:" of its own sentence (a reason code never reaches the page)."""
+    why = row.get('reason') or ''
+    if why and not why.replace('_', '').isupper():
+        return why
+    t = row.get('sentence') or ''
+    i = t.find('not assessable: ')
+    if i < 0:
+        return ''
+    t = t[i + len('not assessable: '):]
+    j = t.find('. ')
+    return t[:j] if j >= 0 else t.rstrip('.')
 
 
-SC_COLUMNS = ('class', 'value', 'limit', 'where the limit comes from', 'margin', 'status',
-              'what it means')
+def _sc_title(row):
+    """Where the limit comes from, for the title attribute of the origin mark."""
+    s = row.get('limit_source') or {}
+    ids = ', '.join(s.get('sources') or [])
+    parts = [s.get('standard') or '']
+    if ids:
+        parts.append(ids)
+    if s.get('read_tag'):
+        parts.append('read as ' + s['read_tag'])
+    return '; '.join(x for x in parts if x)
+
+
+SC_NO_LIMIT = {'LIMIT_NOT_ENTERED': 'none entered', 'NO_PUBLISHED_LIMIT': 'none published',
+               'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'in another unit (see details)',
+               'LIMIT_ONLY_NO_MODEL': 'published (see details)',
+               'INFORMATION_ONLY': 'published window (see details)'}
+
+
+def _sc_limit_cell(row):
+    lim = _sc_limit(row)
+    if not lim:
+        st = row.get('status')
+        if st in SC_MARGIN_STATUSES:
+            words = 'a check without a number'
+        elif st in ('NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING') and \
+                (row.get('limit_source') or {}).get('sources'):
+            words = 'published (see details)'
+        else:
+            words = SC_NO_LIMIT.get(st, 'not compared')
+        return f'<span class="mute">{_e(words)}</span>'
+    og = row.get('limit_origin')
+    word = SC_ORIGIN_WORDS.get(og, '')
+    chip = (f' <span class="og og-{_e(og)}" title="{_e(_sc_title(row))}">{_e(word)}</span>'
+            if word else '')
+    return f'{_e(lim)}{chip}'
+
+
+def _sc_estimates(row, names):
+    est = row.get('estimates') or []
+    if len(est) < 2:
+        return ''
+    u, lu = row.get('value_unit') or '', row.get('limit_unit') or row.get('value_unit') or ''
+    items = []
+    for e in est:
+        t = f'{sc_plain(e.get("name") or "", names)}: '
+        bits = []
+        if e.get('value') is not None:
+            bits.append(_q(e['value'], u))
+        if isinstance(e.get('limit'), (int, float)) and row.get('estimates_are') == 'limit':
+            bits.append('limit ' + _q(e['limit'], lu))
+        if e.get('margin') is not None:
+            m = e['margin']
+            bits.append(('room ' if m >= 0 else 'outside by ')
+                        + _q(abs(m), _sc_diff_unit(u)))
+        items.append(_e(t + ', '.join(bits)))
+    return ('<p class="sub">The estimates' + (f' ({_e(sc_plain(row["estimates_of"], names))})'
+                                               if row.get('estimates_of') else '') + ':</p>'
+            + _ul(items))
+
+
+def _sc_budget(sc, row, label):
+    """The gauge budget of a thickness row: the contribution of each disturbance per gauge
+    estimate, and the disturbances (``setup_check.gauge_words``)."""
+    if row.get('class_id') != 'thickness':
+        return ''
+    gt = sc.get('gauge_tolerance') or {}
+    e = next((x for x in gt.get('passes') or [] if x.get('label') == label), None)
+    if not e:
+        return ''
+    names = {'gap_open': 'with the gap open',
+             'rolls_touch': 'with the work rolls touching outside the strip',
+             'rolls_touch_other': 'with the work rolls touching, the roll model\'s other '
+                                  'estimate'}
+    items = []
+    for k, b in (e.get('budgets') or {}).items():
+        if isinstance(b, dict) and b.get('terms'):
+            items.append(_e(names.get(k, k) + ': ' + '; '.join(t['words'] for t in b['terms'])))
+    dist = [_e(d['sentence']) for d in gt.get('disturbances') or [] if d.get('sentence')]
+    return (('<p class="sub">What the gauge variation is made of (worst-case sum):</p>'
+             + _ul(items) if items else '')
+            + ('<p class="sub">The disturbances:</p>' + _ul(dist) if dist else ''))
+
+
+def _sc_prov(row, names):
+    """The provenance line: where the values come from, the engine paths and the internal
+    names of the roll model's estimates (the only place those appear)."""
+    bits = []
+    cf = row.get('computed_from')
+    if cf:
+        bits.append('values from ' + SC_FROM_WORDS.get(cf, cf))
+    if row.get('engine_path'):
+        bits.append('engine paths ' + ', '.join(row['engine_path']))
+    if any(SC_LEVEL_INTERNAL[k] in (e.get('name') or '') for e in row.get('estimates') or []
+           for k in SC_LEVEL_INTERNAL) or SC_LEVEL_INTERNAL['pointwise'] in (row.get('sentence')
+                                                                          or ''):
+        bits.append('the roll model\'s estimates in the engine: '
+                    + '; '.join(f'{SC_LEVEL_INTERNAL[k]} = {names.get(k, "")}'
+                                for k in SC_LEVEL_INTERNAL))
+    return (f'<p class="prov">Provenance: {_e("; ".join(bits))}.</p>' if bits else '')
+
+
+def _sc_row_details(row, sc, label, names):
+    s = row.get('limit_source') or {}
+    src = ''
+    if _sc_has_limit(row) or s.get('sources'):
+        lim = (s.get('standard') or '') + (f'; {s["note"]}' if s.get('note') else '')
+        ids = ', '.join(s.get('sources') or [])
+        src = ('<p class="src">Limit: ' + _e(sc_plain(lim, names))
+               + (f'. Sources: {_e(ids)}' if ids else '')
+               + (f', read as {_e(s["read_tag"])}' if s.get('read_tag') else '') + '.</p>')
+    body = (f'<p>{_e(sc_plain(row.get("sentence") or "", names))}</p>'
+            + _sc_estimates(row, names) + _sc_budget(sc, row, label) + src
+            + _sc_prov(row, names))
+    return f'<details class="more"><summary>details</summary>{body}</details>'
+
+
+SC_MARGIN_STATUSES = ('WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE',
+                      'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE')
+# a check with a status and no number: what kind of check it is (value when within, outside)
+SC_NO_NUMBER = {'model_domain': ('inside its range', 'outside its range')}
+SC_NO_VALUE_WORDS = {'NO_MODEL': 'no model', 'LIMIT_ONLY_NO_MODEL': 'no model',
+                     'SET_BEFORE_OR_AFTER_ROLLING': 'not modelled',
+                     'ARISES_IN_DOUBLED_PASS_NOT_MODELLED': 'not modelled',
+                     'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'needs your value'}
+
+
+def _sc_value_cell(row):
+    """The value, or in a few words what the row holds instead: the kind of check for a row
+    with a status and no number, 'no model', 'needs your value', 'no value'."""
+    val = _sc_value(row)
+    if val:
+        return _e(val)
+    st = row.get('status')
+    if st in SC_MARGIN_STATUSES:
+        within, outside = SC_NO_NUMBER.get(row.get('class_id'), ('within', 'outside'))
+        return _e(outside if sc_status_kind(row) == 'outside' else within)
+    return f'<span class="mute">{_e(SC_NO_VALUE_WORDS.get(st, "no value"))}</span>'
+
+
+def _sc_row_html(row, sc, label, names, weakest=None):
+    """One class: a row of the five columns and, under it across the whole width, its details
+    (closed)."""
+    kind, words = sc_status_words(row)
+    cond = _sc_condition(row, sc, label)
+    is_w = bool(weakest and weakest.get('class_id') == row.get('class_id'))
+    tag = ' <span class="tag">closest on this pass</span>' if is_w else ''
+    name = f'<span class="nm">{_e(row.get("plain_name") or row.get("name") or "")}</span>{tag}'
+    status = _sc_chip(kind, words) + (f'<span class="cond">{_e(sc_plain(cond, names))}</span>'
+                                      if cond else '')
+    return (f'<tr class="r-{kind} rm"><td>{name}</td>'
+            f'<td>{_sc_value_cell(row)}</td>'
+            f'<td>{_sc_limit_cell(row)}</td><td>{_e(_sc_margin(row))}</td><td>{status}</td></tr>'
+            f'<tr class="det"><td colspan="5">{_sc_row_details(row, sc, label, names)}</td></tr>')
+
+
+def _sc_table(rows, sc, label, names, weakest=None, grouped=True):
+    head = ''.join(f'<th scope="col">{_e(h)}</th>' for h in SC_COLUMNS)
+    body = []
+    groups = SC_GROUPS if grouped else ((None, None),)
+    for g, title in groups:
+        rs = [x for x in rows if g is None or x.get('group') == g]
+        if g is not None and not rs:
+            continue
+        if title:
+            body.append(f'<tr class="grp"><th colspan="5" scope="rowgroup">{_e(title)}</th></tr>')
+        body += [_sc_row_html(x, sc, label, names, weakest) for x in rs]
+    left = [x for x in rows if grouped and x.get('group') not in dict(SC_GROUPS)]
+    body += [_sc_row_html(x, sc, label, names, weakest) for x in left]
+    return (f'<div class="scroll"><table class="sct"><colgroup><col class="c1"><col class="c2">'
+            f'<col class="c3"><col class="c4"><col class="c5"></colgroup><thead><tr>{head}</tr>'
+            f'</thead><tbody>{"".join(body)}</tbody></table></div>')
+
+
+def _sc_counts(rows):
+    n = {}
+    for x in rows:
+        k = sc_status_kind(x)
+        n[k] = n.get(k, 0) + 1
+    return ''.join(_sc_chip(k, f'{n[k]} {SC_KINDS[k]}', 'cnt') for k in SC_KINDS if n.get(k))
+
+
+def _sc_short_label(label):
+    return (label or '').split(' ')[0]
+
+
+def _sc_takeaway(row, sc, label, names):
+    """One sentence for the summary: the row, its value against its limit and origin, the
+    status in words with its condition."""
+    kind, words = sc_status_words(row)
+    lim = _sc_limit(row)
+    og = SC_ORIGIN_WORDS.get(row.get('limit_origin'), '')
+    val = _sc_value(row)
+    t = row.get('plain_name') or ''
+    if val and lim:
+        t += (f': {val}; {lim}' if row.get('class_id') in SC_KISS else
+              f': {val} against {lim}') + (f' ({og})' if og else '')
+    t += f'; {words}'
+    m = _sc_margin(row)
+    if m.startswith('outside by '):
+        t += ', by ' + m[len('outside by '):]
+    elif m.startswith('room ') or m.endswith(' short'):
+        t += ', ' + m
+    cond = _sc_condition(row, sc, label)
+    if cond:
+        t += f', {cond}'
+    return kind, sc_plain(t, names) + '.'
+
+
+def _sc_summary(sc, r):
+    out = []
+    route_w = (sc.get('weakest') or {}).get('label')
+    for p in sc.get('passes') or []:
+        w = p.get('weakest') or {}
+        names = _sc_names(sc, p['label'], r)
+        pn = p.get('pass_name') or p['label']
+        who = _e(pn) + (' <span class="tag">pass under study</span>' if p.get('is_case_pass')
+                        else '')
+        row = next((x for x in p.get('rows') or [] if x.get('class_id') == w.get('class_id')),
+                   None)
+        if row is None:
+            out.append(f'<li>{_sc_chip("no_comparison", "no margin")}<b>{who}</b>: no row has '
+                       'a margin against an entered or published limit.</li>')
+            continue
+        kind, t = _sc_takeaway(row, sc, p['label'], names)
+        extra = (' <span class="tag">closest of the route</span>' if p['label'] == route_w
+                 else '')
+        out.append(f'<li>{_sc_chip(kind, SC_KINDS[kind])}<b>{who}</b>{extra}: {_e(t)}</li>')
+    return ('<p class="lab2">Closest to an entered or published limit, per checked pass:</p>'
+            '<ul class="sum">' + ''.join(out) + '</ul>')
+
+
+def _sc_route(sc):
+    rt = sc.get('route') or {}
+    case = rt.get('case_pass_label')
+
+    def lab(x):
+        return f'<span title="{_e(x)}">{_e(_sc_short_label(x))}</span>'
+    checked = rt.get('checked_labels') or []
+    route = ' → '.join(lab(x) for x in rt.get('labels') or []) or 'no pass'
+    t = f'Route: {route}'
+    if case:
+        t += f' (pass under study: {lab(case)})'
+    t += '. Checked: ' + (', '.join(lab(x) for x in checked) if checked else 'no pass') + '.'
+    if rt.get('left_out'):
+        t += ' Left out, not on this route: ' + ', '.join(lab(x) for x in rt['left_out']) + '.'
+    dbl = SC_DOUBLED_WORDS.get(rt.get('last_pass_doubled'))
+    if dbl:
+        t += f' {_e(dbl[0].upper() + dbl[1:])}.'
+    return f'<p class="route">{t}</p>'
+
+
+def _sc_legend():
+    marks = ' '.join(_sc_chip(k, w, 'lg') for k, w in SC_KIND_LEGEND.items())
+    return (f'<p class="legend">{marks}<br>The limit says where it comes from: '
+            '<span class="og og-entered">entered</span> <span class="og og-published">'
+            'published</span> <span class="og og-computed">computed by the tool</span> '
+            '<span class="og og-tool_threshold">threshold set by the tool</span>; hover it for '
+            'the source, or open a row\'s details.</p>')
+
+
+def _sc_how_to_read(sc, r):
+    names = _sc_names(sc, (sc.get('route') or {}).get('case_pass_label'), r)
+    est = [f'“{_e(names.get(k, ""))}”: the roll model with {_e(SC_LEVEL_WHAT[k])}'
+           for k in SC_LEVEL_INTERNAL]
+    return ('<details class="how"><summary>How to read this part</summary>'
+            '<p>Each row compares one model value of the pass with one limit. The margin is the '
+            'room left to the limit (or how far the value is past it); the status says it in '
+            'words. A row against a limit the tool computes itself is a screening number, '
+            'read apart from the published and entered limits.</p>'
+            '<p>Where the roll model gives two estimates, both are shown. They are named by how '
+            'strongly strip tension acts on the gauge, read from each pass\'s own result:</p>'
+            + _ul(est) + '<p>The gauge variation of a thickness row is what the model expects '
+            'at a held screw position from the stated disturbances, not a prediction of the '
+            'mill\'s gauge performance.</p></details>')
+
+
+def _sc_computed(sc, r):
+    near = sc.get('closest_to_computed_limits') or []
+    if not near:
+        return ''
+    rows = {(p['label'], x.get('class_id')): x for p in sc.get('passes') or []
+            for x in p.get('rows') or []}
+    items = []
+    for x in near:
+        names = _sc_names(sc, x.get('label'), r)
+        row = rows.get((x.get('label'), x.get('class_id')))
+        kind = sc_status_kind(row) if row else 'no_comparison'
+        words = sc_status_words(row)[1] if row else ''
+        items.append(f'{_sc_chip(kind, words)} <b>{_e(_sc_short_label(x.get("label")))}</b>: '
+                     f'{_e(sc_plain(x["sentence"], names))}')
+    return ('<details class="near"><summary>Closest to a limit the tool computes itself '
+            f'({len(near)}): screening numbers, read apart</summary><p class="note">These '
+            'limits are results of the tool\'s own models, not published or entered limits.'
+            '</p>' + _ul(items) + '</details>')
+
+
+def _sc_pass(p, sc, r, is_open):
+    names = _sc_names(sc, p['label'], r)
+    mr = p.get('model_range') or {}
+    pn = p.get('pass_name') or p['label']
+    rows = p.get('rows') or []
+    doubt = ''
+    if mr.get('status') == 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL':
+        doubt = _state_p('Doubtful: ' + '; '.join(mr.get('reasons') or []) + '.')
+    summ = (f'<summary><span class="pn">{_e(pn)}</span>'
+            + (' <span class="tag">pass under study</span>' if p.get('is_case_pass') else '')
+            + (' <span class="tag t-doubt">doubtful</span>' if doubt else '')
+            + f'<span class="cnts">{_sc_counts(rows)}</span></summary>')
+    return (f'<details class="pass"{" open" if is_open else ""}>{summ}{doubt}'
+            + _sc_table(rows, sc, p['label'], names, p.get('weakest')) + '</details>')
 
 
 def _setup_check_block(r):
-    """SPEC24 package 4: "Set-up check: what the product is rejected on" (nothing when the case
-    has no setup_check): one table per checked pass, the route rows, the smallest margin, the
-    classes without a model collapsed."""
+    """SPEC24 packages 4 to 9: the part "Set-up check: what the product is rejected on"
+    (nothing when the case has no setup_check). First screen: product and scope, route, per
+    checked pass the margin closest to an entered or published limit, the statement that it is
+    not a verdict; then one table per checked pass (the last open), the route rows, the classes
+    without a model collapsed, and Part B when the sensitivity run is in the result."""
     sc = r.get('setup_check')
     if not isinstance(sc, dict) or sc.get('not_supplied'):
         return ''
-    head = '<section><h2>Set-up check: what the product is rejected on</h2>'
+    head = '<section class="sc"><h2>Set-up check: what the product is rejected on</h2>'
     if _bad(sc):
         return head + _state_p(_bad(sc)) + '</section>'
-    pr, rt = sc.get('product') or {}, sc.get('route') or {}
-    out = [head]
-    for t in sc.get('sentences') or []:
-        out.append(f'<p class="warn">{_e(t)}</p>')
-    out.append(f'<p>Product: {_e(pr.get("name") or "")}. Route: '
-               f'{_e(", ".join(rt.get("labels") or []))}'
-               + (f'; left out: {_e(", ".join(rt["left_out"]))}' if rt.get('left_out') else '')
-               + f'. Checked: {_e(", ".join(rt.get("checked_labels") or []) or "no pass")}. '
-               f'Inputs from: {_e(sc.get("provenance") or "")}.</p>')
-    for p in sc.get('passes') or []:
-        mr = p.get('model_range') or {}
-        title = (p.get('pass_name') or p['label']) + (', the pass under study'
-                                                      if p.get('is_case_pass') else '')
-        out.append(f'<h3>{_e(title)}</h3>')
-        if mr.get('status') == 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL':
-            out.append(_state_p('Doubtful: ' + '; '.join(mr.get('reasons') or []) + '.'))
-        out.append(f'<p>{_e((p.get("weakest") or {}).get("sentence") or "")}</p>')
-        out.append(_table(SC_COLUMNS, _sc_rows(p['rows']), 'wrapall'))
-    shown = [x for x in sc.get('route_rows') or []
-             if x['status'] not in ('NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING',
-                                    'ARISES_IN_DOUBLED_PASS_NOT_MODELLED')]
-    hidden = [x for x in sc.get('route_rows') or [] if x not in shown]
-    out.append('<h3>The route and the final gauge</h3>')
+    pr = sc.get('product') or {}
+    scope = sc.get('product_scope') or {}
+    out = [head, '<div class="top">']
+    out.append(f'<p class="prod">Product: <strong>{_e(pr.get("name") or "")}</strong>.</p>')
+    if scope.get('sentence'):
+        out.append(f'<p class="warn">{_e(scope["sentence"])}</p>')
+    out.append(_sc_route(sc))
+    out.append(_sc_summary(sc, r))
+    out.append(f'<p class="stmt">{_e(SC_STATEMENT)}</p>')
+    out.append(_sc_legend())
+    out.append('</div>')
+    out.append(_sc_how_to_read(sc, r))
+    out.append(_sc_computed(sc, r))
+    passes = sc.get('passes') or []
+    if passes:
+        out.append('<h3>The table, pass by pass</h3>')
+        last = (sc.get('route') or {}).get('checked_labels') or [passes[-1]['label']]
+        for p in passes:
+            out.append(_sc_pass(p, sc, r, p['label'] == last[-1]))
+    route_rows = sc.get('route_rows') or []
+    hide = ('NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING', 'ARISES_IN_DOUBLED_PASS_NOT_MODELLED')
+    shown = [x for x in route_rows if x['status'] not in hide]
+    hidden = [x for x in route_rows if x['status'] in hide]
+    if shown or hidden:
+        out.append('<h3>The route and the final gauge</h3>')
+    names = _sc_names(sc, (sc.get('route') or {}).get('case_pass_label'), r)
     if shown:
-        out.append(_table(SC_COLUMNS, _sc_rows(shown), 'wrapall'))
+        out.append(_sc_table(shown, sc, None, names, grouped=False))
     if hidden:
-        out.append(f'<details><summary>Classes the tool has no model for, classes set before '
-                   f'or after rolling and classes of the doubled pass ({len(hidden)})</summary>'
-                   + _ul([_e(x['sentence']) for x in hidden]) + '</details>')
-    near = sc.get('closest_to_computed_limits') or []
-    if near:
-        out.append('<h3>Closest to a limit the tool computes itself</h3>'
-                   '<p>These limits are results of the tool\'s own models, not published or '
-                   'entered limits; read them as screening numbers.</p>'
-                   + _ul([_e(x['sentence']) for x in near]))
+        out.append(f'<details class="nm-list"><summary>Classes the tool has no model for, '
+                   f'classes set before or after rolling and classes of the doubled pass '
+                   f'({len(hidden)})</summary>'
+                   + _ul([_sc_chip('no_comparison', SETUP_STATUS_WORDS.get(x['status'], ''))
+                          + ' ' + _e(sc_plain(x['sentence'], names)) for x in hidden])
+                   + '</details>')
     counts = sc.get('status_counts') or {}
-    out.append('<p>Rows by status: ' + _e('; '.join(
-        f'{SETUP_STATUS_WORDS.get(k, k)} {v}' for k, v in counts.items())) + '.</p>')
-    out.append(_ul([_e(t) for t in sc.get('limitations') or []]))
-    out.append(_sensitivity_block(sc.get('sensitivity')))
+    notes = [_e(sc_plain(t, names)) for t in sc.get('sentences') or []]
+    out.append('<details class="how"><summary>How this check was made, and its limits'
+               '</summary>' + _ul(notes)
+               + '<p>Rows by status: ' + _e('; '.join(
+                   f'{SETUP_STATUS_WORDS.get(k, _txt(k))} {v}' for k, v in sorted(counts.items())))
+               + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sc.get('limitations') or []])
+               + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
+                  if sc.get('provenance') else '') + '</details>')
+    out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     return ''.join(out) + '</section>'
 
 
+# SPEC24 package 9: the style of the set-up part, added only when the part is on the page (the
+# HTML of a result without it is unchanged). Colours are tokens with a dark theme; the dark
+# theme covers the whole page when the part is on it (charts of the other sections keep a light
+# card). Text contrast at least 4.5:1 in both themes; every status has a word and a mark.
+CSS4 = (
+    ':root{--bg:#fff;--fg:#172033;--mute:#4b5563;--line:#ccd3df;--head:#f4f6fa;--acc:#17428c;'
+    '--ok:#166534;--ok-bg:#dcfce7;--cl:#854d0e;--cl-bg:#fef3c7;--out:#991b1b;--out-bg:#fee2e2;'
+    '--dep:#9a3412;--dep-bg:#ffedd5;--na:#374151;--na-bg:#eceff3;--more:#1d4ed8;--less:#c2410c;'
+    '--free:#0e7490;--end:#b45309;--gap:#6b7280;--track:#d5dbe5;--now:#111827;--box:#f1f6fc;'
+    '--ends:#fff7ed;--ends-line:#d97706}'
+    '.sc .top{border-left:5px solid #0b62a4;background:var(--box);padding:.5rem 1rem;'
+    'margin:.6rem 0;border-radius:0 6px 6px 0}.sc .top p{margin:.35rem 0}'
+    '.sc .sum{list-style:none;padding:0;margin:.3rem 0}.sc .sum li{margin:.3rem 0;'
+    'padding-left:0}.sc .lab2{font-weight:600}.sc .stmt{font-weight:600}'
+    '.sc .st,.sc .cnt,.sc .lg,.sc .ws{display:inline-flex;align-items:center;gap:.3em;'
+    'font-size:.8rem;line-height:1.25;padding:.08rem .4rem;border-radius:4px;'
+    'border:1px solid currentColor;margin:0 .35rem .15rem 0;white-space:normal}'
+    '.sc .mk{flex:none;fill:currentColor;stroke:none}.sc .mk .k,.sc .mk .k2,.sc .mk .k3'
+    '{fill:none;stroke-width:1.6;stroke-linecap:round}.sc .mk .k{stroke:var(--bg)}'
+    '.sc .mk .k2,.sc .mk .k3{stroke:currentColor}.sc .mk .o{fill:none;stroke:currentColor;'
+    'stroke-width:1.5}.sc .mk .d{stroke-dasharray:2 1.6}.sc .mk .dd{stroke-dasharray:1.5 1.5}'
+    '.sc .k-within{color:var(--ok);background:var(--ok-bg)}'
+    '.sc .k-close{color:var(--cl);background:var(--cl-bg)}'
+    '.sc .k-outside{color:var(--out);background:var(--out-bg)}'
+    '.sc .k-depends{color:var(--dep);background:var(--dep-bg)}'
+    '.sc .k-not_assessed,.sc .k-no_comparison{color:var(--na);background:var(--na-bg)}'
+    '.sc .k-no_comparison{border-style:dashed}'
+    '.sc .ws{color:var(--na);background:var(--na-bg)}.sc .w-free{color:var(--free)}'
+    '.sc .w-end,.sc .w-bracket{color:var(--cl);background:var(--cl-bg)}'
+    '.sc .w-gap{border-style:dashed}.sc .w-none{border-style:dotted}'
+    '.sc .w-out{color:var(--out);background:var(--out-bg)}'
+    '.sc .og{font-size:.75rem;padding:0 .35rem;border-radius:4px;border:1px solid var(--line);'
+    'color:var(--mute);white-space:nowrap;cursor:help}'
+    '.sc .og-computed,.sc .og-tool_threshold{border-style:dashed}'
+    '.sc .tag{font-size:.75rem;padding:0 .35rem;border-radius:4px;background:var(--head);'
+    'color:var(--mute);border:1px solid var(--line);white-space:nowrap}'
+    '.sc .t-doubt{color:var(--out)}.sc .mute{color:var(--mute)}'
+    '.sc .cond{display:block;font-size:.8rem;color:var(--mute);margin-top:.15rem}'
+    '.sc .legend{font-size:.8rem;color:var(--mute);margin:.4rem 0}'
+    '.sc table.sct{table-layout:fixed;min-width:44rem}.sc .sct col.c1{width:30%}'
+    '.sc .sct col.c2{width:15%}.sc .sct col.c3{width:17%}.sc .sct col.c4{width:15%}'
+    '.sc .sct col.c5{width:23%}.sc .sct td{overflow-wrap:anywhere}'
+    '.sc tr.grp th{background:var(--head);font-size:.78rem;text-transform:uppercase;'
+    'letter-spacing:.04em;color:var(--mute)}.sc .nm{font-weight:600}'
+    '.sc tr.rm td{border-bottom:0}.sc tr.det td{border-top:0;padding:0 .4rem .25rem}'
+    '.sc details.more{margin:0}.sc details.more>summary{font-size:.76rem}'
+    '.sc details.more[open]{background:var(--head);padding:.3rem .5rem;border-radius:4px}'
+    '.sc details.more p,.sc details.more li{font-size:.84rem}.sc .sub{margin:.3rem 0 .1rem;'
+    'font-weight:600}.sc .prov,.sc .src{color:var(--mute);font-size:.8rem}'
+    '.sc details.pass{border:1px solid var(--line);border-radius:6px;margin:.5rem 0;'
+    'padding:0 .6rem}.sc details.pass>summary{padding:.45rem 0;font-weight:600}'
+    '.sc details.pass[open]>summary{border-bottom:1px solid var(--line);margin-bottom:.3rem}'
+    '.sc .pn{margin-right:.5rem}.sc .cnts{display:block;font-weight:400;margin-top:.25rem}'
+    '.sc details.how>summary,.sc details.near>summary,.sc details.nm-list>summary'
+    '{font-weight:600}'
+    '.sc .ends{border:1px solid var(--ends-line);background:var(--ends);padding:.4rem .8rem;'
+    'border-radius:6px;margin:.6rem 0}.sc .ends p{margin:.2rem 0}'
+    '.sc .mv{border-top:1px solid var(--line);padding:.3rem 0}.sc .mvh{margin:.3rem 0}'
+    '.sc table.mvt{table-layout:fixed;min-width:40rem}.sc table.mvt td{vertical-align:middle}'
+    '.sc .mvt col.m2{width:13rem}.sc .mvt col.m3{width:236px}'
+    '.sc tr.mvh th{background:transparent;font-weight:600;padding-top:.5rem}'
+    '.sc tr.mvh .cond{display:inline;margin-left:.5rem}.sc tr.gapr td{padding:.1rem .4rem .4rem}'
+    '.sc td.bc{padding:.15rem .3rem}.sc .mbar,.sc .wbar{display:block}'
+    '.sc .mbar .more{fill:var(--more)}.sc .mbar .less{fill:var(--less)}'
+    '.sc .mbar .axis0{stroke:var(--now);stroke-width:1}'
+    '.sc .wbar .track{fill:var(--track)}.sc .wbar .now{stroke:var(--now);stroke-width:2}'
+    '.sc .wbar .seg.free{fill:var(--free)}.sc .wbar .seg.end,.sc .wbar .seg.bracket'
+    '{fill:var(--end)}.sc .wbar .seg.bracket2{fill:var(--end);opacity:.35}'
+    '.sc .wbar .stop{stroke:var(--now);stroke-width:2}'
+    '.sc table.wt{min-width:61rem;font-size:.82rem;table-layout:fixed}'
+    '.sc .wt col.w1{width:8rem}.sc .wt col.w2{width:4.6rem}.sc .wt col.w3{width:172px}'
+    '.sc .wt col.w4{width:7rem}.sc .wt col.w6{width:auto}.sc .wt col.w7{width:12.6rem}'
+    '.sc .wsl{display:block;white-space:nowrap;margin-bottom:.15rem}'
+    '.sc .wt .ws{white-space:nowrap}.sc .wt th[scope=row]{font-weight:600;'
+    'background:transparent}.sc .wt .endn{font-weight:400;padding-left:1.2rem}'
+    '.sc tr.set2 td,.sc tr.set2 th{border-bottom-style:dashed}.sc .dir{font-weight:700}'
+    '.sc .wlg{list-style:none;padding:0;margin:.4rem 0;font-size:.8rem;color:var(--mute)}'
+    '.sc .wlg li{margin:.2rem 0}.sc .wt td .ws{margin-bottom:.1rem}'
+    '.sc .wout{font-size:.88rem}.sc table.mx{font-size:.75rem;min-width:70rem}'
+    '.sc h4{margin:1rem 0 .3rem}.sc h5{margin:.8rem 0 .2rem;font-size:.95rem}'
+    '@media (prefers-color-scheme:dark){:root{--bg:#0f141c;--fg:#e6eaf0;--mute:#b3bccb;'
+    '--line:#3b4657;--head:#1a2230;--acc:#9cc3ff;--ok:#86efac;--ok-bg:#0d2a19;--cl:#fcd34d;'
+    '--cl-bg:#33270a;--out:#fca5a5;--out-bg:#3a1414;--dep:#fdba74;--dep-bg:#3a1f0b;'
+    '--na:#d1d8e3;--na-bg:#242c39;--more:#7fb0ff;--less:#ff9a62;--free:#5fd4e6;--end:#fbbf24;'
+    '--gap:#9ca3af;--track:#465163;--now:#f3f4f6;--box:#122133;--ends:#2a1d0c;'
+    '--ends-line:#b77412}'
+    'body{color:var(--fg);background:var(--bg)}section{border-top-color:var(--line)}'
+    'th,td{border-color:var(--line)}th{background:var(--head)}summary{color:var(--acc)}'
+    '.note,.state,.legend{color:var(--mute)}'
+    '.warn{background:#2b1c0a;border-color:#d97706}.lead{background:#10233a}'
+    '.family{background:#211336}.foil{background:#2b1111;border-color:#ef4444}'
+    '.foil h2{color:#fecaca}.badge{color:#172033}.v-supports,.match{color:#86efac}'
+    '.v-contradicts{color:#fca5a5}.v-not_observed,.miss{color:#a3acb9}'
+    '.divider{border-top-color:#5b6576}'
+    '.chart{background:#fff;border-radius:4px}}'
+    '@media print{.sc summary{display:list-item}.sc details.more>summary{display:none}'
+    '.sc .top,.sc .st,.sc .cnt,.sc .ws,.sc .ends{-webkit-print-color-adjust:exact;'
+    'print-color-adjust:exact}.sc details.pass{break-inside:auto}}')
+
+
+# ------------------------------------------------------------------------------ Part B
 SENS_CELL_WORDS = {'NO_LINK_IN_MODEL': 'the model has no link here',
-                   'NO_EFFECT_AT_THIS_POINT': 'no effect at this point',
+                   'NO_EFFECT_AT_THIS_POINT': 'no effect at this point (below what the model '
+                                              'resolves)',
                    'LINEAR': 'linear (the two steps agree)', 'NONLINEAR': 'not linear',
                    'STATUS_CHANGED_IN_STEP': 'changes within the step',
                    'FAILED': 'a state did not finish', 'NOT_ASSESSABLE': 'not assessable'}
+# window statuses: words, and the kind that sets the mark and colour (one table, L17)
+SC_WINDOW = {
+    'CONFIRMED': ('w-end', 'ends here (checked)', 'the window ends where a margin is used up, '
+                  'at the linear estimate; one re-solved state there bears it out'),
+    'LINEAR_ESTIMATE_ONLY': ('w-end', 'linear estimate only', 'the re-solved state does not '
+                             'bear the linear estimate out'),
+    'NO_MARGIN_USED_UP_IN_RANGE': ('w-free', 'none used up in range', 'no margin against an '
+                                   'entered or published limit is used up up to the end of the '
+                                   'range searched, checked by one re-solved state there; the '
+                                   'range is the tool\'s, not the mill\'s'),
+    'NO_LINK_IN_MODEL': ('w-gap', 'no link in the model', 'no window: the tool has no link from '
+                         'this setting to a margin; a gap of the model that says nothing about '
+                         'the mill'),
+    'CHECK_STATE_LOST_A_ROW': ('w-none', 'not established', 'a row that had a margin at the '
+                               'operating point cannot be assessed in the check state, so the '
+                               'window ends there'),
+    'USED_UP_AMOUNT_NOT_KNOWN': ('w-bracket', 'amount not known', 'a margin is used up '
+                                 'somewhere in a bracket: the re-solved state is past the limit '
+                                 'by an amount the model does not give'),
+    'NOT_ESTABLISHED': ('w-none', 'not established', 'the margins change within the steps of '
+                        'the difference, or a state did not finish'),
+    'ALREADY_OUTSIDE': ('w-out', 'others already outside', 'margins already outside at the '
+                        'operating point; every window is among the other margins')}
+_SC_WMARK = {'w-end': '<path d="M1 6h7" class="k3"/><path d="M9 1.5v9" class="k3"/>',
+             'w-free': '<path d="M1 6h8.5" class="k3"/><path d="M8 3l3 3-3 3" class="k3"/>',
+             'w-gap': '<path d="M1 6h2.5M5 6h2M8.5 6h2.5" class="k3"/>',
+             'w-none': '<circle cx="6" cy="6" r="4.6" class="o d"/>',
+             'w-bracket': '<path d="M1 6h4" class="k3"/><path d="M6 6h5" class="k3 dd"/>'
+                          '<path d="M5.5 2.5v7M11 2.5v7" class="k2"/>',
+             'w-out': '<rect x="1" y="1" width="10" height="10" rx="1.5"/>'
+                      '<path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" class="k"/>'}
+SC_END_WORDS = {'friction_held': 'friction held',
+                'placeholder_law': 'friction from the tool\'s unfitted placeholder law',
+                'load_sharing_law': 'friction from the load-sharing closure'}
 
 
-def _sensitivity_block(sv):
-    """SPEC24 package 7: Part B of the set-up check (nothing when it was not run): what moves
-    each margin at risk, the window of each setting, the cells by status. Package 9
-    consolidates the set-up page."""
+SC_SETTING_SHORT = {'work_roll_camber': ('the work-roll camber', 'added, parabolic, on radius')}
+
+
+def _sc_setting_name(s):
+    """(short name, qualifier) of a setting for the windows table."""
+    if s.get('name') in SC_SETTING_SHORT:
+        return SC_SETTING_SHORT[s['name']]
+    w = s.get('words') or s.get('name') or ''
+    head, _, rest = w.partition(' (')
+    return head, rest[:-1] if rest.endswith(')') else rest
+
+
+def _sc_wchip(status):
+    kind, words, _ = SC_WINDOW.get(status, ('w-none', _txt(status), ''))
+    return (f'<span class="ws {kind}"><svg class="mk" viewBox="0 0 12 12" width="12" '
+            f'height="12" aria-hidden="true">{_SC_WMARK[kind]}</svg>{_e(words)}</span>')
+
+
+def _sc_set_unit(s):
+    return 'K difference' if s.get('unit') == 'K' else (s.get('unit') or '')
+
+
+def _sc_change(s, dx):
+    """A change of a setting in its unit, with its share for a relative setting."""
+    t = _q(dx, _sc_set_unit(s))
+    if s.get('kind') == 'rel' and s.get('value'):
+        t += f' ({_g3(100 * dx / abs(s["value"]))} %)'
+    return t
+
+
+def _sc_step(s):
+    st, si = (s.get('steps') or [None])[0], (s.get('steps_si') or [None])[0]
+    if si is None:
+        return ''
+    if s.get('kind') == 'rel' and st is not None:
+        return f'+{_g3(100 * st)} % ({_q(si, _sc_set_unit(s))})'
+    return '+' + _q(si, _sc_set_unit(s))
+
+
+def _sc_bring_back(b, settings, names):
+    s = settings.get(b.get('setting')) or {}
+    verb = 'lowering' if b.get('direction') == 'lower' else 'raising'
+    t = f'{verb} {s.get("words") or b.get("setting")} by about {_sc_change(s, b["change"])}'
+    if b.get('estimate'):
+        t += f' ({sc_plain(b["estimate"], names)})'
+    t += ' brings it back (linear estimate, not checked)'
+    e = b.get('ended_first_by')
+    if e:
+        t += f', but the same move first uses up {e["plain_name"][0].lower()}' \
+             f'{e["plain_name"][1:]}'
+    return t
+
+
+def _sc_statement(ps, settings, names, rows):
+    out = [f'<h4>On {_e(ps.get("pass_name") or ps.get("label"))}: what is already outside</h4>']
+    items = []
+    for a in ps.get('already_outside') or []:
+        row = rows.get(a.get('class_id'))
+        kind, words = sc_status_words(row) if row else ('outside', 'outside the limit')
+        bb = a.get('brought_back_by') or []
+        how = ('; '.join(_sc_bring_back(b, settings, names) for b in bb) if bb else
+               'no setting of the list brings it back within its limit inside the range '
+               'searched (linear estimates)')
+        items.append(f'{_sc_chip(kind, words)} <b>{_e(a["plain_name"])}</b>: {_e(how)}.')
+    out.append(_ul(items) if items else
+               '<p>No margin against an entered or published limit is outside at the operating '
+               'point.</p>')
+    nc = ps.get('not_counted') or []
+    if nc:
+        out.append(f'<details><summary>Not counted in any window ({len(nc)}): not assessable at '
+                   'the operating point</summary>'
+                   + _ul([f'{_e(x["plain_name"])}: {_e(sc_plain(x["reason"], names))}'
+                          for x in nc]) + '</details>')
+    out.append('<details><summary>The full statement</summary>'
+               f'<p>{_e(sc_plain(ps.get("sentence") or "", names))}</p></details>')
+    return ''.join(out)
+
+
+def _sc_cell_unit(sv, m):
+    """The unit of a margin's cells (one unit per margin of a pass)."""
+    for c in sv.get('cells') or []:
+        if c.get('class_id') == m.get('class_id') and c.get('pass_label') == m.get('label'):
+            return c.get('unit')
+    return ''
+
+
+SC_BAR_W, SC_BAR_H = 160, 14
+SC_MOVE_W = 220
+
+
+def sc_move_bar(c, cmax):
+    """A bar of one margin change: to the right more room, to the left less; length in
+    proportion to the largest change of the same margin (L17: drawn from the same value as its
+    label). Returns '' for a zero change."""
+    if not _ok(c) or not _ok(cmax) or cmax <= 0 or c == 0:
+        return ''
+    mid = SC_MOVE_W / 2
+    ln = (mid - 4) * abs(c) / cmax
+    x = mid if c > 0 else mid - ln
+    cls = 'more' if c > 0 else 'less'
+    return (f'<svg class="mbar" viewBox="0 0 {SC_MOVE_W} {SC_BAR_H}" width="{SC_MOVE_W}" '
+            f'height="{SC_BAR_H}" role="img" aria-label="{cls} room">'
+            f'<rect class="{cls}" x="{x:.1f}" y="2" width="{ln:.1f}" height="{SC_BAR_H - 4}" '
+            f'data-change="{c!r}"/><path class="axis0" d="M{mid} 0V{SC_BAR_H}"/></svg>')
+
+
+def _sc_moves(sv, sc, r, rows_by_label):
+    """"What moves it": per group of limits one table; per margin at risk a header row (status,
+    name, margin), one row per setting that moves it most (step, effect, bar) and one line on
+    the settings with no link or no effect; the full sentences collapsed below."""
+    moves = sv.get('moves') or []
+    if not moves:
+        return ''
+    out = ['<h4>What moves it</h4><p class="note">Per margin at risk, the settings that move it '
+           'most, each for the smaller step of the run with the other settings held. A bar to '
+           'the right gives more room to the limit, to the left less; bars compare the settings '
+           'of one margin.</p>']
+    settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
+                   for p in sv.get('passes') or []}
+    groups = (('entered_or_published', 'Against entered or published limits'),
+              ('computed_by_the_tool', 'Beside, against a limit the tool computes itself'))
+    full = []
+    for g, title in groups:
+        ms = [m for m in moves if m.get('group') == g]
+        if not ms:
+            continue
+        trs = [f'<tr class="grp"><th colspan="3" scope="rowgroup">{_e(title)}</th></tr>']
+        for m in ms:
+            names = _sc_names(sc, m.get('label'), r)
+            row = rows_by_label.get(m.get('label'), {}).get(m.get('class_id'))
+            kind, words = sc_status_words(row) if row else ('no_comparison', '')
+            settings = settings_by.get(m.get('label'), {})
+            mm = m.get('moved_most_by') or []
+            cmax = max([abs(x['change_per_step']) for x in mm
+                        if _ok(x.get('change_per_step'))] or [0])
+            marg = _sc_margin(row) if row else ''
+            trs.append(f'<tr class="mvh"><th colspan="3" scope="rowgroup">'
+                       f'{_sc_chip(kind, words)} {_e(m.get("plain_name"))} on '
+                       f'{_e(m.get("pass_name") or "")}'
+                       + (f'<span class="cond">{_e(marg)}</span>' if marg else '')
+                       + '</th></tr>')
+            for x in mm:
+                s = settings.get(x.get('setting')) or {}
+                c = x.get('change_per_step')
+                u = _sc_cell_unit(sv, m) or _sc_diff_unit((row or {}).get('value_unit'))
+                sub = [sc_plain(x['estimate'], names)] if x.get('estimate') else []
+                if x.get('end'):
+                    sub.append(SC_END_WORDS.get(x['end'], x['end']))
+                sub.append(SENS_CELL_WORDS.get(x.get('status'), _txt(x.get('status'))))
+                eff = ('more room' if _ok(c) and c > 0 else 'less room') + (
+                    f': {_q(abs(c), u)}' if _ok(c) else '')
+                trs.append(f'<tr><td><b>{_e(s.get("words") or x.get("setting"))}</b> '
+                           f'{_e(_sc_step(s))}<span class="cond">{_e("; ".join(sub))}</span>'
+                           f'</td><td>{_e(eff)}</td><td class="bc">{sc_move_bar(c, cmax)}</td>'
+                           '</tr>')
+            if not mm:
+                trs.append('<tr><td colspan="3">No setting of the list moves it.</td></tr>')
+            gap = []
+            for key, what in (('not_linked_in_the_model', 'no link in the model (a gap of the '
+                               'model that says nothing about the mill)'),
+                              ('no_effect_at_this_point', 'no effect at this point (below what '
+                               'the model resolves)')):
+                ks = m.get(key) or []
+                if ks:
+                    gap.append(f'{what}: ' + ', '.join(settings.get(k, {}).get('words', k)
+                                                      for k in ks))
+            if gap:
+                trs.append(f'<tr class="gapr"><td colspan="3"><span class="cond">'
+                           f'{_e("; ".join(gap))}.</span></td></tr>')
+            full.append(_e(sc_plain(m.get('sentence') or '', names)))
+        out.append('<div class="scroll"><table class="mvt"><colgroup><col class="m1"><col '
+                   'class="m2"><col class="m3"></colgroup><thead><tr><th scope="col">setting '
+                   'and step</th><th scope="col">effect on the margin</th><th scope="col">'
+                   'less room · more room</th></tr></thead><tbody>' + ''.join(trs)
+                   + '</tbody></table></div>')
+    out.append(f'<details><summary>The full sentence for each margin ({len(full)})</summary>'
+               + _ul(full) + '</details>')
+    return ''.join(out)
+
+
+def sc_window_extent(w, s):
+    """What a window's bar may show in one direction, from the window alone (L17): (kind, near,
+    far) in the setting's own unit as changes from the operating point. ``kind`` is 'free' (no
+    margin used up to the range end: near = far = the range end), 'end' (a margin used up at
+    the linear change), 'bracket' (used up between near and far, the amount not known) or
+    None (nothing to draw)."""
+    st = w.get('window_status')
+    v = w.get('value')
+    rng = w.get('range') or [None, None]
+    if st == 'NO_MARGIN_USED_UP_IN_RANGE' and _ok(v):
+        end = rng[1] if w.get('direction') == 'raise' else rng[0]
+        if _ok(end):
+            d = abs(end - v)
+            return 'free', d, d
+    if st in ('CONFIRMED', 'LINEAR_ESTIMATE_ONLY') and _ok(w.get('linear_change')):
+        return 'end', abs(w['linear_change']), abs(w['linear_change'])
+    if st == 'USED_UP_AMOUNT_NOT_KNOWN':
+        b = (w.get('check') or {}).get('between') or []
+        if len(b) == 2 and _ok(b[0]) and _ok(b[1]):
+            return 'bracket', abs(b[0]), abs(b[1])
+    return None, None, None
+
+
+def sc_window_bar(ws, s):
+    """The range bar of one setting at one end: the range searched (track), the operating
+    point (tick) and, per direction, only what the window holds (sc_window_extent)."""
+    v = s.get('value')
+    rng = s.get('range') or []
+    if not (_ok(v) and len(rng) == 2 and _ok(rng[0]) and _ok(rng[1])):
+        return ''
+    pts = [rng[0], rng[1], v]
+    segs = []
+    for w in ws:
+        kind, near, far = sc_window_extent(w, s)
+        if kind is None:
+            continue
+        sgn = 1 if w.get('direction') == 'raise' else -1
+        segs.append((kind, sgn, near, far, w.get('direction')))
+        pts += [v + sgn * near, v + sgn * far]
+    lo, hi = min(pts), max(pts)
+    if hi <= lo:
+        return ''
+    x0, x1 = 6.0, SC_BAR_W - 6.0
+
+    def x(t):
+        return x0 + (x1 - x0) * (t - lo) / (hi - lo)
+    out = [f'<svg class="wbar" viewBox="0 0 {SC_BAR_W} 22" width="{SC_BAR_W}" height="22" '
+           'role="img" aria-label="range searched and the window each way">',
+           f'<rect class="track" x="{x(rng[0]):.1f}" y="9" width="{x(rng[1]) - x(rng[0]):.1f}" '
+           'height="4"/>']
+    for kind, sgn, near, far, d in segs:
+        a, b = sorted((x(v), x(v + sgn * near)))
+        out.append(f'<rect class="seg {kind}" x="{a:.1f}" y="7" width="{max(b - a, 0):.1f}" '
+                   f'height="8" data-dir="{d}" data-kind="{kind}" data-to="{near!r}"/>')
+        if kind == 'bracket' and far > near:
+            a2, b2 = sorted((x(v + sgn * near), x(v + sgn * far)))
+            out.append(f'<rect class="seg bracket2" x="{a2:.1f}" y="7" width="{b2 - a2:.1f}" '
+                       f'height="8" data-dir="{d}" data-kind="bracket_unknown" '
+                       f'data-to="{far!r}"/>')
+        if kind == 'end':
+            xe = x(v + sgn * near)
+            out.append(f'<path class="stop" d="M{xe:.1f} 3V19" data-dir="{d}"/>')
+    out.append(f'<path class="now" d="M{x(v):.1f} 2V20"/></svg>')
+    return ''.join(out)
+
+
+def _sc_amount(w, s, names):
+    st = w.get('window_status')
+    rng = w.get('range') or [None, None]
+    if st == 'NO_LINK_IN_MODEL':
+        return 'no window: a gap of the model'
+    if st in ('NOT_ESTABLISHED', 'CHECK_STATE_LOST_A_ROW'):
+        return 'not established'
+    if st == 'NO_MARGIN_USED_UP_IN_RANGE':
+        end = rng[1] if w.get('direction') == 'raise' else rng[0]
+        return f'to the range end, {_q(end, s.get("unit"))}' if _ok(end) else \
+            'to the range end'
+    if st in ('CONFIRMED', 'LINEAR_ESTIMATE_ONLY') and _ok(w.get('linear_change')):
+        if w['linear_change'] == 0:
+            return 'none: a margin is at its limit'
+        # a check state with another estimate past its limit already: used up at or before
+        t = ('at or before about ' if (w.get('check') or {}).get('beyond') else 'about ') + \
+            _sc_change(s, w['linear_change'])
+        other = [x for x in w.get('ending_estimates') or []
+                 if x.get('estimate') != (w.get('ending') or {}).get('estimate')
+                 and _ok(x.get('linear_change'))]
+        if other:
+            t += '; ' + ', '.join(_sc_change(s, x['linear_change']) for x in other) + \
+                ' by the other estimate'
+        return t
+    if st == 'USED_UP_AMOUNT_NOT_KNOWN':
+        b = (w.get('check') or {}).get('between') or []
+        if len(b) == 2 and _ok(b[0]) and _ok(b[1]):
+            return (f'between about {_sc_change(s, b[0])} and {_sc_change(s, b[1])}'
+                    if b[0] > 0 else f'at or before {_sc_change(s, b[1])}')
+    return 'not established'
+
+
+def _sc_short_name(name):
+    """A row's plain name without its bracket ('Herringbone (pass reduction ...)' ->
+    'Herringbone'); the windows table gives the full name in its sentences."""
+    return (name or '').split(' (')[0]
+
+
+def _sc_ends_it(w, names):
+    st = w.get('window_status')
+    e = w.get('ending') or {}
+
+    def nm(x):
+        return _sc_short_name(x['plain_name']) + (f' ({sc_plain(x["estimate"], names)})'
+                                                  if x.get('estimate') else '')
+    t = ''
+    if st == 'NO_MARGIN_USED_UP_IN_RANGE':
+        t = 'nothing in the range searched'
+    elif st == 'NO_LINK_IN_MODEL':
+        t = 'no link from this setting to a margin'
+    elif st == 'USED_UP_AMOUNT_NOT_KNOWN':
+        ck = w.get('check') or {}
+        rows = ck.get('used_up_rows') or ck.get('beyond') or []
+        seen = []
+        for x in rows:
+            if _sc_short_name(x['plain_name']) not in seen:
+                seen.append(_sc_short_name(x['plain_name']))
+        t = '; '.join(seen)
+    elif st == 'CHECK_STATE_LOST_A_ROW':
+        lost = (w.get('check') or {}).get('lost') or []
+        t = 'a row lost in the check state: ' + '; '.join(
+            sorted(set(_sc_short_name(x['plain_name']) for x in lost)))
+    elif e:
+        t = nm(e)
+    b = w.get('beside')
+    if b and b.get('within_range') and _ok(b.get('linear_change')):
+        og = SC_ORIGIN_WORDS.get(b.get('limit_origin'), '')
+        what = 'a threshold the tool sets' if og.startswith('threshold') else \
+            'a limit the tool computes'
+        t += f'{"; " if t else ""}beside, against {what}: {_sc_short_name(b["plain_name"])}'
+    return t
+
+
+def _sc_windows(sv, sc, r):
+    wins = sv.get('windows') or []
+    if not wins:
+        return ''
+    out = ['<h4>How far each setting can go</h4>']
+    for p in sv.get('passes') or []:
+        label = p['label']
+        names = _sc_names(sc, label, r)
+        ws_p = [w for w in wins if w.get('label') == label]
+        if not ws_p:
+            continue
+        outside = []
+        for w in ws_p:
+            for a in w.get('already_outside') or []:
+                if a['plain_name'] not in outside:
+                    outside.append(a['plain_name'])
+        if outside:
+            out.append(f'<p class="wout">{_sc_wchip("ALREADY_OUTSIDE")} On '
+                       f'{_e(p.get("pass_name") or label)}, already outside at the operating '
+                       f'point: {_e("; ".join(outside))}. Every window below is among the other '
+                       'margins, ended only by a margin against an entered or published limit.'
+                       '</p>')
+        body = []
+        for s in p.get('settings') or []:
+            ends = s.get('ends') or [None]
+            short, qual = _sc_setting_name(s)
+            name = _e(short) + (f'<span class="cond">{_e(qual)}</span>' if qual else '')
+            now = _e(_q(s.get('value'), s.get('unit'))) if s.get('value') is not None else ''
+            if len(ends) > 1:
+                body.append(f'<tr class="set2"><th scope="row">{name}</th><td>{now}</td>'
+                            '<td colspan="5"><span class="cond">two ends, one row each: the '
+                            'tool\'s two assumptions on friction (see “Friction ends” above)</span>'
+                            '</td></tr>')
+            for end in ends:
+                ws = [w for w in ws_p if w.get('setting') == s['name']
+                      and (end is None or w.get('end') == end)]
+                up = next((w for w in ws if w.get('direction') == 'raise'), None)
+                dn = next((w for w in ws if w.get('direction') == 'lower'), None)
+                if up is None and dn is None:
+                    continue
+                cells = []
+                for w in (dn, up):
+                    cells.append(_e(_sc_amount(w, s, names)) if w else '')
+                why = []
+                stat = []
+                pair = [('↓', dn), ('↑', up)]
+                same = (dn is not None and up is not None
+                        and _sc_ends_it(dn, names) == _sc_ends_it(up, names))
+                for arrow, w in ([('↕', dn)] if same else pair):
+                    if w is not None and _sc_ends_it(w, names):
+                        why.append(f'<span class="dir">{arrow}</span> '
+                                   f'{_e(_sc_ends_it(w, names))}')
+                same = (dn is not None and up is not None
+                        and dn.get('window_status') == up.get('window_status')
+                        and bool(dn.get('only_no_effect')) == bool(up.get('only_no_effect')))
+                for arrow, w in ([('↕', dn)] if same else pair):
+                    if w is None:
+                        continue
+                    stat.append(f'<span class="wsl"><span class="dir">{arrow}</span> '
+                                + _sc_wchip(w.get('window_status')) + '</span>'
+                                + ('<span class="cond">the change is below what the model '
+                                   'resolves</span>' if w.get('only_no_effect') else ''))
+                first = (f'<th scope="row" class="endn">{_e(SC_END_WORDS.get(end, end))}</th>'
+                         '<td></td>' if len(ends) > 1 else
+                         f'<th scope="row">{name}</th><td>{now}</td>')
+                bar = sc_window_bar([x for x in (dn, up) if x], s)
+                body.append(f'<tr>{first}<td class="bc">{bar}</td><td>{cells[0]}</td>'
+                            f'<td>{cells[1]}</td><td>{"<br>".join(why)}</td>'
+                            f'<td>{"<br>".join(stat)}</td></tr>')
+        out.append('<div class="scroll"><table class="wt"><colgroup><col class="w1"><col '
+                   'class="w2"><col class="w3"><col class="w4"><col class="w4"><col class="w6">'
+                   '<col class="w7"></colgroup><thead><tr><th scope="col">setting'
+                   '</th><th scope="col">now</th><th scope="col">range searched</th>'
+                   '<th scope="col">how far down</th><th scope="col">how far up</th>'
+                   '<th scope="col">what ends it</th><th scope="col">status</th></tr></thead>'
+                   f'<tbody>{"".join(body)}</tbody></table></div>')
+    out.append('<ul class="wlg">' + ''.join(
+        f'<li>{_sc_wchip(k)} {_e(v[2])}.</li>' for k, v in SC_WINDOW.items()) + '</ul>')
+    out.append('<p class="note">The bar: the range searched (grey), the operating point (black '
+               'tick) and, each way, only what the run holds: solid to where a margin is used up '
+               '(end mark), solid to the end of the range when no margin is used up there, '
+               'light where it is used up by an amount not known; nothing is drawn where there '
+               'is no window. One setting at a time, the others held.</p>')
+    return ''.join(out)
+
+
+def _sc_matrix(sv, sc, r):
+    cells = sv.get('cells') or []
+    if not cells:
+        return ''
+    out = []
+    for p in sv.get('passes') or []:
+        label = p['label']
+        names = _sc_names(sc, label, r)
+        sets = [s['name'] for s in p.get('settings') or []]
+        swords = {s['name']: s.get('words') or s['name'] for s in p.get('settings') or []}
+        rows = {}
+        for c in cells:
+            if c.get('pass_label') != label:
+                continue
+            k = (c.get('class_id'), c.get('estimate'), c.get('plain_name'))
+            rows.setdefault(k, {}).setdefault(c.get('setting'), []).append(c)
+        trs = []
+        for (cid, est, pn), by in rows.items():
+            tds = []
+            for sname in sets:
+                cs = by.get(sname) or []
+                parts = []
+                for c in cs:
+                    lead = (SC_END_WORDS.get(c['end'], c['end']) + ': '
+                            if c.get('end') and len(cs) > 1 else '')
+                    if c.get('status') in ('LINEAR', 'NONLINEAR') and \
+                            _ok((c.get('change_per_step') or [None])[0]):
+                        v = c['change_per_step'][0]
+                        parts.append(lead + ('+' if v > 0 else '−') + _q(abs(v), c.get('unit')))
+                    else:
+                        parts.append(lead + SENS_CELL_WORDS.get(c.get('status'),
+                                                                _txt(c.get('status'))))
+                tds.append('<td>' + '<br>'.join(_e(x) for x in parts) + '</td>')
+            rn = pn + (f' ({sc_plain(est, names)})' if est else '')
+            trs.append(f'<tr><th scope="row">{_e(rn)}</th>{"".join(tds)}</tr>')
+        head = ''.join(f'<th scope="col">{_e(swords[s])}</th>' for s in sets)
+        out.append(f'<p class="sub">{_e(p.get("pass_name") or label)}: change of each margin, '
+                   'in its own unit, for the smaller step of each setting (+ more room, − less '
+                   'room).</p><div class="scroll"><table class="mx"><thead><tr><th scope="col">'
+                   f'margin</th>{head}</tr></thead><tbody>{"".join(trs)}</tbody></table></div>')
+    return ('<details><summary>Every cell: each margin against each setting</summary>'
+            + ''.join(out) + '</details>')
+
+
+def _sensitivity_block(sv, sc=None, r=None):
+    """SPEC24 packages 7, 8 and 9: Part B of the set-up check (nothing when it was not run):
+    per pass the statement, the note on the friction ends above anything that shows an end,
+    what moves each margin at risk (with bars), the windows as one table with a range bar,
+    the full sentences and the cells collapsed."""
     if not isinstance(sv, dict) or sv.get('not_supplied'):
         return ''
-    out = ['<h3>What moves it, and how far a setting can go (Part B)</h3>']
+    sc = sc or {}
+    out = ['<h3>Part B: what moves it, and how far a setting can go</h3>']
     if _bad(sv):
         return out[0] + _state_p(_bad(sv))
-    out.append('<p>From re-solved states of the pass, one setting at a time with the others '
-               'held; a window is a linear estimate checked by one re-solved state.</p>')
-    for p in sv.get('pass_statements') or []:
-        out.append(f'<p>{_e(p["sentence"])}</p>')
-    out.append('<h4>Margins at risk and the settings that move them most</h4>')
-    out.append(_ul([_e(m['sentence']) for m in sv.get('moves') or []]))
-    out.append('<h4>How far each setting can go</h4>')
-    out.append(_ul([_e(w['sentence']) for w in sv.get('setting_windows') or []]))
+    pn = ', '.join(p.get('pass_name') or p['label'] for p in sv.get('passes') or [])
+    out.append(f'<p>From {_e(sv.get("state_count", ""))} re-solved states of {_e(pn)}, one '
+               'setting at a time with the others held; a window is a linear estimate checked '
+               'by one re-solved state.</p>')
+    rows_by_label = {p['label']: {x['class_id']: x for x in p.get('rows') or []}
+                     for p in sc.get('passes') or []}
+    settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
+                   for p in sv.get('passes') or []}
+    for ps in sv.get('pass_statements') or []:
+        names = _sc_names(sc, ps.get('label'), r)
+        out.append(_sc_statement(ps, settings_by.get(ps.get('label'), {}), names,
+                                 rows_by_label.get(ps.get('label'), {})))
+        fe = ps.get('friction_ends') or {}
+        if fe.get('sentence'):
+            out.append(f'<div class="ends"><p><strong>Friction ends.</strong> '
+                       f'{_e(sc_plain(fe["sentence"], names))}</p></div>')
+    out.append(_sc_moves(sv, sc, r, rows_by_label))
+    out.append(_sc_windows(sv, sc, r))
+    names = _sc_names(sc, (sc.get('route') or {}).get('case_pass_label'), r)
+    full = [_e(sc_plain(w['sentence'], _sc_names(sc, w.get('label'), r)))
+            for w in sv.get('setting_windows') or []]
     terms = sv.get('speed_terms') or {}          # SPEC24 package 8
-    if terms:
-        out.append(_ul([_e(t['sentence']) for t in terms.values()]))
+    full += [_e(sc_plain(t['sentence'], names)) for t in terms.values()]
+    if full:
+        out.append(f'<details><summary>The full sentence for each setting ({len(full)})'
+                   '</summary>' + _ul(full) + '</details>')
+    out.append(_sc_matrix(sv, sc, r))
     counts = sv.get('margin_cell_counts') or {}
-    out.append('<p>Margin cells by status: ' + _e('; '.join(
-        f'{SENS_CELL_WORDS.get(k, k)} {v}' for k, v in counts.items())) + '.</p>')
-    out.append(_ul([_e(t) for t in sv.get('limitations') or []]))
+    out.append('<details class="how"><summary>How Part B was made, and its limits</summary>'
+               '<p>Margin cells by status: ' + _e('; '.join(
+                   f'{SENS_CELL_WORDS.get(k, _txt(k))} {v}' for k, v in sorted(counts.items())))
+               + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sv.get('limitations') or []])
+               + '</details>')
     return ''.join(out)
 
 
@@ -5404,6 +6541,8 @@ def render_band_report(result):
             s += new + tail
             s.append(_hyp_section(r, fam or ''))
     s.append(_lim_section(r))
+    if any(x.startswith('<section class="sc">') for x in s):
+        css += CSS4                      # SPEC24 package 9: only with the set-up part
     title = f'Band screening: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'

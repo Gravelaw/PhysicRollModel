@@ -340,6 +340,43 @@ These hold over the packages below.
   F2 runs to about 130 words); the page shows the ends as two short rows under the setting, the
   once-per-pass sentence on the ends above them, and never prints one end without naming it.
 
+- **A11, package 9 as built (the report's set-up part).** Presentation only; tests
+  `tests/test_band_report_setup.py` (19 tests, under 1 s, from the committed demo result). The
+  part is about 7 400 px tall at 1280 px with details collapsed (20 600 px before). As built:
+  (a) top of the part: product, route, one line per checked pass with the margin closest to an
+  entered or published limit, the not-a-verdict statement, the legend; the per-pass "weakest"
+  sentence is replaced by these lines;
+  (b) one table per pass (final pass open, the others collapsed behind status counts), classes
+  grouped, columns what is checked / value / limit / margin / status; status as word plus mark
+  plus colour from the same status; the limit's origin as a tag in the row; long sentence,
+  estimates, sources and provenance behind "details";
+  (c) plain names for the roll model's two estimates: "if strip tension acts strongly on the
+  gauge" and "if strip tension acts weakly on the gauge" (which level is which is read per pass,
+  `setup_check.passes[].estimate_names`, the one added result key); the internal names only in
+  provenance;
+  (d) the work-rolls-touching row reads "bending in use" / "the rolls clear above ..." /
+  "... short" and never prints a share of its limit; a row with a status and no number says what
+  kind of check it is ("inside its range", "a check without a number");
+  (e) Part B: what is already outside, the friction-ends box above anything that shows an end,
+  "what moves it" as tables with small bars (entered or published limits first, computed limits
+  in their own group), the windows as one table with a range bar per row, two named rows under a
+  setting with two ends; window status words "ends here (checked)", "none used up in range",
+  "no link in the model" (reads "no window: a gap of the model"), "amount not known", "not
+  established", "others already outside", with a legend;
+  (f) dark styles are added only when the set-up part is on the page; the seven older reports
+  render byte-identically with HEAD's code and the working code (rendering a committed JSON does
+  not reproduce the committed HTML of six of them even with HEAD's code, because list order
+  differs, so the comparison is code against code);
+  (g) a test fails if a token in capitals with underscores reaches the visible text of the part
+  outside provenance;
+  (h) `setup_sensitivity`: the work-roll radius range is labelled "the work-roll radius range,
+  from the diameter range of the mill data sheet you entered" (seven changed sentence paths in
+  the demo).
+  **For package 10:** the app reuses these words (status words, window status words, the plain
+  estimate names, the friction-ends sentence) and the same order: summary first, tables on
+  demand. At 390 px the seven-column windows table scrolls inside its box in the report; the app
+  must not do that: one card per setting, stacked.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s40/p4a/`

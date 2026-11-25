@@ -384,7 +384,8 @@ def search_range(setting, x0, sub, mctx, p, nxt):
         r = ml.get('work_roll_diameter_range_m')
         if r is not None:
             return (r[0] / 2.0, r[1] / 2.0,
-                    'the work-roll diameter range of the mill data sheet you entered')
+                    'the work-roll radius range, from the diameter range of the mill data '
+                    'sheet you entered')
     if setting.kind == 'abs':
         lo = max(x0 - SEARCH_RANGE_K, min(SEARCH_FLOOR_K, x0))
         where = 'a search range of 20 K either way' + (', not below 0 °C'
