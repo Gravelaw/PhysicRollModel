@@ -1637,7 +1637,9 @@ def _lateral_flow_block(w):
         return _f(v, digits=digits) if _ok(v) else 'not formed'
     rows = [[_e('linear feedback (pointwise)'), cell(lin.get('peak_i_units')),
              cell(lin.get('unfiltered_peak_i_units')),
-             cell(lin.get('peak_ratio_to_unfiltered'))],
+             cell(lin.get('peak_ratio_to_unfiltered'))
+             if lin.get('peak_ratio_to_unfiltered') is not None else
+             _e(lin.get('peak_ratio_reason') or 'not formed')],
             [_e('kernel level'), cell(ker.get('peak_i_units')),
              cell(ker.get('unfiltered_peak_i_units')),
              cell(ker.get('peak_ratio_to_unfiltered'))
@@ -1779,7 +1781,9 @@ def _spray_rows_block(ts):
 
 EDGE_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT': 'tight, above the limit',
               'EDGE_AT_MEAN_TENSION': 'at the mean tension', 'LOOSE_EDGE': 'loose',
-              'EDGE_SLACK_OUTSIDE_LINEAR_MODEL': 'slack: outside the linear model'}
+              'EDGE_SLACK_OUTSIDE_LINEAR_MODEL': 'slack: outside the linear model',
+              'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL': 'tight enough to yield: outside the linear '
+                                                 'model'}
 
 
 def _edge_cell(et, side, what):

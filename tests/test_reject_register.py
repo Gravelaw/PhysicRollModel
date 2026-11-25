@@ -262,6 +262,21 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(set(rr.TREATMENT_SENTENCES), set(rr.TREATMENTS))
         self.assertEqual(set(rr.SCOPE_SENTENCES), set(rr.SCOPES_TODAY))
 
+    def test_classes_on_their_own_state_match_the_set_up_check(self):
+        """SPEC24 package 5: the register is the single source; the classes it marks
+        ``every_pass_on_its_own`` are exactly those the set-up check reads from a pass's own
+        state, and each may read "computed for the pass under study only"."""
+        from physicroll import setup_check
+        own = {c.id for c in rr.CLASSES if c.scope_today == 'every_pass_on_its_own'}
+        self.assertEqual(own, set(rr.OWN_STATE_CLASS_IDS))
+        self.assertEqual(own, set(setup_check.CASE_ONLY_IDS))
+        for c in rr.CLASSES:
+            if c.id in own:
+                self.assertEqual(c.scope_after_phase, 'every_pass_on_its_own')
+                self.assertIn('CASE_PASS_ONLY', rr.statuses_allowed(c, c.treatment, 'no'))
+            elif c.treatment == 'EXIST_CASE':
+                self.assertNotEqual(c.scope_today, 'case_pass_only', c.id)
+
     def test_every_status_is_reachable_by_some_row(self):
         seen = set()
         for p in bp.products():

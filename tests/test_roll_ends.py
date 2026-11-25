@@ -539,6 +539,28 @@ class EdgeStatusTests(unittest.TestCase):
         z = self.block(29.99, mean_exit_tension_pa=0.0)['edges']['far']
         self.assertEqual(z['status'], 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL')
 
+    def test_tight_side_of_the_linear_range(self):
+        """SPEC24 package 5 review: an edge whose mean exit tension plus the indicated rise
+        reaches the pass's mean flow stress would yield; the elastic strip law cannot say, so no
+        tension is given (the same rule as the slack side; equality counts as outside)."""
+        ds = self.block(30.03)['edges']['far']['tension_deviation_pa']
+        kf = CTX['mean_exit_tension_pa'] + ds
+        at = self.block(30.03, mean_flow_stress_pa=kf)
+        e = at['edges']['far']
+        self.assertEqual((e['status'], e['limit_status'], e['tension_deviation_status']),
+                         ('EDGE_TIGHT_OUTSIDE_LINEAR_MODEL',
+                          'NOT_APPLICABLE_OUTSIDE_LINEAR_MODEL', 'OUTSIDE_LINEAR_MODEL'))
+        self.assertIsNone(e['tension_deviation_pa'])
+        self.assertIn('the edge would yield', e['sentence'])
+        self.assertAlmostEqual(e['tight_bound_i_units'], -e['mean_i_units'], places=6)
+        self.assertEqual(brs.edge_flags(at), [brs.FLAG_EDGE_TIGHT_OUT])
+        below = self.block(30.03, mean_flow_stress_pa=kf * (1 + 1e-9))['edges']['far']
+        self.assertEqual(below['status'], 'TIGHT_EDGE')
+        self.assertEqual(below['tension_deviation_pa'], ds)
+        # with an entered limit the yield bound still comes first
+        self.assertEqual(self.block(30.03, mean_flow_stress_pa=kf, edge_tension_limit_pa=1e5)[
+            'edges']['far']['status'], 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL')
+
     def test_block_statuses_and_sentences(self):
         st = hand_state(30.0)
         st['status'] = 'ACTIVE_SET_CYCLING'
@@ -550,6 +572,7 @@ class EdgeStatusTests(unittest.TestCase):
         self.assertEqual(nw['status'], 'NOT_DEFINED_STRIP_NARROWER_THAN_50_MM')
         blocks = [nc, nw] + [self.block(g, edge_tension_limit_pa=lim) for g in
                              (30.03, 29.99, 29.5, 30.0) for lim in (None, 1e5, 1e8)]
+        blocks.append(self.block(30.03, mean_flow_stress_pa=41e6))
         seen = set()
         for b in blocks:
             json.dumps(b, allow_nan=False)
@@ -567,7 +590,7 @@ class EdgeStatusTests(unittest.TestCase):
         self.assertEqual(seen, set(brs.EDGE_STATUSES))
 
     def test_flags_have_plain_sentences(self):
-        for flag in (brs.FLAG_EDGE_ABOVE, brs.FLAG_EDGE_SLACK):
+        for flag in (brs.FLAG_EDGE_ABOVE, brs.FLAG_EDGE_SLACK, brs.FLAG_EDGE_TIGHT_OUT):
             self.assertIn(flag, FLAGS)
             self.assertIn(flag, brs.TOP_FLAGS)
         self.assertIn('slack', FLAGS[brs.FLAG_EDGE_SLACK][0])

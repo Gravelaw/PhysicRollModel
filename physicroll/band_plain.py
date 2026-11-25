@@ -4175,6 +4175,11 @@ FLAGS = {
         'At the strip edge the model\'s tension falls below zero; the edge would be slack, which '
         'this model cannot describe.',
         'Read the edge as loose; no edge tension is given.'),
+    'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL': (
+        'At the strip edge the model\'s tension reaches the flow stress of the pass; the edge '
+        'would yield, which this model cannot describe.',
+        'Read the edge as very tight; no edge tension is given. Check the roll shape and the '
+        'edge drop at the strip edges.'),
     # SPEC23 package 9
     'SPRAY_ROWS_MODELLED': (
         'The spray header was entered with several rows per roll; each row cools with its own '
@@ -6134,6 +6139,7 @@ STACK_CAVEAT = ('Both estimates are shown because the tool does not know which h
 EDGE_STATUS_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT':
                      'tight, above the limit you entered', 'EDGE_AT_MEAN_TENSION':
                      'at the mean tension', 'LOOSE_EDGE': 'loose'}
+# (the two outside-the-model words are worded in the edge sentence itself)
 HELD_RESULT_WORDS = {'screw_load': 'the screw load', 'screw_position': 'the screw position',
                      'centre_gauge': 'the centre gauge'}
 
@@ -6392,6 +6398,9 @@ def _roll_stack_view(result):
         if sides and all(s.get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL' for s in sides):
             edge = ('The model\'s strip edge comes out slack: outside what this linear model can '
                     'say, so no edge tension is given.')
+        elif sides and all(s.get('status') == 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL' for s in sides):
+            edge = ('The model\'s strip edge comes out so tight that it would yield: outside what '
+                    'this linear model can say, so no edge tension is given.')
         elif sides and all(s.get('tension_deviation_pa') is not None for s in sides):
             edge = ('The strip edge pulls '
                     + _span([s['tension_deviation_pa'] / 1e6 for s in sides],
@@ -6400,7 +6409,9 @@ def _roll_stack_view(result):
                     + ', '.join(dict.fromkeys(EDGE_STATUS_WORDS.get(s.get('status'), 'reported')
                                               for s in sides)) + ').')
         elif sides:
-            edge = ('The strip edge comes out slack in one estimate (outside what this linear '
+            how = ('slack' if any(s.get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL'
+                                  for s in sides) else 'tight enough to yield')
+            edge = (f'The strip edge comes out {how} in one estimate (outside what this linear '
                     'model can say) and is reported in the other.')
     if edge:
         meaning.append(edge)

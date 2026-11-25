@@ -28493,7 +28493,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 679842.3829255424,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -30077,7 +30078,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 667933.1748988288,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -31661,7 +31663,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 667385.6983071432,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",

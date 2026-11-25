@@ -6620,6 +6620,7 @@
     "setup_check": {
       "disturbances": null,
       "per_pass": "all",
+      "per_pass_workers": null,
       "product": null,
       "provenance": "synthetic demonstration of the set-up check: the mill-data demo route S1 to F2 with F2 as the pass under study; nothing entered but the route, the product comes from material.product",
       "route_labels": [
@@ -14673,7 +14674,7 @@
       "Mill-limit rows copy the margins of the mill-limit check; where a class has several checks (power against the speed curve and the roll power, the reel tension minimum and maximum, roll and strip speed) the row shows the check with the smallest margin fraction.",
       "Chatter: the operating exit speed against the critical exit speed with and without the roll-gap damping heuristic; a scan stable up to 60 m/s counts as within for that estimate, a scan unstable already at 0.05 m/s as outside (each scan carries its status).",
       "Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for hard Al-Mg alloys; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
-      "The pass under study carries the roll stack, shape, trough and coil values; the other passes read \"computed for the pass under study only\" for those classes. The coil ridge height is computed for the pass under study only, with the coil sizes entered for the case (the same call as the gauge trend).",
+      "Every checked pass carries its own roll stack, shape, trough and coil values: each pass other than the pass under study is computed as the pass under study of its own case on the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the case's strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A pass whose own computation did not finish reads not assessable; no row takes a number of another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst choice, open point O13].",
       "A pass whose roll-gap model gave no result, or whose foil-model force lies outside the range reported for battery-foil passes, is marked doubtful; its rows stay."
     ],
     "closest_temperature": null,
@@ -14705,7 +14706,8 @@
       "The table compares model values with literature or entered limits; neither is a plant measurement.",
       "Classes set before or after rolling, and classes without a model, are listed with that status; the tool says nothing either way about them.",
       "The doubled pass is not checked; a product whose last pass is doubled is checked up to the pass before it.",
-      "Thickness and flatness against the product tolerance are not compared in this version."
+      "Thickness and flatness against the product tolerance are not compared in this version.",
+      "Every pass is computed with the case's mill, roll stack and cambers, spray header and coil sizes; a pass rolled with another roll set, header setting or coil is not described."
     ],
     "not_modelled": {
       "doubled_pass": [],
@@ -15287,91 +15289,166 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "bending_range",
+            "computed_from": "setup_lean",
             "engine_path": [
               "mill_limits.case_wide.checks[quantity=bending_force_n_per_chock]",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 250679.7510608046,
+                "margin_fraction": 1.0027190042432184,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 679.751060804623,
+                "within": true
+              },
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 251177.5537516338,
+                "margin_fraction": 1.0047102150065352,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 1177.5537516337931,
+                "within": true
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": [
+              -250000.0,
+              400000.0
+            ],
+            "limit_kind": "window",
             "limit_origin": "entered",
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "entered",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending range entered (mill data sheet)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": 250679.7510608046,
+            "margin_fraction": 1.0027190042432184,
+            "margin_fraction_range": [
+              1.0027190042432184,
+              1.0047102150065352
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              250679.7510608046,
+              251177.5537516338
+            ],
             "name": "Bending range",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Bending for a flat strip against the bending range",
+            "quantity": "bending for a flat strip (order 2)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Bending for a flat strip against the bending range: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Bending for a flat strip against the bending range on S1, 0.26 \u2192 0.135 mm: 0.68 kN per chock for the pointwise level of the roll model and 1.18 kN per chock for the kernel level of the roll model; limit between -250 kN per chock and 400 kN per chock, from the data sheet you entered. Within the limit for both estimates. Room to the limit: 251 kN per chock to 251 kN per chock.",
+            "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 679.751060804623,
+            "value_range": [
+              679.751060804623,
+              1177.5537516337931
+            ],
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "roll_kiss",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.kiss_force_n",
               "width.roll_stack.levels.<level>.kiss_onset.bending"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "kiss_force_n": 0.0,
+                "limit": -125082.49272768272,
+                "margin": 125082.49272768272,
+                "margin_fraction": 1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 0.0,
+                "within": true
+              },
+              {
+                "kiss_force_n": 0.0,
+                "limit": -122642.45837431491,
+                "margin": 122642.45837431491,
+                "margin_fraction": 1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 0.0,
+                "within": true
+              }
+            ],
+            "estimates_are": "limit",
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
+            "kiss_force_n": {
+              "kernel level of the roll model": 0.0,
+              "pointwise level of the roll model": 0.0
+            },
             "label": "S1 0.260->0.135 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": -122642.45837431491,
+            "limit_kind": "minimum",
             "limit_origin": "computed",
+            "limit_range": [
+              -125082.49272768272,
+              -122642.45837431491
+            ],
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending at which the work rolls touch outside the strip (roll model)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": 122642.45837431491,
+            "margin_fraction": 1.0,
+            "margin_fraction_range": [
+              1.0,
+              1.0
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              122642.45837431491,
+              125082.49272768272
+            ],
             "name": "Roll kiss",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Work rolls touching outside the strip",
+            "quantity": "bending in use",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Work rolls touching outside the strip: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Work rolls touching outside the strip on S1, 0.26 \u2192 0.135 mm: 0 kN per chock; limit at least -125 kN per chock for the pointwise level of the roll model and at least -123 kN per chock for the kernel level of the roll model, computed by the tool: the bending at which the tool's roll model makes the work rolls touch. Within the limit for both estimates. Room to the limit: 123 kN per chock to 125 kN per chock.",
+            "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "edge_tension",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.edge_tension"
             ],
@@ -15397,10 +15474,10 @@
             "name": "Strip-edge tension",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Tension at the strip edge (tight or slack edge)",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Tension at the strip edge (tight or slack edge): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the roll model puts so much tension on the strip edge that the edge would yield (its tension would reach the flow stress of the pass), which the linear roll model cannot describe, so no edge tension is given for this pass",
+            "scope": "this_pass",
+            "sentence": "Tension at the strip edge (tight or slack edge) on S1, 0.26 \u2192 0.135 mm: not assessable: the roll model puts so much tension on the strip edge that the edge would yield (its tension would reach the flow stress of the pass), which the linear roll model cannot describe, so no edge tension is given for this pass.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
             "value_unit": ""
@@ -15486,14 +15563,23 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "off_gauge_speed_change",
+            "computed_from": "setup_lean",
             "engine_path": [
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "thickness gauge control at the stand, speed change from 4.75 m/s to 9.5 m/s",
+                "value": -0.024504204464557554
+              },
+              {
+                "name": "foil gauge control by speed and tension, per 1 m/s of speed",
+                "value": -0.02384043968513728
+              }
+            ],
+            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
@@ -15516,12 +15602,12 @@
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Thickness change at a speed change (head and tail of the coil): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on S1, 0.26 \u2192 0.135 mm: -2.45 % for the thickness gauge control at the stand, speed change from 4.75 m/s to 9.5 m/s and -2.38 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
+            "status": "COMPARISON_NOT_IN_THIS_VERSION",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": -0.024504204464557554,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -15567,9 +15653,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "heat_stripes",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.shape.steady.levels",
               "width.thermal_steady.stripes"
@@ -15596,21 +15681,24 @@
             "name": "Heat stripes",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Heat stripes (stripe height against the onset height)",
+            "quantity": "largest steady flatness deviation with tension feedback",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Heat stripes (stripe height against the onset height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Heat stripes (stripe height against the onset height) on S1, 0.26 \u2192 0.135 mm: 0 I-units; no published limit was found for this product.",
+            "state_after_release": "FLAT_AFTER_RELEASE",
+            "state_in_mill": "NO_BANDS_ABOVE_THRESHOLD",
+            "status": "NO_PUBLISHED_LIMIT",
+            "stripe_height_m": 0.0,
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "troughs_creases",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.troughs.entry_span",
               "width.troughs.exit_span",
@@ -15620,16 +15708,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 135338.56877916848,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "conservative for wide foil [SS-S55 EX]",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the sideways compression at which troughs form in a free span (isolated-span formula)"
             },
-            "limit_unit": "",
+            "limit_unit": "Pa",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -15638,21 +15726,24 @@
             "name": "Troughs and creases",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Troughs and creases in the spans",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Troughs and creases in the spans: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Troughs and creases in the spans on S1, 0.26 \u2192 0.135 mm: not assessable: the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 0.135 MPa, computed by the tool: an isolated-span formula, cautious for wide foil.",
+            "status": "NOT_ASSESSABLE",
+            "threshold_pa": {
+              "entry span": -241316.91470409674,
+              "exit span": -135338.56877916848
+            },
             "treatment": "EXIST_CASE",
             "value": null,
-            "value_unit": ""
+            "value_unit": "Pa"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_ridges",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.gauge_trend.rows[].critical_ridge_height_m"
             ],
@@ -15660,16 +15751,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 7.438775510204082e-07,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "the coil sizes entered for the case, the same for every pass",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the ridge height the coil turns into a raised band (winding model, this pass)"
             },
-            "limit_unit": "",
+            "limit_unit": "m",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -15678,10 +15769,10 @@
             "name": "Coil ridges",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Ridges in the coil (critical ridge height)",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Ridges in the coil (critical ridge height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Ridges in the coil (critical ridge height) on S1, 0.26 \u2192 0.135 mm: not assessable: no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 0.744 \u00b5m, computed by the tool: the tool's winding model for this pass with the coil sizes entered for the case, not checked on a coil.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_EVERY",
             "value": null,
             "value_unit": ""
@@ -15690,9 +15781,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_locked_gauge_marks",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.reels"
             ],
@@ -15717,22 +15807,32 @@
             "margin_range": null,
             "name": "Coil-locked gauge marks",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
+            "per_reel": [
+              {
+                "name": "entry reel",
+                "value": 0.00021577846561459765
+              },
+              {
+                "name": "exit reel",
+                "value": 0.0004963699361340535
+              }
+            ],
             "plain_name": "Gauge marks locked to the coil or mandrel",
+            "quantity": "gauge ripple once per coil revolution, as a share of the gauge",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Gauge marks locked to the coil or mandrel: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Gauge marks locked to the coil or mandrel on S1, 0.26 \u2192 0.135 mm: 0.0496 %; no published limit was found for this product.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0004963699361340535,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "profile_flatness_mismatch",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order",
@@ -15760,10 +15860,10 @@
             "name": "Profile and flatness mismatch",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Edge waves or centre buckle from a profile mismatch",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Edge waves or centre buckle from a profile mismatch: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Edge waves or centre buckle from a profile mismatch on S1, 0.26 \u2192 0.135 mm: not assessable: the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
             "value_unit": ""
@@ -16341,95 +16441,188 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "bending_range",
+            "computed_from": "setup_lean",
             "engine_path": [
               "mill_limits.case_wide.checks[quantity=bending_force_n_per_chock]",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 288236.25502876274,
+                "margin_fraction": 1.1529450201150508,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 38236.255028762724,
+                "within": true
+              },
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 288520.15373407427,
+                "margin_fraction": 1.154080614936297,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 38520.15373407425,
+                "within": true
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": [
+              -250000.0,
+              400000.0
+            ],
+            "limit_kind": "window",
             "limit_origin": "entered",
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "entered",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending range entered (mill data sheet)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": 288236.25502876274,
+            "margin_fraction": 1.1529450201150508,
+            "margin_fraction_range": [
+              1.1529450201150508,
+              1.154080614936297
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              288236.25502876274,
+              288520.15373407427
+            ],
             "name": "Bending range",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Bending for a flat strip against the bending range",
+            "quantity": "bending for a flat strip (order 2)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Bending for a flat strip against the bending range: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Bending for a flat strip against the bending range on S2, 0.135 \u2192 0.085 mm: 38.2 kN per chock for the pointwise level of the roll model and 38.5 kN per chock for the kernel level of the roll model; limit between -250 kN per chock and 400 kN per chock, from the data sheet you entered. Within the limit for both estimates. Room to the limit: 288 kN per chock to 289 kN per chock.",
+            "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 38236.255028762724,
+            "value_range": [
+              38236.255028762724,
+              38520.15373407425
+            ],
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "roll_kiss",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.kiss_force_n",
               "width.roll_stack.levels.<level>.kiss_onset.bending"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "kiss_force_n": 0.0,
+                "limit": -70433.28518476646,
+                "margin": 70433.28518476646,
+                "margin_fraction": 1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 0.0,
+                "within": true
+              },
+              {
+                "kiss_force_n": 0.0,
+                "limit": -69764.04577329251,
+                "margin": 69764.04577329251,
+                "margin_fraction": 1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 0.0,
+                "within": true
+              }
+            ],
+            "estimates_are": "limit",
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
+            "kiss_force_n": {
+              "kernel level of the roll model": 0.0,
+              "pointwise level of the roll model": 0.0
+            },
             "label": "S2 0.135->0.085 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": -69764.04577329251,
+            "limit_kind": "minimum",
             "limit_origin": "computed",
+            "limit_range": [
+              -70433.28518476646,
+              -69764.04577329251
+            ],
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending at which the work rolls touch outside the strip (roll model)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": 69764.04577329251,
+            "margin_fraction": 1.0,
+            "margin_fraction_range": [
+              1.0,
+              1.0
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              69764.04577329251,
+              70433.28518476646
+            ],
             "name": "Roll kiss",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Work rolls touching outside the strip",
+            "quantity": "bending in use",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Work rolls touching outside the strip: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Work rolls touching outside the strip on S2, 0.135 \u2192 0.085 mm: 0 kN per chock; limit at least -70.4 kN per chock for the pointwise level of the roll model and at least -69.8 kN per chock for the kernel level of the roll model, computed by the tool: the bending at which the tool's roll model makes the work rolls touch. Within the limit for both estimates. Room to the limit: 69.8 kN per chock to 70.4 kN per chock.",
+            "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "edge_tension",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.edge_tension"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "pointwise level of the roll model, far edge",
+                "value": -12578095.10403228
+              },
+              {
+                "name": "pointwise level of the roll model, near edge",
+                "value": -12578095.10403228
+              },
+              {
+                "name": "kernel level of the roll model, far edge",
+                "value": -29454944.999441624
+              },
+              {
+                "name": "kernel level of the roll model, near edge",
+                "value": -29454944.999441624
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
@@ -16451,13 +16644,18 @@
             "name": "Strip-edge tension",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Tension at the strip edge (tight or slack edge)",
+            "quantity": "tension at the strip edge above the body",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Tension at the strip edge (tight or slack edge): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Tension at the strip edge (tight or slack edge) on S2, 0.135 \u2192 0.085 mm: -12.6 MPa for the pointwise level of the roll model, far edge and -12.6 MPa for the pointwise level of the roll model, near edge and -29.5 MPa for the kernel level of the roll model, far edge and -29.5 MPa for the kernel level of the roll model, near edge; no limit entered, so it is not checked: no edge tension limit entered.",
+            "status": "LIMIT_NOT_ENTERED",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": -12578095.10403228,
+            "value_range": [
+              -29454944.999441624,
+              -12578095.10403228
+            ],
+            "value_unit": "Pa"
           },
           {
             "arises_in": [
@@ -16540,14 +16738,23 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "off_gauge_speed_change",
+            "computed_from": "setup_lean",
             "engine_path": [
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "thickness gauge control at the stand, speed change from 5.25 m/s to 10.5 m/s",
+                "value": -0.04888975684288119
+              },
+              {
+                "name": "foil gauge control by speed and tension, per 1 m/s of speed",
+                "value": -0.022437204668178664
+              }
+            ],
+            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
@@ -16570,12 +16777,12 @@
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Thickness change at a speed change (head and tail of the coil): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on S2, 0.135 \u2192 0.085 mm: -4.89 % for the thickness gauge control at the stand, speed change from 5.25 m/s to 10.5 m/s and -2.24 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
+            "status": "COMPARISON_NOT_IN_THIS_VERSION",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": -0.04888975684288119,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -16621,9 +16828,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "heat_stripes",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.shape.steady.levels",
               "width.thermal_steady.stripes"
@@ -16650,21 +16856,24 @@
             "name": "Heat stripes",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Heat stripes (stripe height against the onset height)",
+            "quantity": "largest steady flatness deviation with tension feedback",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Heat stripes (stripe height against the onset height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Heat stripes (stripe height against the onset height) on S2, 0.135 \u2192 0.085 mm: 0 I-units; no published limit was found for this product.",
+            "state_after_release": "FLAT_AFTER_RELEASE",
+            "state_in_mill": "NO_BANDS_ABOVE_THRESHOLD",
+            "status": "NO_PUBLISHED_LIMIT",
+            "stripe_height_m": 0.0,
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "troughs_creases",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.troughs.entry_span",
               "width.troughs.exit_span",
@@ -16674,16 +16883,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 87614.01374230038,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "conservative for wide foil [SS-S55 EX]",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the sideways compression at which troughs form in a free span (isolated-span formula)"
             },
-            "limit_unit": "",
+            "limit_unit": "Pa",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -16692,21 +16901,24 @@
             "name": "Troughs and creases",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Troughs and creases in the spans",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Troughs and creases in the spans: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Troughs and creases in the spans on S2, 0.135 \u2192 0.085 mm: not assessable: the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 87.6 kPa, computed by the tool: an isolated-span formula, cautious for wide foil.",
+            "status": "NOT_ASSESSABLE",
+            "threshold_pa": {
+              "entry span": -129408.42348098618,
+              "exit span": -87614.01374230038
+            },
             "treatment": "EXIST_CASE",
             "value": null,
-            "value_unit": ""
+            "value_unit": "Pa"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_ridges",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.gauge_trend.rows[].critical_ridge_height_m"
             ],
@@ -16714,16 +16926,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 4.6836734693877563e-07,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "the coil sizes entered for the case, the same for every pass",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the ridge height the coil turns into a raised band (winding model, this pass)"
             },
-            "limit_unit": "",
+            "limit_unit": "m",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -16732,10 +16944,10 @@
             "name": "Coil ridges",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Ridges in the coil (critical ridge height)",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Ridges in the coil (critical ridge height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Ridges in the coil (critical ridge height) on S2, 0.135 \u2192 0.085 mm: not assessable: no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 0.468 \u00b5m, computed by the tool: the tool's winding model for this pass with the coil sizes entered for the case, not checked on a coil.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_EVERY",
             "value": null,
             "value_unit": ""
@@ -16744,9 +16956,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_locked_gauge_marks",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.reels"
             ],
@@ -16771,22 +16982,32 @@
             "margin_range": null,
             "name": "Coil-locked gauge marks",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
+            "per_reel": [
+              {
+                "name": "entry reel",
+                "value": 0.00019966179036676188
+              },
+              {
+                "name": "exit reel",
+                "value": 0.00048776177991941846
+              }
+            ],
             "plain_name": "Gauge marks locked to the coil or mandrel",
+            "quantity": "gauge ripple once per coil revolution, as a share of the gauge",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Gauge marks locked to the coil or mandrel: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Gauge marks locked to the coil or mandrel on S2, 0.135 \u2192 0.085 mm: 0.0488 %; no published limit was found for this product.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.00048776177991941846,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "profile_flatness_mismatch",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order",
@@ -16814,10 +17035,10 @@
             "name": "Profile and flatness mismatch",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Edge waves or centre buckle from a profile mismatch",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Edge waves or centre buckle from a profile mismatch: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Edge waves or centre buckle from a profile mismatch on S2, 0.135 \u2192 0.085 mm: not assessable: the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
             "value_unit": ""
@@ -17395,91 +17616,166 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "bending_range",
+            "computed_from": "setup_lean",
             "engine_path": [
               "mill_limits.case_wide.checks[quantity=bending_force_n_per_chock]",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 311409.8466089967,
+                "margin_fraction": 1.2456393864359867,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 61409.84660899667,
+                "within": true
+              },
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 311778.5046897008,
+                "margin_fraction": 1.2471140187588032,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 61778.50468970078,
+                "within": true
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": [
+              -250000.0,
+              400000.0
+            ],
+            "limit_kind": "window",
             "limit_origin": "entered",
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "entered",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending range entered (mill data sheet)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": 311409.8466089967,
+            "margin_fraction": 1.2456393864359867,
+            "margin_fraction_range": [
+              1.2456393864359867,
+              1.2471140187588032
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              311409.8466089967,
+              311778.5046897008
+            ],
             "name": "Bending range",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Bending for a flat strip against the bending range",
+            "quantity": "bending for a flat strip (order 2)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Bending for a flat strip against the bending range: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Bending for a flat strip against the bending range on S3, 85 \u2192 50 \u00b5m: 61.4 kN per chock for the pointwise level of the roll model and 61.8 kN per chock for the kernel level of the roll model; limit between -250 kN per chock and 400 kN per chock, from the data sheet you entered. Within the limit for both estimates. Room to the limit: 311 kN per chock to 312 kN per chock.",
+            "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 61409.84660899667,
+            "value_range": [
+              61409.84660899667,
+              61778.50468970078
+            ],
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "roll_kiss",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.kiss_force_n",
               "width.roll_stack.levels.<level>.kiss_onset.bending"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "kiss_force_n": 0.0,
+                "limit": -36567.04477436151,
+                "margin": 36567.04477436151,
+                "margin_fraction": 1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 0.0,
+                "within": true
+              },
+              {
+                "kiss_force_n": 0.0,
+                "limit": -36167.3324543846,
+                "margin": 36167.3324543846,
+                "margin_fraction": 1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 0.0,
+                "within": true
+              }
+            ],
+            "estimates_are": "limit",
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
+            "kiss_force_n": {
+              "kernel level of the roll model": 0.0,
+              "pointwise level of the roll model": 0.0
+            },
             "label": "S3 0.085->0.050 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": -36167.3324543846,
+            "limit_kind": "minimum",
             "limit_origin": "computed",
+            "limit_range": [
+              -36567.04477436151,
+              -36167.3324543846
+            ],
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending at which the work rolls touch outside the strip (roll model)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": 36167.3324543846,
+            "margin_fraction": 1.0,
+            "margin_fraction_range": [
+              1.0,
+              1.0
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              36167.3324543846,
+              36567.04477436151
+            ],
             "name": "Roll kiss",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Work rolls touching outside the strip",
+            "quantity": "bending in use",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Work rolls touching outside the strip: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Work rolls touching outside the strip on S3, 85 \u2192 50 \u00b5m: 0 kN per chock; limit at least -36.6 kN per chock for the pointwise level of the roll model and at least -36.2 kN per chock for the kernel level of the roll model, computed by the tool: the bending at which the tool's roll model makes the work rolls touch. Within the limit for both estimates. Room to the limit: 36.2 kN per chock to 36.6 kN per chock.",
+            "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "edge_tension",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.edge_tension"
             ],
@@ -17505,10 +17801,10 @@
             "name": "Strip-edge tension",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Tension at the strip edge (tight or slack edge)",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Tension at the strip edge (tight or slack edge): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+            "scope": "this_pass",
+            "sentence": "Tension at the strip edge (tight or slack edge) on S3, 85 \u2192 50 \u00b5m: not assessable: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
             "value_unit": ""
@@ -17594,14 +17890,23 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "off_gauge_speed_change",
+            "computed_from": "setup_lean",
             "engine_path": [
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "thickness gauge control at the stand, speed change from 5.75 m/s to 11.5 m/s",
+                "value": -0.15042816238855664
+              },
+              {
+                "name": "foil gauge control by speed and tension, per 1 m/s of speed",
+                "value": -0.04025762987496339
+              }
+            ],
+            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
@@ -17624,12 +17929,12 @@
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Thickness change at a speed change (head and tail of the coil): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on S3, 85 \u2192 50 \u00b5m: -15 % for the thickness gauge control at the stand, speed change from 5.75 m/s to 11.5 m/s and -4.03 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
+            "status": "COMPARISON_NOT_IN_THIS_VERSION",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": -0.15042816238855664,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -17675,9 +17980,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "heat_stripes",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.shape.steady.levels",
               "width.thermal_steady.stripes"
@@ -17704,21 +18008,24 @@
             "name": "Heat stripes",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Heat stripes (stripe height against the onset height)",
+            "quantity": "largest steady flatness deviation with tension feedback",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Heat stripes (stripe height against the onset height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Heat stripes (stripe height against the onset height) on S3, 85 \u2192 50 \u00b5m: 0 I-units; no published limit was found for this product.",
+            "state_after_release": "FLAT_AFTER_RELEASE",
+            "state_in_mill": "NO_BANDS_ABOVE_THRESHOLD",
+            "status": "NO_PUBLISHED_LIMIT",
+            "stripe_height_m": 0.0,
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "troughs_creases",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.troughs.entry_span",
               "width.troughs.exit_span",
@@ -17728,16 +18035,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 52912.2338089146,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "conservative for wide foil [SS-S55 EX]",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the sideways compression at which troughs form in a free span (isolated-span formula)"
             },
-            "limit_unit": "",
+            "limit_unit": "Pa",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -17746,21 +18053,24 @@
             "name": "Troughs and creases",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Troughs and creases in the spans",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Troughs and creases in the spans: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Troughs and creases in the spans on S3, 85 \u2192 50 \u00b5m: not assessable: the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 52.9 kPa, computed by the tool: an isolated-span formula, cautious for wide foil.",
+            "status": "NOT_ASSESSABLE",
+            "threshold_pa": {
+              "entry span": -83987.020190417,
+              "exit span": -52912.2338089146
+            },
             "treatment": "EXIST_CASE",
             "value": null,
-            "value_unit": ""
+            "value_unit": "Pa"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_ridges",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.gauge_trend.rows[].critical_ridge_height_m"
             ],
@@ -17768,16 +18078,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 2.755102040816327e-07,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "the coil sizes entered for the case, the same for every pass",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the ridge height the coil turns into a raised band (winding model, this pass)"
             },
-            "limit_unit": "",
+            "limit_unit": "m",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -17786,10 +18096,10 @@
             "name": "Coil ridges",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Ridges in the coil (critical ridge height)",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Ridges in the coil (critical ridge height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Ridges in the coil (critical ridge height) on S3, 85 \u2192 50 \u00b5m: not assessable: no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 0.276 \u00b5m, computed by the tool: the tool's winding model for this pass with the coil sizes entered for the case, not checked on a coil.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_EVERY",
             "value": null,
             "value_unit": ""
@@ -17798,9 +18108,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_locked_gauge_marks",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.reels"
             ],
@@ -17825,22 +18134,32 @@
             "margin_range": null,
             "name": "Coil-locked gauge marks",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
+            "per_reel": [
+              {
+                "name": "entry reel",
+                "value": 0.00022217467983417992
+              },
+              {
+                "name": "exit reel",
+                "value": 0.0005622224497567779
+              }
+            ],
             "plain_name": "Gauge marks locked to the coil or mandrel",
+            "quantity": "gauge ripple once per coil revolution, as a share of the gauge",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Gauge marks locked to the coil or mandrel: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Gauge marks locked to the coil or mandrel on S3, 85 \u2192 50 \u00b5m: 0.0562 %; no published limit was found for this product.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0005622224497567779,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "profile_flatness_mismatch",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order",
@@ -17868,10 +18187,10 @@
             "name": "Profile and flatness mismatch",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Edge waves or centre buckle from a profile mismatch",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Edge waves or centre buckle from a profile mismatch: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Edge waves or centre buckle from a profile mismatch on S3, 85 \u2192 50 \u00b5m: not assessable: the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
             "value_unit": ""
@@ -18416,91 +18735,166 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "bending_range",
+            "computed_from": "setup_lean",
             "engine_path": [
               "mill_limits.case_wide.checks[quantity=bending_force_n_per_chock]",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 281868.0930286669,
+                "margin_fraction": 0.7046702325716673,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 118131.90697133307,
+                "within": true
+              },
+              {
+                "limit": [
+                  -250000.0,
+                  400000.0
+                ],
+                "margin": 278706.73752839345,
+                "margin_fraction": 0.6967668438209836,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 121293.26247160655,
+                "within": true
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": [
+              -250000.0,
+              400000.0
+            ],
+            "limit_kind": "window",
             "limit_origin": "entered",
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "entered",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending range entered (mill data sheet)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": 278706.73752839345,
+            "margin_fraction": 0.6967668438209836,
+            "margin_fraction_range": [
+              0.6967668438209836,
+              0.7046702325716673
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              278706.73752839345,
+              281868.0930286669
+            ],
             "name": "Bending range",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Bending for a flat strip against the bending range",
+            "quantity": "bending for a flat strip (order 2)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Bending for a flat strip against the bending range: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Bending for a flat strip against the bending range on F1, 50 \u2192 30 \u00b5m: 118 kN per chock for the pointwise level of the roll model and 121 kN per chock for the kernel level of the roll model; limit between -250 kN per chock and 400 kN per chock, from the data sheet you entered. Within the limit for both estimates. Room to the limit: 279 kN per chock to 282 kN per chock.",
+            "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 118131.90697133307,
+            "value_range": [
+              118131.90697133307,
+              121293.26247160655
+            ],
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "roll_kiss",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.kiss_force_n",
               "width.roll_stack.levels.<level>.kiss_onset.bending"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "kiss_force_n": 54428.7830858011,
+                "limit": 27592.8645045439,
+                "margin": -27592.8645045439,
+                "margin_fraction": -1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "pointwise level of the roll model",
+                "value": 0.0,
+                "within": false
+              },
+              {
+                "kiss_force_n": 61129.00952325462,
+                "limit": 29527.326707067674,
+                "margin": -29527.326707067674,
+                "margin_fraction": -1.0,
+                "margin_fraction_status": "COMPUTED",
+                "name": "kernel level of the roll model",
+                "value": 0.0,
+                "within": false
+              }
+            ],
+            "estimates_are": "limit",
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
+            "kiss_force_n": {
+              "kernel level of the roll model": 61129.00952325462,
+              "pointwise level of the roll model": 54428.7830858011
+            },
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 29527.326707067674,
+            "limit_kind": "minimum",
             "limit_origin": "computed",
+            "limit_range": [
+              27592.8645045439,
+              29527.326707067674
+            ],
             "limit_source": {
               "note": "",
-              "read_tag": "",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the bending at which the work rolls touch outside the strip (roll model)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "N per chock",
+            "margin": -29527.326707067674,
+            "margin_fraction": -1.0,
+            "margin_fraction_range": [
+              -1.0,
+              -1.0
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              -29527.326707067674,
+              -27592.8645045439
+            ],
             "name": "Roll kiss",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Work rolls touching outside the strip",
+            "quantity": "bending in use",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Work rolls touching outside the strip: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Work rolls touching outside the strip on F1, 50 \u2192 30 \u00b5m: 0 kN per chock; limit at least 27.6 kN per chock for the pointwise level of the roll model and at least 29.5 kN per chock for the kernel level of the roll model, computed by the tool: the bending at which the tool's roll model makes the work rolls touch. Outside the limit for both estimates. Outside the limit by 27.6 kN per chock to 29.5 kN per chock.",
+            "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "N per chock"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "edge_tension",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.edge_tension"
             ],
@@ -18526,10 +18920,10 @@
             "name": "Strip-edge tension",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Tension at the strip edge (tight or slack edge)",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Tension at the strip edge (tight or slack edge): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+            "scope": "this_pass",
+            "sentence": "Tension at the strip edge (tight or slack edge) on F1, 50 \u2192 30 \u00b5m: not assessable: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
             "value_unit": ""
@@ -18615,14 +19009,23 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "off_gauge_speed_change",
+            "computed_from": "setup_lean",
             "engine_path": [
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "thickness gauge control at the stand, speed change from 6.5 m/s to 13 m/s",
+                "value": -0.21594120388491686
+              },
+              {
+                "name": "foil gauge control by speed and tension, per 1 m/s of speed",
+                "value": -0.03720584351417276
+              }
+            ],
+            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
@@ -18645,12 +19048,12 @@
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Thickness change at a speed change (head and tail of the coil): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on F1, 50 \u2192 30 \u00b5m: -21.6 % for the thickness gauge control at the stand, speed change from 6.5 m/s to 13 m/s and -3.72 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
+            "status": "COMPARISON_NOT_IN_THIS_VERSION",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": -0.21594120388491686,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -18696,9 +19099,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "heat_stripes",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.shape.steady.levels",
               "width.thermal_steady.stripes"
@@ -18725,21 +19127,24 @@
             "name": "Heat stripes",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Heat stripes (stripe height against the onset height)",
+            "quantity": "largest steady flatness deviation with tension feedback",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Heat stripes (stripe height against the onset height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Heat stripes (stripe height against the onset height) on F1, 50 \u2192 30 \u00b5m: 0 I-units; no published limit was found for this product.",
+            "state_after_release": "FLAT_AFTER_RELEASE",
+            "state_in_mill": "NO_BANDS_ABOVE_THRESHOLD",
+            "status": "NO_PUBLISHED_LIMIT",
+            "stripe_height_m": 0.0,
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0,
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "troughs_creases",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.troughs.entry_span",
               "width.troughs.exit_span",
@@ -18749,16 +19154,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 32151.7813071739,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "conservative for wide foil [SS-S55 EX]",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the sideways compression at which troughs form in a free span (isolated-span formula)"
             },
-            "limit_unit": "",
+            "limit_unit": "Pa",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -18767,21 +19172,24 @@
             "name": "Troughs and creases",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Troughs and creases in the spans",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Troughs and creases in the spans: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Troughs and creases in the spans on F1, 50 \u2192 30 \u00b5m: not assessable: the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 32.2 kPa, computed by the tool: an isolated-span formula, cautious for wide foil.",
+            "status": "NOT_ASSESSABLE",
+            "threshold_pa": {
+              "entry span": -50125.395844136474,
+              "exit span": -32151.7813071739
+            },
             "treatment": "EXIST_CASE",
             "value": null,
-            "value_unit": ""
+            "value_unit": "Pa"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_ridges",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.gauge_trend.rows[].critical_ridge_height_m"
             ],
@@ -18789,16 +19197,16 @@
             "group": "marks",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 1.653061224489796e-07,
+            "limit_kind": "maximum",
             "limit_origin": "computed",
             "limit_source": {
-              "note": "",
-              "read_tag": "",
+              "note": "the coil sizes entered for the case, the same for every pass",
+              "read_tag": "computed",
               "sources": [],
-              "standard": "no published limit"
+              "standard": "the ridge height the coil turns into a raised band (winding model, this pass)"
             },
-            "limit_unit": "",
+            "limit_unit": "m",
             "margin": null,
             "margin_fraction": null,
             "margin_fraction_range": null,
@@ -18807,10 +19215,10 @@
             "name": "Coil ridges",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Ridges in the coil (critical ridge height)",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Ridges in the coil (critical ridge height): computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Ridges in the coil (critical ridge height) on F1, 50 \u2192 30 \u00b5m: not assessable: no ridge of the incoming strip is entered, so only the critical ridge height is shown; the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there. The limit is at most 0.165 \u00b5m, computed by the tool: the tool's winding model for this pass with the coil sizes entered for the case, not checked on a coil.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_EVERY",
             "value": null,
             "value_unit": ""
@@ -18819,9 +19227,8 @@
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "coil_locked_gauge_marks",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.reels"
             ],
@@ -18846,22 +19253,32 @@
             "margin_range": null,
             "name": "Coil-locked gauge marks",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
+            "per_reel": [
+              {
+                "name": "entry reel",
+                "value": 0.00019043926946590538
+              },
+              {
+                "name": "exit reel",
+                "value": 0.0003457034643980477
+              }
+            ],
             "plain_name": "Gauge marks locked to the coil or mandrel",
+            "quantity": "gauge ripple once per coil revolution, as a share of the gauge",
             "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Gauge marks locked to the coil or mandrel: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "scope": "this_pass",
+            "sentence": "Gauge marks locked to the coil or mandrel on F1, 50 \u2192 30 \u00b5m: 0.0346 %; no published limit was found for this product.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "EXIST_CASE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0003457034643980477,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
               "rolling"
             ],
-            "case_label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "case_name": "F2, 30 \u2192 18 \u00b5m",
             "class_id": "profile_flatness_mismatch",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order",
@@ -18889,10 +19306,10 @@
             "name": "Profile and flatness mismatch",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Edge waves or centre buckle from a profile mismatch",
-            "reason": "",
-            "scope": "case_pass_only",
-            "sentence": "Edge waves or centre buckle from a profile mismatch: computed for the pass under study, F2, 30 \u2192 18 \u00b5m, only.",
-            "status": "CASE_PASS_ONLY",
+            "reason": "the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there",
+            "scope": "this_pass",
+            "sentence": "Edge waves or centre buckle from a profile mismatch on F1, 50 \u2192 30 \u00b5m: not assessable: the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); the tool takes this input for the pass under study only, so to compare here, check this pass as the pass under study and enter it there.",
+            "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
             "value_unit": ""
@@ -19439,6 +19856,7 @@
               "rolling"
             ],
             "class_id": "bending_range",
+            "computed_from": "main_result",
             "engine_path": [
               "mill_limits.case_wide.checks[quantity=bending_force_n_per_chock]",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order"
@@ -19502,7 +19920,7 @@
             "plain_name": "Bending for a flat strip against the bending range",
             "quantity": "bending for a flat strip (order 2)",
             "reason": "",
-            "scope": "case_pass_only",
+            "scope": "this_pass",
             "sentence": "Bending for a flat strip against the bending range on F2, 30 \u2192 18 \u00b5m: 303 kN per chock for the pointwise level of the roll model and 306 kN per chock for the kernel level of the roll model; limit between -250 kN per chock and 400 kN per chock, from the data sheet you entered. Within the limit for both estimates. Room to the limit: 94.3 kN per chock to 97.3 kN per chock.",
             "status": "WITHIN_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
@@ -19518,6 +19936,7 @@
               "rolling"
             ],
             "class_id": "roll_kiss",
+            "computed_from": "main_result",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.kiss_force_n",
               "width.roll_stack.levels.<level>.kiss_onset.bending"
@@ -19583,7 +20002,7 @@
             "plain_name": "Work rolls touching outside the strip",
             "quantity": "bending in use",
             "reason": "",
-            "scope": "case_pass_only",
+            "scope": "this_pass",
             "sentence": "Work rolls touching outside the strip on F2, 30 \u2192 18 \u00b5m: 0 kN per chock; limit at least 241 kN per chock for the pointwise level of the roll model and at least 244 kN per chock for the kernel level of the roll model, computed by the tool: the bending at which the tool's roll model makes the work rolls touch. Outside the limit for both estimates. Outside the limit by 241 kN per chock to 244 kN per chock.",
             "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
             "treatment": "EXIST_CASE",
@@ -19595,6 +20014,7 @@
               "rolling"
             ],
             "class_id": "edge_tension",
+            "computed_from": "main_result",
             "engine_path": [
               "width.roll_stack.levels.<level>.edge_tension"
             ],
@@ -19621,7 +20041,7 @@
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Tension at the strip edge (tight or slack edge)",
             "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
-            "scope": "case_pass_only",
+            "scope": "this_pass",
             "sentence": "Tension at the strip edge (tight or slack edge) on F2, 30 \u2192 18 \u00b5m: not assessable: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
             "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
@@ -19710,6 +20130,7 @@
               "rolling"
             ],
             "class_id": "off_gauge_speed_change",
+            "computed_from": "main_result",
             "engine_path": [
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
@@ -19747,7 +20168,7 @@
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
-            "scope": "case_pass_only",
+            "scope": "this_pass",
             "sentence": "Thickness change at a speed change (head and tail of the coil) on F2, 30 \u2192 18 \u00b5m: -25.4 % for the thickness gauge control at the stand, speed change from 5 m/s to 10 m/s and -4.51 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
             "status": "COMPARISON_NOT_IN_THIS_VERSION",
             "treatment": "EXIST_CASE",
@@ -19799,6 +20220,7 @@
               "rolling"
             ],
             "class_id": "heat_stripes",
+            "computed_from": "main_result",
             "engine_path": [
               "width.shape.steady.levels",
               "width.thermal_steady.stripes"
@@ -19827,7 +20249,7 @@
             "plain_name": "Heat stripes (stripe height against the onset height)",
             "quantity": "largest steady flatness deviation with tension feedback",
             "reason": "",
-            "scope": "case_pass_only",
+            "scope": "this_pass",
             "sentence": "Heat stripes (stripe height against the onset height) on F2, 30 \u2192 18 \u00b5m: 0 I-units; no published limit was found for this product.",
             "state_after_release": "FLAT_AFTER_RELEASE",
             "state_in_mill": "NO_BANDS_ABOVE_THRESHOLD",
@@ -19842,6 +20264,7 @@
               "rolling"
             ],
             "class_id": "troughs_creases",
+            "computed_from": "main_result",
             "engine_path": [
               "width.troughs.entry_span",
               "width.troughs.exit_span",
@@ -19869,9 +20292,9 @@
             "name": "Troughs and creases",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Troughs and creases in the spans",
-            "reason": "the sideways stress in the spans is not known (not entered), so only the threshold is shown",
-            "scope": "case_pass_only",
-            "sentence": "Troughs and creases in the spans on F2, 30 \u2192 18 \u00b5m: not assessable: the sideways stress in the spans is not known (not entered), so only the threshold is shown. The limit is at most 19.8 kPa, computed by the tool: an isolated-span formula, cautious for wide foil.",
+            "reason": "the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; enter that stress to compare",
+            "scope": "this_pass",
+            "sentence": "Troughs and creases in the spans on F2, 30 \u2192 18 \u00b5m: not assessable: the sideways compressive stress in the spans is not entered, so only the threshold at which troughs form is shown; enter that stress to compare. The limit is at most 19.8 kPa, computed by the tool: an isolated-span formula, cautious for wide foil.",
             "status": "NOT_ASSESSABLE",
             "threshold_pa": {
               "entry span": -31337.680022029715,
@@ -19886,6 +20309,7 @@
               "rolling"
             ],
             "class_id": "coil_ridges",
+            "computed_from": "main_result",
             "engine_path": [
               "width.gauge_trend.rows[].critical_ridge_height_m"
             ],
@@ -19911,9 +20335,9 @@
             "name": "Coil ridges",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Ridges in the coil (critical ridge height)",
-            "reason": "no ridge of the incoming strip is entered, so only the critical ridge height is shown",
-            "scope": "case_pass_only",
-            "sentence": "Ridges in the coil (critical ridge height) on F2, 30 \u2192 18 \u00b5m: not assessable: no ridge of the incoming strip is entered, so only the critical ridge height is shown. The limit is at most 0.0992 \u00b5m, computed by the tool: the tool's winding model for the pass under study, not checked on a coil.",
+            "reason": "no ridge of the incoming strip is entered, so only the critical ridge height is shown; enter the ridges of the incoming strip to compare",
+            "scope": "this_pass",
+            "sentence": "Ridges in the coil (critical ridge height) on F2, 30 \u2192 18 \u00b5m: not assessable: no ridge of the incoming strip is entered, so only the critical ridge height is shown; enter the ridges of the incoming strip to compare. The limit is at most 0.0992 \u00b5m, computed by the tool: the tool's winding model for the pass under study, not checked on a coil.",
             "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_EVERY",
             "value": null,
@@ -19924,6 +20348,7 @@
               "rolling"
             ],
             "class_id": "coil_locked_gauge_marks",
+            "computed_from": "main_result",
             "engine_path": [
               "foil_gauge_control.reels"
             ],
@@ -19961,7 +20386,7 @@
             "plain_name": "Gauge marks locked to the coil or mandrel",
             "quantity": "gauge ripple once per coil revolution, as a share of the gauge",
             "reason": "",
-            "scope": "case_pass_only",
+            "scope": "this_pass",
             "sentence": "Gauge marks locked to the coil or mandrel on F2, 30 \u2192 18 \u00b5m: 0.0254 %; no published limit was found for this product.",
             "status": "NO_PUBLISHED_LIMIT",
             "treatment": "EXIST_CASE",
@@ -19973,6 +20398,7 @@
               "rolling"
             ],
             "class_id": "profile_flatness_mismatch",
+            "computed_from": "main_result",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.roll_stack.levels.<level>.bending_for_flat_low_order",
@@ -20000,9 +20426,9 @@
             "name": "Profile and flatness mismatch",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Edge waves or centre buckle from a profile mismatch",
-            "reason": "the change of relative crown needs the incoming crown and the crown transfer (heredity) entered",
-            "scope": "case_pass_only",
-            "sentence": "Edge waves or centre buckle from a profile mismatch on F2, 30 \u2192 18 \u00b5m: not assessable: the change of relative crown needs the incoming crown and the crown transfer (heredity) entered.",
+            "reason": "the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); enter both to compare",
+            "scope": "this_pass",
+            "sentence": "Edge waves or centre buckle from a profile mismatch on F2, 30 \u2192 18 \u00b5m: not assessable: the change of relative crown needs the crown of the incoming strip and the crown transfer factor (heredity); enter both to compare.",
             "status": "NOT_ASSESSABLE",
             "treatment": "EXIST_CASE",
             "value": null,
@@ -20019,6 +20445,207 @@
       }
     ],
     "per_pass": "all",
+    "per_pass_engine": {
+      "computed_labels": [
+        "S1 0.260->0.135 mm (assumed stock route)",
+        "S2 0.135->0.085 mm (assumed stock route)",
+        "S3 0.085->0.050 mm (assumed stock route)",
+        "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)"
+      ],
+      "failed_labels": [],
+      "from_the_case": [
+        "strip width and work-roll radius",
+        "the roll stack as drawn (rolls, cambers, bending in use)",
+        "the spray header, its nozzle levels and the roll thermal inputs",
+        "the coil sizes and the coil cooling inputs (the same coil for every pass)",
+        "the oil, the surface finish and the strip entry temperature",
+        "the material (alloy, yield stress, modulus) and the hardening law",
+        "the stand, spans, gauge control, foil gauge control and the mill limits"
+      ],
+      "from_the_pass": [
+        "entry and exit gauge",
+        "mean flow stress",
+        "friction coefficient",
+        "entry and exit tension",
+        "exit speed"
+      ],
+      "not_carried_to_other_passes": [],
+      "passes": [
+        {
+          "label": "S1 0.260->0.135 mm (assumed stock route)",
+          "path": "setup_lean",
+          "reason": "",
+          "status": "COMPUTED",
+          "values": {
+            "coil_winding_temperature_k": 327.92187219412375,
+            "critical_ridge_height_m": 7.438775510204082e-07,
+            "roll_stack_levels": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 1177.5537516337931,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": -6.190654078207767e-07,
+                "edge_drop_m": -2.0862684875718764e-06,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 0.0,
+                "kiss_onset_by_bending_n_per_chock": -122642.45837431491,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 679.751060804623,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": -3.204970044983987e-07,
+                "edge_drop_m": -1.0701018570264092e-06,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 0.0,
+                "kiss_onset_by_bending_n_per_chock": -125082.49272768272,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              }
+            },
+            "separating_force_n": 851149.7983244208,
+            "steady_stripe_peak_i_units": 0.0,
+            "thermal_crown_m": 2.146877067315426e-05,
+            "trough_critical_lateral_stress_pa": {
+              "entry_span": -241316.91470409674,
+              "exit_span": -135338.56877916848
+            }
+          }
+        },
+        {
+          "label": "S2 0.135->0.085 mm (assumed stock route)",
+          "path": "setup_lean",
+          "reason": "",
+          "status": "COMPUTED",
+          "values": {
+            "coil_winding_temperature_k": 324.6982570278882,
+            "critical_ridge_height_m": 4.6836734693877563e-07,
+            "roll_stack_levels": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 38520.15373407425,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": 3.362031976793635e-07,
+                "edge_drop_m": -2.133329043090248e-07,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 0.0,
+                "kiss_onset_by_bending_n_per_chock": -69764.04577329251,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 38236.255028762724,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": 1.705396082817706e-07,
+                "edge_drop_m": -1.1218358065682207e-07,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 0.0,
+                "kiss_onset_by_bending_n_per_chock": -70433.28518476646,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              }
+            },
+            "separating_force_n": 734729.7673856566,
+            "steady_stripe_peak_i_units": 0.0,
+            "thermal_crown_m": 1.1679894710229987e-05,
+            "trough_critical_lateral_stress_pa": {
+              "entry_span": -129408.42348098618,
+              "exit_span": -87614.01374230038
+            }
+          }
+        },
+        {
+          "label": "S3 0.085->0.050 mm (assumed stock route)",
+          "path": "setup_lean",
+          "reason": "",
+          "status": "COMPUTED",
+          "values": {
+            "coil_winding_temperature_k": 330.2614456097226,
+            "critical_ridge_height_m": 2.755102040816327e-07,
+            "roll_stack_levels": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 61778.50468970078,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": 3.016020376949341e-07,
+                "edge_drop_m": -9.984561417196035e-10,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 0.0,
+                "kiss_onset_by_bending_n_per_chock": -36167.3324543846,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 61409.84660899667,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": 1.299097588451062e-07,
+                "edge_drop_m": -1.0938970723299102e-09,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 0.0,
+                "kiss_onset_by_bending_n_per_chock": -36567.04477436151,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              }
+            },
+            "separating_force_n": 883733.6616793189,
+            "steady_stripe_peak_i_units": 0.0,
+            "thermal_crown_m": 1.1149844421392874e-05,
+            "trough_critical_lateral_stress_pa": {
+              "entry_span": -83987.020190417,
+              "exit_span": -52912.2338089146
+            }
+          }
+        },
+        {
+          "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+          "path": "setup_lean",
+          "reason": "",
+          "status": "COMPUTED",
+          "values": {
+            "coil_winding_temperature_k": 333.4311536187264,
+            "critical_ridge_height_m": 1.653061224489796e-07,
+            "roll_stack_levels": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 121293.26247160655,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": 5.198690985987788e-07,
+                "edge_drop_m": 1.6302261172953077e-07,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 61129.00952325462,
+                "kiss_onset_by_bending_n_per_chock": 29527.326707067674,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 118131.90697133307,
+                "bending_for_flat_status": "FOUND",
+                "crown_25_mm_m": 5.5402801315101156e-08,
+                "edge_drop_m": 1.7485853668061316e-08,
+                "edge_tension_status": "COMPUTED",
+                "kiss_force_n": 54428.7830858011,
+                "kiss_onset_by_bending_n_per_chock": 27592.8645045439,
+                "kiss_onset_by_bending_status": "FOUND",
+                "status": "COMPUTED"
+              }
+            },
+            "separating_force_n": 1150325.599127737,
+            "steady_stripe_peak_i_units": 0.0,
+            "thermal_crown_m": 8.963374111531852e-06,
+            "trough_critical_lateral_stress_pa": {
+              "entry_span": -50125.395844136474,
+              "exit_span": -32151.7813071739
+            }
+          }
+        },
+        {
+          "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+          "path": "the main result",
+          "reason": "",
+          "status": "CASE_PASS"
+        }
+      ],
+      "path": "setup_lean",
+      "per_pass": "all",
+      "sentence": "Each pass other than the pass under study is computed as the pass under study of its own case: its gauges, flow stress, friction, tensions and speed are its own; the strip width, roll radius, roll stack and cambers, spray header, oil, coil sizes and mill are the case's, the same for every pass; inputs entered for the pass under study alone (shape inputs, incoming crown and ridges, a measured strip temperature, an entered bite heat or sideways stress) are not carried to the other passes."
+    },
     "product": {
       "chosen_from": "material.product",
       "family": "battery_electronics",
@@ -20422,21 +21049,21 @@
     ],
     "sentences": [
       "Closest to an entered or published limit: Rewind reel tension against its range on S1, 0.26 \u2192 0.135 mm: 5.67 kN; limit at most 2.48 kN, from the data sheet you entered. Outside the limit by 3.19 kN. It is named to read first, not a verdict on the pass.",
-      "A margin from a screening model against a literature or entered limit, not a verdict: nothing here says whether a product is rejected."
+      "A margin from a screening model against a literature or entered limit, not a verdict: nothing here says whether a product is rejected.",
+      "Each pass other than the pass under study is computed as the pass under study of its own case: its gauges, flow stress, friction, tensions and speed are its own; the strip width, roll radius, roll stack and cambers, spray header, oil, coil sizes and mill are the case's, the same for every pass; inputs entered for the pass under study alone (shape inputs, incoming crown and ridges, a measured strip temperature, an entered bite heat or sideways stress) are not carried to the other passes."
     ],
     "status": "SET_UP_CHECK_SCREENING_NOT_A_VERDICT",
     "status_counts": {
-      "CASE_PASS_ONLY": 36,
-      "COMPARISON_NOT_IN_THIS_VERSION": 11,
-      "LIMIT_NOT_ENTERED": 10,
+      "COMPARISON_NOT_IN_THIS_VERSION": 15,
+      "LIMIT_NOT_ENTERED": 11,
       "LIMIT_ONLY_NO_MODEL": 1,
-      "NOT_ASSESSABLE": 6,
+      "NOT_ASSESSABLE": 21,
       "NO_MODEL": 6,
-      "NO_PUBLISHED_LIMIT": 2,
-      "OUTSIDE_FOR_EVERY_ESTIMATE": 4,
+      "NO_PUBLISHED_LIMIT": 10,
+      "OUTSIDE_FOR_EVERY_ESTIMATE": 5,
       "OUTSIDE_LIMIT": 8,
       "SET_BEFORE_OR_AFTER_ROLLING": 1,
-      "WITHIN_FOR_EVERY_ESTIMATE": 1,
+      "WITHIN_FOR_EVERY_ESTIMATE": 8,
       "WITHIN_LIMIT": 33
     },
     "weakest": {
@@ -35062,7 +35689,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 1144400.2117125785,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -36644,7 +37272,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 1134958.4034970398,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -38226,7 +38855,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 1134617.1391397242,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -39423,6 +40053,7 @@
           ],
           "level": "linear feedback (pointwise) with the filter",
           "peak_i_units": 0.0,
+          "peak_ratio_reason": "the steady profile is flat at this level, so there is no band to filter",
           "peak_ratio_to_unfiltered": null,
           "released_status": "FLAT_AFTER_RELEASE",
           "status": "NO_BANDS_ABOVE_THRESHOLD",

@@ -37,7 +37,16 @@ import re
 from . import band_products as bp
 
 GROUPS = ('product', 'pass_and_mill', 'marks')
-SCOPES_TODAY = ('every_pass', 'case_pass_only', 'final_pass', 'route', 'none')
+SCOPES_TODAY = ('every_pass', 'every_pass_on_its_own', 'case_pass_only', 'final_pass', 'route',
+                'none')
+# SPEC24 package 5: the classes the engine computes for the pass under study only and the set-up
+# check gives every other checked pass by computing that pass on its own (scope
+# 'every_pass_on_its_own'); ``setup_check`` reads exactly these from a pass's own state (a test
+# keeps the two equal)
+OWN_STATE_CLASS_IDS = ('profile', 'bending_range', 'roll_kiss', 'edge_tension',
+                       'off_gauge_speed_change', 'heat_stripes', 'troughs_creases',
+                       'coil_ridges', 'coil_build', 'coil_locked_gauge_marks',
+                       'profile_flatness_mismatch')
 TREATMENTS = ('EXIST_EVERY', 'EXIST_CASE', 'NEW_GAUGE', 'NEW_FLAT_I', 'FLAT_OTHER',
               'RULE_LIMIT', 'ROUTE_WINDOW', 'NO_MODEL', 'OUTSIDE', 'DOUBLED')
 # where a limit comes from; 'model' (beyond the brief's list): a limit the model computes itself
@@ -90,7 +99,9 @@ STATUS_SENTENCES = {
 }
 TREATMENT_SENTENCES = {
     'EXIST_EVERY': 'The tool computes a value for every pass of the route.',
-    'EXIST_CASE': 'The tool computes a value for the pass under study only.',
+    'EXIST_CASE': ('The engine computes a value for the pass under study; the set-up check '
+                   'gives every other checked pass its own value by computing that pass on its '
+                   'own.'),
     'NEW_GAUGE': 'Thickness is compared with the product\'s tolerance class.',
     'NEW_FLAT_I': 'Flatness is compared with a limit in I-units.',
     'FLAT_OTHER': 'The flatness limit is in another unit (a wave height, a sag) than the tool '
@@ -105,6 +116,8 @@ TREATMENT_SENTENCES = {
 }
 SCOPE_SENTENCES = {
     'every_pass': 'computed for every pass of the route',
+    'every_pass_on_its_own': ('computed for every checked pass, each pass computed on its own '
+                              'with the case\'s mill, rolls and coil sizes'),
     'case_pass_only': 'computed for the pass under study only',
     'final_pass': 'checked at the final pass or final gauge',
     'route': 'read from the route as a whole (its reductions)',
@@ -221,7 +234,7 @@ _PRODUCT_CLASSES = (
        'Flatness', 'NEW_FLAT_I', _levels(f'{_STACK}.base.low_order'), _LEVELS_OF),
     _C('profile', 'Profile', 'product',
        (f'{_STACK}.base.crown_25_mm_m', f'{_STACK}.base.edge_drop_m'),
-       'case_pass_only', 'every_pass', 'catalogue', ('L-SHAPE-23', 'L-SHAPE-15'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'catalogue', ('L-SHAPE-23', 'L-SHAPE-15'),
        'Profile (crown and edge drop)', 'EXIST_CASE',
        _levels(('crown', f'{_STACK}.base.crown_25_mm_m'),
                ('edge drop', f'{_STACK}.base.edge_drop_m')), _LEVELS_OF),
@@ -301,7 +314,7 @@ _PRODUCT_CLASSES = (
     _C('coating_seal', 'Coating and seal', 'product', (), 'none', 'none', 'catalogue',
        ('L-SET-12', 'L-DATA-14'), 'Coating, lacquer and heat seal'),
     _C('coil_build', 'Coil build', 'product', (f'{_TREND}.critical_ridge_height_m',),
-       'every_pass', 'every_pass', 'model', ('L-COIL-01', 'L-COIL-03'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'model', ('L-COIL-01', 'L-COIL-03'),
        'Coil build (ridge height in the coil)', 'EXIST_EVERY'),
     _C('side_camber', 'Side camber', 'product', (), 'none', 'none', 'catalogue',
        ('L-SET-12', 'L-DATA-14'), 'Side camber'),
@@ -345,18 +358,18 @@ _PASS_AND_MILL = (
     _C('bending_range', 'Bending range', 'pass_and_mill',
        ('mill_limits.case_wide.checks[quantity=bending_force_n_per_chock]',
         f'{_STACK}.bending_for_flat_low_order'),
-       'case_pass_only', 'every_pass', 'mill_limits', ('L-LIM-01', 'L-SHAPE-23'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'mill_limits', ('L-LIM-01', 'L-SHAPE-23'),
        'Bending for a flat strip against the bending range', 'EXIST_CASE',
        _levels(f'{_STACK}.bending_for_flat_low_order'), _LEVELS_OF),
     _C('roll_kiss', 'Roll kiss', 'pass_and_mill',
        (f'{_STACK}.base.kiss_force_n', f'{_STACK}.kiss_onset.bending'),
-       'case_pass_only', 'every_pass', 'model', ('L-SHAPE-24', 'L-BITE-15'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'model', ('L-SHAPE-24', 'L-BITE-15'),
        'Work rolls touching outside the strip', 'EXIST_CASE',
        _levels(('force between the rolls', f'{_STACK}.base.kiss_force_n'),
                ('bending at which the rolls touch', f'{_STACK}.kiss_onset.bending')),
        _LEVELS_OF),
     _C('edge_tension', 'Strip-edge tension', 'pass_and_mill', (f'{_STACK}.edge_tension',),
-       'case_pass_only', 'every_pass', 'entered', ('L-SHAPE-27',),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'entered', ('L-SHAPE-27',),
        'Tension at the strip edge (tight or slack edge)', 'EXIST_CASE',
        _levels(f'{_STACK}.edge_tension'), _LEVELS_OF),
     _C('fire', 'Fire', 'pass_and_mill', ('thermal_check.fire_limits',), 'every_pass',
@@ -370,7 +383,7 @@ _PASS_AND_MILL = (
     _C('off_gauge_speed_change', 'Off-gauge at a speed change', 'pass_and_mill',
        ('gauge_control.speed_change_gauge_shift.exit_thickness_change_m',
         'foil_gauge_control.speed'),
-       'case_pass_only', 'case_pass_only', 'catalogue', ('L-DYN-10', 'L-FRIC-01'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'catalogue', ('L-DYN-10', 'L-FRIC-01'),
        'Thickness change at a speed change (head and tail of the coil)', 'EXIST_CASE',
        (('thickness gauge control at the stand',
          'gauge_control.speed_change_gauge_shift.exit_thickness_change_m'),
@@ -390,23 +403,24 @@ _MARKS = (
        'Skidding (forward slip against the screen\'s threshold)', 'EXIST_EVERY'),
     _C('heat_stripes', 'Heat stripes', 'marks',
        ('width.shape.steady.levels', 'width.thermal_steady.stripes'),
-       'case_pass_only', 'every_pass', 'model', ('L-SHAPE-05', 'L-HEAT-12'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'model', ('L-SHAPE-05', 'L-HEAT-12'),
        'Heat stripes (stripe height against the onset height)', 'EXIST_CASE'),
     _C('troughs_creases', 'Troughs and creases', 'marks',
        ('width.troughs.entry_span', 'width.troughs.exit_span',
         f'{_TREND}.trough_critical_lateral_stress_pa'),
-       'case_pass_only', 'every_pass', 'model', ('L-COIL-04', 'L-COIL-14'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'model', ('L-COIL-04', 'L-COIL-14'),
        'Troughs and creases in the spans', 'EXIST_CASE'),
     _C('coil_ridges', 'Coil ridges', 'marks', (f'{_TREND}.critical_ridge_height_m',),
-       'every_pass', 'every_pass', 'model', ('L-COIL-01', 'L-COIL-03'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'model', ('L-COIL-01', 'L-COIL-03'),
        'Ridges in the coil (critical ridge height)', 'EXIST_EVERY'),
     _C('coil_locked_gauge_marks', 'Coil-locked gauge marks', 'marks',
-       ('foil_gauge_control.reels',), 'case_pass_only', 'case_pass_only', 'none',
+       ('foil_gauge_control.reels',), 'every_pass_on_its_own', 'every_pass_on_its_own', 'none',
        ('L-DYN-12',), 'Gauge marks locked to the coil or mandrel', 'EXIST_CASE'),
     _C('profile_flatness_mismatch', 'Profile and flatness mismatch', 'marks',
        (f'{_STACK}.base.low_order', f'{_STACK}.bending_for_flat_low_order',
         'width.shape.crown.shohet_townsend_window'),
-       'case_pass_only', 'every_pass', 'published_rule', ('L-SHAPE-15', 'L-SHAPE-23'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'published_rule',
+       ('L-SHAPE-15', 'L-SHAPE-23'),
        'Edge waves or centre buckle from a profile mismatch', 'EXIST_CASE',
        _levels(f'{_STACK}.base.low_order'), _LEVELS_OF),
 )
@@ -521,9 +535,11 @@ def statuses_allowed(cls, treatment, doubled):
             out.append('LIMIT_NOT_ENTERED')
         if treatment != 'EXIST_EVERY' and cls.scope_today != 'final_pass':
             out.append('CASE_PASS_ONLY')
-        # SPEC24 A5: a class whose per-pass value comes from the gauge trend (full path only)
-        # is shown for the pass under study only by the set-up check (package 4)
-        if treatment == 'EXIST_EVERY' and set(cls.engine_paths) & set(FULL_PATH_ONLY_PATHS):
+        # SPEC24 A5 and package 5: a class the set-up check gives the other passes from their
+        # own states (the coil ridge and coil build too, whose gauge-trend path is full path
+        # only) reads "computed for the pass under study only" with per_pass 'case_pass_only'
+        if (treatment == 'EXIST_EVERY' and cls.scope_today == 'every_pass_on_its_own'
+                and 'CASE_PASS_ONLY' not in out):
             out.append('CASE_PASS_ONLY')
         if treatment in ('NEW_GAUGE', 'NEW_FLAT_I') or cls.id in WAITING_FOR_GAUGE_BUDGET:
             out.append('COMPARISON_NOT_IN_THIS_VERSION')

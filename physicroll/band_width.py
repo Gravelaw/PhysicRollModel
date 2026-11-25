@@ -6098,6 +6098,10 @@ def lateral_flow_section(case, w, lv, sp, wc):
             strip_youngs_modulus_pa=sp['strip_youngs_modulus_pa'], xi=sp['xi'])
         linear = _lf_level(_lf_flatness(zs, tr, sp), lv.get('linear_feedback_peak_i_units'))
         linear['level'] = 'linear feedback (pointwise) with the filter'
+        if linear['peak_ratio_to_unfiltered'] is None:      # SPEC24 package 5: key only then
+            linear['peak_ratio_reason'] = (
+                LF_FLAT_REASON if lv.get('linear_feedback_peak_i_units') is not None else
+                'the linear feedback level without the filter has no peak to compare with')
     except (ValueError, ArithmeticError) as exc:
         return failed('shape.lateral_flow', exc)
     kernel, k_of_f = _lf_kernel(zs, lv, sp, lf, wc, common)
@@ -6131,6 +6135,8 @@ def lateral_flow_section(case, w, lv, sp, wc):
     if kernel.get('peak_ratio_to_unfiltered') is not None:
         finding += (f' At the kernel level it reads {kernel["peak_i_units"]:.4g} I-units, '
                     f'{kernel["peak_ratio_to_unfiltered"]:.4g} of the unfiltered value.')
+    elif kernel.get('flatness_status') is not None:
+        finding += ' At the kernel level there is no ratio: ' + kernel['reason'] + '.'
     else:
         finding += ' At the kernel level it is not formed: ' + kernel['reason'] + '.'
     r50 = [r for r in rows if r['wavelength_m'] == 0.05]
@@ -6162,6 +6168,7 @@ class _KernelUndefined(ValueError):
     """The kernel called with ``xi*F`` has no linear steady state (``Q + K <= 0``)."""
 
 
+LF_FLAT_REASON = 'the steady profile is flat at this level, so there is no band to filter'
 LF_KERNEL_F_FLOOR = 1e-9                 # the bisection's lower end (xi*F must be > 0)
 
 
@@ -6191,6 +6198,13 @@ def _lf_kernel(zs, lv, sp, lf, wc, common):
                                         lateral_flow=lf, feedback_stiffness_per_width_pa=k_of_f)
         out = _lf_level(_lf_flatness(zs, tr, sp), unf)
         out['level'] = 'kernel level with the filter (kernel called with xi*F)'
+        if out['peak_ratio_to_unfiltered'] is None:
+            # SPEC24 package 5 (section 0 item 6): no ratio without an unfiltered peak; the
+            # status and reason say which null it is (L2); keys only then
+            out['flatness_status'] = out['status']
+            out['status'] = 'NOT_DEFINED'
+            out['reason'] = (LF_FLAT_REASON if unf is not None else
+                             'the kernel level without the filter has no peak to compare with')
         return out, k_of_f
     except _KernelUndefined:
         if not defined(1.0):
@@ -6700,8 +6714,13 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         flags += [f for f in (shape['width_coupling'].get('flags') or [])
                   if f in WC_TOP_FLAGS and f not in flags]
         # SPEC23 package 6: the lateral-flow filter (option; NOT_SUPPLIED without the key)
-        shape['lateral_flow'] = lateral_flow_section(case, w, shape.get('steady'), sp,
-                                                     shape.get('width_coupling'))
+        # SPEC24 package 5 (L6): an error here is this entry's FAILED, never the width section's
+        try:
+            shape['lateral_flow'] = lateral_flow_section(case, w, shape.get('steady'), sp,
+                                                         shape.get('width_coupling'))
+        except SECTION_ERRORS as exc:
+            shape['lateral_flow'] = failed('shape.lateral_flow', exc)
+            out['failures'].append(shape['lateral_flow']['error'])
         flags += [f for f in (shape['lateral_flow'].get('flags') or [])
                   if f in LF_TOP_FLAGS and f not in flags]
         try:

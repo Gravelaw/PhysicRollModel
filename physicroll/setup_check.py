@@ -28,18 +28,24 @@ Which passes: the route (``route_labels`` or, when null, the chain rule of SPEC2
 rows from the first, each starting at the previous row's exit gauge, relative 1e-9; an empty
 schedule gives the case pass alone), less a doubled last pass (decision 2). Per pass the classes
 the engine computes for every pass; the classes it computes for the pass under study only (the
-roll stack, the shape, the troughs, the coil) carry the case pass's value on that pass and read
-``CASE_PASS_ONLY`` on the others. The coil ridge height, the coil build and the per-pass trough
-threshold are shown for the pass under study only on every path (the gauge trend that gives
-them per pass is not computed on the set-up path, SPEC24 A5), so the section is the same on both
-paths.
+roll stack, the shape, the troughs, the coil) carry the case pass's value on that pass, and on
+every other checked pass the value of that pass's own sub-state (SPEC24 package 5,
+``per_pass_states``: the pass as the pass under study of its own sub-case on the lean set-up
+path; a failed state gives not-assessable rows, never another pass's number), or
+``CASE_PASS_ONLY`` with ``per_pass: 'case_pass_only'``. The coil ridge height, the coil build
+and the trough threshold come from the pass's own state, never from the gauge trend (not
+computed on the set-up path, SPEC24 A5), so the section is the same on both paths.
 
 Errors (L6): ``section`` is called inside its own guard in ``diagnose`` (an error makes the
 section ``FAILED`` and the rest of the result stands); an error inside one row makes that row
 ``NOT_ASSESSABLE`` with the error as its reason."""
+import copy
 import json
 import math
+import multiprocessing
+import os
 import re
+from concurrent.futures import ProcessPoolExecutor
 
 from . import band_process as bproc
 from . import band_products as bpr
@@ -51,9 +57,13 @@ from . import strip_shape as ss
 
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
-KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'sensitivity',
-        'provenance')
+KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
+        'sensitivity', 'provenance')
+# SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
+# whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
+MAX_WORKERS = 8
+DEFAULT_WORKERS = 4       # [D, SPEC24: analyst choice] min(4, cpu count): the brief's pool size
 MAX_ROUTE_PASSES = 12
 CHAIN_REL_TOL = 1e-9      # as foil_gauge._pass_chain (formed without a division, L1)
 TIE_REL = 1e-9            # [D, SPEC24: analyst choice] a value at a limit is within it (L11)
@@ -164,11 +174,45 @@ def validate(section, case):
         if key == 'targets' and isinstance(v, dict) and 'provenance' in v:
             _text('targets.provenance', v['provenance'])
         out[key] = None if v is None else dict(v)
-    pp = section.get('per_pass', 'all')
-    if pp not in PER_PASS:
-        raise ValueError(f'setup_check.per_pass must be one of {list(PER_PASS)}')
-    out['per_pass'] = pp
+    out['per_pass'] = _per_pass(section.get('per_pass', 'all'), out['route_labels'],
+                                case.get('schedule') or [])
+    w = section.get('per_pass_workers')
+    if w is not None and (isinstance(w, bool) or not isinstance(w, int)
+                          or not 1 <= w <= MAX_WORKERS):
+        raise ValueError(f'setup_check.per_pass_workers must be null or a whole number from 1 '
+                         f'to {MAX_WORKERS} (the processes that compute the passes)')
+    out['per_pass_workers'] = w
     return out
+
+
+def _route_label_list(route_labels, schedule):
+    """The labels of the route (SPEC24 R.5) from the validated route labels and schedule."""
+    if route_labels is not None:
+        return list(route_labels)
+    if not schedule:
+        return [CASE_PASS_LABEL]
+    labels = [schedule[0]['label']]
+    for prev, r in zip(schedule, schedule[1:]):
+        if not _same_gauge(r['entry_thickness_m'], prev['exit_thickness_m']):
+            break
+        labels.append(r['label'])
+    return labels
+
+
+def _per_pass(pp, route_labels, schedule):
+    if isinstance(pp, str) and pp in PER_PASS:
+        return pp
+    if not isinstance(pp, list) or not pp or not all(isinstance(x, str) for x in pp):
+        raise ValueError(f'setup_check.per_pass must be one of {list(PER_PASS)} or a list of '
+                         'labels of the route (the passes computed on their own)')
+    if len(set(pp)) != len(pp):
+        raise ValueError('setup_check.per_pass must name each pass once (a label is repeated)')
+    labels = _route_label_list(route_labels, schedule)
+    for x in pp:
+        if x not in labels:
+            raise ValueError(f'setup_check.per_pass must name passes of the route: {x!r} is not '
+                             'in the route')
+    return list(pp)
 
 
 def _same_gauge(a, b):
@@ -417,6 +461,12 @@ class _Ctx:
         self.case_label = next((p['label'] for p in passes if p['is_case_pass']), None)
         self.case_name = next((pass_name(p['label'], p['src']) for p in passes
                                if p['is_case_pass']), None)
+        self.sub = False          # True for the context of a pass's own sub-state (package 5)
+        self.states = {}
+        self.unconverged = []
+        self.not_carried = {}
+        self.per_pass = 'all'
+        self.case_scope = 'case_pass_only'
 
 
 # ---- mill limits
@@ -642,8 +692,14 @@ def _fill_softening(ctx, row, p):
                    limit_source=_source(t.get('basis') or 'published coil limit',
                                         t.get('sources') or (), t.get('read_status') or '',
                                         t.get('note') or ''))
+    ct, sub = None, None
     if p['is_case_pass']:
         ct = _get(ctx.result, 'width', 'coil_temperature')
+    elif (ctx.states.get(p['label']) or {}).get('status') == 'COMPUTED':
+        # SPEC24 package 5: the coil cooling of this pass's own sub-state (L15: never the case
+        # pass's), with the coil sizes entered for the case
+        ct, sub = _get(ctx.states[p['label']]['_state'], 'width', 'coil_temperature'), SUB_PATH
+    if ct is not None:
         if _usable(ct) and ct.get('winding_temperature_k') is not None:
             row['coil_temperature'] = {
                 'winding_temperature_k': ct['winding_temperature_k'],
@@ -651,6 +707,8 @@ def _fill_softening(ctx, row, p):
                                                       'time_to_fall_below_status',
                                                       'time_to_fall_below_s')}
                                for x in ct.get('limit_rows') or []]}
+            if sub:
+                row['coil_temperature']['computed_from'] = sub
     return row
 
 
@@ -724,10 +782,21 @@ def _fill_model_domain(ctx, row, p):
 
 # ---- the pass under study: roll stack, shape, troughs, coil
 def _levels(ctx):
+    """(roll-stack section, its pointwise and kernel levels). A level whose base state did not
+    converge is left out (L15: never read); ``ctx.unconverged`` keeps its reason."""
     rs = _get(ctx.result, 'width', 'roll_stack')
+    ctx.unconverged = []
     if not _usable(rs) or not isinstance(rs.get('levels'), dict):
         return rs, None
-    lv = {k: rs['levels'][k] for k in ('pointwise', 'kernel') if k in rs['levels']}
+    lv = {}
+    for k in ('pointwise', 'kernel'):
+        v = rs['levels'].get(k)
+        if not isinstance(v, dict):
+            continue
+        if v.get('status') == 'BASE_NOT_CONVERGED':
+            ctx.unconverged.append(v.get('reason') or 'BASE_NOT_CONVERGED')
+            continue
+        lv[k] = v
     return rs, lv or None
 
 
@@ -736,14 +805,32 @@ _LEVEL_NAMES = {'pointwise': 'pointwise level of the roll model',
 _LEVELS_OF = 'the two tension-feedback levels of the roll model (pointwise and kernel)'
 
 
-def _no_stack(row):
+def _case_only_reason(ctx, key, missing, enter):
+    """The reason of a row that lacks an input the tool takes for the pass under study only:
+    on that pass, what is missing and what to enter; on another pass (package 5), that the
+    input is not carried there and how to get the comparison (check that pass as the pass under
+    study)."""
+    if not ctx.sub:
+        return f'{missing}; {enter}'
+    if key in ctx.not_carried:
+        return (f'{ctx.not_carried[key]}: entered for the pass under study only, not carried to '
+                'this pass; to compare here, check this pass as the pass under study and enter '
+                'it there')
+    return (f'{missing}; the tool takes this input for the pass under study only, so to compare '
+            'here, check this pass as the pass under study and enter it there')
+
+
+def _no_stack(row, ctx=None):
+    if ctx is not None and getattr(ctx, 'unconverged', None):
+        return _not_assessable(row, 'the roll stack did not converge for this pass, so it has no '
+                                    'value here', '; '.join(ctx.unconverged))
     return _not_assessable(row, 'the roll stack is not entered or did not run')
 
 
 def _fill_profile(ctx, row, p):
     rs, lv = _levels(ctx)
     if lv is None:
-        return _no_stack(row)
+        return _no_stack(row, ctx)
     est = [{'name': f'{_LEVEL_NAMES[k]}, crown 25 mm from the edge',
             'value': _get(v, 'base', 'crown_25_mm_m')} for k, v in lv.items()]
     est = [e for e in est if e['value'] is not None]
@@ -764,7 +851,7 @@ def _bending_range(ctx):
 def _fill_bending(ctx, row, p):
     rs, lv = _levels(ctx)
     if lv is None:
-        return _no_stack(row)
+        return _no_stack(row, ctx)
     est = []
     for k, v in lv.items():
         b = v.get('bending_for_flat_low_order') or {}
@@ -790,7 +877,7 @@ def _fill_bending(ctx, row, p):
 def _fill_kiss(ctx, row, p):
     rs, lv = _levels(ctx)
     if lv is None:
-        return _no_stack(row)
+        return _no_stack(row, ctx)
     used = rs.get('bending_in_use_n_per_chock')
     est = []
     for k, v in lv.items():
@@ -819,20 +906,29 @@ def _fill_kiss(ctx, row, p):
 def _fill_edge(ctx, row, p):
     rs, lv = _levels(ctx)
     if lv is None:
-        return _no_stack(row)
-    est, slack, lim = [], [], None
+        return _no_stack(row, ctx)
+    est, slack, tight, lim = [], [], [], None
     for k, v in lv.items():
         et = v.get('edge_tension') or {}
         if et.get('status') != 'COMPUTED':
             continue
         lim = et.get('edge_tension_limit_pa')
         for side, e in sorted((et.get('edges') or {}).items()):
-            if e.get('tension_deviation_pa') is not None:
+            if e.get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL':
+                slack.append(f'{_LEVEL_NAMES[k]}, {side} edge')
+            elif e.get('status') == 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL':
+                tight.append(f'{_LEVEL_NAMES[k]}, {side} edge')
+            elif e.get('tension_deviation_pa') is not None:
                 est.append({'name': f'{_LEVEL_NAMES[k]}, {side} edge',
                             'value': e['tension_deviation_pa']})
-            elif e.get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL':
-                slack.append(f'{_LEVEL_NAMES[k]}, {side} edge')
-    if slack and not est:
+    # A6 (c): where the engine marks an edge outside its linear strip law (slack, or so tight it
+    # would yield) the row is not assessable; no number of the other estimate stands for it
+    if tight:
+        return _not_assessable(row, 'the roll model puts so much tension on the strip edge that '
+                                    'the edge would yield (its tension would reach the flow '
+                                    'stress of the pass), which the linear roll model cannot '
+                                    'describe, so no edge tension is given for this pass')
+    if slack:
         return _not_assessable(row, 'the strip edge would be slack (it would carry no tension), '
                                     'which the linear roll model cannot describe')
     if not est:
@@ -886,8 +982,10 @@ def _fill_troughs(ctx, row, p):
                                     'span (isolated-span formula)', (), 'computed',
                                     'conservative for wide foil [SS-S55 EX]'))
     if not est:
-        return _not_assessable(row, 'the sideways stress in the spans is not known (not '
-                                    'entered), so only the threshold is shown')
+        return _not_assessable(row, _case_only_reason(
+            ctx, 'width_model.lateral_compressive_stress_pa', 'the sideways compressive stress '
+                 'in the spans is not entered, so only the threshold at which troughs form is '
+                 'shown', 'enter that stress to compare'))
     row.update(judge(est, 'maximum'))
     row.update(value=max(e['value'] for e in est))
     return row
@@ -908,8 +1006,10 @@ def _fill_mismatch(ctx, row, p):
         est.append({'name': 'entered gap crown', 'value': cl['relative_crown_change_i_units']})
     win = cr.get('shohet_townsend_window') or {}
     if not est:
-        return _not_assessable(row, 'the change of relative crown needs the incoming crown and '
-                                    'the crown transfer (heredity) entered')
+        return _not_assessable(row, _case_only_reason(
+            ctx, 'width_model.entry_crown_m', 'the change of relative crown needs the crown of '
+                 'the incoming strip and the crown transfer factor (heredity)',
+            'enter both to compare'))
     lim = [win['lower_bound_i_units'], win['upper_bound_i_units']]
     row.update(judge([dict(e, limit=lim) for e in est], 'window'))
     row.update(value=min(e['value'] for e in est), value_unit='I-units', limit=lim,
@@ -977,8 +1077,11 @@ def _fill_coil_ridge(ctx, row, p):
         return _not_assessable(row, 'no coil sizes are entered')
     row.update(limit=crit, limit_kind='maximum', limit_unit='m',
                limit_source=_source('the ridge height the coil turns into a raised band '
-                                    '(winding model, pass under study)', (), 'computed',
+                                    '(winding model, '
+                                    + ('this pass)' if ctx.sub else 'pass under study)'),
+                                    (), 'computed',
                                     'the coil sizes entered for the case'
+                                    + (', the same for every pass' if ctx.sub else '')
                                     + ('; the product\'s own limit (' +
                                        row['limit_source']['standard'] + ') is a coil '
                                        'quantity the tool does not compute'
@@ -987,8 +1090,10 @@ def _fill_coil_ridge(ctx, row, p):
               if isinstance(r, dict) and isinstance(r.get('coil'), dict)
               and r['coil'].get('ridge_height_m') is not None]
     if not ridges:
-        return _not_assessable(row, 'no ridge of the incoming strip is entered, so only the '
-                                    'critical ridge height is shown')
+        return _not_assessable(row, _case_only_reason(
+            ctx, 'width_model.incoming_ridges', 'no ridge of the incoming strip is entered, so '
+                                                'only the critical ridge height is shown',
+            'enter the ridges of the incoming strip to compare'))
     est = [{'name': f'ridge at {q(r["position_m"], "m")}', 'value': r['coil']['ridge_height_m'],
             'limit': crit} for r in ridges]
     row.update(judge(est, 'maximum'))
@@ -1100,6 +1205,206 @@ def _fill_strength(ctx, row, checked, reg):
     return row
 
 
+# ============================================================================== every pass
+# SPEC24 package 5: every checked pass that is not the pass under study is computed as the pass
+# under study of its own sub-case on the lean set-up path; its case-pass-only rows read that
+# sub-state and nothing else (L15).
+SUB_PATH = 'setup_lean'
+SUB_STATUSES = ('CASE_PASS', 'COMPUTED', 'FAILED', 'NOT_SELECTED')
+# the pass's own values (the schedule row); width and work-roll radius stay the case pass's
+SUB_PASS_KEYS = bw.CASE_PASS_KEYS + ('exit_speed_m_s',)
+# inputs that describe the pass under study only (entered or measured for it): not carried to
+# another pass's sub-state, which computes or lacks them on its own (SPEC9 9.1: the engine
+# uses the shape inputs for the case pass only, as the gauge trend does)
+CASE_PASS_ONLY_INPUTS = (
+    ('width_model', 'shape_inputs', None, 'the shape inputs'),
+    ('width_model', 'bite_heat_per_width_w_m', None, 'the bite heat'),
+    ('width_model', 'strip_temperature', None, 'the measured strip temperature'),
+    ('width_model', 'lateral_compressive_stress_pa', None, 'the sideways stress in the spans'),
+    ('width_model', 'gap_crown_m', None, 'the loaded gap crown'),
+    ('width_model', 'entry_crown_m', None, 'the incoming crown'),
+    ('width_model', 'incoming_ridges', [], 'the ridges of the incoming strip'),
+    ('model_options', 'bite_response_override', None, 'the roll-gap response'),
+)
+SUB_STATE_FROM_THE_PASS = (
+    'entry and exit gauge', 'mean flow stress', 'friction coefficient', 'entry and exit tension',
+    'exit speed')
+SUB_STATE_FROM_THE_CASE = (
+    'strip width and work-roll radius', 'the roll stack as drawn (rolls, cambers, bending in '
+    'use)', 'the spray header, its nozzle levels and the roll thermal inputs',
+    'the coil sizes and the coil cooling inputs (the same coil for every pass)',
+    'the oil, the surface finish and the strip entry temperature',
+    'the material (alloy, yield stress, modulus) and the hardening law',
+    'the stand, spans, gauge control, foil gauge control and the mill limits')
+SUB_STATE_SENTENCE = (
+    'Each pass other than the pass under study is computed as the pass under study of its own '
+    'case: its gauges, flow stress, friction, tensions and speed are its own; the strip width, '
+    'roll radius, roll stack and cambers, spray header, oil, coil sizes and mill are the case\'s, '
+    'the same for every pass; inputs entered for the pass under study alone (shape inputs, '
+    'incoming crown and ridges, a measured strip temperature, an entered bite heat or sideways '
+    'stress) are not carried to the other passes.')
+# what the case-pass rows read from a state (pruned: long lists are dropped)
+SUB_READ_PATHS = (('bite',), ('width', 'status'), ('width', 'failures'),
+                  ('width', 'roll_stack'), ('width', 'thermal_steady'),
+                  ('width', 'shape', 'steady'), ('width', 'shape', 'crown'),
+                  ('width', 'shape', 'ridges'), ('width', 'troughs'),
+                  ('width', 'coil_temperature'), ('foil_gauge_control',),
+                  ('gauge_control', 'speed_change_gauge_shift'))
+SUB_LIST_MAX = 24
+
+
+def workers_to_use(sc, jobs):
+    """Processes for the sub-states: ``per_pass_workers`` or min(4, cpu count), never more than
+    the jobs. The number never changes a result (``tests/test_setup_check_passes.py``)."""
+    w = sc.get('per_pass_workers')
+    if w is None:
+        w = min(DEFAULT_WORKERS, os.cpu_count() or 1)
+    return max(1, min(w, jobs))
+
+
+def sub_case(case, p):
+    """The sub-case of route pass ``p`` (SPEC24 package 5): ``case`` with the pass replaced by
+    the row's own values (``SUB_PASS_KEYS``; width and roll radius of the case pass), an empty
+    schedule and no set-up check; inputs of ``CASE_PASS_ONLY_INPUTS`` are reset for a pass that
+    is not the pass under study. Everything else is the case's, unchanged."""
+    sub = copy.deepcopy(case)
+    sub['pass'] = dict(sub['pass'], **{k: p['src'][k] for k in SUB_PASS_KEYS})
+    sub['schedule'] = []
+    sub['setup_check'] = None
+    if not p['is_case_pass']:
+        for sec, key, absent, _ in CASE_PASS_ONLY_INPUTS:
+            if isinstance(sub.get(sec), dict) and key in sub[sec]:
+                sub[sec][key] = copy.deepcopy(absent)
+    return sub
+
+
+def _not_carried(case):
+    """The case-pass-only inputs this case enters (they are not carried to other passes)."""
+    out = []
+    for sec, key, absent, words in CASE_PASS_ONLY_INPUTS:
+        v = (case.get(sec) or {}).get(key) if isinstance(case.get(sec), dict) else None
+        if v not in (None, absent):
+            out.append({'input': f'{sec}.{key}', 'what': words})
+    return out
+
+
+def _prune(x):
+    if isinstance(x, dict):
+        return {k: _prune(v) for k, v in x.items()
+                if not (isinstance(v, list) and len(v) > SUB_LIST_MAX)}
+    if isinstance(x, list):
+        return [_prune(v) for v in x]
+    return x
+
+
+def slim(result):
+    """The parts of a sub-state the case-pass rows read (``SUB_READ_PATHS``), long lists
+    dropped; the rest of the sub-state is not kept."""
+    out = {}
+    for path in SUB_READ_PATHS:
+        src, dst = result, out
+        for k in path[:-1]:
+            src = src.get(k) if isinstance(src, dict) else None
+            dst = dst.setdefault(k, {})
+        if isinstance(src, dict) and path[-1] in src:
+            dst[path[-1]] = _prune(src[path[-1]])
+    return out
+
+
+def sub_state(sub):
+    """One sub-state: ``diagnose(sub, path='setup', lean=True)`` reduced by ``slim``. A state
+    that raises is ``FAILED`` with the error (L6); module level so a spawned process can run it."""
+    from . import band_diagnosis as bd      # here: band_diagnosis imports this module
+    try:
+        r = bd.diagnose(sub, path='setup', lean=True)
+    except Exception as exc:                # noqa: BLE001 (L6: one pass fails alone)
+        return {'status': 'FAILED', 'reason': bproc.failed('per-pass state', exc)['error']}
+    return {'status': 'COMPUTED', 'state': slim(json.loads(bd.result_json(r)))}
+
+
+def run_sub_states(subs, workers):
+    """The sub-states in route order: in this process for one worker, else in a process pool
+    of the spawn context (Linux, macOS and Windows alike). A pool that cannot start (a
+    platform or a caller that does not allow child processes) falls back to this process;
+    each state is the same arithmetic either way, so the results are identical. As for every
+    spawn pool, a script that calls ``diagnose`` must guard its top level with
+    ``if __name__ == '__main__':`` (the command line and the app do), or set
+    ``setup_check.per_pass_workers`` to 1."""
+    if workers <= 1 or len(subs) <= 1 or multiprocessing.parent_process() is not None:
+        # one worker, one state, or already inside a child process (no pool of pools)
+        return [sub_state(x) for x in subs]
+    try:
+        ctx = multiprocessing.get_context('spawn')
+        with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as ex:
+            return list(ex.map(sub_state, subs))
+    except Exception:                       # noqa: BLE001 (no pool: the same states here)
+        return [sub_state(x) for x in subs]
+
+
+def _values(state, sub):
+    """The values a sub-state gives the table (stored in ``per_pass_engine``)."""
+    rs = _get(state, 'width', 'roll_stack')
+    levels = {}
+    if _usable(rs) and isinstance(rs.get('levels'), dict):
+        for k, v in rs['levels'].items():
+            if k not in _LEVEL_NAMES or not isinstance(v, dict):
+                continue
+            b = v.get('base') or {}
+            bf = v.get('bending_for_flat_low_order') or {}
+            on = _get(v, 'kiss_onset', 'bending') or {}
+            levels[k] = {'status': v.get('status'), 'kiss_force_n': b.get('kiss_force_n'),
+                         'crown_25_mm_m': b.get('crown_25_mm_m'),
+                         'edge_drop_m': b.get('edge_drop_m'),
+                         'bending_for_flat_status': bf.get('status'),
+                         'bending_for_flat_n_per_chock': bf.get('bending_n_per_chock'),
+                         'kiss_onset_by_bending_status': on.get('status'),
+                         'kiss_onset_by_bending_n_per_chock': on.get('value'),
+                         'edge_tension_status': (v.get('edge_tension') or {}).get('status')}
+    ct = _get(state, 'width', 'coil_temperature')
+    tr = _get(state, 'width', 'troughs')
+    wf = _get(state, 'width', 'shape', 'steady', 'levels', 'with_feedback') or {}
+    return {'separating_force_n': _get(state, 'bite', 'separating_force_n'),
+            'roll_stack_levels': levels,
+            'thermal_crown_m': _get(state, 'width', 'thermal_steady', 'thermal_crown_m'),
+            'steady_stripe_peak_i_units': wf.get('peak_abs_i_units'),
+            'coil_winding_temperature_k': (ct.get('winding_temperature_k')
+                                           if _usable(ct) else None),
+            'trough_critical_lateral_stress_pa': {
+                span: (tr.get(span) or {}).get('trough_critical_lateral_stress_pa')
+                for span in ('entry_span', 'exit_span')} if _usable(tr) else None,
+            'critical_ridge_height_m': critical_ridge_height(sub)}
+
+
+def per_pass_states(case, checked, sc):
+    """``{label: entry}`` for every checked pass: the pass under study reads the main result
+    (``CASE_PASS``); with ``per_pass`` 'all' or a list, every other selected pass gets its
+    sub-state (``COMPUTED`` or ``FAILED``); unselected passes are ``NOT_SELECTED``. Each entry
+    keeps the sub-case and the reduced state for the rows (removed before the result is
+    returned)."""
+    pp = sc['per_pass']
+    sel = [p for p in checked if not p['is_case_pass']
+           and (pp == 'all' or (isinstance(pp, list) and p['label'] in pp))]
+    subs = [sub_case(case, p) for p in sel]
+    states = run_sub_states(subs, workers_to_use(sc, len(subs))) if subs else []
+    out = {}
+    for p in checked:
+        if p['is_case_pass']:
+            out[p['label']] = {'label': p['label'], 'status': 'CASE_PASS',
+                               'path': 'the main result', 'reason': ''}
+        else:
+            out[p['label']] = {'label': p['label'], 'status': 'NOT_SELECTED', 'path': None,
+                               'reason': 'not selected in setup_check.per_pass'
+                               if isinstance(pp, list) else
+                               'setup_check.per_pass is case_pass_only'}
+    for p, sub, st in zip(sel, subs, states):
+        e = out[p['label']]
+        e.update(status=st['status'], path=SUB_PATH, reason=st.get('reason', ''))
+        if st['status'] == 'COMPUTED':
+            e['values'] = _values(st['state'], sub)
+            e['_state'], e['_sub'] = st['state'], sub
+    return out
+
+
 # ============================================================================== sentences
 _KIND_WORDS = {'maximum': 'at most', 'minimum': 'at least', 'window': 'between',
                'none': 'the limit'}
@@ -1112,6 +1417,13 @@ MODEL_CAVEATS = {
     'coil_ridges': 'the tool\'s winding model for the pass under study, not checked on a coil',
     'coil_build': 'the tool\'s winding model for the pass under study, not checked on a coil',
     'heat_stripes': 'the tool\'s roll temperature and shape models',
+}
+# the same for a row read from a pass's own sub-state (package 5)
+SUB_MODEL_CAVEATS = {
+    'coil_ridges': ('the tool\'s winding model for this pass with the coil sizes entered for the '
+                    'case, not checked on a coil'),
+    'coil_build': ('the tool\'s winding model for this pass with the coil sizes entered for the '
+                   'case, not checked on a coil'),
 }
 # where a limit comes from: register limit_from -> origin; the skidding threshold is the tool's
 LIMIT_ORIGINS = ('entered', 'published', 'computed', 'tool_threshold', 'none')
@@ -1156,6 +1468,8 @@ def _origin_words(row):
     if o == 'published':
         return f'published: {std}'
     if o == 'computed':
+        if row.get('computed_from') == SUB_PATH and cid in SUB_MODEL_CAVEATS:
+            return 'computed by the tool: ' + SUB_MODEL_CAVEATS[cid]
         return 'computed by the tool: ' + MODEL_CAVEATS.get(cid, std)
     if o == 'tool_threshold':
         return 'a threshold the tool sets, not published or checked'
@@ -1291,6 +1605,8 @@ def sentence(row):
         s = (f'{name}: computed for the pass under study, {row["case_name"]}, only.'
              if row.get('case_name') else
              f'{name}: computed for the pass under study only, which is not in this route.')
+        if row.get('not_selected'):
+            s = s[:-1] + '; this pass is not among the passes chosen to be computed on their own.'
     elif st == 'NOT_ASSESSABLE':
         s = f'{name}{on}: not assessable: {why}.'
         if row.get('limit') is not None:
@@ -1370,13 +1686,15 @@ def _pass_row(ctx, reg, p, doubled):
             _fill_waiting(ctx, row, p)
         elif cid in CASE_ONLY_IDS or t == 'EXIST_CASE':
             if p['is_case_pass'] and cid in _CASE_FILLERS:
-                row['scope'] = 'case_pass_only'
+                # scope: where the table has this class's values: every checked pass when each
+                # other pass has its own state (package 5), else the pass under study only
+                row['scope'] = ctx.case_scope
+                row['computed_from'] = 'main_result'
                 _CASE_FILLERS[cid](ctx, row, p)
             elif p['is_case_pass']:
                 _not_assessable(row, 'the tool has no value for this class on this pass')
             else:
-                row.update(status='CASE_PASS_ONLY', scope='case_pass_only',
-                           case_label=ctx.case_label, case_name=ctx.case_name)
+                _sub_row(ctx, row, p)
         elif cid in _EVERY_FILLERS:
             _EVERY_FILLERS[cid](ctx, row, p)
         else:
@@ -1391,6 +1709,36 @@ def _pass_row(ctx, reg, p, doubled):
         row['sentence_if_single'] = row['sentence']
         row['status'] = 'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED'
     return _finish(row)
+
+
+def _sub_ctx(ctx, p):
+    """The context of a pass's own sub-state: its sub-case and reduced result; the route, the
+    product and the model ranges of the main run."""
+    e = ctx.states[p['label']]
+    sub = _Ctx(e['_sub'], e['_state'], [dict(p, is_case_pass=True)])
+    sub.sub, sub.checked, sub.product_id = True, ctx.checked, ctx.product_id
+    sub.model_ranges = ctx.model_ranges
+    sub.not_carried = {x['input']: x['what'] for x in _not_carried(ctx.case)}
+    return sub
+
+
+def _sub_row(ctx, row, p):
+    """A case-pass-only class on another pass (SPEC24 package 5): read from that pass's own
+    sub-state; a failed state makes the row not assessable with its reason (never another
+    pass's number, L15); a pass not selected reads CASE_PASS_ONLY."""
+    e = ctx.states.get(p['label']) or {'status': 'NOT_SELECTED'}
+    if e['status'] == 'NOT_SELECTED':
+        row.update(status='CASE_PASS_ONLY', scope='case_pass_only',
+                   case_label=ctx.case_label, case_name=ctx.case_name,
+                   not_selected=isinstance(ctx.per_pass, list))
+        return row
+    row['computed_from'] = SUB_PATH
+    if e['status'] == 'FAILED':
+        return _not_assessable(row, 'the computation of this pass on its own did not finish',
+                               e['reason'])
+    if row['class_id'] not in _CASE_FILLERS:
+        return _not_assessable(row, 'the tool has no value for this class on this pass')
+    return _CASE_FILLERS[row['class_id']](_sub_ctx(ctx, p), row, p)
 
 
 _ROUTE_FILLERS = {'RULE_LIMIT': _fill_pinholes, 'ROUTE_WINDOW': _fill_route_window}
@@ -1485,6 +1833,10 @@ def section(case, result):
     ctx.checked = checked
     ctx.product_id = pid
     ctx.model_ranges = {p['label']: model_range(ctx, p) for p in passes}
+    ctx.per_pass = sc['per_pass']
+    ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
+    ctx.case_scope = ('this_pass' if all(e['status'] in ('CASE_PASS', 'COMPUTED', 'FAILED')
+                                         for e in ctx.states.values()) else 'case_pass_only')
     scope = _product_scope(prod)
     per_pass_reg = [r for r in reg if placement(r) == 'per_pass']
     route_reg = [r for r in reg if placement(r) == 'route']
@@ -1523,6 +1875,9 @@ def section(case, result):
         sentences.append(temperature['sentence'])
     computed = _closest_computed(every)
     sentences.append(NOT_A_VERDICT)
+    engine = _engine_block(ctx, case)
+    if engine['computed_labels'] or engine['failed_labels']:
+        sentences.append(SUB_STATE_SENTENCE)
     case_label = next((p['label'] for p in passes if p['is_case_pass']), None)
     rt = {'labels': [p['label'] for p in passes], 'left_out': left,
           'case_pass_label': case_label,
@@ -1546,9 +1901,50 @@ def section(case, result):
            'not_modelled': nm,
            'status_counts': {k: counts[k] for k in rr.ROW_STATUSES if k in counts},
            'sentences': sentences, 'provenance': sc['provenance'],
-           'basis': list(BASIS), 'flags': flags, 'limitations': list(LIMITATIONS)}
+           'basis': _basis(engine), 'flags': flags,
+           'limitations': list(LIMITATIONS) + ([SUB_LIMITATION] if engine['computed_labels']
+                                                else []),
+           'per_pass_engine': engine}
     json.dumps(out, allow_nan=False)
     return out
+
+
+CASE_ONLY_BASIS_START = 'The pass under study carries the roll stack'
+SUB_BASIS = (
+    'Every checked pass carries its own roll stack, shape, trough and coil values: each pass '
+    'other than the pass under study is computed as the pass under study of its own case on '
+    'the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the '
+    'case\'s strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A '
+    'pass whose own computation did not finish reads not assessable; no row takes a number of '
+    'another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst '
+    'choice, open point O13].')
+SUB_LIMITATION = ('Every pass is computed with the case\'s mill, roll stack and cambers, spray '
+                  'header and coil sizes; a pass rolled with another roll set, header setting or '
+                  'coil is not described.')
+
+
+def _basis(engine):
+    out = list(BASIS)
+    if engine['computed_labels'] or engine['failed_labels']:
+        out[[i for i, b in enumerate(out) if b.startswith(CASE_ONLY_BASIS_START)][0]] = SUB_BASIS
+    return out
+
+
+def _engine_block(ctx, case):
+    """``per_pass_engine``: per checked pass where its case-pass-only values come from, what
+    each sub-state takes from where, and the values read (private keys removed)."""
+    passes = []
+    for p in ctx.checked:
+        e = ctx.states[p['label']]
+        passes.append({k: v for k, v in e.items() if not k.startswith('_')})
+    return {'per_pass': ctx.per_pass, 'path': SUB_PATH,
+            'passes': passes,
+            'computed_labels': [e['label'] for e in passes if e['status'] == 'COMPUTED'],
+            'failed_labels': [e['label'] for e in passes if e['status'] == 'FAILED'],
+            'from_the_pass': list(SUB_STATE_FROM_THE_PASS),
+            'from_the_case': list(SUB_STATE_FROM_THE_CASE),
+            'not_carried_to_other_passes': _not_carried(case),
+            'sentence': SUB_STATE_SENTENCE}
 
 
 def all_sentences(sec):

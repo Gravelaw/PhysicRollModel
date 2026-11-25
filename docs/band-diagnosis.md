@@ -1473,17 +1473,50 @@ against the critical speed, both estimates), herringbone (pass reduction against
 the strip exit temperature against the published coil limit and against the oil flash point,
 and the roll-gap model's range. The roll stack (bending for a flat strip against the bending
 range, the bending at which the work rolls touch, the edge tension), the heat stripes, the
-troughs, the coil ridge height, the reel gauge marks and the profile mismatch are computed for
-the pass under study only; on the other passes they read "computed for the pass under study
-only". The coil ridge height is the critical ridge height of the winding model for the pass
-under study with the coil sizes entered for the case (the gauge trend that gives it for every
-pass is not computed on the set-up path, so the table uses the pass under study on both paths
-and is the same on both). A pass whose roll-gap model gave no result, or whose foil-model force
+troughs, the coil ridge height, the reel gauge marks, the thickness change at a speed change and
+the profile mismatch are results the engine computes for the pass under study only; the set-up
+check gives them to every other checked pass by computing that pass on its own (below, "Every
+pass"). With `per_pass: "case_pass_only"` they read "computed for the pass under study only" on
+the other passes. The coil ridge height is the critical ridge height of the winding model for
+the pass at hand with the coil sizes entered for the case (the gauge trend that gives it for
+every schedule row is not computed on the set-up path). A pass whose roll-gap model gave no result, or whose foil-model force
 lies outside the 0.9 to 2.3 kN/mm reported for battery-foil passes, is marked doubtful; its
 rows stay (decision 7). The route rows hold pinholes, the strength (the entered mean flow stress
 of the last checked pass against the standard minimum of its gauge band: a check of the entered
 value, not a computed strength), the route windows, and the classes with no model or set before
 or after rolling.
+
+**Every pass (SPEC24 package 5).** Each checked pass other than the pass under study is
+computed as the pass under study of its own case, on the lean set-up path (section 4): the case
+with the pass replaced by that schedule row, an empty schedule and no set-up check. What each
+such state takes from where (the result says it in `setup_check.per_pass_engine`, with a
+sentence among the section's sentences):
+
+| from the pass itself | from the case, the same for every pass | not carried to the other passes |
+|---|---|---|
+| entry and exit gauge, mean flow stress, friction coefficient, entry and exit tension, exit speed | strip width and work-roll radius; the roll stack as drawn (rolls, cambers, bending in use); the spray header, its nozzle levels and the roll thermal inputs; the coil sizes and coil cooling inputs; the oil, surface finish and strip entry temperature; the material and hardening law; stand, spans, gauge control, foil gauge control and mill limits | inputs entered for the pass under study alone: shape inputs, an entered bite heat, a measured strip temperature, the sideways stress in the spans, the loaded gap crown, the incoming crown, the incoming ridges, an entered roll-gap response |
+
+The coil sizes of `width_model.coil` serve every pass (open point O13: a pass rolled onto another
+coil is not described); so do the roll set, cambers and header (register L-SET-05). The pass under
+study itself reads the main result. A pass whose own computation did not finish has its rows
+"not assessable" with the error; a roll-stack level that did not converge is never read (its rows
+are not assessable with the solver's reason); no row ever takes a number of another pass. The
+pass's own coil winding temperature is shown beside its softening row where the product has one.
+The sub-state of the pass under study, computed this way, gives exactly the main run's values,
+and the sub-state of a pass equals a run with that pass as the pass under study
+(`tests/test_setup_check_passes.py`).
+
+*Which passes and how fast.* `per_pass` is `"all"` (default), `"case_pass_only"`, or a list of
+route labels (only those passes are computed on their own; the others read "computed for the
+pass under study only"). The states run in a process pool of the spawn context, `min(4, cores)`
+processes or `per_pass_workers` (1 to 8); the number of processes never changes a number. A
+script that calls `diagnose` with the set-up check must guard its top level with
+`if __name__ == "__main__":`, as every spawn pool requires on Windows and macOS (the command
+line and the app do), or set `per_pass_workers` to 1. Run time on the development machine (4
+cores): the set-up demo (five passes, four of them computed on their own) takes
+about 46 s with `per_pass: "case_pass_only"`, about 62 to 67 s with the default pool of four and
+about 108 s with one process (each lean state 15 to 19 s for a sheet pass and 10 to 12 s for a
+foil pass, one at a time); the pooled and the one-process results are identical.
 
 **The doubled pass and products outside the screen.** A product whose last pass is doubled
 (`material.final_pass_doubled` true, or the catalogue's "yes") is checked up to the pass before
@@ -1503,10 +1536,17 @@ causes removed (every nozzle at full flow, no valve event, no strip-temperature 
 observations), the case pass moved to the final pass F2, the route S1 to F2 entered, and the
 coil temperature and foil gauge control sections ASSUMED with the tool's own test values.
 `artifacts/band_diagnosis/setup-check-demo.result.json` holds 119 rows over five passes and
-the route: 33 within the limit, 8 outside, 1 within for both estimates, 4 outside for both
-estimates, 2 without a published limit, 10 without an entered limit, 1 pinhole limit without a
-model, 6 without a model, 1 set after rolling, 36 for the pass under study only, 6 not
-assessable and 11 comparisons not in this version. On F2: the roll force 1.84 MN against the
+the route: 33 within the limit, 8 outside, 8 within for both estimates, 5 outside for both
+estimates, 10 without a published limit, 12 without an entered limit, 1 pinhole limit without a
+model, 6 without a model, 1 set after rolling, 20 not assessable and 15 comparisons not in this
+version; since every pass is computed on its own (package 5) none reads "for the pass under
+study only" (before: 36 such rows). Per pass S1, S2, S3, F1, F2 the force between the work
+rolls outside the strip is 0, 0, 0, 54.4 / 61.1 and 507 / 513 kN (pointwise / kernel level),
+the bending for a flat strip 0.7 / 1.2, 38.2 / 38.5, 61.4 / 61.8, 118 / 121 and 303 / 306 kN per
+chock, and the coil winding temperature 54.8, 51.5, 57.1, 60.3 and 66.1 °C. The work rolls touch
+outside the strip on F1 and F2 (no bending in use against an onset at 27.6 / 29.5 and 241 /
+244 kN per chock); on S1 to S3 they would touch only below -125, -70.4 and -36.6 kN per chock.
+On F2: the roll force 1.84 MN against the
 5.97 MN maximum from the data sheet (room 4.13 MN); the rewind tension 0.907 kN, outside the
 1.88 kN minimum by 0.968 kN; the bending for a flat strip 303 and 306 kN per chock, inside the
 -250 to 400 kN per chock range at both levels; the work rolls touch outside the strip at both
@@ -1578,7 +1618,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_bearing_order.json` | v1 | transverse marks from a work-roll bearing order (speed-independent pitch) |
 | `scenarios/band_diagnosis_mill_data.json` | v2 | the battery-foil demo with a synthetic mill-limit record (`mill_limits`): every pass against the force, power-against-speed, speed, reel-tension, roll, width and coil limits of a mill data sheet (section 3.13); and the roll stack of the mill (`width_model.roll_stack`, assumed bearing and bender centres, flat ground rolls; section 7.16), since SPEC23 package 6 with an assumed 1 um entry crown, the entry-tension level and the lateral-flow filter at the steel value (sections 7.2, 7.14, 7.16); about 40 s |
 | `scenarios/band_diagnosis_realistic_header.json` | v2 | the battery-foil demo with a spray header chosen to match nozzle makers' overlap practice (footprint 1.3 nozzle pitches, a parabolic stand-in fan profile); it shows how much a wide-overlap header smooths a blocked nozzle (section 7.1) |
-| `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status; coil temperature and foil gauge control assumed; about 45 s |
+| `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status; coil temperature and foil gauge control assumed; every pass computed on its own (four in a pool of four processes); about 65 s (about 110 s in one process) |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -1821,7 +1861,8 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `provenance` | required: where the route and product come from | - |
 | `product` | null (= `material.product`) or a catalogue product id; one of the two is needed | the order |
 | `route_labels` | null (the schedule rows that chain from the first) or 1 to 12 distinct schedule labels in rolling order, each starting at the exit gauge of the one before | the pass schedule |
-| `per_pass` | `"all"` (default) or `"case_pass_only"` | - |
+| `per_pass` | `"all"` (default: every checked pass computed on its own, section 3.14 "Every pass"), `"case_pass_only"` (the other passes read "computed for the pass under study only"), or a list of route labels (those passes only) | - |
+| `per_pass_workers` | null (`min(4, cores)`) or 1 to 8: the processes that compute the passes; never changes a number | - |
 | `targets`, `disturbances`, `sensitivity` | null or an empty object in this version (`targets` may carry a `provenance`); later steps of the set-up check fill them | - |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
@@ -2877,7 +2918,15 @@ steady band of the demo is wide (0.31 m), so the linear-feedback level keeps 0.9
 the kernel level with the filter is not formed on that profile (`OUTSIDE_THE_KERNELS_RANGE`):
 called with `xi*F` the kernel has no linear steady state for components shorter than 11.3 mm
 (filter below 0.066), which the profile contains, and no component is dropped. Nothing reads the
-block; flag `LATERAL_FLOW_FILTER_REPORTED`.
+block; flag `LATERAL_FLOW_FILTER_REPORTED`. On a flat steady profile (a healthy header, no
+stripe) there is no band to filter: the kernel entry then reads `NOT_DEFINED` with the reason
+"the steady profile is flat at this level, so there is no band to filter" (its flatness state
+kept as `flatness_status`), the linear-feedback entry gives the same reason beside its missing
+ratio (`peak_ratio_reason`), and the finding says so. Before SPEC24 package 5 this case raised an
+error in the finding and the whole width section read `FAILED` (it hit the sheet passes of the
+set-up demo's route as passes under study; no committed demo has it). The block is also computed
+inside its own guard: an error there reads `shape.lateral_flow: FAILED` in `width.failures` and
+never fails the width section.
 
 Not modelled: lateral metal flow beyond the constant `xi` (and the optional filter above),
 entry-tension redistribution,
@@ -4649,7 +4698,13 @@ the largest edge tension ABOVE the mean exit tension the plant accepts; flag
 carry no tension, which the linear feedback cannot describe; NO tension is given, only the
 I-units, the bound `sigma_x/(E_strip*1e-5)` and the line load; flag
 `STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL`, "At the strip edge the model's tension falls below zero;
-the edge would be slack, which this model cannot describe."). `limit_status` says separately
+the edge would be slack, which this model cannot describe."), and on the tight side
+`EDGE_TIGHT_OUTSIDE_LINEAR_MODEL` (`sigma_x + dsigma >= k_f`, the mean flow stress of the pass:
+the edge would yield, which the elastic strip law cannot describe; no tension is given, only the
+I-units and the bound `(k_f - sigma_x)/(E_strip*1e-5)`; flag
+`STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL`; SPEC24 package 5 review: on the sheet pass S1 of the
+set-up demo the indicator had read 488 and 937 MPa above a 35 MPa body, from an exit profile
+about 1 and 2 um thicker over the last 25 mm of a 135 um strip). `limit_status` says separately
 whether a limit was entered (`NO_LIMIT_ENTERED`: reported, not judged), met or exceeded; no limit
 has a default. Context printed beside, never a default: tight edges "in excess of 1000 psi" (6.9
 MPa) above the body, "approximately 500 psi or less" with edge induction heating [P3-EP199 EX].
@@ -6282,6 +6337,7 @@ raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (set
 | absent optional inputs / `tests/test_band_absent_inputs.py` | the template diagnosed with the SPEC17 optional keys set to `null` and with them absent gives the identical `result_json` |
 | set-up path (SPEC24 package 3) / `tests/test_band_setup_path.py` | on a coarse battery-foil case, every result leaf the full and the set-up path both compute is equal exactly (value and type; the same arithmetic in the same order), and the same for the lean path; the parts left out are exactly the listed ones, each `NOT_SUPPLIED` with the one reason; the set-up flags are the full path's less flags raised inside the parts left out, the limitations are the same; on the coarse half-space fixture every leaf is equal exactly and the bite derivations are the same (measured largest difference 0, so no tolerance); the lean roll stack keeps the kiss onset by bending equal and marks the two other searches; refused arguments; the run time of a set-up and a lean state within three times the development-machine time |
 | set-up check (SPEC24 package 4) / `tests/test_setup_check.py` | on the coarse mill-data case with one sheet and two foil passes: the validation messages; the route rule on the mill-data schedule (S1 to F2, ALT1 and ALT2 left out) and an empty schedule; a sentence for every status, plain (no None, null, n/a, internal names or verdict words) and with the doubtful ending; the estimate statuses on hand values, a tie within, a zero limit without a fraction, the published temperature maximum; every row's status allowed by the register; the case-pass classes on the other passes and the critical ridge height; a doubled last pass (household foil), an open one (battery collector foil), can body and brazing sheet scope; a pass without a bite (doubtful, rows kept, reason kept); rows against a limit the tool computes say so and never head the table; a chatter row the engine marks unreliable is not assessable; a scan unstable at its lowest speed is outside, a stable one within, and the per-pass scan carries the status; a temperature row has its room in kelvin and no fraction; no sentence gives more than 100 % of a limit; for all 27 products every register class once with an allowed status, deterministic; an error in one row and in the section; the section equal on the full and the set-up path (exact); without the input every key outside the section, the inputs and the flags equal and the hypotheses identical; the report block for every status; the v1 report unchanged; the demo pair; every band, set-up and reject test module named in the local test helper |
+| set-up check on every pass (SPEC24 package 5) / `tests/test_setup_check_passes.py` | on the coarse set-up demo with one sheet and two foil passes (F1 the pass under study): every other pass computed on its own (S3, F2), none "for the pass under study only"; a pool of two and one process give the same result exactly; the S3 rows from S3's own state equal the rows of a run with S3 as the pass under study (exact), and the state of the pass under study gives the main run's values (exact); every row's status allowed by the register, the sentences plain and never above 100 % of a limit; a failed pass is not assessable with its reason and the other pass stands; a roll-stack level that did not converge is never read; each pass's coil temperature is its own; a state that raises is failed; a pool that cannot start runs in the process with the same result; a list of passes and the input messages; the sub-case (the pass's own values, the case's roll stack and coil, the inputs of the pass under study not carried); the rows that read no state equal the table of `per_pass: "case_pass_only"`; the lateral-flow block on a flat profile (`NOT_DEFINED` with its reason, the width section not failed) and an error there fails that block only; the sub-states within three times the measured time |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
 case. Run, for example, `python -m unittest tests.test_band_lengthwise -v` or
@@ -6297,9 +6353,9 @@ guide's own list.
 - **No plant validation.** Synthetic, uncalibrated stand, spans, bite, thermal and shape
   parameters; every demo's observations were generated from the model.
 - **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; the bending range is checked only with the roll stack (`width_model.roll_stack`), the tilt range only with the full-length roll stack (a tilt, an entry wedge or an off-centre strip entered). The mill-data demo's record is synthetic, from sales listings.
-- **Set-up check: model values against literature limits, not a verdict** (SPEC24 package 4, section 3.14; register L-SET-02 to L-SET-04). Neither side is a plant measurement; the roll stack, shape, trough, coil-ridge and reel classes are for the pass under study only; thickness and flatness against the product tolerance are not compared yet; classes without a model or set before or after rolling are listed, not assessed; the doubled pass is not checked; tandem and layered products are checked as entered.
+- **Set-up check: model values against literature limits, not a verdict** (SPEC24 packages 4 and 5, section 3.14; register L-SET-02 to L-SET-05). Neither side is a plant measurement; the roll stack, shape, trough, coil-ridge and reel classes of the other passes come from each pass computed on its own with the case's roll stack, header and coil sizes (a pass rolled with another roll set, bending, header or coil is not described; open point O13); thickness and flatness against the product tolerance are not compared yet; classes without a model or set before or after rolling are listed, not assessed; the doubled pass is not checked; tandem and layered products are checked as entered.
 - **Recipe rules: published limits, not models** (SPEC23 package 10, sections 3.1 and 3.12; register L-MAT-11, L-DATA-13, L-MAT-10). Softening: onset temperatures from heating tests and the battery-foil 90 C statement only, no kinetics (no time-temperature limit per alloy for a coil is published); a coil below an onset is not shown to be safe. Pinholes: the acceptance limit by gauge and grade of three product standards (one table a third-party transcription, one a draft translation read as excerpts), not a prediction; no stock, alloy cleanliness or filtration data is published. A gauge or grade outside the tables gets its own status.
-- **Strip-edge tension indicator** (SPEC23 package 8, section 7.16; register L-SHAPE-27). A mean over the last 25 mm of the strip (an analyst choice: a value at the edge does not settle with the slice width); the tension is the pointwise form at both levels; no lateral metal flow, which is where the edge flows, so the values are upper values; the uniform-patch half-space has an edge singularity; an edge the linear model takes below zero tension is reported as slack, outside the model, with no tension given; a tension limit is an input without a default (without it the edge is reported and not judged). On the mill-data demo the edge is slack at every level.
+- **Strip-edge tension indicator** (SPEC23 package 8, section 7.16; register L-SHAPE-27). A mean over the last 25 mm of the strip (an analyst choice: a value at the edge does not settle with the slice width); the tension is the pointwise form at both levels; no lateral metal flow, which is where the edge flows, so the values are upper values; the uniform-patch half-space has an edge singularity; an edge the linear model takes below zero tension is reported as slack, and one it takes to the flow stress of the pass as so tight it would yield, both outside the model, with no tension given; a tension limit is an input without a default (without it the edge is reported and not judged). On the mill-data demo the edge is slack at every level.
 - **Multi-row spray header and the oil-supply bound** (SPEC23 package 9, sections 7.1 and 7.11; register L-HEAT-16, L-FRIC-10). Rows as entered, without a default layout; no interaction between rows or banks, no valve dynamics, pulse timing or minimum on and off time; the side and arc of a row are not resolved. A header of rows takes the steady supply of its rows (the rows that stay on keep supplying; no carry-over of the oil already on the roll, which is the held bound reported beside it); that rows stay on rests on vendor and patent descriptions [P3-LEC VP; P3-WEN EX; P3-EP237 EX], none for a named foil mill; a single-row header keeps both bounds until the plant says which header it has. The single-row coverage check of the screens is not assessed for a header of rows.
 - **Roll stack, beside the shape chain** (SPEC23 packages 2, 3 and 7, section 7.16; register L-SHAPE-21 to L-SHAPE-26). The half model needs a symmetric mill and a centred strip; with a tilt, an entry wedge or an off-centre strip the full-length model runs (the zero of the tilt is the equal-load state, the housing stiffness is split equally between the sides, the tool does not know the drive side, the loop has no tilt actuator); top and bottom alike; strip law linear about the case bite; no lateral metal flow; half-space kernel without the barrel-end correction; the WR-BUR constant of one of two disagreeing sources; the bender reaction as entered; the gauge known at slice centres only; not compared with a mill. In the engine (opt-in): the case pass only, at both feedback levels and neither chosen; the cambers as entered plus the healthy-header thermal camber (the stripes stay with the shape chain); the held quantity is an input and changes every sensitivity; step sizes and search ranges are analyst choices; the kiss onset is defined on the open-gap model and reported as a camber, a bending and a width, never a gauge; nothing feeds back into the bite, the thermal model, the shape chain or the shortlist.
 - **Strip coupling as far as Phase 3a goes** (SPEC23 package 6, sections 7.2, 7.14, 7.16; register L-SHAPE-15, L-SHAPE-19, L-SHAPE-25). The entry profile and entry flatness pass through the linear strip law of the stack (crown heredity comes out of the model, at both feedback levels, neither chosen); at the kernel level the entry flatness is in its pointwise form. The entry-tension term is a third level beside the two. The lateral-flow filter is the published relation for steel ("ad hoc" in its source), an option without a default strength, linear, and at the kernel level it can leave the kernel's range for short components. Finite spans are checked, not built (the boundary condition at a roller was not derived); a per-fibre non-linear bite is left to Phase 3b. None of this settles which feedback level holds, and the ten-fold spread of the local stripe transfer between the levels stays: it is reported, not closed.

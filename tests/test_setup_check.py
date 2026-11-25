@@ -36,7 +36,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
 VERIFY = ROOT / 'docs' / 'dev' / 'gap-implementation' / 'verify_tests.sh'
 KEEP = ('S3', 'F1', 'F2')
-SC_INPUT = {'provenance': 'test fixture of the set-up check'}
+# package 5: this module tests the table of package 4, so the other passes are not computed on
+# their own here (``tests/test_setup_check_passes.py`` tests that)
+SC_INPUT = {'provenance': 'test fixture of the set-up check', 'per_pass': 'case_pass_only'}
 BAD_WORDS = re.compile(r'\b(n/a|None|null|nan|inf)\b|setup_check\.|_m\b|_pa\b|\[|\]|->')
 PCT = re.compile(r'([\d.]+) % of the limit')
 VERDICT = re.compile(r"\b(OK|safe|will be rejected|will not be rejected|passes the check)\b")
@@ -130,10 +132,13 @@ class ValidationTests(unittest.TestCase):
         self.check(lambda c: c['setup_check'].update(extra=1), 'setup_check has unknown keys')
 
     def test_defaults_and_v1(self):
-        out = bd.validate_case(fixture())['setup_check']
+        c = fixture()
+        c['setup_check'].pop('per_pass')
+        out = bd.validate_case(c)['setup_check']
         self.assertEqual(out, {'provenance': SC_INPUT['provenance'], 'product': None,
                                'route_labels': None, 'targets': None, 'disturbances': None,
-                               'sensitivity': None, 'per_pass': 'all'})
+                               'sensitivity': None, 'per_pass': 'all',
+                               'per_pass_workers': None})
         v1 = bd.load_case(SCEN / 'band_diagnosis_bearing_order.json')
         self.assertIsNone(bd.validate_case(v1)['setup_check'])
         v1['setup_check'] = dict(SC_INPUT)

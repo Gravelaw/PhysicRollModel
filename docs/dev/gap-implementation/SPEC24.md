@@ -185,6 +185,29 @@ These hold over the packages below.
   ("entered; the mill limits entered (mill data sheet); entered"), the herringbone margin reads
   as two percentages where one is in percentage points, and the demo's provenance sentence
   carries an internal name; clean these there.
+- **A7, package 5 as built (holds for packages 6 to 10).** Every checked pass is computed as the
+  pass under study of its own sub-case on the lean set-up path (`setup_check.per_pass`: `all`,
+  `case_pass_only` or a list of route labels; `per_pass_workers`, null = min(4, cpu); a pool
+  under spawn, in-process when a pool cannot start; pooled equals serial exactly, tested). A
+  row's `scope` is `this_pass` and `computed_from` is `main_result` or `setup_lean`; the
+  register's scope for the eleven classes the sub-states cover is `every_pass_on_its_own`
+  (`OWN_STATE_CLASS_IDS`). Inputs entered for the pass under study alone (shape inputs, bite
+  heat, strip-temperature scan, sideways span stress, gap and entry crown, incoming ridges,
+  bite override) are NOT carried to the other passes: their rows read not assessable and tell
+  the user to check that pass as the pass under study and enter the value there. A level of
+  the roll stack that did not converge is never read, on the pass under study too.
+  **Engine change found in review:** the edge-tension indicator guarded only the slack side;
+  on the first sheet pass a 1 to 2 um thicker edge of a 135 um strip read as +488 and +937 MPa.
+  The indicator now has the tight-side guard as well (mean exit tension plus the rise at or
+  above the pass's mean flow stress: status `EDGE_TIGHT_OUTSIDE_LINEAR_MODEL`, flag
+  `STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL`, no tension given; register L-SHAPE-27), and an edge
+  outside the model makes its row not assessable (A6 rule (c)). The lateral-flow defect of
+  section 0 item 6 is fixed (`peak_ratio_reason`). Measured on the development machine as it is
+  now (about 1.5 times slower than at planning): the demo's five passes 62 to 67 s pooled,
+  108 s serial, 46 s for the pass under study only; plan package 7 with 10 to 12 s per lean foil
+  state and 15 to 19 s per lean sheet state here. **For packages 9 and 10:** row sentences still
+  name the two estimates of the roll model as "pointwise level" and "kernel level"; user text
+  uses the app's words ("if strip tension acts strongly on the gauge" / "if it acts weakly").
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

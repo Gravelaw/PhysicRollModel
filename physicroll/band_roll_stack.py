@@ -2370,15 +2370,17 @@ PSI_PA = 6894.757293168               # one pound-force per square inch in Pa (e
 EP199_TIGHT_EDGE_PA = 1000 * PSI_PA   # "in excess of 1000 psi" above the body [P3-EP199 EX]
 EP199_HEATED_EDGE_PA = 500 * PSI_PA   # "approximately 500 psi or less", heated [P3-EP199 EX]
 EDGE_STATUSES = ('TIGHT_EDGE', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT', 'EDGE_AT_MEAN_TENSION',
-                 'LOOSE_EDGE', 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL')
+                 'LOOSE_EDGE', 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL',
+                 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL')
 EDGE_BLOCK_STATUSES = ('COMPUTED', 'NOT_EVALUATED_BASE_NOT_CONVERGED',
                        'NOT_DEFINED_STRIP_NARROWER_THAN_50_MM')
 EDGE_LIMIT_STATUSES = ('NO_LIMIT_ENTERED', 'WITHIN_ENTERED_LIMIT', 'ABOVE_ENTERED_LIMIT',
-                       'NOT_APPLICABLE_EDGE_NOT_TIGHT')
+                       'NOT_APPLICABLE_EDGE_NOT_TIGHT', 'NOT_APPLICABLE_OUTSIDE_LINEAR_MODEL')
 EDGE_TENSION_STATUSES = ('COMPUTED', 'OUTSIDE_LINEAR_MODEL')
 FLAG_EDGE_ABOVE = 'STRIP_EDGE_TIGHT_ABOVE_LIMIT'
 FLAG_EDGE_SLACK = 'STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL'
-TOP_FLAGS = TOP_FLAGS + (FLAG_EDGE_ABOVE, FLAG_EDGE_SLACK)
+FLAG_EDGE_TIGHT_OUT = 'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL'      # SPEC24 package 5 review
+TOP_FLAGS = TOP_FLAGS + (FLAG_EDGE_ABOVE, FLAG_EDGE_SLACK, FLAG_EDGE_TIGHT_OUT)
 EDGE_CONTEXT = ('Context, never a default: one patent reports edge zones of a cold mill tight by '
                 '"in excess of 1000 psi" (6.9 MPa) above the body, and "approximately 500 psi or '
                 'less" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 '
@@ -2396,7 +2398,10 @@ EDGE_BASIS = (
     'p3a/edge.py), the 25 mm mean does].',
     'Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the '
     'edge is reported as slack, outside the linear model, when the deviation reaches minus the '
-    'mean exit tension (the edge would carry no tension) [L12].')
+    'mean exit tension (the edge would carry no tension) [L12].',
+    'The edge is reported as tight beyond the linear model when the mean exit tension plus the '
+    'deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the '
+    'elastic strip law cannot describe) [L12; SPEC24 package 5 review].')
 EDGE_LIMITATIONS = (
     'Edge indicator: no lateral metal flow, and the edge is where the metal flows [SS-S21], so '
     'the edge values are upper values.',
@@ -2423,6 +2428,7 @@ def edge_context(case, w, sp):
     return {'strip_youngs_modulus_pa': sp['strip_youngs_modulus_pa'],
             'mean_exit_tension_pa': case['pass']['exit_tension_pa'],
             'edge_tension_limit_pa': lim,
+            'mean_flow_stress_pa': case['pass']['mean_flow_stress_pa'],
             'limit_source': ('width_model.roll_ends.edge_tension_limit_pa' if lim is not None
                              else 'not entered (no default)')}
 
@@ -2441,6 +2447,20 @@ def _edge_entry(side, band, mean_i, ratio, ctx, mirror, label=None):
            'mirror_of_far_edge': mirror}
     where = f'Over the last 25 mm at {label or "the " + side + " edge"}'
     load = f'the line load there is {ratio:.4g} times the centre value'
+    k_f = ctx.get('mean_flow_stress_pa')
+    if ds > 0.0 and k_f is not None and sig + ds >= k_f:
+        # the tight side of the linear law's range (as the slack side below): the edge would
+        # carry the flow stress or more, i.e. yield; no tension is given (L12)
+        out.update(tension_deviation_pa=None, tension_deviation_status='OUTSIDE_LINEAR_MODEL',
+                   tight_bound_i_units=(k_f - sig) / (e_mod * ss.I_UNIT))
+        st, ls = 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL', 'NOT_APPLICABLE_OUTSIDE_LINEAR_MODEL'
+        text = (f'{where} the fibres come out shorter than the mean by {-mean_i:.4g} I-units in '
+                f'the linear model, beyond the {out["tight_bound_i_units"]:.4g} I-units at which '
+                f'the edge would carry the flow stress of the pass ({_mpa(k_f)}, mean exit '
+                f'tension {_mpa(sig)}): the edge would yield, which this model cannot describe, '
+                f'so no edge tension is given; {load}.')
+        out.update(status=st, limit_status=ls, sentence=text)
+        return out
     if ds > 0.0:
         out.update(tension_deviation_pa=ds, tension_deviation_status='COMPUTED')
         if lim is None:
@@ -2529,6 +2549,8 @@ def edge_flags(block):
         out.append(FLAG_EDGE_ABOVE)
     if 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL' in sts:
         out.append(FLAG_EDGE_SLACK)
+    if 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL' in sts:
+        out.append(FLAG_EDGE_TIGHT_OUT)
     return out
 
 
