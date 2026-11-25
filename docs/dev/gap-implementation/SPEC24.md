@@ -75,7 +75,24 @@ Total about 6,800-8,500 lines. Then: the end-of-phase checklist (section E), the
 
 ## Reviewer's amendments
 
-None yet. (The reviewer adds amendments here; they hold over the packages below.)
+These hold over the packages below.
+
+- **A1, open points.** The defaults of section O are accepted as written (reported to the owner on
+  2026-11-25 with the alternatives): O2 run with the scope sentence first, O3 the old pinhole
+  recipe check unchanged, O4 qualifications as statements with the survey's values kept, O6 no
+  comparison of wave height with I-units, O7 status from the worst-case sum with the
+  root-sum-square beside it, O9 the last checked pass by default. An answer from the owner that
+  changes one of them is recorded here.
+- **A2, package 8, the friction-against-speed law.** The transitions research
+  (`docs/research/band-screening-2026-11/transitions-models-and-open-data.md`, Part 4) fitted
+  tabulated steel pilot-mill measurements of force and forward slip between 22 and 498 m/min
+  [TR-BOE20 FT]: friction falls quickly with speed and then levels off (a plateau plus an
+  exponential, e-folding 0.7 to 3.3 m/s, 0.2 to 3.1 % rms), and the repository's placeholder law
+  has the opposite curvature. Package 8 therefore must not present its range (friction fixed;
+  the placeholder slope) as bracketing what a mill does. The sentence beside every speed result
+  says: the two ends are the tool's two assumptions; published measurements on steel show a
+  different shape; nothing is published for aluminium in kerosene. Package 8 adds no new law:
+  a benchmark on the steel table and a selectable law form are planned after this phase.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
