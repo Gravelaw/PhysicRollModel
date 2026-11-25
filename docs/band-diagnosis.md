@@ -1387,6 +1387,7 @@ python -m physicroll.band_cli scenarios/band_diagnosis_lengthwise_bands.json --o
 python -m physicroll.band_cli scenarios/band_diagnosis_thin_gauge_chatter.json --out artifacts/band_diagnosis
 python -m physicroll.band_cli scenarios/band_diagnosis_bearing_order.json --out artifacts/band_diagnosis
 python -m physicroll.band_cli scenarios/band_diagnosis_mill_data.json --out artifacts/band_diagnosis   # section 3.13
+python -m physicroll.band_cli scenarios/band_diagnosis_realistic_header.json --out artifacts/band_diagnosis   # section 7.1
 python -m physicroll.band_cli my_case.json --out my_output_dir
 python -m physicroll.band_cli --product-survey --out artifacts/band_diagnosis   # section 3.10
 python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json        # section 7.1
@@ -1414,9 +1415,27 @@ Which demo to look at:
 | `scenarios/band_diagnosis_thin_gauge_chatter.json` | v1 | transverse third-octave chatter at the final pass of a six-pass schedule; the chatter schedule sweep and levers |
 | `scenarios/band_diagnosis_bearing_order.json` | v1 | transverse marks from a work-roll bearing order (speed-independent pitch) |
 | `scenarios/band_diagnosis_mill_data.json` | v2 | the battery-foil demo with a synthetic mill-limit record (`mill_limits`): every pass against the force, power-against-speed, speed, reel-tension, roll, width and coil limits of a mill data sheet (section 3.13); and the roll stack of the mill (`width_model.roll_stack`, assumed bearing and bender centres, flat ground rolls; section 7.16), since SPEC23 package 6 with an assumed 1 um entry crown, the entry-tension level and the lateral-flow filter at the steel value (sections 7.2, 7.14, 7.16); about 40 s |
+| `scenarios/band_diagnosis_realistic_header.json` | v2 | the battery-foil demo with a spray header chosen to match nozzle makers' overlap practice (footprint 1.3 nozzle pitches, a parabolic stand-in fan profile); it shows how much a wide-overlap header smooths a blocked nozzle (section 7.1) |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
+
+**Product, alloy and temper lookups.** The product catalogue answers from the command line:
+
+```
+python -m physicroll.band_products --list
+python -m physicroll.band_products --grades battery_collector_foil --gauge-um 18
+python -m physicroll.band_products --temperatures
+```
+
+- `--list` prints the 27 catalogue product ids with their group and name.
+- `--grades battery_collector_foil --gauge-um 18` prints the alloy and temper options for that
+  gauge band with their evidence ratings, and a standard and a high-strength proposal (a
+  literature proposal to confirm with the plant).
+- `--temperatures` prints the literature map of process temperatures in foil rolling, with
+  limits and source ids.
+
+The full catalogue is in `docs/thin-gauge-products.md`.
 
 ## 5. Filling in the template for your mill
 
@@ -1749,7 +1768,10 @@ observations and case-specific inputs of that file are ignored. The file is vali
 engine's own case validation; it must be a `physicroll.band_case.v2` case with a
 `width_model` and with `model_options.bite_response_override` null. A product whose survey
 pass your mill cannot take (for example the bite model's guards `h0/R <= 0.05` and
-`width/h0 >= 20`) appears as a row with the reason, not as an error.
+`width/h0 >= 20`) appears as a row with the reason, not as an error. Fill in
+`width_model.coil` and `width_model.deflector_roll_radius_m` (both `null` in the template) to
+get the coil-ridge and roller-wrinkle thresholds; without them the survey reports those two as
+not assessable.
 
 ```
 python -m physicroll.band_survey --out my_survey --mill my_mill.json
@@ -5801,6 +5823,34 @@ a gauge description. Not built: accelerometer position and detection lead time (
 the reports), gauge noise, calibration, scanning frames.
 
 ## 12. The report
+
+How to read the report, in short:
+
+- Start with three sections: "Leading hypotheses" (the candidate causes the observations
+  support, with what supports and contradicts each), "Next measurements" (the tests that
+  would separate the remaining candidates) and "Limitations and sources".
+- The score is an **ordinal evidence tally, not a probability**. A higher score means more
+  weighted agreement with the observations as entered, not a stated likelihood.
+- Flags say how far to trust a number. For example: `BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL`
+  (the roll bite comes from the experimental foil model, an order of magnitude only),
+  `CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT` (the model chatter frequency lies above the
+  span-wave limit, so the chatter speed margin is not used as evidence) and
+  `USER_SUPPLIED_INPUTS_NOT_VERIFIED` (a case with `synthetic: false`: the tool has not
+  checked your inputs). Every flag is listed in the flag index of `docs/limitations.md`.
+- Every result carries the status `SCREENING_RESULT_NOT_PLANT_VALIDATED`.
+
+If the case describes the mill's shapemeter (`measurement.shapemeter`: zone width and count),
+the report also shows what each zone would read for every modelled band, with a table of how
+much a band narrower than a zone is diluted. These are zone means of the model, not a forecast
+of the shapemeter screen: no flatness controller is modelled (section 7.6).
+A supplied strip temperature scan across the width (`width_model.strip_temperature`) adds
+the flatness a shapemeter measures hot beside the flatness after cooling (section 7.7).
+With `width_model.flatness_control` the tool also simulates a closed spray loop on that
+shapemeter with its own control law (section 7.12): whether such a loop would settle with the
+entered valve steps and times, and which valve events it would make. It is not what the plant's
+controller did, and it changes no score.
+
+The rest of this section describes every part of the report.
 
 `<slug>.report.html` is a self-contained page (inline SVG, no scripts), produced by
 `physicroll/band_report.py`. It opens with the case name, a warning box with the status
