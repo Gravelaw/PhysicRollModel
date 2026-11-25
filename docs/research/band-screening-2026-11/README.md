@@ -35,6 +35,8 @@ Maintained documents built from these reports:
 | [phase3-roll-stack-and-closed-gap.md](phase3-roll-stack-and-closed-gap.md) (2026-11-21) | Research for Phase 3, before it is built: the four-high roll stack, the closed gap (roll kiss), the width-coupled strip model, edge drop and roll ends, spray rows, mill limits, published cases to check against, and a ranked plan | `P3` |
 | [phase4-literature.md](phase4-literature.md) (2026-11-23) | Research for Phase 4, before it is built, literature side: published pass-schedule and set-up systems, the transitions of a coil (threading, ramps, steady running, tail-out), rejects by pass, links from product property to process value, product-first approaches already tried, checkable data | `P4` |
 | [phase4-repo-and-framing.md](phase4-repo-and-framing.md) (2026-11-23) | Research for Phase 4, repository side: what the code can already compute toward a product-first recipe, the recorded limitations against that goal, three Houses of Quality worked for one product with computed sensitivities, a pass-count search, a speed sweep along a coil, which rejects have a margin, and candidate packages | none (repository results and its own calculations only) |
+| [product-requirements-foil.md](product-requirements-foil.md) (2026-11-25) | What each of the 19 foil products is rejected on, with numbers; which rejects arise in rolling and what drives them; published last-pass set-ups; a matrix of product against reject class | `PQF` |
+| [product-requirements-strip.md](product-requirements-strip.md) (2026-11-25) | The same for the 8 thin strip products (fin stock, brazing sheet, litho sheet, can stock, closure sheet, transformer strip) | `PQS` |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.
@@ -61,6 +63,12 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 
 ## Statements later corrected
 
+- **Pending: found by the product-requirements research, not yet corrected.** Foil report, part 5:
+  the JIS H 4160 alloy list, the EN 546-4 burst and stickiness values, the GB/T 3615 low-voltage
+  anode gauge, the wrinkle-wall tempers and the 8006-O strength range, the lidding pinhole limits,
+  the strip-pack gauge and the tab-foil gauge. Strip report: 8011 as a closure alloy, the can-body
+  earing limit, three "not found" items that are now found, "Rolled: not published" for can body
+  and can end, and two litho roll-roughness ranges that do not agree.
 - **The count of reject classes** (Phase 4 repository report, finding 10 and Part 6.4). "Of 38
   reject classes ... 9 have a margin for every pass, 17 for the case pass only, 11 nothing" adds
   up to 37. Recounted from the three tables of Part 6 (9 rows in 6.1, 20 in 6.2, 9 in 6.3: 38),
