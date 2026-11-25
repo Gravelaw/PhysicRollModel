@@ -912,6 +912,8 @@ APP_JS = r''''use strict';
     two_tone: {dash: '1 2', letter: 'T', colour: 'var(--soft)'}
   };
 
+  var LETTER_ROWS = 4, LETTER_STEP = 13;   // at most four candidate letters stacked over one place
+
   function drawStrip(o) {
     W = o.compact ? Math.max(320, Math.round(drawW() / 2 - 30)) : drawW();
     var barrel = o.barrel || (o.edge * 2 + o.width) || 1.5;
@@ -922,8 +924,21 @@ APP_JS = r''''use strict';
     var cap = wrapWords(captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
     var off = 15 * cap.length, narrow = W < 600;
     // nozzle row, then the work roll (the fans end on it), then the strip under it
+    // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
+    // first, so the strip moves down by the rows actually used and no letter sits on the roll bar
+    var letters = [], rowsUsed = 0;
+    if (res && res.predicted) {
+      res.predicted.forEach(function (p) {
+        p.positions_m.forEach(function (x) {
+          var lx = X(x), row = 0;
+          while (row < LETTER_ROWS - 1 && letters.some(function (q) { return q.r === row && Math.abs(q.x - lx) < 11; })) { row += 1; }
+          letters.push({x: lx, r: row});
+          rowsUsed = Math.max(rowsUsed, row + 1);
+        });
+      });
+    }
     var yN = 38 + off, yRoll = (hasTh ? 146 : 92) + off, RH = 14;
-    var yTop = yRoll + RH + 20, yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44 + (narrow ? 16 : 0);
+    var yTop = yRoll + RH + 20 + LETTER_STEP * Math.max(0, rowsUsed - 1), yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44 + (narrow ? 16 : 0);
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.label) + '"' +
       (o.id ? ' id="' + o.id + '"' : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
       '" data-width="' + o.width + '" data-ml="' + ML + '" data-sx="' + sx + '">';
@@ -997,19 +1012,18 @@ APP_JS = r''''use strict';
     s += '<rect class="strip" data-strip="1" x="' + X(o.edge) + '" y="' + yTop + '" width="' + (o.width * sx) + '" height="' + (yBot - yTop) + '"/>';
     // predicted positions (result)
     if (res && res.predicted) {
-      var tol = res.tolerance_m || 0.01, placed = [];
+      var tol = res.tolerance_m || 0.01, li = 0;
       res.predicted.forEach(function (p) {
         var st = KIND_STYLE[p.kind] || {dash: '3 3', letter: '?', colour: 'var(--soft)'};
         p.positions_m.forEach(function (x) {
           var words = p.label + ' at ' + mmInt(x - o.edge) + ' from the strip edge (marked ' + st.letter + ')';
-          // letters side by side when marks are close, so none hides another
-          var lx = X(x), row = 0;
-          while (row < 3 && placed.some(function (q) { return q.r === row && Math.abs(q.x - lx) < 11; })) { row += 1; }
-          placed.push({x: lx, r: row});
+          // letters stacked when marks are close, so none hides another (laid out above)
+          var lx = letters[li].x, row = letters[li].r;
+          li += 1;
           s += '<g class="mark" tabindex="0" aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
             '<rect class="pred" x="' + (X(x - tol)) + '" y="' + (yTop + 4) + '" width="' + Math.max(4, 2 * tol * sx) + '" height="' + (yBot - yTop - 8) +
             '" stroke="' + st.colour + '" stroke-dasharray="' + st.dash + '"/>' +
-            '<text x="' + lx + '" y="' + (yTop - 4 - 13 * row) + '" font-size="12" font-weight="700" text-anchor="middle">' + st.letter + '</text></g>';
+            '<text x="' + lx + '" y="' + (yTop - 4 - LETTER_STEP * row) + '" font-size="12" font-weight="700" text-anchor="middle" class="predletter">' + st.letter + '</text></g>';
         });
       });
     }

@@ -7261,6 +7261,12 @@ def _cards_and_more(views, result, case=None):
         status = {}
     cards = [c for c in cards if c['id'] not in CARD_NEEDS_GROUP or any(
         (status.get(g) or {}).get('filled') for g in CARD_NEEDS_GROUP[c['id']])]
+    # a card shown for one of several groups goes under a group that is in use (the heat share
+    # comes with the oil data too): "From what you added" then lists only groups in use
+    for c in cards:
+        if c['id'] in CARD_NEEDS_GROUP and not (status.get(c['group']) or {}).get('filled'):
+            g = next(g for g in CARD_NEEDS_GROUP[c['id']] if (status.get(g) or {}).get('filled'))
+            c.update(group=g, group_title=GROUP_TITLES[g])
     shown = {c['id'] for c in cards}
     more = [{'what': what, 'group': g, 'group_title': GROUP_TITLES[g]}
             for cid, _, g, _, what in CARD_SPECS if what and cid not in shown]
@@ -7276,8 +7282,11 @@ def addon_sections(cards):
     """The add-on cards under one heading per input group (in the order of the groups), each
     with a one-line summary: the takeaway of its first card."""
     out = []
+    home = {sp[0]: sp[2] for sp in CARD_SPECS}
     for gid, title, _, _ in ADDON_GROUPS:
-        cs = [c for c in cards if c['group'] == gid]
+        # a group's own cards first, then one shown here for another group (the heat share)
+        cs = sorted((c for c in cards if c['group'] == gid),
+                    key=lambda c: home.get(c['id'], gid) != gid)
         if cs:
             real = [c for c in cs if not c.get('left_out')]
             out.append({'group': gid, 'title': title, 'cards': [c['id'] for c in cs],
@@ -7286,7 +7295,7 @@ def addon_sections(cards):
 
 
 # ============================================================================= group status
-def _group_line(gid, vals):
+def _group_line(gid, vals, origins=None):
     def has(q):
         return not _empty(vals.get(q))
     if gid == 'flatness_roll':
@@ -7384,11 +7393,24 @@ def _group_line(gid, vals):
     if gid == 'model_choices':
         bits = []
         bm = vals.get('bite_model')
-        if bm in ('half_space', 'auto_half_space'):
+        # the starting points use the sheet model or the choice by gauge; the others, or a model
+        # the person set themselves (its origin is no longer the starting point's), are a choice
+        if bm in ('half_space', 'auto_half_space', 'mattress') or (
+                bm in BITE_MODEL_WORDS and (origins or {}).get('bite_model') not in (None,
+                                                                                    'preset')):
             bits.append('roll-gap model: ' + BITE_MODEL_WORDS[bm].lower())
         if vals.get('closure_model') == 'load_sharing_curve':
             bits.append('friction law: touching share')
-        if has('rate_sensitivity'):
+        if has('closure_contact_friction'):
+            bits.append('contact friction entered')
+        if vals.get('closure_valley_model') in ('eyring', 'newtonian_capped'):
+            bits.append('oil friction between the contacts: '
+                        + ('from shear data' if vals['closure_valley_model'] == 'eyring'
+                           else 'simple liquid, capped'))
+        if has('closure_contact_ratio_curve') or has('closure_valley_film_curve'):
+            bits.append('own friction curves')
+        if any(has(q) for q in ('rate_sensitivity', 'temperature_softening', 'rate_reference',
+                                'rate_reference_temperature')) or vals.get('use_rate_temperature'):
             bits.append('speed and temperature factor'
                         + (' (applied)' if vals.get('use_rate_temperature') else ''))
         if vals.get('use_computed_heat_partition'):
@@ -7423,12 +7445,13 @@ QUESTION_GROUP_WORDS = {'oil_viscosity_table': 'viscosity table', 'oil_pressure_
 def addon_status(case):
     """{group id: {'filled', 'summary'}} of a BUILT case (what the engine will be given), for
     the one-line view of each add-on group on the page."""
-    vals = answers_from_case(case)['values']
+    answers = answers_from_case(case)
+    vals = answers['values']
     out = {}
     for gid, title, _, _ in ADDON_GROUPS:
-        line = _group_line(gid, vals)
+        line = _group_line(gid, vals, answers.get('origins'))
         need = [GROUP_TITLES[n].lower() for n in GROUP_NEEDS.get(gid, ())
-                if _group_line(n, vals) is None]
+                if _group_line(n, vals, answers.get('origins')) is None]
         empty = ('standard choices' if gid == 'model_choices' else
                  'not filled in; the starting point checks the product rules'
                  if gid == 'coil' and isinstance(case.get('recipe_checks'), dict)

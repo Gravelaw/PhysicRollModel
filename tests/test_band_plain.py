@@ -617,6 +617,82 @@ class AddonGroupTest(unittest.TestCase):
             bpl.case_from_answers(a, p)
         self.assertEqual(bpl.plain_error(cm.exception)['question'], 'closure_contact_friction')
 
+    EXAMPLE_ARTIFACT = {'example_battery_foil': 'battery-foil-demo',
+                        'example_lengthwise_bands': 'lengthwise-bands-demo',
+                        'example_thin_gauge_chatter': 'thin-gauge-chatter-demo',
+                        'example_bearing_order': 'bearing-order-demo',
+                        'example_realistic_header': 'realistic-header-demo',
+                        'example_mill_data': 'mill-data-demo'}
+
+    def three_places(self, case, result):
+        """(groups in use in step 3, the model-choices line, the groups under "From what you
+        added" on the result page)."""
+        st = bpl.addon_status(case)
+        sections = [x['group'] for x in bpl.plain_summary(result, case)['addon_sections']]
+        return {g for g, v in st.items() if v['filled']}, st['model_choices'], sections
+
+    def test_model_choices_agree_in_the_three_places_for_every_worked_example(self):
+        """The group counter, the group's line in step 3 and "From what you added" agree: the
+        heat-share card that comes with the oil data is not listed under "Model choices"."""
+        for pid, name in self.EXAMPLE_ARTIFACT.items():
+            p = preset(pid)
+            case = bpl.case_from_answers(bpl.answers_from_case(p['case']), p)
+            used, line, sections = self.three_places(case, artifact(name))
+            with self.subTest(example=pid):
+                self.assertEqual('model_choices' in used, line['summary'] != 'standard choices')
+                self.assertEqual('model_choices' in sections, 'model_choices' in used)
+                # every heading is a group in use; the coil heading of the product rules is the
+                # one the starting point brings (its step-3 line says so)
+                self.assertLessEqual(set(sections) - {'coil'}, used)
+                if 'coil' in sections:
+                    self.assertIn('the starting point checks the product rules',
+                                  bpl.addon_status(case)['coil']['summary'])
+        used, line, sections = self.three_places(
+            bpl.case_from_answers(bpl.answers_from_case(preset('example_battery_foil')['case']),
+                                  preset('example_battery_foil')),
+            artifact('battery-foil-demo'))
+        self.assertEqual(line['summary'], 'standard choices')
+        self.assertEqual(len(used), 4)
+        s = bpl.plain_summary(artifact('battery-foil-demo'), preset('example_battery_foil')['case'])
+        heat = next(c for c in s['addon_cards'] if c['id'] == 'heatshare')
+        self.assertEqual((heat['group'], heat['group_title']),
+                         ('oil_data', bpl.GROUP_TITLES['oil_data']))
+        oil = next(x for x in s['addon_sections'] if x['group'] == 'oil_data')
+        self.assertEqual(oil['cards'][-1], 'heatshare')       # after the group's own cards
+        mill = bpl.addon_status(preset('example_mill_data')['case'])['model_choices']
+        self.assertEqual(mill['summary'], 'roll model with the entry-tension term')
+
+    def test_one_changed_model_choice_is_named_and_counted(self):
+        p = preset('example_battery_foil')
+        for change, words in (
+                ({'bite_model': 'mattress'}, 'roll-gap model: experimental foil'),
+                ({'bite_model': 'half_space'}, 'roll-gap model: half-space'),
+                ({'bite_model': 'hitchcock'}, 'roll-gap model: sheet roll-gap model'),
+                ({'closure_valley_model': 'eyring'}, 'oil friction between the contacts'),
+                ({'closure_contact_friction': 0.04}, 'contact friction entered'),
+                ({'use_computed_heat_partition': True}, 'computed heat share'),
+                ({'shear_cap_factor': 0.8}, 'friction cap entered'),
+                ({'buckling_model': 'sine_mode_and_fe'}, 'wavelength search for waves'),
+                ({'interface_conductance': 1e5}, 'heat transfer in the roll gap entered')):
+            a = bpl.answers_from_case(p['case'])
+            a['values'].update(change)
+            for k in change:                        # what the page does when a value is set
+                if bpl.QUESTION_BY_ID[k].origin_tracked:
+                    a['origins'][k] = 'estimated'
+            case = bpl.case_from_answers(a, p)
+            used, line, sections = self.three_places(case, artifact('battery-foil-demo'))
+            with self.subTest(change=change):
+                self.assertTrue(line['filled'])
+                self.assertIn(words, line['summary'])
+                self.assertIn('model_choices', used)
+                self.assertIn('model_choices', sections)          # the heat share is there
+        # set back to the starting point's choice (the page's Clear): standard again
+        a = bpl.answers_from_case(p['case'])
+        a['values']['bite_model'] = 'hitchcock'
+        a['origins']['bite_model'] = 'preset'
+        line = bpl.addon_status(bpl.case_from_answers(a, p))['model_choices']
+        self.assertEqual(line, {'filled': False, 'summary': 'standard choices', 'needs': []})
+
 
 PASS_CODE_TEXT = re.compile(r'(?<![\w-])((S|F|P|ALT)\d{1,2}|case pass)(?![\w-])')
 
@@ -821,7 +897,8 @@ class PolishTest(unittest.TestCase):
                 if status[g]['filled']:          # a group in use is never listed as unused
                     self.assertIn(f'further choices in "{title}"', s['addon_more']['text'])
             for sec in s['addon_sections']:      # a heading's line is a result when it has one
-                cards = [c for c in s['addon_cards'] if c['id'] in sec['cards']]
+                by_id = {c['id']: c for c in s['addon_cards']}
+                cards = [by_id[i] for i in sec['cards']]          # in the heading's order
                 if any(not c.get('left_out') for c in cards):
                     first = [c for c in cards if not c.get('left_out')][0]
                     self.assertEqual(sec['summary'], first['takeaway'], (name, sec['group']))
