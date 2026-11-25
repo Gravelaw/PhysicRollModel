@@ -1,0 +1,16 @@
+F1: 50->30 um, entry tension 35 MPa, mill modulus 2.31e+09 N/m
+  hitchcock: base refused: Hitchcock contact radius ratio 2.481 exceeds max_radius_ratio 1.5: circular flattening is outside its envelope; a foil (non-circular) contact model or
+  mattress   entry tension 100.0 %: force   1150.3 kN (  +0.0 %), gauge at run screw  +0.00 %, entry-span trough onset -0.0501 MPa
+  mattress   entry tension  50.0 %: force   1231.7 kN (  +7.1 %), gauge at run screw  +2.87 %, entry-span trough onset -0.0354 MPa
+  mattress   entry tension  25.0 %: force   1269.9 kN ( +10.4 %), gauge at run screw  +4.14 %, entry-span trough onset -0.0251 MPa
+  mattress   entry tension  10.0 %: force   1292.0 kN ( +12.3 %), gauge at run screw  +4.86 %, entry-span trough onset -0.0159 MPa
+  mattress   entry tension   2.0 %: force   1303.6 kN ( +13.3 %), gauge at run screw  +5.23 %, entry-span trough onset -0.0071 MPa
+  mattress   entry tension   0.0 %: force   1306.5 kN ( +13.6 %), gauge at run screw  +5.32 %, entry span: no trough threshold (no tension)
+  mattress: 1.0 s
+  half_space entry tension 100.0 %: force   1643.9 kN (  +0.0 %), gauge at run screw  +0.00 %, entry-span trough onset -0.0501 MPa
+  half_space entry tension  50.0 %: force   1830.1 kN ( +11.3 %), gauge at run screw  +2.51 %, entry-span trough onset -0.0354 MPa
+  half_space entry tension  25.0 %: force   1925.9 kN ( +17.1 %), gauge at run screw  +3.65 %, entry-span trough onset -0.0251 MPa
+  half_space entry tension  10.0 %: force   1975.4 kN ( +20.2 %), gauge at run screw  +4.29 %, entry-span trough onset -0.0159 MPa
+  half_space entry tension   2.0 %: force   2001.3 kN ( +21.7 %), gauge at run screw  +4.62 %, entry-span trough onset -0.0071 MPa
+  half_space entry tension   0.0 %: force   2007.8 kN ( +22.1 %), gauge at run screw  +4.71 %, entry span: no trough threshold (no tension)
+  half_space: 4.8 s

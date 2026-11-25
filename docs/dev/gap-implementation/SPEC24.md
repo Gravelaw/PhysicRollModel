@@ -87,7 +87,9 @@ These hold over the packages below.
   (`docs/research/band-screening-2026-11/transitions-models-and-open-data.md`, Part 4) fitted
   tabulated steel pilot-mill measurements of force and forward slip between 22 and 498 m/min
   [TR-BOE20 FT]: friction falls quickly with speed and then levels off (a plateau plus an
-  exponential, e-folding 0.7 to 3.3 m/s, 0.2 to 3.1 % rms), and the repository's placeholder law
+  exponential, e-folding 0.7 to 3.3 m/s, 0.2 to 3.1 % rms, fitted to the force and slip curves;
+  fitted to the friction backed out from slip the planner of Phase 4b finds 0.87 to 2.47 m/s),
+  and the repository's placeholder law
   has the opposite curvature. Package 8 therefore must not present its range (friction fixed;
   the placeholder slope) as bracketing what a mill does. The sentence beside every speed result
   says: the two ends are the tool's two assumptions; published measurements on steel show a

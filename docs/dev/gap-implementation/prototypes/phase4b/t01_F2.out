@@ -1,0 +1,16 @@
+F2: 30->18 um, entry tension 38 MPa, mill modulus 2.31e+09 N/m
+  hitchcock: base refused: slab/Hitchcock bite domain requires exit thickness >= 2e-05 m
+  mattress   entry tension 100.0 %: force   1843.3 kN (  +0.0 %), gauge at run screw  +0.00 %, entry-span trough onset -0.0313 MPa
+  mattress   entry tension  50.0 %: force   1953.8 kN (  +6.0 %), gauge at run screw  +1.99 %, entry-span trough onset -0.0222 MPa
+  mattress   entry tension  25.0 %: force   2004.8 kN (  +8.8 %), gauge at run screw  +2.88 %, entry-span trough onset -0.0157 MPa
+  mattress   entry tension  10.0 %: force   2034.3 kN ( +10.4 %), gauge at run screw  +3.38 %, entry-span trough onset -0.0099 MPa
+  mattress   entry tension   2.0 %: force   2049.6 kN ( +11.2 %), gauge at run screw  +3.65 %, entry-span trough onset -0.0044 MPa
+  mattress   entry tension   0.0 %: force   2053.4 kN ( +11.4 %), gauge at run screw  +3.71 %, entry span: no trough threshold (no tension)
+  mattress: 1.1 s
+  half_space entry tension 100.0 %: force   3892.7 kN (  +0.0 %), gauge at run screw  +0.00 %, entry-span trough onset -0.0313 MPa
+  half_space entry tension  50.0 %: force   4247.0 kN (  +9.1 %), gauge at run screw  +2.41 %, entry-span trough onset -0.0222 MPa
+  half_space entry tension  25.0 %: force   4412.0 kN ( +13.3 %), gauge at run screw  +3.46 %, entry-span trough onset -0.0157 MPa
+  half_space entry tension  10.0 %: force   4507.4 kN ( +15.8 %), gauge at run screw  +4.04 %, entry-span trough onset -0.0099 MPa
+  half_space entry tension   2.0 %: force   4557.2 kN ( +17.1 %), gauge at run screw  +4.34 %, entry-span trough onset -0.0044 MPa
+  half_space entry tension   0.0 %: force   4569.6 kN ( +17.4 %), gauge at run screw  +4.42 %, entry span: no trough threshold (no tension)
+  half_space: 5.1 s
