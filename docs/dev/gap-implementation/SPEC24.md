@@ -95,6 +95,24 @@ These hold over the packages below.
   says: the two ends are the tool's two assumptions; published measurements on steel show a
   different shape; nothing is published for aluminium in kerosene. Package 8 adds no new law:
   a benchmark on the steel table and a selectable law form are planned after this phase.
+- **A3, package 3 as built (holds for packages 4, 5 and 7).** `diagnose(case, *,
+  path='diagnosis', lean=False)`; skip lists `band_diagnosis.SETUP_PATH_SKIPPED` and
+  `SETUP_PATH_LEAN_SKIPPED`; the marker and its one reason come from
+  `band_process.not_computed_setup()`; `band_width.width_section(setup_path=...)`;
+  `band_roll_stack.section` and `kiss_onset` take `onset_kinds`. Departures from the brief:
+  `width.thermal_events` is computed on every path (seven kept consumers read it, among them
+  the foil-regime wrinkle comparison and `thermal_check`); the thickness-gauge note
+  (`not_detected_note`, `hypotheses_using_the_observation`) is the marker on the set-up path,
+  because the full path completes it from the hypotheses; flags that only the hypotheses raise
+  (`SETUP_PATH_HYPOTHESIS_FLAGS`) and limitation sentences of a failed cause may be absent; a
+  lean result has a smaller solve count and can lack `STACK_CONVERGED_WITH_DAMPED_STEPS`.
+  Measured: mill-data set-up path 0.68 of the full path (target 0.7); identity on 29,069
+  result leaves of the mill-data scenario and on a mattress and a half-space fixture, none
+  different. **The lean targets of the brief do not hold:** the onset by bending stays on the
+  lean path (the planner's measurement had skipped it), so a lean foil pass costs about 8.3 to
+  9 s and a lean sheet pass 11.4 to 13.4 s at the planner's machine speed. Packages 5 and 7
+  plan with 9 s and 13 s per state. Test module `tests/test_band_setup_path.py` (12 tests,
+  three spawned processes; 38 s on Python 3.12, 44 to 46 s on 3.11).
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

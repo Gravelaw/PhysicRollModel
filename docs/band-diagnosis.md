@@ -1406,6 +1406,26 @@ this container (Python 3.13) they took about 23 s (battery foil), 52 s (lengthwi
 (thin-gauge chatter) and 7 s (bearing order); expect different times on other machines. From Python:
 `from physicroll.band_diagnosis import load_case, diagnose`.
 
+**The set-up path.** `diagnose(case, path='setup')` (Phase 4a) computes what a set-up check
+reads and leaves out the diagnosis: the signatures, the causes (`hypotheses` and
+`leading_hypotheses` are empty lists with `hypotheses_status: NOT_COMPUTED_SETUP_PATH`), the
+family summary, the strip map, the next measurements, the time simulation, the forced
+response, `width.gauge_trend`, `width.flatness_control`, `width.zone_step_test` and the
+per-pass extension `width.thermal_sensitivity.per_pass`. Each part left out reads
+`NOT_SUPPLIED` with the one reason "not computed on the set-up path"; it is never `FAILED` or
+empty. `lean=True` (for the per-pass states of a set-up check) also leaves out `levers`,
+`chatter.speed_consistent` and the kiss-onset searches by added camber and by strip width of
+`width.roll_stack` (the onset by bending stays). The result then carries `path: "setup"` or
+`"setup_lean"` (the key is absent on the default path). A lean result can have a smaller solve count
+(`width.roll_stack.numerics.full_solves`) and lacks the flags that only the skipped searches
+raise, such as `STACK_CONVERGED_WITH_DAMPED_STEPS`. The thickness gauge's not-detected note,
+which the full path completes from the causes, is not computed on the set-up path as a whole
+(`measurement.thickness_gauge.not_detected_note` and `hypotheses_using_the_observation`). Everything the set-up path computes is
+the full path's value exactly (section 13); `width.thermal_events` is computed on both paths
+because the shapemeter profiles, the local sources, the positions, the thermal sensitivity,
+the thermal check and the foil-regime wrinkle comparison read it. The default,
+`path='diagnosis'`, is the full result and is unchanged. Register row L-SET-01.
+
 Which demo to look at:
 
 | demo | schema | what it shows |
@@ -6103,6 +6123,7 @@ the direct re-solve; both report blocks rendered for every status without n/a, N
 raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (settled at 456 s, 48 changes, 23.13 to 4.62 I-units, bending change -7.10 to -27.24 kN per chock) with both flags, and the tangent against the re-solved stack at the end bending (about 17 %); the frame of the kiss stiffness (`K_kiss*dh_mean = -dF_kiss` to 1e-9, centre-gauge value different); the planner's 3.437e10 / 3.503e10 N/m and `dh/ds_e` -5.49e-14 -> -3.96e-14 m/Pa within 3 %; the factor on every sensitivity against the stack's load share (1e-3); `ENTERED_ZERO`, `OPEN_GAP`, `NOT_FORMED`, `NOT_AVAILABLE`, `KISS_SET_CHANGED_WITHIN_STEP`; flags in `band_plain.FLAGS` and the register; one coarse `diagnose` with an entered kiss stiffness with and without the stack: the foil gauge section equal but for the beside block and its flags, and the corrected `foil_regime_note` of the levers and gauge-control sections (with the stack's shares per level, without them no percentage) |
 | roll stack / `tests/test_roll_stack.py`, `tests/test_roll_stack_refinement.py` | the half-space patch kernel against brute-force integration (1e-6) and its two-dimensional limit; the demo magnitudes (flattening, WR-BUR approach and foundation modulus, beam length); the cantilever sum against the uniform-load closed form (order 2); refusals naming the key and the zero inputs that are handled; slices ending on the strip edge and both barrel ends; rigid beams and an open gap against the cosine transfer of `strip_shape` at three feedback levels and three slice widths, and an entry-profile cosine against the crown-heredity form; the mean gauge from the strip force in closed form; the three held quantities reproducing one state to 1e-9 and a bending step under each, with the soft- and stiff-housing limits; the same input twice gives exactly zero change; the linearisation floors do not change the answer; the bender reaction frames; one Newton step against the re-solve (second order, open gap); every status (negative gauge, outside the linear law, iteration limit, singular system, the set memory) JSON-safe; the profile helpers; the demo pins of the kiss (onset table, widths, kiss off); refinement 40 to 5 mm and invariance of the cut; the default layout against 5 mm on the demo pass; the damped restart on the P3-MAS83 geometry; the run time per state |
 | absent optional inputs / `tests/test_band_absent_inputs.py` | the template diagnosed with the SPEC17 optional keys set to `null` and with them absent gives the identical `result_json` |
+| set-up path (SPEC24 package 3) / `tests/test_band_setup_path.py` | on a coarse battery-foil case, every result leaf the full and the set-up path both compute is equal exactly (value and type; the same arithmetic in the same order), and the same for the lean path; the parts left out are exactly the listed ones, each `NOT_SUPPLIED` with the one reason; the set-up flags are the full path's less flags raised inside the parts left out, the limitations are the same; on the coarse half-space fixture every leaf is equal exactly and the bite derivations are the same (measured largest difference 0, so no tolerance); the lean roll stack keeps the kiss onset by bending equal and marks the two other searches; refused arguments; the run time of a set-up and a lean state within three times the development-machine time |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
 case. Run, for example, `python -m unittest tests.test_band_lengthwise -v` or

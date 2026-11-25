@@ -106,6 +106,20 @@ HALF_SPACE_LIMITATION = (
     'depending on an unstated end length [computed, SPEC18].')
 HALF_SPACE_WARM_START_DISTANCE = 0.25   # SPEC18 package 4: warm start below this distance
 STATUS = 'SCREENING_RESULT_NOT_PLANT_VALIDATED'
+# SPEC24 package 3: the set-up path of diagnose(); what it leaves out (result paths), each
+# reading band_process.not_computed_setup() (the hypotheses: empty lists with a status)
+PATHS = ('diagnosis', 'setup')
+SETUP_HYPOTHESES_STATUS = 'NOT_COMPUTED_SETUP_PATH'
+SETUP_PATH_SKIPPED = (
+    'signatures', 'hypotheses', 'leading_hypotheses', 'family_summary', 'strip_map',
+    'recommended_next_measurements', 'time_simulation', 'forced_response', 'width.gauge_trend',
+    'width.flatness_control', 'width.zone_step_test', 'width.thermal_sensitivity.per_pass',
+    'measurement.thickness_gauge.not_detected_note',
+    'measurement.thickness_gauge.hypotheses_using_the_observation')
+SETUP_PATH_LEAN_SKIPPED = (
+    'levers', 'chatter.speed_consistent',
+    'width.roll_stack.levels.<level>.kiss_onset.added_camber',
+    'width.roll_stack.levels.<level>.kiss_onset.strip_width')
 REALISTIC_MAX_EXIT_SPEED_M_S = 35.0     # analyst choice: resonant speeds above are dropped
 SPEED_SCAN_M_S = (0.05, 60.0)
 GROWTH_CURVE_POINTS = 60
@@ -3577,6 +3591,9 @@ def _family_summary(obs, hyps, leading):
 POSITION_MERGE_TOLERANCE_M = 1e-3   # band positions closer than 1 mm are one band
 DUPLICATE_POSITIONS_FLAG = 'DUPLICATE_BAND_POSITIONS_MERGED'
 HYPOTHESIS_FAILED_FLAG = 'HYPOTHESIS_EVALUATION_FAILED'
+# SPEC24 package 3: flags only the hypothesis step raises (absent on the set-up path, as are
+# its 'Hypothesis ... could not be evaluated' limitation sentences)
+SETUP_PATH_HYPOTHESIS_FLAGS = (GRINDER_CHATTER_FLAG, HYPOTHESIS_FAILED_FLAG)
 
 
 def merge_band_positions(positions, tol=POSITION_MERGE_TOLERANCE_M):
@@ -3617,8 +3634,25 @@ def case_pass_heat_row(case):
     return eff, row, None
 
 
-def diagnose(case):
-    """Run the band screening on a case dict (validated here). Returns a JSON-safe dict."""
+def diagnose(case, *, path='diagnosis', lean=False):
+    """Run the band screening on a case dict (validated here). Returns a JSON-safe dict.
+
+    ``path`` (SPEC24 package 3): ``'diagnosis'`` (default, the full result) or ``'setup'``, the
+    set-up path: the diagnosis-only sections (``SETUP_PATH_SKIPPED``) are not computed and
+    each reads ``band_process.not_computed_setup()`` (for the hypotheses: empty lists with
+    ``hypotheses_status: 'NOT_COMPUTED_SETUP_PATH'``); every other value is the one the full
+    path gives (the same arithmetic in the same order; ``tests/test_band_setup_path.py``).
+    ``lean=True`` (set-up path only; for the per-pass sub-states) also leaves out
+    ``SETUP_PATH_LEAN_SKIPPED``. ``result['path']`` is ``'setup'`` or ``'setup_lean'`` (key
+    only then). Nothing is cached between calls."""
+    if path not in PATHS:
+        raise ValueError("path must be 'diagnosis' or 'setup'")
+    if not isinstance(lean, bool):
+        raise ValueError('lean must be true or false')
+    if lean and path != 'setup':
+        raise ValueError("lean=True needs path='setup' (it is a set-up-path option)")
+    setup = path == 'setup'
+    setup_path = ('setup_lean' if lean else 'setup') if setup else None
     case = validate_case(case)
     flags = []
     # review fix: repeated band positions (closer than 1 mm) are one band, merged before any
@@ -3746,7 +3780,9 @@ def diagnose(case):
             flags.append('OPERATING_POINT_LINEARLY_UNSTABLE')
         if 'operating_speed_outside_scanned_range' in chat:
             flags.append('OPERATING_SPEED_OUTSIDE_SCANNED_RANGE')
-        if trib is not None and override is None:
+        if lean:
+            chat['speed_consistent'] = bp.not_computed_setup()
+        elif trib is not None and override is None:
             try:
                 # review fix: the perturbed bites use the operating bite's model
                 sc = bp.speed_consistent_critical_speed(
@@ -3765,21 +3801,29 @@ def diagnose(case):
         else:
             chat['speed_consistent'] = bp.not_supplied(
                 'needs tribology and a derived (not supplied) bite')
-        try:
-            result['time_simulation'] = (_section_time(stand, bite, spans, u_op, beta,
-                                                       ctx.dominant_hz)
-                                         if ctx.dominant_hz else None)
-        except ValueError as exc:
-            # e.g. an extended-domain foil bite whose stiff stack gives a trace longer than
-            # chatter.simulate accepts: the section fails, the diagnosis does not
-            result['time_simulation'] = bp.failed('time_simulation', exc)
-        result['forced_response'] = _section_forced(eff, stand, bite, spans, u_op, beta,
-                                                    unstable)
-        levers = _lever_rows(eff, cache, stand, spans, bite, beta, override)
-        if perturbed_bite_model(eff, bite) == 'half_space':           # key only then
-            levers['perturbed_bite_model'] = 'reduced_half_space'
-        result['levers'] = levers
-        ctx.lever_directions = levers['directions']
+        if setup:
+            result['time_simulation'] = bp.not_computed_setup()
+            result['forced_response'] = bp.not_computed_setup()
+        else:
+            try:
+                result['time_simulation'] = (_section_time(stand, bite, spans, u_op, beta,
+                                                           ctx.dominant_hz)
+                                             if ctx.dominant_hz else None)
+            except ValueError as exc:
+                # e.g. an extended-domain foil bite whose stiff stack gives a trace longer
+                # than chatter.simulate accepts: the section fails, the diagnosis does not
+                result['time_simulation'] = bp.failed('time_simulation', exc)
+            result['forced_response'] = _section_forced(eff, stand, bite, spans, u_op, beta,
+                                                        unstable)
+        if lean:
+            result['levers'] = bp.not_computed_setup()
+            ctx.lever_directions = None
+        else:
+            levers = _lever_rows(eff, cache, stand, spans, bite, beta, override)
+            if perturbed_bite_model(eff, bite) == 'half_space':       # key only then
+                levers['perturbed_bite_model'] = 'reduced_half_space'
+            result['levers'] = levers
+            ctx.lever_directions = levers['directions']
     else:
         na = {'status': 'NOT_ASSESSABLE', 'reason': bite_error}
         result['chatter'] = result['time_simulation'] = result['forced_response'] = na
@@ -3788,15 +3832,21 @@ def diagnose(case):
         ctx.ucrit = ctx.ucrit0 = ctx.onset_hz = ctx.dominant_hz = ctx.speed_ratio = None
         ctx.lever_directions = None
 
-    try:
-        sig = _section_signatures(eff, modes, ctx.kin_slip, u_op, h0 / h1, obs, flags)
-    except ValueError as exc:
-        sig = _failed_signatures(exc, ctx.kin_slip, flags)
-    result['signatures'] = sig
-    ctx.signatures = sig
-    ctx.catalogue = sig['catalogue']
-    ctx.law = sig['law']
-    ctx.slope = sig['pitch_speed_exponent']['slope'] if sig['pitch_speed_exponent'] else None
+    if setup:
+        # the hypotheses, which alone read the signatures, are not evaluated either
+        result['signatures'] = bp.not_computed_setup()
+        ctx.signatures, ctx.catalogue, ctx.law, ctx.slope = None, [], None, None
+    else:
+        try:
+            sig = _section_signatures(eff, modes, ctx.kin_slip, u_op, h0 / h1, obs, flags)
+        except ValueError as exc:
+            sig = _failed_signatures(exc, ctx.kin_slip, flags)
+        result['signatures'] = sig
+        ctx.signatures = sig
+        ctx.catalogue = sig['catalogue']
+        ctx.law = sig['law']
+        ctx.slope = (sig['pitch_speed_exponent']['slope'] if sig['pitch_speed_exponent']
+                     else None)
     ctx.pitches = obs['pitch_observations']
     ctx.freqs = [(f'u/p at {q["exit_speed_m_s"]:.4g} m/s', q['exit_speed_m_s'] / q['pitch_m'])
                  for q in ctx.pitches]
@@ -3986,7 +4036,8 @@ def diagnose(case):
                                            bite_error, friction_sensitivity=friction_sens,
                                            friction_row=fr_row, friction_get_bite=fs_get_bite,
                                            local_sensitivity=(local_sens if bite is not None
-                                                              else None))
+                                                              else None),
+                                           setup_path=setup_path)
     except bp.SECTION_ERRORS as exc:
         result['width'] = bp.failed('width', exc)
     ctx.width = result['width']
@@ -4017,14 +4068,19 @@ def diagnose(case):
                     trib['strip_heat_fraction'] - new['strip_heat_fraction_computed'])
         except (ValueError, KeyError, IndexError) as exc:
             op_heat['heat_partition_surface_cycle_error'] = str(exc)
-    try:
-        band_thermal.attach_per_pass(result)
-    except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+    if setup:
         ts = (result.get('width') or {}).get('thermal_sensitivity')
-        if isinstance(ts, dict):
-            ts['per_pass'] = None
-            ts['per_pass_note'] = f'per-pass extension failed: {exc}'
-        flags.append('THERMAL_SENSITIVITY_PER_PASS_FAILED')
+        if isinstance(ts, dict) and ts.get('status') == 'EVALUATED':
+            ts['per_pass'] = bp.not_computed_setup()      # as attach_per_pass's guard
+    else:
+        try:
+            band_thermal.attach_per_pass(result)
+        except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+            ts = (result.get('width') or {}).get('thermal_sensitivity')
+            if isinstance(ts, dict):
+                ts['per_pass'] = None
+                ts['per_pass_note'] = f'per-pass extension failed: {exc}'
+            flags.append('THERMAL_SENSITIVITY_PER_PASS_FAILED')
     # SPEC17 package 4: what a shapemeter would show (evidence-neutral, read by no hypothesis)
     try:
         result['measurement'] = band_sensors.measurement_section(eff, result)
@@ -4050,16 +4106,33 @@ def diagnose(case):
         if _bite_credibility(bite.flags, fpw_case)[0] == CREDIBILITY_OUTSIDE:
             ctx.credibility_gate_note = _credibility_gate_note(fpw_case)
     ctx.grinder_chatter_not_excluded = False
-    hyps, leading = _hypotheses(ctx)
-    if ctx.grinder_chatter_not_excluded:          # SPEC20 part 2
-        flags.append(GRINDER_CHATTER_FLAG)
-    result['hypotheses'] = hyps
-    result['leading_hypotheses'] = leading
-    band_sensors.name_gauge_hypotheses(result)      # text only; the tally is unchanged
-    if ctx.hypothesis_failures:          # keys only then
-        result['hypothesis_evaluation_failures'] = ctx.hypothesis_failures
-        flags.append(HYPOTHESIS_FAILED_FLAG)
-    result['family_summary'] = _family_summary(obs, hyps, leading)
+    if setup:
+        # SPEC24 package 3: no hypothesis is evaluated; the lists are empty with a status
+        hyps, leading = [], []
+        ctx.hypothesis_failures = []
+        result['hypotheses'] = hyps
+        result['leading_hypotheses'] = leading
+        result['hypotheses_status'] = SETUP_HYPOTHESES_STATUS
+        result['hypotheses_reason'] = bp.SETUP_PATH_REASON
+        # the full path completes the not-detected note from the hypotheses
+        # (band_sensors.name_gauge_hypotheses): here the whole note and its companion key are
+        # not computed, never a shorter sentence
+        tg = (result.get('measurement') or {}).get('thickness_gauge')
+        if isinstance(tg, dict) and 'not_detected_note' in tg:
+            tg['not_detected_note'] = bp.not_computed_setup()
+            tg['hypotheses_using_the_observation'] = bp.not_computed_setup()
+        result['family_summary'] = bp.not_computed_setup()
+    else:
+        hyps, leading = _hypotheses(ctx)
+        if ctx.grinder_chatter_not_excluded:          # SPEC20 part 2
+            flags.append(GRINDER_CHATTER_FLAG)
+        result['hypotheses'] = hyps
+        result['leading_hypotheses'] = leading
+        band_sensors.name_gauge_hypotheses(result)      # text only; the tally is unchanged
+        if ctx.hypothesis_failures:          # keys only then
+            result['hypothesis_evaluation_failures'] = ctx.hypothesis_failures
+            flags.append(HYPOTHESIS_FAILED_FLAG)
+        result['family_summary'] = _family_summary(obs, hyps, leading)
     result['foil_regime'] = _foil_regime(eff, bite, bite_error, result, flags)
     pc = _product_check(eff, flags)
     if pc is not None:
@@ -4105,20 +4178,27 @@ def diagnose(case):
             if (isinstance(sec, dict) and not sec.get('not_supplied')
                     and sec.get('status') not in ('NOT_ASSESSABLE', 'FAILED')):
                 sec['foil_regime_note'] = note
-    try:
-        result['recommended_next_measurements'] = _next_measurements(hyps, obs, ctx.law, h1)
-        for line in band_thermal.thermal_measurements(eff):
-            if line not in result['recommended_next_measurements']:
-                result['recommended_next_measurements'].append(line)
-    except ValueError as exc:
-        result['recommended_next_measurements'] = [f'not available: {exc}']
-        flags.append('NEXT_MEASUREMENTS_FAILED')
-    try:
-        result['strip_map'] = _strip_map(hyps, ctx)
-    except ValueError as exc:
-        result['strip_map'] = {'status': 'FAILED', 'error': f'strip_map: {exc}',
-                               'hypothesis_id': None}
-        flags.append('STRIP_MAP_FAILED')
+    if setup:
+        result['recommended_next_measurements'] = bp.not_computed_setup()
+        result['strip_map'] = bp.not_computed_setup()
+    else:
+        try:
+            result['recommended_next_measurements'] = _next_measurements(hyps, obs, ctx.law,
+                                                                         h1)
+            for line in band_thermal.thermal_measurements(eff):
+                if line not in result['recommended_next_measurements']:
+                    result['recommended_next_measurements'].append(line)
+        except ValueError as exc:
+            result['recommended_next_measurements'] = [f'not available: {exc}']
+            flags.append('NEXT_MEASUREMENTS_FAILED')
+        try:
+            result['strip_map'] = _strip_map(hyps, ctx)
+        except ValueError as exc:
+            result['strip_map'] = {'status': 'FAILED', 'error': f'strip_map: {exc}',
+                                   'hypothesis_id': None}
+            flags.append('STRIP_MAP_FAILED')
+    if setup:                              # key only then (SPEC24 package 3)
+        result['path'] = setup_path
     result['bite_derivations'] = cache.derivations
     if bite is not None:
         flags.extend(bite.flags)

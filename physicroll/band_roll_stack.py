@@ -49,7 +49,8 @@ import math
 
 from . import roll_stack as rs
 from . import strip_shape as ss
-from .band_process import SECTION_ERRORS, failed, keys, not_supplied, num
+from .band_process import (SECTION_ERRORS, failed, keys, not_computed_setup, not_supplied,
+                           num)
 from .flatness_control import low_order_basis, remove_low_order
 
 WHERE = 'width_model.roll_stack'
@@ -848,9 +849,13 @@ def bending_for_flat(stack, k_fb, base, held, rng, range_source):
     return out
 
 
-def kiss_onset(stack, k_fb, h_ref, bending_range, lw, lb):
+def kiss_onset(stack, k_fb, h_ref, bending_range, lw, lb, kinds=ONSET_KINDS):
     """Kiss onset as an added work-roll camber, a bending and a strip width on the open-gap
-    model (kiss switched off), held at the case exit gauge (centre gauge). Never a gauge."""
+    model (kiss switched off), held at the case exit gauge (centre gauge). Never a gauge.
+
+    ``kinds`` (SPEC24 package 3): the searches run; a kind left out (the lean set-up path keeps
+    only the bending) reads ``not_supplied`` with the set-up-path reason. The searches are
+    independent (each starts from the base state or afresh), so the ones run are unchanged."""
     held = ('centre_gauge', h_ref)
     base = stack.solve(k_fb, held=held, kiss=False)
     out = {'model': 'open gap (kiss switched off), held at the case exit gauge',
@@ -888,8 +893,18 @@ def kiss_onset(stack, k_fb, h_ref, bending_range, lw, lb):
              ('strip_width', g_width, (wlo, whi), ONSET_WIDTH_TOLERANCE_M, 'm',
               'strip width (same line load)'))
     for kind, g, (lo, hi), tol, unit, what in specs:
-        out[kind] = _onset_search(kind, g, lo, hi, tol, unit, what)
+        out[kind] = (_onset_search(kind, g, lo, hi, tol, unit, what) if kind in kinds
+                     else not_computed_setup())
     return out
+
+
+def _onset_row(on, kind):
+    """One onset of ``foil_regime.roll_kiss``; a search the lean set-up path left out keeps its
+    not-computed marker (status and reason; SPEC24 package 3)."""
+    o = on.get(kind) or {}
+    if o == not_computed_setup():
+        return dict(o)
+    return {x: o.get(x) for x in ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
 
 
 def _fmt(v, unit):
@@ -1147,10 +1162,11 @@ def _entry_fns(rsi, w, width_m):
     return dev, strain
 
 
-def section(case, w, sp, steady, wc, bite):
+def section(case, w, sp, steady, wc, bite, onset_kinds=ONSET_KINDS):
     """``width.roll_stack`` (see the module docstring). ``sp``: the shape parameters of the case
     pass; ``steady``: ``width.thermal_steady`` (or None); ``wc``: ``width.shape.width_coupling``
-    (or None); ``bite``: the case-pass bite (or None)."""
+    (or None); ``bite``: the case-pass bite (or None). ``onset_kinds``: the kiss-onset searches
+    run (all by default; the lean set-up path keeps the bending only, SPEC24 package 3)."""
     ctx, why = _setup(case, w, sp, steady, bite, allow_off_centre=True)
     if ctx is None:
         return why
@@ -1199,7 +1215,8 @@ def section(case, w, sp, steady, wc, bite):
                         'no width_model.roll_stack.entry_profile or entry_flatness_i_units: the '
                         'incoming strip is flat')
             else:
-                levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb)
+                levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb,
+                                      onset_kinds)
                 base_state = levels[name].pop(_BASE_STATE, None)
                 levels[name]['edge_tension'] = edge_tension(base_state, stack.xi, ectx, 'half')
                 levels[name]['with_entry_profile'] = (
@@ -1277,7 +1294,7 @@ def section(case, w, sp, steady, wc, bite):
             'full_length_inputs': fstack.inputs_block()}
 
 
-def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
+def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb, onset_kinds=ONSET_KINDS):
     base = stack.solve(k_fb, held=('centre_gauge', h_ref))
     out = {'status': 'COMPUTED' if _converged(base) else 'BASE_NOT_CONVERGED',
            'feedback_stiffness_per_width_pa': k_fb, 'base': _base_summary(stack, base)}
@@ -1288,7 +1305,7 @@ def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
     held = _held_for_moves(held_kind, base, stack, h_ref)
     out['bending_influence'] = bending_influence(stack, k_fb, base, held)
     out['bending_for_flat_low_order'] = bending_for_flat(stack, k_fb, base, held, brange, bsrc)
-    out['kiss_onset'] = kiss_onset(stack, k_fb, h_ref, brange, lw, lb)
+    out['kiss_onset'] = kiss_onset(stack, k_fb, h_ref, brange, lw, lb, onset_kinds)
     out[_BASE_STATE] = base          # the solver state, for package 6; removed by section
     return out
 
@@ -1479,9 +1496,7 @@ def roll_kiss_block(sec):
             'status': lv['status'], 'kiss_force_n': base['kiss_force_n'],
             'kiss_share_of_screw_load': base['kiss_share_of_screw_load'],
             'kiss_length_per_side_m': base['kiss_length_per_side_m'],
-            'onsets': {k: {x: (on.get(k) or {}).get(x) for x in
-                           ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
-                       for k in ONSET_KINDS}}
+            'onsets': {k: _onset_row(on, k) for k in ONSET_KINDS}}
     out['transfer_sentence'] = (
         'With the roll stack the local transfer of a narrow roll stripe changes by a few per cent '
         '(2 to 3.5 % in the body of the strip, up to 5 % near the edge, at either level '
@@ -1540,9 +1555,7 @@ def _roll_kiss_full(lv):
     ks = lv.get('kiss_stiffness') or {}
     share = ks.get('load_share_to_strip')
     row = {'status': lv.get('status'), 'model': model,
-           'onsets': {k: {x: (on.get(k) or {}).get(x) for x in
-                          ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
-                      for k in ONSET_KINDS},
+           'onsets': {k: _onset_row(on, k) for k in ONSET_KINDS},
            'half_model_reference': ('the load-step share and the onsets are '
                                     + HALF_MODEL_REFERENCE)}
     if st is None:

@@ -70,6 +70,16 @@ def not_supplied(reason):
     return {'status': NOT_SUPPLIED, 'not_supplied': True, 'reason': reason}
 
 
+# SPEC24 package 3: the one reason every section skipped on the set-up path carries
+# (band_diagnosis.diagnose(case, path='setup')); a skipped section is never FAILED or empty
+SETUP_PATH_REASON = 'not computed on the set-up path'
+
+
+def not_computed_setup():
+    """The marker of a section the set-up path skips (``not_supplied`` with its one reason)."""
+    return not_supplied(SETUP_PATH_REASON)
+
+
 # What an optional section's handler turns into that section's FAILED status (the rest of the
 # diagnosis goes on): a refused input or a numerical failure, and the programming errors a
 # not-supplied or refused sub-result can cause (a None formatted or compared, a missing key).
