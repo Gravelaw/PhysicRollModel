@@ -6546,6 +6546,11 @@ def thermal_heat_inputs(w, trib, heat_row):
         fraction = (1 - min(1.0, max(0.0, f_c))) / 2
         fbasis = ('computed: (1 - strip share of the bite heat partition of the case pass)/2 '
                   '(tribology.use_computed_heat_partition)')
+    elif (heat_row or {}).get('strip_heat_fraction_offset_status') == 'APPLIED':
+        # SPEC24 package 8: a set-up sensitivity state whose strip share follows the computed
+        # one by the offset form (band_process.heating_row, heat_share_anchor)
+        fraction = (1 - heat_row['strip_heat_fraction']) / 2
+        fbasis = '(1 - strip share by the offset form of the computed share)/2'
     else:
         fraction = (1 - trib['strip_heat_fraction']) / 2
         fbasis = '(1 - tribology.strip_heat_fraction)/2'

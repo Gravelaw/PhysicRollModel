@@ -3690,7 +3690,7 @@ def case_pass_heat_row(case):
     return eff, row, None
 
 
-def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False):
+def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_share_anchor=None):
     """Run the band screening on a case dict (validated here). Returns a JSON-safe dict.
 
     ``path`` (SPEC24 package 3): ``'diagnosis'`` (default, the full result) or ``'setup'``, the
@@ -3702,9 +3702,18 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False):
     ``SETUP_PATH_LEAN_SKIPPED``. ``result['path']`` is ``'setup'`` or ``'setup_lean'`` (key
     only then). Nothing is cached between calls. ``setup_forces=True`` (set-up path only; for
     the set-up check's per-pass sub-states, SPEC24 package 6) adds ``setup_gauge_forces``, the
-    force derivatives of the pass under study, computed after every other section."""
+    force derivatives of the pass under study, computed after every other section.
+    ``heat_share_anchor`` (set-up path only; for the set-up check's sensitivity states at a
+    friction-law end, SPEC24 package 8): the computed strip share of the bite heat partition at
+    the operating point; the case pass's strip share then follows the computed share by the
+    offset form (``band_process.heating_row``)."""
     if path not in PATHS:
         raise ValueError("path must be 'diagnosis' or 'setup'")
+    if heat_share_anchor is not None:
+        if path != 'setup':
+            raise ValueError("heat_share_anchor needs path='setup' (it is a set-up-path option)")
+        if not bp._is_num(heat_share_anchor):
+            raise ValueError('heat_share_anchor must be a number or None')
     if not isinstance(lean, bool):
         raise ValueError('lean must be true or false')
     if not isinstance(setup_forces, bool):
@@ -3936,7 +3945,9 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False):
             process['heating'] = bp.heating_section(
                 eff, trib, cache, bite, eff['model_options']['cells'],
                 s_['roll_youngs_modulus_pa'], s_['roll_poisson_ratio'],
-                friction=process.get('friction'))
+                friction=process.get('friction'),
+                **({'heat_share_anchor': heat_share_anchor}
+                   if heat_share_anchor is not None else {}))
             op = process['heating']['operating']
             if bite is None:
                 op['rejected'] = f'no roll bite for the case pass: {bite_error}'
@@ -4123,6 +4134,9 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False):
             if bp.use_computed_heat_partition(trib):
                 new['strip_heat_fraction_used_by_pass_heating'] = old[
                     'strip_heat_fraction_computed']
+            # SPEC24 package 8: the share pass heating saw (the anchor of the offset form)
+            new['strip_heat_fraction_computed_before_surface_cycle'] = old[
+                'strip_heat_fraction_computed']
             op_heat['heat_partition'] = new
             if 'supplied_minus_computed_strip_heat_fraction' in op_heat:
                 op_heat['supplied_minus_computed_strip_heat_fraction'] = (

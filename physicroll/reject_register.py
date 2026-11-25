@@ -395,7 +395,7 @@ _PASS_AND_MILL = (
         'gauge_control.speed_change_gauge_shift.exit_thickness_change_m',
         'foil_gauge_control.speed'),
        'every_pass_on_its_own', 'every_pass_on_its_own', 'catalogue',
-       ('L-DYN-10', 'L-FRIC-01', 'L-SET-06'),
+       ('L-DYN-10', 'L-FRIC-01', 'L-SET-06', 'L-SET-08', 'L-SET-11'),
        'Thickness change at a speed change (head and tail of the coil)', 'EXIST_CASE',
        _GAUGE_RESPONSES, _GAUGE_RESPONSES_OF),
     _C('telescoping', 'Telescoping', 'pass_and_mill', (), 'none', 'none', 'none',
@@ -798,11 +798,17 @@ _FILM_REACH = _ROLL_GAP_ALL + ('coil_locked_gauge_marks',)
 _SPEED_TERM_ONLY = ('oil_inlet_temperature', 'roll_roughness')
 
 
-def linked(setting, class_id, case=None, next_pass=False):
+FRICTION_ENDS = ('friction_held', 'placeholder_law', 'load_sharing_law')
+
+
+def linked(setting, class_id, case=None, next_pass=False, end=None):
     """Whether the engine has a path from ``setting`` to the value of ``class_id`` on the pass
     whose setting moves (``next_pass``: on the pass after it, for the settings of
     ``NEXT_PASS_LINKS``; any other setting reaches nothing there). A class outside
-    ``LINK_CLASS_IDS`` counts as linked: nothing is declared for it."""
+    ``LINK_CLASS_IDS`` counts as linked: nothing is declared for it. ``end`` (SPEC24 package
+    8, the settings of ``FILM_SETTINGS``): ``'friction_held'`` reads the links with friction
+    held, a law end (``'placeholder_law'``, ``'load_sharing_law'``) those with friction
+    following the oil film; None reads the case as it is."""
     if class_id not in LINK_CLASS_IDS:
         return True
     if next_pass:
@@ -810,7 +816,9 @@ def linked(setting, class_id, case=None, next_pass=False):
     reach = LINKS[setting]
     case = case or {}
     trib = case.get('tribology') or {}
-    if setting in FILM_SETTINGS and trib.get('use_computed_friction'):
+    law = (end in FRICTION_ENDS[1:]) if end is not None else bool(
+        trib.get('use_computed_friction'))
+    if setting in FILM_SETTINGS and law:
         return class_id in tuple(reach) + _FILM_REACH
     if setting in _SPEED_TERM_ONLY:
         dist = (case.get('setup_check') or {}).get('disturbances') or {}

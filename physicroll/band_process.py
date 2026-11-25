@@ -1208,7 +1208,20 @@ def pass_heat_partition(case, src, bite, trib, plastic_power, friction_power, fr
     return out
 
 
-def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, friction_row=None):
+HEAT_SHARE_OFFSET_BASIS = (
+    'offset form of the friction law [derived in SPEC24]: share = entered share + [computed '
+    'share at this state - computed share at the operating point] (heat_share_anchor), clipped '
+    'to [0, 1]; the computed share is the bite heat partition, which counts the bite heat only')
+
+
+def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, friction_row=None,
+                heat_share_anchor=None):
+    """One pass's heating. ``heat_share_anchor`` (SPEC24 package 8, the set-up check's
+    sensitivity states only): the computed strip share at the operating point; the strip share
+    then follows the computed one by the offset form (``HEAT_SHARE_OFFSET_BASIS``) unless the
+    computed share already drives the heating (``use_computed_heat_partition``). Exact only
+    when the bite is the only heat source (L14): roll-end heaters are not in the computed
+    share, and the caller says so."""
     power, basis = friction_power_per_width(case, src, bite, cells, roll_e, roll_nu, state)
     fs = trib['strip_heat_fraction'] if trib else 0.0
     t_in = trib['strip_entry_temperature_k'] if trib else 293.15
@@ -1231,8 +1244,20 @@ def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, frict
             part = failed('heat_partition', exc)
     f_c = (part or {}).get('strip_heat_fraction_computed')
     computed_used = use_computed_heat_partition(trib) and f_c is not None
+    offset = {}
     if computed_used:
         res = heating(min(1.0, max(0.0, f_c)))
+    elif heat_share_anchor is not None:
+        if f_c is None:
+            offset = {'strip_heat_fraction_offset_status': 'NOT_AVAILABLE_SHARE_HELD'}
+        else:
+            d = f_c - heat_share_anchor
+            share = fs + d
+            res = heating(min(1.0, max(0.0, share)))
+            offset = {'strip_heat_fraction_offset_status': 'APPLIED',
+                      'strip_heat_fraction_offset': d,
+                      'strip_heat_fraction_offset_clipped': not 0.0 <= share <= 1.0,
+                      'strip_heat_fraction_basis': HEAT_SHARE_OFFSET_BASIS}
     flags = list(res['flags'])
     if computed_used:
         flags = [COMPUTED_HEAT_FLAG if f == SUPPLIED_HEAT_FLAG else f for f in flags]
@@ -1246,6 +1271,7 @@ def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, frict
         if computed_used:
             extra['strip_heat_fraction_basis'] = ('computed: bite heat partition '
                                                   '(heat_partition, clipped to [0, 1])')
+    extra.update(offset)
     return {**_heating_keys(res, power, basis, flags), **extra}
 
 
@@ -1262,9 +1288,11 @@ def _heating_keys(res, power, basis, flags):
             'temperature_limit_k': res['temperature_limit_k'], 'flags': flags}
 
 
-def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction=None):
+def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction=None,
+                    heat_share_anchor=None):
     """``friction``: the friction section (its rows give each pass's film thickness, matched
-    by position) for the computed heat partition (SPEC18 package 9)."""
+    by position) for the computed heat partition (SPEC18 package 9). ``heat_share_anchor``
+    (SPEC24 package 8): for the operating row only (``heating_row``)."""
     fr_rows = ([friction.get('operating')] + list(friction.get('schedule') or [])
                if isinstance(friction, dict) and 'operating' in friction else [])
     rows = []
@@ -1279,7 +1307,9 @@ def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction
             state_for = getattr(cache, 'state_for', None)
             state = state_for(bite) if state_for is not None and is_half_space(bite) else None
             row.update(heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state,
-                                   fr_rows[i] if i < len(fr_rows) else None))
+                                   fr_rows[i] if i < len(fr_rows) else None,
+                                   **({'heat_share_anchor': heat_share_anchor}
+                                      if i == 0 and heat_share_anchor is not None else {})))
         except ValueError as exc:
             row['rejected'] = str(exc)
         rows.append(row)
@@ -1290,14 +1320,34 @@ def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction
 
 
 # ============================================================================= speed-consistent
-def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bite, scan_range):
-    """Exit speed u with u = u_crit(mu(u)) (friction falls with speed), both beta and 0."""
+OFFSET_FRICTION_LAW = ('mu(x) = mu_used + [mu_closure(x) - mu_closure(x_op)], floored at the '
+                       'closure\'s valley friction at the operating point: the closure supplies '
+                       'the change, the friction used at the operating point the level; the '
+                       'inlet-angle radius, the forward slip and the mean bite pressure are held '
+                       'at the operating bite')
+
+
+def offset_friction_law(trib, case, bite):
+    """The offset friction law of the speed-consistent chatter scan (SPEC24 package 8: the ONE
+    helper the scan and the set-up check's sensitivity run share). ``trib``: the validated
+    tribology whose closure supplies the change; ``case['pass']``: the operating pass (its
+    friction is the level, ``mu_used``); ``bite``: the operating bite (any object with
+    ``flags``, ``forward_slip_fraction``, ``contact_radius_ratio``, ``separating_force_n`` and
+    ``contact_length_m``), whose inlet-angle radius, forward slip and mean pressure are held.
+
+    Returns ``(law, held)``: ``law(u, trib_at=None, grouped=False) -> (mu, mu_closure)`` with
+    ``mu = max(floor, mu_used + mu_closure(u) - mu_closure(u_op))``, the closure evaluated at
+    exit speed ``u`` with ``trib_at`` (default ``trib``: a moved oil temperature or roughness
+    enters here) and at the operating speed with ``trib``; ``held`` the held values, the
+    anchor and the floor (the placeholder's ``mu_v``; the load-sharing closure's valley
+    friction at the operating point). With ``grouped=True`` the operating point with
+    ``trib_at`` None gives exactly ``mu_used`` (the change is formed first and is exactly zero,
+    L8)."""
     p = case['pass']
     radius = p['work_roll_radius_m']
-    ratio, slip = film_radius_ratio(op_bite), op_bite.forward_slip_fraction
-    memo = {}
+    ratio, slip = film_radius_ratio(bite), bite.forward_slip_fraction
     _, _, closure = tribology_objects(trib)
-    p_mean = bite_mean_pressure_pa(case, op_bite)
+    p_mean = bite_mean_pressure_pa(case, bite)
     anchor_res = friction_at(trib, p, radius, ratio, slip, p['exit_speed_m_s'], p_mean)
     anchor = anchor_res['friction_coefficient']
     # floor: the closure's valley friction (the placeholder's mu_v; the load-sharing closure's
@@ -1305,11 +1355,36 @@ def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bi
     floor = anchor_res.get('valley_friction', closure.mu_v)
     mu_used = p['friction_coefficient']
 
+    def law(u, trib_at=None, grouped=False):
+        raw = friction_at(trib if trib_at is None else trib_at, p, radius, ratio, slip, u,
+                          p_mean)['friction_coefficient']
+        # the closure's SLOPE is used, anchored at the friction used at the operating point;
+        # ``grouped`` (the set-up check) forms the change first, so that no change gives
+        # exactly mu_used (L8); the scan keeps its own order (its results stay bit-identical)
+        if grouped:
+            return max(floor, mu_used + (raw - anchor)), raw
+        return max(floor, mu_used + raw - anchor), raw
+    return law, {'contact_radius_ratio_held': ratio, 'forward_slip_fraction_held': slip,
+                 'mean_pressure_held_pa': p_mean, 'closure_friction_at_operating_speed': anchor,
+                 'friction_used': mu_used, 'floor': floor, 'law': OFFSET_FRICTION_LAW}
+
+
+def offset_friction(trib, case, bite, u, trib_at=None, grouped=False):
+    """The friction of the offset law at exit speed ``u`` (``offset_friction_law``)."""
+    return offset_friction_law(trib, case, bite)[0](u, trib_at, grouped)[0]
+
+
+def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bite, scan_range):
+    """Exit speed u with u = u_crit(mu(u)) (friction falls with speed), both beta and 0."""
+    p = case['pass']
+    law, held = offset_friction_law(trib, case, op_bite)
+    ratio, slip = held['contact_radius_ratio_held'], held['forward_slip_fraction_held']
+    anchor, mu_used = held['closure_friction_at_operating_speed'], held['friction_used']
+    memo = {}
+
     def at(u):
         if u not in memo:
-            raw = friction_at(trib, p, radius, ratio, slip, u, p_mean)['friction_coefficient']
-            # the closure's SLOPE is used, anchored at the friction used at the operating point
-            mu = max(floor, mu_used + raw - anchor)
+            mu, raw = law(u)
             row = {'exit_speed_m_s': u, 'friction_coefficient': mu,
                    'placeholder_closure_friction_coefficient': raw}
             try:

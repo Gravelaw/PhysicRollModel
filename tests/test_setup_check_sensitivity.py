@@ -79,10 +79,12 @@ def _run():
         spy.calls.append((len(jobs), workers))
         return out
 
-    def assemble(mctx, passes, states):
+    def assemble(mctx, passes, states, **kw):
+        # package 8: the run assembles twice (the case's own friction end first); the spy
+        # keeps the last, complete one
         spy.assemble = (mctx, copy.deepcopy(passes), dict(states))
         spy.rows_before = json.dumps(mctx.rows_by_label, sort_keys=True)
-        return orig_asm(mctx, passes, states)
+        return orig_asm(mctx, passes, states, **kw)
     with mock.patch.object(ss, 'run_states', run_states), \
             mock.patch.object(ss, 'assemble', assemble):
         t = time.time()

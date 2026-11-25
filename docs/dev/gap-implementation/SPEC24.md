@@ -297,6 +297,49 @@ These hold over the packages below.
   ("pointwise level", "kernel level") in these sentences; the run costs minutes, so the app must
   offer it as a separate, announced step and never run it by default.
 
+- **A10, package 8 as built (Part B, second half).** Speed, oil inlet temperature and roll
+  roughness now act at named ends; tests `tests/test_setup_check_speed.py` (24 tests, two
+  workers, 36 to 41 s). Demo: 86 states (68 at the case's own end, 18 at the other end), Part B
+  about 4.1 min, the whole demo about 5.1 min. The only artifact that changes is the set-up
+  demo; the chatter scan is bit-identical. As built:
+  (a) `band_process.offset_friction_law` / `offset_friction` hold the offset law the chatter
+  scan and the set-up check share; `diagnose(heat_share_anchor=...)` (set-up path only) gives
+  the strip heat share the same offset form;
+  (b) ends are not merged into a range: each end has its own cells (`end` key), its own window
+  and its own words inside the one line per setting; `statuses_by_end` keeps "no link at one
+  end" from reading as a clean result; ends are `friction_held`, `placeholder_law` and, with the
+  load-sharing closure entered, `load_sharing_law`; the other ends are anchored at the pass's
+  own base state;
+  (c) once per pass (`pass_statements[].friction_ends`) the sentence says what the ends are:
+  "each one of the tool's assumptions and not a limit of what the mill does", that the
+  placeholder law is not fitted, that published measurements on steel show another shape
+  (friction falls quickly with speed, then levels off), "so a mill can lie outside both ends",
+  and that the tool's sources hold no such measurement for aluminium in kerosene (A2);
+  (d) the speed-change row: where the run covers the pass its speed term comes from the
+  re-solved states at each end that has a link (`sensitivity.speed_terms`); elsewhere it stays
+  the budget's own estimate and says so. The thickness sum keeps the budget's own speed term.
+  The two do not agree and the register says why (L-SET-08): the budget uses the mean slope of
+  the law between 2 and 25 m/s, the re-solved term the local slope (gauge elasticity on F2
+  -0.496 / -0.340 against -0.451 / -0.308). The row's slope agrees with the run's own roll-force
+  cell to rounding;
+  (e) force against speed at the placeholder end on the F1 fixture: -1.1429 / -1.1434 (research
+  -1.14); on F2 -1.47;
+  (f) roll-end heaters: the placeholder-end cells carry `HEATERS_NOT_IN_HEAT_SHARE` (rule 14);
+  (g) two faults of package 7 found and fixed here: the check of a declared missing link now
+  holds within four floating-point spacings at the row's scale (measured: one spacing, strip
+  exit temperature against speed with friction held; `LINK_ROUNDING_SPACINGS`), a real change
+  still raises `LINK_TABLE_CONTRADICTED`; with computed friction every state of the run solves
+  the friction fixed point at a tenth of the default tolerance (the accuracy state at a
+  hundredth) and one extra base state at the default tolerance sets the table-to-state
+  agreement, because at the default tolerance the measure of what the model resolves (42 kN)
+  hid a real force change (15 kN over the 2 % step);
+  (h) not covered by an engine run: computed friction with the placeholder law (the closure
+  gives 0.062 on the fixture pass and the roll-gap model rejects it); its sentence is tested on
+  stated values only (register L-SET-11).
+  **For packages 9 and 10:** a line per setting with two ends is long (the exit speed line on
+  F2 runs to about 130 words); the page shows the ends as two short rows under the setting, the
+  once-per-pass sentence on the ends above them, and never prints one end without naming it.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s40/p4a/`

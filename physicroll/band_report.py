@@ -4314,6 +4314,9 @@ def _sensitivity_block(sv):
     out.append(_ul([_e(m['sentence']) for m in sv.get('moves') or []]))
     out.append('<h4>How far each setting can go</h4>')
     out.append(_ul([_e(w['sentence']) for w in sv.get('setting_windows') or []]))
+    terms = sv.get('speed_terms') or {}          # SPEC24 package 8
+    if terms:
+        out.append(_ul([_e(t['sentence']) for t in terms.values()]))
     counts = sv.get('margin_cell_counts') or {}
     out.append('<p>Margin cells by status: ' + _e('; '.join(
         f'{SENS_CELL_WORDS.get(k, k)} {v}' for k, v in counts.items())) + '.</p>')

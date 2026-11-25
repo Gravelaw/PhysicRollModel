@@ -1579,7 +1579,10 @@ foil gauge loop; then only its effect on the once-per-revolution part, at that p
 only where the loop is stable and its tension trim stays inside its limit (the row says which
 case applies). The thickness change at a speed change is the speed term of the same budget for
 the speed change you state (none published: "needs your value"); it rests on the tool's
-placeholder law of friction against speed.
+placeholder law of friction against speed. Where the sensitivity run (Part B, below) re-solves
+the pass's exit speed, the row takes its speed term from those states, at each friction end
+(package 8); elsewhere it says that its term is the budget's own estimate, the mean slope of
+the placeholder law between 2 and 25 m/s.
 
 *Flatness* (`setup_check.flatness`) is the low-order shape of the roll model at the bending in
 use plus the steady heat stripes, in the mill under tension, per roll-model level (the sum of
@@ -1618,8 +1621,8 @@ with the roll-stack, roll-gap and search tolerances tightened tenfold; stored pe
 touching outside the strip, the active check, the nearer end of a window or the estimates change
 between the states of a difference; a margin that only crosses its limit keeps its slope),
 **failed** (a state did not finish; its reason; the run goes on) and **not assessable** (the row is
-not assessable at the operating point). Speed, oil temperature and roughness act with friction as
-the case has it ("with friction held"); package 8 adds the range through the friction law. "What
+not assessable at the operating point). Speed, oil temperature and roughness, which act through
+the oil film (P4R 3.5), run at two friction ends (package 8, below). "What
 moves it" (`moves[]`): for each margin at risk of the pass (the five smallest margin fractions and
 any below 10 %, and the temperature closest to its limit) the three settings with the largest
 change per step, with the direction, and the settings without a link listed apart. Windows
@@ -1650,6 +1653,44 @@ margins within their limits, one line per setting (`setting_windows[]`, both dir
 where they agree). In "what moves it" the margins against entered or published limits come
 first, those against limits the tool computes itself after them, said so. Register rows L-SET-09
 and L-SET-10.
+
+**Speed made to act: two friction ends (SPEC24 package 8).** With friction as an input (always,
+in a band case) and the strip's share of the bite heat as entered, speed reaches neither the
+roll gap nor the strip temperature, and oil temperature and roughness reach nothing at all. The
+exit speed, the oil inlet temperature and the work-roll roughness are therefore run at each
+friction end that applies, each end with cells, windows and its own words in the one line per
+setting: **"friction held"** (the case as entered: package 7's states, its cells reproduced
+exactly), and **"friction from the tool's unfitted placeholder law"**: in every moved state the
+friction is set by the offset law of the speed-consistent chatter scan (section 8.4; one helper,
+`band_process.offset_friction_law`, shared with the scan, whose results are unchanged),
+`mu = mu_used + [mu_law(state) - mu_law(operating point)]`, floored at the law's valley
+friction, with the inlet-angle radius, forward slip and mean pressure held at the pass's own
+base bite; and the strip heat share follows the computed share of the heat partition in the
+same offset form, `share = share_used + [share_computed(state) - share_computed(operating
+point)]` [derived in SPEC24] (exact for the bite as the only heat source; with roll-end heaters
+entered the computed share does not hold their heat, and the cells and the line carry
+`HEATERS_NOT_IN_HEAT_SHARE` and "the edge heaters' heat is not in this estimate"). With the
+load-sharing closure entered its law is a third end ("friction from the load-sharing law");
+with `use_computed_friction` the case's own end is the law's fixed point and "friction held"
+holds friction (and the heat share) at the base state's values; every state of the run then
+solves the fixed point at a tenth of its tolerance and the accuracy state at a hundredth (at the
+default tolerance its convergence, 42.3 kN of roll force on the coarse F1 test pass, hid the 15
+kN the force moves over the 2 % speed step), and the table is compared with the run within its
+own convergence, measured by one more base state at the default tolerance. A link the table of links
+declares absent at an end is checked by equal states at that end (exactly, or within four
+floating-point spacings at the row's scale where the model's own arithmetic cancels only to
+rounding); "no link" at one end
+is never read as a clean window: the line gives each end its own outcome. Once per pass the
+statement says what the ends are and are not: "Friction at this pass is your value 0.03; how
+it changes with speed is not known", the two ends, each one of the tool's assumptions and not
+a limit of what the mill does, the law's slope at the pass, and that the placeholder law is not
+fitted, that published measurements on steel show another shape (friction falls quickly with
+speed, then levels off, TR-BOE20), so a mill can lie outside both ends, and that the tool's
+sources hold no such measurement for aluminium in kerosene (A2). The speed term of the gauge budget (`speed_terms`) is
+the run's own cell of the roll force against the exit speed at each end over the budget's gauge
+responses; the speed-change row uses it (an end with no link gives no number and is named) and
+the roll-force margin cell gives the same slope (checked). The thickness sum keeps the budget's
+own speed term and says so. Register row L-SET-11.
 
 **The demo.** `scenarios/band_diagnosis_setup_check.json` is the mill-data demo with the planted
 causes removed (every nozzle at full flow, no valve event, no strip-temperature scan, no band
@@ -1697,6 +1738,8 @@ tool computes itself are the chatter rows of S1, S2 and S3. These are a syntheti
 against a synthetic mill record, not a finding about any mill.
 
 Part B of the demo (`setup_check.sensitivity: {passes: "last_checked"}`, every setting) runs on F2: 68 lean states (the base, the tightened base, 48 stencil states and 18 window checks; the oil inlet temperature, the roll roughness and the coil start temperature have no link to any margin of the table, so they get no window and no state), about 3.2 min with four processes on the development machine (the whole demo 4.2 to 4.5 min, of which about 65 s are the table). Every one of the twelve settings is available. Of the 216 margin cells, 70 are linear, 80 read "the model has no link here", 6 "no effect at this point" and 60 are not assessable (the chatter, edge-tension, trough, coil-ridge and profile-mismatch rows, not assessable in the table); none is not linear, none changes within the step and no state failed. The research's F2 cells come back (P4R 3.4): the strip exit temperature falls 3.69 K per 100 % of entry tension, the pointwise kiss force has an elasticity of -4.38 / -4.42 to the product gauge, the roll force -2.94 / -2.96 to it and +2.16 to the work-roll radius. The pass statement: the thickness budget and the rewind tension are outside their limits at the operating point; a fall of the exit gauge of about 5.31 um would bring the thickness budget with the rolls touching back within (linear estimate, not checked), but the same move first takes the herringbone reduction past its 40 % band, on which it sits; no setting brings the rewind tension back within its range searched. What moves the margins at risk most: the thickness budget by the exit gauge, the work-roll radius and the exit tension; the rewind tension by the exit tension and the exit gauge only; beside, the touching rolls (a limit the tool computes) by the exit gauge, the roll radius and the bending. Windows, one setting at a time: the entry tension can fall by about 6.75 MPa (17.8 %) before the unwind tension reaches its minimum (checked); the exit gauge cannot fall without passing the herringbone band; the exit speed (with friction held), the bending, the spray level, the roll radius and the coolant temperature (its link below what the model resolves) use up no margin in their ranges either way, and the entry tension, the exit tension and the exit gauge none when raised (each checked at the range end); lowering the exit tension to 21 MPa and adding 200 um of camber take the bending for a flat strip beyond the data sheet's bending range (above 400 and below -250 kN per chock) at both levels, by an amount not known, so that margin is used up somewhere between the larger step (2.1 MPa, 5 um) and the end of the range; taking camber off uses it up at about 16.3 um (kernel level; pointwise 17.1 um), checked: in that state the pointwise level needs 397 kN per chock, within 2 % of the 400 kN limit, and the kernel level lies beyond the range.
+
+With package 8 the demo's Part B runs 86 states: the 68 above (the cells and windows with friction held are those of package 7, unchanged) and 18 at the placeholder law's end (four stencil states for each of the exit speed, the oil inlet temperature and the roll roughness, and six window checks); Part B took about 4.1 min instead of 3.3 min with four processes on the development machine (the whole demo about 5.1 min). On F2 the placeholder law falls by 0.00204 per m/s at the pass. With friction held the exit speed uses up no margin in its range either way, and the oil temperature and the roughness have no link; with friction from the placeholder law the exit speed uses up none when raised, but lowered by about 1.61 m/s (16.1 %) the bending for a flat strip goes beyond the 400 kN per chock top of the data sheet's range at both levels, by an amount not known (used up between 0.5 and 1.61 m/s); a rise of the oil inlet temperature of about 11.6 K and of the roughness of about 48 % do the same, and their falls use up no margin in the range. The roll force changes by -271 kN per m/s at the law's end (a force elasticity to speed of -1.47), which gives a speed elasticity of the gauge of -0.496 with the gap open and -0.34 with the rolls touching, against the budget's own -0.451 and -0.308 from the mean slope (the 0.045 of section 8.6); the speed-change rows still read "needs your value". On the coarse F1 test fixture the force elasticity to speed at the placeholder end is -1.14, the research's figure (P4R 3.4).
 
 ## 4. How to run
 
@@ -5027,6 +5070,22 @@ screen's conversion block; each says so (`status`, flags, `friction_closure` /
 `closure_note` keys). Pass heating takes the friction used for the pass, which is the closure's
 only when `tribology.use_computed_friction` replaces the supplied value.
 
+**The speed range of the set-up check (SPEC24 package 8).** The offset law of the
+speed-consistent chatter scan (section 8.4) is one helper, `band_process.offset_friction_law`:
+the closure supplies the change of friction from the operating point, the friction used there
+the level, floored at the closure's valley friction, with the inlet-angle radius, forward slip
+and mean bite pressure held at the operating bite; a moved oil temperature or roughness enters
+through the closure's own inputs. The chatter scan and the set-up check's sensitivity run both
+call it (the scan's results are bit for bit those before). In the sensitivity run the exit
+speed, oil inlet temperature and roll roughness get two ends, "friction held" and "friction
+from the tool's unfitted placeholder law" (and "friction from the load-sharing law" when that
+closure is entered); they are two of the tool's assumptions, not bounds. The transitions
+research fitted steel pilot-mill force and slip between 22 and 498 m/min [TR-BOE20 FT]:
+friction falls quickly with speed and then levels off (a plateau plus an exponential, e-folding
+0.7 to 3.3 m/s), the opposite curvature to the placeholder law, so a mill can lie outside both
+ends; the tool's sources hold no such measurement for aluminium in kerosene. No new law is added here (register
+L-FRIC-01, L-SET-11).
+
 ### 8.2 Pass heating
 
 ```
@@ -5221,7 +5280,8 @@ With friction falling as speed rises, the critical speed is the speed `u` with
 `u = u_crit(mu(u))` [D], where `mu(u) = mu_used + [mu_closure(u) - mu_closure(u_op)]` (the
 placeholder supplies the slope, the operating friction the level), scanned and bisected in
 log speed with the inlet-angle radius of the film (section 8.1) and forward slip held at
-the operating bite. The perturbed
+the operating bite (`band_process.offset_friction_law`, shared with the set-up check's
+sensitivity run since SPEC24 package 8). The perturbed
 bites use the operating bite's model (review fix; section 10.2); scan speeds that model cannot
 solve are rejected rows, and when the lowest assessable speed is already unstable the status
 is `UNSTABLE_AT_LOWEST_ASSESSABLE_SPEED` with `lowest_assessable_exit_speed_m_s` (the crossing
@@ -5369,7 +5429,10 @@ entered as the carry-in, gives the same numbers exactly (`tests/test_setup_check
 The linear elasticities of F1 and F2 of the demo route equal the research's re-solved ones
 (P4R 3.4) within 1e-4 at 2 % steps and 1e-3 at 5 %; the speed elasticity, from the mean slope of
 the friction curve, differs by 0.045 on F2. An elasticity below 1e-3 prints "no effect at this
-point (below what the model resolves)".
+point (below what the model resolves)". Where the sensitivity run re-solves the exit speed of a
+pass (section 3.14, package 8), the speed-change row takes the speed term from those states at
+each friction end instead (on F2 -0.496 with the gap open at the placeholder law's end, the
+research's re-solved kind of value); the thickness sum keeps the budget's own speed term and says so.
 
 ## 9. Mill dynamics (`mill_dynamics.py`)
 

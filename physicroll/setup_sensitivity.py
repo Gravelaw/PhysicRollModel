@@ -49,13 +49,23 @@ entered or published limit (A6 rule (b)) is used up, over every estimate of ever
 window is the smallest; it names the row and the estimate that set it), then ONE re-solved state
 at that change (open point O11). Margins against limits the tool computes itself are listed
 beside. A window is bounded by the setting's entered range (the bending range and the work-roll
-diameter range of the mill data sheet), else by a stated search range."""
+diameter range of the mill data sheet), else by a stated search range.
+
+Friction ends (SPEC24 package 8): the settings that act through the oil film (exit speed, oil
+inlet temperature, roll roughness) run at each end of ``friction_ends``: the case as it is (the
+states above, ``cells[].end`` the case's own end) and, from the pass's own base state
+(``law_context``), friction set in every moved state by the chatter scan's offset law
+(``band_process.offset_friction_law``) with the strip heat share by the same offset form
+(``diagnose(heat_share_anchor=...)``). Cells, windows and the line per setting carry the end;
+the speed term of the gauge budget (``speed_terms``) is the roll-force cell against the exit
+speed at each end. The ends are model assumptions, never bounds of a mill (A2)."""
 import copy
 import json
 import math
 import multiprocessing
 import os
 import re
+import sys
 from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
@@ -120,6 +130,10 @@ SEARCH_RANGE_K = 20.0         # [D, SPEC24: analyst choice] +-20 K of a temperat
 SEARCH_FLOOR_K = 273.15       # a temperature setting is not searched below 0 degC (unit only)
 ACCURACY_FACTOR = 10.0      # L13: ten times the largest difference of the tightened state
 TIGHTEN_FACTOR = 10.0       # L13: the solver tolerances tightened tenfold
+# [D, SPEC24 package 8 review: analyst choice] a declared missing link holds within four
+# floating-point spacings at the row's scale; measured: 1 spacing (strip exit temperature against
+# the exit speed with friction held, the coarse F1 fixture with computed friction), 0 elsewhere
+LINK_ROUNDING_SPACINGS = 4.0  # [D, SPEC24 package 8 review: analyst choice] (see above)
 TOP_SETTINGS = 3            # the brief's three settings that move a margin most
 
 CELL_STATUSES = ('NO_LINK_IN_MODEL', 'NO_EFFECT_AT_THIS_POINT', 'LINEAR', 'NONLINEAR',
@@ -136,7 +150,26 @@ WORDS = {
     'NO_EFFECT_AT_THIS_POINT': sc.NO_EFFECT,
 }
 FRICTION_HELD = 'with friction held'
-FRICTION_LAW = 'with friction from the tool\'s placeholder law'
+FRICTION_LAW = 'with friction from the tool\'s unfitted placeholder law'
+FRICTION_LOAD_SHARING = 'with friction from the load-sharing law'
+
+# SPEC24 package 8: the settings that act through the oil film (P4R 3.5) run at each friction
+# end that applies: the case as it is (the first end, package 7's states) and the others, each
+# perturbed state's friction set by the offset law of the chatter scan
+# (band_process.offset_friction_law) and the strip heat share by the same offset form on the
+# computed share. The ends are model assumptions, never bounds of what a mill does (A2).
+ENDS = rr.FRICTION_ENDS
+END_FRICTION = {'friction_held': FRICTION_HELD, 'placeholder_law': FRICTION_LAW,
+                'load_sharing_law': FRICTION_LOAD_SHARING}
+END_WORDS = {'friction_held': 'friction held',
+             'placeholder_law': 'friction from the tool\'s unfitted placeholder law',
+             'load_sharing_law': 'friction from the load-sharing law'}
+HEATERS_FLAG = 'HEATERS_NOT_IN_HEAT_SHARE'
+HEATERS_WORDS = 'the edge heaters\' heat is not in this estimate'
+LAW_FAILED_FLAG = 'FRICTION_LAW_END_NOT_FORMED'
+NO_SUCH_MEASUREMENT = ('the tool\'s sources hold no such measurement for aluminium in '
+                       'kerosene')
+FILM_SETTING_WORDS = 'the exit speed, the oil inlet temperature and the work-roll roughness'
 
 # L13: what the accuracy state tightens (each tenfold): the roll stack's load and residual
 # tolerances, the roll-gap fixed points (foil and half-space models, the friction fixed point)
@@ -169,8 +202,18 @@ BASIS = (
     'temperatures never reach flow stress or film; bending, camber and the entry crown never '
     'reach force, gauge or strip temperature; with friction held, speed, oil and roughness '
     'never reach the roll gap; the spray never reaches film or friction; the coolant '
-    'temperature reaches nothing the table reads), each checked by exactly equal re-solved '
-    'values.',
+    'temperature reaches nothing the table reads), each checked by re-solved values equal to '
+    'the base value, exactly or within four floating-point spacings at the row\'s scale (the '
+    'model\'s own arithmetic may cancel only to rounding; measured: 1 spacing, the strip exit '
+    'temperature against the exit speed with friction held) [D, SPEC24 package 8 review: '
+    'analyst choice].',
+    'With a computed friction every state solves the friction fixed point at its tolerance '
+    'divided by ten, and the accuracy state at it divided by a hundred, so the stencil is not '
+    'noisier than what the accuracy measures (measured on the coarse F1 fixture with the '
+    'load-sharing law: the roll force moves 15.4 kN over the 2 % speed step against an accuracy '
+    'of 42.3 kN at the default tolerance and of 2.56 kN at the tightened one); the table, at '
+    'the default tolerance, is compared with the run\'s base within ten times its difference to '
+    'a base state at that tolerance.',
     'A status or regime change inside a difference (the roll-gap model, the rolls touching '
     'outside the strip, the active check, the nearer end of a window, the estimates) is '
     'reported as such, not as a slope; a margin that only crosses its limit keeps its slope.',
@@ -185,16 +228,28 @@ BASIS = (
     '0 degC [D, SPEC24: analyst choice], the roll model\'s own search ranges for bending and '
     'camber, and the gauges of the pass and the next for the exit gauge. A setting with no '
     'link to any margin of the table gets no window and no state.',
-    'Speed, oil inlet temperature and roll roughness act here with friction as the case has it; '
-    'the effect of friction changing with them is not in these cells.',
+    'Speed, oil inlet temperature and roll roughness (the settings that act through the oil '
+    'film, P4R 3.5) run at each friction end that applies, each end a cell and a window of its '
+    'own: friction as the case has it (held, or the closure\'s fixed point with a computed '
+    'friction; package 7\'s states), and friction set in every moved state by the offset law of '
+    'the chatter scan, mu = mu_used + [mu_law(state) - mu_law(operating point)], floored at the '
+    'law\'s valley friction, with the inlet-angle radius, forward slip and mean pressure held at '
+    'the operating bite (band_process.offset_friction_law; the tool\'s unfitted placeholder law, '
+    'and the load-sharing law when it is entered). At a law end the strip\'s share of the bite '
+    'heat follows the computed share by the same offset form [derived in SPEC24] (unless the '
+    'computed share drives the heating already); the computed share counts the bite heat only, '
+    'so roll-end heaters are not in it (flag HEATERS_NOT_IN_HEAT_SHARE).',
 )
 LIMITATIONS = (
     'A window is a linear estimate checked by one re-solved state, one setting at a time; two '
     'settings moved together can use a margin up sooner or later.',
     'A structural zero is a missing link of the model, not of the mill: the tool has no path '
     'from that setting to that quantity, so the cell says nothing about the mill.',
-    'Speed acts here with friction held; how friction changes with speed is not known for this '
-    'mill.',
+    'The friction ends of speed, oil inlet temperature and roughness are two model '
+    'assumptions, not bounds: the placeholder law is not fitted, published measurements on '
+    'steel show another shape (friction falls quickly with speed, then levels off), and the '
+    'tool\'s sources hold no such measurement for aluminium in kerosene; a mill can lie outside '
+    'both ends.',
 )
 
 
@@ -348,14 +403,141 @@ def search_range(setting, x0, sub, mctx, p, nxt):
 
 
 def friction_words(case):
+    return END_FRICTION[own_end(case)]
+
+
+def own_end(case):
+    """The friction end of package 7's states: the case as it is."""
     trib = case.get('tribology') or {}
-    return FRICTION_LAW if trib.get('use_computed_friction') else FRICTION_HELD
+    if not trib.get('use_computed_friction'):
+        return 'friction_held'
+    return 'load_sharing_law' if bproc.is_load_sharing(trib) else 'placeholder_law'
+
+
+def friction_ends(case):
+    """The friction ends of a film setting, the case's own first; none but the own end without
+    the oil inputs (no friction law)."""
+    trib = case.get('tribology')
+    own = own_end(case)
+    if not isinstance(trib, dict):
+        return [own]
+    ends = ['friction_held', 'placeholder_law'] + (
+        ['load_sharing_law'] if bproc.is_load_sharing(trib) else [])
+    return [own] + [e for e in ends if e != own]
+
+
+def heaters_entered(case):
+    """Whether roll-end heaters are entered (``width_model.roll_ends.heaters``): their heat is
+    not in the computed heat share (L14)."""
+    re_ = _get(case, 'width_model.roll_ends')
+    return isinstance(re_, dict) and bool(re_.get('heaters'))
+
+
+# ============================================================================== friction ends
+class _BiteView:
+    """The operating bite of a state as the offset law reads it (``bproc.offset_friction_law``)."""
+
+    def __init__(self, b):
+        self.flags = tuple(b.get('flags') or ())
+        self.forward_slip_fraction = b['forward_slip_fraction']
+        self.contact_radius_ratio = b['contact_radius_ratio']
+        self.separating_force_n = b['separating_force_n']
+        self.contact_length_m = b['contact_length_m']
+
+
+def law_context(sub, base_state):
+    """What the friction ends of one pass need, from the pass's own base state (L15: its own
+    bite): ``{'status': 'FORMED', ...}`` or ``{'status': 'NOT_FORMED', 'reason'}``. The level is
+    the friction the base state used; the law's change is evaluated with the inlet-angle radius,
+    forward slip and mean pressure of the base state's bite held (as the chatter scan holds
+    them); the heat share's anchor is the base state's computed strip share."""
+    from . import band_diagnosis as bd      # here: band_diagnosis imports this module
+    bite = (base_state or {}).get('bite')
+    if not isinstance(bite, dict) or bite.get('separating_force_n') is None:
+        return {'status': 'NOT_FORMED', 'reason': 'the pass has no roll-gap result at the '
+                                                  'operating point, so no friction law is formed'}
+    eff = bd.validate_case(sub)
+    trib = eff['tribology']
+    fr = sc._get(base_state, 'process', 'friction', 'operating') or {}
+    fl = sc._get(base_state, 'process', 'flow_stress', 'passes') or []
+    heat = sc._get(base_state, 'process', 'heating', 'operating') or {}
+    mu_used = fr.get('used_friction_coefficient', eff['pass']['friction_coefficient'])
+    y_used = (fl[0].get('used_mean_flow_stress_pa') if fl and isinstance(fl[0], dict)
+              else None) or eff['pass']['mean_flow_stress_pa']
+    case = dict(eff, **{'pass': dict(eff['pass'], friction_coefficient=mu_used,
+                                     mean_flow_stress_pa=y_used)})
+    part = heat.get('heat_partition') or {}
+    f_c = part.get('strip_heat_fraction_computed_before_surface_cycle',
+                   part.get('strip_heat_fraction_computed'))
+    computed_share = bproc.use_computed_heat_partition(trib)
+    view = _BiteView(bite)
+    out = {'status': 'FORMED', 'friction_used': mu_used, 'case': case, 'bite': view,
+           'share_used': heat.get('strip_heat_fraction', trib['strip_heat_fraction']),
+           'heat_share_anchor': None if computed_share else f_c,
+           'heat_share': ('COMPUTED_SHARE_FOLLOWS_THE_STATE' if computed_share else
+                          'OFFSET_FROM_THE_COMPUTED_SHARE' if f_c is not None else
+                          'HELD_NO_COMPUTED_SHARE'),
+           'heaters': heaters_entered(eff), 'laws': {}}
+    for end in ('placeholder_law', 'load_sharing_law'):
+        if end == 'load_sharing_law' and not bproc.is_load_sharing(trib):
+            continue
+        t = end_tribology(trib, end)
+        law, held = bproc.offset_friction_law(t, case, view)
+        out['laws'][end] = {'law': law, 'tribology': t,
+                            'held': {k: v for k, v in held.items() if k != 'law'}}
+    return out
+
+
+def end_tribology(trib, end):
+    """The tribology whose closure an end's law reads: the placeholder law (no closure
+    entered) or the load-sharing law as entered."""
+    return dict(trib, friction_closure=None) if end == 'placeholder_law' else trib
+
+
+def end_job(lc, end, sp, setting):
+    """The job of a moved sub-case ``sp`` at a friction end other than the case's own (its
+    friction, and its heat share by ``heat_share_anchor``). ``(job, what was set)``."""
+    out = copy.deepcopy(sp)
+    trib = out.get('tribology')
+    set_ = {}
+    if end == 'friction_held':
+        # the case computes friction (and maybe the heat share): hold both at the base state's
+        trib['use_computed_friction'] = False
+        out['pass']['friction_coefficient'] = lc['friction_used']
+        if trib.get('use_computed_heat_partition'):
+            trib['use_computed_heat_partition'] = False
+            trib['strip_heat_fraction'] = lc['share_used']
+        set_['friction_coefficient'] = lc['friction_used']
+        return {'sub': out}, set_
+    from . import band_diagnosis as bd
+    law = lc['laws'][end]
+    trib_at = None
+    if setting.name != 'exit_speed':
+        trib_at = end_tribology(bd.validate_case(sp)['tribology'], end)
+    mu, raw = law['law'](out['pass']['exit_speed_m_s'], trib_at, grouped=True)
+    out['pass']['friction_coefficient'] = mu
+    if trib.get('use_computed_friction'):
+        trib['use_computed_friction'] = False
+    set_.update(friction_coefficient=mu, law_friction_coefficient=raw)
+    job = {'sub': out}
+    if lc['heat_share_anchor'] is not None:
+        job['heat_share_anchor'] = lc['heat_share_anchor']
+    return job, set_
+
+
+def law_slope(lc, end, u, h):
+    """d mu/du of an end's law at the pass (central difference over the small speed step)."""
+    law = lc['laws'][end]['law']
+    return (law(u + h, grouped=True)[0] - law(u - h, grouped=True)[0]) / (2.0 * h)
 
 
 # ============================================================================== states
 SENS_READ_PATHS = sc.SUB_READ_PATHS + (
     ('bite_error',), ('bite_fallback_reason',), ('case_bite_credibility',), ('chatter',),
-    ('mill_limits',), ('thermal_check',), ('screens', 'forward_slip'), ('flags',))
+    ('mill_limits',), ('thermal_check',), ('screens', 'forward_slip'), ('flags',),
+    # package 8: the level, flow stress and heat share a friction end is anchored at
+    ('process', 'friction', 'operating'), ('process', 'flow_stress', 'passes'),
+    ('process', 'heating', 'operating'))
 
 
 def slim(result):
@@ -407,18 +589,39 @@ def tightened():
             setattr(m, name, v)
 
 
+@contextmanager
+def friction_tolerance(divisor):
+    """The friction fixed point's tolerance divided by ``divisor`` for one state (SPEC24
+    package 8 review): with a computed friction every state of the run solves the fixed point
+    at the tightened tolerance, and the accuracy state tightens it once more, so the stencil is
+    not noisier than what the accuracy measures. None: unchanged."""
+    if not divisor:
+        yield
+        return
+    saved = bproc.FRICTION_FIXED_POINT_TOL
+    try:
+        bproc.FRICTION_FIXED_POINT_TOL = saved / divisor
+        yield
+    finally:
+        bproc.FRICTION_FIXED_POINT_TOL = saved
+
+
 def state(job):
     """One re-solved state: ``diagnose(sub, path='setup', lean=True, setup_forces=True)``
     reduced by ``slim``; ``job['tight']`` with the tightened tolerances. A state that raises
     (an input the step makes invalid included) is ``FAILED`` with the error (L6); module level
     so a spawned process can run it."""
     from . import band_diagnosis as bd
+    kw = ({'heat_share_anchor': job['heat_share_anchor']}
+          if job.get('heat_share_anchor') is not None else {})
     try:
-        if job.get('tight'):
-            with tightened():
-                r = bd.diagnose(job['sub'], path='setup', lean=True, setup_forces=True)
-        else:
-            r = bd.diagnose(job['sub'], path='setup', lean=True, setup_forces=True)
+        with friction_tolerance(job.get('friction_tol_divisor')):
+            if job.get('tight'):
+                with tightened():
+                    r = bd.diagnose(job['sub'], path='setup', lean=True, setup_forces=True,
+                                    **kw)
+            else:
+                r = bd.diagnose(job['sub'], path='setup', lean=True, setup_forces=True, **kw)
     except Exception as exc:                # noqa: BLE001 (L6: one state fails alone)
         return {'status': 'FAILED', 'reason': bproc.failed('sensitivity state', exc)['error']}
     return {'status': 'COMPUTED', 'state': slim(json.loads(bd.result_json(r)))}
@@ -601,6 +804,13 @@ def plan(mctx, sv):
         if need_next:
             jobs.append((_job_key(lab, 'base', 'next'), {'sub': sub_n}))
             jobs.append((_job_key(lab, 'tight', 'next'), {'sub': sub_n, 'tight': True}))
+        if computed_friction(mctx.case):
+            # package 8 review: the base at the table's own tolerance (the run's states solve
+            # the friction fixed point tighter), for the table-to-state agreement (L9)
+            jobs.append((_job_key(lab, 'base_default'), {'sub': sub, 'keep_tolerance': True}))
+            if need_next:
+                jobs.append((_job_key(lab, 'base_default', 'next'),
+                             {'sub': sub_n, 'keep_tolerance': True}))
         for name in names:
             s = _BY_NAME[name]
             ok, why = available(s, sub)
@@ -615,7 +825,9 @@ def plan(mctx, sv):
                                     'unit': s.unit, 'kind': s.kind, 'value': x0,
                                     'steps': list(s.steps), 'steps_si': h,
                                     'range': [lo, hi], 'range_from': rfrom,
-                                    'friction': friction_words(mctx.case) if s.film else None})
+                                    'friction': friction_words(mctx.case) if s.film else None,
+                                    **({'end': own_end(mctx.case),
+                                        'ends': friction_ends(mctx.case)} if s.film else {})})
             for k, hk in enumerate(h):
                 for sign in (+1, -1):
                     sp = perturb(sub, s, sign * hk)
@@ -653,28 +865,100 @@ def table_of(mctx, ent, states, key_suffix, sub, sub_n=None):
             return None, (stn or {}).get('reason', 'not computed')
         items.append((ent['next'], sub_n, stn['state'], _src(ent['next'], sub_n)))
     try:
-        rows, _ = sc.rows_from_states(mctx, items)
+        rows, gauge = sc.rows_from_states(mctx, items)
     except bproc.SECTION_ERRORS as exc:
         return None, bproc.failed('sensitivity rows', exc)['error']
     markers = {it[0]['label']: state_markers(it[2]) for it in items}
-    return {'rows': rows, 'markers': markers}, ''
+    return {'rows': rows, 'markers': markers, 'gauge': gauge}, ''
 
 
 def section(mctx, sc_in):
-    """``setup_check.sensitivity`` for the table's context ``mctx`` (``setup_check.section``)."""
+    """``setup_check.sensitivity`` for the table's context ``mctx`` (``setup_check.section``).
+    Three rounds of states: the base, the accuracy state and the stencils at the case's own
+    friction end; then the stencils at the other friction ends (formed from the base state)
+    with the window checks of the own end; then the window checks of the other ends."""
     sv = sc_in['sensitivity']
     passes, jobs = plan(mctx, sv)
     workers = workers_to_use(sv)
-    results = run_states([j for _, j in jobs], workers)
+    tag = _tagger(mctx)
+    results = run_states([tag(j) for _, j in jobs], workers)
     states = {k: r for (k, _), r in zip(jobs, results)}
+    ljobs = law_jobs(mctx, passes, states)
+    first = assemble(mctx, copy.deepcopy(passes), states, other_ends=False)
+    wjobs = window_jobs(mctx, first)
+    round2 = ljobs + wjobs
+    for (k, _), r in zip(round2, run_states([tag(j) for _, j in round2], workers)):
+        states[k] = r
     built = assemble(mctx, passes, states)
-    checks = window_jobs(mctx, built)
-    cres = run_states([j for _, j in checks], workers)
-    for (k, _), r in zip(checks, cres):
+    checks = [(k, j) for k, j in window_jobs(mctx, built) if k not in states]
+    for (k, _), r in zip(checks, run_states([tag(j) for _, j in checks], workers)):
         states[k] = r
     finish_windows(mctx, built, states)
-    n_states = len(jobs) + len(checks)
-    return output(mctx, built, n_states, workers, states)
+    n_states = len(jobs) + len(round2) + len(checks)
+    out = output(mctx, built, n_states, workers, states)
+    out['state_count_by_end'] = {
+        'own_end': len(jobs) + len(wjobs),
+        'other_ends': len(ljobs) + len(checks)}
+    return out
+
+
+def _tagger(mctx):
+    """With a computed friction (``tribology.use_computed_friction``) every state solves the
+    friction fixed point at its tolerance divided by ``TIGHTEN_FACTOR`` (the accuracy state at
+    ``TIGHTEN_FACTOR`` squared): measured on the coarse F1 fixture with the load-sharing law,
+    the force moves 15.3 kN over the 2 % speed step and 38.3 kN over the 5 % step, while the
+    base state at the default tolerance and the tightened one differ by 4.23 kN (accuracy 42.3
+    kN), so at the default tolerance the cell read "no effect" from convergence noise; with
+    every state tightened the step changes are 15.4 and 38.5 kN against an accuracy of 2.56 kN
+    (the tolerance-1e-5 base against the tolerance-1e-6 one: 256 N), and a state costs about
+    0.1 to 0.3 s more (one more iteration of the fixed point, 1.6 to 3.2 s a state)."""
+    if not computed_friction(mctx.case):
+        return lambda j: j
+
+    def tag(j):
+        if not j.get('keep_tolerance'):
+            j['friction_tol_divisor'] = TIGHTEN_FACTOR
+        return j
+    return tag
+
+
+def computed_friction(case):
+    return bool((case.get('tribology') or {}).get('use_computed_friction'))
+
+
+def law_jobs(mctx, passes, states):
+    """The stencils of the film settings at the friction ends other than the case's own, from
+    each pass's base state (its friction law is formed there, ``law_context``)."""
+    jobs = []
+    for ent in passes:
+        if ent['status'] != 'COMPUTED':
+            continue
+        lab = ent['label']
+        films = [s for s in ent['settings'] if s['status'] == 'COMPUTED' and len(s.get('ends')
+                                                                              or []) > 1]
+        if not films:
+            continue
+        base = states.get(_job_key(lab, 'base')) or {}
+        if base.get('status') != 'COMPUTED':
+            continue                     # the pass reads BASE_FAILED (assemble)
+        try:
+            lc = law_context(ent['sub'], base['state'])
+        except bproc.SECTION_ERRORS as exc:
+            lc = {'status': 'NOT_FORMED', 'reason': bproc.failed('friction law', exc)['error']}
+        ent['_law'] = lc
+        ent['_end_subs'] = {}
+        if lc['status'] != 'FORMED':
+            continue
+        for s in films:
+            st = _BY_NAME[s['name']]
+            for end in s['ends'][1:]:
+                for k, hk in enumerate(s['steps_si']):
+                    for sign in (+1, -1):
+                        job, set_ = end_job(lc, end, perturb(ent['sub'], st, sign * hk), st)
+                        key = _job_key(lab, s['name'], end, k, sign)
+                        ent['_end_subs'][key] = (job['sub'], set_)
+                        jobs.append((key, job))
+    return jobs
 
 
 # ============================================================================== cells
@@ -705,7 +989,10 @@ def _cell_base(ent, lab, s, cid, key, row, pass_name):
             'unit': _change_unit(row, key), 'per_unit': s['unit'],
             'limit_origin': row.get('limit_origin'), 'friction': s.get('friction'),
             'link': 'linked', 'status': None, 'd_per_unit': None, 'change_per_step': None,
-            'accuracy': None, 'reason': '', 'changed': [], 'crosses_limit_in_step': False}
+            'accuracy': None, 'reason': '', 'changed': [], 'crosses_limit_in_step': False,
+            **({'end': s['end']} if s.get('end') else {}),
+            **({'flags': list(s['flags']), 'heaters_words': s['heaters_words']}
+               if s.get('flags') else {})}
 
 
 def _change_unit(row, key):
@@ -717,9 +1004,39 @@ def _change_unit(row, key):
     return sc._diff_unit(row.get('value_unit') or u)
 
 
-def assemble(mctx, passes, states):
+def end_setting(ent, s, end):
+    """The setting entry as one friction end sees it (its words, its end, its flags)."""
+    if end is None or end == s.get('end'):
+        return s
+    out = dict(s, end=end, friction=END_FRICTION[end], flags=[])
+    lc = ent.get('_law') or {}
+    if end != 'friction_held' and lc.get('heaters') and lc.get('heat_share') != \
+            'HELD_NO_COMPUTED_SHARE':
+        out['flags'] = [HEATERS_FLAG]
+        out['heaters_words'] = HEATERS_WORDS
+    return out
+
+
+def _end_points(mctx, ent, states, s, end):
+    """The four stencil tables of a setting at a friction end other than the case's own."""
+    lc = ent.get('_law') or {}
+    pts = {}
+    for k in (0, 1):
+        for sign in (+1, -1):
+            key = _job_key(ent['label'], s['name'], end, k, sign)
+            if lc.get('status') != 'FORMED':
+                pts[(k, sign)] = (None, 'the friction law of this end could not be formed: '
+                                  + lc.get('reason', 'no base state'))
+                continue
+            sub_p, _ = ent['_end_subs'][key]
+            pts[(k, sign)] = table_of(mctx, ent, states, (s['name'], end, k, sign), sub_p)
+    return pts
+
+
+def assemble(mctx, passes, states, other_ends=True):
     """Cells from the states of the first round (pure: a function of the states, tested with
-    stated states)."""
+    stated states). ``other_ends``: also the cells of the film settings at the friction ends
+    other than the case's own (from their own states)."""
     built = {'passes': passes, 'cells': [], 'accuracy': {}, 'base_agreement': [],
              'flags': [], 'tables': {}}
     for ent in passes:
@@ -740,10 +1057,20 @@ def assemble(mctx, passes, states):
         built['accuracy'][lab] = {f'{k[0]}|{k[1]}': v for k, v in acc.items()}
         ent['accuracy_state'] = 'COMPUTED' if tight else 'FAILED'
         ent['accuracy_reason'] = twhy
-        agree = _agreement(mctx, base, acc)
+        conv = None
+        if _job_key(lab, 'base_default') in states:
+            # L9 with a computed friction: the table solves the fixed point at the default
+            # tolerance; its own convergence (ten times the difference to the run's tighter
+            # base) is part of the agreement tolerance
+            dflt, _ = table_of(mctx, ent, states, ('base_default',), ent['sub'],
+                               ent['sub_next'] if with_next else None)
+            conv = _accuracy(base, dflt) if dflt else None
+            ent['table_tolerance_state'] = 'COMPUTED' if dflt else 'FAILED'
+        agree = _agreement(mctx, base, acc, conv)
         built['base_agreement'] += agree
         differs = {(a['label'], a['class_id']) for a in agree if a['status'] == 'DIFFERS'}
         ent['base'] = base
+        ent['_base_state'] = states[_job_key(lab, 'base')]['state']
         built['tables'][lab] = {'base': base}
         for s in ent['settings']:
             if s['status'] != 'COMPUTED':
@@ -758,19 +1085,31 @@ def assemble(mctx, passes, states):
                                     _next_sub(ent['sub_next'], sub_p) if nx else None)
                     pts[(k, sign)] = (t, w)
             built['tables'][lab][sname] = pts
-            for plab, rows in base['rows'].items():
-                if plab != lab and not nx:
-                    continue
-                pname = sc.pass_name(plab, (ent['p'] if plab == lab else ent['next'])['src'])
-                for cid, row in rows.items():
-                    built['cells'] += _cells_of(mctx, ent, s, plab, pname, cid, row, base,
-                                                pts, acc.get((plab, cid)),
-                                                (plab, cid) in differs, built['flags'])
+            ends = [None] + ((s.get('ends') or [])[1:] if other_ends else [])
+            for end in ends:
+                se = end_setting(ent, s, end)
+                epts = pts if end is None else _end_points(mctx, ent, states, s, end)
+                if end is not None:
+                    built['tables'][lab][f'{sname}|{end}'] = epts
+                    if se.get('flags'):
+                        built['flags'] += se['flags']
+                    if any(t is None for t, _ in epts.values()) and \
+                            (ent.get('_law') or {}).get('status') != 'FORMED':
+                        built['flags'].append(LAW_FAILED_FLAG)
+                for plab, rows in base['rows'].items():
+                    if plab != lab and not nx:
+                        continue
+                    pname = sc.pass_name(plab, (ent['p'] if plab == lab
+                                                else ent['next'])['src'])
+                    for cid, row in rows.items():
+                        built['cells'] += _cells_of(mctx, ent, se, plab, pname, cid, row, base,
+                                                    epts, acc.get((plab, cid)),
+                                                    (plab, cid) in differs, built['flags'])
     built['flags'] = sorted(set(built['flags']))
     return built
 
 
-def _agreement(mctx, base, acc):
+def _agreement(mctx, base, acc, conv=None):
     """L9: the table's margins (from the main result and the package 5 states) against the
     margins of the pass re-solved on its own, per class: 'AGREES' within the measured accuracy,
     else 'DIFFERS' (its cells read not assessable)."""
@@ -788,6 +1127,8 @@ def _agreement(mctx, base, acc):
                 continue
             a = acc.get((lab, cid)) or {}
             thr = a.get('threshold') or 0.0
+            if conv is not None:
+                thr = max(thr, (conv.get((lab, cid)) or {}).get('threshold') or 0.0)
             same_keys = set(qa) == set(qb)
             d = max([abs(qa[k][0] - qb[k][0]) for k in qa if k in qb] or [0.0])
             ok = same_keys and _status(m) == _status(row) and d <= thr
@@ -809,7 +1150,8 @@ def _cells_of(mctx, ent, s, plab, pname, cid, row, base, pts, acc, differs, flag
                  engine_reason=row.get('reason') or '')
         c['words'] = cell_words(c, s)
         return [c]
-    linked = rr.linked(s['name'], cid, mctx.case, next_pass=plab != ent['label'])
+    linked = rr.linked(s['name'], cid, mctx.case, next_pass=plab != ent['label'],
+                       end=s.get('end'))
     h = s['steps_si']
     for key in keys:
         c = _cell_base(ent, plab, s, cid, key, row, pname)
@@ -846,7 +1188,17 @@ def _cells_of(mctx, ent, s, plab, pname, cid, row, base, pts, acc, differs, flag
             v0 = qb[key][0]
             exact = (not missing and all(v == v0 for v in vals.values()) and not changed)
             c['exact_zero'] = exact
-            if not linked and exact:
+            # package 8 review (L13): a declared missing link holds when every re-solved value
+            # is within LINK_ROUNDING_SPACINGS floating-point spacings of the base value (at the
+            # scale the row's value and limit are formed at); the model's own arithmetic may
+            # cancel only to rounding (speed against the strip temperature with friction held)
+            spacings = _spacings(row, v0, vals.values())
+            within = (not linked and not exact and not missing and not changed
+                      and spacings is not None and spacings <= LINK_ROUNDING_SPACINGS)
+            if within:
+                c['link_within_rounding'] = {'spacings': spacings,
+                                             'allowed_spacings': LINK_ROUNDING_SPACINGS}
+            if not linked and (exact or within):
                 c['status'] = 'NO_LINK_IN_MODEL'
             elif changed or missing:
                 c.update(status='STATUS_CHANGED_IN_STEP', changed=changed or
@@ -871,6 +1223,19 @@ def _cells_of(mctx, ent, s, plab, pname, cid, row, base, pts, acc, differs, flag
         c['words'] = cell_words(c, s)
         out.append(c)
     return out
+
+
+def _spacings(row, v0, values):
+    """The largest difference of ``values`` from ``v0`` in floating-point spacings at the scale
+    of the row (the larger of the value, the base value and the limit: a margin is formed as
+    limit minus value). None when nothing has a scale."""
+    scale = [abs(v0)] + [abs(x) for x in (row.get('value'),) if _num(x)]
+    lim = row.get('limit')
+    scale += [abs(x) for x in (lim if isinstance(lim, (list, tuple)) else [lim]) if _num(x)]
+    ulp = math.ulp(max(scale))
+    if not ulp > 0:
+        return None
+    return max((abs(v - v0) for v in values), default=0.0) / ulp
 
 
 def _step_words(s, k=0):
@@ -898,6 +1263,8 @@ def cell_words(c, s):
     accuracy)."""
     st = c['status']
     tail = f' ({c["friction"]})' if c.get('friction') else ''
+    if c.get('heaters_words') and tail:
+        tail = tail[:-1] + f'; {c["heaters_words"]})'
     if st in WORDS:
         return WORDS[st] + tail
     if st == 'LINEAR':
@@ -976,6 +1343,7 @@ def moves(mctx, built):
             for n in order[:TOP_SETTINGS]:
                 c = per[n]
                 top.append({'setting': n, 'estimate': c['estimate'], 'status': c['status'],
+                            **({'end': c['end']} if c.get('end') else {}),
                             'change_per_step': c['change_per_step'][0],
                             'd_per_unit': c['d_per_unit'][0], 'words': c['words']})
             m = {'label': lab, 'pass_name': row['pass_name'], 'class_id': row['class_id'],
@@ -1030,11 +1398,11 @@ COUNTED = ('LINEAR', 'NONLINEAR', 'NO_EFFECT_AT_THIS_POINT')
 NOT_ESTABLISHED_STATUSES = ('STATUS_CHANGED_IN_STEP', 'FAILED')
 
 
-def _candidates(built, ent, sname):
-    """Margin cells of a setting that can end a window: rows against entered or published
-    limits (A6 rule (b)); the others are listed beside."""
+def _candidates(built, ent, sname, end=None):
+    """Margin cells of a setting (at one friction end) that can end a window: rows against
+    entered or published limits (A6 rule (b)); the others are listed beside."""
     cells = [c for c in built['cells'] if c['of_pass'] == ent['label'] and c['setting'] == sname
-             and c['quantity'] == 'margin']
+             and c['quantity'] == 'margin' and c.get('end') == end]
     head = [c for c in cells if c['limit_origin'] in sc.HEADLINE_ORIGINS]
     beside = [c for c in cells if c['limit_origin'] not in sc.HEADLINE_ORIGINS]
     return head, beside
@@ -1094,22 +1462,36 @@ def window_jobs(mctx, built):
     for ent in built['passes']:
         if ent['status'] != 'COMPUTED':
             continue
-        for s in ent['settings']:
-            if s['status'] != 'COMPUTED':
+        for s0 in ent['settings']:
+            if s0['status'] != 'COMPUTED':
                 continue
-            head, beside = _candidates(built, ent, s['name'])
-            for direction in (+1, -1):
-                w = _window(mctx, ent, s, head, beside, direction)
-                built['windows'].append(w)
-                if w.get('_x') is None:
-                    continue
-                sp = perturb(ent['sub'], _BY_NAME[s['name']], w['_x'] - s['value'])
-                key = _job_key(ent['label'], s['name'], 'window', direction)
-                w['_suffix'] = (s['name'], 'window', direction)
-                w['_sub'] = sp
-                jobs.append((key, {'sub': sp}))
-                if s['name'] == 'reduction' and ent['next'] is not None:
-                    jobs.append((_job_key(key, 'next'), {'sub': _next_sub(ent['sub_next'], sp)}))
+            for end in [s0.get('end')] + list((s0.get('ends') or [])[1:]):
+                s = end_setting(ent, s0, end)
+                if not any(c['setting'] == s['name'] and c.get('end') == s.get('end')
+                           for c in built['cells']):
+                    continue                 # an end not assembled in this round
+                head, beside = _candidates(built, ent, s['name'], s.get('end'))
+                own = s is s0
+                for direction in (+1, -1):
+                    w = _window(mctx, ent, s, head, beside, direction)
+                    if s.get('end'):
+                        w['end'] = s['end']
+                    built['windows'].append(w)
+                    if w.get('_x') is None:
+                        continue
+                    sp = perturb(ent['sub'], _BY_NAME[s['name']], w['_x'] - s['value'])
+                    suffix = ((s['name'], 'window', direction) if own
+                              else (s['name'], s['end'], 'window', direction))
+                    key = _job_key(ent['label'], *suffix)
+                    job = {'sub': sp}
+                    if not own:
+                        job, _ = end_job(ent['_law'], s['end'], sp, _BY_NAME[s['name']])
+                    w['_suffix'] = suffix
+                    w['_sub'] = job['sub']
+                    jobs.append((key, job))
+                    if s['name'] == 'reduction' and ent['next'] is not None:
+                        jobs.append((_job_key(key, 'next'),
+                                     {'sub': _next_sub(ent['sub_next'], sp)}))
     return jobs
 
 
@@ -1190,14 +1572,14 @@ def finish_windows(mctx, built, states):
     ents = {e['label']: e for e in built['passes']}
     for w in built['windows']:
         ent = ents[w['label']]
+        s = end_setting(ent, _setting(ent, w['setting']), w.get('end'))
         if w['status'] is None:
             suffix = w.pop('_suffix')
             sp = w.pop('_sub')
-            s = _setting(ent, w['setting'])
             nx = s['name'] == 'reduction' and ent['next'] is not None
             t, why = table_of(mctx, ent, states, suffix, sp,
                               _next_sub(ent['sub_next'], sp) if nx else None)
-            head, _ = _candidates(built, ent, s['name'])
+            head, _ = _candidates(built, ent, s['name'], s.get('end'))
             w['check'] = _read_check(w, t, why, head)
             w['status'] = w['check']['status']
         w.pop('_x', None)
@@ -1206,7 +1588,7 @@ def finish_windows(mctx, built, states):
         w['window_status'] = w['status']
         if w['already_outside']:
             w['status'] = 'ALREADY_OUTSIDE'
-        w['sentence'] = window_sentence(w, _setting(ent, w['setting']))
+        w['sentence'] = window_sentence(w, s)
 
 
 def _lost_reason(ro, estimate):
@@ -1501,7 +1883,7 @@ def _tails(w, s):
 def _note(s, w):
     film = (' (it acts only through friction, which is held here)'
             if w['window_status'] == 'NO_LINK_IN_MODEL' and s['name'] in rr._SPEED_TERM_ONLY
-            else '')
+            and w.get('end') in (None, 'friction_held') else '')
     return film, (' One setting at a time, the others held'
                   + (f', {w["friction"]}' if w['friction'] else '') + '.')
 
@@ -1519,10 +1901,9 @@ def window_sentence(w, s):
 MERGED = ('NO_MARGIN_USED_UP_IN_RANGE', 'NO_LINK_IN_MODEL', 'NOT_ESTABLISHED')
 
 
-def setting_sentence(wr, wl, s):
-    """One sentence per setting: both directions in one when they give the same outcome."""
-    film, note = _note(s, wr)
-    head = f'{_name(s)} on {wr["pass_name"]}: '
+def _pair(wr, wl, s):
+    """(body, film note, tails) of the two directions of one setting at one end."""
+    film, _ = _note(s, wr)
     same = (wr['window_status'] == wl['window_status'] and wr['window_status'] in MERGED
             and wr['not_counted'] == wl['not_counted']
             and wr.get('only_no_effect') == wl.get('only_no_effect'))
@@ -1537,7 +1918,36 @@ def setting_sentence(wr, wl, s):
     else:
         body = _clause(wr, s) + '; ' + _clause(wl, s)
     wl2 = dict(wl, not_counted=[]) if wl['not_counted'] == wr['not_counted'] else wl
-    return head + body + film + '.' + note + _tails(wr, s) + _tails(wl2, s)
+    return body, film, _tails(wr, s) + _tails(wl2, s)
+
+
+def setting_sentence(wr, wl, s):
+    """One sentence per setting: both directions in one when they give the same outcome."""
+    _, note = _note(s, wr)
+    head = f'{_name(s)} on {wr["pass_name"]}: '
+    body, film, tails = _pair(wr, wl, s)
+    return head + body + film + '.' + note + tails
+
+
+def ends_sentence(by_end, settings):
+    """The one line of a film setting at several friction ends (SPEC24 package 8): each end
+    named in plain words, its own windows after it, never a range over the ends (A2: the ends
+    are two model assumptions, not bounds of what the mill does). ``by_end``: ``[(end, w_raise,
+    w_lower)]`` in the order of the ends, the case's own first; ``settings``: the setting
+    entry of each end."""
+    s0 = settings[by_end[0][0]]
+    out = f'{_name(s0)} on {by_end[0][1]["pass_name"]}: '
+    for i, (end, wr, wl) in enumerate(by_end):
+        s = settings[end]
+        body, film, tails = _pair(wr, wl, s)
+        lead = f'with {END_WORDS[end]}, '
+        if i:
+            out += ' ' + lead[:1].upper() + lead[1:]
+        else:
+            out += lead
+        out += body + film + (f' ({s["heaters_words"]})' if s.get('heaters_words') else '') \
+            + '.' + tails
+    return out + ' One setting at a time, the others held.'
 
 
 # ============================================================================== per pass
@@ -1576,7 +1986,9 @@ def pass_statements(mctx, built):
                                  'linear_change': w['linear_change']}
                     back.append({'setting': w['setting'], 'direction': w['direction'],
                                  'estimate': o['estimate'], 'change': o['back_within_at'],
-                                 'steps': list(s['steps']), 'ended_first_by': first})
+                                 'steps': list(s['steps']), 'ended_first_by': first,
+                                 **({'end': w['end']} if w.get('end') and w['end'] !=
+                                    s.get('end') else {})})
             outside.append({'class_id': cid, 'plain_name': row['plain_name'], 'estimates': ests,
                             'margin_fraction': row['margin_fraction'],
                             'limit_origin': row['limit_origin'], 'brought_back_by': back})
@@ -1585,9 +1997,80 @@ def pass_statements(mctx, built):
                        for cid, r in rows.items() if _status(r) == 'NOT_ASSESSABLE']
         st = {'label': lab, 'pass_name': sc.pass_name(lab, ent['p']['src']),
               'already_outside': outside, 'not_counted': not_counted}
+        fe = friction_ends_block(mctx, ent)
+        if fe is not None:
+            st['friction_ends'] = fe
         st['sentence'] = pass_sentence(st, ent)
         out.append(st)
     return out
+
+
+def friction_ends_block(mctx, ent):
+    """What the friction ends of the pass are and are not (once per pass; None when no film
+    setting runs at more than one end)."""
+    films = [s for s in ent['settings'] if s['status'] == 'COMPUTED'
+             and len(s.get('ends') or []) > 1]
+    if not films:
+        return None
+    lc = ent.get('_law') or {}
+    ends = films[0]['ends']
+    out = {'ends': list(ends), 'own_end': ends[0], 'settings': [s['name'] for s in films],
+           'law_status': lc.get('status', 'NOT_FORMED'), 'law_reason': lc.get('reason', ''),
+           'friction_used': lc.get('friction_used'), 'heat_share': lc.get('heat_share'),
+           'heaters_entered': bool(lc.get('heaters')), 'laws': {}}
+    sp = next((s for s in ent['settings'] if s['name'] == 'exit_speed'
+               and s['status'] == 'COMPUTED'), None)
+    u = ent['sub']['pass']['exit_speed_m_s']
+    h = (sp['steps_si'][0] if sp else _BY_NAME['exit_speed'].steps[0] * u)
+    for end, law in (lc.get('laws') or {}).items():
+        out['laws'][end] = dict(law['held'], dmu_du_per_m_s=law_slope(lc, end, u, h),
+                                speed_step_m_s=h, law=bproc.OFFSET_FRICTION_LAW)
+    out['sentence'] = friction_ends_sentence(mctx, out)
+    return out
+
+
+def friction_ends_sentence(mctx, fe):
+    """The sentence beside the speed results (A2): the ends are the tool's two assumptions,
+    the placeholder law is not fitted, published steel data show another shape, the tool's
+    sources hold no such measurement for aluminium in kerosene, so a mill can lie outside both
+    ends."""
+    trib = mctx.case.get('tribology') or {}
+    mu = fe.get('friction_used')
+    if fe['law_status'] != 'FORMED':
+        return ('The settings that act through the oil film (' + FILM_SETTING_WORDS + ') are '
+                'shown with friction as the case has it only: the friction law of the other end '
+                'could not be formed (' + (fe['law_reason'] or 'no base state') + ').')
+    if trib.get('use_computed_friction'):
+        src = ('the load-sharing law you entered' if fe['own_end'] == 'load_sharing_law'
+               else 'the tool\'s unfitted placeholder law')
+        lead = (f'Friction at this pass comes from {src} ({sc._g(mu)}); how it changes with '
+                'speed is not known.')
+    else:
+        lead = (f'Friction at this pass is your value {sc._g(mu)}; how it changes with speed is '
+                'not known.')
+    laws = []
+    for end in fe['ends']:
+        if end == 'friction_held':
+            laws.append('"friction does not change with speed"')
+        else:
+            d = fe['laws'][end]['dmu_du_per_m_s']
+            name = ('the tool\'s unfitted placeholder law' if end == 'placeholder_law'
+                    else 'the load-sharing law you entered')
+            laws.append(f'"friction changes as {name}" ({sc._g(d)} per m/s at this pass)')
+    t = (lead + ' The effect of ' + FILM_SETTING_WORDS + ' is shown at '
+         + {2: 'two ends', 3: 'three ends'}.get(len(laws), f'{len(laws)} ends')
+         + ', each one of the tool\'s '
+         'assumptions and not a limit of what the mill does: ' + '; '.join(laws) + '.')
+    if fe['heat_share'] == 'OFFSET_FROM_THE_COMPUTED_SHARE':
+        t += (' At a law end the strip\'s share of the bite heat follows the tool\'s computed '
+              'share in the same way.')
+    t += (' The placeholder law is not fitted; published measurements on steel show another '
+          'shape (friction falls quickly with speed, then levels off), so a mill can lie outside '
+          + ('both ends' if len(laws) == 2 else 'all of them')
+          + '; ' + NO_SUCH_MEASUREMENT + '.')
+    if fe['heaters_entered'] and fe['heat_share'] != 'HELD_NO_COMPUTED_SHARE':
+        t += ' The edge heaters\' heat is not in the computed share, so it is not in this estimate.'
+    return t
 
 
 def pass_sentence(st, ent):
@@ -1603,8 +2086,9 @@ def pass_sentence(st, ent):
                        f'{s["words"]} by about {_change_words(s, b["change"])}'
                        + (f' brings it back within its limit ({b["estimate"]})'
                           if b['estimate'] else ' brings it back within its limit')
-                       + f' by the linear estimate from {_steps_words(s)}, not checked by a '
-                       're-solved state')
+                       + f' by the linear estimate from {_steps_words(s)}'
+                       + (f' {END_FRICTION[b["end"]]}' if b.get('end') else '')
+                       + ', not checked by a re-solved state')
                 f = b['ended_first_by']
                 if f is not None:
                     bit += (', but the same move first uses up ' + _lc(f['plain_name'])
@@ -1627,6 +2111,8 @@ def pass_sentence(st, ent):
         s += (' Not counted in any window, as they are not assessable at the operating point: '
               + '; '.join(f'{_lc(r["plain_name"])}: {r["reason"]}' for r in st['not_counted'])
               + '.')
+    if st.get('friction_ends'):
+        s += ' ' + st['friction_ends']['sentence']
     return s
 
 
@@ -1636,16 +2122,35 @@ def setting_windows(built):
         if ent['status'] != 'COMPUTED':
             continue
         for s in ent['settings']:
-            ws = {w['direction']: w for w in built['windows']
-                  if w['label'] == ent['label'] and w['setting'] == s['name']}
             if s['status'] != 'COMPUTED':
                 out.append({'label': ent['label'], 'setting': s['name'],
                             'sentence': f'{_name(s)}: not available: {s["reason"]}.'})
                 continue
-            out.append({'label': ent['label'], 'setting': s['name'],
-                        'statuses': [ws['raise']['window_status'], ws['lower']['window_status']],
-                        'already_outside': bool(ws['raise']['already_outside']),
-                        'sentence': setting_sentence(ws['raise'], ws['lower'], s)})
+            ends = [s.get('end')] + list((s.get('ends') or [])[1:])
+            by = {}
+            for end in ends:
+                ws = {w['direction']: w for w in built['windows']
+                      if w['label'] == ent['label'] and w['setting'] == s['name']
+                      and w.get('end') == end}
+                if 'raise' in ws and 'lower' in ws:
+                    by[end] = ws
+            own = by[ends[0]]
+            line = {'label': ent['label'], 'setting': s['name'],
+                    'statuses': [own['raise']['window_status'], own['lower']['window_status']],
+                    'already_outside': bool(own['raise']['already_outside'])}
+            if len(by) > 1:
+                line['ends'] = [e for e in ends if e in by]
+                line['statuses_by_end'] = {e: [by[e]['raise']['window_status'],
+                                               by[e]['lower']['window_status']]
+                                           for e in line['ends']}
+                line['flags'] = sorted({f for e in line['ends']
+                                        for f in end_setting(ent, s, e).get('flags') or []})
+                line['sentence'] = ends_sentence(
+                    [(e, by[e]['raise'], by[e]['lower']) for e in line['ends']],
+                    {e: end_setting(ent, s, e) for e in line['ends']})
+            else:
+                line['sentence'] = setting_sentence(own['raise'], own['lower'], s)
+            out.append(line)
     return out
 
 
@@ -1656,7 +2161,8 @@ def output(mctx, built, n_states, workers, states):
     sw = setting_windows(built)
     passes = []
     for ent in built['passes']:
-        e = {k: v for k, v in ent.items() if k not in ('p', 'next', 'sub', 'sub_next', 'base')}
+        e = {k: v for k, v in ent.items() if k not in ('p', 'next', 'sub', 'sub_next', 'base')
+             and not k.startswith('_')}
         if ent.get('p') is not None:
             e['pass_name'] = sc.pass_name(ent['label'], ent['p']['src'])
             e['next_label'] = ent['next']['label'] if ent['next'] is not None else None
@@ -1680,8 +2186,148 @@ def output(mctx, built, n_states, workers, states):
                                       not in built['flags'] else []),
            'sentences': ([p['sentence'] for p in ps] + [m['sentence'] for m in mv]
                          + [x['sentence'] for x in sw])}
+    terms = speed_terms(mctx, built)
+    if terms:                                # key only then (package 8)
+        out['speed_terms'] = terms
+        out['sentences'] += [t['sentence'] for t in terms.values()]
     json.dumps(out, allow_nan=False)
     return out
+
+
+# ============================================================================== speed term
+SPEED_TERM_BASIS = (
+    'The speed term of the gauge budget from re-solved states (SPEC24 package 8): at each '
+    'friction end, the change of the roll force with the exit speed is the sensitivity run\'s '
+    'own cell of the roll force against the exit speed (central difference of the re-solved '
+    'states at the small step; both steps when not linear), and the gauge change per speed '
+    'change at the held setting is that force change over (mill modulus + kiss stiffness - '
+    'dF/dh) of the base state (foil_gauge.gauge_sensitivities, the budget\'s own gauge '
+    'responses); e_u = (u/h) dh/du. It counts a strain-rate effect only where the rate factor '
+    'is applied in the states (use_rate_temperature).')
+
+
+def _value_cell(built, lab, end, quantity='value'):
+    return next((c for c in built['cells'] if c['pass_label'] == lab and c['of_pass'] == lab
+                 and c['setting'] == 'exit_speed' and c['class_id'] == 'mill_force'
+                 and c['quantity'] == quantity and c.get('end') == end), None)
+
+
+def speed_terms(mctx, built):
+    """``{label: entry}`` for every pass whose exit speed was run: per friction end the roll
+    force against the exit speed (the run's own cell) and the speed elasticity of each gauge
+    response it gives, with the budget's own elasticity beside and the check that the force
+    cell and the roll-force margin cell agree (the two numbers the speed-change row and the
+    sensitivity share)."""
+    from . import foil_gauge
+    out = {}
+    for ent in built['passes']:
+        if ent['status'] != 'COMPUTED' or not ent.get('base'):
+            continue
+        s = next((x for x in ent['settings'] if x['name'] == 'exit_speed'
+                  and x['status'] == 'COMPUTED'), None)
+        if s is None:
+            continue
+        lab = ent['label']
+        g = (ent['base'].get('gauge') or {}).get(lab) or {}
+        forces = sc._get(ent.get('_base_state'), 'setup_gauge_forces')
+        u, h1 = ent['sub']['pass']['exit_speed_m_s'], ent['sub']['pass']['exit_thickness_m']
+        entry = {'label': lab, 'pass_name': sc.pass_name(lab, ent['p']['src']),
+                 'exit_speed_m_s': u, 'speed_steps_m_s': list(s['steps_si']),
+                 'budget_own_elasticities': {e: (v or {}).get('exit_speed') for e, v in
+                                             (g.get('elasticities') or {}).items()},
+                 'budget_own_friction_slope_per_m_s': g.get('friction_slope_per_m_s'),
+                 'budget_own_law': sc.law_words(mctx.case),
+                 'mill_modulus_n_m': g.get('mill_modulus_n_m'),
+                 'kiss_stiffness_n_m': dict(g.get('kiss_stiffness_n_m') or {}),
+                 'ends': {}, 'basis': SPEED_TERM_BASIS}
+        for end in [s.get('end')] + list((s.get('ends') or [])[1:]):
+            c = _value_cell(built, lab, end)
+            m = _value_cell(built, lab, end, 'margin')
+            name = end or 'as_entered'
+            e_out = {'end': name, 'words': END_WORDS.get(end, 'as the case has it'),
+                     'status': c['status'] if c else 'NOT_FORMED',
+                     'reason': (c or {}).get('reason') or '',
+                     'dforce_du_n_per_m_s': None, 'elasticities': {}, 'reasons': {}}
+            if c and c['status'] in ('LINEAR', 'NONLINEAR'):
+                sl = list(c['d_per_unit'])
+                e_out['dforce_du_n_per_m_s'] = sl[0]
+                e_out['dforce_du_large_step_n_per_m_s'] = sl[1]
+                e_out['force_elasticity'] = [x * u / c['base_value'] for x in sl] \
+                    if c['base_value'] else None
+                for est, k in (g.get('kiss_stiffness_n_m') or {}).items():
+                    if k is None or not isinstance(forces, dict) or \
+                            forces.get('status') != 'COMPUTED':
+                        e_out['reasons'][est] = (g.get('reasons') or {}).get(est) or \
+                            'no gauge response of this estimate in the base state'
+                        continue
+                    try:
+                        es = [foil_gauge.gauge_sensitivities(
+                            dict(forces['forces'], mu=x), g['mill_modulus_n_m'], k)[
+                                'dh_dfriction_m'] * u / h1 for x in sl]
+                    except bproc.SECTION_ERRORS as exc:
+                        e_out['reasons'][est] = str(exc)
+                        continue
+                    e_out['elasticities'][est] = es[0] if c['status'] == 'LINEAR' else max(
+                        es, key=abs)
+                    e_out.setdefault('elasticities_by_step', {})[est] = es
+                if m and m['status'] in ('LINEAR', 'NONLINEAR'):
+                    # the margin of a maximum moves against the force: the same states, so the
+                    # two agree within what the model resolves of the roll force (L13: the
+                    # class accuracy, ten times the base-to-tightened difference, per step)
+                    lim = abs(m['base_value'] + c['base_value'])
+                    tol = ((m['accuracy'] or 0.0) + 4 * sys.float_info.epsilon * lim) \
+                        / s['steps_si'][0]
+                    d = abs(-m['d_per_unit'][0] - sl[0])
+                    e_out['agrees_with_force_margin_cell'] = {
+                        'margin_cell_d_per_unit': m['d_per_unit'][0],
+                        'difference': d, 'tolerance': tol,
+                        'tolerance_from': 'the roll force\'s measured accuracy (L13) plus the '
+                                          'rounding of limit minus force, over the small speed '
+                                          'step',
+                        'status': 'AGREES' if d <= tol else 'DIFFERS'}
+            entry['ends'][name] = e_out
+        entry['sentence'] = speed_term_sentence(entry)
+        out[lab] = entry
+    return out
+
+
+_GAUGE_WORDS = {'gap_open': 'with the gap open',
+                'rolls_touch': 'with the work rolls touching outside the strip'}
+
+
+def speed_term_sentence(entry):
+    """The speed term of the gauge budget from the re-solved states, end by end, with the
+    budget's own estimate beside (L17: an elasticity below the budget's measured accuracy
+    reads "no effect")."""
+    def el(x):
+        return (sc.NO_EFFECT if abs(x) < sc.ELASTICITY_ACCURACY else sc._g(x))
+    parts = []
+    for e in entry['ends'].values():
+        lead = f'with {e["words"]}, '
+        if e['status'] in ('LINEAR', 'NONLINEAR') and e['elasticities']:
+            ests = [f'{el(e["elasticities"][k])} {w}' for k, w in _GAUGE_WORDS.items()
+                    if k in e['elasticities']]
+            f = e['dforce_du_n_per_m_s']
+            parts.append(lead + f'the roll force {"falls" if f < 0 else "rises"} by '
+                         f'{sc.q(abs(f), "N")} per m/s of exit speed, a gauge elasticity to '
+                         'speed of '
+                         + ' and '.join(ests)
+                         + (' (not linear: the larger of the two steps)'
+                            if e['status'] == 'NONLINEAR' else ''))
+        elif e['status'] == 'NO_LINK_IN_MODEL':
+            parts.append(lead + 'the model has no link from the speed to the roll gap')
+        elif e['status'] == 'NO_EFFECT_AT_THIS_POINT':
+            parts.append(lead + 'the roll force shows ' + sc.NO_EFFECT)
+        else:
+            parts.append(lead + 'the speed term is not established (a re-solved state did not '
+                                'finish or changed within the step)')
+    own = entry.get('budget_own_elasticities') or {}
+    beside = [f'{el(own[k])} {w}' for k, w in _GAUGE_WORDS.items() if own.get(k) is not None]
+    return (f'Speed term of the gauge budget on {entry["pass_name"]}, from re-solved states: '
+            + '; '.join(parts) + '.'
+            + (' The budget\'s own estimate from the mean slope of '
+               + entry.get('budget_own_law', 'the tool\'s unfitted placeholder law') + ': '
+               + ' and '.join(beside) + '.' if beside else ''))
 
 
 def _public(d):

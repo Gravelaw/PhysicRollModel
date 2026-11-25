@@ -1624,9 +1624,10 @@ def _status_estimates(ctx, vals, lim, key='sum'):
     return est
 
 
-def _choose(ctx, classes, ent, budgets, value_of=None):
+def _choose(ctx, classes, ent, budgets, value_of=None, estimates_of=None):
     """Judge every class that applies; the row takes the one with the smallest margin
-    fraction (ties: catalogue order)."""
+    fraction (ties: catalogue order). ``estimates_of(vals, limit)``: the estimates the status
+    uses (default ``_status_estimates``)."""
     h, width = ent['_src']['exit_thickness_m'], ctx.case['pass']['width_m']
     best = None
     for i, c in enumerate(classes):
@@ -1637,7 +1638,8 @@ def _choose(ctx, classes, ent, budgets, value_of=None):
             continue
         vals, how = value_of(c) if value_of else _class_values(ctx, c, ent, budgets)
         c['how'] = how
-        est = _status_estimates(ctx, vals, c['limit_fraction'])
+        est = (estimates_of(vals, c['limit_fraction']) if estimates_of
+               else _status_estimates(ctx, vals, c['limit_fraction']))
         if not est:
             c['status'] = 'COMPARED'
             continue
@@ -1687,6 +1689,12 @@ def _budget_tail(ctx, ent, budget):
         s += (' Not counted on this pass, as the tool has no elasticity for it: '
               + ', '.join(short[k] for k in budget['missing']) + ' (it needs the oil and '
               'friction inputs).')
+    if any(t['key'] == 'exit_speed' for t in (budget or {}).get('terms') or []):
+        # SPEC24 package 8: the sum keeps the budget's own speed term (said here)
+        s += (' The speed term of this sum is the budget\'s own estimate (the mean slope of '
+              f'{law_words(ctx.case)} between {_g(_SLOPE_A)} and {_g(_SLOPE_B)} m/s); '
+              'the speed-change row gives it from re-solved states at each friction end where '
+              'the sensitivity run covers the pass.')
     s += ' ' + BUDGET_WHAT.format(held=g['held'])
     loop = (budget or {}).get('loop') or {}
     st = loop.get('status')
@@ -1878,12 +1886,21 @@ def _fill_off_gauge(ctx, row, p):
     if ent['status'] != 'COMPUTED':
         return _not_assessable(row, ent['reason'] or 'no gauge sensitivities for this pass',
                                _engine_reason(ctx, p))
+    rs = (getattr(ctx, 'speed_resolved', None) or {}).get(p['label'])
+    own = ent.get('friction_slope_per_m_s') is not None
+    row['speed_term_source'] = ('resolved_states' if rs is not None else
+                                'budget_own_estimate' if own else 'none')
     if d is None:
+        then = (' Once it is entered, the speed term comes from the re-solved states of the '
+                'sensitivity run at each friction end.' if rs is not None else
+                ' Once it is entered, ' + _lc_first(own_speed_term(ctx.case)) if own else '')
         row.update(status='NOT_ASSESSED_NEEDS_YOUR_VALUE', _own=(
             f'{row["plain_name"]} on {row["pass_name"]}: not assessed: needs your value: the '
             'size of the speed change at the head and tail of the coil, as a share of the '
-            'running speed (no typical size is published in the tool\'s sources).'))
+            'running speed (no typical size is published in the tool\'s sources).' + then))
         return row
+    if rs is not None:
+        return _fill_off_gauge_resolved(ctx, row, p, ent, rs, d)
     vals = {}
     for e, el in ent['elasticities'].items():
         if el is not None and el.get('exit_speed') is not None:
@@ -1904,9 +1921,8 @@ def _fill_off_gauge(ctx, row, p):
             if len(est) > 1 else q(est[0]['value'], 'fraction'))
     what = (f'{what} of the gauge for a speed change of {q(d, "fraction")} (entered by you), '
             'at a held setting')
-    law = (' It rests on the tool\'s placeholder law of friction against speed; published '
-           'measurements on steel show another shape, and nothing is published for aluminium '
-           'in kerosene.' if ent.get('friction_slope_per_m_s') is not None else '')
+    law = (' ' + own_speed_term(ctx.case) + SPEED_LAW_WORDS
+           if ent.get('friction_slope_per_m_s') is not None else '')
     if not _is_last(ctx, p):
         row.update(status='NO_PUBLISHED_LIMIT', _own=(
             f'{row["plain_name"]} on {row["pass_name"]}: {what}; the product\'s tolerance '
@@ -1941,6 +1957,118 @@ def _fill_off_gauge(ctx, row, p):
     row['_core'] = (f'{row["plain_name"]} on {row["pass_name"]}: {what}; limit at most '
                     f'{q(c["limit_fraction"], "fraction")}, {src}. {verdict}' + _room(row))
     row['_own'] = row['_core'] + law
+    return row
+
+
+# SPEC24 package 8: what the speed term of the budget rests on, said in the row
+_SLOPE_A, _SLOPE_B = bproc.SLOPE_REFERENCE_SPEEDS_M_S
+def law_words(case):
+    """The friction law whose mean slope the budget's own speed term reads."""
+    return ('the load-sharing law you entered' if bproc.is_load_sharing(case.get('tribology'))
+            else 'the tool\'s unfitted placeholder law')
+
+
+def own_speed_term(case):
+    return ('Its speed term is the budget\'s own estimate: the mean slope of '
+            f'{law_words(case)} of friction against speed between {_g(_SLOPE_A)} and '
+            f'{_g(_SLOPE_B)} m/s times the roll force\'s friction derivative, not re-solved '
+            'states (run the sensitivity with the exit speed for re-solved states at each '
+            'friction end).')
+SPEED_LAW_WORDS = (' Published measurements on steel show another shape of friction against '
+                   'speed, and the tool\'s sources hold no such measurement for aluminium '
+                   'in kerosene.')
+RESOLVED_SPEED_TERM = (
+    ' The speed term comes from re-solved states of the sensitivity run at each friction end; '
+    'the ends are two model assumptions, not bounds of what the mill does, and a mill can lie '
+    'outside both.')
+END_STATUS_WORDS = {
+    'NO_LINK_IN_MODEL': ('the model has no link from the speed to the roll gap at this end, so '
+                         'it gives no speed term (a gap of the model; it says nothing about the '
+                         'mill)'),
+    'NO_EFFECT_AT_THIS_POINT': NO_EFFECT,
+}
+
+
+def _lc_first(t):
+    return t[:1].lower() + t[1:]
+
+
+def _fill_off_gauge_resolved(ctx, row, p, ent, rs, d):
+    """The speed-change row from re-solved states (SPEC24 package 8): each friction end that
+    gives a speed term is an estimate of its own with each gauge response; an end without a
+    term (no link at that end, no effect, a state that did not finish) gives no number and is
+    named in the row. No end is a bound of the mill (A2)."""
+    names = _estimate_names(ctx)
+    valued, unvalued = [], []
+    for end, e in rs['ends'].items():
+        if e['status'] in ('LINEAR', 'NONLINEAR') and e['elasticities']:
+            got = [(est, abs(e['elasticities'][est]) * d) for est in STATUS_ESTIMATES
+                   if est in e['elasticities']]
+            if len(got) == 2 and got[0][1] == got[1][1]:
+                got = got[:1]
+            for est, v in got:
+                valued.append({'name': f'{names[est]}, with {e["words"]}', 'value': v,
+                               'rss': v, 'estimate': f'{est}|{end}', 'end': end})
+        else:
+            unvalued.append(f'with {e["words"]}, ' + END_STATUS_WORDS.get(
+                e['status'], 'not established (a re-solved state did not finish or changed '
+                             'within the step)'))
+    row['speed_term'] = {'source': 'resolved_states',
+                         'ends': {k: {x: v[x] for x in ('status', 'dforce_du_n_per_m_s',
+                                                        'elasticities') if x in v}
+                                  for k, v in rs['ends'].items()},
+                         'budget_own_elasticities': rs.get('budget_own_elasticities')}
+    if not valued:
+        return _not_assessable(row, 'the re-solved states give no speed term at any friction '
+                                    'end: ' + '; '.join(unvalued))
+    row.update(value=max(e['value'] for e in valued), value_unit='fraction',
+               value_range=[min(e['value'] for e in valued), max(e['value'] for e in valued)],
+               estimates=[{'name': e['name'], 'value': e['value']} for e in valued]
+               if len(valued) > 1 else None,
+               estimates_of='the gauge response with the gap open and with the work rolls '
+                            'touching outside the strip, at each friction end that gives a '
+                            'speed term',
+               quantity='gauge change at the stated speed change, as a share of the gauge')
+    what = ' and '.join(f'{q(e["value"], "fraction")} {e["name"]}' for e in valued)
+    what = (f'{what} of the gauge for a speed change of {q(d, "fraction")} (entered by you), '
+            'at a held setting')
+    tail = ((' ' + _cap('; '.join(unvalued)) + '.') if unvalued else '') + RESOLVED_SPEED_TERM \
+        + SPEED_LAW_WORDS
+    if not _is_last(ctx, p):
+        row.update(status='NO_PUBLISHED_LIMIT', _own=(
+            f'{row["plain_name"]} on {row["pass_name"]}: {what}; the product\'s tolerance '
+            'applies to the finished strip, so no limit is compared on this pass.' + tail))
+        return row
+    if ctx.doubled == 'yes':
+        return _not_assessable(row, 'the product\'s tolerance applies to the foil after the '
+                                    'doubled last pass, which the tool does not model')
+    classes = _thickness_classes(ctx)
+    ent['_src'] = p['src']
+
+    def value_of(c):
+        return valued, {'judged_by': c['judged_by'], 'note': 'a change of the whole strip: no '
+                        'averaging and no edge drop'}
+    best = _choose(ctx, classes, ent, {}, value_of,
+                   estimates_of=lambda vals, lim: [dict(x, limit=lim) for x in vals])
+    if best is None:
+        row.update(status='NO_PUBLISHED_LIMIT', _own=(
+            f'{row["plain_name"]} on {row["pass_name"]}: {what}; no tolerance class of the '
+            'product can be compared here.' + tail))
+        return row
+    _, c, est, j, _ = best
+    row.update(j)
+    row.update(limit=c['limit_fraction'], limit_kind='maximum', limit_unit='fraction',
+               tolerance_class=c['name'],
+               limit_source=_source(c['name'], c['sources'], c['read_tag'], c['limit_text']))
+    if c['origin'] == 'entered':
+        row['limit_origin'] = 'entered'
+    src = 'entered by you' if c['origin'] == 'entered' else f'published: {_class_words(c)}'
+    verdict = (_ESTIMATE_VERDICT[j['status']] if j['status'] in _ESTIMATE_VERDICT
+               else ('Within the limit.' if j['status'] == 'WITHIN_LIMIT'
+                     else 'Outside the limit.'))
+    row['_core'] = (f'{row["plain_name"]} on {row["pass_name"]}: {what}; limit at most '
+                    f'{q(c["limit_fraction"], "fraction")}, {src}. {verdict}' + _room(row))
+    row['_own'] = row['_core'] + tail
     return row
 
 
@@ -2958,7 +3086,6 @@ def section(case, result, gauge_forces=None):
                            'pass_name': pass_name(p['label'], p['src']),
                            'rows': rows, 'weakest': _weakest(rows)})
     route_rows = [_route_row(ctx, r, doubled) for r in route_reg]
-    every = [r for p in out_passes for r in p['rows']] + route_rows
     for e in ctx.gauge['passes']:
         e.pop('_src', None)
     # SPEC24 package 7: Part B, how each setting moves each margin of a pass (opt-in; inside
@@ -2966,6 +3093,8 @@ def section(case, result, gauge_forces=None):
     ctx.per_pass_reg = per_pass_reg
     ctx.rows_by_label = {p['label']: {r['class_id']: r for r in p['rows']} for p in out_passes}
     sensitivity = _sensitivity(ctx, sc)
+    _apply_speed_terms(ctx, sensitivity, out_passes, per_pass_reg, doubled)
+    every = [r for p in out_passes for r in p['rows']] + route_rows
     sentences = []
     flags = [CHECKED_FLAG]
     if scope['status'] != 'SINGLE_STAND_SCREEN':
@@ -3042,6 +3171,37 @@ def _sensitivity(ctx, sc):
         return setup_sensitivity.section(ctx, sc)
     except bproc.SECTION_ERRORS as exc:
         return bproc.failed('setup_check.sensitivity', exc)
+
+
+def _apply_speed_terms(ctx, sens, out_passes, per_pass_reg, doubled):
+    """SPEC24 package 8: the speed-change row of a pass whose exit speed the sensitivity run
+    re-solved takes its speed term from those states (``setup_sensitivity.speed_terms``) in
+    place of the budget's own estimate; the row is formed again by its filler and the pass's
+    weakest margin with it. The gauge block keeps the re-solved terms beside the budget's."""
+    terms = (sens or {}).get('speed_terms') if isinstance(sens, dict) else None
+    if not terms:
+        return
+    ctx.speed_resolved = terms
+    reg = next((r for r in per_pass_reg if r['id'] == 'off_gauge_speed_change'), None)
+    by_label = {p['label']: p for p in ctx.checked}
+    for op in out_passes:
+        lab = op['label']
+        if lab not in terms:
+            continue
+        g = ctx.gauge_by_label.get(lab)
+        if g is not None:
+            g['speed_term_from_resolved_states'] = {
+                k: {x: v[x] for x in ('status', 'dforce_du_n_per_m_s', 'elasticities')
+                    if x in v} for k, v in terms[lab]['ends'].items()}
+        if reg is None:
+            continue
+        new = _pass_row(ctx, reg, by_label[lab], doubled)
+        if g is not None:
+            g.pop('_src', None)
+        op['rows'] = [new if r['class_id'] == 'off_gauge_speed_change' else r
+                      for r in op['rows']]
+        op['weakest'] = _weakest(op['rows'])
+        ctx.rows_by_label[lab]['off_gauge_speed_change'] = new
 
 
 def rows_from_states(mctx, items):
