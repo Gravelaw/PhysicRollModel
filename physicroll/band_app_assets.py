@@ -1299,6 +1299,8 @@ APP_JS = r''''use strict';
   var STRK = ' fill="none" stroke="var(--ink)" stroke-width="2"';
   function T(x, y, s, a) { return '<text class="lbl" x="' + x + '" y="' + y + '" font-size="9"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + s + '</text>'; }
   function strip(y) { return '<rect x="6" y="' + y + '" width="108" height="14" fill="var(--strip)" stroke="var(--strip-edge)"/>'; }
+  // a top view of the strip runs up the page, as in the strip drawing: this arrow stands beside it
+  var UP = '<path d="M64 60V8m-4 6l4-6 4 6" fill="none" stroke="var(--ink)" stroke-width="1.5"/>' + T(70, 30, 'rolling') + T(70, 41, 'direction');
   function roll(cx, cy, r) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>'; }
   var PICTOS = {
     nozzle: '<rect x="8" y="6" width="104" height="6" fill="var(--soft)"/>' +
@@ -1328,9 +1330,9 @@ APP_JS = r''''use strict';
     drips: '<rect x="20" y="6" width="80" height="8" fill="var(--soft)"/>' +
       [40, 62, 84].map(function (x) { return '<path d="M' + x + ' 18q-5 9 0 12q5-3 0-12z" fill="var(--blue)"/>'; }).join('') +
       strip(48) + '<ellipse cx="62" cy="55" rx="10" ry="4" fill="var(--soft)" opacity=".6"/>' + T(60, 76, 'stain after annealing', 'middle'),
-    tension_lines: strip(26) + '<rect x="6" y="26" width="108" height="30" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      [16, 22, 28, 34, 40, 46].map(function (y) { return '<path d="M10 ' + (y + 10) + 'h100" stroke="var(--ink)" stroke-width=".8"/>'; }).join('') +
-      '<path d="M8 66h20m-6-4l6 4-6 4" stroke="var(--ink)" fill="none"/>' + T(34, 70, 'low tension: fine lines'),
+    tension_lines: '<rect x="8" y="4" width="48" height="58" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
+      [14, 20, 26, 32, 38, 44, 50].map(function (x) { return '<path d="M' + x + ' 4v58" stroke="var(--ink)" stroke-width=".8"/>'; }).join('') +
+      UP + T(8, 74, 'low tension: fine lines'),
     chatter: roll(40, 18, 12) + roll(40, 52, 12) + '<path d="M58 14q4 4 0 8M64 10q6 8 0 16M58 48q4 4 0 8M64 44q6 8 0 16" fill="none" stroke="var(--orange)" stroke-width="2"/>' +
       '<path d="M4 35h112" stroke="var(--strip-edge)" stroke-width="5"/>' + [76, 86, 96, 106].map(function (x) { return '<path d="M' + x + ' 31v8" stroke="var(--ink)" stroke-width="2"/>'; }).join('') +
       T(72, 76, 'gap opens and closes'),
@@ -1355,9 +1357,9 @@ APP_JS = r''''use strict';
       T(90, 26, 'once per coil turn', 'middle'),
     yield_bend: roll(60, 46, 16) + '<path d="M6 22q40 0 54 8q14 8 54-8" fill="none" stroke="var(--strip-edge)" stroke-width="6"/>' +
       '<path d="M44 20l3 8M52 22l3 8M66 22l3 8" stroke="var(--ink)"/>' + T(60, 76, 'yields unevenly when bent', 'middle'),
-    herringbone: strip(22) + '<rect x="6" y="22" width="108" height="36" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      [20, 44, 68, 92].map(function (x) { return '<path d="M' + x + ' 26l10 14-10 14" fill="none" stroke="var(--ink)" stroke-width="2"/>'; }).join('') +
-      T(60, 72, 'V-shaped marks', 'middle'),
+    herringbone: '<rect x="8" y="4" width="48" height="58" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
+      [18, 31, 44, 57].map(function (y) { return '<path d="M12 ' + y + 'l20-9 20 9" fill="none" stroke="var(--ink)" stroke-width="2"/>'; }).join('') +
+      UP + T(8, 74, 'V-shaped marks'),
     skid: roll(40, 24, 16) + '<path d="M4 44h112" stroke="var(--strip-edge)" stroke-width="6"/>' +
       '<path d="M60 24h22m-5-4l5 4-5 4M60 52h12m-4-3l4 3-4 3" stroke="var(--orange)" stroke-width="2" fill="none"/>' +
       '<path d="M84 40l6 8M92 40l3 8" stroke="var(--ink)"/>' + T(86, 22, 'roll slides') + T(60, 74, 'skid marks', 'middle')
@@ -1459,14 +1461,19 @@ APP_JS = r''''use strict';
   }
   // ------------------------------------------------------------------ input view
   var STEP_IDS = ['see', 'rolling', 'mill'];
+  // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
+  // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
+  // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
+  var PICK_DIR = '<g class="rolldir"><path d="M86 72V10M81 16l5-6 5 6"/>' +
+    '<text x="94" y="38" font-size="13">rolling</text><text x="94" y="54" font-size="13">direction</text></g>';
+  var PICK_STRIP = '<rect x="6" y="4" width="68" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>';
   var PICK_ART = {
-    longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="10" width="148" height="60" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      '<rect x="40" y="10" width="7" height="60" fill="var(--ink)"/><rect x="92" y="10" width="7" height="60" fill="var(--ink)"/>' +
-      '<rect x="118" y="10" width="5" height="60" fill="var(--ink)" opacity=".7"/><path d="M14 76h40m-6-4l6 4-6 4" stroke="var(--soft)" fill="none"/>' +
-      '<text x="58" y="79" font-size="9" class="softtext">rolling direction</text></svg>',
-    transverse: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="10" width="148" height="60" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      [24, 46, 68, 90, 112, 134].map(function (x) { return '<rect x="' + x + '" y="10" width="3.5" height="60" fill="var(--ink)"/>'; }).join('') +
-      '<path d="M14 76h40m-6-4l6 4-6 4" stroke="var(--soft)" fill="none"/><text x="58" y="79" font-size="9" class="softtext">rolling direction</text></svg>',
+    longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
+      '<rect x="18" y="4" width="6" height="72" fill="var(--ink)"/><rect x="42" y="4" width="6" height="72" fill="var(--ink)"/>' +
+      '<rect x="58" y="4" width="4" height="72" fill="var(--ink)" opacity=".7"/>' + PICK_DIR + '</svg>',
+    transverse: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
+      [10, 22, 34, 46, 58, 70].map(function (y) { return '<rect x="6" y="' + (y - 1.5) + '" width="68" height="3" fill="var(--ink)"/>'; }).join('') +
+      PICK_DIR + '</svg>',
     unsure: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="10" width="148" height="60" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
       '<text x="80" y="52" font-size="34" text-anchor="middle" class="softtext">?</text></svg>'
   };

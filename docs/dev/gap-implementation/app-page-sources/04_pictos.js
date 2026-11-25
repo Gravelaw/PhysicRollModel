@@ -3,6 +3,8 @@
   var STRK = ' fill="none" stroke="var(--ink)" stroke-width="2"';
   function T(x, y, s, a) { return '<text class="lbl" x="' + x + '" y="' + y + '" font-size="9"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + s + '</text>'; }
   function strip(y) { return '<rect x="6" y="' + y + '" width="108" height="14" fill="var(--strip)" stroke="var(--strip-edge)"/>'; }
+  // a top view of the strip runs up the page, as in the strip drawing: this arrow stands beside it
+  var UP = '<path d="M64 60V8m-4 6l4-6 4 6" fill="none" stroke="var(--ink)" stroke-width="1.5"/>' + T(70, 30, 'rolling') + T(70, 41, 'direction');
   function roll(cx, cy, r) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>'; }
   var PICTOS = {
     nozzle: '<rect x="8" y="6" width="104" height="6" fill="var(--soft)"/>' +
@@ -32,9 +34,9 @@
     drips: '<rect x="20" y="6" width="80" height="8" fill="var(--soft)"/>' +
       [40, 62, 84].map(function (x) { return '<path d="M' + x + ' 18q-5 9 0 12q5-3 0-12z" fill="var(--blue)"/>'; }).join('') +
       strip(48) + '<ellipse cx="62" cy="55" rx="10" ry="4" fill="var(--soft)" opacity=".6"/>' + T(60, 76, 'stain after annealing', 'middle'),
-    tension_lines: strip(26) + '<rect x="6" y="26" width="108" height="30" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      [16, 22, 28, 34, 40, 46].map(function (y) { return '<path d="M10 ' + (y + 10) + 'h100" stroke="var(--ink)" stroke-width=".8"/>'; }).join('') +
-      '<path d="M8 66h20m-6-4l6 4-6 4" stroke="var(--ink)" fill="none"/>' + T(34, 70, 'low tension: fine lines'),
+    tension_lines: '<rect x="8" y="4" width="48" height="58" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
+      [14, 20, 26, 32, 38, 44, 50].map(function (x) { return '<path d="M' + x + ' 4v58" stroke="var(--ink)" stroke-width=".8"/>'; }).join('') +
+      UP + T(8, 74, 'low tension: fine lines'),
     chatter: roll(40, 18, 12) + roll(40, 52, 12) + '<path d="M58 14q4 4 0 8M64 10q6 8 0 16M58 48q4 4 0 8M64 44q6 8 0 16" fill="none" stroke="var(--orange)" stroke-width="2"/>' +
       '<path d="M4 35h112" stroke="var(--strip-edge)" stroke-width="5"/>' + [76, 86, 96, 106].map(function (x) { return '<path d="M' + x + ' 31v8" stroke="var(--ink)" stroke-width="2"/>'; }).join('') +
       T(72, 76, 'gap opens and closes'),
@@ -59,9 +61,9 @@
       T(90, 26, 'once per coil turn', 'middle'),
     yield_bend: roll(60, 46, 16) + '<path d="M6 22q40 0 54 8q14 8 54-8" fill="none" stroke="var(--strip-edge)" stroke-width="6"/>' +
       '<path d="M44 20l3 8M52 22l3 8M66 22l3 8" stroke="var(--ink)"/>' + T(60, 76, 'yields unevenly when bent', 'middle'),
-    herringbone: strip(22) + '<rect x="6" y="22" width="108" height="36" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
-      [20, 44, 68, 92].map(function (x) { return '<path d="M' + x + ' 26l10 14-10 14" fill="none" stroke="var(--ink)" stroke-width="2"/>'; }).join('') +
-      T(60, 72, 'V-shaped marks', 'middle'),
+    herringbone: '<rect x="8" y="4" width="48" height="58" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
+      [18, 31, 44, 57].map(function (y) { return '<path d="M12 ' + y + 'l20-9 20 9" fill="none" stroke="var(--ink)" stroke-width="2"/>'; }).join('') +
+      UP + T(8, 74, 'V-shaped marks'),
     skid: roll(40, 24, 16) + '<path d="M4 44h112" stroke="var(--strip-edge)" stroke-width="6"/>' +
       '<path d="M60 24h22m-5-4l5 4-5 4M60 52h12m-4-3l4 3-4 3" stroke="var(--orange)" stroke-width="2" fill="none"/>' +
       '<path d="M84 40l6 8M92 40l3 8" stroke="var(--ink)"/>' + T(86, 22, 'roll slides') + T(60, 74, 'skid marks', 'middle')
