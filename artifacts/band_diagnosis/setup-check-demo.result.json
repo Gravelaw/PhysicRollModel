@@ -14702,11 +14702,1269 @@
       "SET_UP_CHECKED",
       "SET_UP_OUTSIDE_A_LIMIT"
     ],
+    "flatness": {
+      "basis": [
+        "Per roll-model level, the largest in-mill I-units of the low-order shape at the bending in use (the order-0 to order-2 fit on the zones or slices) plus the largest I-units of the steady heat stripes with tension feedback: the sum of the two peaks, an upper bound on the peak of their sum (the two are computed on different grids).",
+        "Compared with a product limit in I-units on the last checked pass when it is measured in the mill, on-line under tension, off-line without levelling or without a stated condition (each said in the row); a limit after tension levelling, a wave height, a sag or a count of waves is not compared [open point O6: no conversion is built]."
+      ],
+      "classes": [
+        {
+          "condition": "not_stated",
+          "high": 0.005,
+          "name": "wave height limit at 1.0 m span across classes",
+          "origin": "catalogue",
+          "read_tag": "full_text",
+          "record": "Waves",
+          "sources": [
+            "BF-S1"
+          ],
+          "status": "OTHER_UNIT_NOT_COMPARED",
+          "status_words": "in another unit than the tool computes",
+          "unit": "m"
+        },
+        {
+          "condition": "not_stated",
+          "high": 0.01,
+          "name": "wave height limit at 1.5\u20132 m span across classes",
+          "origin": "catalogue",
+          "read_tag": "full_text",
+          "record": "Waves",
+          "sources": [
+            "BF-S1"
+          ],
+          "status": "OTHER_UNIT_NOT_COMPARED",
+          "status_words": "in another unit than the tool computes",
+          "unit": "m"
+        }
+      ],
+      "not_supplied": false,
+      "passes": [
+        {
+          "label": "S1 0.260->0.135 mm (assumed stock route)",
+          "levels": {
+            "kernel": {
+              "bending_for_flat_n_per_chock": 1177.5537516337931,
+              "low_order_peak_i_units": 16.642626780768076,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 16.642626780768076
+            },
+            "pointwise": {
+              "bending_for_flat_n_per_chock": 679.751060804623,
+              "low_order_peak_i_units": 4.799473707533348,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 4.799473707533348
+            }
+          },
+          "note": "",
+          "pass_name": "S1, 0.26 \u2192 0.135 mm",
+          "what": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip"
+        },
+        {
+          "label": "S2 0.135->0.085 mm (assumed stock route)",
+          "levels": {
+            "kernel": {
+              "bending_for_flat_n_per_chock": 38520.15373407425,
+              "low_order_peak_i_units": 395.44097712480226,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 395.44097712480226
+            },
+            "pointwise": {
+              "bending_for_flat_n_per_chock": 38236.255028762724,
+              "low_order_peak_i_units": 201.6481947603036,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 201.6481947603036
+            }
+          },
+          "note": "",
+          "pass_name": "S2, 0.135 \u2192 0.085 mm",
+          "what": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip"
+        },
+        {
+          "label": "S3 0.085->0.050 mm (assumed stock route)",
+          "levels": {
+            "kernel": {
+              "bending_for_flat_n_per_chock": 61778.50468970078,
+              "low_order_peak_i_units": 504.45618171476826,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 504.45618171476826
+            },
+            "pointwise": {
+              "bending_for_flat_n_per_chock": 61409.84660899667,
+              "low_order_peak_i_units": 217.4236670379633,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 217.4236670379633
+            }
+          },
+          "note": "",
+          "pass_name": "S3, 85 \u2192 50 \u00b5m",
+          "what": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip"
+        },
+        {
+          "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+          "levels": {
+            "kernel": {
+              "bending_for_flat_n_per_chock": 121293.26247160655,
+              "low_order_peak_i_units": 1309.8063949027696,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 1309.8063949027696
+            },
+            "pointwise": {
+              "bending_for_flat_n_per_chock": 118131.90697133307,
+              "low_order_peak_i_units": 138.89586353085232,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 138.89586353085232
+            }
+          },
+          "note": "",
+          "pass_name": "F1, 50 \u2192 30 \u00b5m",
+          "what": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip"
+        },
+        {
+          "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+          "levels": {
+            "kernel": {
+              "bending_for_flat_n_per_chock": 305691.55753565027,
+              "low_order_peak_i_units": 568.0470212448705,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 568.0470212448705
+            },
+            "pointwise": {
+              "bending_for_flat_n_per_chock": 302667.6288812338,
+              "low_order_peak_i_units": 72.6720865182724,
+              "stripe_peak_i_units": 0.0,
+              "value_i_units": 72.6720865182724
+            }
+          },
+          "note": "",
+          "pass_name": "F2, 30 \u2192 18 \u00b5m",
+          "what": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip"
+        }
+      ],
+      "status": "COMPUTED",
+      "what": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip"
+    },
+    "gauge_tolerance": {
+      "basis": [
+        "Elasticities e = (x/h) dh/dx of each pass from its own roll-gap force derivatives at the held setting of the gap mode (foil gauge sensitivities; without a foil gauge control entered, position control with the stand's mill modulus); the gap open, and with the kiss stiffness of the roll model at each of its two levels where the work rolls touch outside the strip. Linear about the operating point (within 0.1 % of re-solved states for 2 to 5 % steps, P4R 3.4).",
+        "Contribution of each disturbance |e| times its size; worst-case sum (the status) and root-sum-square (beside) [D, SPEC24: analyst choice of the two combinations]; the entry gauge of each pass as the pass before leaves it [derived in SPEC24: the pass chain].",
+        "The hardness variation is once per revolution of the entry coil, wavelength pi D H/h at each pass exit [derived in SPEC24]; by weight, its mean over the weighed piece keeps |sin(pi L/lambda)/(pi L/lambda)| of it [derived in SPEC24: mean of a sinusoid over a window]; without the piece size it counts at full size. An entered gauge loop multiplies it by |S| at its frequency when the loop is stable there and its tension trim stays inside the limit; nothing else is credited to a loop.",
+        "A local limit (and a class whose standard does not say how it is judged) is compared with the budget plus the edge drop of the roll model over the gauge [D, SPEC24: a local reading may fall anywhere across the width]."
+      ],
+      "carry_rule": "the entry gauge of each pass varies as the pass before leaves it (its worst-case sum for the sum, its root-sum-square for the root-sum-square); the first pass starts from the stock; an entered entry-gauge variation replaces the carried one on the pass under study",
+      "classes": [
+        {
+          "gauge_band": {
+            "high_m": 1.6e-05,
+            "low_m": 9.999999999999999e-06,
+            "low_open": false
+          },
+          "judged_by": "not_stated",
+          "judged_by_from": "the record",
+          "kind": "relative",
+          "limit_fraction": 0.02,
+          "name": "thickness, of nominal; T/ZZB 1203-2019 clause 6.3.1 (10 to 16 \u00b5m)",
+          "origin": "catalogue",
+          "plus_minus": 0.02,
+          "read_tag": "full_text",
+          "record": "Thickness and areal weight",
+          "record_judged_by": "not_stated",
+          "sources": [
+            "PQF-TZZB1203"
+          ],
+          "status": "NOT_AT_THIS_GAUGE",
+          "status_words": "for another gauge",
+          "unit": "fraction",
+          "width_band": null
+        },
+        {
+          "gauge_band": null,
+          "judged_by": "not_stated",
+          "judged_by_from": "the record",
+          "kind": "areal",
+          "limit_fraction": null,
+          "name": "areal density, clause 6.3.2; \u00b12.8 % at 13 \u00b5m [computed in the report]",
+          "origin": "catalogue",
+          "plus_minus": 0.001,
+          "read_tag": "full_text",
+          "record": "Thickness and areal weight",
+          "record_judged_by": "not_stated",
+          "sources": [
+            "PQF-TZZB1203"
+          ],
+          "status": "AREAL_WEIGHT_NOT_COMPARED",
+          "status_words": "an areal weight; the tool has no strip density for the product to turn it into a gauge",
+          "unit": "kg/m^2",
+          "width_band": null
+        },
+        {
+          "gauge_band": null,
+          "how": {
+            "averaging_factor": 1.0,
+            "edge_drop_fraction": 0.002366050363751158,
+            "judged_by": "not_stated",
+            "piece_length_m": null
+          },
+          "judged": {
+            "margin_fraction": -1.2125869354624499,
+            "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
+            "values": {
+              "gap_open": 0.0663776080638735,
+              "rolls_touch": 0.03760374804458584
+            }
+          },
+          "judged_by": "not_stated",
+          "judged_by_from": "the record",
+          "kind": "relative",
+          "limit_fraction": 0.03,
+          "name": "GB/T 33143 ultra-high precision (catalogue)",
+          "origin": "catalogue",
+          "plus_minus": 0.03,
+          "read_tag": "excerpt",
+          "record": "Thickness and areal weight",
+          "record_judged_by": "not_stated",
+          "sources": [
+            "BF-S2"
+          ],
+          "status": "COMPARED",
+          "status_words": "compared",
+          "unit": "fraction",
+          "width_band": null
+        },
+        {
+          "gauge_band": null,
+          "how": {
+            "averaging_factor": 1.0,
+            "edge_drop_fraction": 0.002366050363751158,
+            "judged_by": "not_stated",
+            "piece_length_m": null
+          },
+          "judged": {
+            "margin_fraction": -0.6594402015968374,
+            "status": "DEPENDS_ON_THE_ESTIMATE",
+            "values": {
+              "gap_open": 0.0663776080638735,
+              "rolls_touch": 0.03760374804458584
+            }
+          },
+          "judged_by": "not_stated",
+          "judged_by_from": "the record",
+          "kind": "relative",
+          "limit_fraction": 0.04,
+          "name": "GB/T 33143 high precision (catalogue)",
+          "origin": "catalogue",
+          "plus_minus": 0.04,
+          "read_tag": "excerpt",
+          "record": "Thickness and areal weight",
+          "record_judged_by": "not_stated",
+          "sources": [
+            "BF-S2"
+          ],
+          "status": "COMPARED",
+          "status_words": "compared",
+          "unit": "fraction",
+          "width_band": null
+        },
+        {
+          "gauge_band": null,
+          "how": {
+            "averaging_factor": 1.0,
+            "edge_drop_fraction": 0.002366050363751158,
+            "judged_by": "not_stated",
+            "piece_length_m": null
+          },
+          "judged": {
+            "margin_fraction": -0.32755216127746983,
+            "status": "DEPENDS_ON_THE_ESTIMATE",
+            "values": {
+              "gap_open": 0.0663776080638735,
+              "rolls_touch": 0.03760374804458584
+            }
+          },
+          "judged_by": "not_stated",
+          "judged_by_from": "the record",
+          "kind": "relative",
+          "limit_fraction": 0.05,
+          "name": "GB/T 33143 ordinary precision (catalogue)",
+          "origin": "catalogue",
+          "plus_minus": 0.05,
+          "read_tag": "excerpt",
+          "record": "Thickness and areal weight",
+          "record_judged_by": "not_stated",
+          "sources": [
+            "BF-S2"
+          ],
+          "status": "COMPARED",
+          "status_words": "compared",
+          "unit": "fraction",
+          "width_band": null
+        }
+      ],
+      "disturbances": [
+        {
+          "key": "entry_thickness_fraction",
+          "read_tag": "",
+          "sentence": "The entry gauge of the pass under study: as the passes before it leave it (the first pass starts from the stock); enter a measured value to use it instead.",
+          "sources": [],
+          "status": "CARRIED_FROM_THE_PASS_BEFORE",
+          "value_fraction": null,
+          "what": "the entry gauge of the pass under study"
+        },
+        {
+          "key": "flow_stress_fraction",
+          "read_tag": "VP",
+          "sentence": "The flow stress (hardness) of the strip: 2 %, a typical size from the literature (a cyclic hardness variation of 2 %, once per revolution of the entry coil, reported for aluminium alloys from uneven cooling; TM-LC18, read as VP), not a value of your mill.",
+          "sources": [
+            "TM-LC18"
+          ],
+          "status": "TYPICAL_SIZE_FROM_THE_LITERATURE",
+          "value_fraction": 0.02,
+          "what": "the flow stress (hardness) of the strip"
+        },
+        {
+          "key": "friction_fraction",
+          "read_tag": "",
+          "sentence": "The friction in the roll gap: not assessed: needs your value (no typical size is published in the tool's sources).",
+          "sources": [],
+          "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+          "value_fraction": null,
+          "what": "the friction in the roll gap"
+        },
+        {
+          "key": "entry_tension_fraction",
+          "read_tag": "",
+          "sentence": "The entry tension: not assessed: needs your value (no typical size is published in the tool's sources).",
+          "sources": [],
+          "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+          "value_fraction": null,
+          "what": "the entry tension"
+        },
+        {
+          "key": "exit_tension_fraction",
+          "read_tag": "",
+          "sentence": "The exit tension: not assessed: needs your value (no typical size is published in the tool's sources).",
+          "sources": [],
+          "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+          "value_fraction": null,
+          "what": "the exit tension"
+        },
+        {
+          "key": "exit_speed_fraction",
+          "read_tag": "",
+          "sentence": "The rolling speed (a speed change, as at the head and tail): not assessed: needs your value (no typical size is published in the tool's sources).",
+          "sources": [],
+          "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+          "value_fraction": null,
+          "what": "the rolling speed (a speed change, as at the head and tail)"
+        },
+        {
+          "key": "stock_thickness_fraction",
+          "read_tag": "F",
+          "sentence": "The stock gauge at the entry of the first pass: 5 %, a typical size from the literature (a foil stock thickness variation of 5 % along the length, reported by one foil producer for its stock; PK-S1, read as F), not a value of your mill.",
+          "sources": [
+            "PK-S1"
+          ],
+          "status": "TYPICAL_SIZE_FROM_THE_LITERATURE",
+          "value_fraction": 0.05,
+          "what": "the stock gauge at the entry of the first pass"
+        }
+      ],
+      "entry_coil_diameter_m": 1.0,
+      "gap_mode": "position",
+      "gap_mode_source": "foil_gauge_control.gap_mode",
+      "gauge_loop": "the foil gauge control entered (its loop at each pass's speed)",
+      "held": "a held screw position",
+      "not_supplied": false,
+      "passes": [
+        {
+          "bite_model": "derived_slab_hitchcock",
+          "budgets": {
+            "gap_open": {
+              "carried_in": 0.035792572021789995,
+              "exit": {
+                "other_rss": 0.035792572021789995,
+                "other_sum": 0.035792572021789995,
+                "periodic_rss": 0.03499681540509553,
+                "periodic_sum": 0.03499681540509553
+              },
+              "loop": {
+                "frequency_hz": 1.5701247270411982,
+                "magnitude": 1.2779872783899549,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3000000.0,
+                "trim_needed_pa": 3139400.0361503307
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03499681540509553,
+              "periodic_sum_before_loop": 0.03499681540509553,
+              "rss": 0.050058818408282024,
+              "sum": 0.07078938742688552,
+              "terms": [
+                {
+                  "contribution": 0.035792572021789995,
+                  "elasticity": 0.7158514404357998,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 3.58 % of the gauge"
+                },
+                {
+                  "contribution": 0.03499681540509553,
+                  "elasticity": 1.7498407702547762,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 3.5 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch": {
+              "carried_in": 0.035792572021789995,
+              "exit": {
+                "other_rss": 0.035792572021789995,
+                "other_sum": 0.035792572021789995,
+                "periodic_rss": 0.03499681540509553,
+                "periodic_sum": 0.03499681540509553
+              },
+              "loop": {
+                "frequency_hz": 1.5701247270411982,
+                "magnitude": 1.2779872783899549,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3000000.0,
+                "trim_needed_pa": 3139400.0361503307
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03499681540509553,
+              "periodic_sum_before_loop": 0.03499681540509553,
+              "rss": 0.050058818408282024,
+              "sum": 0.07078938742688552,
+              "terms": [
+                {
+                  "contribution": 0.035792572021789995,
+                  "elasticity": 0.7158514404357998,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 3.58 % of the gauge"
+                },
+                {
+                  "contribution": 0.03499681540509553,
+                  "elasticity": 1.7498407702547762,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 3.5 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch_other": {
+              "carried_in": 0.035792572021789995,
+              "exit": {
+                "other_rss": 0.035792572021789995,
+                "other_sum": 0.035792572021789995,
+                "periodic_rss": 0.03499681540509553,
+                "periodic_sum": 0.03499681540509553
+              },
+              "loop": {
+                "frequency_hz": 1.5701247270411982,
+                "magnitude": 1.2779872783899549,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3000000.0,
+                "trim_needed_pa": 3139400.0361503307
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03499681540509553,
+              "periodic_sum_before_loop": 0.03499681540509553,
+              "rss": 0.050058818408282024,
+              "sum": 0.07078938742688552,
+              "terms": [
+                {
+                  "contribution": 0.035792572021789995,
+                  "elasticity": 0.7158514404357998,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 3.58 % of the gauge"
+                },
+                {
+                  "contribution": 0.03499681540509553,
+                  "elasticity": 1.7498407702547762,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 3.5 % of the gauge"
+                }
+              ]
+            }
+          },
+          "edge_drop_m": {
+            "kernel": -2.0862684875718764e-06,
+            "pointwise": -1.0701018570264092e-06
+          },
+          "elasticities": {
+            "gap_open": {
+              "entry_tension": -0.3344283780541407,
+              "entry_thickness": 0.7158514404357998,
+              "exit_speed": -0.22648417700880416,
+              "exit_tension": -0.07914669939854069,
+              "flow_stress": 1.7498407702547762,
+              "friction": 0.7768330954239454
+            },
+            "rolls_touch": {
+              "entry_tension": -0.3344283780541407,
+              "entry_thickness": 0.7158514404357998,
+              "exit_speed": -0.22648417700880416,
+              "exit_tension": -0.07914669939854069,
+              "flow_stress": 1.7498407702547762,
+              "friction": 0.7768330954239454
+            },
+            "rolls_touch_other": {
+              "entry_tension": -0.3344283780541407,
+              "entry_thickness": 0.7158514404357998,
+              "exit_speed": -0.22648417700880416,
+              "exit_tension": -0.07914669939854069,
+              "flow_stress": 1.7498407702547762,
+              "friction": 0.7768330954239454
+            }
+          },
+          "frequency_hz": 1.5701247270411982,
+          "friction_slope_per_m_s": -0.000920678064267848,
+          "gap_mode": "position",
+          "is_case_pass": false,
+          "kiss_stiffness_n_m": {
+            "gap_open": 0.0,
+            "rolls_touch": 0.0,
+            "rolls_touch_other": 0.0
+          },
+          "label": "S1 0.260->0.135 mm (assumed stock route)",
+          "mill_modulus_n_m": 2307692307.6923075,
+          "pass_name": "S1, 0.26 \u2192 0.135 mm",
+          "reason": "",
+          "reasons": {},
+          "status": "COMPUTED",
+          "wavelength_m": 6.050474740247009
+        },
+        {
+          "bite_model": "derived_slab_hitchcock",
+          "budgets": {
+            "gap_open": {
+              "carried_in": 0.060709043218345,
+              "exit": {
+                "other_rss": 0.030695742409282436,
+                "other_sum": 0.030695742409282436,
+                "periodic_rss": 0.03698795331506705,
+                "periodic_sum": 0.0516306657035705
+              },
+              "loop": {
+                "frequency_hz": 1.0926598977655122,
+                "magnitude": 1.5526326699117305,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3200000.0,
+                "trim_needed_pa": 10899424.456756731
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03698795331506705,
+              "periodic_sum_before_loop": 0.0516306657035705,
+              "rss": 0.048065968132292934,
+              "sum": 0.08232640811285294,
+              "terms": [
+                {
+                  "contribution": 0.060709043218345,
+                  "elasticity": 0.8576009120159154,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 6.07 % of the gauge"
+                },
+                {
+                  "contribution": 0.02161736489450794,
+                  "elasticity": 1.080868244725397,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 2.16 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch": {
+              "carried_in": 0.060709043218345,
+              "exit": {
+                "other_rss": 0.030695742409282436,
+                "other_sum": 0.030695742409282436,
+                "periodic_rss": 0.03698795331506705,
+                "periodic_sum": 0.0516306657035705
+              },
+              "loop": {
+                "frequency_hz": 1.0926598977655122,
+                "magnitude": 1.5526326699117305,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3200000.0,
+                "trim_needed_pa": 10899424.456756731
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03698795331506705,
+              "periodic_sum_before_loop": 0.0516306657035705,
+              "rss": 0.048065968132292934,
+              "sum": 0.08232640811285294,
+              "terms": [
+                {
+                  "contribution": 0.060709043218345,
+                  "elasticity": 0.8576009120159154,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 6.07 % of the gauge"
+                },
+                {
+                  "contribution": 0.02161736489450794,
+                  "elasticity": 1.080868244725397,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 2.16 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch_other": {
+              "carried_in": 0.060709043218345,
+              "exit": {
+                "other_rss": 0.030695742409282436,
+                "other_sum": 0.030695742409282436,
+                "periodic_rss": 0.03698795331506705,
+                "periodic_sum": 0.0516306657035705
+              },
+              "loop": {
+                "frequency_hz": 1.0926598977655122,
+                "magnitude": 1.5526326699117305,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3200000.0,
+                "trim_needed_pa": 10899424.456756731
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03698795331506705,
+              "periodic_sum_before_loop": 0.0516306657035705,
+              "rss": 0.048065968132292934,
+              "sum": 0.08232640811285294,
+              "terms": [
+                {
+                  "contribution": 0.060709043218345,
+                  "elasticity": 0.8576009120159154,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 6.07 % of the gauge"
+                },
+                {
+                  "contribution": 0.02161736489450794,
+                  "elasticity": 1.080868244725397,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 2.16 % of the gauge"
+                }
+              ]
+            }
+          },
+          "edge_drop_m": {
+            "kernel": -2.133329043090248e-07,
+            "pointwise": -1.1218358065682207e-07
+          },
+          "elasticities": {
+            "gap_open": {
+              "entry_tension": -0.151584270258421,
+              "entry_thickness": 0.8576009120159154,
+              "exit_speed": -0.23559064901587595,
+              "exit_tension": -0.07313109192511587,
+              "flow_stress": 1.080868244725397,
+              "friction": 0.47599705205378007
+            },
+            "rolls_touch": {
+              "entry_tension": -0.151584270258421,
+              "entry_thickness": 0.8576009120159154,
+              "exit_speed": -0.23559064901587595,
+              "exit_tension": -0.07313109192511587,
+              "flow_stress": 1.080868244725397,
+              "friction": 0.47599705205378007
+            },
+            "rolls_touch_other": {
+              "entry_tension": -0.151584270258421,
+              "entry_thickness": 0.8576009120159154,
+              "exit_speed": -0.23559064901587595,
+              "exit_tension": -0.07313109192511587,
+              "flow_stress": 1.080868244725397,
+              "friction": 0.47599705205378007
+            }
+          },
+          "frequency_hz": 1.0926598977655122,
+          "friction_slope_per_m_s": -0.0014141182957774043,
+          "gap_mode": "position",
+          "is_case_pass": false,
+          "kiss_stiffness_n_m": {
+            "gap_open": 0.0,
+            "rolls_touch": 0.0,
+            "rolls_touch_other": 0.0
+          },
+          "label": "S2 0.135->0.085 mm (assumed stock route)",
+          "mill_modulus_n_m": 2307692307.6923075,
+          "pass_name": "S2, 0.135 \u2192 0.085 mm",
+          "reason": "",
+          "reasons": {},
+          "status": "COMPUTED",
+          "wavelength_m": 9.609577528627602
+        },
+        {
+          "bite_model": "derived_slab_hitchcock",
+          "budgets": {
+            "gap_open": {
+              "carried_in": 0.059897178875556595,
+              "exit": {
+                "other_rss": 0.02233291134585228,
+                "other_sum": 0.02233291134585228,
+                "periodic_rss": 0.03504293780986498,
+                "periodic_sum": 0.06001005460568651
+              },
+              "loop": {
+                "frequency_hz": 0.7039545559833834,
+                "magnitude": 1.3787795240700977,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3400000.0,
+                "trim_needed_pa": 13480851.738011193
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03504293780986498,
+              "periodic_sum_before_loop": 0.06001005460568651,
+              "rss": 0.04155437906560225,
+              "sum": 0.08234296595153878,
+              "terms": [
+                {
+                  "contribution": 0.059897178875556595,
+                  "elasticity": 0.7275572959948601,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 5.99 % of the gauge"
+                },
+                {
+                  "contribution": 0.022445787075982198,
+                  "elasticity": 1.1222893537991099,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 2.24 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch": {
+              "carried_in": 0.059897178875556595,
+              "exit": {
+                "other_rss": 0.02233291134585228,
+                "other_sum": 0.02233291134585228,
+                "periodic_rss": 0.03504293780986498,
+                "periodic_sum": 0.06001005460568651
+              },
+              "loop": {
+                "frequency_hz": 0.7039545559833834,
+                "magnitude": 1.3787795240700977,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3400000.0,
+                "trim_needed_pa": 13480851.738011193
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03504293780986498,
+              "periodic_sum_before_loop": 0.06001005460568651,
+              "rss": 0.04155437906560225,
+              "sum": 0.08234296595153878,
+              "terms": [
+                {
+                  "contribution": 0.059897178875556595,
+                  "elasticity": 0.7275572959948601,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 5.99 % of the gauge"
+                },
+                {
+                  "contribution": 0.022445787075982198,
+                  "elasticity": 1.1222893537991099,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 2.24 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch_other": {
+              "carried_in": 0.059897178875556595,
+              "exit": {
+                "other_rss": 0.02233291134585228,
+                "other_sum": 0.02233291134585228,
+                "periodic_rss": 0.03504293780986498,
+                "periodic_sum": 0.06001005460568651
+              },
+              "loop": {
+                "frequency_hz": 0.7039545559833834,
+                "magnitude": 1.3787795240700977,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3400000.0,
+                "trim_needed_pa": 13480851.738011193
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03504293780986498,
+              "periodic_sum_before_loop": 0.06001005460568651,
+              "rss": 0.04155437906560225,
+              "sum": 0.08234296595153878,
+              "terms": [
+                {
+                  "contribution": 0.059897178875556595,
+                  "elasticity": 0.7275572959948601,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 5.99 % of the gauge"
+                },
+                {
+                  "contribution": 0.022445787075982198,
+                  "elasticity": 1.1222893537991099,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 2.24 % of the gauge"
+                }
+              ]
+            }
+          },
+          "edge_drop_m": {
+            "kernel": -9.984561417196035e-10,
+            "pointwise": -1.0938970723299102e-09
+          },
+          "elasticities": {
+            "gap_open": {
+              "entry_tension": -0.15135110868702048,
+              "entry_thickness": 0.7275572959948601,
+              "exit_speed": -0.462962743562079,
+              "exit_tension": -0.08387318418732487,
+              "flow_stress": 1.1222893537991099,
+              "friction": 0.7494651468103143
+            },
+            "rolls_touch": {
+              "entry_tension": -0.15135110868702048,
+              "entry_thickness": 0.7275572959948601,
+              "exit_speed": -0.462962743562079,
+              "exit_tension": -0.08387318418732487,
+              "flow_stress": 1.1222893537991099,
+              "friction": 0.7494651468103143
+            },
+            "rolls_touch_other": {
+              "entry_tension": -0.15135110868702048,
+              "entry_thickness": 0.7275572959948601,
+              "exit_speed": -0.462962743562079,
+              "exit_tension": -0.08387318418732487,
+              "flow_stress": 1.1222893537991099,
+              "friction": 0.7494651468103143
+            }
+          },
+          "frequency_hz": 0.7039545559833834,
+          "friction_slope_per_m_s": -0.0016114543836880672,
+          "gap_mode": "position",
+          "is_case_pass": false,
+          "kiss_stiffness_n_m": {
+            "gap_open": 0.0,
+            "rolls_touch": 0.0,
+            "rolls_touch_other": 0.0
+          },
+          "label": "S3 0.085->0.050 mm (assumed stock route)",
+          "mill_modulus_n_m": 2307692307.6923075,
+          "pass_name": "S3, 85 \u2192 50 \u00b5m",
+          "reason": "",
+          "reasons": {},
+          "status": "COMPUTED",
+          "wavelength_m": 16.33628179866692
+        },
+        {
+          "bite_model": "experimental_mattress",
+          "budgets": {
+            "gap_open": {
+              "carried_in": 0.05881642123848797,
+              "exit": {
+                "other_rss": 0.015952084140040724,
+                "other_sum": 0.015952084140040724,
+                "periodic_rss": 0.03036021268309762,
+                "periodic_sum": 0.06004594698811536
+              },
+              "loop": {
+                "frequency_hz": 0.47746482927568606,
+                "magnitude": 0.9306028477150554,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3500000.0,
+                "trim_needed_pa": 33636278.271487735
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.03036021268309762,
+              "periodic_sum_before_loop": 0.06004594698811536,
+              "rss": 0.03429594003047388,
+              "sum": 0.07599803112815609,
+              "terms": [
+                {
+                  "contribution": 0.05881642123848797,
+                  "elasticity": 0.7142859205861389,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 5.88 % of the gauge"
+                },
+                {
+                  "contribution": 0.01718160988966811,
+                  "elasticity": 0.8590804944834055,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 1.72 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch": {
+              "carried_in": 0.04268857946783942,
+              "exit": {
+                "other_rss": 0.011577919858955624,
+                "other_sum": 0.011577919858955624,
+                "periodic_rss": 0.02203524669628874,
+                "periodic_sum": 0.04358096133272544
+              },
+              "loop": {
+                "frequency_hz": 0.47746482927568606,
+                "magnitude": 0.9306028477150554,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3500000.0,
+                "trim_needed_pa": 33636278.27148773
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.02203524669628874,
+              "periodic_sum_before_loop": 0.04358096133272544,
+              "rss": 0.02489177223957151,
+              "sum": 0.05515888119168107,
+              "terms": [
+                {
+                  "contribution": 0.04268857946783942,
+                  "elasticity": 0.518424117646708,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 4.27 % of the gauge"
+                },
+                {
+                  "contribution": 0.012470301723841644,
+                  "elasticity": 0.6235150861920822,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 1.25 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch_other": {
+              "carried_in": 0.042465751399219175,
+              "exit": {
+                "other_rss": 0.011517484830360806,
+                "other_sum": 0.011517484830360806,
+                "periodic_rss": 0.02192022596886904,
+                "periodic_sum": 0.043353475162807305
+              },
+              "loop": {
+                "frequency_hz": 0.47746482927568606,
+                "magnitude": 0.9306028477150554,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3500000.0,
+                "trim_needed_pa": 33636278.271487735
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.02192022596886904,
+              "periodic_sum_before_loop": 0.043353475162807305,
+              "rss": 0.024761840871467367,
+              "sum": 0.054870959993168114,
+              "terms": [
+                {
+                  "contribution": 0.042465751399219175,
+                  "elasticity": 0.5157180204586206,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 4.25 % of the gauge"
+                },
+                {
+                  "contribution": 0.012405208593948933,
+                  "elasticity": 0.6202604296974467,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 1.24 % of the gauge"
+                }
+              ]
+            }
+          },
+          "edge_drop_m": {
+            "kernel": 1.6302261172953077e-07,
+            "pointwise": 1.7485853668061316e-08
+          },
+          "elasticities": {
+            "gap_open": {
+              "entry_tension": -0.06248040070370971,
+              "entry_thickness": 0.7142859205861389,
+              "exit_speed": -0.4836759656842459,
+              "exit_tension": -0.11095772720239042,
+              "flow_stress": 0.8590804944834055,
+              "friction": 0.67804083036077
+            },
+            "rolls_touch": {
+              "entry_tension": -0.04534787214964746,
+              "entry_thickness": 0.518424117646708,
+              "exit_speed": -0.3510488986413329,
+              "exit_tension": -0.08053240328996014,
+              "flow_stress": 0.6235150861920822,
+              "friction": 0.49211766475779634
+            },
+            "rolls_touch_other": {
+              "entry_tension": -0.0451111629666971,
+              "entry_thickness": 0.5157180204586206,
+              "exit_speed": -0.34921647533161737,
+              "exit_tension": -0.0801120360603603,
+              "flow_stress": 0.6202604296974467,
+              "friction": 0.4895488833614864
+            }
+          },
+          "frequency_hz": 0.47746482927568606,
+          "friction_slope_per_m_s": -0.001646177125987076,
+          "gap_mode": "position",
+          "is_case_pass": false,
+          "kiss_stiffness_n_m": {
+            "gap_open": 0.0,
+            "rolls_touch": 34369708079.4876,
+            "rolls_touch_other": 35027410239.683334
+          },
+          "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+          "mill_modulus_n_m": 2307692307.6923075,
+          "pass_name": "F1, 50 \u2192 30 \u00b5m",
+          "reason": "",
+          "reasons": {},
+          "status": "COMPUTED",
+          "wavelength_m": 27.227136331111538
+        },
+        {
+          "bite_model": "experimental_mattress",
+          "budgets": {
+            "gap_open": {
+              "carried_in": 0.04567018710768401,
+              "exit": {
+                "other_rss": 0.009586230809119838,
+                "other_sum": 0.009586230809119838,
+                "periodic_rss": 0.025870305449096805,
+                "periodic_sum": 0.054425326891002504
+              },
+              "loop": {
+                "frequency_hz": 0.22036838274262432,
+                "magnitude": 0.5308253122118793,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3800000.0,
+                "trim_needed_pa": 48284978.41953133
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.025870305449096805,
+              "periodic_sum_before_loop": 0.054425326891002504,
+              "rss": 0.02758928279523203,
+              "sum": 0.06401155770012235,
+              "terms": [
+                {
+                  "contribution": 0.04567018710768401,
+                  "elasticity": 0.6009390826279434,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 4.57 % of the gauge"
+                },
+                {
+                  "contribution": 0.01834137059243834,
+                  "elasticity": 0.9170685296219171,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 1.83 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch": {
+              "carried_in": 0.022685230694834316,
+              "exit": {
+                "other_rss": 0.004761658998375838,
+                "other_sum": 0.004761658998375838,
+                "periodic_rss": 0.015482003890984197,
+                "periodic_sum": 0.030476038682458843
+              },
+              "loop": {
+                "frequency_hz": 0.22036838274262432,
+                "magnitude": 0.5308253122118793,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3800000.0,
+                "trim_needed_pa": 39506832.38004231
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.015482003890984197,
+              "periodic_sum_before_loop": 0.030476038682458843,
+              "rss": 0.016197710977087578,
+              "sum": 0.03523769768083468,
+              "terms": [
+                {
+                  "contribution": 0.022685230694834316,
+                  "elasticity": 0.4112706821590799,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 2.27 % of the gauge"
+                },
+                {
+                  "contribution": 0.012552466986000366,
+                  "elasticity": 0.6276233493000183,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 1.26 % of the gauge"
+                }
+              ]
+            },
+            "rolls_touch_other": {
+              "carried_in": 0.02255659805673848,
+              "exit": {
+                "other_rss": 0.004734658842771807,
+                "other_sum": 0.004734658842771807,
+                "periodic_rss": 0.015447363213695678,
+                "periodic_sum": 0.03036872197814136
+              },
+              "loop": {
+                "frequency_hz": 0.22036838274262432,
+                "magnitude": 0.5308253122118793,
+                "stability_status": "STABLE",
+                "status": "NOT_CREDITED_TRIM_SATURATES",
+                "trim_limit_pa": 3800000.0,
+                "trim_needed_pa": 39385550.35385046
+              },
+              "loop_factor": 1.0,
+              "missing": [],
+              "periodic_rss_before_loop": 0.015447363213695678,
+              "periodic_sum_before_loop": 0.03036872197814136,
+              "rss": 0.01615667121078088,
+              "sum": 0.03510338082091317,
+              "terms": [
+                {
+                  "contribution": 0.02255659805673848,
+                  "elasticity": 0.4110844435662682,
+                  "key": "entry_thickness",
+                  "periodic": null,
+                  "size": null,
+                  "words": "entry-gauge variation carried in: 2.26 % of the gauge"
+                },
+                {
+                  "contribution": 0.012546782764174692,
+                  "elasticity": 0.6273391382087345,
+                  "key": "flow_stress",
+                  "periodic": true,
+                  "size": 0.02,
+                  "words": "hardness: 1.25 % of the gauge"
+                }
+              ]
+            }
+          },
+          "edge_drop_m": {
+            "kernel": 4.258890654752084e-08,
+            "pointwise": 5.4863504456011895e-09
+          },
+          "elasticities": {
+            "gap_open": {
+              "entry_tension": -0.042832418892032084,
+              "entry_thickness": 0.6009390826279434,
+              "exit_speed": -0.45073890981357967,
+              "exit_tension": -0.1445644511795673,
+              "flow_stress": 0.9170685296219171,
+              "friction": 0.7288462425260661
+            },
+            "rolls_touch": {
+              "entry_tension": -0.029313650327442313,
+              "entry_thickness": 0.4112706821590799,
+              "exit_speed": -0.3084766896904286,
+              "exit_tension": -0.09893701736384455,
+              "flow_stress": 0.6276233493000183,
+              "friction": 0.49880778271557713
+            },
+            "rolls_touch_other": {
+              "entry_tension": -0.029300376021191024,
+              "entry_thickness": 0.4110844435662682,
+              "exit_speed": -0.3083370000235125,
+              "exit_tension": -0.09889221501908683,
+              "flow_stress": 0.6273391382087345,
+              "friction": 0.4985819040824376
+            }
+          },
+          "frequency_hz": 0.22036838274262432,
+          "friction_slope_per_m_s": -0.0018552839413072488,
+          "gap_mode": "position",
+          "is_case_pass": true,
+          "kiss_stiffness_n_m": {
+            "gap_open": 0.0,
+            "rolls_touch": 139865367666.38034,
+            "rolls_touch_other": 140066130953.8119
+          },
+          "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+          "mill_modulus_n_m": 2307692307.6923075,
+          "pass_name": "F2, 30 \u2192 18 \u00b5m",
+          "reason": "",
+          "reasons": {},
+          "status": "COMPUTED",
+          "wavelength_m": 45.378560551852566
+        }
+      ],
+      "sizes": {
+        "entry_tension_fraction": null,
+        "entry_thickness_fraction": null,
+        "exit_speed_fraction": null,
+        "exit_tension_fraction": null,
+        "flow_stress_fraction": 0.02,
+        "friction_fraction": null,
+        "stock_thickness_fraction": 0.05
+      },
+      "status": "COMPUTED",
+      "stock_gauge_m": 0.00026,
+      "what_it_is": "The gauge variation the model expects from the stated disturbances at a held screw position, not a prediction of the mill's gauge performance."
+    },
     "limitations": [
       "The table compares model values with literature or entered limits; neither is a plant measurement.",
       "Classes set before or after rolling, and classes without a model, are listed with that status; the tool says nothing either way about them.",
       "The doubled pass is not checked; a product whose last pass is doubled is checked up to the pass before it.",
-      "Thickness and flatness against the product tolerance are not compared in this version.",
+      "The gauge budget is the gauge variation the model expects from the stated disturbances at a held setting, linear about the operating point; it is not a prediction of the mill's gauge performance. Only two disturbance sizes have a typical value in the tool's sources (hardness 2 %, foil stock 5 %); the others are yours to enter.",
+      "Flatness is the low-order shape of the roll model at the bending in use plus the steady heat stripes, in the mill under tension; a limit given as a wave height, a sag or after levelling is not compared (no sourced conversion from I-units).",
       "Every pass is computed with the case's mill, roll stack and cambers, spray header and coil sizes; a pass rolled with another roll set, header setting or coil is not described."
     ],
     "not_modelled": {
@@ -14741,12 +15999,15 @@
             "arises_in": [
               "rolling"
             ],
+            "budget_reasons": {},
             "class_id": "thickness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.sensitivities",
               "setup_check.gauge_tolerance"
             ],
             "estimates": null,
+            "estimates_of": "the gauge response with the gap open and with the work rolls touching outside the strip",
             "group": "product",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
@@ -14771,13 +16032,19 @@
             "name": "Thickness",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Thickness against the tolerance",
+            "quantity": "gauge variation as a share of the gauge (worst-case sum)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness against the tolerance on S1, 0.26 \u2192 0.135 mm: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness against the tolerance on S1, 0.26 \u2192 0.135 mm: 7.08 % of the gauge if every stated disturbance acts at once in the worst direction (5.01 % if they are independent) (the work rolls do not touch outside the strip on this pass or before it, so both gauge responses are the same); the product's tolerance applies to the finished strip, so no limit is compared on this pass. Disturbances counted: hardness 2 % (a typical size from the literature, TM-LC18, read as VP); stock gauge 5 % (a typical size from the literature, PK-S1, read as F). Not counted, as no typical size is published (enter yours): friction, entry tension, exit tension, speed. A gauge variation the model expects from these at a held screw position, not a prediction of the mill's gauge performance. The gauge loop you entered is not credited on this pass: its tension trim would need 3.14 MPa, above its limit of 3 MPa.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "NEW_GAUGE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.07078938742688552,
+            "value_range": [
+              0.07078938742688552,
+              0.07078938742688552
+            ],
+            "value_rss": 0.050058818408282024,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -14785,12 +16052,37 @@
               "downstream"
             ],
             "class_id": "flatness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.shape.steady.levels.with_feedback",
               "setup_check.flatness"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "if strip tension acts strongly on the gauge",
+                "value": 4.799473707533348
+              },
+              {
+                "name": "if strip tension acts weakly on the gauge",
+                "value": 16.642626780768076
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
+            "flatness_parts": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 1177.5537516337931,
+                "low_order_peak_i_units": 16.642626780768076,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 16.642626780768076
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 679.751060804623,
+                "low_order_peak_i_units": 4.799473707533348,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 4.799473707533348
+              }
+            },
             "group": "product",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
@@ -14814,13 +16106,18 @@
             "name": "Flatness",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Flatness",
+            "quantity": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Flatness on S1, 0.26 \u2192 0.135 mm: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Flatness on S1, 0.26 \u2192 0.135 mm: 4.8 I-units if strip tension acts strongly on the gauge and 16.6 I-units if strip tension acts weakly on the gauge (the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip: low-order shape 4.8 and 16.6 I-units, stripes 0 I-units); the product's limit applies to the finished strip, so no limit is compared on this pass. The bending that would take out the order-2 shape is 0.68 kN per chock to 1.18 kN per chock (shown beside, not used).",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "FLAT_OTHER",
-            "value": null,
-            "value_unit": ""
+            "value": 16.642626780768076,
+            "value_range": [
+              4.799473707533348,
+              16.642626780768076
+            ],
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
@@ -15566,20 +16863,21 @@
             "class_id": "off_gauge_speed_change",
             "computed_from": "setup_lean",
             "engine_path": [
+              "setup_check.gauge_tolerance",
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": [
+            "engine_values": [
               {
                 "name": "thickness gauge control at the stand, speed change from 4.75 m/s to 9.5 m/s",
-                "value": -0.024504204464557554
+                "value_fraction": -0.024504204464557554
               },
               {
                 "name": "foil gauge control by speed and tension, per 1 m/s of speed",
-                "value": -0.02384043968513728
+                "value_fraction": -0.02384043968513728
               }
             ],
-            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
+            "estimates": null,
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
@@ -15603,11 +16901,11 @@
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness change at a speed change (head and tail of the coil) on S1, 0.26 \u2192 0.135 mm: -2.45 % for the thickness gauge control at the stand, speed change from 4.75 m/s to 9.5 m/s and -2.38 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on S1, 0.26 \u2192 0.135 mm: not assessed: needs your value: the size of the speed change at the head and tail of the coil, as a share of the running speed (no typical size is published in the tool's sources).",
+            "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
             "treatment": "EXIST_CASE",
-            "value": -0.024504204464557554,
-            "value_unit": "fraction"
+            "value": null,
+            "value_unit": ""
           },
           {
             "arises_in": [
@@ -15893,12 +17191,15 @@
             "arises_in": [
               "rolling"
             ],
+            "budget_reasons": {},
             "class_id": "thickness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.sensitivities",
               "setup_check.gauge_tolerance"
             ],
             "estimates": null,
+            "estimates_of": "the gauge response with the gap open and with the work rolls touching outside the strip",
             "group": "product",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
@@ -15923,13 +17224,19 @@
             "name": "Thickness",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Thickness against the tolerance",
+            "quantity": "gauge variation as a share of the gauge (worst-case sum)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness against the tolerance on S2, 0.135 \u2192 0.085 mm: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness against the tolerance on S2, 0.135 \u2192 0.085 mm: 8.23 % of the gauge if every stated disturbance acts at once in the worst direction (4.81 % if they are independent) (the work rolls do not touch outside the strip on this pass or before it, so both gauge responses are the same); the product's tolerance applies to the finished strip, so no limit is compared on this pass. Disturbances counted: hardness 2 % (a typical size from the literature, TM-LC18, read as VP); stock gauge 5 % (a typical size from the literature, PK-S1, read as F). Not counted, as no typical size is published (enter yours): friction, entry tension, exit tension, speed. A gauge variation the model expects from these at a held screw position, not a prediction of the mill's gauge performance. The gauge loop you entered is not credited on this pass: its tension trim would need 10.9 MPa, above its limit of 3.2 MPa.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "NEW_GAUGE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.08232640811285294,
+            "value_range": [
+              0.08232640811285294,
+              0.08232640811285294
+            ],
+            "value_rss": 0.048065968132292934,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -15937,12 +17244,37 @@
               "downstream"
             ],
             "class_id": "flatness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.shape.steady.levels.with_feedback",
               "setup_check.flatness"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "if strip tension acts strongly on the gauge",
+                "value": 201.6481947603036
+              },
+              {
+                "name": "if strip tension acts weakly on the gauge",
+                "value": 395.44097712480226
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
+            "flatness_parts": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 38520.15373407425,
+                "low_order_peak_i_units": 395.44097712480226,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 395.44097712480226
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 38236.255028762724,
+                "low_order_peak_i_units": 201.6481947603036,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 201.6481947603036
+              }
+            },
             "group": "product",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
@@ -15966,13 +17298,18 @@
             "name": "Flatness",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Flatness",
+            "quantity": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Flatness on S2, 0.135 \u2192 0.085 mm: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Flatness on S2, 0.135 \u2192 0.085 mm: 202 I-units if strip tension acts strongly on the gauge and 395 I-units if strip tension acts weakly on the gauge (the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip: low-order shape 202 and 395 I-units, stripes 0 I-units); the product's limit applies to the finished strip, so no limit is compared on this pass. The bending that would take out the order-2 shape is 38.2 kN per chock to 38.5 kN per chock (shown beside, not used).",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "FLAT_OTHER",
-            "value": null,
-            "value_unit": ""
+            "value": 395.44097712480226,
+            "value_range": [
+              201.6481947603036,
+              395.44097712480226
+            ],
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
@@ -16741,20 +18078,21 @@
             "class_id": "off_gauge_speed_change",
             "computed_from": "setup_lean",
             "engine_path": [
+              "setup_check.gauge_tolerance",
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": [
+            "engine_values": [
               {
                 "name": "thickness gauge control at the stand, speed change from 5.25 m/s to 10.5 m/s",
-                "value": -0.04888975684288119
+                "value_fraction": -0.04888975684288119
               },
               {
                 "name": "foil gauge control by speed and tension, per 1 m/s of speed",
-                "value": -0.022437204668178664
+                "value_fraction": -0.022437204668178664
               }
             ],
-            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
+            "estimates": null,
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
@@ -16778,11 +18116,11 @@
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness change at a speed change (head and tail of the coil) on S2, 0.135 \u2192 0.085 mm: -4.89 % for the thickness gauge control at the stand, speed change from 5.25 m/s to 10.5 m/s and -2.24 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on S2, 0.135 \u2192 0.085 mm: not assessed: needs your value: the size of the speed change at the head and tail of the coil, as a share of the running speed (no typical size is published in the tool's sources).",
+            "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
             "treatment": "EXIST_CASE",
-            "value": -0.04888975684288119,
-            "value_unit": "fraction"
+            "value": null,
+            "value_unit": ""
           },
           {
             "arises_in": [
@@ -17068,12 +18406,15 @@
             "arises_in": [
               "rolling"
             ],
+            "budget_reasons": {},
             "class_id": "thickness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.sensitivities",
               "setup_check.gauge_tolerance"
             ],
             "estimates": null,
+            "estimates_of": "the gauge response with the gap open and with the work rolls touching outside the strip",
             "group": "product",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
@@ -17098,13 +18439,19 @@
             "name": "Thickness",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Thickness against the tolerance",
+            "quantity": "gauge variation as a share of the gauge (worst-case sum)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness against the tolerance on S3, 85 \u2192 50 \u00b5m: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness against the tolerance on S3, 85 \u2192 50 \u00b5m: 8.23 % of the gauge if every stated disturbance acts at once in the worst direction (4.16 % if they are independent) (the work rolls do not touch outside the strip on this pass or before it, so both gauge responses are the same); the product's tolerance applies to the finished strip, so no limit is compared on this pass. Disturbances counted: hardness 2 % (a typical size from the literature, TM-LC18, read as VP); stock gauge 5 % (a typical size from the literature, PK-S1, read as F). Not counted, as no typical size is published (enter yours): friction, entry tension, exit tension, speed. A gauge variation the model expects from these at a held screw position, not a prediction of the mill's gauge performance. The gauge loop you entered is not credited on this pass: its tension trim would need 13.5 MPa, above its limit of 3.4 MPa.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "NEW_GAUGE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.08234296595153878,
+            "value_range": [
+              0.08234296595153878,
+              0.08234296595153878
+            ],
+            "value_rss": 0.04155437906560225,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -17112,12 +18459,37 @@
               "downstream"
             ],
             "class_id": "flatness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.shape.steady.levels.with_feedback",
               "setup_check.flatness"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "if strip tension acts strongly on the gauge",
+                "value": 217.4236670379633
+              },
+              {
+                "name": "if strip tension acts weakly on the gauge",
+                "value": 504.45618171476826
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
+            "flatness_parts": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 61778.50468970078,
+                "low_order_peak_i_units": 504.45618171476826,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 504.45618171476826
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 61409.84660899667,
+                "low_order_peak_i_units": 217.4236670379633,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 217.4236670379633
+              }
+            },
             "group": "product",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
@@ -17141,13 +18513,18 @@
             "name": "Flatness",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Flatness",
+            "quantity": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Flatness on S3, 85 \u2192 50 \u00b5m: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Flatness on S3, 85 \u2192 50 \u00b5m: 217 I-units if strip tension acts strongly on the gauge and 504 I-units if strip tension acts weakly on the gauge (the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip: low-order shape 217 and 504 I-units, stripes 0 I-units); the product's limit applies to the finished strip, so no limit is compared on this pass. The bending that would take out the order-2 shape is 61.4 kN per chock to 61.8 kN per chock (shown beside, not used).",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "FLAT_OTHER",
-            "value": null,
-            "value_unit": ""
+            "value": 504.45618171476826,
+            "value_range": [
+              217.4236670379633,
+              504.45618171476826
+            ],
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
@@ -17893,20 +19270,21 @@
             "class_id": "off_gauge_speed_change",
             "computed_from": "setup_lean",
             "engine_path": [
+              "setup_check.gauge_tolerance",
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": [
+            "engine_values": [
               {
                 "name": "thickness gauge control at the stand, speed change from 5.75 m/s to 11.5 m/s",
-                "value": -0.15042816238855664
+                "value_fraction": -0.15042816238855664
               },
               {
                 "name": "foil gauge control by speed and tension, per 1 m/s of speed",
-                "value": -0.04025762987496339
+                "value_fraction": -0.04025762987496339
               }
             ],
-            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
+            "estimates": null,
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
@@ -17930,11 +19308,11 @@
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness change at a speed change (head and tail of the coil) on S3, 85 \u2192 50 \u00b5m: -15 % for the thickness gauge control at the stand, speed change from 5.75 m/s to 11.5 m/s and -4.03 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on S3, 85 \u2192 50 \u00b5m: not assessed: needs your value: the size of the speed change at the head and tail of the coil, as a share of the running speed (no typical size is published in the tool's sources).",
+            "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
             "treatment": "EXIST_CASE",
-            "value": -0.15042816238855664,
-            "value_unit": "fraction"
+            "value": null,
+            "value_unit": ""
           },
           {
             "arises_in": [
@@ -18220,12 +19598,26 @@
             "arises_in": [
               "rolling"
             ],
+            "budget_reasons": {},
             "class_id": "thickness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "foil_gauge_control.sensitivities",
               "setup_check.gauge_tolerance"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "with the gap open",
+                "rss": 0.03429594003047388,
+                "value": 0.07599803112815609
+              },
+              {
+                "name": "with the work rolls touching outside the strip",
+                "rss": 0.02489177223957151,
+                "value": 0.05515888119168107
+              }
+            ],
+            "estimates_of": "the gauge response with the gap open and with the work rolls touching outside the strip",
             "group": "product",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
@@ -18250,13 +19642,19 @@
             "name": "Thickness",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Thickness against the tolerance",
+            "quantity": "gauge variation as a share of the gauge (worst-case sum)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness against the tolerance on F1, 50 \u2192 30 \u00b5m: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness against the tolerance on F1, 50 \u2192 30 \u00b5m: 7.6 % of the gauge with the gap open and 5.52 % with the work rolls touching outside the strip, if every stated disturbance acts at once in the worst direction (3.43 % and 2.49 % if they are independent); 5.49 % by the roll model's other estimate of the touching rolls; the product's tolerance applies to the finished strip, so no limit is compared on this pass. Disturbances counted: hardness 2 % (a typical size from the literature, TM-LC18, read as VP); stock gauge 5 % (a typical size from the literature, PK-S1, read as F). Not counted, as no typical size is published (enter yours): friction, entry tension, exit tension, speed. A gauge variation the model expects from these at a held screw position, not a prediction of the mill's gauge performance. The gauge loop you entered is not credited on this pass: its tension trim would need 33.6 MPa, above its limit of 3.5 MPa.",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "NEW_GAUGE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.07599803112815609,
+            "value_range": [
+              0.05515888119168107,
+              0.07599803112815609
+            ],
+            "value_rss": 0.03429594003047388,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -18264,12 +19662,37 @@
               "downstream"
             ],
             "class_id": "flatness",
+            "computed_from": "setup_lean",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.shape.steady.levels.with_feedback",
               "setup_check.flatness"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "if strip tension acts strongly on the gauge",
+                "value": 138.89586353085232
+              },
+              {
+                "name": "if strip tension acts weakly on the gauge",
+                "value": 1309.8063949027696
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
+            "flatness_parts": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 121293.26247160655,
+                "low_order_peak_i_units": 1309.8063949027696,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 1309.8063949027696
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 118131.90697133307,
+                "low_order_peak_i_units": 138.89586353085232,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 138.89586353085232
+              }
+            },
             "group": "product",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
@@ -18293,13 +19716,18 @@
             "name": "Flatness",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Flatness",
+            "quantity": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Flatness on F1, 50 \u2192 30 \u00b5m: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Flatness on F1, 50 \u2192 30 \u00b5m: 139 I-units if strip tension acts strongly on the gauge and 1310 I-units if strip tension acts weakly on the gauge (the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip: low-order shape 139 and 1310 I-units, stripes 0 I-units); the product's limit applies to the finished strip, so no limit is compared on this pass. The bending that would take out the order-2 shape is 118 kN per chock to 121 kN per chock (shown beside, not used).",
+            "status": "NO_PUBLISHED_LIMIT",
             "treatment": "FLAT_OTHER",
-            "value": null,
-            "value_unit": ""
+            "value": 1309.8063949027696,
+            "value_range": [
+              138.89586353085232,
+              1309.8063949027696
+            ],
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
@@ -19012,20 +20440,21 @@
             "class_id": "off_gauge_speed_change",
             "computed_from": "setup_lean",
             "engine_path": [
+              "setup_check.gauge_tolerance",
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": [
+            "engine_values": [
               {
                 "name": "thickness gauge control at the stand, speed change from 6.5 m/s to 13 m/s",
-                "value": -0.21594120388491686
+                "value_fraction": -0.21594120388491686
               },
               {
                 "name": "foil gauge control by speed and tension, per 1 m/s of speed",
-                "value": -0.03720584351417276
+                "value_fraction": -0.03720584351417276
               }
             ],
-            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
+            "estimates": null,
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
@@ -19049,11 +20478,11 @@
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness change at a speed change (head and tail of the coil) on F1, 50 \u2192 30 \u00b5m: -21.6 % for the thickness gauge control at the stand, speed change from 6.5 m/s to 13 m/s and -3.72 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on F1, 50 \u2192 30 \u00b5m: not assessed: needs your value: the size of the speed change at the head and tail of the coil, as a share of the running speed (no typical size is published in the tool's sources).",
+            "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
             "treatment": "EXIST_CASE",
-            "value": -0.21594120388491686,
-            "value_unit": "fraction"
+            "value": null,
+            "value_unit": ""
           },
           {
             "arises_in": [
@@ -19339,43 +20768,76 @@
             "arises_in": [
               "rolling"
             ],
+            "budget_reasons": {},
             "class_id": "thickness",
+            "computed_from": "main_result",
             "engine_path": [
               "foil_gauge_control.sensitivities",
               "setup_check.gauge_tolerance"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "with the gap open",
+                "rss": 0.02995533315898319,
+                "value": 0.0663776080638735
+              },
+              {
+                "name": "with the work rolls touching outside the strip",
+                "rss": 0.018563761340838737,
+                "value": 0.03760374804458584
+              }
+            ],
+            "estimates_of": "the gauge response with the gap open and with the work rolls touching outside the strip",
             "group": "product",
             "judged_by": "not_stated",
+            "judged_how": {
+              "averaging_factor": 1.0,
+              "edge_drop_fraction": 0.002366050363751158,
+              "judged_by": "not_stated",
+              "piece_length_m": null
+            },
             "label": "F2 0.030->0.018 mm (plant pass 2, final)",
-            "limit": null,
-            "limit_kind": "none",
+            "limit": 0.03,
+            "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "",
+              "note": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)",
               "read_tag": "EX",
               "sources": [
-                "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "GB/T 33143 ultra-high precision (catalogue)"
             },
-            "limit_unit": "",
-            "margin": null,
-            "margin_fraction": null,
-            "margin_fraction_range": null,
-            "margin_fraction_status": "NO_MARGIN",
-            "margin_range": null,
+            "limit_unit": "fraction",
+            "margin": -0.036377608063873496,
+            "margin_fraction": -1.2125869354624499,
+            "margin_fraction_range": [
+              -1.2125869354624499,
+              -0.25345826815286143
+            ],
+            "margin_fraction_status": "COMPUTED",
+            "margin_range": [
+              -0.036377608063873496,
+              -0.007603748044585842
+            ],
             "name": "Thickness",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Thickness against the tolerance",
+            "quantity": "gauge variation as a share of the gauge (worst-case sum)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness against the tolerance on F2, 30 \u2192 18 \u00b5m: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness against the tolerance on F2, 30 \u2192 18 \u00b5m: 6.64 % of the gauge with the gap open and 3.76 % with the work rolls touching outside the strip, if every stated disturbance acts at once in the worst direction (3 % and 1.86 % if they are independent); 3.75 % by the roll model's other estimate of the touching rolls; limit at most 3 %, published: GB/T 33143 ultra-high precision catalogue (BF-S2, read as EX), the tightest of the 3 classes that apply here. Outside the limit for both estimates. Outside the limit by 0.76 percentage points to 3.64 percentage points. The standard does not say how thickness is judged, so it is read as a local limit: the edge drop of the roll model, 0.237 % of the gauge, is added. Disturbances counted: hardness 2 % (a typical size from the literature, TM-LC18, read as VP); stock gauge 5 % (a typical size from the literature, PK-S1, read as F). Not counted, as no typical size is published (enter yours): friction, entry tension, exit tension, speed. A gauge variation the model expects from these at a held screw position, not a prediction of the mill's gauge performance. The gauge loop you entered is not credited on this pass: its tension trim would need 48.3 MPa, above its limit of 3.8 MPa.",
+            "sentence_short": "Thickness against the tolerance on F2, 30 \u2192 18 \u00b5m: 6.64 % of the gauge with the gap open and 3.76 % with the work rolls touching outside the strip, if every stated disturbance acts at once in the worst direction (3 % and 1.86 % if they are independent); 3.75 % by the roll model's other estimate of the touching rolls; limit at most 3 %, published: GB/T 33143 ultra-high precision catalogue (BF-S2, read as EX), the tightest of the 3 classes that apply here. Outside the limit for both estimates. Outside the limit by 0.76 percentage points to 3.64 percentage points. The standard does not say how thickness is judged, so it is read as a local limit: the edge drop of the roll model, 0.237 % of the gauge, is added.",
+            "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
+            "tolerance_class": "GB/T 33143 ultra-high precision (catalogue)",
             "treatment": "NEW_GAUGE",
-            "value": null,
-            "value_unit": ""
+            "value": 0.0663776080638735,
+            "value_range": [
+              0.03760374804458584,
+              0.0663776080638735
+            ],
+            "value_rss": 0.02995533315898319,
+            "value_unit": "fraction"
           },
           {
             "arises_in": [
@@ -19383,12 +20845,37 @@
               "downstream"
             ],
             "class_id": "flatness",
+            "computed_from": "main_result",
             "engine_path": [
               "width.roll_stack.levels.<level>.base.low_order",
               "width.shape.steady.levels.with_feedback",
               "setup_check.flatness"
             ],
-            "estimates": null,
+            "estimates": [
+              {
+                "name": "if strip tension acts strongly on the gauge",
+                "value": 72.6720865182724
+              },
+              {
+                "name": "if strip tension acts weakly on the gauge",
+                "value": 568.0470212448705
+              }
+            ],
+            "estimates_of": "the two tension-feedback levels of the roll model (pointwise and kernel)",
+            "flatness_parts": {
+              "kernel": {
+                "bending_for_flat_n_per_chock": 305691.55753565027,
+                "low_order_peak_i_units": 568.0470212448705,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 568.0470212448705
+              },
+              "pointwise": {
+                "bending_for_flat_n_per_chock": 302667.6288812338,
+                "low_order_peak_i_units": 72.6720865182724,
+                "stripe_peak_i_units": 0.0,
+                "value_i_units": 72.6720865182724
+              }
+            },
             "group": "product",
             "judged_by": "not_stated",
             "label": "F2 0.030->0.018 mm (plant pass 2, final)",
@@ -19412,13 +20899,18 @@
             "name": "Flatness",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Flatness",
+            "quantity": "the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Flatness on F2, 30 \u2192 18 \u00b5m: the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Flatness on F2, 30 \u2192 18 \u00b5m: 72.7 I-units if strip tension acts strongly on the gauge and 568 I-units if strip tension acts weakly on the gauge (the low-order shape of the roll model at the bending in use plus the steady heat stripes; not the whole flatness of the strip: low-order shape 72.7 and 568 I-units, stripes 0 I-units). The limit is a wave height of 2 mm to 5 mm (wave height limit at 1.0 m span across classes, wave height at 8 N/mm\u00b2 over a 1.0 m roll span and over 1.5 to 2 m); the tool computes flatness in I-units and has no sourced conversion, so the two are not compared. The other limit of the product is in another unit or condition too. The bending that would take out the order-2 shape is 303 kN per chock to 306 kN per chock (shown beside, not used).",
+            "status": "LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED",
             "treatment": "FLAT_OTHER",
-            "value": null,
-            "value_unit": ""
+            "value": 568.0470212448705,
+            "value_range": [
+              72.6720865182724,
+              568.0470212448705
+            ],
+            "value_unit": "I-units"
           },
           {
             "arises_in": [
@@ -20132,20 +21624,21 @@
             "class_id": "off_gauge_speed_change",
             "computed_from": "main_result",
             "engine_path": [
+              "setup_check.gauge_tolerance",
               "gauge_control.speed_change_gauge_shift.exit_thickness_change_m",
               "foil_gauge_control.speed"
             ],
-            "estimates": [
+            "engine_values": [
               {
                 "name": "thickness gauge control at the stand, speed change from 5 m/s to 10 m/s",
-                "value": -0.25430005774511893
+                "value_fraction": -0.25430005774511893
               },
               {
                 "name": "foil gauge control by speed and tension, per 1 m/s of speed",
-                "value": -0.045073890981357966
+                "value_fraction": -0.045073890981357966
               }
             ],
-            "estimates_of": "the stand's gauge control and the foil gauge control by speed and tension",
+            "estimates": null,
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "F2 0.030->0.018 mm (plant pass 2, final)",
@@ -20169,11 +21662,11 @@
             "plain_name": "Thickness change at a speed change (head and tail of the coil)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Thickness change at a speed change (head and tail of the coil) on F2, 30 \u2192 18 \u00b5m: -25.4 % for the thickness gauge control at the stand, speed change from 5 m/s to 10 m/s and -4.51 % for the foil gauge control by speed and tension, per 1 m/s of speed; the comparison with the product tolerance is not in this version.",
-            "status": "COMPARISON_NOT_IN_THIS_VERSION",
+            "sentence": "Thickness change at a speed change (head and tail of the coil) on F2, 30 \u2192 18 \u00b5m: not assessed: needs your value: the size of the speed change at the head and tail of the coil, as a share of the running speed (no typical size is published in the tool's sources).",
+            "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
             "treatment": "EXIST_CASE",
-            "value": -0.25430005774511893,
-            "value_unit": "fraction"
+            "value": null,
+            "value_unit": ""
           },
           {
             "arises_in": [
@@ -20436,10 +21929,10 @@
           }
         ],
         "weakest": {
-          "class_id": "reel_tension_exit",
+          "class_id": "thickness",
           "label": "F2 0.030->0.018 mm (plant pass 2, final)",
-          "margin_fraction": -0.51616,
-          "sentence": "Closest to an entered or published limit: Rewind reel tension against its range on F2, 30 \u2192 18 \u00b5m: 0.907 kN; limit at least 1.88 kN, from the data sheet you entered. Outside the limit by 0.968 kN, 51.6 % of the limit. It is named to read first, not a verdict on the pass.",
+          "margin_fraction": -1.2125869354624499,
+          "sentence": "Closest to an entered or published limit: Thickness against the tolerance on F2, 30 \u2192 18 \u00b5m: 6.64 % of the gauge with the gap open and 3.76 % with the work rolls touching outside the strip, if every stated disturbance acts at once in the worst direction (3 % and 1.86 % if they are independent); 3.75 % by the roll model's other estimate of the touching rolls; limit at most 3 %, published: GB/T 33143 ultra-high precision catalogue (BF-S2, read as EX), the tightest of the 3 classes that apply here. Outside the limit for both estimates. Outside the limit by 0.76 percentage points to 3.64 percentage points. The standard does not say how thickness is judged, so it is read as a local limit: the edge drop of the roll model, 0.237 % of the gauge, is added. It is named to read first, not a verdict on the pass.",
           "status": "NAMED"
         }
       }
@@ -21054,18 +22547,113 @@
     ],
     "status": "SET_UP_CHECK_SCREENING_NOT_A_VERDICT",
     "status_counts": {
-      "COMPARISON_NOT_IN_THIS_VERSION": 15,
+      "LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED": 1,
       "LIMIT_NOT_ENTERED": 11,
       "LIMIT_ONLY_NO_MODEL": 1,
       "NOT_ASSESSABLE": 21,
+      "NOT_ASSESSED_NEEDS_YOUR_VALUE": 5,
       "NO_MODEL": 6,
-      "NO_PUBLISHED_LIMIT": 10,
-      "OUTSIDE_FOR_EVERY_ESTIMATE": 5,
+      "NO_PUBLISHED_LIMIT": 18,
+      "OUTSIDE_FOR_EVERY_ESTIMATE": 6,
       "OUTSIDE_LIMIT": 8,
       "SET_BEFORE_OR_AFTER_ROLLING": 1,
       "WITHIN_FOR_EVERY_ESTIMATE": 8,
       "WITHIN_LIMIT": 33
     },
+    "targets": null,
+    "targets_used": [
+      {
+        "class": "thickness",
+        "judged_by": "not_stated",
+        "name": "thickness, of nominal; T/ZZB 1203-2019 clause 6.3.1 (10 to 16 \u00b5m)",
+        "origin": "catalogue",
+        "read_tag": "full_text",
+        "sources": [
+          "PQF-TZZB1203"
+        ],
+        "status": "NOT_AT_THIS_GAUGE",
+        "unit": "fraction",
+        "value": 0.02
+      },
+      {
+        "class": "thickness",
+        "judged_by": "not_stated",
+        "name": "areal density, clause 6.3.2; \u00b12.8 % at 13 \u00b5m [computed in the report]",
+        "origin": "catalogue",
+        "read_tag": "full_text",
+        "sources": [
+          "PQF-TZZB1203"
+        ],
+        "status": "AREAL_WEIGHT_NOT_COMPARED",
+        "unit": "kg/m^2",
+        "value": 0.001
+      },
+      {
+        "class": "thickness",
+        "judged_by": "not_stated",
+        "name": "GB/T 33143 ultra-high precision (catalogue)",
+        "origin": "catalogue",
+        "read_tag": "excerpt",
+        "sources": [
+          "BF-S2"
+        ],
+        "status": "COMPARED",
+        "unit": "fraction",
+        "value": 0.03
+      },
+      {
+        "class": "thickness",
+        "judged_by": "not_stated",
+        "name": "GB/T 33143 high precision (catalogue)",
+        "origin": "catalogue",
+        "read_tag": "excerpt",
+        "sources": [
+          "BF-S2"
+        ],
+        "status": "COMPARED",
+        "unit": "fraction",
+        "value": 0.04
+      },
+      {
+        "class": "thickness",
+        "judged_by": "not_stated",
+        "name": "GB/T 33143 ordinary precision (catalogue)",
+        "origin": "catalogue",
+        "read_tag": "excerpt",
+        "sources": [
+          "BF-S2"
+        ],
+        "status": "COMPARED",
+        "unit": "fraction",
+        "value": 0.05
+      },
+      {
+        "class": "flatness",
+        "judged_by": "not_stated",
+        "name": "wave height limit at 1.0 m span across classes",
+        "origin": "catalogue",
+        "read_tag": "full_text",
+        "sources": [
+          "BF-S1"
+        ],
+        "status": "OTHER_UNIT_NOT_COMPARED",
+        "unit": "m",
+        "value": 0.005
+      },
+      {
+        "class": "flatness",
+        "judged_by": "not_stated",
+        "name": "wave height limit at 1.5\u20132 m span across classes",
+        "origin": "catalogue",
+        "read_tag": "full_text",
+        "sources": [
+          "BF-S1"
+        ],
+        "status": "OTHER_UNIT_NOT_COMPARED",
+        "unit": "m",
+        "value": 0.01
+      }
+    ],
     "weakest": {
       "class_id": "reel_tension_exit",
       "label": "S1 0.260->0.135 mm (assumed stock route)",
@@ -35045,7 +36633,8 @@
                 -3.4061642395499803e-13,
                 1246.2447997414313
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 568.0470212448705
             },
             "mean_gauge_m": 1.794843501452942e-05,
             "profile": {
@@ -35595,7 +37184,8 @@
                 1.9984014443252818e-14,
                 -4.140262515495152e-06
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 1.887160224452231e-06
             },
             "order2_at_maximum_i_units": -828.6637709817826,
             "order2_at_minimum_i_units": 1497.7245432112818,
@@ -35994,7 +37584,8 @@
                   -3.623767952376511e-13,
                   1219.3956680686535
                 ],
-                "order": 2
+                "order": 2,
+                "peak_abs_i_units": 555.809000855219
               },
               "mean_gauge_m": 1.7752645752283584e-05,
               "profile": {
@@ -36628,7 +38219,8 @@
                 -4.807265696626928e-14,
                 159.43611448094393
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 72.6720865182724
             },
             "mean_gauge_m": 1.7993395261524495e-05,
             "profile": {
@@ -37178,7 +38770,8 @@
                 -3.608224830031759e-15,
                 -6.774053676328329e-07
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 3.087660468349418e-07
             },
             "order2_at_maximum_i_units": -109.94725459155394,
             "order2_at_minimum_i_units": 191.99179902876887,
@@ -37577,7 +39170,8 @@
                   -4.463096558993129e-14,
                   155.96780408814433
                 ],
-                "order": 2
+                "order": 2,
+                "peak_abs_i_units": 71.09120659179952
               },
               "mean_gauge_m": 1.7795896319941142e-05,
               "profile": {
@@ -38211,7 +39805,8 @@
                 -3.6637359812630166e-14,
                 120.20170695044143
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 54.78877151255818
             },
             "mean_gauge_m": 1.7995020358502173e-05,
             "profile": {
@@ -38761,7 +40356,8 @@
                 -2.1094237467877974e-15,
                 -5.148656739839552e-07
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 2.3467933177351246e-07
             },
             "order2_at_maximum_i_units": -82.99889960784321,
             "order2_at_minimum_i_units": 144.75653659946565,
@@ -39160,7 +40756,8 @@
                   -3.3639757646142243e-14,
                   117.58597804995844
                 ],
-                "order": 2
+                "order": 2,
+                "peak_abs_i_units": 53.596504142125205
               },
               "mean_gauge_m": 1.779745921217601e-05,
               "profile": {

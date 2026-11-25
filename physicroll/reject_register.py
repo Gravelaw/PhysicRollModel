@@ -61,7 +61,7 @@ ROW_STATUSES = (
     'DEPENDS_ON_THE_ESTIMATE', 'NO_PUBLISHED_LIMIT', 'LIMIT_ONLY_NO_MODEL', 'INFORMATION_ONLY',
     'NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING', 'ARISES_IN_DOUBLED_PASS_NOT_MODELLED',
     'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED', 'LIMIT_NOT_ENTERED', 'CASE_PASS_ONLY',
-    'NOT_ASSESSABLE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'COMPARISON_NOT_IN_THIS_VERSION')
+    'NOT_ASSESSABLE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE')
 STATUS_SENTENCES = {
     'WITHIN_LIMIT': 'The computed value is within the limit; the margin is the distance to it.',
     'OUTSIDE_LIMIT': 'The computed value is outside the limit; the margin says by how much.',
@@ -92,18 +92,22 @@ STATUS_SENTENCES = {
     'NOT_ASSESSABLE': 'The part of the tool that gives this value did not run or did not '
                       'finish for this pass.',
     'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'The limit is given in another unit (a wave height in '
-                                          'millimetres, a sag) than the tool computes (I-units), '
-                                          'and no sourced conversion exists, so the two are not '
-                                          'compared.',
-    'COMPARISON_NOT_IN_THIS_VERSION': 'This comparison is not in this version of the tool.',
+                                          'millimetres, a sag, an areal weight) or under another '
+                                          'condition (after levelling, as a lot average) than '
+                                          'the tool computes, and no sourced conversion exists, '
+                                          'so the two are not compared.',
+    'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'The size of the disturbance behind this value is not '
+                                     'published in the tool\'s sources; enter your own to have '
+                                     'it assessed.',
 }
 TREATMENT_SENTENCES = {
     'EXIST_EVERY': 'The tool computes a value for every pass of the route.',
     'EXIST_CASE': ('The engine computes a value for the pass under study; the set-up check '
                    'gives every other checked pass its own value by computing that pass on its '
                    'own.'),
-    'NEW_GAUGE': 'Thickness is compared with the product\'s tolerance class.',
-    'NEW_FLAT_I': 'Flatness is compared with a limit in I-units.',
+    'NEW_GAUGE': ('The gauge variation the model expects from the stated disturbances is '
+                  'compared with the product\'s tolerance class on the last checked pass.'),
+    'NEW_FLAT_I': 'Flatness is compared with a limit in I-units on the last checked pass.',
     'FLAT_OTHER': 'The flatness limit is in another unit (a wave height, a sag) than the tool '
                   'computes.',
     'RULE_LIMIT': 'A published limit at the final gauge is shown; the tool has no model for the '
@@ -196,11 +200,8 @@ _REDUCTIONS = (f'{_SWEEP}.entry_thickness_m', f'{_SWEEP}.exit_thickness_m',
                f'{_SWEEP}.reduction_fraction')
 
 # paths a later step of this phase adds to the result (package number); never in a committed
-# result before that step
-PATHS_FROM_LATER_PACKAGES = {
-    'setup_check.gauge_tolerance': 6,
-    'setup_check.flatness': 6,
-}
+# result before that step (package 6 added the last two: they are opt-in paths now)
+PATHS_FROM_LATER_PACKAGES = {}
 # paths of opt-in sections no committed result carries: the case input that switches the
 # section on and the module whose result holds the key (a test reads the key there)
 OPT_IN_PATHS = {
@@ -208,6 +209,8 @@ OPT_IN_PATHS = {
     'foil_gauge_control.speed': ('foil_gauge_control', 'foil_gauge.py'),
     'foil_gauge_control.reels': ('foil_gauge_control', 'foil_gauge.py'),
     'width.coil_temperature.limit_rows': ('width_model.coil_thermal', 'band_width.py'),
+    'setup_check.gauge_tolerance': ('setup_check', 'setup_check.py'),
+    'setup_check.flatness': ('setup_check', 'setup_check.py'),
 }
 
 # paths the set-up path of ``diagnose`` does not compute (``band_diagnosis.SETUP_PATH_SKIPPED``:
@@ -217,20 +220,27 @@ FULL_PATH_ONLY_PATHS = (
     'width.gauge_trend.rows[].trough_critical_lateral_stress_pa',
 )
 
-# classes whose comparison with the product's thickness tolerance is the gauge-tolerance budget
-# of a later step of the phase (SPEC24 package 6); the set-up check shows their values only
-WAITING_FOR_GAUGE_BUDGET = ('off_gauge_speed_change',)
+# classes whose value is a term of the gauge-tolerance budget (SPEC24 package 6): the speed term
+# for the speed change you state, against the product's thickness tolerance
+GAUGE_BUDGET_IDS = ('off_gauge_speed_change',)
+# the two gauge responses of the budget (open point O8), the estimates of its rows
+_GAUGE_RESPONSES = (('with the gap open', 'setup_check.gauge_tolerance'),
+                    ('with the work rolls touching outside the strip',
+                     'setup_check.gauge_tolerance'))
+_GAUGE_RESPONSES_OF = 'the gauge response with the gap open and with the work rolls touching'
 
 _C = RegisterClass
 _PRODUCT_CLASSES = (
     _C('thickness', 'Thickness', 'product',
        ('foil_gauge_control.sensitivities', 'setup_check.gauge_tolerance'),
-       'case_pass_only', 'every_pass', 'catalogue', ('L-DATA-15', 'L-DATA-14', 'L-DYN-09'),
-       'Thickness against the tolerance', 'NEW_GAUGE'),
+       'every_pass', 'every_pass', 'catalogue',
+       ('L-DATA-15', 'L-DATA-14', 'L-DYN-09', 'L-SET-06', 'L-SET-08'),
+       'Thickness against the tolerance', 'NEW_GAUGE', _GAUGE_RESPONSES, _GAUGE_RESPONSES_OF),
     _C('flatness', 'Flatness', 'product',
        (f'{_STACK}.base.low_order', 'width.shape.steady.levels.with_feedback',
         'setup_check.flatness'),
-       'case_pass_only', 'every_pass', 'catalogue', ('L-SHAPE-01', 'L-SHAPE-19', 'L-DATA-14'),
+       'every_pass', 'every_pass', 'catalogue',
+       ('L-SHAPE-01', 'L-SHAPE-19', 'L-DATA-14', 'L-SET-07'),
        'Flatness', 'NEW_FLAT_I', _levels(f'{_STACK}.base.low_order'), _LEVELS_OF),
     _C('profile', 'Profile', 'product',
        (f'{_STACK}.base.crown_25_mm_m', f'{_STACK}.base.edge_drop_m'),
@@ -381,14 +391,13 @@ _PASS_AND_MILL = (
        'Roll-gap model inside its range (a doubtful pass is marked, not blocked)',
        'EXIST_EVERY'),
     _C('off_gauge_speed_change', 'Off-gauge at a speed change', 'pass_and_mill',
-       ('gauge_control.speed_change_gauge_shift.exit_thickness_change_m',
+       ('setup_check.gauge_tolerance',
+        'gauge_control.speed_change_gauge_shift.exit_thickness_change_m',
         'foil_gauge_control.speed'),
-       'every_pass_on_its_own', 'every_pass_on_its_own', 'catalogue', ('L-DYN-10', 'L-FRIC-01'),
+       'every_pass_on_its_own', 'every_pass_on_its_own', 'catalogue',
+       ('L-DYN-10', 'L-FRIC-01', 'L-SET-06'),
        'Thickness change at a speed change (head and tail of the coil)', 'EXIST_CASE',
-       (('thickness gauge control at the stand',
-         'gauge_control.speed_change_gauge_shift.exit_thickness_change_m'),
-        ('foil gauge control by speed and tension', 'foil_gauge_control.speed')),
-       'the stand\'s gauge control and the foil gauge control by speed and tension'),
+       _GAUGE_RESPONSES, _GAUGE_RESPONSES_OF),
     _C('telescoping', 'Telescoping', 'pass_and_mill', (), 'none', 'none', 'none',
        ('L-SET-12', 'L-COIL-09'), 'Coil telescoping and V-buckle'),
     _C('threading_wrinkle_break', 'Threading wrinkle or break', 'pass_and_mill', (), 'none',
@@ -525,8 +534,10 @@ def statuses_allowed(cls, treatment, doubled):
         out = ['LIMIT_ONLY_NO_MODEL', 'NOT_ASSESSABLE']
     elif treatment == 'ROUTE_WINDOW':
         out = ['INFORMATION_ONLY', 'NOT_ASSESSABLE']
-    elif treatment == 'FLAT_OTHER':
-        out = ['LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'NOT_ASSESSABLE', 'COMPARISON_NOT_IN_THIS_VERSION']
+    elif treatment in ('NEW_GAUGE', 'NEW_FLAT_I', 'FLAT_OTHER'):
+        # SPEC24 package 6: a comparison on the last checked pass, the value on the others
+        out = ['WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'NO_PUBLISHED_LIMIT', 'NOT_ASSESSABLE',
+               'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'CASE_PASS_ONLY'] + list(_ESTIMATE_STATUSES)
     else:
         out = ['WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'NO_PUBLISHED_LIMIT', 'NOT_ASSESSABLE']
         if cls.estimates:
@@ -541,8 +552,8 @@ def statuses_allowed(cls, treatment, doubled):
         if (treatment == 'EXIST_EVERY' and cls.scope_today == 'every_pass_on_its_own'
                 and 'CASE_PASS_ONLY' not in out):
             out.append('CASE_PASS_ONLY')
-        if treatment in ('NEW_GAUGE', 'NEW_FLAT_I') or cls.id in WAITING_FOR_GAUGE_BUDGET:
-            out.append('COMPARISON_NOT_IN_THIS_VERSION')
+        if cls.id in GAUGE_BUDGET_IDS:
+            out.append('NOT_ASSESSED_NEEDS_YOUR_VALUE')
     if doubled == 'not_known' and treatment in _PER_PASS + ('RULE_LIMIT', 'DOUBLED'):
         out.append('NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED')
     return tuple(s for s in ROW_STATUSES if s in out)

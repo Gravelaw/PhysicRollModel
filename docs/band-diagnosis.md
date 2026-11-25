@@ -1424,7 +1424,7 @@ reject class the product can be rejected on, with the value the tool computes, t
 where it comes from, the margin and a plain status. It adds no physics: every value is read from
 a result the engine already computes. **It is a margin from a screening model against a
 literature or entered limit, not a verdict**: nothing sums the rows into a pass or a fail, and
-nothing says whether a product is rejected. Register rows L-SET-02 to L-SET-04.
+nothing says whether a product is rejected. Register rows L-SET-02 to L-SET-08.
 
 **How to ask for it.** The optional case section `setup_check` (section 5.3) needs only a
 `provenance`; the product comes from `material.product` (or `setup_check.product`), the route
@@ -1445,9 +1445,11 @@ entered; a published limit without a model (pinholes at the last checked gauge, 
 product's own tables); a published window of the route, for information (earing, sag, cube
 texture, torn surface, corrosion rate against the route's reductions); no model; set before or
 after rolling (the tool cannot say); arises in the doubled pass; not known whether the last
-pass is doubled; computed for the pass under study only; not assessable, with the reason; and
-"comparison not in this version" for thickness and flatness against the product tolerance (a
-later step of this phase). The margin is `limit - value` for a maximum, `value - limit` for a
+pass is doubled; computed for the pass under study only; not assessable, with the reason; a
+limit in another unit or condition, not compared (a wave height, a sag, an areal weight, a lot
+average, a flatness after levelling); and "not assessed: needs your value" where the size of the
+disturbance behind a value is neither entered nor published (the thickness change at a speed
+change). The margin is `limit - value` for a maximum, `value - limit` for a
 minimum, the smaller of the two for a range, and its fraction is over the limit (none for a
 zero limit). A value at a limit is within it. A temperature has no ratio scale: its margin is
 given in kelvin only, both temperatures in °C, and the temperature closest to its limit is named
@@ -1531,16 +1533,81 @@ checked as entered with the catalogue's scope sentence first and the flag
 and for the route (a range: its lower end; ties by the register's class order). It is named to
 read first, never as a verdict on the pass.
 
+**Product targets, the gauge budget and flatness (SPEC24 package 6).** The product's targets
+are the catalogue's acceptance limits (its thickness tolerance classes and flatness limits, each
+with its source and read tag); `setup_check.targets` (section 5.3) confirms them, picks one
+thickness class, or replaces them with your own tolerance or flatness limit, and
+`setup_check.targets_used` lists every target the table compares with and where it comes from
+(`catalogue`, `catalogue_confirmed`, `entered`). Thickness and flatness are compared on the last
+checked pass; earlier passes show their value only (the product's limit applies to the finished
+strip), and behind a doubled last pass nothing is compared.
+
+*Thickness* is a gauge-tolerance budget (`setup_check.gauge_tolerance`, formula in section 8.6):
+the gauge variation the model expects from the stated disturbances at a held setting (the gap
+mode of the foil gauge control, or a held screw position), **not a prediction of the mill's
+gauge performance**. Each pass's gauge elasticities come from its own state; each disturbance
+size times its elasticity is a contribution; the entry gauge of a pass varies as the pass before
+leaves it (the first pass starts from the stock). The status uses the worst-case sum ("every
+disturbance at once in the worst direction"); the root-sum-square ("if they are independent") is
+printed beside. Two gauge responses are always shown together: with the gap open, and with the
+work rolls touching outside the strip (the roll model's kiss stiffness of that pass; its other
+level beside); where the rolls touch on no pass up to this one the two are the same number and
+the row says so. Disturbance sizes are inputs: the tool's sources give a typical size for two
+only, offered with source and read tag, never as your mill's: a hardness variation of 2 %, once
+per revolution of the entry coil [TM-LC18 VP], and, for foil products, a stock thickness
+variation of 5 % along the length [PK-S1 F]. Friction, tensions and speed read "not assessed:
+needs your value" until you enter them, and the row names what it does not count. The
+product's classes are read from the catalogue with the gauge and width band each names: a class
+for another gauge or width, a lot or coil average (set by the mean gauge the mill holds, not by
+the variation) and an areal weight are listed and not compared; the row takes the tightest class
+that applies and says how many apply. A class judged by weight keeps the share of the
+once-per-revolution part its mean over the weighed piece keeps (the piece of the standard,
+taken as square, or `weighed_piece_length_m`; not stated: counted at full size, an upper bound);
+a local class, and one whose standard does not say how it is judged (read as local, said in the
+row), adds the edge drop of the roll model. No gauge control is credited unless you enter the
+foil gauge loop; then only its effect on the once-per-revolution part, at that pass's speed, and
+only where the loop is stable and its tension trim stays inside its limit (the row says which
+case applies). The thickness change at a speed change is the speed term of the same budget for
+the speed change you state (none published: "needs your value"); it rests on the tool's
+placeholder law of friction against speed.
+
+*Flatness* (`setup_check.flatness`) is the low-order shape of the roll model at the bending in
+use plus the steady heat stripes, in the mill under tension, per roll-model level (the sum of
+the two peaks, an upper bound on the peak of their sum), with the bending that would take out
+the order-2 shape beside. It is not the whole flatness of the strip. It is compared with a
+product limit in I-units measured in the mill, on-line under tension (the row says the line's
+tension is not stated and the tool compares its steady peak, not a statistic of readings),
+off-line without levelling (the row says the strip may relax after release) or without a stated
+condition; a limit after tension levelling, a wave height, a number of waves per metre, a sag or
+a height-to-length ratio reads "limit in another unit or condition: not compared" with the
+limit named: no conversion from I-units is built (open point O6).
+
 **The demo.** `scenarios/band_diagnosis_setup_check.json` is the mill-data demo with the planted
 causes removed (every nozzle at full flow, no valve event, no strip-temperature scan, no band
 observations), the case pass moved to the final pass F2, the route S1 to F2 entered, and the
 coil temperature and foil gauge control sections ASSUMED with the tool's own test values.
 `artifacts/band_diagnosis/setup-check-demo.result.json` holds 119 rows over five passes and
-the route: 33 within the limit, 8 outside, 8 within for both estimates, 5 outside for both
-estimates, 10 without a published limit, 12 without an entered limit, 1 pinhole limit without a
-model, 6 without a model, 1 set after rolling, 20 not assessable and 15 comparisons not in this
-version; since every pass is computed on its own (package 5) none reads "for the pass under
-study only" (before: 36 such rows). Per pass S1, S2, S3, F1, F2 the force between the work
+the route: 33 within the limit, 8 outside, 8 within for both estimates, 6 outside for both
+estimates, 18 without a published limit, 11 without an entered limit, 1 pinhole limit without a
+model, 6 without a model, 1 set after rolling, 21 not assessable, 1 limit in another unit and 5
+"needs your value"; since every pass is computed on its own (package 5) none reads "for the pass
+under study only" (before: 36 such rows), and since package 6 none reads "comparison not in this
+version" (before: 15: thickness, flatness and the speed-change gauge on each pass). Thickness on
+F2 with the two typical sizes only (hardness 2 %, stock 5 % at the S1 entry) is 6.64 % of the
+gauge with the gap open and 3.76 % with the work rolls touching outside the strip (worst-case
+sum, the edge drop of 0.237 % included because the standard does not say how it judges; 3 % and
+1.86 % root-sum-square), against the ±3 % of GB/T 33143 ultra-high precision, the tightest of the
+three classes that apply at 18 µm (T/ZZB 1203's ±2 % is for 10 to 16 µm): outside for both
+estimates. F2's own hardness term is 1.83 % (gap open) and 1.26 % (rolls touching); with F1's
+hardness carried and nothing else the arithmetic gives 2.87 % and 1.77 %, the planner's worked
+budget. The entered foil gauge loop is credited on no pass: the tension trim it would need (34 to
+48 MPa on F1 and F2) is far above its 10 % limit. On S1 to F1 the gauge rows show their value
+only (7.08, 8.23, 8.23 and 7.6 % with the gap open). Flatness on F2 is 72.7 and 568 I-units at
+the two roll-model levels (low-order shape at no bending in use; no heat stripes above the
+reporting threshold), with the bending that would take out the order-2 shape, 303 to 306 kN per
+chock, beside; battery foil's limits are wave heights, so it is not compared. The speed-change
+rows read "needs your value". The smallest room to an entered or published limit is still the
+rewind tension on S1. Per pass S1, S2, S3, F1, F2 the force between the work
 rolls outside the strip is 0, 0, 0, 54.4 / 61.1 and 507 / 513 kN (pointwise / kernel level),
 the bending for a flat strip 0.7 / 1.2, 38.2 / 38.5, 61.4 / 61.8, 118 / 121 and 303 / 306 kN per
 chock, and the coil winding temperature 54.8, 51.5, 57.1, 60.3 and 66.1 °C. The work rolls touch
@@ -1618,7 +1685,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_bearing_order.json` | v1 | transverse marks from a work-roll bearing order (speed-independent pitch) |
 | `scenarios/band_diagnosis_mill_data.json` | v2 | the battery-foil demo with a synthetic mill-limit record (`mill_limits`): every pass against the force, power-against-speed, speed, reel-tension, roll, width and coil limits of a mill data sheet (section 3.13); and the roll stack of the mill (`width_model.roll_stack`, assumed bearing and bender centres, flat ground rolls; section 7.16), since SPEC23 package 6 with an assumed 1 um entry crown, the entry-tension level and the lateral-flow filter at the steel value (sections 7.2, 7.14, 7.16); about 40 s |
 | `scenarios/band_diagnosis_realistic_header.json` | v2 | the battery-foil demo with a spray header chosen to match nozzle makers' overlap practice (footprint 1.3 nozzle pitches, a parabolic stand-in fan profile); it shows how much a wide-overlap header smooths a blocked nozzle (section 7.1) |
-| `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status; coil temperature and foil gauge control assumed; every pass computed on its own (four in a pool of four processes); about 65 s (about 110 s in one process) |
+| `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status, the gauge budget and flatness of every pass against the product's limits on F2; coil temperature and foil gauge control assumed; every pass computed on its own (four in a pool of four processes); about 65 s (about 110 s in one process) |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -1852,7 +1919,7 @@ product survey; a diagnosis checks every pass against it.
 | `pinhole_grade` | null (every grade listed) or `ultra_high`, `high`, `ordinary` | the customer's specification |
 | `final_gauge_m` | null (the smallest exit gauge of the pass list) or (0, 1e-3] m | the order |
 
-**(a2c) The set-up check (`setup_check`, optional, SPEC24 package 4, section 3.14).** The table
+**(a2c) The set-up check (`setup_check`, optional, SPEC24 packages 4 to 6, section 3.14).** The table
 of reject classes per pass; nothing changes a score. Messages read "setup_check.<key> must be
 ...".
 
@@ -1863,7 +1930,9 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `route_labels` | null (the schedule rows that chain from the first) or 1 to 12 distinct schedule labels in rolling order, each starting at the exit gauge of the one before | the pass schedule |
 | `per_pass` | `"all"` (default: every checked pass computed on its own, section 3.14 "Every pass"), `"case_pass_only"` (the other passes read "computed for the pass under study only"), or a list of route labels (those passes only) | - |
 | `per_pass_workers` | null (`min(4, cores)`) or 1 to 8: the processes that compute the passes; never changes a number | - |
-| `targets`, `disturbances`, `sensitivity` | null or an empty object in this version (`targets` may carry a `provenance`); later steps of the set-up check fill them | - |
+| `targets` | null (the catalogue's limits of the product) or an object (SPEC24 package 6, section 3.14 "Product targets"): `thickness_tolerance` (null or `{kind: "relative" or "absolute", plus_minus > 0 (a share up to 0.5, or metres up to 1 mm), judged_by: "local", "absolute_local", "by_weight", "average", "absolute_average" or "not_stated", piece_area_m2: null or (0, 1], provenance}`: replaces the catalogue's classes), `thickness_class` (null or words of one of the product's tolerance classes, e.g. `"ordinary"`, `"local"`, `"T/ZZB 1203"`; null: every class that applies; not with `thickness_tolerance`), `flatness_limit` (null or `{value_i_units > 0, measured_as: "in_mill", "on_line_under_tension", "off_line_unlevelled" or "off_line_levelled", provenance}`), `pinhole_standard`, `pinhole_grade` (as `recipe_checks`), `weighed_piece_length_m` (null or > 0: the length along the strip of the piece the standard weighs), `confirmed` (false by default: true says the catalogue targets are yours), `provenance` (optional) | the order, the customer's specification, the standard the product is sold to |
+| `disturbances` | null or an object of shares, each null or in (0, 0.5] (0.02 is 2 %; a zero is refused): `flow_stress_fraction` (null: 2 %, a typical hardness variation from the literature), `stock_thickness_fraction` (null: 5 % for a foil product, from one foil producer's stock; none for strip), `friction_fraction`, `entry_tension_fraction`, `exit_tension_fraction`, `exit_speed_fraction` (null: not assessed, "needs your value"), `entry_thickness_fraction` (null: as the passes before leave it; entered: the measured entry-gauge variation of the pass under study, used there instead), `provenance` (optional) | coil records of hardness and stock gauge; tension and speed logs; the speed ramp at the head and tail |
+| `sensitivity` | null or an empty object in this version; a later step of the set-up check fills it | - |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -5192,6 +5261,45 @@ absolute; note the gauges, tensions, speed and coil, and the oil temperature; se
 of the [coverage study](simulation-coverage-gaps.md) for the measurements the gap rows ask
 for.
 
+### 8.6 The gauge-tolerance budget of the set-up check
+
+SPEC24 package 6 (`physicroll/setup_targets.py`; section 3.14; register L-SET-06 to L-SET-08).
+For each checked pass `k`, its own roll-gap force derivatives (the bite's thickness and tension
+derivatives; friction and flow stress by central differences of the bite, as the foil gauge
+control forms them, in the friction screen's own cache) give the gauge sensitivities of
+`foil_gauge.gauge_sensitivities` at the held setting of the gap mode (`foil_gauge_control.gap_mode`;
+without it, position control with the stand's mill modulus), with `K_kiss` = 0 (the gap open, or
+the kiss stiffness entered there) and with the kiss stiffness of the roll stack of that pass at
+each level (the work rolls touching outside the strip). Relative elasticities
+`e_x = (x/h) dh/dx` for the entry gauge, flow stress, friction, entry and exit tension and speed
+(`dh/du = g_mu dmu/du + g_Y Y m/u` with the mean slope of the friction closure's speed curve).
+
+```
+c_x       = |e_x| d_x                      own contribution of disturbance x (size d_x)
+c_hin,k   = |e_hin,k| v_(k-1)              the entry gauge as pass k-1 leaves it; v_0 = stock
+sum_k     = fsum(c)                        status ("every disturbance at once, worst direction")
+rss_k     = sqrt(fsum(c^2))                beside ("independent"); each carried in its own form
+lambda_k  = pi D_entry_coil H_stock / h_k  wavelength of the once-per-revolution hardness part
+A         = |sin(pi L/lambda) / (pi L/lambda)|   mean over a weighed piece of length L
+```
+
+The hardness part (the only disturbance with a stated period) is carried apart from the rest:
+the mean over a weighed piece (a class judged by weight; the piece of the record, taken as
+square, or `weighed_piece_length_m`; not stated: `A` = 1, "counted at full size") and an entered
+gauge loop (`|S|` of `foil_gauge.Loop` at `u_k / lambda_k`, when the loop is stable at that speed
+and the tension trim it needs, the periodic variation times `h_k/|g_se|`, stays inside
+`tension_trim_limit_fraction` times the entry tension) act on it alone; without either, the two
+parts add up to the rule above exactly. A local class (and one whose standard does not say how
+it is judged) is compared with the sum plus the larger edge drop of the two roll-model levels
+over `h_k`. An absolute class is a share of the exit gauge, `plus_minus / h_k`. The carry is one
+helper (`setup_targets.chain`): a pass's numbers depend only on the passes before it, and a
+route given with one pass more after it, or with its first pass left out and that pass's exit
+entered as the carry-in, gives the same numbers exactly (`tests/test_setup_check_targets.py`).
+The linear elasticities of F1 and F2 of the demo route equal the research's re-solved ones
+(P4R 3.4) within 1e-4 at 2 % steps and 1e-3 at 5 %; the speed elasticity, from the mean slope of
+the friction curve, differs by 0.045 on F2. An elasticity below 1e-3 prints "no effect at this
+point (below what the model resolves)".
+
 ## 9. Mill dynamics (`mill_dynamics.py`)
 
 Status `UNVALIDATED_LINEAR_MILL_DYNAMICS_SCREEN`; wraps `chatter.py` without changing it.
@@ -6338,6 +6446,7 @@ raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (set
 | set-up path (SPEC24 package 3) / `tests/test_band_setup_path.py` | on a coarse battery-foil case, every result leaf the full and the set-up path both compute is equal exactly (value and type; the same arithmetic in the same order), and the same for the lean path; the parts left out are exactly the listed ones, each `NOT_SUPPLIED` with the one reason; the set-up flags are the full path's less flags raised inside the parts left out, the limitations are the same; on the coarse half-space fixture every leaf is equal exactly and the bite derivations are the same (measured largest difference 0, so no tolerance); the lean roll stack keeps the kiss onset by bending equal and marks the two other searches; refused arguments; the run time of a set-up and a lean state within three times the development-machine time |
 | set-up check (SPEC24 package 4) / `tests/test_setup_check.py` | on the coarse mill-data case with one sheet and two foil passes: the validation messages; the route rule on the mill-data schedule (S1 to F2, ALT1 and ALT2 left out) and an empty schedule; a sentence for every status, plain (no None, null, n/a, internal names or verdict words) and with the doubtful ending; the estimate statuses on hand values, a tie within, a zero limit without a fraction, the published temperature maximum; every row's status allowed by the register; the case-pass classes on the other passes and the critical ridge height; a doubled last pass (household foil), an open one (battery collector foil), can body and brazing sheet scope; a pass without a bite (doubtful, rows kept, reason kept); rows against a limit the tool computes say so and never head the table; a chatter row the engine marks unreliable is not assessable; a scan unstable at its lowest speed is outside, a stable one within, and the per-pass scan carries the status; a temperature row has its room in kelvin and no fraction; no sentence gives more than 100 % of a limit; for all 27 products every register class once with an allowed status, deterministic; an error in one row and in the section; the section equal on the full and the set-up path (exact); without the input every key outside the section, the inputs and the flags equal and the hypotheses identical; the report block for every status; the v1 report unchanged; the demo pair; every band, set-up and reject test module named in the local test helper |
 | set-up check on every pass (SPEC24 package 5) / `tests/test_setup_check_passes.py` | on the coarse set-up demo with one sheet and two foil passes (F1 the pass under study): every other pass computed on its own (S3, F2), none "for the pass under study only"; a pool of two and one process give the same result exactly; the S3 rows from S3's own state equal the rows of a run with S3 as the pass under study (exact), and the state of the pass under study gives the main run's values (exact); every row's status allowed by the register, the sentences plain and never above 100 % of a limit; a failed pass is not assessable with its reason and the other pass stands; a roll-stack level that did not converge is never read; each pass's coil temperature is its own; a state that raises is failed; a pool that cannot start runs in the process with the same result; a list of passes and the input messages; the sub-case (the pass's own values, the case's roll stack and coil, the inputs of the pass under study not carried); the rows that read no state equal the table of `per_pass: "case_pass_only"`; the lateral-flow block on a flat profile (`NOT_DEFINED` with its reason, the width section not failed) and an error there fails that block only; the sub-states within three times the measured time |
+| set-up check, targets and comparisons (SPEC24 package 6) / `tests/test_setup_check_targets.py` | the budget on hand elasticities: sum and root-sum-square, the carry of the pass before, the periodic part alone taking the loop and the piece, a missing elasticity named; the carry rule unchanged with one pass more after or with the first pass left out and its exit entered (exact), nothing stated gives exactly zero, a pass without elasticities stops the chain; the averaging factor (1 for a short piece, 2/pi at half a wavelength, 0 at one, a zero length refused); an absolute class at the pass gauge; "no effect" below the measured resolution; the gauge loop credited, saturating, without a period, without a tension lever, not entered; every gauge and width band of the catalogue's classes read; the validation messages; on a coarse two-pass run (F1, F2): the rows, the disturbance statuses with their sources, the chain carrying F1, the route with one pass more and with the first pass left out; entered, confirmed and catalogue targets, a picked class, by weight with and without the piece, flatness under each condition, a doubled last pass, a stated speed change, every status allowed by the register; on the committed demo: the F1 and F2 elasticities against the research's re-solved ones (1e-3), the planner's worked budget, the fifteen rows given their result, the headline |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
 case. Run, for example, `python -m unittest tests.test_band_lengthwise -v` or
@@ -6353,7 +6462,7 @@ guide's own list.
 - **No plant validation.** Synthetic, uncalibrated stand, spans, bite, thermal and shape
   parameters; every demo's observations were generated from the model.
 - **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; the bending range is checked only with the roll stack (`width_model.roll_stack`), the tilt range only with the full-length roll stack (a tilt, an entry wedge or an off-centre strip entered). The mill-data demo's record is synthetic, from sales listings.
-- **Set-up check: model values against literature limits, not a verdict** (SPEC24 packages 4 and 5, section 3.14; register L-SET-02 to L-SET-05). Neither side is a plant measurement; the roll stack, shape, trough, coil-ridge and reel classes of the other passes come from each pass computed on its own with the case's roll stack, header and coil sizes (a pass rolled with another roll set, bending, header or coil is not described; open point O13); thickness and flatness against the product tolerance are not compared yet; classes without a model or set before or after rolling are listed, not assessed; the doubled pass is not checked; tandem and layered products are checked as entered.
+- **Set-up check: model values against literature limits, not a verdict** (SPEC24 packages 4 to 6, section 3.14; register L-SET-02 to L-SET-08). Neither side is a plant measurement; the roll stack, shape, trough, coil-ridge and reel classes of the other passes come from each pass computed on its own with the case's roll stack, header and coil sizes (a pass rolled with another roll set, bending, header or coil is not described; open point O13); thickness is a gauge budget of stated disturbances at a held setting (two sizes from the literature, the rest yours; linear; not a prediction of the mill's gauge performance), flatness the low-order shape at the bending in use plus the steady heat stripes in the mill, and a limit as a wave height, a sag or after levelling is not compared (no conversion from I-units); classes without a model or set before or after rolling are listed, not assessed; the doubled pass is not checked; tandem and layered products are checked as entered.
 - **Recipe rules: published limits, not models** (SPEC23 package 10, sections 3.1 and 3.12; register L-MAT-11, L-DATA-13, L-MAT-10). Softening: onset temperatures from heating tests and the battery-foil 90 C statement only, no kinetics (no time-temperature limit per alloy for a coil is published); a coil below an onset is not shown to be safe. Pinholes: the acceptance limit by gauge and grade of three product standards (one table a third-party transcription, one a draft translation read as excerpts), not a prediction; no stock, alloy cleanliness or filtration data is published. A gauge or grade outside the tables gets its own status.
 - **Strip-edge tension indicator** (SPEC23 package 8, section 7.16; register L-SHAPE-27). A mean over the last 25 mm of the strip (an analyst choice: a value at the edge does not settle with the slice width); the tension is the pointwise form at both levels; no lateral metal flow, which is where the edge flows, so the values are upper values; the uniform-patch half-space has an edge singularity; an edge the linear model takes below zero tension is reported as slack, and one it takes to the flow stress of the pass as so tight it would yield, both outside the model, with no tension given; a tension limit is an input without a default (without it the edge is reported and not judged). On the mill-data demo the edge is slack at every level.
 - **Multi-row spray header and the oil-supply bound** (SPEC23 package 9, sections 7.1 and 7.11; register L-HEAT-16, L-FRIC-10). Rows as entered, without a default layout; no interaction between rows or banks, no valve dynamics, pulse timing or minimum on and off time; the side and arc of a row are not resolved. A header of rows takes the steady supply of its rows (the rows that stay on keep supplying; no carry-over of the oil already on the roll, which is the held bound reported beside it); that rows stay on rests on vendor and patent descriptions [P3-LEC VP; P3-WEN EX; P3-EP237 EX], none for a named foil mill; a single-row header keeps both bounds until the plant says which header it has. The single-row coverage check of the screens is not assessed for a header of rows.
@@ -6684,6 +6793,12 @@ Kang (1998) Scripta Mater. 38:887; de Codes et al. (2011) Metall. Mater. Trans. 
 4,081,294; Li et al. (2020); Mucsi (2018) Eng. Fail. Anal. 83; Komori (1996) J. Mater.
 Process. Technol. 60:377; Szucs et al. (2020); Alcoa US 5,508,119 citing Schey; Reid & Schey
 (1978) ASLE Trans. 21(3); Sutcliffe (2002); Lloyd (Lechler, 2010); Tucker (Lechler, 2006).
+
+Set-up check, gauge budget (sections 3.14 and 8.6): the two typical disturbance sizes, a cyclic
+hardness variation of 2 % once per decoiler revolution [TM-LC18 VP; the gap-thermal report prints
+EX in C-iv and VP in C-iii, the weaker is used] and foil stock thickness ±5 % along the length
+[PK-S1 F, packaging report, Kerth]; the product tolerance and flatness classes as the catalogue's
+acceptance-limit records carry them (`docs/thin-gauge-products.md`).
 
 Roll thermal: Yamaguchi et al. (2016) ISIJ Int., doi:10.2355/isijinternational.isijint-2016-173;
 Li et al. (2024) Metals 14(2):166; Dohmae & Okamura (2012) Trans. SICE 48(4),

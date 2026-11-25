@@ -208,6 +208,38 @@ These hold over the packages below.
   state and 15 to 19 s per lean sheet state here. **For packages 9 and 10:** row sentences still
   name the two estimates of the roll model as "pointwise level" and "kernel level"; user text
   uses the app's words ("if strip tension acts strongly on the gauge" / "if it acts weakly").
+- **A8, package 6 as built; Part A is complete (holds for packages 7 to 10).**
+  `physicroll/setup_targets.py` (target record, gauge budget, flatness); a
+  `diagnose(setup_forces=...)` option and a pass-chain helper; one more roll-stack output key
+  (nine added keys in the mill-data result). The status
+  `COMPARISON_NOT_IN_THIS_VERSION` is gone and `NOT_ASSESSED_NEEDS_YOUR_VALUE` is added (17
+  status words). As built:
+  (a) one thickness row per pass, against the tightest tolerance class that applies; every
+  class is listed in the result and the user picks the class in the target record;
+  (b) the budget is the gauge variation at a held screw position from the stated disturbances,
+  carried along the whole checked route (stock gauge and the earlier passes), as a worst-case
+  sum with the root-sum-square beside it, for two gauge estimates (gap open; work rolls
+  touching); the gauge loop the user entered is credited for the periodic part only, and only
+  when it is stable and its trim fits its limit (in the demo it does not: the trim would need
+  48 MPa against 3.8 MPa);
+  (c) two disturbance sizes come from the literature with their tags (hardness 2 %, vendor
+  page; stock gauge 5 %); friction, the tensions and speed read "needs your value";
+  (d) a standard that does not say how thickness is judged is read as a local limit and the
+  roll model's edge drop is added; a limit for levelled strip or under a stated tension reads
+  "limit in another unit or condition: not compared";
+  (e) flatness is the low-order shape at the bending in use plus the steady heat stripes, at
+  both roll-model estimates, and says it is not the whole flatness of the strip;
+  (f) the speed-change row is the speed term of the budget and reads "needs your value" until
+  the user enters the size of the speed change; the speed elasticity uses the mean slope of the
+  friction closure and differs from the research's re-solved value by 0.045 on F2 (register
+  L-SET-08): **package 8 replaces this term with re-solved states and must make the two
+  agree or say why not**;
+  (g) the doubled last pass is not compared.
+  Demo, final pass F2: 6.64 % of gauge with the gap open and 3.76 % with the rolls touching
+  against a published 3 % (the tightest of three classes): outside for both. **For packages 9
+  and 10:** the status cell of a budget row must carry its condition in a few words ("at a held
+  screw position, no gauge control credited"), so that the word "outside" is never read without
+  it; the long row sentence is split into a short takeaway and details.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

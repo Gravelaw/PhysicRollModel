@@ -281,7 +281,7 @@ class EngineTests(unittest.TestCase):
         self.assertIn(sc.CHECKED_FLAG, full()['flags'])
         statuses = {r['status'] for r in every_row(s)}
         for st in ('WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'CASE_PASS_ONLY', 'NO_MODEL',
-                   'LIMIT_NOT_ENTERED', 'COMPARISON_NOT_IN_THIS_VERSION'):
+                   'LIMIT_NOT_ENTERED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE'):
             self.assertIn(st, statuses)
         json.dumps(s, allow_nan=False)
         for t in sc.all_sentences(s):

@@ -2747,16 +2747,54 @@ def _recipe_checks(eff, result):
         return bp.failed('recipe_checks', exc)
 
 
-def _setup_check(eff, result):
+def _setup_check(eff, result, gauge_forces=None):
     """SPEC24 package 4: the reject table per pass from the results above (after the
     credibility marks; reads result sections only; evidence-neutral). An error is the section's
-    FAILED status, never an aborted diagnosis (L6)."""
+    FAILED status, never an aborted diagnosis (L6). ``gauge_forces`` (package 6): a callable
+    giving the force derivatives of the pass under study (``_gauge_forces``)."""
     if eff.get('setup_check') is None:
         return bp.not_supplied('setup_check is null or absent')
     try:
-        return setup_check.section(eff, result)
+        return setup_check.section(eff, result, gauge_forces=gauge_forces)
     except bp.SECTION_ERRORS as exc:
         return bp.failed('setup_check', exc)
+
+
+GAUGE_FORCES_STATUSES = ('COMPUTED', 'NOT_ASSESSABLE', 'FAILED')
+
+
+def _gauge_forces(eff, result, bite, bite_error, stand, local_sens, trib):
+    """SPEC24 package 6: the force derivatives of the pass under study for the set-up check's
+    gauge budget, formed as ``_foil_gauge_control`` forms them (the bite's own thickness and
+    tension derivatives; friction and flow stress by ``local_sens``, in the friction screen's
+    own cache, so no other section and no derivation count changes), with the stand's mill
+    modulus, the friction closure's mean speed slope and the strain-rate sensitivity (for the
+    speed elasticity). Computed after every other section; read only by ``setup_check``."""
+    if bite is None:
+        return {'status': 'NOT_ASSESSABLE', 'reason': f'no roll-gap result for the pass '
+                                                      f'({bite_error})'}
+    try:
+        ls = local_sens()
+        width = eff['pass']['width_m']
+        forces = {'h': bite.dforce_dexit_thickness_n_m, 'h_in': bite.dforce_dentry_thickness_n_m,
+                  's_e': bite.dforce_dentry_tension_m2, 's_x': bite.dforce_dexit_tension_m2,
+                  'mu': ls['dforce_per_width_dfriction_n_m'] * width,
+                  'Y': ls['dforce_per_width_dflow_stress_m'] * width}
+        proc = result.get('process') if isinstance(result.get('process'), dict) else {}
+        curve = proc.get('friction_speed_curve')
+        slope = None
+        if trib is not None and isinstance(curve, dict) and curve.get('status') != 'FAILED':
+            slope = curve.get('mean_slope_per_m_s')
+        closure = None if trib is None else ('load_sharing_curve' if bp.is_load_sharing(trib)
+                                             else 'placeholder')
+        rt = (eff.get('hardening') or {}).get('rate_temperature')
+        return {'status': 'COMPUTED', 'forces': forces,
+                'stand_mill_modulus_n_m': stand.mill_modulus_n_m,
+                'friction_slope_per_m_s': slope, 'friction_closure': closure,
+                'rate_sensitivity': None if rt is None else rt['rate_sensitivity'],
+                'bite_model': ls['bite_model'], 'basis': ls['basis']}
+    except bp.SECTION_ERRORS as exc:
+        return {'status': 'FAILED', 'reason': bp.failed('gauge forces', exc)['error']}
 
 
 def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, roll_freqs,
@@ -3652,7 +3690,7 @@ def case_pass_heat_row(case):
     return eff, row, None
 
 
-def diagnose(case, *, path='diagnosis', lean=False):
+def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False):
     """Run the band screening on a case dict (validated here). Returns a JSON-safe dict.
 
     ``path`` (SPEC24 package 3): ``'diagnosis'`` (default, the full result) or ``'setup'``, the
@@ -3662,11 +3700,17 @@ def diagnose(case, *, path='diagnosis', lean=False):
     path gives (the same arithmetic in the same order; ``tests/test_band_setup_path.py``).
     ``lean=True`` (set-up path only; for the per-pass sub-states) also leaves out
     ``SETUP_PATH_LEAN_SKIPPED``. ``result['path']`` is ``'setup'`` or ``'setup_lean'`` (key
-    only then). Nothing is cached between calls."""
+    only then). Nothing is cached between calls. ``setup_forces=True`` (set-up path only; for
+    the set-up check's per-pass sub-states, SPEC24 package 6) adds ``setup_gauge_forces``, the
+    force derivatives of the pass under study, computed after every other section."""
     if path not in PATHS:
         raise ValueError("path must be 'diagnosis' or 'setup'")
     if not isinstance(lean, bool):
         raise ValueError('lean must be true or false')
+    if not isinstance(setup_forces, bool):
+        raise ValueError('setup_forces must be true or false')
+    if setup_forces and path != 'setup':
+        raise ValueError("setup_forces=True needs path='setup' (it is a set-up-path option)")
     if lean and path != 'setup':
         raise ValueError("lean=True needs path='setup' (it is a set-up-path option)")
     setup = path == 'setup'
@@ -4242,7 +4286,18 @@ def diagnose(case, *, path='diagnosis', lean=False):
     _apply_credibility(result, eff, bite, flags)
     # SPEC24 package 4: the set-up check reads the sections above, the credibility marks
     # included; nothing it computes feeds a hypothesis or a score
-    result['setup_check'] = _setup_check(eff, result)
+    # SPEC24 package 6: the force derivatives of the pass under study, once, for the set-up
+    # check of this case and (``setup_forces``) for a set-up check's own sub-state
+    forces_memo = []
+
+    def gauge_forces():
+        if not forces_memo:
+            forces_memo.append(_gauge_forces(eff, result, bite, bite_error, stand, local_sens,
+                                             trib))
+        return forces_memo[0]
+    if setup_forces:
+        result['setup_gauge_forces'] = gauge_forces()
+    result['setup_check'] = _setup_check(eff, result, gauge_forces)
     flags.extend(f for f in (result['setup_check'].get('flags') or [])
                  if f in setup_check.TOP_FLAGS and f not in flags)
     result['flags'] = sorted(set(flags))

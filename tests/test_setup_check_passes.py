@@ -181,6 +181,12 @@ class EveryPassTests(unittest.TestCase):
         p = next(p for p in sc.route(eff, eff['setup_check'])[0] if p['is_case_pass'])
         self.assertEqual(engine(R['pooled']['setup_check'])['S3']['values'],
                          sc._values(R['S3_case'], sc.sub_case(eff, p)))
+        # package 6: the gauge elasticities of S3 from its own sub-state's force derivatives
+        # equal those of the run whose pass under study is S3 (exact)
+        g = [next(e for e in r['setup_check']['gauge_tolerance']['passes']
+                  if e['label'].startswith('S3')) for r in (R['pooled'], R['S3_case'])]
+        self.assertEqual(g[0]['elasticities'], g[1]['elasticities'])
+        self.assertIsNotNone(g[0]['elasticities']['gap_open'])
 
     def test_case_pass_state_equals_the_main_run(self):
         """The sub-state of the pass under study itself gives the main run's values (exact)."""
@@ -226,7 +232,14 @@ class EveryPassTests(unittest.TestCase):
         self.assertEqual(old['route_rows'], s['route_rows'])
         for p_new, p_old in zip(s['passes'], old['passes']):
             for a, b in zip(p_new['rows'], p_old['rows']):
-                if a.get('computed_from') == 'main_result':
+                if (a['class_id'] in ('thickness', 'off_gauge_speed_change')
+                        and a.get('computed_from') == 'main_result'):
+                    # package 6: the gauge budget carries the passes before it, which
+                    # 'case_pass_only' does not compute (and this call passes no force
+                    # derivatives of the pass under study): not assessable, never a number
+                    self.assertEqual(b['status'], 'NOT_ASSESSABLE')
+                    self.assertIsNone(b['value'])
+                elif a.get('computed_from') == 'main_result':
                     # the pass under study: the same row; its scope says the table now has
                     # this class on every checked pass
                     self.assertEqual((a['scope'], b['scope']), ('this_pass', 'case_pass_only'))

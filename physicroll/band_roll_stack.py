@@ -538,8 +538,12 @@ class _Stack:
             basis_kind = 'slices_width_weighted'
         bas = low_order_basis(cent, wts, LOW_ORDER)
         coef = [math.fsum(w * v * b for w, v, b in zip(wts, vals, bk)) for bk in bas]
+        # SPEC24 package 6: the largest magnitude of the low-order profile itself
+        # (sum_k c_k b_k) over the zones or slices it was fitted on (weight > 0)
+        prof = [math.fsum(c * bk[j] for c, bk in zip(coef, bas)) for j in range(len(cent))]
+        peak = max((abs(v) for v, w in zip(prof, wts) if w > 0), default=None)
         return zr, iu, {'basis': basis_kind, 'order': LOW_ORDER,
-                        'coefficients_i_units': coef}
+                        'coefficients_i_units': coef, 'peak_abs_i_units': peak}
 
     def c2(self, state):
         return self.readings(state)[2]['coefficients_i_units'][LOW_ORDER]

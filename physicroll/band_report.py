@@ -4166,8 +4166,8 @@ SETUP_STATUS_WORDS = {
     'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED': 'not known whether the last pass is doubled',
     'LIMIT_NOT_ENTERED': 'no limit entered', 'CASE_PASS_ONLY': 'pass under study only',
     'NOT_ASSESSABLE': 'not assessable',
-    'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'limit in another unit: not compared',
-    'COMPARISON_NOT_IN_THIS_VERSION': 'comparison not in this version'}
+    'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'limit in another unit or condition: not compared',
+    'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'not assessed: needs your value'}
 
 
 def _sc_value(row):

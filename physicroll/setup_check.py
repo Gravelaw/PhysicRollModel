@@ -36,6 +36,15 @@ path; a failed state gives not-assessable rows, never another pass's number), or
 and the trough threshold come from the pass's own state, never from the gauge trend (not
 computed on the set-up path, SPEC24 A5), so the section is the same on both paths.
 
+Product targets and the missing comparisons (SPEC24 package 6): the product's tolerance and
+flatness classes from the catalogue (confirmed or overridden under ``setup_check.targets``); per
+checked pass the gauge-tolerance budget (``setup_check.gauge_tolerance``: each pass's gauge
+elasticities from its own force derivatives times the stated disturbance sizes, carried from
+pass to pass, with the gap open and with the work rolls touching outside the strip) and the
+flatness of the roll model (``setup_check.flatness``); on the last checked pass both against
+the product's limits, on earlier passes the value only. The arithmetic is in
+``physicroll/setup_targets.py``.
+
 Errors (L6): ``section`` is called inside its own guard in ``diagnose`` (an error makes the
 section ``FAILED`` and the rest of the result stands); an error inside one row makes that row
 ``NOT_ASSESSABLE`` with the error as its reason."""
@@ -53,6 +62,7 @@ from . import band_signatures as bsig
 from . import band_width as bw
 from . import recipe_rules
 from . import reject_register as rr
+from . import setup_targets as stg
 from . import strip_shape as ss
 
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
@@ -128,7 +138,23 @@ LIMITATIONS = (
     'status; the tool says nothing either way about them.',
     'The doubled pass is not checked; a product whose last pass is doubled is checked up to the '
     'pass before it.',
-    'Thickness and flatness against the product tolerance are not compared in this version.',
+    'The gauge budget is the gauge variation the model expects from the stated disturbances '
+    'at a held setting, linear about the operating point; it is not a prediction of the '
+    'mill\'s gauge performance. Only two disturbance sizes have a typical value in the '
+    'tool\'s sources (hardness 2 %, foil stock 5 %); the others are yours to enter.',
+    'Flatness is the low-order shape of the roll model at the bending in use plus the steady '
+    'heat stripes, in the mill under tension; a limit given as a wave height, a sag or after '
+    'levelling is not compared (no sourced conversion from I-units).',
+)
+FLATNESS_BASIS = (
+    'Per roll-model level, the largest in-mill I-units of the low-order shape at the bending in '
+    'use (the order-0 to order-2 fit on the zones or slices) plus the largest I-units of the '
+    'steady heat stripes with tension feedback: the sum of the two peaks, an upper bound on the '
+    'peak of their sum (the two are computed on different grids).',
+    'Compared with a product limit in I-units on the last checked pass when it is measured in '
+    'the mill, on-line under tension, off-line without levelling or without a stated '
+    'condition (each said in the row); a limit after tension levelling, a wave height, a sag '
+    'or a count of waves is not compared [open point O6: no conversion is built].',
 )
 
 
@@ -164,16 +190,15 @@ def validate(section, case):
                          'setup_check.product')
     out['product'] = prod
     out['route_labels'] = _route_labels(section.get('route_labels'), case.get('schedule') or [])
-    for key in ('targets', 'disturbances', 'sensitivity'):
-        v = section.get(key)
-        allowed = ('provenance',) if key == 'targets' else ()
-        if v is not None and (not isinstance(v, dict) or set(v) - set(allowed)):
-            raise ValueError(f'setup_check.{key} must be null or an empty object'
-                             + (' (or one with a provenance only)' if allowed else '')
-                             + ': its keys come with a later version of the set-up check')
-        if key == 'targets' and isinstance(v, dict) and 'provenance' in v:
-            _text('targets.provenance', v['provenance'])
-        out[key] = None if v is None else dict(v)
+    # SPEC24 package 6: the product targets and the disturbance sizes of the gauge budget
+    out['targets'] = stg.validate_targets(section.get('targets'),
+                                          prod or case['material'].get('product'))
+    out['disturbances'] = stg.validate_disturbances(section.get('disturbances'))
+    v = section.get('sensitivity')
+    if v is not None and (not isinstance(v, dict) or v):
+        raise ValueError('setup_check.sensitivity must be null or an empty object: its keys '
+                         'come with a later version of the set-up check')
+    out['sensitivity'] = None if v is None else dict(v)
     out['per_pass'] = _per_pass(section.get('per_pass', 'all'), out['route_labels'],
                                 case.get('schedule') or [])
     w = section.get('per_pass_workers')
@@ -1035,26 +1060,23 @@ def _fill_coil_marks(ctx, row, p):
     return row
 
 
-def _fill_off_gauge(ctx, row, p):
+def _engine_speed_values(state, p):
+    """The engine's own speed-change numbers of a pass's state, kept beside the off-gauge row
+    for reference (they are not its value): the stand's gauge control at its speed change and
+    the foil gauge control per 1 m/s."""
     h1 = p['src']['exit_thickness_m']
     est = []
-    sh = _get(ctx.result, 'gauge_control', 'speed_change_gauge_shift')
+    sh = _get(state, 'gauge_control', 'speed_change_gauge_shift')
     if isinstance(sh, dict) and sh.get('exit_thickness_change_m') is not None and h1 > 0:
         est.append({'name': ('thickness gauge control at the stand, speed change from '
                              f'{q(sh.get("from_exit_speed_m_s"), "m/s")} to '
                              f'{q(sh.get("to_exit_speed_m_s"), "m/s")}'),
-                    'value': sh['exit_thickness_change_m'] / h1})
-    sp = _get(ctx.result, 'foil_gauge_control', 'speed')
+                    'value_fraction': sh['exit_thickness_change_m'] / h1})
+    sp = _get(state, 'foil_gauge_control', 'speed')
     if isinstance(sp, dict) and sp.get('percent_per_m_s') is not None:
         est.append({'name': 'foil gauge control by speed and tension, per 1 m/s of speed',
-                    'value': sp['percent_per_m_s'] / 100.0})
-    if not est:
-        return _not_assessable(row, 'no gauge change at a speed change was computed')
-    row.update(value=est[0]['value'], value_unit='fraction', estimates=est,
-               status='COMPARISON_NOT_IN_THIS_VERSION',
-               estimates_of='the stand\'s gauge control and the foil gauge control by speed '
-                            'and tension')
-    return row
+                    'value_fraction': sp['percent_per_m_s'] / 100.0})
+    return est
 
 
 def critical_ridge_height(case):
@@ -1101,10 +1123,960 @@ def _fill_coil_ridge(ctx, row, p):
     return row
 
 
-def _fill_waiting(ctx, row, p):
-    row.update(status='COMPARISON_NOT_IN_THIS_VERSION')
+# ============================================================================== package 6
+# SPEC24 package 6: product targets, the gauge-tolerance budget per checked pass and flatness
+# against the product's limit. The arithmetic is ``setup_targets`` (pure); here the results are
+# read (each pass from its own state, L15) and the rows are formed.
+GAUGE_ESTIMATES = ('gap_open', 'rolls_touch', 'rolls_touch_other')
+# open point O8: the open-gap and kiss-spring responses are the two estimates of the status;
+# the roll model's other level is printed beside
+STATUS_ESTIMATES = ('gap_open', 'rolls_touch')
+STACK_LEVEL_OF = {'rolls_touch': 'pointwise', 'rolls_touch_other': 'kernel'}
+# [computed, SPEC24 package 6] the linear elasticities of F2 and F1 of the demo route against
+# the research's re-solved ones (P4R 3.4, steps of 2 % and 5 %): largest difference 1.0e-4 at
+# 2 % and 1.0e-3 at 5 % (friction); an elasticity below this prints "no effect" (L17)
+ELASTICITY_ACCURACY = 1e-3
+GAP_MODE_WORDS = {'position': 'a held screw position',
+                  'constant_force': 'a held roll force',
+                  'supplied_modulus': 'the mill modulus you entered'}
+CLASS_STATUSES = ('COMPARED', 'NOT_SELECTED', 'NOT_AT_THIS_GAUGE', 'NOT_AT_THIS_WIDTH',
+                  'LOT_OR_COIL_AVERAGE_NOT_COMPARED', 'AREAL_WEIGHT_NOT_COMPARED',
+                  'OTHER_UNIT_NOT_COMPARED', 'CONDITION_NOT_COMPARED')
+CLASS_STATUS_WORDS = {
+    'NOT_SELECTED': 'not the class you picked',
+    'NOT_AT_THIS_GAUGE': 'for another gauge',
+    'NOT_AT_THIS_WIDTH': 'for another strip width',
+    'LOT_OR_COIL_AVERAGE_NOT_COMPARED': ('an average over a lot or a coil, set by the mean gauge '
+                                         'the mill holds, not by the variation the budget '
+                                         'gives'),
+    'AREAL_WEIGHT_NOT_COMPARED': ('an areal weight; the tool has no strip density for the '
+                                  'product to turn it into a gauge'),
+    'OTHER_UNIT_NOT_COMPARED': 'in another unit than the tool computes',
+    'CONDITION_NOT_COMPARED': 'measured under another condition than the tool computes'}
+BUDGET_WHAT = ('A gauge variation the model expects from these at {held}, not a prediction of '
+               'the mill\'s gauge performance.')
+
+
+def _state_of(ctx, p):
+    """The result a pass's values come from: the main result for the pass under study, its own
+    sub-state otherwise (None with the reason when there is none)."""
+    if p['is_case_pass']:
+        return ctx.result, ''
+    e = ctx.states.get(p['label']) or {'status': 'NOT_SELECTED'}
+    if e['status'] == 'COMPUTED':
+        return e['_state'], ''
+    if e['status'] == 'FAILED':
+        return None, 'the computation of this pass on its own did not finish'
+    return None, 'NOT_SELECTED'
+
+
+def _engine_reason(ctx, p):
+    """The engine's own reason of a pass whose own state failed ('' otherwise)."""
+    e = ctx.states.get(p['label']) or {}
+    return e.get('reason') or '' if e.get('status') == 'FAILED' else ''
+
+
+def _forces_of(ctx, p, state):
+    if p['is_case_pass']:
+        f = ctx.gauge_forces() if callable(ctx.gauge_forces) else None
+    else:
+        f = (state or {}).get('setup_gauge_forces')
+    if not isinstance(f, dict):
+        return None, 'the gauge sensitivities of this pass were not computed'
+    if f.get('status') != 'COMPUTED':
+        return None, ('the gauge sensitivities of this pass could not be formed ('
+                      + str(f.get('reason') or f.get('status')) + ')')
+    return f, ''
+
+
+def _stack_levels(state):
+    """{level: converged level dict} of a state's roll stack (L15: a level whose base did not
+    converge is left out, with its reason), or (None, reason)."""
+    rs = _get(state, 'width', 'roll_stack')
+    if not _usable(rs) or not isinstance(rs.get('levels'), dict):
+        return None, {}, 'the roll stack is not entered or did not run for this pass'
+    lv, bad = {}, {}
+    for k in ('pointwise', 'kernel'):
+        v = rs['levels'].get(k)
+        if not isinstance(v, dict):
+            bad[k] = 'not available'
+        elif v.get('status') == 'BASE_NOT_CONVERGED':
+            bad[k] = 'the roll stack did not converge at this level'
+        else:
+            lv[k] = v
+    return lv, bad, ''
+
+
+def _kiss_of(level):
+    ks = (level or {}).get('kiss_stiffness')
+    if not isinstance(ks, dict):
+        return None, 'no kiss stiffness at this level'
+    st = ks.get('status')
+    if st == 'OPEN_GAP':
+        return 0.0, ''
+    k = ks.get('kiss_stiffness_mean_gauge_n_m')
+    if st in ('COMPUTED', 'KISS_SET_CHANGED_WITHIN_STEP') and k is not None and k >= 0:
+        return k, ''
+    return None, 'no kiss stiffness from the roll stack at this level'
+
+
+def _modulus(fgc, forces):
+    mode = fgc['gap_mode'] if fgc else 'position'
+    if mode == 'constant_force':
+        return mode, 0.0
+    if mode == 'supplied_modulus':
+        return mode, fgc['effective_mill_modulus_n_m']
+    return mode, forces['stand_mill_modulus_n_m']
+
+
+def _is_foil(product_id):
+    return any(r.matrix == 'foil' for r in bpr.REJECT_LIMITS.get(product_id, ()))
+
+
+def disturbance_rows(sc, product_id):
+    """(sizes by key, one row per disturbance with its status and sentence): the size you
+    stated, else a typical size from the literature where the tool's sources give one (with
+    its source and read tag), else "not assessed: needs your value" (open point O5)."""
+    d = sc.get('disturbances') or {}
+    foil = _is_foil(product_id)
+    sizes, rows = {}, []
+    for k in stg.DISTURBANCE_KEYS:
+        v, words = d.get(k), stg.DISTURBANCE_WORDS[k]
+        dflt = stg.DISTURBANCE_DEFAULTS.get(k)
+        row = {'key': k, 'what': words, 'value_fraction': None, 'sources': [], 'read_tag': ''}
+        if v is not None:
+            row.update(status='STATED_BY_YOU', value_fraction=v, read_tag=stg.ENTERED_TAG,
+                       sentence=f'{_cap(words)}: {q(v, "fraction")}, entered by you, not '
+                                'verified.')
+        elif k == 'entry_thickness_fraction':
+            row.update(status='CARRIED_FROM_THE_PASS_BEFORE',
+                       sentence=f'{_cap(words)}: as the passes before it leave it (the first '
+                                'pass starts from the stock); enter a measured value to use '
+                                'it instead.')
+        elif dflt and (dflt['products'] == 'every' or foil):
+            v = dflt['value']
+            row.update(status='TYPICAL_SIZE_FROM_THE_LITERATURE', value_fraction=v,
+                       sources=list(dflt['sources']), read_tag=dflt['read_tag'],
+                       sentence=(f'{_cap(words)}: {q(v, "fraction")}, a typical size from the '
+                                 f'literature ({dflt["what"]}; {", ".join(dflt["sources"])}, '
+                                 f'read as {dflt["read_tag"]}), not a value of your mill.'))
+        else:
+            why = ('the typical size in the tool\'s sources is for foil stock'
+                   if dflt else 'no typical size is published in the tool\'s sources')
+            row.update(status='NOT_ASSESSED_NEEDS_YOUR_VALUE',
+                       sentence=f'{_cap(words)}: not assessed: needs your value ({why}).')
+        sizes[k] = v if k != 'entry_thickness_fraction' else None
+        rows.append(row)
+    return sizes, rows
+
+
+def _cap(t):
+    return t[:1].upper() + t[1:]
+
+
+def _loop_decider(ctx, p, g_abs, lam):
+    """The credit of the entered gauge loop at one pass for one gauge response (a callable for
+    ``setup_targets.pass_budget``): |S| of the loop at the frequency of the once-per-revolution
+    disturbance, when the loop is stable there and the tension trim it needs stays inside its
+    limit; else no credit (factor 1) with the reason."""
+    fgc = ctx.case.get('foil_gauge_control')
+    src = p['src']
+
+    def decide(p_sum_open):
+        if fgc is None:
+            return 1.0, {'status': 'NO_GAUGE_LOOP_ENTERED'}
+        if not p_sum_open > 0:
+            return 1.0, {'status': 'NOT_CREDITED_NOTHING_PERIODIC'}
+        if lam is None:
+            return 1.0, {'status': 'NOT_CREDITED_PERIOD_NOT_KNOWN'}
+        key = p['label']
+        if key not in ctx.loops:
+            ctx.loops[key] = stg.gauge_loop(fgc, (ctx.case.get('measurement') or {}).get(
+                'thickness_gauge'), src['exit_speed_m_s'], src['exit_speed_m_s'] / lam)
+        lp = ctx.loops[key]
+        info = {'frequency_hz': lp['frequency_hz'], 'magnitude': lp['magnitude'],
+                'stability_status': lp['stability_status']}
+        if lp['stable'] is not True:
+            return 1.0, dict(info, status='NOT_CREDITED_LOOP_NOT_STABLE')
+        g_se = g_abs['dh_dentry_tension_m_per_pa']
+        if g_se == 0:
+            return 1.0, dict(info, status='NOT_CREDITED_NO_TENSION_LEVER')
+        limit = fgc['tension_trim_limit_fraction'] * src['entry_tension_pa']
+        trim = p_sum_open * src['exit_thickness_m'] / abs(g_se)
+        info.update(trim_needed_pa=trim, trim_limit_pa=limit)
+        if not trim <= limit:
+            return 1.0, dict(info, status='NOT_CREDITED_TRIM_SATURATES')
+        return lp['magnitude'], dict(info, status='CREDITED')
+    return decide
+
+
+def gauge_block(ctx, sc):
+    """``setup_check.gauge_tolerance``: per checked pass the elasticities of each gauge response
+    (gap open; work rolls touching outside the strip, each level of the roll model), the budget
+    chain over the route and what it rests on. The rows read it."""
+    case = ctx.case
+    fgc = case.get('foil_gauge_control')
+    sizes, drows = disturbance_rows(sc, ctx.product_id)
+    entry_override = (sc.get('disturbances') or {}).get('entry_thickness_fraction')
+    d_coil = (case.get('kinematics') or {}).get('entry_coil_diameter_m')
+    stock = ctx.checked[0]['src']['entry_thickness_m'] if ctx.checked else None
+    entered_k = fgc['kiss_stiffness_n_m'] if fgc else None
+    steps = {e: [] for e in GAUGE_ESTIMATES}
+    info = []
+    for p in ctx.checked:
+        src = p['src']
+        state, why = _state_of(ctx, p)
+        lam = (stg.wavelength_m(d_coil, stock, src['exit_thickness_m'])
+               if d_coil and stock else None)
+        ent = {'label': p['label'], 'pass_name': pass_name(p['label'], src),
+               'is_case_pass': p['is_case_pass'], 'wavelength_m': lam,
+               'frequency_hz': None if lam is None else src['exit_speed_m_s'] / lam,
+               'elasticities': {}, 'kiss_stiffness_n_m': {}, 'reasons': {}}
+        forces, fwhy = (None, why) if state is None else _forces_of(ctx, p, state)
+        ent['status'] = ('NOT_SELECTED' if why == 'NOT_SELECTED' else
+                         'COMPUTED' if forces else 'NOT_ASSESSABLE')
+        ent['reason'] = '' if forces or why == 'NOT_SELECTED' else fwhy
+        kiss = {}
+        if forces:
+            mode, modulus = _modulus(fgc, forces)
+            ent.update(gap_mode=mode, mill_modulus_n_m=modulus,
+                       bite_model=forces.get('bite_model'),
+                       friction_slope_per_m_s=forces.get('friction_slope_per_m_s'))
+            lv, bad, swhy = _stack_levels(state)
+            kiss['gap_open'] = (entered_k if entered_k is not None else 0.0, '')
+            for est, level in STACK_LEVEL_OF.items():
+                if lv is None:
+                    kiss[est] = (None, swhy)
+                elif level in bad:
+                    kiss[est] = (None, bad[level])
+                else:
+                    kiss[est] = _kiss_of(lv[level])
+            ent['edge_drop_m'] = {k: _get(v, 'base', 'edge_drop_m')
+                                  for k, v in (lv or {}).items()}
+        override = (stg.stock_carry(entry_override) if p['is_case_pass'] and entry_override
+                    else None)
+        for est in GAUGE_ESTIMATES:
+            e = None
+            if forces:
+                k, kwhy = kiss[est]
+                ent['kiss_stiffness_n_m'][est] = k
+                if k is None:
+                    ent['reasons'][est] = kwhy
+                else:
+                    try:
+                        e, g = stg.elasticities(forces['forces'], modulus, k, src,
+                                                forces.get('friction_slope_per_m_s'),
+                                                forces.get('rate_sensitivity'))
+                    except bproc.SECTION_ERRORS as exc:
+                        ent['reasons'][est] = ('no static gauge solution for this response ('
+                                               + str(exc) + ')')
+                        e = None
+            ent['elasticities'][est] = e
+            steps[est].append({'e': e, 'loop': (_loop_decider(ctx, p, g, lam) if e else 1.0),
+                               'carry_in': override})
+        info.append(ent)
+    carry0 = stg.stock_carry(sizes['stock_thickness_fraction'])
+    for est in GAUGE_ESTIMATES:
+        for ent, b in zip(info, stg.chain(steps[est], sizes, carry0)):
+            ent.setdefault('budgets', {})[est] = b
+            for t in (b or {}).get('terms') or []:
+                t['words'] = term_words(t)
+    out = {'status': 'COMPUTED', 'not_supplied': False,
+           'gap_mode': (fgc['gap_mode'] if fgc else 'position'),
+           'gap_mode_source': ('foil_gauge_control.gap_mode' if fgc else
+                               'no foil gauge control entered: position control with the '
+                               'stand\'s mill modulus'),
+           'gauge_loop': ('the foil gauge control entered (its loop at each pass\'s speed)'
+                          if fgc else 'none entered: no gauge control is credited'),
+           'disturbances': drows, 'entry_coil_diameter_m': d_coil, 'stock_gauge_m': stock,
+           'passes': info, 'sizes': sizes,
+           'carry_rule': ('the entry gauge of each pass varies as the pass before leaves it '
+                          '(its worst-case sum for the sum, its root-sum-square for the '
+                          'root-sum-square); the first pass starts from the stock; an entered '
+                          'entry-gauge variation replaces the carried one on the pass under '
+                          'study'),
+           'held': GAP_MODE_WORDS[fgc['gap_mode'] if fgc else 'position'],
+           'what_it_is': ('The gauge variation the model expects from the stated disturbances '
+                          'at ' + GAP_MODE_WORDS[fgc['gap_mode'] if fgc else 'position']
+                          + ', not a prediction of the mill\'s gauge performance.'),
+           'basis': list(GAUGE_BASIS)}
+    return out
+
+
+TERM_WORDS = {'entry_thickness': 'entry-gauge variation carried in',
+              'flow_stress': 'hardness', 'friction': 'friction', 'entry_tension': 'entry tension',
+              'exit_tension': 'exit tension', 'exit_speed': 'speed'}
+NO_EFFECT = 'no effect at this point (below what the model resolves)'
+
+
+def term_words(t):
+    """One contribution of the budget in words (L17: an elasticity below the measured
+    accuracy of the elasticities prints "no effect", never a rounding-level number)."""
+    what = TERM_WORDS[t['key']]
+    if abs(t['elasticity']) < ELASTICITY_ACCURACY:
+        return f'{what}: {NO_EFFECT}'
+    return f'{what}: {q(t["contribution"], "fraction")} of the gauge'
+
+
+GAUGE_BASIS = (
+    'Elasticities e = (x/h) dh/dx of each pass from its own roll-gap force derivatives at the '
+    'held setting of the gap mode (foil gauge sensitivities; without a foil gauge control '
+    'entered, position control with the stand\'s mill modulus); the gap open, and with the '
+    'kiss stiffness of the roll model at each of its two levels where the work rolls touch '
+    'outside the strip. Linear about the operating point (within 0.1 % of re-solved states for '
+    '2 to 5 % steps, P4R 3.4).',
+    'Contribution of each disturbance |e| times its size; worst-case sum (the status) and '
+    'root-sum-square (beside) [D, SPEC24: analyst choice of the two combinations]; the entry '
+    'gauge of each pass as the pass before leaves it [derived in SPEC24: the pass chain].',
+    'The hardness variation is once per revolution of the entry coil, wavelength pi D H/h at '
+    'each pass exit [derived in SPEC24]; by weight, its mean over the weighed piece keeps '
+    '|sin(pi L/lambda)/(pi L/lambda)| of it [derived in SPEC24: mean of a sinusoid over a '
+    'window]; without the piece size it counts at full size. An entered gauge loop multiplies '
+    'it by |S| at its frequency when the loop is stable there and its tension trim stays '
+    'inside the limit; nothing else is credited to a loop.',
+    'A local limit (and a class whose standard does not say how it is judged) is compared with '
+    'the budget plus the edge drop of the roll model over the gauge [D, SPEC24: a local reading '
+    'may fall anywhere across the width].',
+)
+
+
+# ---- the classes of the product at the last checked pass
+def _thickness_classes(ctx):
+    t = ctx.sc.get('targets') or {}
+    if t.get('thickness_tolerance'):
+        c = stg.entered_thickness_class(t['thickness_tolerance'])
+        c['selected'] = True
+        return [c]
+    classes = stg.thickness_classes(ctx.product_id)
+    sel = (stg.select_classes([c['name'] for c in classes], t['thickness_class'])
+           if t.get('thickness_class') else None)
+    for i, c in enumerate(classes):
+        c['origin'] = 'catalogue_confirmed' if t.get('confirmed') else 'catalogue'
+        c['selected'] = sel is None or i in sel
+    return classes
+
+
+def _class_status(c, h, width):
+    if not c['selected']:
+        return 'NOT_SELECTED'
+    if c['kind'] == 'areal':
+        return 'AREAL_WEIGHT_NOT_COMPARED'
+    if c['kind'] not in ('relative', 'absolute'):
+        return 'OTHER_UNIT_NOT_COMPARED'
+    if not stg.in_band(h, c['gauge_band']):
+        return 'NOT_AT_THIS_GAUGE'
+    if not stg.in_band(width, c['width_band']):
+        return 'NOT_AT_THIS_WIDTH'
+    if c['judged_by'] == 'average':
+        return 'LOT_OR_COIL_AVERAGE_NOT_COMPARED'
+    return 'COMPARED'
+
+
+def _piece(ctx, c):
+    """(piece length along the strip, where it comes from) or (None, why)."""
+    t = ctx.sc.get('targets') or {}
+    if t.get('weighed_piece_length_m'):
+        return t['weighed_piece_length_m'], 'the weighed piece length you entered'
+    if c.get('piece_area_m2'):
+        # [D, SPEC24: analyst choice] the piece of the standard is taken as square (the
+        # records that give an area describe a 100 x 100 mm piece)
+        return math.sqrt(c['piece_area_m2']), 'the side of the standard\'s weighed piece'
+    return None, 'the weighed piece size is not stated'
+
+
+def _class_values(ctx, c, ent, budgets):
+    """Per estimate the variation a class is judged with: the mean over the weighed piece for a
+    class judged by weight, the budget plus the edge drop for a local one."""
+    how = {'judged_by': c['judged_by'], 'averaging_factor': 1.0, 'piece_length_m': None,
+           'edge_drop_fraction': 0.0}
+    added, avg = 0.0, 1.0
+    h = ent['_src']['exit_thickness_m']
+    if c['judged_by'] == 'by_weight':
+        L, where = _piece(ctx, c)
+        how.update(piece_length_m=L, piece_from=where)
+        if L is not None and ent['wavelength_m'] is not None:
+            avg = stg.averaging_factor(L, ent['wavelength_m'])
+            how['averaging_factor'] = avg
+        else:
+            how['averaging_note'] = ('counted at full size (an upper bound): '
+                                     + (where if L is None else 'the entry coil diameter is '
+                                        'not entered, so the wavelength is not known'))
+    else:
+        eds = [abs(v) for v in (ent.get('edge_drop_m') or {}).values() if v is not None]
+        if eds:
+            added = max(eds) / h
+            how['edge_drop_fraction'] = added
+        else:
+            how['edge_note'] = 'no edge drop of the roll model for this pass, so none is added'
+    vals = {}
+    for est, b in budgets.items():
+        if b is not None:
+            vals[est] = stg.totals(b['exit'], avg, added)
+    return vals, how
+
+
+def _limit_fraction(c, h):
+    # L7: an absolute class (m) over the exit gauge of the pass (m) gives a share of the gauge
+    return c['plus_minus'] if c['kind'] == 'relative' else c['plus_minus'] / h
+
+
+def _estimate_names(ctx):
+    return {'gap_open': ('with the kiss stiffness you entered'
+                         if (ctx.case.get('foil_gauge_control') or {}).get('kiss_stiffness_n_m')
+                         is not None else 'with the gap open'),
+            'rolls_touch': 'with the work rolls touching outside the strip',
+            'rolls_touch_other': 'by the roll model\'s other estimate of the touching rolls'}
+
+
+def _status_estimates(ctx, vals, lim, key='sum'):
+    """The estimates the status uses: the two gauge responses; one when they are the same
+    number (the rolls touch nowhere up to this pass) or the second is not available."""
+    names = _estimate_names(ctx)
+    est = [{'name': names[e], 'value': vals[e][key], 'rss': vals[e].get('rss'), 'limit': lim,
+            'estimate': e} for e in STATUS_ESTIMATES if e in vals]
+    if len(est) == 2 and est[0]['value'] == est[1]['value']:
+        est = est[:1]
+        est[0]['same_for_both'] = True
+    return est
+
+
+def _choose(ctx, classes, ent, budgets, value_of=None):
+    """Judge every class that applies; the row takes the one with the smallest margin
+    fraction (ties: catalogue order)."""
+    h, width = ent['_src']['exit_thickness_m'], ctx.case['pass']['width_m']
+    best = None
+    for i, c in enumerate(classes):
+        c['status'] = _class_status(c, h, width)
+        c['limit_fraction'] = _limit_fraction(c, h) if c['kind'] in ('relative',
+                                                                     'absolute') else None
+        if c['status'] != 'COMPARED':
+            continue
+        vals, how = value_of(c) if value_of else _class_values(ctx, c, ent, budgets)
+        c['how'] = how
+        est = _status_estimates(ctx, vals, c['limit_fraction'])
+        if not est:
+            c['status'] = 'COMPARED'
+            continue
+        j = judge(est, 'maximum')
+        c['judged'] = {'status': j['status'], 'margin_fraction': j['margin_fraction'],
+                       'values': {e['estimate']: e['value'] for e in est}}
+        key = (j['margin_fraction'] if j['margin_fraction'] is not None else math.inf, i)
+        if best is None or key < best[0]:
+            best = (key, c, est, j, vals)
+    return best
+
+
+def _class_words(c):
+    tag = READ_TAGS.get(c['read_tag'], c['read_tag'])
+    return _plain_std(c['name']) + ('' if c['origin'] == 'entered' else
+                                    f' ({", ".join(c["sources"])}, read as {tag})')
+
+
+def _not_compared_words(classes):
+    out = []
+    for c in classes:
+        if c['status'] in ('COMPARED', 'NOT_SELECTED'):
+            continue
+        out.append(f'{q(c["plus_minus"], "fraction" if c["kind"] == "relative" else "m")} '
+                   if c['kind'] in ('relative', 'absolute') else '')
+        out[-1] += f'{_plain_std(c["name"])}: {CLASS_STATUS_WORDS[c["status"]]}'
+    return out
+
+
+def _budget_tail(ctx, ent, budget):
+    """The sentences every gauge row ends with: what the disturbances are, what is missing,
+    what the number is (and is not) and whether a gauge loop is credited."""
+    g = ctx.gauge
+    short = stg.DISTURBANCE_SHORT
+    have = [r for r in g['disturbances'] if r['status'] in ('STATED_BY_YOU',
+                                                            'TYPICAL_SIZE_FROM_THE_LITERATURE')]
+    need = [r for r in g['disturbances'] if r['status'] == 'NOT_ASSESSED_NEEDS_YOUR_VALUE']
+    s = ' Disturbances counted: ' + '; '.join(
+        f'{short[r["key"]]} {q(r["value_fraction"], "fraction")} ('
+        + ('entered by you' if r['status'] == 'STATED_BY_YOU' else
+           f'a typical size from the literature, {", ".join(r["sources"])}, read as '
+           f'{r["read_tag"]}') + ')' for r in have) + '.'
+    if need:
+        s += (' Not counted, as no typical size is published (enter yours): '
+              + ', '.join(short[r['key']] for r in need) + '.')
+    if budget and budget.get('missing'):
+        s += (' Not counted on this pass, as the tool has no elasticity for it: '
+              + ', '.join(short[k] for k in budget['missing']) + ' (it needs the oil and '
+              'friction inputs).')
+    s += ' ' + BUDGET_WHAT.format(held=g['held'])
+    loop = (budget or {}).get('loop') or {}
+    st = loop.get('status')
+    if st in (None, 'NO_GAUGE_LOOP_ENTERED'):
+        s += ' No gauge control is credited: no gauge loop is entered.'
+    elif st == 'CREDITED':
+        s += (f' The gauge loop you entered is credited for the once-per-revolution part only: '
+              f'at {q(loop["frequency_hz"], "Hz")} it leaves '
+              f'{_pct(loop["magnitude"])} of it on this pass.')
+    elif st == 'NOT_CREDITED_TRIM_SATURATES':
+        s += (' The gauge loop you entered is not credited on this pass: its tension trim would '
+              f'need {q(loop["trim_needed_pa"], "Pa")}, above its limit of '
+              f'{q(loop["trim_limit_pa"], "Pa")}.')
+    else:
+        s += ' The gauge loop you entered is not credited on this pass: ' + {
+            'NOT_CREDITED_LOOP_NOT_STABLE': 'it is not stable at this pass\'s speed',
+            'NOT_CREDITED_NO_TENSION_LEVER': 'the gauge does not respond to entry tension here',
+            'NOT_CREDITED_PERIOD_NOT_KNOWN': ('the entry coil diameter is not entered, so the '
+                                              'frequency of the disturbance is not known'),
+            'NOT_CREDITED_NOTHING_PERIODIC': 'nothing periodic is left for it to act on',
+        }[st] + '.'
+    return s
+
+
+def _own_scope(ctx, row, p):
+    """Where a package 6 row's values come from, and its scope as package 5 words it: on the
+    pass under study the table has the class on every checked pass when each has its own
+    state."""
+    row['computed_from'] = 'main_result' if p['is_case_pass'] else SUB_PATH
+    row['scope'] = ctx.case_scope if p['is_case_pass'] else 'this_pass'
+
+
+def _fill_thickness(ctx, row, p):
+    """Thickness against the tolerance (SPEC24 package 6): the budget of this pass; on the last
+    checked pass against the product's tolerance classes, on earlier passes the value only."""
+    ent = ctx.gauge_by_label[p['label']]
+    if ent['status'] == 'NOT_SELECTED':
+        row.update(status='CASE_PASS_ONLY', scope='case_pass_only', case_label=ctx.case_label,
+                   case_name=ctx.case_name, not_selected=isinstance(ctx.per_pass, list))
+        return row
+    _own_scope(ctx, row, p)
+    budgets = {e: b for e, b in ent['budgets'].items() if b is not None}
+    if ent['status'] != 'COMPUTED' or not budgets:
+        why = ent['reason'] or ('the pass before it has no gauge budget, so the entry-gauge '
+                                'variation it leaves is not known; compute every pass, or enter '
+                                'the entry-gauge variation of the pass under study')
+        return _not_assessable(row, why, _engine_reason(ctx, p))
+    names = _estimate_names(ctx)
+    raw = {e: {'sum': b['sum'], 'rss': b['rss']} for e, b in budgets.items()}
+    est = _status_estimates(ctx, raw, None)
+    row.update(value=max(e['value'] for e in est), value_unit='fraction',
+               value_rss=max(e['rss'] for e in est),
+               value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
+               estimates=[{'name': e['name'], 'value': e['value'], 'rss': e['rss']}
+                          for e in est] if len(est) > 1 else None,
+               estimates_of='the gauge response with the gap open and with the work rolls '
+                            'touching outside the strip',
+               quantity='gauge variation as a share of the gauge (worst-case sum)',
+               budget_reasons=dict(ent['reasons']))
+    what = _gauge_value_words(ctx, est, raw)
+    last = p is ctx.checked[-1]
+    tail = _budget_tail(ctx, ent, budgets.get('gap_open') or next(iter(budgets.values())))
+    if not last:
+        row.update(status='NO_PUBLISHED_LIMIT',
+                   _own=(f'{row["plain_name"]} on {row["pass_name"]}: {what}; the product\'s '
+                         'tolerance applies to the finished strip, so no limit is compared on '
+                         'this pass.' + tail))
+        return row
+    if ctx.doubled == 'yes':
+        return _not_assessable(row, 'the product\'s tolerance applies to the foil after the '
+                                    'doubled last pass, which the tool does not model')
+    classes = _thickness_classes(ctx)
+    ent['_src'] = p['src']
+    best = _choose(ctx, classes, ent, budgets)
+    ctx.gauge['classes'] = [_class_out(c) for c in classes]
+    if best is None:
+        if not classes:
+            row.update(status='NO_PUBLISHED_LIMIT',
+                       _own=(f'{row["plain_name"]} on {row["pass_name"]}: {what}; no published '
+                             'tolerance was found for this product.' + tail))
+            return row
+        nc = _not_compared_words(classes)
+        st = ('LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED'
+              if any(c['status'] in ('LOT_OR_COIL_AVERAGE_NOT_COMPARED',
+                                     'AREAL_WEIGHT_NOT_COMPARED', 'OTHER_UNIT_NOT_COMPARED')
+                     for c in classes) else 'NO_PUBLISHED_LIMIT')
+        row.update(status=st, _own=(
+            f'{row["plain_name"]} on {row["pass_name"]}: {what}; no tolerance class of the '
+            f'product can be compared at {q(p["src"]["exit_thickness_m"], "m")}: '
+            + '; '.join(nc) + '.' + tail))
+        return row
+    _, c, est, j, vals = best
+    row.update(j)
+    row.update(value=max(e['value'] for e in est), value_range=[min(e['value'] for e in est),
+                                                                 max(e['value'] for e in est)],
+               value_rss=max(e['rss'] for e in est),
+               estimates=[{'name': e['name'], 'value': e['value'], 'rss': e['rss']}
+                          for e in est] if len(est) > 1 else None,
+               limit=c['limit_fraction'], limit_kind='maximum', limit_unit='fraction',
+               tolerance_class=c['name'], judged_how=c['how'],
+               limit_source=_source(c['name'], c['sources'], c['read_tag'], c['limit_text']))
+    if c['origin'] == 'entered':
+        row['limit_origin'] = 'entered'
+    applying = [x for x in classes if x['status'] == 'COMPARED']
+    what_c = _gauge_value_words(ctx, est, vals)
+    lim = (f'at most {q(c["limit_fraction"], "fraction")}'
+           + ('' if c['kind'] == 'relative' else
+              f' ({q(c["plus_minus"], "m")} on {q(p["src"]["exit_thickness_m"], "m")})'))
+    if c['origin'] == 'entered':
+        src = 'entered by you'
+    else:
+        src = f'published: {_class_words(c)}' + (
+            f', the tightest of the {len(applying)} classes that apply here'
+            if len(applying) > 1 else '') + (
+            ', which you marked as your target' if c['origin'] == 'catalogue_confirmed' else '')
+    verdict = (_ESTIMATE_VERDICT[j['status']] if j['status'] in _ESTIMATE_VERDICT
+               else ('Within the limit.' if j['status'] == 'WITHIN_LIMIT'
+                     else 'Outside the limit.'))
+    row['_core'] = (f'{row["plain_name"]} on {row["pass_name"]}: {what_c}; limit {lim}, {src}. '
+                    f'{verdict}' + _room(row) + _judged_words(c))
+    row['_own'] = row['_core'] + tail
     return row
 
+
+def _gauge_value_words(ctx, est, vals):
+    names = _estimate_names(ctx)
+    if len(est) == 1:
+        e = est[0]
+        both = (' (the work rolls do not touch outside the strip on this pass or before it, so '
+                'both gauge responses are the same)' if e.get('same_for_both') else
+                ' (' + names[e['estimate']] + '; the other response is not available)'
+                if len([x for x in STATUS_ESTIMATES if x in vals]) < 2 else '')
+        s = (f'{q(e["value"], "fraction")} of the gauge if every stated disturbance acts at once '
+             f'in the worst direction ({q(e["rss"], "fraction")} if they are independent){both}')
+    else:
+        s = (f'{q(est[0]["value"], "fraction")} of the gauge {est[0]["name"]} and '
+             + ' and '.join(f'{q(e["value"], "fraction")} {e["name"]}' for e in est[1:])
+             + ', if every stated disturbance acts at once in the worst direction ('
+             + ' and '.join(q(e['rss'], 'fraction') for e in est)
+             + ' if they are independent)')
+    other = vals.get('rolls_touch_other')
+    if other is not None and 'rolls_touch' in vals and other['sum'] != vals['rolls_touch']['sum']:
+        s += f'; {q(other["sum"], "fraction")} {names["rolls_touch_other"]}'
+    return s
+
+
+def _judged_words(c):
+    how = c.get('how') or {}
+    jb = c['judged_by']
+    if jb == 'by_weight':
+        if how.get('averaging_note'):
+            return (' Judged by weight; the hardness part is ' + how['averaging_note'] + '.')
+        return (f' Judged by weight over a piece of {q(how["piece_length_m"], "m")} ('
+                f'{how["piece_from"]}): the mean keeps {_pct(how["averaging_factor"])} of the '
+                'once-per-revolution part.')
+    lead = (' The standard does not say how thickness is judged, so it is read as a local '
+            'limit' if c['record_judged_by'] == 'not_stated' else ' Judged as a local reading')
+    if how.get('edge_note'):
+        return lead + '; ' + how['edge_note'] + '.'
+    return (lead + f': the edge drop of the roll model, {q(how["edge_drop_fraction"], "fraction")}'
+            ' of the gauge, is added.')
+
+
+def _class_out(c):
+    out = {k: c.get(k) for k in ('name', 'record', 'kind', 'unit', 'plus_minus', 'judged_by',
+                                 'judged_by_from', 'record_judged_by', 'gauge_band',
+                                 'width_band', 'sources', 'read_tag', 'origin', 'status',
+                                 'limit_fraction', 'how', 'judged', 'condition', 'high')
+           if k in c}
+    out['status_words'] = CLASS_STATUS_WORDS.get(c.get('status'), 'compared')
+    return out
+
+
+def _fill_off_gauge(ctx, row, p):
+    """Thickness change at a speed change (SPEC24 package 6): the speed term of the budget, the
+    gauge change of this pass for the speed change you state, against the product's tolerance
+    on the last checked pass. No typical size of a speed change is published: without your
+    value it is not assessed."""
+    ent = ctx.gauge_by_label[p['label']]
+    state, _ = _state_of(ctx, p)
+    if state is not None:
+        row['engine_values'] = _engine_speed_values(state, p)
+    if ent['status'] == 'NOT_SELECTED':
+        row.update(status='CASE_PASS_ONLY', scope='case_pass_only', case_label=ctx.case_label,
+                   case_name=ctx.case_name, not_selected=isinstance(ctx.per_pass, list))
+        return row
+    _own_scope(ctx, row, p)
+    d = ctx.gauge['sizes'].get('exit_speed_fraction')
+    if ent['status'] != 'COMPUTED':
+        return _not_assessable(row, ent['reason'] or 'no gauge sensitivities for this pass',
+                               _engine_reason(ctx, p))
+    if d is None:
+        row.update(status='NOT_ASSESSED_NEEDS_YOUR_VALUE', _own=(
+            f'{row["plain_name"]} on {row["pass_name"]}: not assessed: needs your value: the '
+            'size of the speed change at the head and tail of the coil, as a share of the '
+            'running speed (no typical size is published in the tool\'s sources).'))
+        return row
+    vals = {}
+    for e, el in ent['elasticities'].items():
+        if el is not None and el.get('exit_speed') is not None:
+            v = abs(el['exit_speed']) * d
+            vals[e] = {'sum': v, 'rss': v}
+    if not vals:
+        return _not_assessable(row, 'the speed term needs the oil and friction inputs, which '
+                                    'give the friction against speed')
+    est = _status_estimates(ctx, vals, None)
+    row.update(value=max(e['value'] for e in est), value_unit='fraction',
+               value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
+               estimates=[{'name': e['name'], 'value': e['value']} for e in est]
+               if len(est) > 1 else None,
+               estimates_of='the gauge response with the gap open and with the work rolls '
+                            'touching outside the strip',
+               quantity='gauge change at the stated speed change, as a share of the gauge')
+    what = (' and '.join(f'{q(e["value"], "fraction")} {e["name"]}' for e in est)
+            if len(est) > 1 else q(est[0]['value'], 'fraction'))
+    what = (f'{what} of the gauge for a speed change of {q(d, "fraction")} (entered by you), '
+            'at a held setting')
+    law = (' It rests on the tool\'s placeholder law of friction against speed; published '
+           'measurements on steel show another shape, and nothing is published for aluminium '
+           'in kerosene.' if ent.get('friction_slope_per_m_s') is not None else '')
+    if p is not ctx.checked[-1]:
+        row.update(status='NO_PUBLISHED_LIMIT', _own=(
+            f'{row["plain_name"]} on {row["pass_name"]}: {what}; the product\'s tolerance '
+            'applies to the finished strip, so no limit is compared on this pass.' + law))
+        return row
+    if ctx.doubled == 'yes':
+        return _not_assessable(row, 'the product\'s tolerance applies to the foil after the '
+                                    'doubled last pass, which the tool does not model')
+    classes = _thickness_classes(ctx)
+    ent['_src'] = p['src']
+
+    def value_of(c):
+        return vals, {'judged_by': c['judged_by'], 'note': 'a change of the whole strip: no '
+                      'averaging and no edge drop'}
+    best = _choose(ctx, classes, ent, {}, value_of)
+    if best is None:
+        row.update(status='NO_PUBLISHED_LIMIT', _own=(
+            f'{row["plain_name"]} on {row["pass_name"]}: {what}; no tolerance class of the '
+            'product can be compared here.' + law))
+        return row
+    _, c, est, j, _ = best
+    row.update(j)
+    row.update(limit=c['limit_fraction'], limit_kind='maximum', limit_unit='fraction',
+               tolerance_class=c['name'],
+               limit_source=_source(c['name'], c['sources'], c['read_tag'], c['limit_text']))
+    if c['origin'] == 'entered':
+        row['limit_origin'] = 'entered'
+    src = 'entered by you' if c['origin'] == 'entered' else f'published: {_class_words(c)}'
+    verdict = (_ESTIMATE_VERDICT[j['status']] if j['status'] in _ESTIMATE_VERDICT
+               else ('Within the limit.' if j['status'] == 'WITHIN_LIMIT'
+                     else 'Outside the limit.'))
+    row['_core'] = (f'{row["plain_name"]} on {row["pass_name"]}: {what}; limit at most '
+                    f'{q(c["limit_fraction"], "fraction")}, {src}. {verdict}' + _room(row))
+    row['_own'] = row['_core'] + law
+    return row
+
+
+# ---- flatness
+FLAT_UNIT_WORDS = {'m': 'a wave height of {v}', '1/m': '{v} waves per metre',
+                   'fraction': 'a height-to-length ratio of {v}'}
+CONDITION_WORDS = {
+    'in_mill': 'measured in the mill, as the tool computes it',
+    'on_line_under_tension': ('read on-line under the line\'s strip tension, which the source '
+                              'does not state; the tool\'s value is under this pass\'s exit '
+                              'tension of {tension}'),
+    'off_line_unlevelled': ('read off-line without levelling: after release the strip may '
+                            'relax; the tool\'s value is the one under tension'),
+    'not_stated': ('how it is measured is not stated; the tool\'s value is the one in the mill '
+                   'under tension'),
+}
+FLATNESS_WHAT = ('the low-order shape of the roll model at the bending in use plus the steady '
+                 'heat stripes; not the whole flatness of the strip')
+
+
+def _flatness_values(ctx, p):
+    """(per roll-model level: the low-order peak plus the stripe peak, and the parts), or
+    (None, why)."""
+    state, why = _state_of(ctx, p)
+    if state is None:
+        return None, why
+    lv, bad, swhy = _stack_levels(state)
+    if lv is None:
+        return None, swhy
+    st = _get(state, 'width', 'shape', 'steady')
+    stripes = None
+    if _usable(st):
+        stripes = _get(st, 'levels', 'with_feedback', 'peak_abs_i_units')
+    out = {}
+    for k, v in lv.items():
+        lo = _get(v, 'base', 'low_order', 'peak_abs_i_units')
+        if lo is None:
+            continue
+        bf = v.get('bending_for_flat_low_order') or {}
+        out[k] = {'low_order_peak_i_units': lo, 'stripe_peak_i_units': stripes,
+                  'value_i_units': lo + (stripes or 0.0),
+                  'bending_for_flat_n_per_chock': (bf.get('bending_n_per_chock')
+                                                   if bf.get('status') == 'FOUND' else None)}
+    if not out:
+        return None, ('the roll stack gave no low-order profile for this pass'
+                      + ('; ' + '; '.join(bad.values()) if bad else ''))
+    return out, ('' if stripes is not None else 'the steady heat stripes were not computed, so '
+                 'only the low-order shape is counted')
+
+
+def _flat_class_status(c):
+    if c['unit'] != 'I_units':
+        return 'OTHER_UNIT_NOT_COMPARED'
+    if c['condition'] == 'off_line_levelled':
+        return 'CONDITION_NOT_COMPARED'
+    return 'COMPARED'
+
+
+def _flatness_classes(ctx):
+    t = ctx.sc.get('targets') or {}
+    if t.get('flatness_limit'):
+        return [stg.entered_flatness_class(t['flatness_limit'])]
+    cl = stg.flatness_classes(ctx.product_id)
+    for c in cl:
+        c['origin'] = 'catalogue_confirmed' if t.get('confirmed') else 'catalogue'
+    return cl
+
+
+def _flat_limit_words(c):
+    if c['unit'] == 'I_units':
+        return f'{_g(c["high"])} I-units'
+    lo, hi = c['low'], c['high']
+    if c['unit'] == 'm':
+        v = (f'{q(lo, "m")} to {q(hi, "m")}' if lo is not None and lo != hi else q(hi, 'm'))
+    elif c['unit'] == 'fraction':
+        v = q(hi, 'fraction')
+    else:
+        v = f'{_g(lo)} to {_g(hi)}' if lo is not None and lo != hi else _g(hi)
+    return FLAT_UNIT_WORDS.get(c['unit'], '{v} ' + c['unit']).format(v=v)
+
+
+def _fill_flatness(ctx, row, p):
+    """Flatness (SPEC24 package 6): per roll-model level the largest in-mill flatness of the
+    low-order shape at the bending in use plus the steady heat stripes; on the last checked
+    pass against the product's limits in I-units where the condition fits, else "limit in
+    another unit or condition: not compared" (open point O6: no conversion is built)."""
+    if not p['is_case_pass'] and (ctx.states.get(p['label']) or {}).get(
+            'status') == 'NOT_SELECTED':
+        row.update(status='CASE_PASS_ONLY', scope='case_pass_only', case_label=ctx.case_label,
+                   case_name=ctx.case_name, not_selected=isinstance(ctx.per_pass, list))
+        return row
+    _own_scope(ctx, row, p)
+    vals, note = _flatness_values(ctx, p)
+    fl = {'label': p['label'], 'pass_name': pass_name(p['label'], p['src']), 'levels': vals,
+          'note': note, 'what': FLATNESS_WHAT}
+    ctx.flat_passes.append(fl)
+    if vals is None:
+        return _not_assessable(row, note, _engine_reason(ctx, p))
+    words = _level_words(ctx, p)
+    est = [{'name': words[k], 'value': v['value_i_units'], 'level': k}
+           for k, v in vals.items()]
+    one = vals[next(iter(vals))]
+    parts = (f'{FLATNESS_WHAT}: low-order shape '
+             + ' and '.join(f'{_g(v["low_order_peak_i_units"])}' for v in vals.values())
+             + ' I-units, stripes '
+             + (f'{_g(one["stripe_peak_i_units"])} I-units' if one['stripe_peak_i_units']
+                is not None else 'not computed') + ')')
+    row.update(value=max(e['value'] for e in est), value_unit='I-units',
+               value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
+               estimates=([{'name': e['name'], 'value': e['value']} for e in est]
+                          if len(est) > 1 else None),
+               estimates_of=_LEVELS_OF, quantity=FLATNESS_WHAT, flatness_parts=vals)
+    val_words = (' and '.join(f'{_g(e["value"])} I-units {e["name"]}' for e in est)
+                 if len(est) > 1 else f'{_g(est[0]["value"])} I-units')
+    head = f'{row["plain_name"]} on {row["pass_name"]}: {val_words} ({parts}'
+    bend = [v['bending_for_flat_n_per_chock'] for v in vals.values()
+            if v['bending_for_flat_n_per_chock'] is not None]
+    tail = ((f' The bending that would take out the order-2 shape is '
+             f'{q(min(bend), "N per chock")}' + (f' to {q(max(bend), "N per chock")}'
+                                                 if max(bend) != min(bend) else '')
+             + ' (shown beside, not used).') if bend else '') + (f' Note: {note}.' if note
+                                                                  else '')
+    if p is not ctx.checked[-1]:
+        row.update(status='NO_PUBLISHED_LIMIT', _own=(
+            head + '; the product\'s limit applies to the finished strip, so no limit is '
+            'compared on this pass.' + tail))
+        return row
+    if ctx.doubled == 'yes':
+        return _not_assessable(row, 'the product\'s limit applies to the foil after the doubled '
+                                    'last pass, which the tool does not model')
+    classes = _flatness_classes(ctx)
+    best = None
+    for i, c in enumerate(classes):
+        c['status'] = _flat_class_status(c)
+        if c['status'] != 'COMPARED':
+            continue
+        j = judge([dict(e, limit=c['high']) for e in est], 'maximum')
+        c['judged'] = {'status': j['status'], 'margin_fraction': j['margin_fraction']}
+        key = (j['margin_fraction'] if j['margin_fraction'] is not None else math.inf, i)
+        if best is None or key < best[0]:
+            best = (key, c, j)
+    ctx.flat_classes = [_class_out(c) for c in classes]
+    if best is None:
+        if not classes:
+            row.update(status='NO_PUBLISHED_LIMIT', _own=(
+                head + '; no published flatness limit was found for this product.' + tail))
+            return row
+        c = classes[0]
+        if c['status'] == 'CONDITION_NOT_COMPARED':
+            why = (f'The limit is {_flat_limit_words(c)} ({_plain_std(c["name"])}); levelling '
+                   'is not modelled and the tool\'s value is the one in the mill under tension, '
+                   'so the two are not compared.')
+        else:
+            why = (f'The limit is {_flat_limit_words(c)} ({_plain_std(c["name"])}'
+                   + (f', {_plain_std(c["measured_as"])}' if c.get('measured_as') else '')
+                   + '); the tool computes flatness in I-units and has no sourced conversion, '
+                   'so the two are not compared.')
+        more = len(classes) - 1
+        row.update(status='LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', _own=(
+            head + '. ' + why + (' The other limit of the product is in another unit or '
+                                 'condition too.' if more == 1 else
+                                 f' The other {more} limits of the product are in another unit '
+                                 'or condition too.' if more else '') + tail))
+        return row
+    _, c, j = best
+    row.update(j)
+    row.update(value=max(e['value'] for e in est), limit=c['high'], limit_kind='maximum',
+               limit_unit='I-units', flatness_class=c['name'], condition=c['condition'],
+               limit_source=_source(c['name'], c['sources'], c['read_tag'], c['limit_text']))
+    if c['origin'] == 'entered':
+        row['limit_origin'] = 'entered'
+    src = ('entered by you' if c['origin'] == 'entered' else f'published: {_class_words(c)}')
+    cond = CONDITION_WORDS[c['condition']].format(
+        tension=q(p['src']['exit_tension_pa'], 'Pa'))
+    verdict = (_ESTIMATE_VERDICT[j['status']] if j['status'] in _ESTIMATE_VERDICT
+               else ('Within the limit.' if j['status'] == 'WITHIN_LIMIT'
+                     else 'Outside the limit.'))
+    stat = (' The tool compares its steady peak, not a statistic of readings.'
+            if '%' in c['name'] else '')
+    row['_core'] = (head + f'; limit at most {_g(c["high"])} I-units, {src}; {cond}. {verdict}'
+                    + _room(row) + stat)
+    row['_own'] = row['_core'] + tail
+    return row
+
+
+def _level_words(ctx, p):
+    """Plain names of the two roll-model levels for this pass (SPEC24 A7: what each means)."""
+    from .band_plain import _level_plain
+    state, _ = _state_of(ctx, p)
+    rs = _get(state, 'width', 'roll_stack') if state is not None else None
+    try:
+        lp = _level_plain(rs if isinstance(rs, dict) else {})
+        return {k: lp[k][1] for k in lp}
+    except Exception:                       # noqa: BLE001 (wording only)
+        return {'pointwise': 'by the first estimate of the roll model',
+                'kernel': 'by the second estimate of the roll model'}
+
+
+def targets_used(ctx):
+    """``setup_check.targets_used``: every target the table compares with, where it comes from
+    (``catalogue``, ``catalogue_confirmed``, ``entered``) and its source and tag."""
+    out = []
+    for c in ctx.gauge.get('classes') or [_class_out(c) for c in _thickness_classes(ctx)]:
+        out.append({'class': 'thickness', 'name': c['name'],
+                    'value': c['plus_minus'], 'unit': c['unit'],
+                    'judged_by': c['judged_by'], 'origin': c['origin'],
+                    'sources': c['sources'], 'read_tag': c['read_tag'],
+                    'status': c.get('status')})
+    for c in ctx.flat_classes or [_class_out(c) for c in _flatness_classes(ctx)]:
+        out.append({'class': 'flatness', 'name': c['name'], 'value': c.get('high'),
+                    'unit': c['unit'], 'judged_by': c.get('condition'),
+                    'origin': c['origin'], 'sources': c['sources'],
+                    'read_tag': c['read_tag'], 'status': c.get('status')})
+    t = ctx.sc.get('targets') or {}
+    if t.get('pinhole_standard'):
+        out.append({'class': 'pinholes', 'name': t['pinhole_standard'],
+                    'value': t.get('pinhole_grade'), 'unit': 'grade', 'judged_by':
+                    'count_per_area', 'origin': 'entered', 'sources': [],
+                    'read_tag': stg.ENTERED_TAG, 'status': None})
+    return out
 
 _CASE_FILLERS = {
     'profile': _fill_profile, 'bending_range': _fill_bending, 'roll_kiss': _fill_kiss,
@@ -1120,6 +2092,8 @@ _EVERY_FILLERS = {
     'model_domain': _fill_model_domain}
 # classes the engine computes for the pass under study only on every path of this section
 CASE_ONLY_IDS = tuple(_CASE_FILLERS)
+# package 6: classes read from the gauge budget (each pass from its own state)
+GAUGE_BUDGET_IDS = rr.GAUGE_BUDGET_IDS
 
 
 # ---- route rows
@@ -1128,10 +2102,14 @@ def _fill_pinholes(ctx, row, checked, reg):
         return _not_assessable(row, 'no pass is checked')
     h = checked[-1]['src']['exit_thickness_m']
     srcs = {s for r in reg['limits'] for s in r['sources']}
-    tables = [t for t in bpr.PINHOLE_LIMITS if t['source'] in srcs]
+    tg = ctx.sc.get('targets') or {}
+    if tg.get('pinhole_standard'):                     # package 6: the standard you entered
+        tables = [t for t in bpr.PINHOLE_LIMITS if t['standard'] == tg['pinhole_standard']]
+    else:
+        tables = [t for t in bpr.PINHOLE_LIMITS if t['source'] in srcs]
     looked = []
     for t in tables:
-        band, rows = recipe_rules.pinhole_lookup(t, h)
+        band, rows = recipe_rules.pinhole_lookup(t, h, tg.get('pinhole_grade'))
         for x in rows:
             looked.append({'standard': x['standard'], 'grade': x['grade'],
                            'status': x['status'], 'band': x['band'],
@@ -1249,7 +2227,8 @@ SUB_READ_PATHS = (('bite',), ('width', 'status'), ('width', 'failures'),
                   ('width', 'shape', 'steady'), ('width', 'shape', 'crown'),
                   ('width', 'shape', 'ridges'), ('width', 'troughs'),
                   ('width', 'coil_temperature'), ('foil_gauge_control',),
-                  ('gauge_control', 'speed_change_gauge_shift'))
+                  ('gauge_control', 'speed_change_gauge_shift'),
+                  ('setup_gauge_forces',))      # package 6: the pass's force derivatives
 SUB_LIST_MAX = 24
 
 
@@ -1312,11 +2291,12 @@ def slim(result):
 
 
 def sub_state(sub):
-    """One sub-state: ``diagnose(sub, path='setup', lean=True)`` reduced by ``slim``. A state
+    """One sub-state: ``diagnose(sub, path='setup', lean=True, setup_forces=True)`` (package
+    6: with the pass's force derivatives for the gauge budget) reduced by ``slim``. A state
     that raises is ``FAILED`` with the error (L6); module level so a spawned process can run it."""
     from . import band_diagnosis as bd      # here: band_diagnosis imports this module
     try:
-        r = bd.diagnose(sub, path='setup', lean=True)
+        r = bd.diagnose(sub, path='setup', lean=True, setup_forces=True)
     except Exception as exc:                # noqa: BLE001 (L6: one pass fails alone)
         return {'status': 'FAILED', 'reason': bproc.failed('per-pass state', exc)['error']}
     return {'status': 'COMPUTED', 'state': slim(json.loads(bd.result_json(r)))}
@@ -1538,13 +2518,20 @@ def sentence(row):
     template per other status (L2); three significant digits, units always, temperatures in
     °C."""
     st, name = row['status'], row['plain_name']
+    if st not in rr.ROW_STATUSES:
+        raise ValueError(f'row status {st!r} has no sentence')
     pn = row.get('pass_name') or ''
     on = f' on {pn}' if pn else ''
     why = row.get('_why') or ''
     val = q(row['value'], row['value_unit']) if row['value'] is not None else None
     note = f' {row["engine_note"][0].upper()}{row["engine_note"][1:]}.' \
         if row.get('engine_note') else ''
-    if st in ('WITHIN_LIMIT', 'OUTSIDE_LIMIT') and row['margin'] is not None:
+    if row.get('_own'):
+        # SPEC24 package 6: the gauge, flatness and speed-change rows build their own sentence
+        # on the same pattern (what, pass, value, limit, where from, room) with what the
+        # number rests on
+        s = row['_own']
+    elif st in ('WITHIN_LIMIT', 'OUTSIDE_LIMIT') and row['margin'] is not None:
         s = (f'{name}{on}: {val}; limit {_limit_words(row)}, {_origin_words(row)}.'
              + _room(row))
     elif st == 'WITHIN_LIMIT':
@@ -1611,14 +2598,11 @@ def sentence(row):
         s = f'{name}{on}: not assessable: {why}.'
         if row.get('limit') is not None:
             s += f' The limit is {_limit_words(row)}, {_origin_words(row)}.'
-    elif st == 'COMPARISON_NOT_IN_THIS_VERSION':
-        s = (f'{name}{on}: '
-             + (f'{_estimate_words(row)}; ' if row.get('estimates') else
-                f'{val}; ' if val is not None else '')
-             + 'the comparison with the product tolerance is not in this version.')
+    elif st == 'NOT_ASSESSED_NEEDS_YOUR_VALUE':
+        s = f'{name}{on}: not assessed: needs your value: {why}.'
     elif st == 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED':
-        s = (f'{name}{on}: the limit is given in another unit than the tool computes, so the '
-             'two are not compared.')
+        s = (f'{name}{on}: the limit is given in another unit or condition than the tool '
+             'computes, so the two are not compared.')
     else:
         raise ValueError(f'row status {st!r} has no sentence')
     s += note
@@ -1670,6 +2654,11 @@ def _finish(row):
     row['_why'] = why
     row['sentence'] = sentence(row)
     row.pop('_why')
+    row.pop('_own', None)
+    core = row.pop('_core', None)
+    if core:
+        # the row's sentence without what the number rests on (for the headline lists)
+        row['sentence_short'] = core
     if row['status'] == 'NOT_ASSESSABLE' and not row['reason']:
         row['reason'] = why
     return row
@@ -1681,9 +2670,12 @@ def _pass_row(ctx, reg, p, doubled):
     cid = reg['id']
     t = reg['treatment']
     try:
-        if t in ('NEW_GAUGE', 'NEW_FLAT_I', 'FLAT_OTHER'):
-            row['scope'] = 'this_pass'
-            _fill_waiting(ctx, row, p)
+        if t == 'NEW_GAUGE':                         # SPEC24 package 6
+            _fill_thickness(ctx, row, p)
+        elif t in ('NEW_FLAT_I', 'FLAT_OTHER'):
+            _fill_flatness(ctx, row, p)
+        elif cid in GAUGE_BUDGET_IDS:
+            _fill_off_gauge(ctx, row, p)
         elif cid in CASE_ONLY_IDS or t == 'EXIST_CASE':
             if p['is_case_pass'] and cid in _CASE_FILLERS:
                 # scope: where the table has this class's values: every checked pass when each
@@ -1777,7 +2769,10 @@ def _order(rows, origins):
 
 
 def _short(r):
-    """'<what> on <pass>: <value>; limit <limit>, <origin>. <room>' (the row's own pattern)."""
+    """'<what> on <pass>: <value>; limit <limit>, <origin>. <room>' (the row's own pattern;
+    a gauge or flatness row without the sentences on what its number rests on)."""
+    if r.get('sentence_short'):
+        return r['sentence_short']
     return r['sentence'] if not r.get('doubtful') else r['sentence'][:-len(DOUBTFUL_SUFFIX) - 1]
 
 
@@ -1817,8 +2812,10 @@ def _closest_temperature(rows):
                          + _short(r))}
 
 
-def section(case, result):
-    """The ``setup_check`` result section (``case``: the effective case of ``diagnose``)."""
+def section(case, result, gauge_forces=None):
+    """The ``setup_check`` result section (``case``: the effective case of ``diagnose``;
+    ``gauge_forces``: a callable giving the force derivatives of the pass under study for the
+    gauge budget, SPEC24 package 6; without it the pass under study has no gauge budget)."""
     sc = case.get('setup_check')
     if sc is None:
         return bproc.not_supplied('setup_check is null or absent')
@@ -1837,6 +2834,11 @@ def section(case, result):
     ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
     ctx.case_scope = ('this_pass' if all(e['status'] in ('CASE_PASS', 'COMPUTED', 'FAILED')
                                          for e in ctx.states.values()) else 'case_pass_only')
+    # SPEC24 package 6: the gauge budget over the route (each pass from its own state)
+    ctx.sc, ctx.doubled, ctx.gauge_forces, ctx.loops = sc, doubled, gauge_forces, {}
+    ctx.flat_passes, ctx.flat_classes = [], None
+    ctx.gauge = gauge_block(ctx, sc)
+    ctx.gauge_by_label = {e['label']: e for e in ctx.gauge['passes']}
     scope = _product_scope(prod)
     per_pass_reg = [r for r in reg if placement(r) == 'per_pass']
     route_reg = [r for r in reg if placement(r) == 'route']
@@ -1850,6 +2852,8 @@ def section(case, result):
                            'rows': rows, 'weakest': _weakest(rows)})
     route_rows = [_route_row(ctx, r, doubled) for r in route_reg]
     every = [r for p in out_passes for r in p['rows']] + route_rows
+    for e in ctx.gauge['passes']:
+        e.pop('_src', None)
     sentences = []
     flags = [CHECKED_FLAG]
     if scope['status'] != 'SINGLE_STAND_SCREEN':
@@ -1904,7 +2908,13 @@ def section(case, result):
            'basis': _basis(engine), 'flags': flags,
            'limitations': list(LIMITATIONS) + ([SUB_LIMITATION] if engine['computed_labels']
                                                 else []),
-           'per_pass_engine': engine}
+           'per_pass_engine': engine,
+           'targets': sc.get('targets'),
+           'targets_used': targets_used(ctx),
+           'gauge_tolerance': ctx.gauge,
+           'flatness': {'status': 'COMPUTED', 'not_supplied': False, 'what': FLATNESS_WHAT,
+                        'passes': ctx.flat_passes, 'classes': ctx.flat_classes or [],
+                        'basis': list(FLATNESS_BASIS)}}
     json.dumps(out, allow_nan=False)
     return out
 
@@ -1959,3 +2969,12 @@ def all_sentences(sec):
     out += [r['sentence'] for r in sec.get('route_rows') or []]
     out += [x['sentence'] for x in sec.get('closest_to_computed_limits') or []]
     return out
+
+
+def gauge_words(sec):
+    """The plain words of the gauge budget block (disturbances and contributions), which the
+    report shows from package 9 on."""
+    gt = (sec or {}).get('gauge_tolerance') or {}
+    return ([d['sentence'] for d in gt.get('disturbances') or []]
+            + [t['words'] for e in gt.get('passes') or []
+               for b in (e.get('budgets') or {}).values() if b for t in b['terms']])
