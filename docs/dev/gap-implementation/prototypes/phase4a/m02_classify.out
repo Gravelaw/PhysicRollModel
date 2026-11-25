@@ -1,0 +1,161 @@
+lines 152
+by treatment {'NEW_GAUGE': 22, 'RULE_LIMIT': 10, 'NO_MODEL': 40, 'EXIST_EVERY': 20, 'FLAT_OTHER': 5, 'OUTSIDE': 36, 'NOTHING': 2, 'DOUBLED': 3, 'ROUTE_WINDOW': 8, 'NEW_FLAT_I': 5, 'EXIST_CASE': 1}
+by package {5: 32, 3: 119, 4: 1}
+battery_electronics {'NEW_GAUGE': 6, 'RULE_LIMIT': 3, 'NO_MODEL': 9, 'EXIST_EVERY': 2, 'FLAT_OTHER': 2, 'OUTSIDE': 6, 'NOTHING': 1, 'DOUBLED': 1, 'ROUTE_WINDOW': 2} total 32
+heat_exchanger {'NO_MODEL': 6, 'NEW_GAUGE': 3, 'ROUTE_WINDOW': 2, 'EXIST_EVERY': 3, 'FLAT_OTHER': 1, 'OUTSIDE': 2, 'NEW_FLAT_I': 1} total 18
+litho {'NEW_GAUGE': 1, 'NEW_FLAT_I': 1, 'NO_MODEL': 6, 'EXIST_EVERY': 3, 'ROUTE_WINDOW': 1, 'OUTSIDE': 2} total 14
+other_strip {'NEW_GAUGE': 4, 'NEW_FLAT_I': 2, 'EXIST_CASE': 1, 'EXIST_EVERY': 11, 'NO_MODEL': 10, 'ROUTE_WINDOW': 2, 'RULE_LIMIT': 1, 'OUTSIDE': 9, 'FLAT_OTHER': 1} total 41
+packaging_household {'NEW_GAUGE': 8, 'RULE_LIMIT': 6, 'EXIST_EVERY': 1, 'OUTSIDE': 17, 'NO_MODEL': 9, 'DOUBLED': 2, 'NEW_FLAT_I': 1, 'ROUTE_WINDOW': 1, 'FLAT_OTHER': 1, 'NOTHING': 1} total 47
+
+foil | `battery_collector_foil` | Thickness and areal weight | NEW_GAUGE | battery_electronics | rolling, final pass decides
+foil | `battery_collector_foil` | Pinholes | RULE_LIMIT | battery_electronics | upstream; opened in rolling
+foil | `battery_collector_foil` | Wetting tension | NO_MODEL | battery_electronics | final pass, mill exit; slitter (corona); storage
+foil | `battery_collector_foil` | Strength, elongation | EXIST_EVERY | battery_electronics | rolling: total reduction, coil temperature
+foil | `battery_collector_foil` | Waves | FLAT_OTHER | battery_electronics | final pass; slitting
+foil | `battery_collector_foil` | Slit edge | OUTSIDE | battery_electronics | downstream (slitting)
+foil | `battery_collector_foil` | Splices | NO_MODEL | battery_electronics | breaks in rolling; slitting
+foil | `battery_thick_collector_foil` | All classes | NOTHING | battery_electronics | as collector foil `[derived]`
+foil | `battery_carbon_coated_base_foil` | Thickness of the base | NEW_GAUGE | battery_electronics | rolling
+foil | `battery_carbon_coated_base_foil` | Flatness | FLAT_OTHER | battery_electronics | final pass; slitting; coating
+foil | `battery_carbon_coated_base_foil` | Surface for coating | NO_MODEL | battery_electronics | final pass
+foil | `battery_pouch_laminate_foil` | Thickness | NEW_GAUGE | battery_electronics | rolling
+foil | `battery_pouch_laminate_foil` | Cupping | NO_MODEL | battery_electronics | upstream chemistry and anneals; final anneal; rolling only through softening in the coil
+foil | `battery_pouch_laminate_foil` | Elongation | OUTSIDE | battery_electronics | as cupping
+foil | `battery_pouch_laminate_foil` | Pinholes | RULE_LIMIT | battery_electronics | upstream; opened above 38 % cumulative reduction
+foil | `battery_pouch_laminate_foil` | Bright-side roughness | NO_MODEL | battery_electronics | final pass
+foil | `battery_pouch_laminate_foil` | Wettability | OUTSIDE | battery_electronics | final anneal; oil going in
+foil | `battery_pouch_laminate_foil` | Splices | NO_MODEL | battery_electronics | breaks in rolling and separating
+foil | `battery_pouch_laminate_foil` | Stripes, colour difference, bright spots | DOUBLED | battery_electronics | hot rolling (stripes); doubled pass (bright spots)
+foil | `battery_tab_foil` | Strength, elongation, bends | OUTSIDE | battery_electronics | final anneal; cold reduction before it
+foil | `battery_tab_foil` | Slit burr | OUTSIDE | battery_electronics | downstream (slitting)
+foil | `battery_tab_foil` | Surface, wetting | NO_MODEL | battery_electronics | last cold passes; cleaning; anneal
+foil | `battery_tab_foil` | Resistivity | OUTSIDE | battery_electronics | upstream (purity)
+foil | `capacitor_anode_foil_high_voltage` | Cube texture | ROUTE_WINDOW | battery_electronics | upstream; last pass and the anneal before it; final anneal
+foil | `capacitor_anode_foil_high_voltage` | Thickness | NEW_GAUGE | battery_electronics | rolling
+foil | `capacitor_anode_foil_high_voltage` | Surface (etch sites) | NO_MODEL | battery_electronics | every pass; pick-up from hot rolling; washing after the last pass
+foil | `capacitor_anode_foil_low_voltage` | Corrosion rate | ROUTE_WINDOW | battery_electronics | upstream (purity); total cold reduction
+foil | `capacitor_anode_foil_low_voltage` | Thickness | NEW_GAUGE | battery_electronics | rolling
+foil | `capacitor_anode_foil_low_voltage` | Surface residues | NO_MODEL | battery_electronics | final pass; pickling downstream
+foil | `capacitor_cathode_foil` | Thickness | NEW_GAUGE | battery_electronics | rolling
+foil | `capacitor_cathode_foil` | Strength | EXIST_EVERY | battery_electronics | H18: total reduction; H22: anneal
+foil | `capacitor_cathode_foil` | Pinholes | RULE_LIMIT | battery_electronics | n/a
+foil | `pharma_blister_lidding` | Thickness | NEW_GAUGE | packaging_household | rolling, including the doubled pass
+foil | `pharma_blister_lidding` | Pinholes | RULE_LIMIT | packaging_household | upstream; doubled pass (bright spots grow into holes)
+foil | `pharma_blister_lidding` | Strength as rolled | EXIST_EVERY | packaging_household | rolling: bite heat at speed, reduction of the last pass; chemistry
+foil | `pharma_blister_lidding` | Heat-seal strength | OUTSIDE | packaging_household | final-pass surface and residual oil; lacquer downstream
+foil | `pharma_blister_lidding` | Wetting tension, residual oil | NO_MODEL | packaging_household | final pass, mill exit
+foil | `pharma_blister_lidding` | Bright spots, gloss difference | DOUBLED | packaging_household | doubled pass
+foil | `pharma_blister_lidding` | Flatness for printing | NEW_FLAT_I | packaging_household | last passes
+foil | `pharma_blister_lidding` | Splits, slivers, wrinkles, ragged edges, oil staining | NO_MODEL | packaging_household | rolling; slitting
+foil | `pharma_cold_form_foil` | Thickness | NEW_GAUGE | packaging_household | rolling
+foil | `pharma_cold_form_foil` | Elongation, forming | OUTSIDE | packaging_household | upstream; final anneal; grain below one fifth of the gauge
+foil | `pharma_cold_form_foil` | Pinholes | RULE_LIMIT | packaging_household | upstream; rolling
+foil | `pharma_cold_form_foil` | Surface | NO_MODEL | packaging_household | rolling; anneal
+foil | `pharma_strip_pack_foil` | Thickness | NEW_GAUGE | packaging_household | rolling
+foil | `pharma_strip_pack_foil` | Burst strength | NO_MODEL | packaging_household | gauge from rolling; the rest from the final anneal and alloy
+foil | `pharma_strip_pack_foil` | Pinholes | RULE_LIMIT | packaging_household | upstream; rolling
+foil | `pharma_strip_pack_foil` | Peel and seal of the laminate | OUTSIDE | packaging_household | downstream
+foil | `dairy_lidding_foil` | Thickness | NEW_GAUGE | packaging_household | rolling
+foil | `dairy_lidding_foil` | Pinholes | RULE_LIMIT | packaging_household | upstream; rolling
+foil | `dairy_lidding_foil` | Residual oil, wetting | NO_MODEL | packaging_household | final anneal; final pass if half-hard
+foil | `dairy_lidding_foil` | Heat seal, peel | OUTSIDE | packaging_household | downstream (lacquer)
+foil | `dairy_lidding_foil` | Temper for die-cutting | OUTSIDE | packaging_household | anneal or last reduction
+foil | `household_foil`, `household_foil_heavy_duty` | Stickiness | OUTSIDE | packaging_household | final anneal; oil taken in
+foil | `household_foil`, `household_foil_heavy_duty` | Burst strength | OUTSIDE | packaging_household | gauge; alloy; anneals
+foil | `household_foil`, `household_foil_heavy_duty` | Dead fold | OUTSIDE | packaging_household | final anneal
+foil | `household_foil`, `household_foil_heavy_duty` | Wettability | OUTSIDE | packaging_household | final anneal
+foil | `household_foil`, `household_foil_heavy_duty` | Thickness | NEW_GAUGE | packaging_household | rolling, including the doubled pass
+foil | `household_foil`, `household_foil_heavy_duty` | Lustre, broken matt, gloss difference | DOUBLED | packaging_household | doubled pass
+foil | `household_foil`, `household_foil_heavy_duty` | Strength | OUTSIDE | packaging_household | final anneal
+foil | `converter_foil` | Pinholes | RULE_LIMIT | packaging_household | upstream; doubled pass
+foil | `converter_foil` | Roll holes | NO_MODEL | packaging_household | any pass after roll damage
+foil | `converter_foil` | Stickiness, wettability | OUTSIDE | packaging_household | final anneal
+foil | `converter_foil` | Thickness | NEW_GAUGE | packaging_household | rolling
+foil | `converter_foil` | Elongation | OUTSIDE | packaging_household | final anneal; gauge; grain
+foil | `cigarette_liner_foil` | Thickness | NEW_GAUGE | packaging_household | rolling
+foil | `cigarette_liner_foil` | Pinholes | RULE_LIMIT | packaging_household | upstream; doubled pass
+foil | `cigarette_liner_foil` | Stickiness | OUTSIDE | packaging_household | final anneal
+foil | `cigarette_liner_foil` | Wettability, oil spots | OUTSIDE | packaging_household | final anneal
+foil | `cigarette_liner_foil` | Splices | NO_MODEL | packaging_household | breaks in rolling and separating
+foil | `cigarette_liner_foil` | Surface | NO_MODEL | packaging_household | rolling; separating
+foil | `container_foil_wrinkle_wall`, `container_foil_smooth_wall`, `container_foil_retortable` | Strength and elongation by temper | OUTSIDE | packaging_household | final partial anneal; route before it
+foil | same three | Erichsen cupping | OUTSIDE | packaging_household | anneal, grain, gauge
+foil | same three | Thickness | NEW_GAUGE | packaging_household | rolling, single passes
+foil | same three | Surface lubricant, cleanliness, smell | NO_MODEL | packaging_household | downstream (lubrication); rolling-oil residue
+foil | same three | Earing | ROUTE_WINDOW | packaging_household | hot-band texture, cold reduction `[derived from the strip family]`
+foil | same three | Flatness | FLAT_OTHER | packaging_household | rolling
+foil | `container_foil_smooth_wall` | Deep-draw balance | OUTSIDE | packaging_household | anneal
+foil | `container_foil_retortable` | Any | NOTHING | packaging_household | n/a
+strip | can_body_stock | Thickness | NEW_GAUGE | other_strip | R, last stand
+strip | can_body_stock | Flatness | NEW_FLAT_I | other_strip | R, then D (leveller)
+strip | can_body_stock | Profile, crown | EXIST_CASE | other_strip | R and U
+strip | can_body_stock | Strength | EXIST_EVERY | other_strip | R, total reduction; coil temperature; D stabilise
+strip | can_body_stock | Strength after bake | NO_MODEL | other_strip | R and D
+strip | can_body_stock | Softening in the coil | EXIST_EVERY | other_strip | R
+strip | can_body_stock | Earing | ROUTE_WINDOW | other_strip | U (hot-band texture); R only through total reduction
+strip | can_body_stock | Roughness | NO_MODEL | other_strip | R, last stand
+strip | can_body_stock | Chatter marks | EXIST_EVERY | other_strip | R
+strip | can_body_stock | Herringbone | EXIST_EVERY | other_strip | R
+strip | can_body_stock | Bright and dark stripes, bright lines, colour difference | NO_MODEL | other_strip | R
+strip | can_body_stock | Roll marks, roll grinding marks, feed marks | NO_MODEL | other_strip | R
+strip | can_body_stock | Black streaks, pick-up, rolled-in particles | NO_MODEL | other_strip | R and U
+strip | can_body_stock | Holes | RULE_LIMIT | other_strip | U
+strip | can_body_stock | Residual oil, pre-oil | OUTSIDE | other_strip | D
+strip | can_body_stock | Coil build | EXIST_EVERY | other_strip | R (winding)
+strip | can_body_stock | Side camber | NO_MODEL | other_strip | R and D (slitter)
+strip | can_end_stock | Thickness | NEW_GAUGE | other_strip | R, finishing passes
+strip | can_end_stock | Flatness | NEW_FLAT_I | other_strip | R, then D
+strip | can_end_stock | Strength | EXIST_EVERY | other_strip | R total reduction; D stabilise and coating cure
+strip | can_end_stock | Softening in storage or cure | EXIST_EVERY | other_strip | R and D
+strip | can_end_stock | Herringbone | EXIST_EVERY | other_strip | R
+strip | can_end_stock | Chatter marks | EXIST_EVERY | other_strip | R
+strip | can_end_stock | Coating weight and adhesion | OUTSIDE | other_strip | D
+strip | can_end_stock | Conversion layer, DOS | OUTSIDE | other_strip | D
+strip | can_end_stock | Slit width, burr | OUTSIDE | other_strip | D
+strip | closure_sheet | Thickness | NEW_GAUGE | other_strip | R, last pass
+strip | closure_sheet | Flatness | FLAT_OTHER | other_strip | R, then D
+strip | closure_sheet | Strength | EXIST_EVERY | other_strip | R, reduction after interanneal
+strip | closure_sheet | Strength after stoving | NO_MODEL | other_strip | R and D
+strip | closure_sheet | Earing | ROUTE_WINDOW | other_strip | U (homogenising), interanneal; R through final reduction
+strip | closure_sheet | Lacquer adhesion | OUTSIDE | other_strip | D
+strip | closure_sheet | Surface | NO_MODEL | other_strip | R
+strip | closure_sheet | Coil build | EXIST_EVERY | other_strip | R (winding)
+strip | transformer_strip | Conductivity | OUTSIDE | other_strip | U (purity), D (anneal)
+strip | transformer_strip | Strength, O temper | OUTSIDE | other_strip | D (anneal)
+strip | transformer_strip | Thickness | NEW_GAUGE | other_strip | R, last pass
+strip | transformer_strip | Burr | OUTSIDE | other_strip | D (slitting, edge rounding)
+strip | transformer_strip | Side camber | NO_MODEL | other_strip | R and D
+strip | transformer_strip | Residual oil, wetting | OUTSIDE | other_strip | D (anneal)
+strip | transformer_strip | Surface | NO_MODEL | other_strip | R
+strip | brazing_sheet_tube | Clad ratio | NO_MODEL | heat_exchanger | U (hot bonding); drifts in R
+strip | brazing_sheet_tube | Thickness | NEW_GAUGE | heat_exchanger | R, last pass
+strip | brazing_sheet_tube | Sag in brazing | ROUTE_WINDOW | heat_exchanger | R (final reduction), interanneal, D (final anneal)
+strip | brazing_sheet_tube | Strength by temper | EXIST_EVERY | heat_exchanger | R after interanneal; D partial anneal
+strip | brazing_sheet_tube | Core erosion, liquid-film migration | NO_MODEL | heat_exchanger | R and forming strain
+strip | brazing_sheet_tube | Flatness, surface | FLAT_OTHER | heat_exchanger | R
+strip | brazed_fin_stock | Clad ratio (clad fin) | NO_MODEL | heat_exchanger | U; drifts in R
+strip | brazed_fin_stock | Thickness | NEW_GAUGE | heat_exchanger | R, last pass
+strip | brazed_fin_stock | Sag in brazing | ROUTE_WINDOW | heat_exchanger | R (last-pass reduction), interanneal, D (final anneal)
+strip | brazed_fin_stock | Pre-braze strength | EXIST_EVERY | heat_exchanger | R after interanneal
+strip | brazed_fin_stock | Slit width, edge register | OUTSIDE | heat_exchanger | D
+strip | hvac_fin_stock | Thickness | NEW_GAUGE | heat_exchanger | R, last pass
+strip | hvac_fin_stock | Strength, elongation, cupping | OUTSIDE | heat_exchanger | D (final anneal)
+strip | hvac_fin_stock | Roughness | NO_MODEL | heat_exchanger | R, last pass
+strip | hvac_fin_stock | Brush-water class | NO_MODEL | heat_exchanger | D (anneal), R (oil left on strip)
+strip | hvac_fin_stock | Flatness | NEW_FLAT_I | heat_exchanger | R, then D
+strip | hvac_fin_stock | Coil build, splices | EXIST_EVERY | heat_exchanger | R (winding), D
+strip | hvac_fin_stock | Surface | NO_MODEL | heat_exchanger | R and D
+strip | litho_sheet | Thickness | NEW_GAUGE | litho | R, last pass
+strip | litho_sheet | Flatness | NEW_FLAT_I | litho | R, then D (leveller)
+strip | litho_sheet | Roughness and its spread | NO_MODEL | litho | R, last pass
+strip | litho_sheet | Chatter marks | EXIST_EVERY | litho | R
+strip | litho_sheet | Roll marks, periodic marks, roll grit streaks | NO_MODEL | litho | R
+strip | litho_sheet | Feed marks | NO_MODEL | litho | R; cause: uneven roll grinding
+strip | litho_sheet | Herringbone | EXIST_EVERY | litho | R
+strip | litho_sheet | Torn, streaky surface | ROUTE_WINDOW | litho | R, first and second pass
+strip | litho_sheet | Graining streaks | OUTSIDE | litho | U (hot band, ingot)
+strip | litho_sheet | Bright-dark stripes, colour difference | NO_MODEL | litho | R
+strip | litho_sheet | Pick-up, rolled-in particles | NO_MODEL | litho | R and U
+strip | litho_sheet | Strength and bake strength | EXIST_EVERY | litho | R total reduction; interanneal
+strip | litho_sheet | Burr | OUTSIDE | litho | D
+strip | litho_sheet | Side camber | NO_MODEL | litho | R and D

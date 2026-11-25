@@ -1,0 +1,2 @@
+healthy_F1 fast wall s 13.22 error None
+skipped: ['physicroll.band_diagnosis._section_signatures', 'band_diagnosis._hypotheses', 'physicroll.band_diagnosis._section_time', 'physicroll.band_diagnosis._section_forced', 'physicroll.band_diagnosis._strip_map', 'physicroll.band_diagnosis._next_measurements', 'physicroll.band_width._gauge_trend', 'physicroll.band_width._events_section', 'physicroll.band_thermal.attach_per_pass', 'physicroll.band_thermal.thermal_measurements', 'physicroll.band_sensors.name_gauge_hypotheses']

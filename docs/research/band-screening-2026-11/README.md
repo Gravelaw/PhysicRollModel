@@ -68,7 +68,9 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
   anode gauge, the wrinkle-wall tempers and the 8006-O strength range, the lidding pinhole limits,
   the strip-pack gauge and the tab-foil gauge. Strip report: 8011 as a closure alloy, the can-body
   earing limit, three "not found" items that are now found, "Rolled: not published" for can body
-  and can end, and two litho roll-roughness ranges that do not agree.
+  and can end, two litho roll-roughness ranges that do not agree, the closure sheet edge wave cited under
+  HX-S38 (strip report item 3) and the fin alloys 8006 and 7072 (item 6). Fifteen in all; the
+  Phase 4a brief (SPEC24, package 1) corrects them.
 - **The count of reject classes** (Phase 4 repository report, finding 10 and Part 6.4). "Of 38
   reject classes ... 9 have a margin for every pass, 17 for the case pass only, 11 nothing" adds
   up to 37. Recounted from the three tables of Part 6 (9 rows in 6.1, 20 in 6.2, 9 in 6.3: 38),

@@ -1,0 +1,194 @@
+matrix lines: foil 79 strip 73 total 152
+product-expanded rows: 171
+products named: 27
+foil 79
+strip 73
+
+Tool today (matrix lines): Counter({'nothing': 41, 'not_listed': 38, 'case_pass': 33, 'per_pass': 19, 'rule_only': 18, 'as_other': 2, 'input_check': 1})
+Category (matrix lines): Counter({'other': 71, 'strength': 23, 'thickness': 22, 'pinholes': 10, 'flatness': 10, 'chatter': 3, 'herringbone': 3, 'coil_build': 3, 'side_camber': 3, 'softening': 2, 'profile': 1, 'reduction_rule': 1})
+Doubled-marked lines: 11
+
+src, category, tool -> lines
+   ('foil', 'flatness', 'case_pass') 4
+   ('foil', 'other', 'as_other') 2
+   ('foil', 'other', 'not_listed') 10
+   ('foil', 'other', 'nothing') 22
+   ('foil', 'other', 'per_pass') 1
+   ('foil', 'other', 'rule_only') 4
+   ('foil', 'pinholes', 'rule_only') 9
+   ('foil', 'strength', 'input_check') 1
+   ('foil', 'strength', 'not_listed') 9
+   ('foil', 'strength', 'nothing') 1
+   ('foil', 'strength', 'per_pass') 2
+   ('foil', 'thickness', 'case_pass') 14
+   ('strip', 'chatter', 'per_pass') 3
+   ('strip', 'coil_build', 'nothing') 2
+   ('strip', 'coil_build', 'per_pass') 1
+   ('strip', 'flatness', 'case_pass') 6
+   ('strip', 'herringbone', 'per_pass') 3
+   ('strip', 'other', 'not_listed') 11
+   ('strip', 'other', 'nothing') 16
+   ('strip', 'other', 'per_pass') 1
+   ('strip', 'other', 'rule_only') 4
+   ('strip', 'pinholes', 'rule_only') 1
+   ('strip', 'profile', 'case_pass') 1
+   ('strip', 'reduction_rule', 'not_listed') 1
+   ('strip', 'side_camber', 'not_listed') 3
+   ('strip', 'softening', 'per_pass') 2
+   ('strip', 'strength', 'not_listed') 4
+   ('strip', 'strength', 'per_pass') 6
+   ('strip', 'thickness', 'case_pass') 8
+
+Origin (matrix lines): Counter({'R': 79, 'D': 27, 'RD': 19, '?': 14, 'RU': 7, 'U': 3, 'RUD': 2, 'UD': 1})
+foil | `battery_collector_foil` | Thickness and areal weight | thickness | case_pass | R
+foil | `battery_collector_foil` | Pinholes | pinholes | rule_only | RU
+foil | `battery_collector_foil` | Wetting tension | other | nothing | RD
+foil | `battery_collector_foil` | Strength, elongation | strength | per_pass | R
+foil | `battery_collector_foil` | Waves | flatness | case_pass | RD
+foil | `battery_collector_foil` | Slit edge | other | nothing | D
+foil | `battery_collector_foil` | Splices | other | nothing | RD
+foil | `battery_thick_collector_foil` | All classes | other | as_other | ?
+foil | `battery_carbon_coated_base_foil` | Thickness of the base | thickness | case_pass | R
+foil | `battery_carbon_coated_base_foil` | Flatness | flatness | case_pass | RD
+foil | `battery_carbon_coated_base_foil` | Surface for coating | other | nothing | R
+foil | `battery_pouch_laminate_foil` | Thickness | thickness | case_pass | R
+foil | `battery_pouch_laminate_foil` | Cupping | other | per_pass | RUD
+foil | `battery_pouch_laminate_foil` | Elongation | strength | not_listed | ?
+foil | `battery_pouch_laminate_foil` | Pinholes | pinholes | rule_only | U
+foil | `battery_pouch_laminate_foil` | Bright-side roughness | other | nothing | R
+foil | `battery_pouch_laminate_foil` | Wettability | other | nothing | D
+foil | `battery_pouch_laminate_foil` | Splices | other | nothing | R
+foil | `battery_pouch_laminate_foil` | Stripes, colour difference, bright spots | other | nothing | R
+foil | `battery_tab_foil` | Strength, elongation, bends | strength | not_listed | D
+foil | `battery_tab_foil` | Slit burr | other | nothing | D
+foil | `battery_tab_foil` | Surface, wetting | other | nothing | D
+foil | `battery_tab_foil` | Resistivity | other | not_listed | U
+foil | `capacitor_anode_foil_high_voltage` | Cube texture | other | not_listed | RUD
+foil | `capacitor_anode_foil_high_voltage` | Thickness | thickness | case_pass | R
+foil | `capacitor_anode_foil_high_voltage` | Surface (etch sites) | other | rule_only | R
+foil | `capacitor_anode_foil_low_voltage` | Corrosion rate | other | not_listed | U
+foil | `capacitor_anode_foil_low_voltage` | Thickness | thickness | case_pass | R
+foil | `capacitor_anode_foil_low_voltage` | Surface residues | other | nothing | RD
+foil | `capacitor_cathode_foil` | Thickness | thickness | case_pass | R
+foil | `capacitor_cathode_foil` | Strength | strength | input_check | D
+foil | `capacitor_cathode_foil` | Pinholes | pinholes | rule_only | ?
+foil | `pharma_blister_lidding` | Thickness | thickness | case_pass | R
+foil | `pharma_blister_lidding` | Pinholes | pinholes | rule_only | RU
+foil | `pharma_blister_lidding` | Strength as rolled | strength | per_pass | R
+foil | `pharma_blister_lidding` | Heat-seal strength | strength | nothing | D
+foil | `pharma_blister_lidding` | Wetting tension, residual oil | other | nothing | R
+foil | `pharma_blister_lidding` | Bright spots, gloss difference | other | nothing | R
+foil | `pharma_blister_lidding` | Flatness for printing | flatness | case_pass | R
+foil | `pharma_blister_lidding` | Splits, slivers, wrinkles, ragged edges, oil staining | other | rule_only | RD
+foil | `pharma_cold_form_foil` | Thickness | thickness | case_pass | R
+foil | `pharma_cold_form_foil` | Elongation, forming | strength | not_listed | UD
+foil | `pharma_cold_form_foil` | Pinholes | pinholes | rule_only | RU
+foil | `pharma_cold_form_foil` | Surface | other | rule_only | RD
+foil | `pharma_strip_pack_foil` | Thickness | thickness | case_pass | R
+foil | `pharma_strip_pack_foil` | Burst strength | strength | not_listed | RD
+foil | `pharma_strip_pack_foil` | Pinholes | pinholes | rule_only | RU
+foil | `pharma_strip_pack_foil` | Peel and seal of the laminate | other | not_listed | D
+foil | `dairy_lidding_foil` | Thickness | thickness | case_pass | R
+foil | `dairy_lidding_foil` | Pinholes | pinholes | rule_only | RU
+foil | `dairy_lidding_foil` | Residual oil, wetting | other | nothing | RD
+foil | `dairy_lidding_foil` | Heat seal, peel | other | not_listed | D
+foil | `dairy_lidding_foil` | Temper for die-cutting | strength | not_listed | D
+foil | `household_foil`, `household_foil_heavy_duty` | Stickiness | other | nothing | D
+foil | `household_foil`, `household_foil_heavy_duty` | Burst strength | strength | not_listed | D
+foil | `household_foil`, `household_foil_heavy_duty` | Dead fold | other | not_listed | D
+foil | `household_foil`, `household_foil_heavy_duty` | Wettability | other | nothing | D
+foil | `household_foil`, `household_foil_heavy_duty` | Thickness | thickness | case_pass | R
+foil | `household_foil`, `household_foil_heavy_duty` | Lustre, broken matt, gloss difference | other | nothing | R
+foil | `household_foil`, `household_foil_heavy_duty` | Strength | strength | not_listed | D
+foil | `converter_foil` | Pinholes | pinholes | rule_only | RU
+foil | `converter_foil` | Roll holes | other | not_listed | R
+foil | `converter_foil` | Stickiness, wettability | other | nothing | D
+foil | `converter_foil` | Thickness | thickness | case_pass | R
+foil | `converter_foil` | Elongation | strength | not_listed | D
+foil | `cigarette_liner_foil` | Thickness | thickness | case_pass | R
+foil | `cigarette_liner_foil` | Pinholes | pinholes | rule_only | RU
+foil | `cigarette_liner_foil` | Stickiness | other | nothing | D
+foil | `cigarette_liner_foil` | Wettability, oil spots | other | nothing | D
+foil | `cigarette_liner_foil` | Splices | other | nothing | R
+foil | `cigarette_liner_foil` | Surface | other | rule_only | R
+foil | `container_foil_wrinkle_wall`, `container_foil_smooth_wall`, `container_foil_retortable` | Strength and elongation by temper | strength | not_listed | D
+foil | same three | Erichsen cupping | other | not_listed | D
+foil | same three | Thickness | thickness | case_pass | R
+foil | same three | Surface lubricant, cleanliness, smell | other | nothing | RD
+foil | same three | Earing | other | not_listed | ?
+foil | same three | Flatness | flatness | case_pass | R
+foil | `container_foil_smooth_wall` | Deep-draw balance | other | not_listed | D
+foil | `container_foil_retortable` | Any | other | as_other | ?
+strip | can_body_stock | Thickness | thickness | case_pass | R
+strip | can_body_stock | Flatness | flatness | case_pass | R
+strip | can_body_stock | Profile, crown | profile | case_pass | R
+strip | can_body_stock | Strength | strength | per_pass | R
+strip | can_body_stock | Strength after bake | strength | not_listed | R
+strip | can_body_stock | Softening in the coil | softening | per_pass | R
+strip | can_body_stock | Earing | other | not_listed | R
+strip | can_body_stock | Roughness | other | nothing | R
+strip | can_body_stock | Chatter marks | chatter | per_pass | R
+strip | can_body_stock | Herringbone | herringbone | per_pass | R
+strip | can_body_stock | Bright and dark stripes, bright lines, colour difference | other | nothing | R
+strip | can_body_stock | Roll marks, roll grinding marks, feed marks | other | rule_only | R
+strip | can_body_stock | Black streaks, pick-up, rolled-in particles | other | nothing | R
+strip | can_body_stock | Holes | pinholes | rule_only | ?
+strip | can_body_stock | Residual oil, pre-oil | other | nothing | ?
+strip | can_body_stock | Coil build | coil_build | per_pass | R
+strip | can_body_stock | Side camber | side_camber | not_listed | RD
+strip | can_end_stock | Thickness | thickness | case_pass | R
+strip | can_end_stock | Flatness | flatness | case_pass | R
+strip | can_end_stock | Strength | strength | per_pass | R
+strip | can_end_stock | Softening in storage or cure | softening | per_pass | R
+strip | can_end_stock | Herringbone | herringbone | per_pass | R
+strip | can_end_stock | Chatter marks | chatter | per_pass | R
+strip | can_end_stock | Coating weight and adhesion | other | not_listed | ?
+strip | can_end_stock | Conversion layer, DOS | other | nothing | ?
+strip | can_end_stock | Slit width, burr | other | nothing | ?
+strip | closure_sheet | Thickness | thickness | case_pass | R
+strip | closure_sheet | Flatness | flatness | case_pass | R
+strip | closure_sheet | Strength | strength | per_pass | RD
+strip | closure_sheet | Strength after stoving | strength | not_listed | R
+strip | closure_sheet | Earing | other | not_listed | RD
+strip | closure_sheet | Lacquer adhesion | other | not_listed | ?
+strip | closure_sheet | Surface | other | per_pass | R
+strip | closure_sheet | Coil build | coil_build | nothing | R
+strip | transformer_strip | Conductivity | other | not_listed | D
+strip | transformer_strip | Strength, O temper | strength | not_listed | D
+strip | transformer_strip | Thickness | thickness | case_pass | R
+strip | transformer_strip | Burr | other | nothing | D
+strip | transformer_strip | Side camber | side_camber | not_listed | R
+strip | transformer_strip | Residual oil, wetting | other | nothing | D
+strip | transformer_strip | Surface | other | nothing | R
+strip | brazing_sheet_tube | Clad ratio | other | not_listed | R
+strip | brazing_sheet_tube | Thickness | thickness | case_pass | R
+strip | brazing_sheet_tube | Sag in brazing | other | not_listed | RD
+strip | brazing_sheet_tube | Strength by temper | strength | per_pass | RD
+strip | brazing_sheet_tube | Core erosion, liquid-film migration | other | not_listed | R
+strip | brazing_sheet_tube | Flatness, surface | flatness | case_pass | R
+strip | brazed_fin_stock | Clad ratio (clad fin) | other | not_listed | R
+strip | brazed_fin_stock | Thickness | thickness | case_pass | R
+strip | brazed_fin_stock | Sag in brazing | other | not_listed | RD
+strip | brazed_fin_stock | Pre-braze strength | strength | per_pass | RD
+strip | brazed_fin_stock | Slit width, edge register | other | nothing | ?
+strip | hvac_fin_stock | Thickness | thickness | case_pass | R
+strip | hvac_fin_stock | Strength, elongation, cupping | strength | not_listed | D
+strip | hvac_fin_stock | Roughness | other | nothing | R
+strip | hvac_fin_stock | Brush-water class | other | nothing | RD
+strip | hvac_fin_stock | Flatness | flatness | case_pass | R
+strip | hvac_fin_stock | Coil build, splices | coil_build | nothing | R
+strip | hvac_fin_stock | Surface | other | rule_only | R
+strip | litho_sheet | Thickness | thickness | case_pass | R
+strip | litho_sheet | Flatness | flatness | case_pass | R
+strip | litho_sheet | Roughness and its spread | other | nothing | R
+strip | litho_sheet | Chatter marks | chatter | per_pass | R
+strip | litho_sheet | Roll marks, periodic marks, roll grit streaks | other | rule_only | R
+strip | litho_sheet | Feed marks | other | rule_only | R
+strip | litho_sheet | Herringbone | herringbone | per_pass | R
+strip | litho_sheet | Torn, streaky surface | reduction_rule | not_listed | R
+strip | litho_sheet | Graining streaks | other | not_listed | ?
+strip | litho_sheet | Bright-dark stripes, colour difference | other | nothing | R
+strip | litho_sheet | Pick-up, rolled-in particles | other | nothing | R
+strip | litho_sheet | Strength and bake strength | strength | per_pass | RD
+strip | litho_sheet | Burr | other | nothing | ?
+strip | litho_sheet | Side camber | side_camber | not_listed | R

@@ -1,0 +1,7 @@
+healthy_F1 lean wall s 6.19 error None
+skipped: ['physicroll.band_diagnosis._section_signatures', 'band_diagnosis._hypotheses', 'physicroll.band_diagnosis._section_time', 'physicroll.band_diagnosis._section_forced', 'physicroll.band_diagnosis._strip_map', 'physicroll.band_diagnosis._next_measurements', 'physicroll.band_width._gauge_trend', 'physicroll.band_width._events_section', 'physicroll.band_thermal.attach_per_pass', 'physicroll.band_thermal.thermal_measurements', 'physicroll.band_sensors.name_gauge_hypotheses', 'band_diagnosis._lever_rows', 'band_process.speed_consistent_critical_speed', 'band_roll_stack.kiss_onset']
+base {'force': 1150325.599127737, 'kiss_pw': 54428.7830858011, 'T_exit': 333.4311536187264}
+force vs pass.friction_coefficient: E +1.609 / +1.609  (research +1.61)
+kiss_pw vs pass.exit_thickness_m: E -11.91 / -11.9  (research -11.9)
+T_exit vs pass.entry_tension_pa: abs -2.334 / -2.334  (research -2.33)
+elapsed s 75.3

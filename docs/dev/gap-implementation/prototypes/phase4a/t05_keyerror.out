@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/home/user/PhysicRollModel/physicroll/band_diagnosis.py", line 3985, in diagnose
+    result['width'] = bw.width_section(eff, bite, get_bite, heat_row, trib, flags,
+                      ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                       bite_error, friction_sensitivity=friction_sens,
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                       friction_row=fr_row, friction_get_bite=fs_get_bite,
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                       local_sensitivity=(local_sens if bite is not None
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                          else None))
+                                                          ^^^^^^^^^^^
+  File "/home/user/PhysicRollModel/physicroll/band_width.py", line 6691, in width_section
+    shape['lateral_flow'] = lateral_flow_section(case, w, shape.get('steady'), sp,
+                            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                 shape.get('width_coupling'))
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/PhysicRollModel/physicroll/band_width.py", line 6134, in lateral_flow_section
+    finding += ' At the kernel level it is not formed: ' + kernel['reason'] + '.'
+                                                           ~~~~~~^^^^^^^^^^
+KeyError: 'reason'
