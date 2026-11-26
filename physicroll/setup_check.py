@@ -3218,6 +3218,15 @@ def along_coil_block(case, checked=None, ctx=None):
         err = bproc.failed('setup_check.along_coil speed states', exc)
         for ent in (block.get('passes') or {}).values():
             ent['speed_states'] = dict(err, sentences=[], sentence='')
+    # SPEC25 package 5: the reels of each pass beside its timeline and speed states, in their
+    # own guard (L6)
+    from . import reel_budget
+    try:
+        reel_budget.add_to_block(block, case, checked, ctx)
+    except bproc.SECTION_ERRORS as exc:
+        err = bproc.failed('setup_check.along_coil reels', exc)
+        for ent in (block.get('passes') or {}).values():
+            ent['reels'] = dict(err, sentences=[], sentence='')
     return block
 
 

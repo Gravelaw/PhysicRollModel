@@ -905,6 +905,7 @@
           "coil_radius_m": 0.5,
           "core_radius_m": 0.15,
           "gear_ratio": 1.0,
+          "gear_ratio_entered": false,
           "motor_inertia_kg_m2": 50.0,
           "regulator": "none",
           "regulator_bandwidth_hz": null,
@@ -914,6 +915,7 @@
           "coil_radius_m": 0.45,
           "core_radius_m": 0.15,
           "gear_ratio": 1.0,
+          "gear_ratio_entered": false,
           "motor_inertia_kg_m2": 50.0,
           "regulator": "none",
           "regulator_bandwidth_hz": null,
@@ -6343,6 +6345,7 @@
           "coil_radius_m": 0.5,
           "core_radius_m": 0.15,
           "gear_ratio": 1.0,
+          "gear_ratio_entered": false,
           "motor_inertia_kg_m2": 50.0,
           "regulator": "none",
           "regulator_bandwidth_hz": null,
@@ -6352,6 +6355,7 @@
           "coil_radius_m": 0.45,
           "core_radius_m": 0.15,
           "gear_ratio": 1.0,
+          "gear_ratio_entered": false,
           "motor_inertia_kg_m2": 50.0,
           "regulator": "none",
           "regulator_bandwidth_hz": null,
@@ -6440,10 +6444,12 @@
         400000.0
       ],
       "drive_efficiency": null,
+      "entry_reel_drive": null,
       "entry_reel_tension_range_n": [
         1125.0,
         4355.0
       ],
+      "exit_reel_drive": null,
       "exit_reel_tension_range_n": [
         1875.0,
         2485.0

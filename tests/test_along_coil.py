@@ -28,6 +28,7 @@ from physicroll import band_process as bproc
 from physicroll import band_report as brep
 from physicroll import coil_course as cc
 from physicroll import coil_states as cs
+from physicroll import reel_budget as rb
 from physicroll import setup_check as sc
 from tests.json_close import first_difference
 from tests.test_band_app import ServerCase
@@ -75,12 +76,15 @@ def setUpModule():
 
 
 def timeline_only(ac):
-    """The block without what SPEC25 packages 3 and 4 add (the speed states, their sentences
-    and the bearing-film sentence): the part ``coil_course.section`` forms from the case."""
+    """The block without what SPEC25 packages 3 to 5 add (the speed states and the reels, their
+    sentences and the bearing-film sentence): the part ``coil_course.section`` forms from the
+    case."""
     ac = copy.deepcopy(ac)
-    extra = set(cs.all_sentences(ac)) | {ac.pop('bearing_film_sentence', None)}
+    extra = (set(cs.all_sentences(ac)) | set(rb.all_sentences(ac))
+             | {ac.pop('bearing_film_sentence', None)})
     for p in ac['passes'].values():
         p.pop('speed_states', None)
+        p.pop('reels', None)
     ac['sentences'] = [t for t in ac['sentences'] if t not in extra]
     return ac
 
@@ -182,13 +186,25 @@ class CommittedDemoTests(unittest.TestCase):
         html = (ART / 'setup-check-demo.report.html').read_text(encoding='utf-8')
         self.assertNotIn('Along the coil', html)
 
-    def test_scenario_is_the_setup_demo_plus_the_block(self):
+    def test_scenario_is_the_setup_demo_plus_the_block_and_two_reel_drives(self):
+        """The along-coil scenario is the set-up demo's plus the block and, beside it, exactly
+        the two reel drives that enter gear ratio 1 (a direct drive assumed so that the reel
+        rows can be shown, SPEC25 package 5) and nothing else."""
         a = json.loads(SCEN.read_text(encoding='utf-8'))
         b = json.loads((ROOT / 'scenarios' / 'band_diagnosis_setup_check.json')
                        .read_text(encoding='utf-8'))
         for x in (a, b):
             for k in ('name', 'provenance', 'notes'):
                 x.pop(k)
+        drives = {k: a['mill_limits'].pop(k) for k in ('entry_reel_drive', 'exit_reel_drive')}
+        self.assertFalse({'entry_reel_drive', 'exit_reel_drive'} & set(b['mill_limits']))
+        for d in drives.values():
+            self.assertEqual(d['gear_ratio'], 1.0)
+            self.assertTrue(all(v is None for k, v in d.items()
+                                if k not in ('gear_ratio', 'provenance')))
+            self.assertIn('a direct drive (gear ratio 1) is assumed for both reels',
+                          d['provenance'])
+            self.assertIn('not a mill', d['provenance'])
         al = a['setup_check'].pop('along_coil')
         self.assertIsNone(a['setup_check'].pop('sensitivity'))
         b['setup_check'].pop('sensitivity')

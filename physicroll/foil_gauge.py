@@ -1022,7 +1022,7 @@ def roll_stack_beside(stack, forces, mill_modulus_n_m, gap_mode, entered_kiss_n_
 # Regulator 'none' (dM = 0) or 'direct': the response times s/(s + w_b) [D: the simplest form
 # of "cannot attenuate above its bandwidth"]. Gauge ripple = |g_s|*|s|*|S(j*w_rev)|.
 REEL_KEYS = ('coil_radius_m', 'core_radius_m', 'motor_inertia_kg_m2', 'runout_m', 'regulator')
-REEL_OPTIONAL = ('gear_ratio', 'regulator_bandwidth_hz')
+REEL_OPTIONAL = ('gear_ratio', 'regulator_bandwidth_hz', 'gear_ratio_entered')
 REGULATORS = ('none', 'direct')
 STRIP_DENSITY_DEFAULT_KG_M3 = 2700.0   # [M] aluminium
 RADIUS_SWEEP_POINTS = 8
@@ -1109,9 +1109,26 @@ def validate_reels(reels):
                                                  lo_open=True),
                      'gear_ratio': _num(f'{ws}.gear_ratio', r.get('gear_ratio', 1.0), 0.0,
                                         100.0, lo_open=True),
+                     # SPEC25 package 5 review: whether the gear ratio was entered (absent: this
+                     # section reads the reel as a direct drive, 1, as before; the reel budget of
+                     # the along-coil block uses only an entered gear ratio)
+                     'gear_ratio_entered': _gear_entered(ws, r),
                      'runout_m': _num(f'{ws}.runout_m', r['runout_m'], 0.0, 0.01),
                      'regulator': reg, 'regulator_bandwidth_hz': bw_hz}
     return out
+
+
+def _gear_entered(ws, r):
+    """Whether the reel's gear ratio was entered. A validated record carries the answer (it is
+    validated again inside the engine), so the key is kept as it is; false needs the direct
+    drive it stands for."""
+    if 'gear_ratio_entered' not in r:
+        return 'gear_ratio' in r
+    e = r['gear_ratio_entered']
+    if not isinstance(e, bool) or (not e and r.get('gear_ratio', 1.0) != 1.0):
+        raise ValueError(f'{ws}.gear_ratio_entered must be true or false (false only with a '
+                         'gear ratio of 1 or none); it is set by the validation, leave it out')
+    return e
 
 
 def validate_ripple_pitches(pitches):

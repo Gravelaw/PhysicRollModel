@@ -4858,6 +4858,7 @@ def _along_coil_block(ac):
                            'Exit speed'], rows, cls='ac'))
         out.append(_ul([_e(t) for t in tl.get('sentences') or []]))
         out.append(_speed_states_block(p.get('speed_states')))
+        out.append(_reels_block(p.get('reels')))
     if ac.get('bearing_film_sentence'):
         out.append(f'<p>{_e(ac["bearing_film_sentence"])}</p>')
     out.append('<p>What the timeline does not cover:</p>'
@@ -4918,6 +4919,136 @@ def _speed_states_block(st):
             f'{_e(cs.HELD_GAUGE_WORDS)}, and {_e(screw)}:</p>'
             + _table(head, rows, cls='ac')
             + _ul([_e(t) for t in st.get('sentences') or []]))
+
+
+_REEL_CHECK_SHORT = {'max_motor_torque_n_m': 'maximum torque',
+                     'min_motor_torque_n_m': 'lowest steady torque',
+                     'max_motor_power_w': 'maximum power', 'max_motor_speed_rad_s': 'maximum speed'}
+
+
+def _reel_limits_cell(checks):
+    from . import mill_limits as ml
+    from . import setup_check as sc
+    if all(c['status'] == ml.NOT_ENTERED for c in checks):
+        return 'not checked: no limit entered'
+    out = []
+    for c in checks:
+        w = _REEL_CHECK_SHORT[c['check']]
+        if c['status'] == ml.WITHIN:
+            out.append(f'{w}: within, {sc.q(abs(c["margin_fraction"]), "fraction")} of it left')
+        elif c['status'] in (ml.OUTSIDE, ml.BELOW):
+            out.append(f'{w}: outside by {sc.q(abs(c["margin"]), c["unit"])}')
+        elif c['status'] == ml.REGENERATIVE:
+            out.append(f'{w}: not checked (the reel would have to change from braking to '
+                       'driving or back)')
+        else:
+            out.append(f'{w}: not checked, not entered')
+    return '; '.join(out)
+
+
+def _reel_error_cell(pt, est):
+    from . import setup_check as sc
+    te = (pt.get('tension_error') or {}).get(est)
+    if te is None:
+        return 'no ramp'
+    if te['status'] == 'NOT_SHOWN_COMPENSATION_OFF':
+        return 'not shown: no compensation on this drive'
+    if te['status'] == 'ONE_LISTING_STATED_BAND':
+        t = (f'±{sc.q(te["tension_error_magnitude_n"], "N")} (±3 % of the set tension, one '
+             'listing\'s band, not this mill)')
+    else:
+        x = te['tension_error_n']
+        t = (f'{"-" if x < 0 else "+"}{sc.q(abs(x), "N")} '
+             f'({sc.q(abs(te["share_of_set_tension"]), "fraction")} of the set tension)')
+    g = ((pt.get('gauge_error_left') or {}).get(est) or {})
+    parts = []
+    for r in ('gap_open', 'rolls_touch'):
+        v = g.get(r)
+        if v is None:
+            continue
+        s = v['signed_fraction']
+        parts.append(('±' if s is None else ('-' if s < 0 else '+'))
+                     + sc.q(v['magnitude_fraction'], 'fraction'))
+    if parts:
+        t += '; gauge ' + ' / '.join(parts)
+    return t
+
+
+def _reels_block(rb):
+    """SPEC25 package 5: per pass one small table per reel (phase and point, coil radius, motor
+    torque at the motor shaft with its tension, inertia and loss parts at the reel shaft, against
+    the drive's limits, the tension error of the two estimates with the gauge error this reel's
+    error leaves, gap open / rolls touching, and the lowest tension held), a small table of the
+    gauge error both reels leave against the tolerance (its status cell with its condition), and
+    the sentences; package 8 designs the part. Nothing without the key."""
+    if not isinstance(rb, dict):
+        return ''
+    if rb.get('status') != 'COMPUTED':
+        return _state_p(rb.get('sentence') or rb.get('error') or '')
+    from . import reel_budget as rbm
+    from . import setup_check as sc
+    out = [f'<p>{_e(rb["sentences"][0])}</p>']
+    for name in ('unwind', 'rewind'):
+        r = rb['reels'][name]
+        out.append(f'<h5>{_e(name[:1].upper() + name[1:])} reel ({_e(r["strip"])})</h5>')
+        if r['status'] != 'COMPUTED':
+            out.append(_state_p(r.get('sentence') or ''))
+            part = r.get('points_without_drive') or []
+            if part:
+                out.append(_table(
+                    ['Phase', 'Coil radius', 'Reel speed at the reel shaft',
+                     'Tension torque at the reel shaft',
+                     'The coil\'s own inertia torque at the reel shaft (no motor in it)'],
+                    [[_e(f'{rbm.PHASE_WORDS[p["phase"]]}, {p["point"]}'),
+                      _e(sc.q(p['coil_radius_m'], 'm')),
+                      _e(f'{sc._g(p["speed_reel_shaft_rad_s"])} rad/s'),
+                      _e(sc.q(p['tension_torque_reel_shaft_n_m'], 'N m')),
+                      _e(rbm._signed(p['coil_inertia_torque_reel_shaft_n_m'], 'N m'))]
+                     for p in part], cls='ac'))
+                out.append(_ul([_e(t) for t in r['sentences'][1:]]))
+            continue
+        rows = []
+        for pt in r['points']:
+            t, i, loss = rbm.parts(pt, r['side'])
+            rows.append([
+                _e(f'{rbm.PHASE_WORDS[pt["phase"]]}, {pt["point"]}'),
+                _e(sc.q(pt['coil_radius_m'], 'm')),
+                _e(sc.q(pt['torque_motor_shaft_n_m'], 'N m')),
+                _e(f'{sc.q(t, "N m")}, {rbm._signed(i, "N m")}, '
+                   + ('not included' if loss is None else rbm._signed(loss, 'N m'))),
+                _e(_reel_limits_cell(pt['checks'])),
+                _e(_reel_error_cell(pt, 'without_compensation')),
+                _e(_reel_error_cell(pt, 'with_compensation')),
+                _e(sc.q(pt['lowest_holdable_tension_n'], 'N')
+                   if pt.get('lowest_holdable_tension_n') is not None else 'no ramp')])
+        out.append(_table(['Phase', 'Coil radius', 'Motor torque at the motor shaft',
+                           'Parts at the reel shaft: tension, inertia, loss',
+                           'Against the drive\'s limits',
+                           'Tension error without inertia compensation; gauge error it leaves '
+                           '(gap open / rolls touching)',
+                           'Tension error with compensation; gauge error it leaves',
+                           'Lowest tension held without compensation (computed by the tool)'],
+                          rows, cls='ac'))
+        out.append(_ul([_e(t) for t in r['sentences']]))
+    ge = rb.get('gauge_error') or {}
+    if ge.get('status') == 'COMPUTED':
+        rows = []
+        names = {'gap_open': 'gap open', 'rolls_touch': 'rolls touching'}
+        for ph in ge['phases']:
+            cells = []
+            for est in rbm.TENSION_ESTIMATES:
+                v = ph['values'].get(est)
+                cells.append('not shown' if v is None else ' / '.join(
+                    f'{sc.q(v[r]["magnitude_sum_fraction"], "fraction")} {names[r]}'
+                    for r in rbm.STATUS_RESPONSES if r in v))
+            rows.append([_e(rbm.PHASE_WORDS[ph['phase']]), _e(cells[0]), _e(cells[1]),
+                         _e(ph['status_words'])])
+        out.append(_table(['Ramp', 'Gauge error left by both reels, without compensation',
+                           'With compensation', 'Against the product\'s thickness tolerance'],
+                          rows, cls='ac'))
+    out.append(_ul([_e(t) for t in ge.get('sentences') or []]))
+    out.append(_ul([_e(t) for t in (rb.get('main_drive') or {}).get('sentences') or []]))
+    return ''.join(out)
 
 
 def _sc_g(x):

@@ -4682,10 +4682,12 @@
         400000.0
       ],
       "drive_efficiency": null,
+      "entry_reel_drive": null,
       "entry_reel_tension_range_n": [
         1125.0,
         4355.0
       ],
+      "exit_reel_drive": null,
       "exit_reel_tension_range_n": [
         1875.0,
         2485.0

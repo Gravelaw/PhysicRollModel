@@ -287,6 +287,49 @@ These hold over the packages below.
   split into itself (12 tests, about 25 s) and `tests/test_band_coil_winding_section.py` (7
   tests, about 27 s); no test changed.
   Register L-COIL-RUN-03 and L-COIL-RUN-04 new.
+- **A7, package 5 as built (reel torque and tension budget).** New:
+  `physicroll/reel_budget.py`, `tests/test_reel_budget.py` (30 tests, no engine). Artifact
+  changes: `mill-data-demo` and `setup-check-demo` gain the two `inputs.mill_limits` drive keys
+  (three committed results carry `mill_limits`, not six), the two demos with reels gain
+  `gear_ratio_entered`; the along-coil demo gains `passes.<label>.reels` and 27 sentences, and
+  its provenance text changes (declared: two paths). As built:
+  (a) `mill_limits.entry_reel_drive` / `exit_reel_drive` as the package text; per reel and
+  phase of the timeline the motor torque with its tension, inertia and loss parts against the
+  entered limits, in the frames named in every key and sentence; a missing limit reads "not
+  checked: needs ..."; the loss torque is included only when both loss keys are entered;
+  (b) **the gear ratio never defaults.** `foil_gauge.validate_reels` adds
+  `reels.<side>.gear_ratio_entered`; the reel budget takes the drive record's gear ratio, else
+  the reel record's only when it was entered; with neither the reel reads
+  `NOT_COMPUTED_NEEDS_INPUT` and shows only what does not depend on it, at the reel shaft
+  (`points_without_drive`: tension torque, reel speed, the coil's own inertia and inertia
+  torque); everything at the motor shaft, the tension error, the lowest tension held and the
+  gauge error are withheld. Two entered values that differ are refused; an entered drive value
+  beside a reel record without one is accepted and the basis says the gauge loop still reads
+  that reel as a direct drive (an older default, now a part-4 register row). The guided app has
+  no gear-ratio question: **package 9 adds it or the reel rows stay "not computed" in the app**;
+  (c) the tension error through a ramp at two estimates: without inertia compensation, and
+  with compensation as the user's `inertia_compensation_error_fraction` or, failing that, the
+  band one foil-mill listing states (±3 % of the set tension), worded "that listing's figure,
+  not this mill" (the word "accuracy" is in the forbidden list); the lowest tension held is
+  computed by the tool, shown beside the entered minimum and never a headline; with the
+  listing's band none is formed;
+  (d) the gauge error the tension errors leave, both tension estimates and both gauge
+  responses, against the product's tolerance on the final pass only, with the status carrying
+  "during the ramp only, over {L} m of strip, at a held screw position, no gauge control
+  credited"; not added to the thickness budget;
+  (e) the main drive at the grid speeds of the speed states, per friction end, in the "gauge
+  held at the run gauge" reading, no interpolation, refused states named; its own inertia
+  torque is not modelled and the sentence says so;
+  (f) worked numbers of section 0 item 6 reproduced in closed form (rewind at 0.45 m: J 256.1
+  kg m², 408.2 and 284.6 N m, 632 N; at the core 1111 N; unwind at 0.5 m 439 N). On the demo
+  the timeline's own radii apply: rewind speeding up from the bare core 1.11 kN (122 % of the
+  set tension: "the strip would go slack"), slowing down 0.731 kN (80.5 %); unwind 0.438 kN
+  (32.1 %) and 0.662 kN (48.4 %); gauge error while speeding up 19 % / 13 % without
+  compensation and 0.562 % / 0.385 % with the listing's band;
+  (g) the along-coil demo enters `gear_ratio: 1.0` in both drive records, labelled "a direct
+  drive is assumed for both reels so that the reel rows can be shown; not a mill"; the set-up
+  demo scenario is untouched.
+  Register L-LIM-02 rewritten, L-COIL-RUN-05 new.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

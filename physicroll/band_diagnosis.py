@@ -648,6 +648,9 @@ def _validate_v2_sections(case, out):
     res['foil_gauge_control'] = foil_gauge.validate(sec['foil_gauge_control'], tg)
     res['mill_limits'] = (None if sec['mill_limits'] is None      # SPEC23 package 1
                           else mill_limits.validate(sec['mill_limits']))
+    if res['mill_limits'] is not None:            # SPEC25 package 5: one source per value
+        from . import reel_budget
+        reel_budget.check_sources(res['foil_gauge_control'], res['mill_limits'])
     res['recipe_checks'] = (None if sec['recipe_checks'] is None    # SPEC23 package 10
                             else recipe_rules.validate(sec['recipe_checks']))
     res['setup_check'] = (None if sec['setup_check'] is None        # SPEC24 package 4

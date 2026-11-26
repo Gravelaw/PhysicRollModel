@@ -71,8 +71,31 @@ RANGE_KEYS = ('entry_reel_tension_range_n', 'exit_reel_tension_range_n',
               'bending_force_range_n_per_chock', 'screw_position_difference_range_m',
               'work_roll_diameter_range_m', 'backup_roll_diameter_range_m',
               'strip_width_range_m')
+# SPEC25 package 5: the two reel drives (null or a record; absent = null), read by the reel
+# budget of the set-up check's along-coil block (``reel_budget``)
+REEL_DRIVE_KEYS = ('entry_reel_drive', 'exit_reel_drive')
 KEYS = MAX_KEYS + RANGE_KEYS + ('main_drive_power_curve', 'drive_efficiency',
-                                'spool_diameters_m', 'provenance')
+                                'spool_diameters_m', 'provenance') + REEL_DRIVE_KEYS
+# frames (L22): gear ratio = motor speed / reel speed; inertia, torques and speed at the MOTOR
+# shaft; loss torque M_loss = M_s + k w_motor at the motor shaft [TR-ABBAN VP]
+DRIVE_KEYS = ('gear_ratio', 'motor_inertia_kg_m2', 'max_motor_torque_n_m',
+              'min_motor_torque_n_m', 'max_motor_power_w', 'max_motor_speed_rad_s',
+              'loss_torque_static_n_m', 'loss_torque_per_rad_s', 'inertia_compensation',
+              'provenance')
+DRIVE_POSITIVE = ('gear_ratio', 'max_motor_torque_n_m', 'max_motor_power_w',
+                  'max_motor_speed_rad_s')
+DRIVE_NONNEGATIVE = ('motor_inertia_kg_m2', 'min_motor_torque_n_m', 'loss_torque_static_n_m',
+                     'loss_torque_per_rad_s')
+DRIVE_WORDS = {'gear_ratio': 'a gear ratio (motor speed over reel speed) above 0',
+               'max_motor_torque_n_m': 'a torque above 0 N m at the motor shaft',
+               'max_motor_power_w': 'a power above 0 W',
+               'max_motor_speed_rad_s': 'a speed above 0 rad/s at the motor shaft',
+               'motor_inertia_kg_m2': 'an inertia of 0 kg m2 or more at the motor shaft',
+               'min_motor_torque_n_m': 'a torque of 0 N m or more at the motor shaft',
+               'loss_torque_static_n_m': 'a torque of 0 N m or more at the motor shaft',
+               'loss_torque_per_rad_s': ('a torque per motor speed of 0 N m s/rad or more at '
+                                         'the motor shaft')}
+COMPENSATION = ('on', 'off')
 
 WITHIN = 'WITHIN_DECLARED_LIMIT'
 OUTSIDE = 'OUTSIDE_DECLARED_LIMIT'
@@ -239,8 +262,43 @@ def validate(section):
                              'diameters or null')
         sp = [float(v) for v in sp]
     out['spool_diameters_m'] = sp
+    for k in REEL_DRIVE_KEYS:
+        out[k] = reel_drive(k, section.get(k))
     equipment_limits(out)                 # the shared record validates too
     return out
+
+
+def reel_drive(key, v):
+    """``mill_limits.entry_reel_drive`` / ``exit_reel_drive`` (SPEC25 package 5): null, or a
+    record with every key optional but ``provenance`` (absent = null = not known, never a
+    default). Messages read "mill_limits.<key>.<field> must be ..."."""
+    w = f'mill_limits.{key}'
+    if v is None:
+        return None
+    if not isinstance(v, dict):
+        raise ValueError(f'{w} must be an object or null')
+    extra = sorted(set(v) - set(DRIVE_KEYS))
+    if extra:
+        raise ValueError(f'{w} has unknown keys {extra}; allowed: {list(DRIVE_KEYS)}')
+    prov = v.get('provenance')
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{w}.provenance must be a nonempty text (where the drive data come '
+                         'from)')
+    out = {'provenance': prov}
+    for k in DRIVE_POSITIVE + DRIVE_NONNEGATIVE:
+        x = v.get(k)
+        if x is not None and (not _is_num(x) or x < 0 or (k in DRIVE_POSITIVE and x == 0)):
+            raise ValueError(f'{w}.{k} must be {DRIVE_WORDS[k]}, or null')
+        out[k] = None if x is None else float(x)
+    lo, hi = out['min_motor_torque_n_m'], out['max_motor_torque_n_m']
+    if lo is not None and hi is not None and not lo < hi:
+        raise ValueError(f'{w}.min_motor_torque_n_m must be below {w}.max_motor_torque_n_m')
+    c = v.get('inertia_compensation')
+    if c is not None and c not in COMPENSATION:
+        raise ValueError(f'{w}.inertia_compensation must be one of {list(COMPENSATION)}, or '
+                         'null')
+    out['inertia_compensation'] = c
+    return {k: out[k] for k in DRIVE_KEYS}
 
 
 def equipment_limits(section):
