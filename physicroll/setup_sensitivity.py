@@ -58,7 +58,10 @@ states above, ``cells[].end`` the case's own end) and, from the pass's own base 
 (``band_process.offset_friction_law``) with the strip heat share by the same offset form
 (``diagnose(heat_share_anchor=...)``). Cells, windows and the line per setting carry the end;
 the speed term of the gauge budget (``speed_terms``) is the roll-force cell against the exit
-speed at each end. The ends are model assumptions, never bounds of a mill (A2)."""
+speed at each end. The ends are model assumptions, never bounds of a mill (A2). With a law
+entered under ``tribology.speed_law`` (SPEC25 package 1) the exit speed has one more named end,
+``entered_law`` ("friction from the law you entered"), the user's own statement, not checked;
+where it gives no friction or one the roll gap refuses no state is run and the cell says so."""
 import copy
 import json
 import math
@@ -137,7 +140,11 @@ LINK_ROUNDING_SPACINGS = 4.0  # [D, SPEC24 package 8 review: analyst choice] (se
 TOP_SETTINGS = 3            # the brief's three settings that move a margin most
 
 CELL_STATUSES = ('NO_LINK_IN_MODEL', 'NO_EFFECT_AT_THIS_POINT', 'LINEAR', 'NONLINEAR',
-                 'STATUS_CHANGED_IN_STEP', 'FAILED', 'NOT_ASSESSABLE')
+                 'STATUS_CHANGED_IN_STEP', 'FAILED', 'NOT_ASSESSABLE',
+                 # SPEC25 package 1, the entered law's end only: no state is run where the law
+                 # gives no friction (below its range) or one the roll gap refuses (L10)
+                 'OUTSIDE_LAW_RANGE', 'BITE_REFUSED')
+LAW_CELL_STATUSES = ('OUTSIDE_LAW_RANGE', 'BITE_REFUSED')
 SETTING_STATUSES = ('COMPUTED', 'NOT_AVAILABLE')
 WINDOW_STATUSES = ('CONFIRMED', 'LINEAR_ESTIMATE_ONLY', 'NO_MARGIN_USED_UP_IN_RANGE',
                    'USED_UP_AMOUNT_NOT_KNOWN', 'CHECK_STATE_LOST_A_ROW', 'NO_LINK_IN_MODEL',
@@ -152,6 +159,7 @@ WORDS = {
 FRICTION_HELD = 'with friction held'
 FRICTION_LAW = 'with friction from the tool\'s unfitted placeholder law'
 FRICTION_LOAD_SHARING = 'with friction from the load-sharing law'
+FRICTION_ENTERED = 'with friction from the law you entered'     # SPEC25 package 1
 
 # SPEC24 package 8: the settings that act through the oil film (P4R 3.5) run at each friction
 # end that applies: the case as it is (the first end, package 7's states) and the others, each
@@ -160,10 +168,31 @@ FRICTION_LOAD_SHARING = 'with friction from the load-sharing law'
 # computed share. The ends are model assumptions, never bounds of what a mill does (A2).
 ENDS = rr.FRICTION_ENDS
 END_FRICTION = {'friction_held': FRICTION_HELD, 'placeholder_law': FRICTION_LAW,
-                'load_sharing_law': FRICTION_LOAD_SHARING}
+                'load_sharing_law': FRICTION_LOAD_SHARING, 'entered_law': FRICTION_ENTERED}
 END_WORDS = {'friction_held': 'friction held',
              'placeholder_law': 'friction from the tool\'s unfitted placeholder law',
-             'load_sharing_law': 'friction from the load-sharing law'}
+             'load_sharing_law': 'friction from the load-sharing law',
+             'entered_law': 'friction from the law you entered'}
+# SPEC25 package 1: a law entered under ``tribology.speed_law`` is one more named end, of the
+# exit speed only (the law has no oil temperature or roughness in it); its friction in a moved
+# state is ``bite_tribology.speed_law_friction`` anchored at the friction the pass's base state
+# used at its exit speed. It is the user's statement about the mill, not checked by the tool.
+ENTERED_END = 'entered_law'
+ENTERED_SETTINGS = ('exit_speed',)
+BITE_FRICTION_MAX = 0.3      # the roll-gap models' friction limit (chatter.BitePass, L-BITE-11)
+ENTERED_BASIS = (
+    'The law you entered (tribology.speed_law) is one more friction end of the exit speed: in '
+    'every moved state the friction is the law\'s, anchored at the friction the pass\'s base '
+    'state used at its exit speed, mu(u) = mu_op + A [exp(-u/u0) - exp(-u_op/u0)] or mu_op '
+    '(u/u_op)^(-n) [derived in SPEC25], with u the strip exit speed; the strip\'s share of the '
+    'bite heat follows the computed share by the same offset form as at the other law ends. '
+    'Below the speed the law is valid from, or where it gives a friction the roll gap refuses '
+    '(not above 0.3 and above zero), no state is run and the cell says so; nothing is clamped '
+    'and no other end\'s number stands in. The oil inlet temperature and the roughness do not '
+    'enter the law, so they are not run at this end.')
+ENTERED_LIMITATION = (
+    'The law you entered is your statement about the mill, shown with its provenance; the tool '
+    'does not check it, and a mill can lie outside every end, this one included.')
 HEATERS_FLAG = 'HEATERS_NOT_IN_HEAT_SHARE'
 HEATERS_WORDS = 'the edge heaters\' heat is not in this estimate'
 LAW_FAILED_FLAG = 'FRICTION_LAW_END_NOT_FORMED'
@@ -415,16 +444,20 @@ def own_end(case):
     return 'load_sharing_law' if bproc.is_load_sharing(trib) else 'placeholder_law'
 
 
-def friction_ends(case):
+def friction_ends(case, setting=None):
     """The friction ends of a film setting, the case's own first; none but the own end without
-    the oil inputs (no friction law)."""
+    the oil inputs (no friction law). With ``tribology.speed_law`` entered, the exit speed
+    (``setting`` 'exit_speed', or None) has one more end last, ``entered_law`` (SPEC25)."""
     trib = case.get('tribology')
     own = own_end(case)
     if not isinstance(trib, dict):
         return [own]
     ends = ['friction_held', 'placeholder_law'] + (
         ['load_sharing_law'] if bproc.is_load_sharing(trib) else [])
-    return [own] + [e for e in ends if e != own]
+    out = [own] + [e for e in ends if e != own]
+    if trib.get('speed_law') and (setting is None or setting in ENTERED_SETTINGS):
+        out.append(ENTERED_END)
+    return out
 
 
 def heaters_entered(case):
@@ -486,7 +519,42 @@ def law_context(sub, base_state):
         law, held = bproc.offset_friction_law(t, case, view)
         out['laws'][end] = {'law': law, 'tribology': t,
                             'held': {k: v for k, v in held.items() if k != 'law'}}
+    if trib.get('speed_law'):
+        out['entered'] = entered_context(trib['speed_law'], mu_used,
+                                         eff['pass']['exit_speed_m_s'])
     return out
+
+
+def entered_context(law, mu_op, u_op):
+    """The entered law's end of one pass (SPEC25 package 1): anchored at the friction the
+    base state used, ``mu_op``, at the pass's exit speed ``u_op``; ``NOT_FORMED`` when the
+    anchor itself lies outside the law's range."""
+    from . import bite_tribology as bt
+    mu, st = bt.speed_law_friction(law, mu_op, u_op, u_op)
+    out = {'law': dict(law), 'friction_used': mu_op, 'exit_speed_m_s': u_op}
+    if st != 'COMPUTED':
+        return dict(out, status='NOT_FORMED', reason=(
+            f'the pass runs at {sc._g(u_op)} m/s, below the {sc._g(law["valid_from_m_s"])} m/s '
+            'the law you entered is valid from'))
+    return dict(out, status='FORMED')
+
+
+def entered_friction(ec, u):
+    """``(mu, None)`` of the entered law at exit speed ``u``, or ``(None, (status, reason))``
+    where it gives no friction or one the roll gap refuses (L10: no clamp)."""
+    from . import bite_tribology as bt
+    if ec.get('status') != 'FORMED':
+        return None, ('OUTSIDE_LAW_RANGE', ec.get('reason') or 'the law is not formed')
+    law = ec['law']
+    mu, st = bt.speed_law_friction(law, ec['friction_used'], ec['exit_speed_m_s'], u)
+    if st != 'COMPUTED':
+        return None, ('OUTSIDE_LAW_RANGE', f'at {sc._g(u)} m/s the law you entered is not used: '
+                      f'it is valid from {sc._g(law["valid_from_m_s"])} m/s')
+    if not 0 < mu <= BITE_FRICTION_MAX:
+        return None, ('BITE_REFUSED', f'at {sc._g(u)} m/s the law you entered gives a friction '
+                      f'of {sc._g(mu)}, which the roll gap does not accept (it needs above zero '
+                      f'and at most {sc._g(BITE_FRICTION_MAX)})')
+    return mu, None
 
 
 def end_tribology(trib, end):
@@ -501,6 +569,20 @@ def end_job(lc, end, sp, setting):
     out = copy.deepcopy(sp)
     trib = out.get('tribology')
     set_ = {}
+    if end == ENTERED_END:
+        mu, refused = entered_friction(lc.get('entered') or {}, out['pass']['exit_speed_m_s'])
+        if trib.get('use_computed_friction'):
+            trib['use_computed_friction'] = False
+        if refused is not None:
+            set_.update(law_status=refused[0], law_reason=refused[1])
+            return {'sub': out, 'law_refused': {'status': refused[0],
+                                                'reason': refused[1]}}, set_
+        out['pass']['friction_coefficient'] = mu
+        set_['friction_coefficient'] = mu
+        job = {'sub': out}
+        if lc['heat_share_anchor'] is not None:
+            job['heat_share_anchor'] = lc['heat_share_anchor']
+        return job, set_
     if end == 'friction_held':
         # the case computes friction (and maybe the heat share): hold both at the base state's
         trib['use_computed_friction'] = False
@@ -613,6 +695,10 @@ def state(job):
     (an input the step makes invalid included) is ``FAILED`` with the error (L6); module level
     so a spawned process can run it."""
     from . import band_diagnosis as bd
+    if job.get('law_refused'):
+        # SPEC25: the entered law gives no friction here (or one the roll gap refuses); no
+        # state is run, the cell carries the status and the reason
+        return {'status': job['law_refused']['status'], 'reason': job['law_refused']['reason']}
     kw = ({'heat_share_anchor': job['heat_share_anchor']}
           if job.get('heat_share_anchor') is not None else {})
     try:
@@ -828,7 +914,8 @@ def plan(mctx, sv):
                                     'range': [lo, hi], 'range_from': rfrom,
                                     'friction': friction_words(mctx.case) if s.film else None,
                                     **({'end': own_end(mctx.case),
-                                        'ends': friction_ends(mctx.case)} if s.film else {})})
+                                        'ends': friction_ends(mctx.case, s.name)}
+                                       if s.film else {})})
             for k, hk in enumerate(h):
                 for sign in (+1, -1):
                     sp = perturb(sub, s, sign * hk)
@@ -895,11 +982,13 @@ def section(mctx, sc_in):
     for (k, _), r in zip(checks, run_states([tag(j) for _, j in checks], workers)):
         states[k] = r
     finish_windows(mctx, built, states)
-    n_states = len(jobs) + len(round2) + len(checks)
+    # SPEC25: a job where the entered law gives no state is not a re-solved state
+    unrun = sum(1 for _, j in ljobs + checks if j.get('law_refused'))
+    n_states = len(jobs) + len(round2) + len(checks) - unrun
     out = output(mctx, built, n_states, workers, states)
     out['state_count_by_end'] = {
         'own_end': len(jobs) + len(wjobs),
-        'other_ends': len(ljobs) + len(checks)}
+        'other_ends': len(ljobs) + len(checks) - unrun}
     return out
 
 
@@ -1029,9 +1118,22 @@ def _end_points(mctx, ent, states, s, end):
                 pts[(k, sign)] = (None, 'the friction law of this end could not be formed: '
                                   + lc.get('reason', 'no base state'))
                 continue
-            sub_p, _ = ent['_end_subs'][key]
+            sub_p, set_ = ent['_end_subs'][key]
+            if set_.get('law_status'):
+                pts[(k, sign)] = (None, LawRefusal(set_['law_reason'], set_['law_status']))
+                continue
             pts[(k, sign)] = table_of(mctx, ent, states, (s['name'], end, k, sign), sub_p)
     return pts
+
+
+class LawRefusal(str):
+    """The reason of a stencil point where the entered law gives no state, with its status
+    (``LAW_CELL_STATUSES``)."""
+
+    def __new__(cls, reason, status):
+        out = super().__new__(cls, reason)
+        out.status = status
+        return out
 
 
 def assemble(mctx, passes, states, other_ends=True):
@@ -1162,7 +1264,10 @@ def _cells_of(mctx, ent, s, plab, pname, cid, row, base, pts, acc, differs, flag
         if key[0] == 'margin':
             c['base_fraction'] = qb[key][1]
         bad = [w for (t, w) in pts.values() if t is None]
-        if bad:
+        law_bad = [w for w in bad if getattr(w, 'status', None) in LAW_CELL_STATUSES]
+        if law_bad:
+            c.update(status=law_bad[0].status, reason=str(law_bad[0]))
+        elif bad:
             c.update(status='FAILED', reason=bad[0])
             flags.append(STATE_FAILED_FLAG)
         elif differs and key[0] == 'margin':
@@ -1286,6 +1391,8 @@ def cell_words(c, s):
                 'kept with the cell)')
     if st == 'NOT_ASSESSABLE':
         return 'not assessable: ' + (c['reason'] or 'the row has no margin here')
+    if st in LAW_CELL_STATUSES:
+        return 'no value: ' + c['reason'] + tail
     raise ValueError(f'cell status {st!r} has no words')
 
 
@@ -1396,7 +1503,7 @@ def _room_words(m):
 # cells that count for a window: a slope, or a link whose change is below what the model
 # resolves at this point (it may act further out: the check state at the range end says)
 COUNTED = ('LINEAR', 'NONLINEAR', 'NO_EFFECT_AT_THIS_POINT')
-NOT_ESTABLISHED_STATUSES = ('STATUS_CHANGED_IN_STEP', 'FAILED')
+NOT_ESTABLISHED_STATUSES = ('STATUS_CHANGED_IN_STEP', 'FAILED') + LAW_CELL_STATUSES
 
 
 def _candidates(built, ent, sname, end=None):
@@ -1582,6 +1689,10 @@ def finish_windows(mctx, built, states):
                               _next_sub(ent['sub_next'], sp) if nx else None)
             head, _ = _candidates(built, ent, s['name'], s.get('end'))
             w['check'] = _read_check(w, t, why, head)
+            lst = (states.get(_job_key(ent['label'], *suffix)) or {}).get('status')
+            if t is None and lst in LAW_CELL_STATUSES:
+                # SPEC25: the entered law gives no state at the window's change
+                w['check']['law_status'] = lst
             w['status'] = w['check']['status']
         w.pop('_x', None)
         w.pop('_mode', None)
@@ -1836,6 +1947,8 @@ def _clause(w, s):
     else:
         t = (pre + f'the linear estimate uses up no margin within the range searched '
              f'({_range_words(w, s)}), but it does not hold: ')
+    if ck.get('law_status'):
+        return t + 'the check state is not formed, ' + ck['reason'].split(': ', 1)[-1]
     if ck.get('resolved') == 'NOT_COMPUTED':
         return t + 'the re-solved check state did not finish'
     b = ck.get('between') or []
@@ -1870,6 +1983,8 @@ def _tails(w, s):
         t += (' Not counted for this setting: ' + '; '.join(
             f'{_lc(x["plain_name"])}{_est(x)} ('
             + ('a re-solved state did not finish' if x['status'] == 'FAILED' else
+               'the law you entered gives no state within the steps'
+               if x['status'] in LAW_CELL_STATUSES else
                'changes within the step: ' + ', '.join(x['changed']))
             + ')' for x in w['not_counted']) + '.')
     if w.get('beside') and w['beside']['within_range']:
@@ -2014,7 +2129,9 @@ def friction_ends_block(mctx, ent):
     if not films:
         return None
     lc = ent.get('_law') or {}
-    ends = films[0]['ends']
+    ends = []
+    for s in films:                          # the union, in order (the entered law: one more)
+        ends += [e for e in s['ends'] if e not in ends]
     out = {'ends': list(ends), 'own_end': ends[0], 'settings': [s['name'] for s in films],
            'law_status': lc.get('status', 'NOT_FORMED'), 'law_reason': lc.get('reason', ''),
            'friction_used': lc.get('friction_used'), 'heat_share': lc.get('heat_share'),
@@ -2026,8 +2143,60 @@ def friction_ends_block(mctx, ent):
     for end, law in (lc.get('laws') or {}).items():
         out['laws'][end] = dict(law['held'], dmu_du_per_m_s=law_slope(lc, end, u, h),
                                 speed_step_m_s=h, law=bproc.OFFSET_FRICTION_LAW)
+    if ENTERED_END in ends:
+        out['entered_law'] = entered_block(lc, u, h, [s['name'] for s in films
+                                                      if ENTERED_END in s['ends']])
     out['sentence'] = friction_ends_sentence(mctx, out)
     return out
+
+
+def entered_block(lc, u, h, settings):
+    """The entered law's end of the pass for the once-per-pass sentence: the law, its
+    provenance, its slope at the pass (central difference over the small speed step, when the
+    law gives a friction at both sides) and the settings it is run for."""
+    ec = lc.get('entered') or {}
+    out = {'status': ec.get('status', 'NOT_FORMED'), 'reason': ec.get('reason', ''),
+           'law': ec.get('law'), 'settings': settings, 'speed_step_m_s': h,
+           'dmu_du_per_m_s': None}
+    if out['status'] == 'FORMED':
+        a, ra = entered_friction(ec, u + h)
+        b, rb = entered_friction(ec, u - h)
+        if ra is None and rb is None:
+            out['dmu_du_per_m_s'] = (a - b) / (2.0 * h)
+        else:
+            out['slope_reason'] = (ra or rb)[1]
+    return out
+
+
+def entered_law_words(law):
+    """The form and coefficients of an entered law in plain words."""
+    if law['form'] == 'plateau_exponential':
+        return ('plateau plus exponential against the strip exit speed, e-folding speed '
+                f'{sc._g(law["e_folding_speed_m_s"])} m/s, friction at standstill '
+                f'{sc._g(law["standstill_excess"])} above the plateau')
+    t = f'power law against the strip exit speed, exponent {sc._g(law["exponent"])}'
+    if law.get('valid_from_m_s') is not None:
+        t += f', used from {sc._g(law["valid_from_m_s"])} m/s'
+    return t
+
+
+def entered_sentence(fe):
+    """The words the once-per-pass sentence gains with a law entered (SPEC24 A10 (c) pattern,
+    SPEC25 A3 (a)): one more end, the user's own statement with its provenance, not checked by
+    the tool; a mill can lie outside every end."""
+    e = fe['entered_law']
+    law = e.get('law') or {}
+    if e['status'] != 'FORMED':
+        return (' The law you entered is not shown as an end on this pass: ' + e['reason'] + '.')
+    d = e.get('dmu_du_per_m_s')
+    slope = ('no slope at this pass: ' + e.get('slope_reason', '') if d is None
+             else f'{sc._g(d)} per m/s at this pass')
+    return (f' With the law you entered, the exit speed is shown at one more end, "friction '
+            f'from the law you entered" ({entered_law_words(law)}; anchored at the friction of '
+            f'this pass at its exit speed; {slope}). That law is your statement about the '
+            f'mill, from: {law.get("provenance", "")}. The tool does not check it, and the oil '
+            'inlet temperature and the work-roll roughness do not act through it. A mill can '
+            'lie outside every end, this one included.')
 
 
 def friction_ends_sentence(mctx, fe):
@@ -2051,6 +2220,8 @@ def friction_ends_sentence(mctx, fe):
                 'not known.')
     laws = []
     for end in fe['ends']:
+        if end == ENTERED_END:
+            continue                         # its own words at the end (SPEC25)
         if end == 'friction_held':
             laws.append('"friction does not change with speed"')
         else:
@@ -2071,6 +2242,8 @@ def friction_ends_sentence(mctx, fe):
           + '; ' + NO_SUCH_MEASUREMENT + '.')
     if fe['heaters_entered'] and fe['heat_share'] != 'HELD_NO_COMPUTED_SHARE':
         t += ' The edge heaters\' heat is not in the computed share, so it is not in this estimate.'
+    if fe.get('entered_law'):
+        t += entered_sentence(fe)
     return t
 
 
@@ -2174,6 +2347,8 @@ def output(mctx, built, n_states, workers, states):
             counts[c['status']] = counts.get(c['status'], 0) + 1
     failed = sorted(k for k, v in states.items() if v.get('status') == 'FAILED')
     cells = [_public(c) for c in built['cells']]
+    entered = any(ENTERED_END in (s.get('ends') or []) for ent in built['passes']
+                  for s in ent.get('settings') or [])
     out = {'status': STATUS, 'not_supplied': False, 'passes': passes,
            'settings': list(SETTING_NAMES), 'cells': cells, 'moves': mv,
            'pass_statements': ps, 'setting_windows': sw,
@@ -2182,7 +2357,8 @@ def output(mctx, built, n_states, workers, states):
            'margin_cell_counts': {k: counts[k] for k in CELL_STATUSES if k in counts},
            'state_count': n_states, 'workers': workers, 'failed_states': failed,
            'tightened': [f'{m}.{n}' for m, n in TIGHTENED],
-           'basis': list(BASIS), 'limitations': list(LIMITATIONS),
+           'basis': list(BASIS) + ([ENTERED_BASIS] if entered else []),
+           'limitations': list(LIMITATIONS) + ([ENTERED_LIMITATION] if entered else []),
            'flags': built['flags'] + ([STATE_FAILED_FLAG] if failed and STATE_FAILED_FLAG
                                       not in built['flags'] else []),
            'sentences': ([p['sentence'] for p in ps] + [m['sentence'] for m in mv]
@@ -2319,6 +2495,8 @@ def speed_term_sentence(entry):
             parts.append(lead + 'the model has no link from the speed to the roll gap')
         elif e['status'] == 'NO_EFFECT_AT_THIS_POINT':
             parts.append(lead + 'the roll force shows ' + sc.NO_EFFECT)
+        elif e['status'] in LAW_CELL_STATUSES:
+            parts.append(lead + 'no speed term: ' + (e.get('reason') or 'the law gives no state'))
         else:
             parts.append(lead + 'the speed term is not established (a re-solved state did not '
                                 'finish or changed within the step)')

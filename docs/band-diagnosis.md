@@ -1693,12 +1693,33 @@ statement says what the ends are and are not: "Friction at this pass is your val
 it changes with speed is not known", the two ends, each one of the tool's assumptions and not
 a limit of what the mill does, the law's slope at the pass, and that the placeholder law is not
 fitted, that published measurements on steel show another shape (friction falls quickly with
-speed, then levels off, TR-BOE20), so a mill can lie outside both ends, and that the tool's
+speed, then levels off, measured on a steel pilot mill, TR-BOE20; this shows the form of the
+law, not its size for aluminium foil), so a mill can lie outside both ends, and that the tool's
 sources hold no such measurement for aluminium in kerosene (A2). The speed term of the gauge budget (`speed_terms`) is
 the run's own cell of the roll force against the exit speed at each end over the budget's gauge
 responses; the speed-change row uses it (an end with no link gives no number and is named) and
 the roll-force margin cell gives the same slope (checked). The thickness sum keeps the budget's
 own speed term and says so. Register row L-SET-11.
+
+**A friction law you enter** (`tribology.speed_law`, SPEC25 package 1; input in section 5.3,
+the law in section 8.1). With a law entered, the exit speed gets one more named end, "friction
+from the law you entered", with its own cells, window and words in the line per setting, after
+the tool's ends; it is never merged with them into a range. In every moved state the friction is
+the law's at the state's exit speed, anchored at the friction the pass's base state used at its
+own exit speed (at that speed it gives that friction exactly), and the strip's share of the bite
+heat follows the computed share as at the other law ends. The oil inlet temperature and the
+roughness do not enter the law, so they are not run at this end. Where the law gives no friction
+(below the speed a power law is valid from) or one the roll gap refuses (not above zero, or
+above 0.3), no state is run: the cell reads "no value" with the reason (statuses
+`OUTSIDE_LAW_RANGE`, `BITE_REFUSED`), never a clamped friction or another end's number. The
+once-per-pass sentence keeps its words for the tool's ends and adds, for example: "With the law
+you entered, the exit speed is shown at one more end, "friction from the law you entered"
+(power law, exponent 0.3, used from 0.4 m/s; anchored at the friction of this pass at its exit
+speed; -0.000692 per m/s at this pass). That law is your statement about the mill, from: ...
+The tool does not check it, and the oil inlet temperature and the work-roll roughness do not act
+through it. A mill can lie outside every end, this one included." The report's windows table and
+the app's window cards show the end as one more named row. Without the law every result is
+unchanged. `tests/test_speed_law.py`.
 
 **The demo.** `scenarios/band_diagnosis_setup_check.json` is the mill-data demo with the planted
 causes removed (every nozzle at full flow, no valve event, no strip-temperature scan, no band
@@ -1973,6 +1994,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `pass.width_m` | strip width rolled on this mill (one value for the survey) | m | production schedule, order book |
 | `width_model.circumferential_layout` | optional: where the sprays (and a backup-roll contact) sit around the work roll, as angles in the direction of rotation measured from the bite exit (section 7.10); a wrong arc changes the surface cycle, so the layout used is printed in the result | rad | header position and fan width on the stand drawing (angle of the header centre from the bite exit, fan opening angle at the roll), the direction of rotation of the top work roll |
 | `tribology.interface_conductance_w_m2k`, `tribology.use_computed_heat_partition` | optional: a heat-transfer coefficient between strip and roll in the bite (else oil conductivity over film thickness), and whether the computed heat share replaces the entered one (section 8.2) | W/(m2 K), - | leave empty unless measured |
+| `tribology.speed_law` | optional: your law of friction against the strip exit speed (a law fitted against roll speed differs by the forward slip, a few per cent on the steel benchmark), `form` `plateau_exponential` (`e_folding_speed_m_s` in (0, 100], `standstill_excess` in [0, 0.3]) or `power` (`exponent` in [0, 2], `valid_from_m_s` or null), with `provenance`; used only as one more friction end of the exit speed in the set-up check's sensitivity run (sections 3.14, 8.1) | m/s, - | a fit to your own forward slip or force against speed; leave empty otherwise |
 | `hardening.rate_temperature` | optional strain-rate and temperature factor of the flow stress (section 8.3); no default number; enter the rate and temperature terms together or not at all | – | rate-jump and warm tensile tests on your stock |
 | `pass.friction_coefficient` | Coulomb friction in the roll bite; no catalogue value exists, the demos use 0.03 | – | back-calculated from measured roll force and forward slip, or the mill's setup model; enter measured passes in `measurement.pass_records` and the tool reports the friction they imply (section 8.5) |
 | `stand.work_roll_mass_kg`, `stand.backup_roll_mass_kg` | moving mass of one work-roll and one backup-roll assembly (roll, necks, chocks, bearings) | kg | roll and chock drawings |
@@ -5088,11 +5110,29 @@ call it (the scan's results are bit for bit those before). In the sensitivity ru
 speed, oil inlet temperature and roll roughness get two ends, "friction held" and "friction
 from the tool's unfitted placeholder law" (and "friction from the load-sharing law" when that
 closure is entered); they are two of the tool's assumptions, not bounds. The transitions
-research fitted steel pilot-mill force and slip between 22 and 498 m/min [TR-BOE20 FT]:
-friction falls quickly with speed and then levels off (a plateau plus an exponential, e-folding
-0.7 to 3.3 m/s), the opposite curvature to the placeholder law, so a mill can lie outside both
-ends; the tool's sources hold no such measurement for aluminium in kerosene. No new law is added here (register
-L-FRIC-01, L-SET-11).
+research fitted force and slip measured on a steel pilot mill between 22 and 498 m/min [TR-BOE20
+FT]: friction falls quickly with speed and then levels off (a plateau plus an exponential,
+e-folding 0.7 to 3.3 m/s), the opposite curvature to the placeholder law, so a mill can lie
+outside both ends; this shows the form of the law, not its size for aluminium foil, and the
+tool's sources hold no such measurement for aluminium in kerosene (register L-FRIC-01, L-SET-11).
+
+**A law of friction against speed you enter** (`tribology.speed_law`, SPEC25 package 1). Two
+printed forms [TR 1.2 a (i), (ii): TR-ZEN15 EX after a 1952 paper, CIT; TR-MIK26 EX], anchored at
+the friction `mu_op` the pass uses at its operating exit speed `u_op` [derived in SPEC25]:
+
+```
+plateau_exponential:  mu(u) = mu_op + A [exp(-u/u0) - exp(-u_op/u0)]      u0 in (0, 100] m/s, A in [0, 0.3]
+power:                mu(u) = mu_op (u/u_op)^(-n),   u >= valid_from_m_s    n in [0, 2]
+```
+
+`u` is the strip exit speed (a law printed against the roll speed, as TR-MIK26's 0.4 to 2.5 m/s,
+differs by the forward slip). One helper, `bite_tribology.speed_law_friction`, returns the
+friction with a status: below `valid_from_m_s` it is `OUTSIDE_LAW_RANGE` and gives no value. The
+law is used only as one more friction end of the exit speed in the set-up check's sensitivity run
+(section 3.14); the chatter scan, the foil gauge speed sensitivity and the schedule sweep keep the
+placeholder law. The steel benchmark (section 10.2, after the benchmark table) gives:
+On a steel pilot mill the friction backed out from the measured forward slip falls with speed and levels off (plateau plus exponential, e-folding speed 0.736 to 1.98 m/s over four tests, fitted against roll speed; the difference to the strip exit speed is the forward slip, a few per cent here); this shows the form of the law, not its size for aluminium foil. You can enter a law of this form under Tribology; it takes the strip exit speed.
+The law you enter is your statement about the mill; the tool does not check it.
 
 ### 8.2 Pass heating
 
@@ -5887,6 +5927,30 @@ recorded only; the case verdict is unchanged):
 | `TM-LC7`* | critical exit speed, bite damping 0.5 [m/s] | 8.10139 | 5.81 measured (E9 FT), if it is stand 2's exit speed; paper's model 6.42 / 6.57 | 1.39439 | `INDICATIVE_ASSUMED_INPUTS` |
 | `TM-LC7`* | critical exit speed, no bite damping [m/s] | 0.517673 | - | - | `NO_REFERENCE_VALUE` |
 | `TM-LC7`* | onset frequency, no bite damping [Hz] | 481.149 | - | - | `NO_REFERENCE_VALUE` |
+| `TR-BOE20-5B` | force per width at the friction from slip, slowest / fastest row reached [N/m] | 9.70903e+06 / 6.7338e+06 | 7.655e+06 / 7.061e+06 measured (FT) | 1.26833 / 0.953661 | `RECORDED_DISCREPANCY` / `WITHIN_AGREEMENT_BAND` |
+| `TR-BOE20-5B` | forward slip at the friction from force, slowest / fastest row | 0.0585422 / 0.0408759 | 0.0879 / 0.0359 measured (FT) | 0.666009 / 1.13861 | `RECORDED_DISCREPANCY` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-5B` | torque per work roll per width at the friction from slip, slowest / fastest [N] | 16439.1 / 11957.4 | 17000 / 16400 measured (FT) | 0.967005 / 0.729111 | `WITHIN_AGREEMENT_BAND` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-5B` | force change, slowest to fastest row reached | -0.306439 | -0.0775963 measured (FT) | 3.94915 | `RECORDED_DISCREPANCY` |
+| `TR-BOE20-5B` | friction from slip, slowest / fastest row reached | 0.0630721 / 0.0284483 | - | - | `NO_REFERENCE_VALUE` |
+| `TR-BOE20-5B` | law of the friction from slip: e-folding speed [m/s]; rms plateau plus exponential / power | 1.98083; 0.00987364 / 0.0295083 | - | - | `NO_REFERENCE_VALUE` (case verdict `RECORDED_DISCREPANCY`) |
+| `TR-BOE20-10B` | force per width at the friction from slip, slowest / fastest row reached [N/m] | 8.55455e+06 / 6.3481e+06 | 7.034e+06 / 6.756e+06 measured (FT) | 1.21617 / 0.939624 | `RECORDED_DISCREPANCY` / `WITHIN_AGREEMENT_BAND` |
+| `TR-BOE20-10B` | forward slip at the friction from force, slowest / fastest row | 0.0539476 / 0.0358517 | 0.0784 / 0.0269 measured (FT) | 0.688107 / 1.33278 | `RECORDED_DISCREPANCY` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-10B` | torque per work roll per width at the friction from slip, slowest / fastest [N] | 14720.2 / 11474.6 | 15500 / 15600 measured (FT) | 0.949689 / 0.735551 | `WITHIN_AGREEMENT_BAND` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-10B` | force change, slowest to fastest row reached | -0.257927 | -0.0395223 measured (FT) | 6.52611 | `RECORDED_DISCREPANCY` |
+| `TR-BOE20-10B` | friction from slip, slowest / fastest row reached | 0.0523122 / 0.0223802 | - | - | `NO_REFERENCE_VALUE` |
+| `TR-BOE20-10B` | law of the friction from slip: e-folding speed [m/s]; rms plateau plus exponential / power | 0.897097; 0.00326425 / 0.120518 | - | - | `NO_REFERENCE_VALUE` (case verdict `RECORDED_DISCREPANCY`) |
+| `TR-BOE20-6` | force per width at the friction from slip, slowest / fastest row reached [N/m] | 5.51674e+06 / 5.17067e+06 | 6.115e+06 / 6.885e+06 measured (FT) | 0.902165 / 0.751005 | `WITHIN_AGREEMENT_BAND` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-6` | forward slip at the friction from force, slowest / fastest row | 0.0535859 / 0.0618225 | 0.0432 / 0.0339 measured (FT) | 1.24041 / 1.82367 | `RECORDED_DISCREPANCY` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-6` | torque per work roll per width at the friction from slip, slowest / fastest [N] | 16548.9 / 12300.9 | 19700 / 22300 measured (FT) | 0.840047 / 0.551612 | `RECORDED_DISCREPANCY` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-6` | force change, slowest to fastest row reached | -0.0627317 | 0.12592 measured (FT) | -0.498187 | `RECORDED_DISCREPANCY` |
+| `TR-BOE20-6` | friction from slip, slowest / fastest row reached | 0.0571113 / 0.0335903 | - | - | `NO_REFERENCE_VALUE` |
+| `TR-BOE20-6` | law of the friction from slip: e-folding speed [m/s]; rms plateau plus exponential / power | 0.879507; 0.0179632 / 0.0324571 | - | - | `NO_REFERENCE_VALUE` (case verdict `RECORDED_DISCREPANCY`) |
+| `TR-BOE20-11` | force per width at the friction from slip, slowest / fastest row reached [N/m] | 5.26442e+06 / 5.08463e+06 | 5.977e+06 / 6.636e+06 measured (FT) | 0.880779 / 0.766219 | `RECORDED_DISCREPANCY` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-11` | forward slip at the friction from force, slowest / fastest row | 0.0522754 / 0.0607965 | 0.0352 / 0.0247 measured (FT) | 1.4851 / 2.4614 | `RECORDED_DISCREPANCY` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-11` | torque per work roll per width at the friction from slip, slowest / fastest [N] | 15110.4 / 12034.5 | 19000 / 21300 measured (FT) | 0.795283 / 0.565001 | `RECORDED_DISCREPANCY` / `RECORDED_DISCREPANCY` |
+| `TR-BOE20-11` | force change, slowest to fastest row reached | -0.0341512 | 0.110256 measured (FT) | -0.309745 | `RECORDED_DISCREPANCY` |
+| `TR-BOE20-11` | friction from slip, slowest / fastest row reached | 0.043236 / 0.0263432 | - | - | `NO_REFERENCE_VALUE` |
+| `TR-BOE20-11` | law of the friction from slip: e-folding speed [m/s]; rms plateau plus exponential / power | 0.735932; 0.0225432 / 0.0322478 | - | - | `NO_REFERENCE_VALUE` (case verdict `RECORDED_DISCREPANCY`) |
 
 \* `TM-LC7` project values rest on three substitutions: (1) rigid rolls (roll modulus 1e14 Pa;
 the paper has no flattening, and Hitchcock flattening rejects this pass with real rolls);
@@ -5894,6 +5958,27 @@ the paper has no flattening, and Hitchcock flattening rejects this pass with rea
 0.054 on the shear yield stress; (3) stand 2 alone with its two spans instead of the paper's two
 stands with stress waves. Case verdict `INDICATIVE_ASSUMED_INPUTS`; the speed rows are
 indicative only (section 11.4).
+
+**The steel speed benchmark** `TR-BOE20-5B`, `TR-BOE20-10B`, `TR-BOE20-6`, `TR-BOE20-11`
+(SPEC25 package 1; register L-COIL-RUN-01): four speed series of a steel pilot mill [TR-BOE20
+FT, appendix E], 22 to 499 m/min, pure oil, thin hard strip 0.75 mm x 75 mm (5B, 10B) and thick
+soft strip 2.8 mm x 100 mm (6, 11), work rolls 391 mm. Each row runs on its printed entry and
+exit tension and exit gauge (computed in the thesis from the measured elongation, not gauged),
+copied into `physicroll/boe20_data.py`; the roll's elastic constants are the thesis's own
+assumption, the flow stress is the mean of the printed hardening law over the pass held through
+the bite [derived in SPEC25], with no strain-rate term (not measured), and the forward slip has
+no stated method or uncertainty. Per row the friction is backed out from the measured forward
+slip, then the force and torque at it are compared with the measured ones, and from the measured
+force, then the slip at it is compared; each root has a verified bracket and a checked residual,
+and a slip the model cannot reach gets its status and the model's edge, never a clamped value.
+All four cases are `RECORDED_DISCREPANCY`: one friction does not give both measured signals; on
+the thin strip the measured slip is out of reach at 98 m/min and below (5B) and 47.5 m/min and
+below (10B); on the thick strip the model's force falls with speed where the measured force
+rises (no rate term, L-DYN-10). The friction backed out from the slip falls with speed and levels
+off on all four tests (rows above; fitted against roll speed, while `tribology.speed_law` takes
+the strip exit speed: the difference is the forward slip, a few per cent here). The cases are on steel, on a pilot mill: this shows the form of the law, not its size for aluminium foil, and
+they are not a check of the tool's speed results. `python -m physicroll.benchmarks --json` gives
+every row's values (`points`) and the law fits (`law_fit`); `tests/test_benchmarks_boe20.py`.
 
 `BT-V3-EQ29` evaluates the regime boundary `h_0c = 12*R*r^0.5*mu^1.24*(Y_s/E_R*)^0.76` (eq. 29
 [FT]): 36.24 um for the BT-V1 mill (entry 20 um below it; the project's regime is `foil`) and
@@ -6680,6 +6765,8 @@ raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (set
 | set-up check on every pass (SPEC24 package 5) / `tests/test_setup_check_passes.py` | on the coarse set-up demo with one sheet and two foil passes (F1 the pass under study): every other pass computed on its own (S3, F2), none "for the pass under study only"; a pool of two and one process give the same result exactly; the S3 rows from S3's own state equal the rows of a run with S3 as the pass under study (exact), and the state of the pass under study gives the main run's values (exact); every row's status allowed by the register, the sentences plain and never above 100 % of a limit; a failed pass is not assessable with its reason and the other pass stands; a roll-stack level that did not converge is never read; each pass's coil temperature is its own; a state that raises is failed; a pool that cannot start runs in the process with the same result; a list of passes and the input messages; the sub-case (the pass's own values, the case's roll stack and coil, the inputs of the pass under study not carried); the rows that read no state equal the table of `per_pass: "case_pass_only"`; the lateral-flow block on a flat profile (`NOT_DEFINED` with its reason, the width section not failed) and an error there fails that block only; the sub-states within three times the measured time |
 | set-up check, targets and comparisons (SPEC24 package 6) / `tests/test_setup_check_targets.py` | the budget on hand elasticities: sum and root-sum-square, the carry of the pass before, the periodic part alone taking the loop and the piece, a missing elasticity named; the carry rule unchanged with one pass more after or with the first pass left out and its exit entered (exact), nothing stated gives exactly zero, a pass without elasticities stops the chain; the averaging factor (1 for a short piece, 2/pi at half a wavelength, 0 at one, a zero length refused); an absolute class at the pass gauge; "no effect" below the measured resolution; the gauge loop credited, saturating, without a period, without a tension lever, not entered; every gauge and width band of the catalogue's classes read; the validation messages; on a coarse two-pass run (F1, F2): the rows, the disturbance statuses with their sources, the chain carrying F1, the route with one pass more and with the first pass left out; entered, confirmed and catalogue targets, a picked class, by weight with and without the piece, flatness under each condition, a doubled last pass, a stated speed change, every status allowed by the register; on the committed demo: the F1 and F2 elasticities against the research's re-solved ones (1e-3), the planner's worked budget, the fifteen rows given their result, the headline |
 | set-up check, Part B (SPEC24 package 7) / `tests/test_setup_check_sensitivity.py` | on the coarse set-up demo cut to the final pass F2 with three settings (entry tension, the exit gauge, coolant temperature): the research's three F2 cells reproduce within the method's 15 % (strip exit temperature against entry tension -3.69 K per 100 %, the pointwise kiss force against the product gauge -4.35 / -4.39, the roll force against friction +2.16 from four friction states; P4R 3.4: -3.69, -4.38 / -4.42, +2.16), pinned; a declared zero (coolant temperature against the force) gives exactly the base force in all four states and every declared zero of the run is confirmed; the accuracy of every class is measured by the tightened base state and a change at or below it prints the words, not a number; the state count is bounded (base, accuracy, four per setting, at most one check per setting and direction); a pooled state equals the same state in this process exactly; a failed state makes its setting's cells FAILED and leaves the others unchanged; the base state agrees with the table; the table rows are unchanged by Part B; on stated cells the window's linear estimate, the computed limits beside, the check outcomes, a row lost in the check state ending the window (planted check table: its own status, the row, its status and reason there), a setting without a link given no window and no state, a link below what the model resolves said so, no margin above 100 % of its limit as a fraction, the temperature search range (+-20 K, not below 0 °C), and every cell and window status worded per direction and per setting without a null or an engine token; on the run, the margins outside and the rows not assessable stated once per pass and never in a window sentence, and the rows against computed limits after the others in "what moves it", said so | exact (re-solved states, same arithmetic); 1e-3 relative for the pinned cells |
+| steel speed benchmark (SPEC25 package 1) / `tests/test_benchmarks_boe20.py` | the four TR-BOE20 cases on the printed rows: verdicts with their reasons (all `RECORDED_DISCREPANCY`), software pins (1e-6), every row of the tables as a point (the not-steady row of test 11 listed and left out), the slow rows of the thin strip out of reach with their sentences, verified roots (residual within 1 % of the printed rounding; a fabricated slip above and below reach gives its status), 128 against 256 cells within ten times the measured differences (7.5e-7 in friction, 1.2e-5 relative in force), the law forms, torque compared, the wording rule (steel, pilot mill and the clause wherever TR-BOE20 is named), and the copied constants against the transcription file |
+| a friction law you enter (SPEC25 package 1) / `tests/test_speed_law.py` | the validation messages of `tribology.speed_law` (each key, each form's required keys, a zero e-folding speed refused); the helper exact at the operating speed, falling for a positive excess or exponent, no value below the power law's range; the entered end on stated values (no state where the law gives none, the cell's status and words, the once-per-pass sentence); one coarse engine run with the law entered: three named ends of the exit speed with their own cells, windows and words, every moved friction the helper's, the report's windows table and the app's window cards with three named rows; without the law no added key |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
 case. Run, for example, `python -m unittest tests.test_band_lengthwise -v` or
@@ -6696,6 +6783,8 @@ guide's own list.
   parameters; every demo's observations were generated from the model.
 - **Mill limits: a rule check against the limits as entered** (SPEC23 package 1, section 3.13; register L-LIM-01 to L-LIM-05). No physics; the limits are not verified and an empty limit is not checked; one steady speed per pass (threading, acceleration and tail-out are not checked); torque and power come from the selected roll-gap model (at foil gauge the experimental model, whose slip overstates the friction power); the power curve is not extrapolated; the coil mass uses a density from memory; the bending range is checked only with the roll stack (`width_model.roll_stack`), the tilt range only with the full-length roll stack (a tilt, an entry wedge or an off-centre strip entered). The mill-data demo's record is synthetic, from sales listings.
 - **Set-up check: model values against literature limits, not a verdict** (SPEC24 packages 4 to 6, section 3.14; register L-SET-02 to L-SET-08). Neither side is a plant measurement; the roll stack, shape, trough, coil-ridge and reel classes of the other passes come from each pass computed on its own with the case's roll stack, header and coil sizes (a pass rolled with another roll set, bending, header or coil is not described; open point O13); thickness is a gauge budget of stated disturbances at a held setting (two sizes from the literature, the rest yours; linear; not a prediction of the mill's gauge performance), flatness the low-order shape at the bending in use plus the steady heat stripes in the mill, and a limit as a wave height, a sag or after levelling is not compared (no conversion from I-units); classes without a model or set before or after rolling are listed, not assessed; the doubled pass is not checked; tandem and layered products are checked as entered.
+- **Steel speed benchmark: the form of a law on steel, not its size for foil** (SPEC25 package 1, section 10.2; register L-COIL-RUN-01, L-DYN-10). Four speed series measured on a steel pilot mill run on their printed tensions and gauges; one friction does not give both measured signals, the slow rows of the thin strip are out of the model's reach and the thick strip's force has the wrong trend (no rate term). What they show is the form of the friction-against-speed law backed out from measured slip, on steel, on a pilot mill: this shows the form of the law, not its size for aluminium foil.
+- **A friction law you enter is your statement** (SPEC25 package 1, sections 3.14 and 8.1; register L-FRIC-01, L-SET-11). It is one more named end of the exit speed in the sensitivity run, not checked by the tool; a mill can lie outside every end.
 - **Set-up check, Part B: linear about the set-up, one setting at a time** (SPEC24 package 7, section 3.14; register L-SET-09, L-SET-10). Every cell is a central difference of re-solved states of the pass at two step sizes; a window is the linear estimate of how far one setting can move with the others held before the first margin against an entered or published limit is used up, checked by one re-solved state there, not a search; two settings moved together are not described. "The model has no link here" is a missing path of the model, not of the mill. Speed, oil inlet temperature and roll roughness act with friction held (package 8 adds the effect of friction changing with speed).
 - **Recipe rules: published limits, not models** (SPEC23 package 10, sections 3.1 and 3.12; register L-MAT-11, L-DATA-13, L-MAT-10). Softening: onset temperatures from heating tests and the battery-foil 90 C statement only, no kinetics (no time-temperature limit per alloy for a coil is published); a coil below an onset is not shown to be safe. Pinholes: the acceptance limit by gauge and grade of three product standards (one table a third-party transcription, one a draft translation read as excerpts), not a prediction; no stock, alloy cleanliness or filtration data is published. A gauge or grade outside the tables gets its own status.
 - **Strip-edge tension indicator** (SPEC23 package 8, section 7.16; register L-SHAPE-27). A mean over the last 25 mm of the strip (an analyst choice: a value at the edge does not settle with the slice width); the tension is the pointwise form at both levels; no lateral metal flow, which is where the edge flows, so the values are upper values; the uniform-patch half-space has an edge singularity; an edge the linear model takes below zero tension is reported as slack, and one it takes to the flow stress of the pass as so tight it would yield, both outside the model, with no tension given; a tension limit is an input without a default (without it the edge is reported and not judged). On the mill-data demo the edge is slack at every level.
@@ -7150,6 +7239,8 @@ Known disagreements:
 - Onset of closed-gap rolling: 0.1-0.2 mm [S8] against below 100 um, about 80 um [S16],
   against below 50 um [S17]; the tool reports the range 50-200 um.
 - Onset gauge of tension lines: below 15 um [S27] against below 30 um for battery foil [S28].
+
+Transitions along the coil (SPEC25; ids of the transitions research [`transitions-models-and-open-data.md`](research/band-screening-2026-11/transitions-models-and-open-data.md), tags as printed there): TR-BOE20 Boemer D. (2020) "Numerical modeling of friction in lubricated cold rolling", PhD thesis, University of Liege [FT of sections 3.1, 3.2 and appendix E; the four speed series transcribed in the repository, tensions and torque included]: steel, a pilot mill; it gives the steel speed benchmark (section 10.2), and this shows the form of the law, not its size for aluminium foil. TR-MIK26 Mikhaylyuk, Bazzaro & Gasparetto (2026) Appl. Sci. 16:1262 [EX]: the power form of friction against roll speed, printed for 0.4 to 2.5 m/s on a steel tandem mill. TR-ZEN15 Zeng, Zang, Gao, Liu & Liu (2015) J. Vibroengineering [EX], citing Sims & Arthur (1952) [CIT]: the plateau-plus-exponential form. Both forms are what `tribology.speed_law` takes (section 8.1); no coefficient of theirs is a default.
 
 Product requirements (SPEC24 package 1): the two product-requirements reports, foil families
 [`PQF-`] and strip families [`PQS-`], with the sources they cite from the Phase 4 literature

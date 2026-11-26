@@ -4928,7 +4928,10 @@ SENS_CELL_WORDS = {'NO_LINK_IN_MODEL': 'the model has no link here',
                                               'resolves)',
                    'LINEAR': 'linear (the two steps agree)', 'NONLINEAR': 'not linear',
                    'STATUS_CHANGED_IN_STEP': 'changes within the step',
-                   'FAILED': 'a state did not finish', 'NOT_ASSESSABLE': 'not assessable'}
+                   'FAILED': 'a state did not finish', 'NOT_ASSESSABLE': 'not assessable',
+                   # SPEC25 package 1: the end of a law you entered
+                   'OUTSIDE_LAW_RANGE': 'outside the range of the law you entered',
+                   'BITE_REFUSED': 'the law you entered gives a friction the roll gap refuses'}
 # window statuses: words, and the kind that sets the mark and colour (one table, L17)
 SC_WINDOW = {
     'CONFIRMED': ('w-end', 'ends here (checked)', 'the window ends where a margin is used up, '
@@ -4962,7 +4965,8 @@ _SC_WMARK = {'w-end': '<path d="M1 6h7" class="k3"/><path d="M9 1.5v9" class="k3
                       '<path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" class="k"/>'}
 SC_END_WORDS = {'friction_held': 'friction held',
                 'placeholder_law': 'friction from the tool\'s unfitted placeholder law',
-                'load_sharing_law': 'friction from the load-sharing closure'}
+                'load_sharing_law': 'friction from the load-sharing closure',
+                'entered_law': 'friction from the law you entered'}     # SPEC25 package 1
 
 
 SC_SETTING_SHORT = {'work_roll_camber': ('the work-roll camber', 'added, parabolic, on radius')}

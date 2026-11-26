@@ -146,6 +146,62 @@ These hold over the packages below.
   check of a declared missing link holds within rounding, measured; with computed friction the
   friction fixed point is solved tighter than the differences taken from it; no internal code
   in user text (a test fails on a token in capitals with underscores).
+- **A4, package 1 as built.** New: `physicroll/boe20_data.py`, `tests/test_benchmarks_boe20.py`,
+  `tests/test_speed_law.py`. No committed artifact changes except three corrected sentences in
+  the set-up demo (item (h)).
+  (a) **Contract check (1.0), as built.** C1: `diagnose(case, *, path='diagnosis', lean=False,
+  setup_forces=False, heat_share_anchor=None)`; call with `path='setup', lean=True`;
+  `result['path']` is `'setup'` or `'setup_lean'`. C2: `setup_check.section(case, result,
+  gauge_forces=None)`. C3 as the brief, plus `passes[].estimate_names`. C4:
+  `per_pass_engine` holds a list `passes[{label, status, ...}]` (statuses `CASE_PASS`,
+  `COMPUTED`, `FAILED`, `NOT_SELECTED`), not a map by label; workers input
+  `setup_check.per_pass_workers`. C5: the main result has
+  `width.roll_stack.levels.<level>.feedback_stiffness_per_width_pa` and
+  `levels.<level>.kiss_stiffness.kiss_stiffness_mean_gauge_n_m`; **the sub-states do not carry
+  the feedback stiffness: package 6 adds it (additive).** C6: `gauge_tolerance.passes[]` with
+  estimates `gap_open`, `rolls_touch`, `rolls_touch_other`; code in `setup_targets.py`. C7:
+  `targets_used` is a list of records (`class`, `name`, `value`, `unit`, `judged_by`,
+  `origin`). C8: `offset_friction(trib, case, bite, u, trib_at=None, grouped=False)`; ends
+  `friction_held`, `placeholder_law`, `load_sharing_law`. C9 as the brief (17 status words).
+  C10: `band_report._setup_path_report`, `band_plain.WAYS_IN`, `setup_view`,
+  `setup_sensitivity_view`. C11: register 2.14 runs L-SET-01 to L-SET-12. C12 present.
+  (b) **The steel benchmark on the real inputs.** Four cases `TR-BOE20-5B`, `-10B`, `-6`,
+  `-11` with every row's printed tensions, the widths (75 / 100 mm) and exit gauges; the repeat
+  rows near 22 m/min used; the not-steady row of test 11 listed and left out. **All four
+  verdicts are `RECORDED_DISCREPANCY`** (the brief's `INDICATIVE_ASSUMED_INPUTS` for tests 6 and
+  11 does not survive the real tensions). Thin hard strip: force at the slip friction 0.94 to
+  1.27 of measured; one friction does not give both signals; the slowest rows are out of the
+  model's reach (5B at 98 m/min and below, 10B at 47.5 and below). Thick soft strip: force 0.75
+  to 0.90 of measured, slip at the force friction 1.2 to 2.5 times measured, and the model's
+  force falls with speed (3 to 6 %) where the measured force rises (11 to 13 %): no rate term.
+  Torque is compared (0.55 to 0.97 of measured). The 0 MPa run is dropped. The planner's
+  numbers on assumed tensions are superseded (5B fastest friction from slip 0.0285, was 0.0383).
+  (c) **Law forms** (friction from slip, fitted against roll speed): plateau plus exponential
+  with e-folding speeds 0.736 to 1.98 m/s and rms 0.33 to 2.25 %; power law rms 2.95 to 12.1 %.
+  (d) **Wording.** Every sentence naming TR-BOE20 carries "steel", "pilot mill" and the clause
+  "this shows the form of the law, not its size for aluminium foil"; the `LIMITATIONS` line ends
+  "they are not a check of the tool's speed results" (A2). The steel sentence says the fits are
+  against roll speed and that the entered law takes the strip exit speed.
+  (e) **`tribology.speed_law`** (kept only when entered, so results without it are unchanged):
+  one more named end on the exit speed only ("friction from the law you entered"); oil
+  temperature and roughness are not run at that end and the sentence says so; statuses
+  `OUTSIDE_LAW_RANGE` and `BITE_REFUSED` with no state run; the once-per-pass sentence adds that
+  the law is the user's statement about the mill with its provenance, not checked by the tool,
+  and that a mill can lie outside every end, this one included. The speed-change row takes the
+  entered end as one more named estimate.
+  (f) **`chatter.converged_bite_state`** (public wrapper for the benchmark) reaches the fixed
+  point with secant steps and falls back to the existing damped iteration; the two agree to
+  9e-11 in force; no existing caller changed. `run_all`: 41.9 s before, 1.5 s added.
+  (g) **App:** the heading above the friction ends comes from `band_plain`
+  (`friction_ends_heading`), so three or four ends read correctly; changed without a
+  screenshot: **package 9 shows a result with an entered law, desktop and phone.**
+  (h) **A Phase 4a fault fixed:** `setup_check._g` printed "-0." or dropped digits for values
+  below 1e-4; it now gives three significant figures at any size, "0" for zero and never a
+  minus zero. Three committed cell sentences in the set-up demo change (declared):
+  `sensitivity.cells[31|97|130].words`, values of the coil-locked gauge-mark row that were cut
+  to one or two figures.
+  (i) Register: L-COIL-RUN-01 new, L-FRIC-01, L-DYN-10 and L-SET-11 amended, 23 benchmark rows
+  added to the generated block. Not changed: `foil_gauge._g` (`.4g`, can print an exponent).
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

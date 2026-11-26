@@ -295,11 +295,20 @@ def route(case, sc):
 
 # ============================================================================== numbers
 def _g(x):
-    """Three significant digits, never an exponent (L11)."""
-    s = f'{x:.3g}'
-    if 'e' in s:
-        s = f'{x:.0f}' if abs(x) >= 1 else f'{x:.6f}'.rstrip('0')
-    return s
+    """Three significant figures at any size, never an exponent (L11, L17): as many decimals
+    as the size of the value needs, trailing zeros and a bare point removed; exact zero is
+    '0' and a minus zero never appears (SPEC25 package 1 review: the earlier form printed
+    '0.' or '-0.' below 1e-6 and dropped digits below 1e-4)."""
+    if x == 0:
+        return '0'
+    d = 2 - math.floor(math.log10(abs(x)))
+    if d <= 0:
+        s = f'{round(x, d):.0f}'
+    else:
+        s = f'{x:.{d}f}'
+        if '.' in s:
+            s = s.rstrip('0').rstrip('.')
+    return '0' if s in ('-0', '0') else s
 
 
 def q(value, unit):
@@ -1986,6 +1995,11 @@ END_STATUS_WORDS = {
                          'it gives no speed term (a gap of the model; it says nothing about the '
                          'mill)'),
     'NO_EFFECT_AT_THIS_POINT': NO_EFFECT,
+    # SPEC25 package 1: the end of a law you entered where it gives no state
+    'OUTSIDE_LAW_RANGE': 'no speed term: the law you entered is not used at the speeds of the '
+                         'step',
+    'BITE_REFUSED': 'no speed term: the law you entered gives a friction the roll gap refuses '
+                    'within the step',
 }
 
 

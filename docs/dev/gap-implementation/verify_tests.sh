@@ -11,7 +11,7 @@ python -m unittest tests.test_band_v2_sections tests.test_band_v2_process_sectio
   tests.test_spray_header_options tests.test_wound_roll \
   tests.test_band_coil_winding tests.test_band_coil_temperature tests.test_foil_gauge \
   tests.test_band_strip_coupling > "$S/a.txt" 2>&1 &
-python -m unittest tests.test_band_foil tests.test_band_plain tests.test_band_plain_partial \
+python -m unittest tests.test_band_foil tests.test_band_plain tests.test_band_plain_partial tests.test_benchmarks_boe20 \
   tests.test_band_thermal_check tests.test_band_process_temperatures \
   tests.test_band_robustness_v2_sweep tests.test_band_diagnosis_reports \
    tests.test_mill_limits tests.test_roll_stack tests.test_roll_stack_refinement tests.test_band_roll_stack > "$S/b.txt" 2>&1 &
@@ -44,7 +44,7 @@ python -m unittest tests.test_band_event_position tests.test_band_material_selec
   tests.test_band_thermal_buildup tests.test_band_thermal_case_identity tests.test_band_thermal_rows \
   tests.test_band_thermal_sensitivity tests.test_mill_dynamics \
   tests.test_band_stack_operating_state tests.test_setup_check tests.test_setup_check_targets \
-  tests.test_setup_check_sensitivity tests.test_setup_check_speed > "$S/f.txt" 2>&1 &
+  tests.test_setup_check_sensitivity tests.test_setup_check_speed tests.test_speed_law > "$S/f.txt" 2>&1 &
 wait
 for f in a b c d e f; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
 python scripts/smoke.py > "$S/smoke.txt" 2>&1; echo "smoke exit $?"

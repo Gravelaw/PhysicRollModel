@@ -219,8 +219,9 @@ def section_53_keys():
              + ('conductivity_w_mk', 'name')]
     keys += [f'tribology.surface_finish.{k}' for k in t['tribology']['surface_finish']]
     keys += [f'tribology.friction_closure.{k}' for k in ('mu_b', 'mu_v', 'lambda0')]
+    # tribology.speed_law (SPEC25 package 1) gets its app question in SPEC25 package 9
     keys += [f'tribology.{k}' for k in bproc.TRIBOLOGY_KEYS + bproc.TRIBOLOGY_OPTIONAL
-             if k not in ('lubricant', 'surface_finish', 'friction_closure')]
+             if k not in ('lubricant', 'surface_finish', 'friction_closure', 'speed_law')]
     keys += [f'hardening.{k}' for k in bproc.HARDENING_COMMON]
     keys += [f'hardening.{k}' for ks in bproc.HARDENING_LAW_KEYS.values() for k in ks]
     return keys

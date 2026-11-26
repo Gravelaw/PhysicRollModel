@@ -287,7 +287,8 @@ TRIBOLOGY_KEYS = ('lubricant', 'surface_finish', 'inlet_temperature_k',
                   'use_computed_friction')
 TRIBOLOGY_OPTIONAL = ('friction_closure', 'temperature_limit_k', 'oil_flash_point_k',
                       'oil_supply_temperature_cap_k',   # SPEC17 A10: user limits, no default
-                      'interface_conductance_w_m2k', 'use_computed_heat_partition')   # SPEC18 p9
+                      'interface_conductance_w_m2k', 'use_computed_heat_partition',   # SPEC18 p9
+                      'speed_law')                  # SPEC25 package 1: kept only when entered
 INTERFACE_CONDUCTANCE_RANGE_W_M2K = (1e3, 1e9)
 HARDENING_COMMON = ('law', 'provenance', 'prior_equivalent_strain', 'reference_thickness_m',
                     'use_computed_flow_stress')
@@ -312,6 +313,69 @@ def _fire_limit(t, key):
     if not 250.0 <= v <= 700.0:
         raise ValueError(f'tribology.{key} must be in [250, 700] K')
     return v
+
+
+SPEED_LAW_KEYS = ('form', 'e_folding_speed_m_s', 'standstill_excess', 'exponent',
+                  'valid_from_m_s', 'provenance')
+SPEED_LAW_REQUIRED = {'plateau_exponential': ('e_folding_speed_m_s', 'standstill_excess'),
+                      'power': ('exponent',)}
+
+
+def validate_speed_law(v):
+    """``tribology.speed_law`` (SPEC25 package 1): a friction-against-speed law the user enters
+    [form: TR 1.2 a (i), (ii)], used only as one more friction end of the set-up check's
+    sensitivity run (``setup_sensitivity``; not by the chatter scan, the foil gauge speed
+    sensitivity or the schedule sweep, SPEC25 O12). Strict keys; messages
+    "tribology.speed_law.<key> must be ...". ``form`` ``'plateau_exponential'`` (needs
+    ``e_folding_speed_m_s`` in (0, 100] m/s and ``standstill_excess`` in [0, 0.3]) or ``'power'``
+    (needs ``exponent`` in [0, 2]; ``valid_from_m_s`` > 0 or null); every speed is the STRIP
+    EXIT speed (a law fitted against roll speed differs by the forward slip, a few per cent on
+    the TR-BOE20 steel tests); the keys of the other form
+    must be null; ``provenance`` nonempty text. Returns the six keys (null where not used)."""
+    if not isinstance(v, dict):
+        raise ValueError('tribology.speed_law must be null or an object')
+    unknown = sorted(set(v) - set(SPEED_LAW_KEYS))
+    if unknown:
+        raise ValueError(f'tribology.speed_law: unknown keys {unknown}; the keys are '
+                         f'{list(SPEED_LAW_KEYS)}')
+    form = v.get('form')
+    if form not in bt.SPEED_LAW_FORMS:
+        raise ValueError("tribology.speed_law.form must be 'plateau_exponential' or 'power'")
+    prov = v.get('provenance')
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError('tribology.speed_law.provenance must be a nonempty text: where the '
+                         'coefficients come from')
+    out = {k: None for k in SPEED_LAW_KEYS}
+    out.update(form=form, provenance=prov)
+    for k in SPEED_LAW_KEYS[1:5]:
+        if v.get(k) is not None and k not in SPEED_LAW_REQUIRED[form] and not (
+                form == 'power' and k == 'valid_from_m_s'):
+            raise ValueError(f'tribology.speed_law.{k} must be null for the {form} form '
+                             '(it belongs to the other form)')
+    for k in SPEED_LAW_REQUIRED[form]:
+        if v.get(k) is None:
+            raise ValueError(f'tribology.speed_law.{k} must be given for the {form} form')
+    if form == 'plateau_exponential':
+        u0 = v['e_folding_speed_m_s']
+        if not _is_num(u0) or not 0 < u0 <= 100:
+            raise ValueError('tribology.speed_law.e_folding_speed_m_s must be in (0, 100] m/s '
+                             '(a zero e-folding speed has no law)')
+        a = v['standstill_excess']
+        if not _is_num(a) or not 0 <= a <= 0.3:
+            raise ValueError('tribology.speed_law.standstill_excess must be in [0, 0.3] (the '
+                             'friction at standstill minus the plateau)')
+        out.update(e_folding_speed_m_s=float(u0), standstill_excess=float(a))
+    else:
+        n = v['exponent']
+        if not _is_num(n) or not 0 <= n <= 2:
+            raise ValueError('tribology.speed_law.exponent must be in [0, 2]')
+        out['exponent'] = float(n)
+        lo = v.get('valid_from_m_s')
+        if lo is not None:
+            if not _is_num(lo) or not lo > 0:
+                raise ValueError('tribology.speed_law.valid_from_m_s must be > 0 m/s or null')
+            out['valid_from_m_s'] = float(lo)
+    return out
 
 
 def validate_tribology(t):
@@ -363,6 +427,9 @@ def validate_tribology(t):
     uc = t.get('use_computed_heat_partition')
     out['use_computed_heat_partition'] = (None if uc is None else boolean(
         'tribology.use_computed_heat_partition', uc))
+    # SPEC25 package 1: kept only when entered, so that every committed result is unchanged
+    if t.get('speed_law') is not None:
+        out['speed_law'] = validate_speed_law(t['speed_law'])
     lubricant, finish, closure = tribology_objects(out)
     try:
         lubricant.validate()

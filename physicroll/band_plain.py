@@ -8352,9 +8352,38 @@ def _statements_view(sv, sc_, result):
             'not_counted': [clean(f'{x["plain_name"]}: {breport.sc_plain(x["reason"], names)}')
                             for x in ps.get('not_counted') or []],
             'friction_ends': clean(breport.sc_plain(fe.get('sentence') or '', names)),
+            'friction_ends_heading': ends_heading(fe.get('ends') or []),
             'friction_settings': list(fe.get('settings') or []),
             'sentence': clean(breport.sc_plain(ps.get('sentence') or '', names))})
     return out
+
+
+_COUNT_WORDS = {2: 'Two', 3: 'Three', 4: 'Four'}
+
+
+def ends_heading(ends):
+    """The heading of the friction-ends box (SPEC25 package 1: with the law you entered, one
+    of the ends is yours, not the tool's)."""
+    n = len(ends)
+    if n < 2:
+        return ''
+    head = _COUNT_WORDS.get(n, str(n))
+    if 'entered_law' in ends:
+        tool = _COUNT_WORDS.get(n - 1, str(n - 1)).lower()
+        return f'{head} ends: {tool} assumptions of the tool and the law you entered.'
+    return f'{head} ends, each an assumption of the tool.'
+
+
+def ends_note(ends):
+    """The note above the rows of a setting with several friction ends."""
+    n = len(ends)
+    if n == 2 and 'entered_law' not in ends:
+        return ('Two ends, one row each: the tool\'s two assumptions on friction (see the box '
+                'above). Read them together.')
+    what = ('the tool\'s assumptions on friction and the law you entered'
+            if 'entered_law' in ends else 'the tool\'s assumptions on friction')
+    return (f'{_COUNT_WORDS.get(n, str(n))} ends, one row each: {what} (see the box above). '
+            'Read them together.')
 
 
 def _unit_words(t):
@@ -8425,6 +8454,7 @@ def _windows_view(sv, sc_, result):
                              if s.get('value') is not None else '',
                              'range_from': clean(s.get('range_from') or ''),
                              'two_ends': len(ends) > 1, 'rows': rows,
+                             'ends_note': ends_note(ends) if len(ends) > 1 else '',
                              'not_available': ''})
         sentences = [clean(breport.sc_plain(w['sentence'], names))
                      for w in sv.get('setting_windows') or [] if w.get('label') == lab]

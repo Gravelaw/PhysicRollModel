@@ -798,7 +798,9 @@ _FILM_REACH = _ROLL_GAP_ALL + ('coil_locked_gauge_marks',)
 _SPEED_TERM_ONLY = ('oil_inlet_temperature', 'roll_roughness')
 
 
-FRICTION_ENDS = ('friction_held', 'placeholder_law', 'load_sharing_law')
+# SPEC25 package 1: ``entered_law``, friction from the law entered under
+# ``tribology.speed_law`` (a law end: friction follows the speed)
+FRICTION_ENDS = ('friction_held', 'placeholder_law', 'load_sharing_law', 'entered_law')
 
 
 def linked(setting, class_id, case=None, next_pass=False, end=None):
@@ -807,8 +809,9 @@ def linked(setting, class_id, case=None, next_pass=False, end=None):
     ``NEXT_PASS_LINKS``; any other setting reaches nothing there). A class outside
     ``LINK_CLASS_IDS`` counts as linked: nothing is declared for it. ``end`` (SPEC24 package
     8, the settings of ``FILM_SETTINGS``): ``'friction_held'`` reads the links with friction
-    held, a law end (``'placeholder_law'``, ``'load_sharing_law'``) those with friction
-    following the oil film; None reads the case as it is."""
+    held, a law end (``'placeholder_law'``, ``'load_sharing_law'``, ``'entered_law'``) those
+    with friction following the oil film (the entered law: the speed); None reads the case as
+    it is."""
     if class_id not in LINK_CLASS_IDS:
         return True
     if next_pass:

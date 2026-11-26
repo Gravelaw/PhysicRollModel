@@ -23733,7 +23733,7 @@
           "setting": "exit_speed",
           "status": "LINEAR",
           "unit": "points",
-          "words": "raising the exit speed by 2 % (0.2 m/s) raises it by 0.000009 percentage points (the two steps agree) (with friction held)"
+          "words": "raising the exit speed by 2 % (0.2 m/s) raises it by 0.00000851 percentage points (the two steps agree) (with friction held)"
         },
         {
           "accuracy": null,
@@ -25697,7 +25697,7 @@
           "setting": "entry_tension",
           "status": "LINEAR",
           "unit": "points",
-          "words": "raising the entry tension by 2 % (0.76 MPa) raises it by 0.000017 percentage points (the two steps agree)"
+          "words": "raising the entry tension by 2 % (0.76 MPa) raises it by 0.0000168 percentage points (the two steps agree)"
         },
         {
           "accuracy": null,
@@ -26668,7 +26668,7 @@
           "setting": "exit_tension",
           "status": "LINEAR",
           "unit": "points",
-          "words": "raising the exit tension by 2 % (0.84 MPa) raises it by 0.000038 percentage points (the two steps agree)"
+          "words": "raising the exit tension by 2 % (0.84 MPa) raises it by 0.0000384 percentage points (the two steps agree)"
         },
         {
           "accuracy": null,

@@ -272,12 +272,15 @@ class StripSpans:
 # ------------------------------------------------------------------ bite derivation
 
 
-def _converged_bite(p, exit_m, entry_m, se, sx, cells, compliance, max_ratio):
-    """Slab + Hitchcock fixed point. Returns (slab result dict, contact radius ratio)."""
+def _converged_bite(p, exit_m, entry_m, se, sx, cells, compliance, max_ratio,
+                    start_radius_m=None):
+    """Slab + Hitchcock fixed point. Returns (slab result dict, contact radius ratio).
+    ``start_radius_m`` (None: the undeformed radius, as every caller before SPEC25) starts the
+    damped iteration elsewhere; the fixed point and its tolerance are the same."""
     s = Scenario('chatter_bite', True, entry_m, exit_m, p.width_m, 1.0, p.work_roll_radius_m,
                  2700.0, p.mean_flow_stress_pa, p.friction_coefficient, se, sx, 1.0)
     big_r = p.work_roll_radius_m
-    radius = big_r
+    radius = big_r if start_radius_m is None else start_radius_m
     draft = entry_m - exit_m
     for _ in range(300):
         try:
@@ -301,6 +304,94 @@ def _converged_bite(p, exit_m, entry_m, se, sx, cells, compliance, max_ratio):
                              'supplied sensitivities are needed')
         radius += 0.5 * (target - radius)
     raise ValueError('Hitchcock flattening fixed point not converged in 300 iterations')
+
+
+def _check_bite_options(bite_pass, roll_youngs_modulus_pa, roll_poisson_ratio, cells,
+                        max_radius_ratio):
+    if not isinstance(bite_pass, BitePass):
+        raise ValueError('bite_pass must be a BitePass')
+    bite_pass.validate()
+    if bite_pass.exit_thickness_m < HITCHCOCK_MIN_EXIT_THICKNESS_M:
+        raise ValueError(f'slab/Hitchcock bite domain requires exit thickness >= '
+                         f'{HITCHCOCK_MIN_EXIT_THICKNESS_M:g} m (the experimental mattress '
+                         'model may be used below it)')
+    if not _finite(roll_youngs_modulus_pa) or not 1e9 <= roll_youngs_modulus_pa <= 1e14:
+        raise ValueError('roll Young modulus must be in [1e9, 1e14] Pa')
+    if not _finite(roll_poisson_ratio) or not 0 <= roll_poisson_ratio < 0.5:
+        raise ValueError('roll Poisson ratio must be in [0, 0.5)')
+    if isinstance(cells, bool) or not isinstance(cells, int) or not 64 <= cells <= 4096:
+        raise ValueError('cells must be an integer in [64, 4096]')
+    if not _finite(max_radius_ratio) or not 1 < max_radius_ratio <= 3.0:
+        raise ValueError('max_radius_ratio must be in (1, 3.0]')
+
+
+def converged_bite_state(bite_pass, *, cells, max_radius_ratio, roll_youngs_modulus_pa,
+                         roll_poisson_ratio, start_radius_ratio=None) -> dict:
+    """The nominal slab + Hitchcock state of one pass, without sensitivities (SPEC25 package
+    1: the TR-BOE20 back-out). The same checks as ``derive_bite_response`` and the same fixed
+    point (``_converged_bite``); ``start_radius_ratio`` (R'/R, None: 1) only starts the damped
+    iteration nearer its end. Returns ``{'slab': the slab result dict (``separating_force_n``,
+    ``forward_slip_fraction``, ``torque_per_work_roll_nm`` per ONE work roll, ...),
+    'contact_radius_ratio': R'/R}``; ValueError where the model refuses the pass (its reason)."""
+    _check_bite_options(bite_pass, roll_youngs_modulus_pa, roll_poisson_ratio, cells,
+                        max_radius_ratio)
+    if start_radius_ratio is not None and (not _finite(start_radius_ratio)
+                                           or not 1 <= start_radius_ratio <= 10):
+        raise ValueError('start_radius_ratio must be null or in [1, 10]')
+    p = bite_pass
+    compliance = 16 * (1 - roll_poisson_ratio ** 2) / (math.pi * roll_youngs_modulus_pa)
+    start = None if start_radius_ratio is None else start_radius_ratio * p.work_roll_radius_m
+    got = _secant_bite(p, cells, compliance, max_radius_ratio, start)
+    if got is None:                          # the damped iteration of every other caller
+        got = _converged_bite(p, p.exit_thickness_m, p.entry_thickness_m,
+                              p.entry_tension_pa, p.exit_tension_pa, cells, compliance,
+                              max_radius_ratio, start)
+    slab, ratio = got
+    return {'slab': slab, 'contact_radius_ratio': ratio}
+
+
+def _secant_bite(p, cells, compliance, max_ratio, start, iterations=40):
+    """The Hitchcock fixed point of ``_converged_bite`` found by secant steps on
+    ``target(r) - r`` (SPEC25 package 1: the damped iteration needs 25 to 70 slab solves per
+    state on the TR-BOE20 strips); it stops on the same criterion,
+    ``|target - r|/R <= 1e-10``, and refuses the same states. None when the secant steps do
+    not settle (the caller then runs the damped iteration)."""
+    s = Scenario('chatter_bite', True, p.entry_thickness_m, p.exit_thickness_m, p.width_m, 1.0,
+                 p.work_roll_radius_m, 2700.0, p.mean_flow_stress_pa, p.friction_coefficient,
+                 p.entry_tension_pa, p.exit_tension_pa, 1.0)
+    big_r = p.work_roll_radius_m
+    draft = p.entry_thickness_m - p.exit_thickness_m
+
+    def g(radius):
+        try:
+            result = _solve_grid(s, cells, 'established', None, radius)
+        except ValueError:
+            raise
+        except (ArithmeticError, TypeError) as exc:
+            raise ValueError(f'slab evaluation failed: {exc}') from exc
+        return result, big_r * (1 + compliance * result['separating_force_n']
+                                / (p.width_m * draft))
+
+    r0 = big_r if start is None else start
+    res0, t0 = g(r0)
+    r1 = t0
+    for _ in range(iterations):
+        if not math.isfinite(r1) or r1 < big_r or r1 / big_r > 10:
+            return None
+        res1, t1 = g(r1)
+        if abs(t1 - r1) / big_r <= 1e-10:
+            ratio = r1 / big_r
+            if ratio > max_ratio:
+                raise ValueError(
+                    f'Hitchcock contact radius ratio {ratio:.3f} exceeds max_radius_ratio '
+                    f'{max_ratio}: circular flattening is outside its envelope; a foil '
+                    '(non-circular) contact model or supplied sensitivities are needed')
+            return res1, ratio
+        h0, h1 = t0 - r0, t1 - r1
+        if h1 == h0:
+            return None
+        r0, t0, r1 = r1, t1, r1 - h1 * (r1 - r0) / (h1 - h0)
+    return None
 
 
 def derive_bite_response(bite_pass, *, roll_youngs_modulus_pa=210e9, roll_poisson_ratio=0.3,
