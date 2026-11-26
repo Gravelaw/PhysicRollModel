@@ -6495,6 +6495,8 @@ def render_band_report(result):
     with those and moves the transverse (chatter) sections to a supporting-detail block.
     """
     r = result
+    if r.get('path') in SETUP_PATHS:              # SPEC24 package 10: a set-up-path result
+        return _setup_path_report(r)
     v1 = r.get('case_schema', V1_SCHEMA) == V1_SCHEMA
     css = CSS
     s = _head_blocks(r)
@@ -6548,6 +6550,39 @@ def render_band_report(result):
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{_e(title)}</title><style>{css}</style></head><body>'
             + ''.join(s) + '</body></html>\n')
+
+
+# SPEC24 package 10: the report of a result of the set-up path (``diagnose(path='setup')``, as
+# the app's set-up check runs it). The sections the set-up path does not compute are left out
+# and one line near the top says which; the set-up part comes first. A diagnosis-path result
+# (every committed report) is rendered by the code above, unchanged.
+SETUP_PATHS = ('setup', 'setup_lean')
+SETUP_PATH_LEFT_OUT = (
+    'This run checked a set-up; the cause shortlist, the strip spans and the frequency checks '
+    'were not computed. Not in this report: the candidate causes and their scores, what to '
+    'measure next, the strip map, the frequency and forced-response checks, the chatter levers, '
+    'the event and gauge-trend sections.')
+
+
+def _setup_path_report(r):
+    s = ['<h1>Set-up check</h1>', f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>']
+    origin = 'synthetic' if r.get('synthetic') else 'user-supplied (not verified)'
+    s.append(f'<div class="warn"><strong>A screening result on {_e(origin)} inputs.</strong> '
+             f'{_e(SC_STATEMENT)} Nothing here has been compared with plant data.</div>')
+    s.append(f'<p class="note">{_e(SETUP_PATH_LEFT_OUT)}</p>')
+    s.append(_setup_check_block(r))
+    s += [_foil_block(r), _product_block(r), _material_block(r)]
+    s.append(_notes_block(r))
+    s += [_key_numbers(r), _chatter_section(r), _schedule_section(r), _width_section(r),
+          _measurement_section(r), _process_section(r), _thermal_block(r), _recipe_block(r),
+          _dynamics_section(r), _lim_section(r)]
+    s.append(f'<p class="small-p">Provenance: {_e(r.get("provenance") or "")}</p>')
+    css = CSS + CSS2 + CSS3 + CSS4
+    title = f'Set-up check: {r["case_name"]}'
+    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{_e(title)}</title><style>{css}</style></head><body>'
+            + ''.join(x for x in s if x) + '</body></html>\n')
 
 
 def _speed_envelope(result):

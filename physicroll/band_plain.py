@@ -82,6 +82,10 @@ from . import band_roll_stack as brs
 from . import spray_rows as bsr
 from . import recipe_rules as rrules
 from . import roll_thermal as rt
+from . import band_report as breport
+from . import setup_check as scheck
+from . import setup_sensitivity as ssens
+from . import setup_targets as stg
 
 SCHEMA = 'physicroll.band_plain.v1'
 STATUS = bd.STATUS
@@ -129,6 +133,8 @@ UNITS = {
     'n': ('N', 1.0, 1.0, 0.0), 'kn_per_chock': ('kN per chock', 1e3, 1.0, 0.0),
     'kw': ('kW', 1e3, 1.0, 0.0), 'h': ('h', 3600.0, 1.0, 0.0),
     'mm_from_centre': ('mm from the strip centre', 1.0, 1e3, 0.0),
+    # SPEC24 package 10: a share of the gauge (a thickness tolerance, plus or minus)
+    'pct_of_gauge': ('% of gauge', 1.0, 100.0, 0.0),
 }
 INTEGER_UNITS = ('count', 'nozzle_no')
 
@@ -1590,6 +1596,87 @@ PHASE3A_QUESTIONS = (
 )
 
 
+# SPEC24 package 10: the set-up path. One add-on group "What the product must meet" (shown on
+# the set-up path only; the cause-finding path does not ask it). Every answer is optional and
+# stays "Don't know" (null): the tool then uses the catalogue's classes of the product and the
+# typical disturbance sizes of its sources, or says that it needs your value.
+SETUP_GROUP = 'What the product must meet'
+MEASURED_AS_WORDS = {'in_mill': 'In the mill (the flatness roll under tension)',
+                     'on_line_under_tension': 'On line, under tension',
+                     'off_line_unlevelled': 'Off line, free on a table, not levelled',
+                     'off_line_levelled': 'Off line, after tension levelling'}
+DISTURBANCE_HELP = ' In per cent of the value, plus or minus. "Don\'t know":'
+
+
+def _target(id_, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    return _q(id_, 'mill', SETUP_GROUP, key, kind, wording, help_, **kw)
+
+
+def _dist(id_, dkey, wording, help_):
+    d = stg.DISTURBANCE_DEFAULTS.get(dkey)
+    if d is None:
+        tail = ' the tool says that it needs your value (no typical size is published in its ' \
+               'sources).'
+    else:
+        what = 'every product' if d['products'] == 'every' else 'foil products only'
+        tail = (f' the tool uses the typical size of its sources, {_pct_words(d["value"])} '
+                f'({d["what"]}; {", ".join(d["sources"])}, read as {d["read_tag"]}; for '
+                f'{what}), and says so.')
+    return _target(id_, 'setup_check.disturbances.' + dkey, 'number', wording,
+                   help_ + DISTURBANCE_HELP + tail, unit='percent', lo_si=1e-9,
+                   hi_si=stg.DISTURBANCE_MAX)
+
+
+def _pct_words(f):
+    return f'{f * 100:g} %'
+
+
+SETUP_QUESTIONS = (
+    _target('thickness_class', 'setup_check.targets.thickness_class', 'text',
+            'Thickness tolerance class on the order',
+            'The tolerance classes the catalogue gives for the product you chose, each with its '
+            'standard and how the source was read. "Don\'t know": the tool compares with the '
+            'tightest class that applies at the final gauge and names it.'),
+    _target('thickness_tolerance', 'setup_check.targets.thickness_tolerance.plus_minus',
+            'number', 'Your own thickness tolerance (plus or minus)',
+            'Only if the order gives its own number instead of a class above: plus or minus, as '
+            'a share of the gauge. The tool reads it as a local limit and adds the roll model\'s '
+            'edge drop, and says so.', unit='pct_of_gauge', lo_si=1e-9,
+            hi_si=stg.RELATIVE_MAX),
+    _target('flatness_limit', 'setup_check.targets.flatness_limit.value_i_units', 'number',
+            'Flatness limit on the order',
+            'The largest flatness the order allows, in I-units. "Don\'t know": the catalogue\'s '
+            'flatness classes of the product are used where they are in I-units.',
+            unit='i_units', lo_si=1e-9, hi_si=1.0e4),
+    _target('flatness_measured_as', 'setup_check.targets.flatness_limit.measured_as', 'choice',
+            'How that flatness limit is measured',
+            'Needed with the flatness limit: the tool compares its in-mill flatness only with a '
+            'limit measured in the mill, on line or free on a table; a limit after levelling is '
+            'listed, not compared.',
+            choices=_choices(stg.MEASURED_AS, MEASURED_AS_WORDS)),
+    _target('weighed_piece_length', 'setup_check.targets.weighed_piece_length_m', 'number',
+            'Length of the piece that is weighed',
+            'Only for a tolerance judged by weight: the length of strip the weighing covers. The '
+            'tool then compares the mean gauge over that length.', unit='m', lo_si=1e-9,
+            hi_si=stg.PIECE_LENGTH_MAX_M),
+    _dist('disturbance_hardness', 'flow_stress_fraction', 'Hardness variation of the strip',
+          'How much the flow stress (hardness) of the incoming coil varies, once per turn of '
+          'the entry coil.'),
+    _dist('disturbance_friction', 'friction_fraction', 'Friction variation in the roll gap',
+          'How much the friction in the roll gap varies along the coil.'),
+    _dist('disturbance_entry_tension', 'entry_tension_fraction', 'Entry tension variation',
+          'How much the entry (back) tension varies along the coil.'),
+    _dist('disturbance_exit_tension', 'exit_tension_fraction', 'Exit tension variation',
+          'How much the exit (front) tension varies along the coil.'),
+    _dist('disturbance_speed', 'exit_speed_fraction', 'Speed change at the head and tail',
+          'How much the rolling speed changes, as at the head and tail of the coil.'),
+    _dist('disturbance_stock_gauge', 'stock_thickness_fraction', 'Stock gauge variation',
+          'How much the gauge of the stock varies along its length at the entry of the first '
+          'pass.'),
+)
+
+
 ADDON_GROUPS = (
     ('flatness_roll', 'A flatness roll (shapemeter)',
      'Zone width and count of your flatness roll: the result then shows what each zone would '
@@ -1707,10 +1794,27 @@ ADDON_SUBHEADINGS = {
 # a group whose data needs another group says so in its line (instead of failing later)
 GROUP_NEEDS = {'flatness_control': ('flatness_roll',)}
 ADDON_BY_QUESTION = {q: g[0] for g in ADDON_GROUPS for q in g[3]}
+# SPEC24 package 10: the one add-on group of the set-up path. The pinhole standard and grade are
+# the coil group's own questions (same keys), shown in this group on the set-up path only, so
+# each question stays in exactly one group of ``ADDON_GROUPS`` and the cause-finding path is
+# unchanged.
+SETUP_ADDON_GROUPS = (
+    ('product_targets', SETUP_GROUP,
+     'What the order asks of the product: the thickness class or your own tolerance, the '
+     'flatness limit, the pinhole standard and grade, and how large the disturbances along the '
+     'coil are. Without them the tool uses the catalogue\'s classes of the product and says '
+     'which.',
+     ('thickness_class', 'thickness_tolerance', 'flatness_limit', 'flatness_measured_as',
+      'pinhole_standard', 'pinhole_grade', 'weighed_piece_length', 'disturbance_hardness',
+      'disturbance_friction', 'disturbance_entry_tension', 'disturbance_exit_tension',
+      'disturbance_speed', 'disturbance_stock_gauge')),
+)
+for _q_ in SETUP_ADDON_GROUPS[0][3]:
+    ADDON_BY_QUESTION.setdefault(_q_, 'product_targets')
 
 QUESTIONS = tuple(q.validate() for q in OBSERVATION_QUESTIONS + PASS_QUESTIONS + FAULT_QUESTIONS
                   + MILL_QUESTIONS + MEASUREMENT_QUESTIONS + PHASE1_QUESTIONS
-                  + PHASE2_QUESTIONS + PHASE3A_QUESTIONS)
+                  + PHASE2_QUESTIONS + PHASE3A_QUESTIONS + SETUP_QUESTIONS)
 QUESTION_BY_ID = {q.id: q for q in QUESTIONS}
 if len(QUESTION_BY_ID) != len(QUESTIONS):
     raise RuntimeError('duplicate question id')
@@ -1802,7 +1906,15 @@ SECTIONS = {
     'width_model.spray_rows': ('the rows of the spray bar', ('rows',), APP_PROV),
     'width_model.lateral_flow': ('the sideways metal flow', ('beta',), APP_PROV),
     'recipe_checks': ('the product rules', (), APP_PROV),
-
+    # SPEC24 package 10: the set-up check and what the product must meet
+    'setup_check': ('the set-up check', (), dict(APP_PROV, per_pass='all')),
+    'setup_check.targets': ('what the product must meet', (), dict(APP_PROV, confirmed=False)),
+    'setup_check.targets.thickness_tolerance': ('your own thickness tolerance', ('plus_minus',),
+                                                dict(APP_PROV, kind='relative',
+                                                     judged_by='not_stated')),
+    'setup_check.targets.flatness_limit': ('the flatness limit on the order',
+                                           ('value_i_units', 'measured_as'), APP_PROV),
+    'setup_check.disturbances': ('the disturbance sizes', (), APP_PROV),
 }
 SECTION_NAMES = {'width_model': 'a roll thermal model (width model)',
                  'tribology': 'rolling-oil data (tribology)', 'lubrication': 'a simple oil film '
@@ -2164,7 +2276,14 @@ def presets(worked_examples=None):
         if worked_examples and pid in worked_examples:
             out.append({'id': pid, 'label': label, 'description': desc, 'kind': 'example',
                         'source_file': filename, 'generated_by_model': True,
-                        'case': as_v2(worked_examples[pid])})
+                        'case': as_v2(worked_examples[pid]), 'way_in': 'causes'})
+    # SPEC24 package 10: the worked example of the set-up path (its observations are the
+    # mill-data example's; the set-up path does not read them)
+    for pid, filename, label, desc in SETUP_EXAMPLES:
+        if worked_examples and pid in worked_examples:
+            out.append({'id': pid, 'label': label, 'description': desc, 'kind': 'example',
+                        'source_file': filename, 'generated_by_model': True,
+                        'case': as_v2(worked_examples[pid]), 'way_in': 'setup'})
     return out
 
 
@@ -2345,6 +2464,13 @@ def case_from_answers(answers, preset):
     _tidy_optional(case, values)
     _phase2_tidy(case)
     _phase3a_tidy(case)
+    if (answers or {}).get('way_in') == 'setup':
+        _setup_tidy(case, values)
+    elif sensitivity_asked(case):
+        # SPEC24 package 10 review: a starting point (an opened case file, the set-up example)
+        # that asks for the sensitivity run never runs it unannounced on the causes path either;
+        # the page says that it is offered on the set-up path
+        case['setup_check']['sensitivity'] = None
     if case.get('hardening') is not None:
         law = case['hardening'].get('law')
         if law not in bproc.HARDENING_LAW_KEYS:
@@ -2401,6 +2527,68 @@ def case_from_answers(answers, preset):
     canonical_nozzles(case)                      # one set of nozzle marks, as the engine reads
     bd.validate_case(case)
     return case
+
+
+SETUP_SECTION_DEFAULTS = {'product': None, 'route_labels': None, 'targets': None,
+                          'disturbances': None, 'per_pass': 'all', 'per_pass_workers': None,
+                          'sensitivity': None, 'provenance': APP_PROV['provenance']}
+PRODUCT_REQUIRED_TEXT = 'Choose the product: the limits come from it.'
+
+
+def _setup_tidy(case, values):
+    """SPEC24 package 10: the case of the set-up path. The product is required (the limits come
+    from it); the set-up check is described (``SETUP_SECTION_DEFAULTS`` when the starting point
+    has none); the sensitivity run is left out (it is its own, announced step:
+    ``with_sensitivity``); an own tolerance or flatness limit left at "Don't know" is not
+    described; the pinhole standard and grade of the coil group are the targets' too; route
+    labels of the starting point that the route no longer has are dropped (the route then
+    follows the chain rule of the set-up check, and its result says which rule it used)."""
+    sc_ = case.get('setup_check')
+    if not isinstance(sc_, dict):
+        sc_ = case['setup_check'] = dict(SETUP_SECTION_DEFAULTS)
+    if case['material'].get('product') is None and sc_.get('product') is None:
+        raise AnswerError(PRODUCT_REQUIRED_TEXT, 'product')
+    sc_['sensitivity'] = None
+    t = sc_.get('targets')
+    if isinstance(t, dict):
+        tt = t.get('thickness_tolerance')
+        if isinstance(tt, dict) and tt.get('plus_minus') is None:
+            t['thickness_tolerance'] = None
+        fl = t.get('flatness_limit')
+        if isinstance(fl, dict) and fl.get('value_i_units') is None:
+            if fl.get('measured_as') is not None and not _empty(values.get('flatness_measured_as')):
+                raise AnswerError('To use the flatness limit on the order, also answer: '
+                                  + QUESTION_BY_ID['flatness_limit'].wording + '.',
+                                  'flatness_limit')
+            t['flatness_limit'] = None
+    rc = case.get('recipe_checks')
+    if isinstance(rc, dict) and (rc.get('pinhole_standard') or rc.get('pinhole_grade')):
+        if not isinstance(sc_.get('targets'), dict):
+            sc_['targets'] = copy.deepcopy(SECTIONS['setup_check.targets'][2])
+        sc_['targets']['pinhole_standard'] = rc.get('pinhole_standard')
+        sc_['targets']['pinhole_grade'] = rc.get('pinhole_grade')
+    labels = sc_.get('route_labels')
+    have = {r.get('label') for r in case.get('schedule') or []}
+    if isinstance(labels, list) and not set(labels) <= have:
+        sc_['route_labels'] = None
+
+
+def sensitivity_asked(case):
+    """Whether a case asks for the sensitivity run of a set-up check (the app never runs it with
+    the first run: on the set-up path it is offered on the result, SPEC24 package 10)."""
+    sc_ = case.get('setup_check') if isinstance(case, dict) else None
+    return isinstance(sc_, dict) and sc_.get('sensitivity') is not None
+
+
+def with_sensitivity(case, passes='last_checked'):
+    """A copy of a set-up case with the sensitivity run asked for (SPEC24 packages 7 and 8): the
+    passes of open point O9 (the last checked pass by default), every setting, the default
+    number of processes."""
+    out = copy.deepcopy(case)
+    if not isinstance(out.get('setup_check'), dict):
+        raise ValueError('the case has no set-up check')
+    out['setup_check']['sensitivity'] = {'passes': passes, 'settings': None, 'workers': None}
+    return out
 
 
 def _section_questions(path):
@@ -3027,6 +3215,7 @@ def drawing_model(case, starting_point=None):
     out['side'] = _side_model(case, edge, starting_point)
     out['shapemeter'] = _shapemeter_layout(case)
     out['addons'] = addon_status(case)
+    out['setup'] = setup_input_model(case)
     out['control_zones'] = _control_zone_layout(case)
     out['spray_rows'] = _spray_rows_layout(case)
     out['roll_outline'] = _roll_outline(case)
@@ -3121,7 +3310,10 @@ PROFILES = {
                            'them',
                            'the fine roll-model slices: 40 mm across the strip body and 20 mm '
                            'at the strip edges and beyond them, instead of 20 and 10 mm (only '
-                           'when the case does not set its own)']},
+                           'when the case does not set its own)',
+                           'the sensitivity run of the set-up check on the other checked '
+                           'passes: the quick run computes it for the last checked pass only '
+                           '(when the case asks for more)']},
     'detailed': {'label': 'Detailed', 'description': 'The case as entered, with the engine\'s '
                  'own settings (slower: up to a few minutes).', 'left_out': []},
 }
@@ -3166,6 +3358,13 @@ def apply_profile(case, profile):
                 out['pass']['width_m'] > 2 * QUICK_STACK_NUMERICS['edge_zone_m']:
             rs_['numerics'] = dict(QUICK_STACK_NUMERICS)
             changed.append(PROFILES['quick']['left_out'][6])
+        # SPEC24 package 10: the sensitivity run of the set-up check on the last checked pass
+        # (open point O9); its states use the roll-model slices above, as every sub-state does
+        scs = out.get('setup_check')
+        sens = scs.get('sensitivity') if isinstance(scs, dict) else None
+        if isinstance(sens, dict) and sens.get('passes') not in (None, 'last_checked'):
+            sens['passes'] = 'last_checked'
+            changed.append(PROFILES['quick']['left_out'][7])
     return out, changed
 
 
@@ -4228,6 +4427,24 @@ FLAGS = {
     'LAST_PASS_DOUBLED_NOT_CHECKED': (
         'The last pass is doubled; the tool checks the route up to the pass before it.',
         'The doubled pass and its marks are outside the tool.'),
+    # SPEC24 package 10: the flags of the set-up check's sensitivity run (its own block)
+    'SENSITIVITY_STATE_FAILED': (
+        'At least one re-solved state of the sensitivity run did not finish; the settings that '
+        'needed it say so and give no number.',
+        'Read the settings marked "a state did not finish" as open; the other settings stand.'),
+    'LINK_TABLE_CONTRADICTED': (
+        'A setting the tool lists as having no link to a value changed that value in the '
+        're-solved states; that cell is shown with its number.',
+        'Read that setting\'s numbers as the model gives them; the list of links needs a '
+        'look by the tool\'s maintainers.'),
+    'HEATERS_NOT_IN_HEAT_SHARE': (
+        'Edge heaters are entered, and their heat is not in the computed heat share that the '
+        'friction-law end of the sensitivity run uses.',
+        'Read the strip temperature at that end without the heaters\' part.'),
+    'FRICTION_LAW_END_NOT_FORMED': (
+        'The second friction assumption of the sensitivity run could not be formed for this '
+        'pass; speed, oil temperature and roughness are shown at the case\'s own friction only.',
+        'Read those settings at the one end shown; the other end is missing, not zero.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 
@@ -4255,11 +4472,8 @@ GLOSSARY = {
     'span': 'The free length of strip between the roll gap and the next roll.',
     'flatness roll zone': 'One measuring section of a flatness (shapemeter) roll across the '
                           'strip; it shows the average flatness over its width.',
-    'I-unit': 'The unit of flatness: a length difference of 1 in 100 000 between strip fibres.',
     'film ratio': 'Oil film thickness divided by the combined roughness of roll and strip: below '
                   'about 1 the surfaces touch through the oil.',
-    'forward slip': 'How much faster the strip leaves the roll gap than the roll surface moves '
-                    '(strip speed over roll speed, minus 1).',
     'heat share': 'The part of the heat made in the roll gap that stays in the strip; the rest '
                   'goes into the rolls.',
     'half-space model': 'A more detailed foil roll-gap model that treats roll and strip surfaces '
@@ -4309,6 +4523,17 @@ GLOSSARY = {
     'data sheet': 'The mill maker\'s list of what the mill can do (largest force, speeds, reel '
                   'tensions, roll and strip sizes).',
     'forward slip': 'How much faster the strip leaves the roll gap than the roll surface turns.',
+    # SPEC24 package 10: the set-up check
+    'margin': 'The room left between a value and its limit (or how far the value is past it), '
+              'in the limit\'s unit or as a share of the limit.',
+    'tolerance class': 'One line of a product standard\'s thickness tolerances, for a range of '
+                       'gauges or widths (for example "ultra-high precision").',
+    'judged by weight': 'A thickness tolerance checked by weighing a piece of known size, so '
+                        'it applies to the mean gauge over the piece, not to every spot.',
+    'doubled pass': 'A last pass rolled with two sheets in one roll gap; the tool models one '
+                    'sheet and does not check it.',
+    'screening model': 'A simplified model that ranks and compares quickly; its numbers are '
+                       'not plant measurements and are not a verdict.',
 }
 
 
@@ -7495,6 +7720,58 @@ def addon_status(case):
     return out
 
 
+def _setup_line(vals):
+    """The one-line state of "What the product must meet" (None: nothing filled in)."""
+    bits = []
+    if not _empty(vals.get('thickness_class')):
+        bits.append('a tolerance class')
+    if not _empty(vals.get('thickness_tolerance')):
+        bits.append(f'your tolerance ±{_f3(vals["thickness_tolerance"])} %')
+    if not _empty(vals.get('flatness_limit')):
+        bits.append(f'flatness at most {_f3(vals["flatness_limit"])} I-units')
+    if not _empty(vals.get('pinhole_standard')) or not _empty(vals.get('pinhole_grade')):
+        bits.append('the pinhole order')
+    if not _empty(vals.get('weighed_piece_length')):
+        bits.append('the weighed piece')
+    n = sum(1 for q in SETUP_ADDON_GROUPS[0][3] if q.startswith('disturbance_')
+            and not _empty(vals.get(q)))
+    if n:
+        bits.append(f'{n} disturbance size{"s" if n > 1 else ""}')
+    return ', '.join(bits) or None
+
+
+def setup_input_model(case):
+    """What the set-up path's inputs show, from the BUILT case: the line of the new group and
+    the thickness tolerance classes of the chosen product (the choice of ``thickness_class``),
+    each with its standard, the gauges it applies to and how its source was read."""
+    answers = answers_from_case(case)
+    line = _setup_line(answers['values'])
+    pid = ((case.get('setup_check') or {}).get('product') if isinstance(
+        case.get('setup_check'), dict) else None) or case['material'].get('product')
+    classes = []
+    if pid:
+        try:
+            for c in stg.thickness_classes(pid):
+                band = c.get('gauge_band')
+                where = ''
+                if band:
+                    lo, hi = band.get('low_m'), band.get('high_m')
+                    where = (f'{scheck.q(lo, "m")} to {scheck.q(hi, "m")}' if lo and hi else
+                             f'up to {scheck.q(hi, "m")}' if hi else
+                             f'above {scheck.q(lo, "m")}' if lo else '')
+                pm = (scheck.q(c['plus_minus'], 'fraction') if c.get('kind') == 'relative'
+                      else scheck.q(c['plus_minus'], 'm') if c.get('kind') == 'absolute'
+                      else '')
+                classes.append({'name': c['name'], 'plus_minus': ('±' + pm) if pm else '',
+                                'gauges': where, 'sources': list(c.get('sources') or []),
+                                'read_tag': c.get('read_tag') or ''})
+        except (ValueError, KeyError, TypeError):
+            classes = []
+    return {'product_targets': {'filled': line is not None, 'summary': line or 'not filled in: '
+                                'the catalogue\'s classes of the product are used'},
+            'product': pid, 'thickness_classes': classes}
+
+
 SECTION_WORDS = {'chatter': 'Chatter (roll-stack vibration) checks',
                  'levers': 'What-would-change table for chatter',
                  'gauge_control': 'Gauge control', 'drive': 'Drive train',
@@ -7645,6 +7922,685 @@ def _rename_passes(obj, names, codes):
     return obj
 
 
+# ============================================================================= the set-up path
+# SPEC24 package 10. The views of a set-up check for the page. Words, order and status marks are
+# those of the report's set-up part (package 9): its text helpers are called here, so the app and
+# the report say the same thing; the page receives words and numbers, never HTML. Every number is
+# read from the result; nothing is recomputed. No verdict: a margin from a screening model against
+# a literature or entered limit.
+WAYS_IN = (
+    ('causes', 'Find causes of bands or marks on the strip',
+     'Tell us what you see; the tool shortlists the causes that fit and what to check next.',
+     'see'),
+    ('setup', 'Check a set-up',
+     'Enter the product, the passes and the mill; the tool shows, pass by pass, how close each '
+     'published limit is, from a screening model. It is not a verdict.', 'rolling'),
+)
+WAY_IDS = tuple(w[0] for w in WAYS_IN)
+SETUP_STEPS = ('rolling', 'mill')
+SETUP_EXAMPLES = (
+    ('example_setup_check', 'band_diagnosis_setup_check.json',
+     'Worked example: checking the battery-foil route',
+     'The mill-data example\'s route S1 to F2 (stock route assumed), checked pass by pass '
+     'against the published limits of Li-ion collector foil and the mill data sheet. Running it '
+     'computes the table; what moves it is offered afterwards as its own step. The mill values '
+     'are synthetic.'),
+)
+SETUP_WORDS = {
+    'route_help': 'The passes in rolling order; the last one makes the product. Each pass is '
+                  'checked as its own case.',
+    'route_wording': 'The passes of the route, in rolling order',
+    'product_help': PRODUCT_REQUIRED_TEXT + ' The tool compares every pass with the published '
+                    'limits of this product, and the last pass with what the product must meet.',
+    'pass_heading': 'The pass under study',
+    'pass_howto': 'One pass of the route that the tool computes in full (its roll stack, shape '
+                  'and coil); "Study this pass" in the route copies a pass here. Every other '
+                  'pass of the route is computed as its own case.',
+    'side_note': 'The result will be margins from a screening model against published or '
+                 'entered limits, pass by pass: not a verdict on the product.',
+    'run_label': 'Check the set-up',
+}
+SETUP_STAGES = ('Checking the inputs', 'The pass under study',
+                'Every other pass of the route, each as its own case',
+                'Each pass against the limits of the product and the mill')
+SENSITIVITY_STAGES = SETUP_STAGES + (
+    'The pass re-solved with each setting moved, two steps each way',
+    'Each window checked by one more re-solved state')
+SETUP_STATEMENT = breport.SC_STATEMENT
+SETUP_KIND_ORDER = tuple(breport.SC_KINDS)
+CANNOT_SAY = (       # status -> the collapsed line's words, one check / several checks
+    ('SET_BEFORE_OR_AFTER_ROLLING', 'is set before or after rolling; the tool cannot say',
+     'are set before or after rolling; the tool cannot say'),
+    ('NO_MODEL', 'has no model in the tool', 'have no model in the tool'),
+    ('LIMIT_ONLY_NO_MODEL', 'has a published limit and no model in the tool',
+     'have a published limit and no model in the tool'),
+    ('NO_PUBLISHED_LIMIT', 'has no published limit', 'have no published limit'),
+    ('INFORMATION_ONLY', 'has a published window, for information only',
+     'have a published window, for information only'),
+    ('LIMIT_NOT_ENTERED', 'has no limit entered (the mill\'s data sheet or the oil data)',
+     'have no limit entered (the mill\'s data sheet or the oil data)'),
+    ('NOT_ASSESSED_NEEDS_YOUR_VALUE', 'needs your value', 'need your value'),
+    ('LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'has its limit in another unit or condition: not '
+     'compared', 'have their limit in another unit or condition: not compared'),
+    ('NOT_ASSESSABLE', 'cannot be assessed on this pass', 'cannot be assessed on this pass'),
+    ('CASE_PASS_ONLY', 'is computed for the pass under study only',
+     'are computed for the pass under study only'),
+    ('ARISES_IN_DOUBLED_PASS_NOT_MODELLED', 'arises in the doubled pass: not modelled',
+     'arise in the doubled pass: not modelled'),
+    ('NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED', 'depends on whether the last pass is doubled, '
+     'which is not entered', 'depend on whether the last pass is doubled, which is not '
+     'entered'),
+)
+SETUP_HOW_TO_READ = (
+    'Each line compares one model value of the pass with one limit. The bar is the margin as a '
+    'share of the limit: to the right of the middle line the room left, to the left how far the '
+    'value is past it (a "›" marks more than the whole limit). Two estimates are drawn together '
+    'as one bar from the one to the other. Hover, tap or tab to a bar for the value, the limit '
+    'and where it comes from.')
+SETUP_LEGEND_ORIGINS = ('entered', 'published', 'computed', 'tool_threshold')
+
+
+_NOT_VALIDATED = re.compile(r'\bnot validated\b')
+
+
+def _no_verdict_words(obj):
+    """The set-up views say "not checked" where an engine source note says "not validated" (no
+    verdict word reaches the page, SPEC24 package 10); every other word unchanged."""
+    if isinstance(obj, str):
+        return _NOT_VALIDATED.sub('not checked', obj)
+    if isinstance(obj, list):
+        return [_no_verdict_words(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _no_verdict_words(v) for k, v in obj.items()}
+    return obj
+
+
+def _sv_kind_words(row):
+    kind, w = breport.sc_status_words(row)
+    return kind, clean(w)
+
+
+def _short(label):
+    return breport._sc_short_label(label)
+
+
+def _bar(row):
+    """The margin bar of a row: the margin as a share of its limit, clipped at the whole limit
+    each way (``beyond_*`` marks the clip); None for a row without a share (a temperature, the
+    touching rolls, a check without a number). Drawn from the same numbers as the label (L17)."""
+    if row.get('class_id') in breport.SC_KISS:
+        return None
+    fr = row.get('margin_fraction_range')
+    if fr and len(fr) >= 2 and all(_isnum(x) for x in fr[:2]):
+        a, b = sorted(fr[:2])
+    elif _isnum(row.get('margin_fraction')):
+        a = b = row['margin_fraction']
+    else:
+        return None
+    return {'lo': max(-1.0, min(1.0, a)), 'hi': max(-1.0, min(1.0, b)),
+            'beyond_lo': a < -1.0, 'beyond_hi': b > 1.0}
+
+
+def _isnum(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _limit_words(row):
+    lim = breport._sc_limit(row)
+    if lim:
+        return lim
+    st = row.get('status')
+    if st in breport.SC_MARGIN_STATUSES:
+        return 'a check without a number'
+    if st in ('NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING') and \
+            (row.get('limit_source') or {}).get('sources'):
+        return 'published (see details)'
+    return breport.SC_NO_LIMIT.get(st, 'not compared')
+
+
+def _value_words(row):
+    v = breport._sc_value(row)
+    if v:
+        return v
+    st = row.get('status')
+    if st in breport.SC_MARGIN_STATUSES:
+        within, outside = breport.SC_NO_NUMBER.get(row.get('class_id'), ('within', 'outside'))
+        return outside if breport.sc_status_kind(row) == 'outside' else within
+    return breport.SC_NO_VALUE_WORDS.get(st, 'no value')
+
+
+def _row_view(row, sc_, label, names, weakest=None):
+    kind, words_ = _sv_kind_words(row)
+    cond = breport._sc_condition(row, sc_, label)
+    origin = row.get('limit_origin') if breport._sc_has_limit(row) else None
+    src = row.get('limit_source') or {}
+    source = breport._sc_title(row)
+    details = [breport.sc_plain(row.get('sentence') or '', names)]
+    for e in row.get('estimates') or []:
+        if e.get('value') is not None and len(row.get('estimates') or []) > 1:
+            details.append(breport.sc_plain(e.get('name') or '', names) + ': '
+                           + scheck.q(e['value'], row.get('value_unit') or ''))
+    if src.get('standard') or src.get('sources'):
+        details.append('Limit: ' + breport.sc_plain(src.get('standard') or '', names)
+                       + (f'; {src["note"]}' if src.get('note') else '')
+                       + (f'. Sources: {", ".join(src["sources"])}' if src.get('sources') else '')
+                       + (f', read as {src["read_tag"]}' if src.get('read_tag') else '') + '.')
+    name = row.get('plain_name') or row.get('name') or ''
+    margin = breport._sc_margin(row)
+    value, limit = _value_words(row), _limit_words(row)
+    og = breport.SC_ORIGIN_WORDS.get(origin or '', '')
+    tip = (f'{name}: {value}; limit {limit}' + (f' ({og}' + (f': {source}' if source else '')
+                                                 + ')' if og else '')
+           + (f'; {margin}' if margin else '') + f'; {words_}' + (f', {cond}' if cond else ''))
+    return {'class_id': row.get('class_id'), 'group': row.get('group'), 'name': clean(name),
+            'status': row.get('status'), 'kind': kind, 'status_words': words_,
+            'condition': clean(breport.sc_plain(cond, names)), 'value': clean(value),
+            'limit': clean(limit), 'origin': origin, 'origin_words': og,
+            'source': clean(source), 'margin': clean(margin), 'bar': _bar(row),
+            'closest': bool(weakest and weakest.get('class_id') == row.get('class_id')),
+            'tip': clean(breport.sc_plain(tip, names)),
+            'reason': clean(breport._sc_reason(row)) if row.get('status') == 'NOT_ASSESSABLE'
+            else '',
+            'details': [clean(d) for d in details if d]}
+
+
+def _cannot_say(rows):
+    out = []
+    for st, one, many in CANNOT_SAY:
+        rs = [r for r in rows if r['status'] == st]
+        if rs:
+            n = len(rs)
+            out.append({'status': st, 'count': n, 'kind': rs[0]['kind'],
+                        'text': f'1 check {one}' if n == 1 else f'{n} checks {many}',
+                        'items': [r['name'] + (f': {r["reason"]}' if r['reason'] else '')
+                                  for r in rs]})
+    return out
+
+
+def _counts(rows):
+    n = {}
+    for r in rows:
+        n[r['kind']] = n.get(r['kind'], 0) + 1
+    return [{'kind': k, 'count': n[k], 'words': breport.SC_KINDS[k]} for k in SETUP_KIND_ORDER
+            if n.get(k)]
+
+
+def _takeaway(row, sc_, label, names):
+    kind, t = breport._sc_takeaway(row, sc_, label, names)
+    return kind, clean(t)
+
+
+def setup_view(result):
+    """The set-up check for the page (``setup_check`` of a result): product, scope, route, per
+    checked pass the closest margin and the rows (margin rows with their bar; the others as one
+    collapsed line per kind), the route rows, the rows against limits the tool computes itself,
+    the sentences and limitations."""
+    sc_ = result.get('setup_check')
+    if not isinstance(sc_, dict) or sc_.get('not_supplied'):
+        return {'available': False, 'reason': 'no set-up check in this result'}
+    bad = breport._bad(sc_)
+    if bad:
+        return {'available': False, 'reason': clean(words(bad))}
+    rt = sc_.get('route') or {}
+    names_case = breport._sc_names(sc_, rt.get('case_pass_label'), result)
+    passes = []
+    last = (rt.get('checked_labels') or [None])[-1]
+    route_w = (sc_.get('weakest') or {}).get('label')
+    for p in sc_.get('passes') or []:
+        names = breport._sc_names(sc_, p['label'], result)
+        w = p.get('weakest') or {}
+        rows = [_row_view(r, sc_, p['label'], names, w) for r in p.get('rows') or []]
+        wrow = next((r for r in p.get('rows') or [] if r.get('class_id') == w.get('class_id')),
+                    None)
+        closest = None
+        if wrow is not None:
+            k, t = _takeaway(wrow, sc_, p['label'], names)
+            closest = {'kind': k, 'words': breport.SC_KINDS[k], 'text': t,
+                       'name': clean(wrow.get('plain_name') or ''),
+                       'margin': clean(breport._sc_margin(wrow))}
+        mr = p.get('model_range') or {}
+        doubt = ('Doubtful: ' + '; '.join(mr.get('reasons') or []) + '.'
+                 if mr.get('status') == 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL' else '')
+        shown = [r for r in rows if r['status'] in breport.SC_MARGIN_STATUSES]
+        groups = []
+        for gid, title in breport.SC_GROUPS:
+            rs = [r for r in shown if r['group'] == gid]
+            if rs:
+                groups.append({'id': gid, 'title': title, 'rows': rs})
+        rest = [r for r in shown if r['group'] not in dict(breport.SC_GROUPS)]
+        if rest:
+            groups.append({'id': 'other', 'title': 'Other', 'rows': rest})
+        passes.append({'label': p['label'], 'short': _short(p['label']),
+                       'pass_name': p.get('pass_name') or p['label'],
+                       'is_case_pass': bool(p.get('is_case_pass')),
+                       'is_last': p['label'] == last, 'closest_of_route': p['label'] == route_w,
+                       'doubtful': clean(words(doubt)), 'counts': _counts(rows),
+                       'closest': closest, 'groups': groups,
+                       'cannot_say': _cannot_say([r for r in rows if r not in shown]),
+                       'estimate_names': names})
+    rr_ = [_row_view(r, sc_, None, names_case) for r in sc_.get('route_rows') or []]
+    route_shown = [r for r in rr_ if r['status'] in breport.SC_MARGIN_STATUSES]
+    near = []
+    rows_by = {(p['label'], r.get('class_id')): r for p in sc_.get('passes') or []
+               for r in p.get('rows') or []}
+    for x in sc_.get('closest_to_computed_limits') or []:
+        row = rows_by.get((x.get('label'), x.get('class_id')))
+        kind, w_ = _sv_kind_words(row) if row else ('no_comparison', '')
+        near.append({'kind': kind, 'status_words': w_, 'short': _short(x.get('label')),
+                     'text': clean(breport.sc_plain(x.get('sentence') or '',
+                                                    breport._sc_names(sc_, x.get('label'),
+                                                                      result)))})
+    pr = sc_.get('product') or {}
+    scope = (sc_.get('product_scope') or {}).get('sentence') or ''
+    dbl = breport.SC_DOUBLED_WORDS.get(rt.get('last_pass_doubled'))
+    doubled_first = ('Whether the last pass is doubled is not entered; set it under What are '
+                     'you rolling (More details, Material).'
+                     if rt.get('last_pass_doubled') in ('either', 'inferred_yes') else
+                     'The last pass is doubled and is not checked; the check stops at the pass '
+                     'before it.' if rt.get('last_pass_doubled') == 'yes' else '')
+    final = next((p for p in passes if p['is_last']), passes[-1] if passes else None)
+    head = ''
+    if final and final['closest']:
+        head = (f'On {final["pass_name"]}, the last checked pass, the margin closest to an '
+                f'entered or published limit: {final["closest"]["text"]}')
+    elif final:
+        head = (f'On {final["pass_name"]} no row has a margin against an entered or published '
+                'limit.')
+    else:
+        head = 'No pass of the route is checked. ' + (doubled_first or
+                                                    'The route has no checked pass.')
+    route_note = ''
+    rw = next((p for p in passes if p['closest_of_route']), None)
+    if rw is not None and final is not None and rw is not final and rw['closest']:
+        route_note = (f'Closest over the whole route: on {rw["pass_name"]}, '
+                      f'{rw["closest"]["name"][:1].lower()}{rw["closest"]["name"][1:]}, '
+                      f'{rw["closest"]["margin"]}.')
+    left = rt.get('left_out') or []
+    return _no_verdict_words({
+        'available': True, 'statement': SETUP_STATEMENT,
+        'product': {'id': pr.get('id'), 'name': pr.get('name') or ''},
+        'scope_sentence': clean(scope), 'doubled_sentence': doubled_first,
+        'route': {'shorts': [_short(x) for x in rt.get('labels') or []],
+                  'checked': [_short(x) for x in rt.get('checked_labels') or []],
+                  'case_pass': _short(rt.get('case_pass_label')) if rt.get('case_pass_label')
+                  else None, 'left_out': [_short(x) for x in left],
+                  'rule': ('the route as entered' if 'route_labels' in (rt.get('rule') or '')
+                           else clean(rt.get('rule') or '')),
+                  'doubled_words': (dbl[:1].upper() + dbl[1:] + '.') if dbl else ''},
+        'headline': {'text': head, 'route_note': route_note,
+                     'kind': final['closest']['kind'] if final and final['closest']
+                     else 'no_comparison'},
+        'passes': passes, 'default_pass': final['label'] if final else None,
+        'route_rows': route_shown,
+        'route_cannot_say': _cannot_say([r for r in rr_ if r not in route_shown]),
+        'computed_limits': near,
+        'legend': [{'kind': k, 'words': breport.SC_KIND_LEGEND[k]} for k in SETUP_KIND_ORDER],
+        'origins': [{'origin': o, 'words': breport.SC_ORIGIN_WORDS[o]}
+                    for o in SETUP_LEGEND_ORIGINS],
+        'how_to_read': SETUP_HOW_TO_READ,
+        'estimates': [{'name': names_case.get(k, ''), 'what': breport.SC_LEVEL_WHAT[k]}
+                      for k in breport.SC_LEVEL_INTERNAL],
+        'notes': [clean(breport.sc_plain(t, names_case)) for t in sc_.get('sentences') or []],
+        'limitations': [clean(breport.sc_plain(t, names_case))
+                        for t in sc_.get('limitations') or []],
+        'gauge_note': ('The gauge variation of a thickness row is what the model expects at a '
+                       'held screw position from the stated disturbances, not a prediction of '
+                       'the mill\'s gauge performance.'),
+    })
+
+
+# ----------------------------------------------------------------------------- Part B
+MOVES_HOW_TO_READ = (
+    'For each margin at risk, the settings that move it most, each for the smaller step of the '
+    'run with the other settings held. The arrow and the bar say what raising the setting by '
+    'that step does: up and to the right more room to the limit, down and to the left less; '
+    'bars compare the settings of one margin.')
+WINDOWS_HOW_TO_READ = (
+    'One setting at a time, the others held. The grey track is the range searched, the black '
+    'tick the setting now. Solid to where a margin is used up (end mark), solid to the end of '
+    'the range when none is used up there, light where it is used up by an amount not known; '
+    'nothing is drawn where there is no window.')
+
+
+def _arrow(c):
+    """The arrow of a margin change per step of raising the setting (L17: from the sign)."""
+    if not _isnum(c) or c == 0:
+        return {'arrow': 'none', 'words': 'no change'}
+    return ({'arrow': 'up', 'words': 'more room'} if c > 0 else
+            {'arrow': 'down', 'words': 'less room'})
+
+
+def _moves_view(sv, sc_, result):
+    rows_by = {p['label']: {r['class_id']: r for r in p.get('rows') or []}
+               for p in sc_.get('passes') or []}
+    settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
+                   for p in sv.get('passes') or []}
+    groups = []
+    for gid, title in (('entered_or_published', 'Against entered or published limits'),
+                       ('computed_by_the_tool', 'Beside, against a limit the tool computes '
+                                                'itself')):
+        items = []
+        for m in [x for x in sv.get('moves') or [] if x.get('group') == gid]:
+            names = breport._sc_names(sc_, m.get('label'), result)
+            row = rows_by.get(m.get('label'), {}).get(m.get('class_id'))
+            kind, w_ = _sv_kind_words(row) if row else ('no_comparison', '')
+            settings = settings_by.get(m.get('label'), {})
+            mm = m.get('moved_most_by') or []
+            cmax = max([abs(x['change_per_step']) for x in mm
+                        if _isnum(x.get('change_per_step'))] or [0])
+            u = breport._sc_cell_unit(sv, m) or breport._sc_diff_unit((row or {}).get(
+                'value_unit'))
+            by = []
+            for x in mm:
+                s = settings.get(x.get('setting')) or {}
+                c = x.get('change_per_step')
+                sub = [breport.sc_plain(x['estimate'], names)] if x.get('estimate') else []
+                sub.append(breport.SENS_CELL_WORDS.get(x.get('status'), ''))
+                a = _arrow(c)
+                by.append(dict(a, setting=clean(s.get('words') or x.get('setting') or ''),
+                               step=breport._sc_step(s),
+                               amount=(scheck.q(abs(c), u) if _isnum(c) else ''),
+                               share=(abs(c) / cmax if _isnum(c) and cmax > 0 else 0.0),
+                               change=c, end=x.get('end'),
+                               end_words=breport.SC_END_WORDS.get(x.get('end'), '')
+                               if x.get('end') else '',
+                               note=clean('; '.join(t for t in sub if t))))
+            gaps = []
+            for key, what in (('not_linked_in_the_model', 'no link in the model (a gap of the '
+                               'model that says nothing about the mill)'),
+                              ('no_effect_at_this_point', 'no effect at this point (below what '
+                               'the model resolves)')):
+                ks = m.get(key) or []
+                if ks:
+                    gaps.append(f'{what}: ' + ', '.join(settings.get(k, {}).get('words', k)
+                                                        for k in ks))
+            items.append({'name': clean(m.get('plain_name') or ''), 'pass_name':
+                          m.get('pass_name') or '', 'short': _short(m.get('label')),
+                          'kind': kind, 'status_words': w_,
+                          'margin': clean(breport._sc_margin(row)) if row else '',
+                          'moved_by': by, 'apart': [clean(g) for g in gaps],
+                          'sentence': clean(breport.sc_plain(m.get('sentence') or '', names))})
+        if items:
+            groups.append({'id': gid, 'title': title, 'items': items})
+    return groups
+
+
+def _statements_view(sv, sc_, result):
+    rows_by = {p['label']: {r['class_id']: r for r in p.get('rows') or []}
+               for p in sc_.get('passes') or []}
+    settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
+                   for p in sv.get('passes') or []}
+    out = []
+    for ps in sv.get('pass_statements') or []:
+        lab = ps.get('label')
+        names = breport._sc_names(sc_, lab, result)
+        settings = settings_by.get(lab, {})
+        outside = []
+        for a in ps.get('already_outside') or []:
+            row = rows_by.get(lab, {}).get(a.get('class_id'))
+            kind, w_ = _sv_kind_words(row) if row else ('outside', 'outside the limit')
+            bb = a.get('brought_back_by') or []
+            how = ('; '.join(breport._sc_bring_back(b, settings, names) for b in bb) if bb else
+                   'no setting of the list brings it back within its limit inside the range '
+                   'searched (linear estimates)')
+            outside.append({'kind': kind, 'status_words': w_,
+                            'name': clean(a.get('plain_name') or ''), 'how': clean(how) + '.'})
+        fe = ps.get('friction_ends') or {}
+        out.append({'label': lab, 'pass_name': next(
+            (p.get('pass_name') for p in sv.get('passes') or [] if p.get('label') == lab), lab),
+            'already_outside': outside,
+            'not_counted': [clean(f'{x["plain_name"]}: {breport.sc_plain(x["reason"], names)}')
+                            for x in ps.get('not_counted') or []],
+            'friction_ends': clean(breport.sc_plain(fe.get('sentence') or '', names)),
+            'friction_settings': list(fe.get('settings') or []),
+            'sentence': clean(breport.sc_plain(ps.get('sentence') or '', names))})
+    return out
+
+
+def _unit_words(t):
+    """A setting unit of the engine in plant words (the heat-transfer coefficient)."""
+    return t.replace('W/m2K', 'W/(m²·K)') if isinstance(t, str) else t
+
+
+def _window_end_view(ws, s, names, end):
+    """One row of a setting (one friction end, or the setting without ends): the bar and the
+    words of each direction, only what the windows hold (``band_report.sc_window_extent``)."""
+    dn = next((w for w in ws if w.get('direction') == 'lower'), None)
+    up = next((w for w in ws if w.get('direction') == 'raise'), None)
+    dirs = []
+    for d, w in (('down', dn), ('up', up)):
+        if w is None:
+            continue
+        kind, near, far = breport.sc_window_extent(w, s)
+        wk, wwords, _ = breport.SC_WINDOW.get(w.get('window_status'),
+                                              ('w-none', 'not established', ''))
+        dirs.append({'dir': d, 'status': w.get('window_status'), 'mark': wk,
+                     'status_words': wwords,
+                     'amount': _unit_words(clean(breport._sc_amount(w, s, names))),
+                     'ends_it': clean(breport._sc_ends_it(w, names)),
+                     'only_no_effect': bool(w.get('only_no_effect')),
+                     'segment': ({'kind': kind, 'near': near, 'far': far}
+                                 if kind is not None else None)})
+    v, rng = s.get('value'), s.get('range') or []
+    bar = None
+    if _isnum(v) and len(rng) == 2 and all(_isnum(x) for x in rng):
+        bar = {'value': v, 'low': rng[0], 'high': rng[1],
+               'value_words': _unit_words(scheck.q(v, s.get('unit'))),
+               'low_words': _unit_words(scheck.q(rng[0], s.get('unit'))),
+               'high_words': _unit_words(scheck.q(rng[1], s.get('unit')))}
+    return {'end': end, 'end_words': breport.SC_END_WORDS.get(end, '') if end else '',
+            'bar': bar, 'directions': dirs}
+
+
+def _windows_view(sv, sc_, result):
+    out = []
+    wins = sv.get('windows') or []
+    for p in sv.get('passes') or []:
+        lab = p['label']
+        names = breport._sc_names(sc_, lab, result)
+        ws_p = [w for w in wins if w.get('label') == lab]
+        if not ws_p:
+            continue
+        outside = []
+        for w in ws_p:
+            for a in w.get('already_outside') or []:
+                if clean(a['plain_name']) not in outside:
+                    outside.append(clean(a['plain_name']))
+        settings = []
+        for s in p.get('settings') or []:
+            if s.get('status') != 'COMPUTED':
+                settings.append({'id': s['name'], 'words': clean(s.get('words') or ''),
+                                 'not_available': clean(s.get('reason') or ''), 'rows': []})
+                continue
+            short, qual = breport._sc_setting_name(s)
+            ends = s.get('ends') or [None]
+            rows = []
+            for end in ends:
+                ws = [w for w in ws_p if w.get('setting') == s['name']
+                      and (end is None or w.get('end') == end)]
+                if ws:
+                    rows.append(_window_end_view(ws, s, names, end))
+            settings.append({'id': s['name'], 'words': clean(short), 'qualifier': clean(qual),
+                             'now': _unit_words(scheck.q(s.get('value'), s.get('unit')))
+                             if s.get('value') is not None else '',
+                             'range_from': clean(s.get('range_from') or ''),
+                             'two_ends': len(ends) > 1, 'rows': rows,
+                             'not_available': ''})
+        sentences = [clean(breport.sc_plain(w['sentence'], names))
+                     for w in sv.get('setting_windows') or [] if w.get('label') == lab]
+        out.append({'label': lab, 'pass_name': p.get('pass_name') or lab,
+                    'already_outside': outside, 'settings': settings,
+                    'sentences': sentences})
+    return out
+
+
+def setup_sensitivity_view(result):
+    """Part B for the page: per pass the statement (what is already outside, with what would
+    bring it back), the friction-ends sentence, "what moves the closest limits" (with the arrow
+    of each change from its sign) and "how far each setting can go" (one block per setting, two
+    named rows for a setting with two friction ends)."""
+    sc_ = result.get('setup_check') or {}
+    sv = sc_.get('sensitivity') if isinstance(sc_, dict) else None
+    if not isinstance(sv, dict) or sv.get('not_supplied'):
+        return {'available': False, 'reason': 'not run'}
+    bad = breport._bad(sv)
+    if bad:
+        return {'available': False, 'reason': clean(words(bad))}
+    names = breport._sc_names(sc_, (sc_.get('route') or {}).get('case_pass_label'), result)
+    pn = ', '.join(p.get('pass_name') or p['label'] for p in sv.get('passes') or [])
+    return _no_verdict_words({'available': True,
+            'intro': (f'From {sv.get("state_count", "")} re-solved states of {pn}, one setting at '
+                      'a time with the others held; a window is a linear estimate checked by '
+                      'one re-solved state.'),
+            'statements': _statements_view(sv, sc_, result),
+            'moves': _moves_view(sv, sc_, result), 'moves_how_to_read': MOVES_HOW_TO_READ,
+            'windows': _windows_view(sv, sc_, result),
+            'windows_how_to_read': WINDOWS_HOW_TO_READ,
+            'window_legend': [{'mark': v[0], 'words': v[1], 'meaning': v[2]}
+                              for v in breport.SC_WINDOW.values()],
+            'end_words': dict(breport.SC_END_WORDS),
+            'speed_terms': [clean(breport.sc_plain(t['sentence'], names))
+                            for t in (sv.get('speed_terms') or {}).values()],
+            'limitations': [clean(breport.sc_plain(t, names)) for t in sv.get('limitations')
+                            or []],
+            'flags': list(sv.get('flags') or [])})
+
+
+# ----------------------------------------------------------------------------- the offer
+def _checked_passes(case, result):
+    sc_in = bd.validate_case(copy.deepcopy(case))['setup_check']
+    labels = (result.get('setup_check') or {}).get('route', {}).get('checked_labels') or []
+    passes, _, _ = scheck.route(bd.validate_case(copy.deepcopy(case)), sc_in)
+    return [p for p in passes if p['label'] in labels], sc_in
+
+
+def sensitivity_plan(case, result, passes='last_checked'):
+    """How many re-solved states the sensitivity run of this case takes, from the run's own plan
+    (``setup_sensitivity.plan``): the first round exactly (base, the state the solver
+    tolerances tightened tenfold and four states per setting and end, with the next pass for the
+    exit gauge), the stencils at the other friction ends, and at most one check state per
+    setting, end and direction (fewer when a window has nothing to check). Returns
+    {'passes', 'first', 'other_ends', 'checks_at_most', 'low', 'high', 'workers'}."""
+    checked, _ = _checked_passes(case, result)
+    v = bd.validate_case(copy.deepcopy(case))
+    ctx = types.SimpleNamespace(case=v, checked=checked)
+    sv = {'passes': passes, 'settings': None, 'workers': None}
+    ents, jobs = ssens.plan(ctx, sv)
+    other, checks = 0, 0
+    for ent in ents:
+        if ent.get('status') != 'COMPUTED':
+            continue
+        nxt = 2 if ent.get('next') is not None else 1
+        for s in ent['settings']:
+            if s['status'] != 'COMPUTED':
+                continue
+            ends = s.get('ends') or [None]
+            other += 4 * (len(ends) - 1)
+            checks += 2 * len(ends) * (nxt if s['name'] == 'reduction' else 1)
+    first = len(jobs)
+    return {'passes': [scheck.pass_name(e['label'], e['p']['src']) if e.get('p') else e['label']
+                       for e in ents],
+            'first': first, 'other_ends': other, 'checks_at_most': checks,
+            'low': first + other, 'high': first + other + checks,
+            'workers': ssens.workers_to_use(sv)}
+
+
+def _seconds(s):
+    return f'{int(round(s))} s' if s < 90 else f'{s / 60:.1f} min'.replace('.0 min', ' min')
+
+
+def _span_time(lo, hi):
+    """'40 s to 2 minutes', 'about 2 to 7 minutes' (an estimate: whole minutes above 90 s)."""
+    if hi < 90:
+        return f'{int(round(lo))} to {int(round(hi))} s'
+    if lo < 90:
+        return f'{int(round(lo))} s to {max(2, int(round(hi / 60)))} minutes'
+    a, b = max(1, int(round(lo / 60))), max(2, int(round(hi / 60)))
+    return f'{a} to {max(a + 1, b)} minutes'
+
+
+def sensitivity_offer(result, case, elapsed_s):
+    """The announced step "What moves it, and how far each setting can go" for a set-up result
+    without it: its cost from the plan of the run (``sensitivity_plan``) and a time estimate from
+    the measured time of the table run that just finished (its pace per computed pass, shared
+    over the processes of the run). An estimate, said as one; None when there is nothing to
+    offer (no set-up check, or the run is already in the result)."""
+    sc_ = result.get('setup_check')
+    if not isinstance(sc_, dict) or sc_.get('not_supplied') or breport._bad(sc_):
+        return None
+    sv = sc_.get('sensitivity')
+    if isinstance(sv, dict) and not sv.get('not_supplied'):
+        return None
+    try:
+        plan = sensitivity_plan(case, result)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+    if not plan['passes'] or not _isnum(elapsed_s) or elapsed_s <= 0:
+        return None
+    n_table = max(1, len((sc_.get('route') or {}).get('checked_labels') or []))
+    w = max(1, plan['workers'])
+    # two readings of the measured table time [D, SPEC24 package 10: analyst choice]: as if
+    # each of its passes took an equal share of it (the fewest states, shared over the
+    # processes), and as if each of its rounds (the pass under study, then the other passes up
+    # to w at a time) took as long as the whole round (the most states, round by round)
+    rounds = 1 + -(-(n_table - 1) // w)
+    lo_s = plan['low'] * elapsed_s / n_table / w
+    hi_s = -(-plan['high'] // w) * elapsed_s / rounds
+    what = ', '.join(plan['passes'])
+    total = _span_time(elapsed_s + lo_s, elapsed_s + hi_s)      # what the user waits, once
+    text = (f'It re-solves {what}, {plan["low"]} to {plan["high"]} times, up to {w} at a time: '
+            f'every setting of the list moved by two steps each way ({plan["first"]} states, with '
+            'the operating point), the settings that act through the oil film again at the '
+            f'tool\'s other friction assumption ({plan["other_ends"]}), and at most one check per '
+            f'window (up to {plan["checks_at_most"]}). The table is computed again first; it just '
+            f'took {_seconds(elapsed_s)} for its {n_table} {"pass" if n_table == 1 else "passes"}. '
+            f'At that pace the whole step takes roughly {total}, the table again included: an '
+            'estimate from this run, not a promise. You can leave the page; the run stays under '
+            'Previous runs.')
+    return {'passes': plan['passes'], 'states_low': plan['low'], 'states_high': plan['high'],
+            'first': plan['first'], 'other_ends': plan['other_ends'],
+            'checks_at_most': plan['checks_at_most'], 'workers': w,
+            'table_s': elapsed_s, 'table_passes': n_table,
+            'estimate_s': [elapsed_s + lo_s, elapsed_s + hi_s],
+            'extra_s': [lo_s, hi_s], 'text': text,
+            'total': total, 'button': f'Compute what moves it (roughly {total})'}
+
+
+SETUP_FLAGS = scheck.TOP_FLAGS + (ssens.STATE_FAILED_FLAG, ssens.LINK_FLAG, ssens.HEATERS_FLAG,
+                                  ssens.LAW_FAILED_FLAG)
+SETUP_STANDING = (
+    'The set-up check compares model values with published or entered limits; neither is a '
+    'plant measurement, and nothing here has been compared with a mill.',
+    'It models one stand of a four-high mill; a product usually rolled on a tandem mill is '
+    'marked, not hidden.',
+    'No verdict: no row says whether a product is rejected; read the margins and their '
+    'statuses.',
+)
+
+
+def setup_summary(result, case=None):
+    """The plain summary of a set-up run (the set-up path, ``result['path'] == 'setup'``): the
+    set-up views, the flags in plain words and the standing statements; no shortlist (the
+    set-up path does not score causes)."""
+    case = case if case is not None else result['inputs']
+    sv = setup_view(result)
+    out = {'schema': SCHEMA, 'status': result['status'], 'way_in': 'setup',
+           'status_words': SETUP_STATEMENT, 'case_name': result.get('case_name'),
+           'synthetic': result.get('synthetic'),
+           'headline': {'text': sv.get('headline', {}).get('text') or
+                        ('The set-up check could not be shown: ' + sv.get('reason', '') + '.')},
+           'setup_view': sv, 'setup_sensitivity_view': setup_sensitivity_view(result),
+           'flags_plain': _flags_plain(result),
+           'limitations': list(SETUP_STANDING),
+           'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
+                                                             'exit_thickness_m', 'width_m',
+                                                             'exit_speed_m_s')},
+           'product': result['inputs']['material'].get('product'),
+           'roll_gap_failed': bool(result.get('bite_error'))}
+    json.dumps(out, allow_nan=False)
+    return out
+
+
 def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     """JSON-ready plain summary of an engine result. ``case``: the case as entered (default:
     the result's inputs); ``value_origins_``: {dotted key: origin} (default: from the case's
@@ -7652,6 +8608,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     if not isinstance(result, dict) or not isinstance(result.get('hypotheses'), list):
         raise ValueError('not a band screening result (no hypotheses): the product survey and '
                          'other results have no plain summary')
+    if result.get('path') == 'setup':                 # SPEC24 package 10: the set-up path
+        return setup_summary(result, case)
     case = case if case is not None else result['inputs']
     origins = value_origins_ if value_origins_ is not None else value_origins(case)
     own = (not case.get('synthetic', True)) if own_mill is None else own_mill

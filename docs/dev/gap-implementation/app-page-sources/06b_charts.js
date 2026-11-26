@@ -614,7 +614,8 @@
     var h = '<details class="addons" data-more="addons"' + (open ? ' open' : '') + '><summary><span class="a-title">Add what else you have (optional)</span> <span class="small soft" data-view="addoncount">' + addonCountHtml() + '</span></summary>' +
       '<p class="howto">A flatness roll, a gauge, a scan, pass records, oil data, or a model choice: each adds what it would show to the result. None of them changes the shortlist unless a model choice says so.</p><ul class="groups">';
     M.addon_groups.forEach(function (g) {
-      var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && shown(q) && visible(q); });
+      var moved = isSetup() ? setupMoved() : [];
+      var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && shown(q) && visible(q) && moved.indexOf(q.id) < 0; });
       // plain sub-headings of a long group: a divider before the first shown question of each part
       var sub = {};
       (g.subheadings || []).forEach(function (sh) {

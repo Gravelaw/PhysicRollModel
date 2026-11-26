@@ -1,6 +1,9 @@
   // ------------------------------------------------------------------ question widgets
   // ctx: {get(id), prefix} lets the same widgets edit the form answers or pending changes
   var FORM = {get: val, prefix: 'f', origin: true};
+  // the route on the set-up path: the same question with the set-up path's help (SPEC24 p. 10)
+  var SETUP_FORM = {get: val, prefix: 'f', origin: true, help: {route: function () { return M.setup_words.route_help; }},
+    wording: {route: function () { return M.setup_words.route_wording; }}};
 
   function unitText(q) { return q.unit_label ? '<span class="unit">' + esc(q.unit_label) + '</span>' : ''; }
   function fmtVal(q, v) {
@@ -57,6 +60,7 @@
     var unk = q.unknown === 'preset' ? null : "Don't know / not checked";
     // nozzle marks: views of the drawing model (one stored answer, see apply_nozzle_edit)
     if (q.id === 'blocked_nozzles' && ctx.prefix === 'f') { return '<div data-view="blocked">' + blockedView() + '</div>'; }
+    if (q.id === 'thickness_class' && ctx.prefix === 'f') { return '<div data-view="tclass">' + VIEWS.tclass() + '</div>'; }
     if (q.id === 'coverage_blocked_nozzles' && ctx.prefix === 'f' && coverageView() !== null) { return '<div data-view="coverage">' + coverageView() + '</div>'; }
     var note = q.id === 'coverage_blocked_nozzles' && ctx.prefix === 'f' ? '<div data-view="covnote">' + coverageNote() + '</div>' : '';
     if (q.kind === 'yesno') {
@@ -99,29 +103,31 @@
     var rows = Array.isArray(ctx.get(q.id)) ? ctx.get(q.id) : [];
     var h = '<div class="scrollbox"><table class="listedit"><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '') + '</th>'; });
-    if (q.id === 'route') { h += '<th scope="col">Bands show</th>'; }
+    if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
     rows.forEach(function (row, i) {
       h += '<tr>';
-      q.fields.forEach(function (f) {
+      q.fields.forEach(function (f, k) {
         var v = row[f.name], a = ' data-list="' + q.id + '" data-row="' + i + '" data-field="' + f.name + '"';
+        // the field's label for the phone layout (one block per entry, labelled fields)
+        var tdo = '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '" data-label="' + esc(f.label + (f.unit_label ? ' (' + f.unit_label + ')' : '')) + '">';
         var lab = ' aria-label="' + esc(f.label + ', entry ' + (i + 1)) + '"';
         if (f.kind === 'choice') {
-          h += '<td><select' + a + lab + '>' + f.choices.map(function (c) {
+          h += tdo + '<select' + a + lab + '>' + f.choices.map(function (c) {
             return '<option value="' + esc(c.value) + '"' + (c.value === v ? ' selected' : '') + '>' + esc(c.label) + '</option>';
           }).join('') + '</select></td>';
         } else if (f.kind === 'numbers') {
-          h += '<td><input type="text"' + a + lab + ' data-fkind="numbers" value="' + esc(Array.isArray(v) ? v.join(', ') : '') + '"></td>';
+          h += tdo + '<input type="text"' + a + lab + ' data-fkind="numbers" value="' + esc(Array.isArray(v) ? v.join(', ') : '') + '"></td>';
         } else if (f.kind === 'text') {
-          h += '<td><input type="text"' + a + lab + ' data-fkind="text" value="' + esc(v === null || v === undefined ? '' : v) + '"></td>';
+          h += tdo + '<input type="text"' + a + lab + ' data-fkind="text" value="' + esc(v === null || v === undefined ? '' : v) + '"></td>';
         } else {
-          h += '<td><input type="number" step="any"' + a + lab + ' data-fkind="number" value="' + (isNum(v) ? esc(v) : '') + '"></td>';
+          h += tdo + '<input type="number" step="any"' + a + lab + ' data-fkind="number" value="' + (isNum(v) ? esc(v) : '') + '"></td>';
         }
       });
       if (q.id === 'route') {
-        h += '<td><button type="button" class="btn link" data-route-use="' + i + '">Use as the pass</button></td>';
+        h += '<td class="lact"><span data-view="routepass:' + i + '">' + routePassHtml(i) + '</span></td>';
       }
-      h += '<td><button type="button" class="btn" data-list-del="' + q.id + '" data-row="' + i + '" aria-label="Remove entry ' + (i + 1) + '">Remove</button></td></tr>';
+      h += '<td class="ldel"><button type="button" class="btn" data-list-del="' + q.id + '" data-row="' + i + '" aria-label="Remove entry ' + (i + 1) + '" title="Remove"><span aria-hidden="true">✕</span><span class="rmw" aria-hidden="true"> Remove</span></button></td></tr>';
     });
     h += '</tbody></table></div><button type="button" class="btn" data-list-add="' + q.id + '">Add ' +
       (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
@@ -132,9 +138,9 @@
   function renderQ(q, ctx) {
     ctx = ctx || FORM;
     return '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
-      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(q.wording) +
+      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : q.wording) +
       (q.ask_first ? '' : '') + '</label>' +
-      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(q.help) + '</p>' +
+      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : q.help) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       widget(q, ctx) + typicalLine(q, ctx) + originMark(q, ctx) +
       '<div class="err" role="alert">' + esc(S.errors[q.id] || '') + '</div></div>';

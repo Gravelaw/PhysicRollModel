@@ -1,0 +1,288 @@
+  // ------------------------------------------------------------------ the set-up path (SPEC24 package 10)
+  // Words, order and status marks are the report's set-up part, sent by band_plain; the page
+  // draws every bar from the numbers of its own label (L17) and never computes a margin.
+  var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
+    causes: 'Shortlist of causes from a screening model, not compared with plant data',
+    setup: 'Margins from a screening model against published limits: not a verdict'};
+  function setTopbar() {
+    var sm = document.querySelector('.topbar .brand small');
+    if (sm) { sm.textContent = TOPBAR_SUB[S.view === 'front' ? 'front' : way()]; }
+  }
+  // the status marks of the report (one mark per kind; the words beside it carry the meaning)
+  var SC_MARK = {
+    within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
+    close: '<path d="M6 1 11 10.6H1z"/>',
+    outside: '<rect x="1" y="1" width="10" height="10" rx="1.5"/><path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" class="k"/>',
+    depends: '<circle cx="6" cy="6" r="4.8" class="o"/><path d="M6 1.2a4.8 4.8 0 0 1 0 9.6z"/>',
+    not_assessed: '<circle cx="6" cy="6" r="4.6" class="o"/><path d="M3.4 6h5.2" class="k2"/>',
+    no_comparison: '<circle cx="6" cy="6" r="4.6" class="o d"/>'};
+  var SC_WMARK = {'w-end': '<path d="M1 6h7" class="k3"/><path d="M9 1.5v9" class="k3"/>',
+    'w-free': '<path d="M1 6h8.5" class="k3"/><path d="M8 3l3 3-3 3" class="k3"/>',
+    'w-gap': '<path d="M1 6h2.5M5 6h2M8.5 6h2.5" class="k3"/>',
+    'w-none': '<circle cx="6" cy="6" r="4.6" class="o d"/>',
+    'w-bracket': '<path d="M1 6h4" class="k3"/><path d="M6 6h5" class="k3 dd"/><path d="M5.5 2.5v7M11 2.5v7" class="k2"/>',
+    'w-out': '<rect x="1" y="1" width="10" height="10" rx="1.5"/><path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" class="k"/>'};
+  function scMark(kind, marks) { return '<svg class="mk" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">' + (marks || SC_MARK)[kind] + '</svg>'; }
+  function chip(kind, words) { return '<span class="st k-' + esc(kind) + '">' + scMark(kind) + esc(words) + '</span>'; }
+  function wchip(mark, words) { return '<span class="ws ' + esc(mark) + '">' + scMark(mark, SC_WMARK) + esc(words) + '</span>'; }
+
+  // ------------------------------------------------------------------ inputs of the set-up path
+  function setupMoved() {
+    // questions of the new group that belong to another add-on group (the pinhole order): shown
+    // in the new group on this path only
+    return M.setup_addon_groups[0].questions.filter(function (id) { return Q[id] && Q[id].addon_group !== 'product_targets'; });
+  }
+  function setupLineHtml() {
+    var st = (model().setup || {}).product_targets || {filled: false, summary: 'not filled in'};
+    return '<span class="g-state ' + (st.filled ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (st.filled ? '●' : '○') + '</span> ' + esc(st.summary) + '</span>';
+  }
+  function setupGroupArea() {
+    var g = M.setup_addon_groups[0];
+    var open = S.openMore && S.openMore.setup_targets;
+    var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
+    return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
+      '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
+      qs.map(function (q) { return renderQ(q); }).join('') + '</details>';
+  }
+  function tclassView() {
+    var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
+    if (!m.product) { return '<p class="small soft">Choose the product under "What are you rolling?" first: the classes come from it.</p>'; }
+    if (!cs.length) { return '<p class="small soft">The catalogue gives no thickness tolerance class with a number for this product; enter your own tolerance below if the order has one.</p>'; }
+    var known = cs.some(function (c) { return c.name === v; });
+    return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
+      cs.map(function (c) {
+        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.sources.length ? ' — ' + c.sources.join(', ') + (c.read_tag ? ', read as ' + c.read_tag : '') : '');
+        return '<option value="' + esc(JSON.stringify(c.name)) + '"' + (c.name === v ? ' selected' : '') + '>' + esc(lab) + '</option>';
+      }).join('') + (v && !known ? '<option value="' + esc(JSON.stringify(v)) + '" selected>' + esc(v) + ' (not a class of this product)</option>' : '') + '</select>';
+  }
+  function setupSideText(sd) {
+    var parts = [], prod = sd.product, pname = '';
+    if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = p.name; } }); }); }
+    parts.push(pname ? 'Product: ' + pname + '.' : 'Product: not chosen yet (needed).');
+    var r = model().route, n = r && r.rows ? r.rows.length : 0;
+    parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered.' : 'Route: the pass under study alone.');
+    var g = sd.exit_gauge, sp = sd.exit_speed;
+    parts.push('Pass under study: ' + (isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') : 'gauge not set') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
+    var st = (model().setup || {}).product_targets;
+    parts.push('What the product must meet: ' + (st ? st.summary : 'not filled in') + '.');
+    parts.push((sd.starting_point || preset().label) + (sd.measured || sd.estimated ? ', ' + sd.measured + ' value' + (sd.measured === 1 ? '' : 's') + ' measured, ' + sd.estimated + ' estimated' : ', no values of your own yet') + (sd.own_mill ? ' (marked as your mill)' : '') + '.');
+    return parts;
+  }
+
+  // ------------------------------------------------------------------ the margin bar
+  // the margin as a share of its limit: the middle line is the limit, to the right the room left,
+  // to the left how far the value is past it, clipped at the whole limit ("‹" / "›" beyond);
+  // two estimates: solid where both are, light where only one reaches
+  var MB = {w: 200, h: 20, mid: 100, k: 88};
+  function marginBar(row) {
+    var b = row.bar;
+    if (!b) { return '<span class="nobar small soft">' + (row.class_id === 'roll_kiss' ? 'no share of the limit: a bending setting' : 'no share: in its own unit only') + '</span>'; }
+    function X(f) { return MB.mid + f * MB.k; }
+    var near = Math.abs(b.lo) < Math.abs(b.hi) ? b.lo : b.hi, far = near === b.lo ? b.hi : b.lo;
+    var s = '<svg class="mbar2" viewBox="0 0 ' + MB.w + ' ' + MB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc(row.tip) + '">';
+    s += '<rect class="trk" x="' + (MB.mid - MB.k) + '" y="8" width="' + (2 * MB.k) + '" height="4"/>';
+    if (b.lo < 0 && b.hi > 0) {
+      // the limit lies between the estimates: one light bar across it
+      s += '<rect class="seg2 k-' + row.kind + '" x="' + X(b.lo).toFixed(1) + '" y="4" width="' + (X(b.hi) - X(b.lo)).toFixed(1) + '" height="12" data-lo="' + b.lo + '" data-hi="' + b.hi + '"/>';
+    } else {
+      var a = Math.min(X(0), X(near)), w = Math.abs(X(near) - X(0));
+      if (w < 3) { a = near < 0 ? X(0) - 3 : X(0); w = 3; }       // a margin at or near zero stays visible
+      s += '<rect class="seg k-' + row.kind + '" x="' + a.toFixed(1) + '" y="4" width="' + w.toFixed(1) + '" height="12" data-lo="' + b.lo + '" data-hi="' + b.hi + '"/>';
+      if (far !== near) { var a2 = Math.min(X(near), X(far)); s += '<rect class="seg2 k-' + row.kind + '" x="' + a2.toFixed(1) + '" y="4" width="' + Math.abs(X(far) - X(near)).toFixed(1) + '" height="12"/>'; }
+    }
+    if (b.beyond_lo) { s += '<text x="1" y="15" font-size="13" class="beyond">‹</text>'; }
+    if (b.beyond_hi) { s += '<text x="' + (MB.w - 8) + '" y="15" font-size="13" class="beyond">›</text>'; }
+    return s + '<path class="lim" d="M' + MB.mid + ' 0V' + MB.h + '"/></svg>';
+  }
+
+  function rowHtml(r, open) {
+    var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
+    return '<li class="srow r-' + r.kind + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') + '</span></div>' +
+      '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>' +
+      '<div class="s3"><span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> <span class="lm">' + esc(r.limit) + '</span>' + og +
+      (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
+      '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
+  }
+  function cannotSayHtml(list, label) {
+    if (!list.length) { return ''; }
+    return '<div class="cannot"><p class="small soft">' + esc(label) + '</p>' + list.map(function (c) {
+      return '<details class="cs"><summary>' + chip(c.kind, '') + esc(c.text) + '</summary><ul class="small">' + c.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
+    }).join('') + '</div>';
+  }
+  function countsHtml(cs) {
+    return cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0; })
+      .map(function (c) { return '<span class="cnt k-' + c.kind + '">' + scMark(c.kind) + c.count + '</span>'; }).join('');
+  }
+  function passCard(v) {
+    var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
+    var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
+    if (!p) { return ''; }
+    // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
+    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x) {
+      var on = x.label === p.label;
+      return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '">' +
+        '<span class="pt">' + esc(x.short) + (x.is_case_pass ? '<span class="sr"> (pass under study)</span>' : '') + '</span>' +
+        '<span class="pc">' + countsHtml(x.counts) + '</span></button>';
+    }).join('') + '</div>';
+    var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
+    if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
+    body += p.closest ? '<p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
+    body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
+    body += p.groups.map(function (g) { return '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + g.rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }).join('');
+    if (p.is_last && v.route_rows.length) {
+      body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + v.route_rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>';
+    }
+    body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
+    if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
+    return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
+      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel">' + body + '</div>' +
+      (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
+        v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
+      '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
+      v.estimates.map(function (e) { return '<li>“' + esc(e.name) + '”: the roll model with ' + esc(e.what) + '.</li>'; }).join('') +
+      '<li>' + esc(v.gauge_note) + '</li>' + v.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + v.limitations.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></section>';
+  }
+
+  function setupTop(sum, run) {
+    var v = sum.setup_view;
+    var rt = v.route;
+    var h = '<section class="card setup-top"><p class="eyebrow">Set-up check</p><h2>' + esc(v.product.name) + '</h2>';
+    if (v.scope_sentence) { h += '<p class="banner">' + esc(v.scope_sentence) + '</p>'; }
+    if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
+    h += '<p class="stmt">' + esc(v.statement) + '</p>';
+    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.text) + '</p>';
+    if (v.headline.route_note) { h += '<p>' + esc(v.headline.route_note) + '</p>'; }
+    h += '<p class="route small">Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
+      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.</p>';
+    h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
+      return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
+        chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') + '</li>';
+    }).join('') + '</ul>';
+    h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
+    h += profileLine(sum, run) + '</section>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------ Part B
+  function offerCard(sum, run) {
+    var o = sum.sensitivity_offer;
+    if (!o) { return ''; }
+    return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+      '<p class="takeaway-line">Not computed yet: it is its own step, because it takes minutes.</p><p>' + esc(o.text) + '</p>' +
+      '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p></section>';
+  }
+  function arrowSvg(a) {
+    if (a === 'none') { return '<span class="arrow none" data-arrow="none" aria-hidden="true">–</span>'; }
+    return '<svg class="arrow ' + a + '" data-arrow="' + a + '" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">' +
+      (a === 'up' ? '<path d="M7 1.5 12.5 9H9v3.5H5V9H1.5z"/>' : '<path d="M7 12.5 1.5 5H5V1.5h4V5h3.5z"/>') + '</svg>';
+  }
+  function moveBar(x) {
+    if (!isNum(x.change) || x.change === 0) { return ''; }
+    var mid = 60, ln = (mid - 3) * x.share, a = x.change > 0 ? mid : mid - ln;
+    return '<svg class="mvbar" viewBox="0 0 120 12" aria-hidden="true"><rect class="' + (x.change > 0 ? 'more' : 'less') + '" x="' + a.toFixed(1) + '" y="1" width="' + ln.toFixed(1) + '" height="10"/><path class="lim" d="M60 0V12"/></svg>';
+  }
+  function frictionBox(st) {
+    return st.friction_ends ? '<div class="ends"><p><strong>Two ends, each an assumption of the tool.</strong> ' + esc(st.friction_ends) + '</p></div>' : '';
+  }
+  function movesCard(sv) {
+    var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2><p class="small soft">' + esc(sv.intro) + '</p>';
+    sv.statements.forEach(function (st) {
+      if (st.already_outside.length) {
+        h += '<h3>On ' + esc(st.pass_name) + ', already outside at the operating point</h3><ul class="outlist">' + st.already_outside.map(function (a) {
+          return '<li>' + chip(a.kind, a.status_words) + ' <b>' + esc(a.name) + '</b>: ' + esc(a.how) + '</li>';
+        }).join('') + '</ul>';
+      }
+      h += frictionBox(st);
+    });
+    h += '<p class="howto">' + esc(sv.moves_how_to_read) + '</p>';
+    sv.moves.forEach(function (g) {
+      h += '<h3 class="grp">' + esc(g.title) + '</h3>';
+      g.items.forEach(function (m) {
+        h += '<div class="mv"><p class="mvh">' + chip(m.kind, m.status_words) + ' <b>' + esc(m.name) + '</b> on ' + esc(m.short) + (m.margin ? '<span class="cond">' + esc(m.margin) + '</span>' : '') + '</p><ul class="mvl">' +
+          m.moved_by.map(function (x) {
+            return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><span class="mvw">Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
+              '<span class="cond">' + esc(x.note) + '</span></span></li>';
+          }).join('') + (m.moved_by.length ? '' : '<li>No setting of the list moves it.</li>') + '</ul>' +
+          (m.apart.length ? '<details class="apart"><summary>Settings that do not move it here</summary><p class="cond">' + esc(m.apart.join('; ')) + '.</p></details>' : '') + '</div>';
+      });
+    });
+    return h + '</section>';
+  }
+  var WB = {w: 240, h: 26, x0: 8, x1: 232};
+  function windowBar(row) {
+    var b = row.bar;
+    if (!b) { return ''; }
+    var pts = [b.low, b.high, b.value];
+    row.directions.forEach(function (d) { if (d.segment) { var sg = d.dir === 'up' ? 1 : -1; pts.push(b.value + sg * d.segment.near, b.value + sg * d.segment.far); } });
+    var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts);
+    if (!(hi > lo)) { return ''; }
+    function X(t) { return WB.x0 + (WB.x1 - WB.x0) * (t - lo) / (hi - lo); }
+    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
+      '<rect class="track" x="' + X(b.low).toFixed(1) + '" y="11" width="' + (X(b.high) - X(b.low)).toFixed(1) + '" height="4"/>';
+    row.directions.forEach(function (d) {
+      var g = d.segment; if (!g) { return; }
+      var sg = d.dir === 'up' ? 1 : -1, a = X(b.value), e = X(b.value + sg * g.near);
+      s += '<rect class="seg ' + g.kind + '" data-dir="' + d.dir + '" data-kind="' + g.kind + '" x="' + Math.min(a, e).toFixed(1) + '" y="8" width="' + Math.abs(e - a).toFixed(1) + '" height="10"/>';
+      if (g.kind === 'bracket' && g.far > g.near) { var e2 = X(b.value + sg * g.far); s += '<rect class="seg bracket2" data-dir="' + d.dir + '" data-kind="bracket_unknown" x="' + Math.min(e, e2).toFixed(1) + '" y="8" width="' + Math.abs(e2 - e).toFixed(1) + '" height="10"/>'; }
+      if (g.kind === 'end') { s += '<path class="stop" d="M' + e.toFixed(1) + ' 3V23"/>'; }
+    });
+    return s + '<path class="now" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
+  }
+  function windowRow(row, two) {
+    var dirs = row.directions.slice().sort(function (a, b) { return a.dir === 'down' ? -1 : 1; });
+    return '<div class="wrow">' + (two ? '<p class="endname">' + esc(row.end_words) + '</p>' : '') + '<div class="wfig">' + windowBar(row) + '</div><ul class="wdirs">' +
+      dirs.map(function (d) {
+        return '<li><span class="dir">' + (d.dir === 'up' ? '↑ up' : '↓ down') + '</span> ' + wchip(d.mark, d.status_words) + ' <span>' + esc(d.amount) + '</span>' +
+          (d.ends_it && d.status !== 'NO_LINK_IN_MODEL' && d.status !== 'NO_MARGIN_USED_UP_IN_RANGE' ? '<span class="cond">ended by: ' + esc(d.ends_it) + '</span>' : '') +
+          (d.only_no_effect ? '<span class="cond">the change is below what the model resolves</span>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+  }
+  function windowsCard(sv) {
+    var h = '<section class="card setup-card" id="setup-windows"><h2>How far each setting can go</h2><p class="howto">' + esc(sv.windows_how_to_read) + '</p>';
+    sv.windows.forEach(function (p) {
+      if (p.already_outside.length) {
+        h += '<p class="wout">' + wchip('w-out', 'others already outside') + ' On ' + esc(p.pass_name) + ', already outside at the operating point: ' + esc(p.already_outside.join('; ')) + '. Every window below is among the other margins, ended only by a margin against an entered or published limit.</p>';
+      }
+      var st = sv.statements.filter(function (x) { return x.label === p.label; })[0];
+      if (st && p.settings.some(function (s) { return s.two_ends; })) { h += frictionBox(st); }
+      h += '<div class="wsets">' + p.settings.map(function (s) {
+        if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
+        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
+          (s.two_ends ? '<p class="small soft">Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.</p>' : '') +
+          s.rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
+      }).join('') + '</div>';
+      h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    });
+    h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + '</ul></details>';
+    if (sv.speed_terms.length || sv.limitations.length) {
+      h += '<details class="more"><summary>The speed term of the gauge budget, and the limits of this step</summary><ul class="small">' + sv.speed_terms.concat(sv.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    }
+    return h + '</section>';
+  }
+
+  function renderSetupResult(st) {
+    var sum = st.summary, run = st.run, v = sum.setup_view;
+    S.summary = sum;
+    S.resultGeometry = null;
+    setTopbar();
+    resetGloss();
+    var h = '<div class="wrap setup-result">';
+    if (!v.available) {
+      h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
+    } else {
+      h += setupTop(sum, run) + passCard(v);
+      var sv = sum.setup_sensitivity_view;
+      if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
+      else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }
+      else { h += offerCard(sum, run); }
+    }
+    h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p><ul class="flags">' +
+      sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') +
+      '</ul><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
+      (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
+      '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+      (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
+      '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+    app.innerHTML = h;
+  }

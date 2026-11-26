@@ -38,6 +38,9 @@ python -m physicroll.band_app --runs-dir band-app-runs
 Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS) or
 `start-band-app.sh` (Linux). The page opens in your browser and runs on this computer only.
 
+- The first screen asks "What do you want to solve?": find causes of bands or marks, or check
+  a set-up (the product, the passes and the mill, pass by pass against the product's published
+  limits, as margins from a screening model, not a verdict).
 - Three steps: what you see, what you are rolling, your mill.
 - Every question starts at "Don't know". An unanswered observation never counts against a cause.
 - The result is a shortlist of causes with a trust level. The trust level stays low until your

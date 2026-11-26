@@ -366,5 +366,38 @@ class KissAndNoNumberRowsTests(unittest.TestCase):
         self.assertIn('needs your value', brep._sc_value_cell(f2['off_gauge_speed_change']))
 
 
+class SetupPathReportTest(unittest.TestCase):
+    """SPEC24 package 10 review: a result of the set-up path (as the app's set-up check runs
+    it, one quick run of the typical foil mill with collector foil) renders a report: the
+    sections the set-up path does not compute are left out and one line near the top says
+    so, the set-up part comes first, no internal code in the visible text of the top and the
+    set-up part, and no marker of a skipped section anywhere."""
+
+    def test_set_up_path_result_renders(self):
+        from physicroll import band_app, band_diagnosis as bd, band_plain as bpl
+        from physicroll import band_process as bproc
+        p = next(x for x in bpl.presets(band_app.load_worked_examples())
+                 if x['id'] == 'foil_mill')
+        a = bpl.answers_from_case(p['case'])
+        a['values'].update(product='battery_collector_foil', doubled=False)
+        a['way_in'] = 'setup'
+        case, _ = bpl.apply_profile(bpl.case_from_answers(a, p), 'quick')
+        r = bd.diagnose(case, path='setup')
+        self.assertEqual(r['path'], 'setup')
+        html = brep.render_band_report(r)
+        self.assertIn(brep.SETUP_PATH_LEFT_OUT, html)
+        self.assertLess(html.index(brep.SETUP_PATH_LEFT_OUT), html.index('<section class="sc">'))
+        for left_out in ('Leading hypotheses', 'Next measurements', 'Forced response'):
+            self.assertNotIn(left_out, html)
+        top = html[:html.index('<section class="sc">')]
+        txt = texts(top[top.index('<body>'):])[0] + ' ' + texts(part(html))[0]
+        self.assertEqual(ENGINE_TOKEN.findall(txt), [])
+        self.assertIsNone(NULLS.search(txt))
+        body = html[html.index('<body>'):]
+        everything = re.sub(r'<[^>]+>', ' ', re.sub(r'<style.*?</style>', '', body, flags=re.S))
+        self.assertNotIn(bproc.SETUP_PATH_REASON, everything)
+        self.assertNotIn('NOT_COMPUTED', everything)
+
+
 if __name__ == '__main__':
     unittest.main()

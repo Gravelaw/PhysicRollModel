@@ -377,6 +377,44 @@ These hold over the packages below.
   demand. At 390 px the seven-column windows table scrolls inside its box in the report; the app
   must not do that: one card per setting, stacked.
 
+- **A12, package 10 as built (the guided app).** Tests `tests/test_band_app_setup.py` (21
+  tests, about 12 s, one live quick run). No scenario or artifact changes. As built:
+  (a) the front screen "What do you want to solve?" with two cards from `band_plain.WAYS_IN`;
+  a stored run records `way_in`; an older run opens on the causes path; "Change what you want
+  to solve" returns to the front screen;
+  (b) the causes path is unchanged: same steps, same question counts (31 / 44 / 223), 29
+  ask-first questions, 14 groups, 139 group questions, pinned by tests;
+  (c) the set-up path: "What are you rolling?" (the route on top, the product required, then
+  the fold "What the product must meet" at the end of this step) and "Your mill". The fold is
+  its own fold, outside the add-on group list; it holds the tolerance class, an own tolerance,
+  the flatness limit with how it is measured, the pinhole standard and grade (the coil group's
+  own questions, shown here on this path), the weighed piece length and six disturbance sizes.
+  `check_sensitivity` is not a question; `last_pass_doubled` stays the existing `doubled`
+  question;
+  (d) the result page: the not-a-verdict statement and the closest margin per pass on the first
+  screen; "How close each limit is, pass by pass" shows one pass at a time (tabs in route order
+  with status counts, the final pass first), each check a block with status word, mark and
+  colour, a margin bar (the limit is the middle line, clipped at the whole limit), value
+  against limit with its origin, and details. Same design on desktop and phone;
+  (e) the sensitivity run is its own step: the table run always nulls it (also for an opened
+  case file that asks for it, on both paths, with a line saying where it is offered); the
+  result page offers it with the state count from `setup_sensitivity.plan` and a time range
+  formed from the measured time of the table run just finished (register L-APP-12, analyst
+  choice); it creates a new stored run on the last checked pass. Quick: table 18 s, the step
+  about 90 s; detailed: table 37 s, Part B about 220 s (this machine);
+  (f) after the step: "What moves the closest limits" (arrows and bars from the sign, settings
+  that do not move it folded) and "How far each setting can go" (one card per setting, a range
+  bar that draws only what the result holds, two named rows for a setting with two friction
+  ends under the friction-ends box, "no window: a gap of the model");
+  (g) `band_report.py` renders a set-up-path result (`_setup_path_report`): title "Set-up
+  check", the not-a-verdict box, one line naming what this run did not compute, the set-up part
+  first, then the sections the path computes. The eight committed reports render
+  byte-identically;
+  (h) list questions render one block per entry at phone width (both paths, CSS only); the
+  route's "Under study" column is one compact control; the phone progress bar shows its step
+  names again (an older fault); the glossary lost two duplicate keys ("forward slip",
+  "I-unit"), with a source test against duplicates; four sensitivity flags got plain sentences.
+
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
 All under `/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/s40/p4a/`
