@@ -4860,6 +4860,7 @@ def _along_coil_block(ac):
         out.append(_speed_states_block(p.get('speed_states')))
         out.append(_reels_block(p.get('reels')))
         out.append(_crown_block(p.get('crown')))
+        out.append(_tail_block(p.get('tail')))
     if ac.get('bearing_film_sentence'):
         out.append(f'<p>{_e(ac["bearing_film_sentence"])}</p>')
     out.append('<p>What the timeline does not cover:</p>'
@@ -5183,6 +5184,82 @@ def _crown_block(cr):
                               [_crown_cells(r) for r in lv['rows']], cls='ac'))
     out.append(_ul([_e(t) for t in cr['sentences'][1:]]))
     return ''.join(out)
+
+
+def _tail_screw_cell(g):
+    from . import coil_tail as ct
+    from . import setup_check as sc
+    if g.get('status') == 'COMPUTED':
+        return f'{ct.change_words(g["change_fraction"])}, roll force {sc.q(g["force_n"], "N")}'
+    if g.get('status') == 'NOT_APPLICABLE_ROLLS_APART':
+        return 'the work rolls do not touch outside the strip'
+    return 'not computed'
+
+
+def _tail_block(tl):
+    """SPEC25 package 7: per pass one small table of the tail (share of the entry tension; per
+    friction end the two readings apart, each with its label: the roll force with the gauge held
+    at the product gauge, and with the screw held the exit gauge and roll force of each gauge
+    response; the gauge budget's linear estimate and the trough threshold of the entry span as a
+    share of its run value, which are the same for every end) and the pass's sentences; package
+    8 designs the part. Nothing without the key, so a result without it renders as before."""
+    if not isinstance(tl, dict):
+        return ''
+    if tl.get('status') != 'COMPUTED':
+        return _state_p(tl.get('sentence') or tl.get('error') or '')
+    from . import coil_tail as ct
+    from . import setup_check as sc
+    names = tl.get('estimate_names') or {}
+    lin = tl.get('linear') or {}
+    lin_rows = {r['entry_tension_fraction']: r for r in lin.get('rows') or []}
+    tr = tl.get('trough_threshold') or {}
+    tr_rows = {r['entry_tension_fraction']: r for r in tr.get('rows') or []}
+    rows = []
+    for f in tl['fractions']:
+        first = True
+        for end in tl['ends']:
+            x = next(y for y in tl['states'][end] if y['entry_tension_fraction'] == f)
+            row = [_e(ct.share_words(f) if first else ''), _e(tl['end_words'][end])]
+            if x['status'] != 'COMPUTED':
+                row += [_e('not computed: refused by the roll-gap model'
+                           if x['status'] == 'BITE_REFUSED' else
+                           'not computed: no friction from the law here'), '', '']
+            else:
+                hg = x['held_gauge']
+                row += [_e(f'{sc.q(hg["force_n"], "N")} '
+                           f'({"+" if hg["force_change_fraction"] >= 0 else "-"}'
+                           f'{sc.q(abs(hg["force_change_fraction"]), "fraction")})')]
+                row += [_e(_tail_screw_cell(x['held_screw'].get(e) or {})) for e in ct.ESTIMATES]
+            if first:
+                lr = lin_rows.get(f)
+                row.append(_e('not computed' if lr is None else ' / '.join(
+                    ct.change_words(lr['change_fraction'][e]) for e in ct.ESTIMATES
+                    if lr['change_fraction'][e] is not None)))
+                t = tr_rows.get(f)
+                row.append(_e('not assessed' if t is None else
+                              'no threshold (no tension)' if t['status'] ==
+                              'TROUGH_MARGIN_GONE_NO_TENSION' else
+                              sc.q(t['share_of_run_value'], 'fraction')))
+            else:
+                row += ['', '']
+            rows.append(row)
+            first = False
+    screw = tl.get('held_screw_words') or ''
+    gauge = tl.get('held_gauge_words') or ''
+    head = ['Entry tension', 'Friction end',
+            f'{gauge[:1].upper()}{gauge[1:]}: roll force (change from the run)',
+            f'{screw[:1].upper()}{screw[1:]}: exit gauge '
+            + names.get('gap_open', 'with the gap open') + ', roll force',
+            f'{screw[:1].upper()}{screw[1:]}: exit gauge '
+            + names.get('rolls_touch', 'with the work rolls touching') + ', roll force',
+            'Linear estimate from the gauge budget, gap open / rolls touching (the same for '
+            'every end)',
+            'Trough threshold of the entry span, share of its run value (the same for every '
+            'end)']
+    return ('<p>The tail: the entry tension falls to zero, the roll gap as if steady at each '
+            f'tension, in two readings: {_e(gauge)}, and {_e(screw)}:</p>'
+            + _table(head, rows, cls='ac')
+            + _ul([_e(t) for t in tl.get('sentences') or []]))
 
 
 def _sc_g(x):

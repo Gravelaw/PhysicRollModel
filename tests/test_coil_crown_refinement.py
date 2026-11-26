@@ -33,6 +33,7 @@ from unittest import mock
 from physicroll import band_diagnosis as bd
 from physicroll import band_roll_stack as brs
 from physicroll import coil_crown as cr
+from physicroll import coil_tail as ct
 from tests.test_along_coil import F2, fixture
 from tests.test_coil_crown import GRID
 
@@ -56,7 +57,9 @@ def setUpModule():
     c = fixture()
     c['width_model']['numerics'] = dict(GRID)
     c['setup_check']['along_coil'].update(thread_speed_m_s=5.0, tail_speed_m_s=5.0)
-    with mock.patch.object(cr, 'add_to_block', capture):
+    # the tail estimate (SPEC25 package 7) is left out of this run (tests/test_coil_tail.py)
+    with mock.patch.object(cr, 'add_to_block', capture), \
+            mock.patch.object(ct, 'add_to_block', lambda block, *a: block):
         bd.diagnose(c, path='setup')
     block, case, checked, ctx = seen[0]
     p = next(x for x in checked if x['label'] == F2)

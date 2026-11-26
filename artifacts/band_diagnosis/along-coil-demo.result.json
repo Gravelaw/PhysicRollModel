@@ -19507,6 +19507,525 @@
             "thread_speed_m_s": 0.3
           },
           "status": "COMPUTED",
+          "tail": {
+            "basis": [
+              "Tail estimate [SPEC25 package 7]: the entry tension at 1, 0.5, 0.25, 0.1, 0.02 and 0 of the pass's entry tension [D, SPEC25: analyst choice], the exit tension, gauges and flow stress at their run values, the pass's own roll-gap model; each state solved as if steady at that tension (how fast the tension falls is not modelled).",
+              "Friction at the tail: one set of states per friction end of the speed states, the end's friction at the tail speed formed by the speed states' own helper with the run tensions (the entry tension does not enter the friction of an end; it enters the roll gap); one nominal roll-gap solve per state and search step, no derived sensitivities.",
+              "Two readings of each state, kept apart: the gauge held at the product gauge (the run gauge), the roll force and the screw move that holds it, -(F - F_run)/M; and the screw held at its run position, (M + K)(h - h_run) = F(h) - F_run for the gap open and for the work rolls touching outside the strip (the speed states' gauge equation and search, with the state's entry tension in F), each with the roll force at its own solution.",
+              "Linear estimate: e_se (fraction - 1), with e_se the relative gauge elasticity to the entry tension of the set-up check's gauge budget for each gauge response, at the run state (friction as the set-up used it); compared with the re-solved gauge with friction held.",
+              "Trough threshold of the entry span: -(pi h / a) sqrt(E sigma / (3 (1 - nu^2))) [Good 2009] at the entry gauge h, the entry span a and the entry tension sigma (the width section's inputs); as a share of its run value it is the square root of the fraction; at no tension it is zero. Troughs are expected where the lateral compression of the entry span reaches the threshold (the width section's rule), reported between two fractions of the grid.",
+              "Against the product's thickness tolerance (the final checked pass, the tightest class compared): the exit gauge change at the held screw position of each end and gauge response at each fraction; the interval of the grid in which it first leaves the tolerance; no root is searched. At the tail only, over the tail's exit strip, no gauge control credited; not added to the thickness budget."
+            ],
+            "bite_model": "experimental_mattress",
+            "end_words": {
+              "friction_held": "friction held",
+              "placeholder_law": "friction from the tool's unfitted placeholder law"
+            },
+            "ends": [
+              "friction_held",
+              "placeholder_law"
+            ],
+            "estimate_names": {
+              "gap_open": "with the gap open",
+              "rolls_touch": "with the work rolls touching outside the strip, if strip tension acts strongly on the gauge"
+            },
+            "fractions": [
+              1.0,
+              0.5,
+              0.25,
+              0.1,
+              0.02,
+              0.0
+            ],
+            "gap_mode": "position",
+            "heel_exit_length_m": 15.723671231216917,
+            "held_gauge_words": "if the gauge is held at the product gauge",
+            "held_screw_words": "if the screw stays at its run position",
+            "kiss_stiffness_n_m": {
+              "gap_open": 0.0,
+              "rolls_touch": 139865367666.38034
+            },
+            "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+            "limitations": [
+              "The tail estimate is a sweep of the entry tension with the roll gap as if steady at each tension: no time, no inertia, no control acting; the strip's end leaving the entry coil (tail pinching, fold-over) is not modelled.",
+              "Friction at the tail speed is not known for this mill: each end is one of the tool's assumptions (or your own statement), and a mill can lie outside all of them."
+            ],
+            "linear": {
+              "entry_tension_elasticity": {
+                "gap_open": -0.042832418892032084,
+                "rolls_touch": -0.029313650327442313
+              },
+              "rows": [
+                {
+                  "change_fraction": {
+                    "gap_open": 0.0,
+                    "rolls_touch": 0.0
+                  },
+                  "entry_tension_fraction": 1.0
+                },
+                {
+                  "change_fraction": {
+                    "gap_open": 0.021416209446016042,
+                    "rolls_touch": 0.014656825163721156
+                  },
+                  "entry_tension_fraction": 0.5
+                },
+                {
+                  "change_fraction": {
+                    "gap_open": 0.03212431416902406,
+                    "rolls_touch": 0.021985237745581733
+                  },
+                  "entry_tension_fraction": 0.25
+                },
+                {
+                  "change_fraction": {
+                    "gap_open": 0.03854917700282888,
+                    "rolls_touch": 0.026382285294698084
+                  },
+                  "entry_tension_fraction": 0.1
+                },
+                {
+                  "change_fraction": {
+                    "gap_open": 0.04197577051419144,
+                    "rolls_touch": 0.028727377320893466
+                  },
+                  "entry_tension_fraction": 0.02
+                },
+                {
+                  "change_fraction": {
+                    "gap_open": 0.042832418892032084,
+                    "rolls_touch": 0.029313650327442313
+                  },
+                  "entry_tension_fraction": 0.0
+                }
+              ],
+              "status": "COMPUTED"
+            },
+            "mill_modulus_n_m": 2307692307.6923075,
+            "not_in_the_thickness_budget": true,
+            "pass_name": "F2, 30 \u2192 18 \u00b5m",
+            "roll_gap_solves": 91,
+            "run_entry_tension_pa": 38000000.0,
+            "run_state": {
+              "entry_tension_pa": 38000000.0,
+              "exit_thickness_m": 1.8e-05,
+              "force_n": 1843256.8799036415,
+              "friction_coefficient": 0.03
+            },
+            "sentence": "Tail of F2, 30 \u2192 18 \u00b5m: the entry tension falls from its run value of 38 MPa to zero at the tail speed of 0.3 m/s (18 m/min), the exit tension and the screw position stay at their run values. This is the roll gap solved as if steady at each tension; how fast the tension falls is not modelled. It is a sweep of the entry tension only: what the strip does when its end leaves the entry coil (tail pinching and fold-over) is not computed. The tail is 15 m of exit strip; the heel (15.7 m in exit-gauge terms) stays on the spool and is not rolled.",
+            "sentences": [
+              "Tail of F2, 30 \u2192 18 \u00b5m: the entry tension falls from its run value of 38 MPa to zero at the tail speed of 0.3 m/s (18 m/min), the exit tension and the screw position stay at their run values. This is the roll gap solved as if steady at each tension; how fast the tension falls is not modelled. It is a sweep of the entry tension only: what the strip does when its end leaves the entry coil (tail pinching and fold-over) is not computed. The tail is 15 m of exit strip; the heel (15.7 m in exit-gauge terms) stays on the spool and is not rolled.",
+              "If the entry tension falls to zero at the tail with friction held (friction 0.03): if the gauge is held at the product gauge, the roll force would be 2.05 MN (11.4 % more than in the run) and the screw would close the gap by 91.1 \u00b5m; if the screw stays at its run position, the strip of F2, 30 \u2192 18 \u00b5m would come out 3.71 % thicker with the gap open (roll force 1.84 MN) and 2.54 % thicker with the work rolls touching outside the strip, if strip tension acts strongly on the gauge (roll force 1.91 MN).",
+              "With friction from the tool's unfitted placeholder law, the tail of F2, 30 \u2192 18 \u00b5m is not computed: the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled); at every tension of the tail the state is refused, and no other end or model is used in its place.",
+              "The gauge budget's linear estimate (its gauge elasticity to the entry tension times the fall of the tension, at the run state) beside the gauge re-solved with friction held, the screw at its run position: with the gap open (0.0428 % thicker for each 1 % less entry tension): 2.14 % thicker against 1.99 % thicker re-solved at 50 % of the entry tension, and 4.28 % thicker against 3.71 % thicker re-solved at no entry tension; with the work rolls touching outside the strip, if strip tension acts strongly on the gauge (0.0293 % thicker for each 1 % less entry tension): 1.47 % thicker against 1.36 % thicker re-solved at 50 % of the entry tension, and 2.93 % thicker against 2.54 % thicker re-solved at no entry tension. The straight line holds for a small fall of the tension; the table shows where it stops holding.",
+              "The trough threshold of the entry span (31.3 kPa of lateral compression at the run entry tension) falls with the square root of the entry tension: to 70.7 % at 50 % of the entry tension, 31.6 % at 10 % of the entry tension and 14.1 % at 2 % of the entry tension, and it is zero at no entry tension. No tension: the entry span has no trough threshold; any lateral compression creases it.",
+              "No lateral compression of the entry span is entered or computed for this pass, so the entry tension at which troughs start is not known.",
+              "The trough threshold is about the strip in the entry span; the lowest tension a reel holds during a ramp and the reel-tension range you entered (the reels part) are about the reel drive, and neither is used here.",
+              "Against the product's thickness tolerance of \u00b13 % (GB/T 33143 ultra-high precision catalogue), the tail gauge at the held screw position: with friction held, with the gap open, the gauge leaves it between 10 % and 25 % of the entry tension and with the work rolls touching outside the strip, if strip tension acts strongly on the gauge, the gauge stays within it down to no entry tension; with friction from the tool's unfitted placeholder law, not compared: every state of the tail is refused. Status: at the tail only, over 15 m of strip, at a held screw position, no gauge control credited: within the tolerance for some estimates and outside for others at no entry tension. This is not added to the thickness budget of the table."
+            ],
+            "speed_from": "tail_speed",
+            "state_count": 12,
+            "states": {
+              "friction_held": [
+                {
+                  "entry_tension_fraction": 1.0,
+                  "entry_tension_pa": 38000000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.03,
+                  "held_gauge": {
+                    "force_change_fraction": 0.0,
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": 0.0
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "status": "COMPUTED"
+                },
+                {
+                  "entry_tension_fraction": 0.5,
+                  "entry_tension_pa": 19000000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.03,
+                  "held_gauge": {
+                    "force_change_fraction": 0.059975960543241946,
+                    "force_n": 1953807.9818038016,
+                    "screw_move_m": -4.790547749006937e-05
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.019856467678742735,
+                      "exit_thickness_m": 1.835741641821737e-05,
+                      "force_n": 1844081.6870226054,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": -7.562448445241898e-10,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.013575957217176334,
+                      "exit_thickness_m": 1.8244367229909174e-05,
+                      "force_n": 1877999.3167372171,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": -6.039044819772243e-10,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "status": "COMPUTED"
+                },
+                {
+                  "entry_tension_fraction": 0.25,
+                  "entry_tension_pa": 9500000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.03,
+                  "held_gauge": {
+                    "force_change_fraction": 0.0876646903378151,
+                    "force_n": 2004845.4234934417,
+                    "screw_move_m": -7.002170222224673e-05
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.028766321681294976,
+                      "exit_thickness_m": 1.851779379026331e-05,
+                      "force_n": 1844451.7886504033,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": -2.519300323911011e-10,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.019662120446739477,
+                      "exit_thickness_m": 1.835391816804131e-05,
+                      "force_n": 1893574.5088344929,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": -1.7462298274040222e-10,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "status": "COMPUTED"
+                },
+                {
+                  "entry_tension_fraction": 0.1,
+                  "entry_tension_pa": 3800000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.03,
+                  "held_gauge": {
+                    "force_change_fraction": 0.10363519682240474,
+                    "force_n": 2034283.169446707,
+                    "screw_move_m": -8.277805880199505e-05
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.033833875301986754,
+                      "exit_thickness_m": 1.8609009755435762e-05,
+                      "force_n": 1844662.2870315704,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": -2.396518539171666e-10,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.023123297328793674,
+                      "exit_thickness_m": 1.8416219351918287e-05,
+                      "force_n": 1902432.0587862884,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 1.3096723705530167e-09,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "status": "COMPUTED"
+                },
+                {
+                  "entry_tension_fraction": 0.02,
+                  "entry_tension_pa": 760000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.03,
+                  "held_gauge": {
+                    "force_change_fraction": 0.11196832492627706,
+                    "force_n": 2049643.2651552882,
+                    "screw_move_m": -8.943410027571355e-05
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.036457496501454904,
+                      "exit_thickness_m": 1.865623493702619e-05,
+                      "force_n": 1844771.2682198563,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": -5.024958227295429e-10,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.024915320885213955,
+                      "exit_thickness_m": 1.844847577593385e-05,
+                      "force_n": 1907018.0532924028,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 9.677023626863956e-10,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "status": "COMPUTED"
+                },
+                {
+                  "entry_tension_fraction": 0.0,
+                  "entry_tension_pa": 0.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.03,
+                  "held_gauge": {
+                    "force_change_fraction": 0.11403220957747995,
+                    "force_n": 2053447.5347379455,
+                    "screw_move_m": -9.108261709486508e-05
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.03710512924353557,
+                      "exit_thickness_m": 1.866789232638364e-05,
+                      "force_n": 1844798.1698876042,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": -4.1609382606111467e-10,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.025357693612962827,
+                      "exit_thickness_m": 1.845643848503333e-05,
+                      "force_n": 1908150.136010761,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": -7.566995918750763e-10,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "status": "COMPUTED"
+                }
+              ],
+              "placeholder_law": [
+                {
+                  "entry_tension_fraction": 1.0,
+                  "entry_tension_pa": 38000000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.053674745485026154,
+                  "law_friction_coefficient": 0.08912958126254952,
+                  "model_message": "Coulomb shear mu*p reaches 1.24 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "entry_tension_fraction": 0.5,
+                  "entry_tension_pa": 19000000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.053674745485026154,
+                  "law_friction_coefficient": 0.08912958126254952,
+                  "model_message": "Coulomb shear mu*p reaches 1.28 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "entry_tension_fraction": 0.25,
+                  "entry_tension_pa": 9500000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.053674745485026154,
+                  "law_friction_coefficient": 0.08912958126254952,
+                  "model_message": "Coulomb shear mu*p reaches 1.30 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "entry_tension_fraction": 0.1,
+                  "entry_tension_pa": 3800000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.053674745485026154,
+                  "law_friction_coefficient": 0.08912958126254952,
+                  "model_message": "Coulomb shear mu*p reaches 1.32 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "entry_tension_fraction": 0.02,
+                  "entry_tension_pa": 760000.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.053674745485026154,
+                  "law_friction_coefficient": 0.08912958126254952,
+                  "model_message": "Coulomb shear mu*p reaches 1.32 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "entry_tension_fraction": 0.0,
+                  "entry_tension_pa": 0.0,
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.053674745485026154,
+                  "law_friction_coefficient": 0.08912958126254952,
+                  "model_message": "Coulomb shear mu*p reaches 1.32 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                }
+              ]
+            },
+            "status": "COMPUTED",
+            "tail_exit_length_m": 15.0,
+            "tail_speed_m_s": 0.3,
+            "tolerance": {
+              "by_end": {
+                "friction_held": {
+                  "gap_open": {
+                    "interval_fractions": [
+                      0.1,
+                      0.25
+                    ],
+                    "refused_fractions": [],
+                    "refused_inside_fractions": [],
+                    "status": "LEAVES_BETWEEN",
+                    "words": "leaves it between 10 % and 25 % of the entry tension"
+                  },
+                  "rolls_touch": {
+                    "refused_fractions": [],
+                    "status": "WITHIN_DOWN_TO_NO_TENSION",
+                    "words": "stays within it down to no entry tension"
+                  }
+                },
+                "placeholder_law": {
+                  "gap_open": {
+                    "refused_fractions": [
+                      1.0,
+                      0.5,
+                      0.25,
+                      0.1,
+                      0.02,
+                      0.0
+                    ],
+                    "status": "NOT_FORMED_EVERY_STATE_REFUSED",
+                    "words": "is not compared: every state is refused"
+                  },
+                  "rolls_touch": {
+                    "refused_fractions": [
+                      1.0,
+                      0.5,
+                      0.25,
+                      0.1,
+                      0.02,
+                      0.0
+                    ],
+                    "status": "NOT_FORMED_EVERY_STATE_REFUSED",
+                    "words": "is not compared: every state is refused"
+                  }
+                }
+              },
+              "condition": "at the tail only, over 15 m of strip, at a held screw position, no gauge control credited",
+              "judged": [
+                {
+                  "estimate": "friction_held.gap_open",
+                  "value": 0.03710512924353557,
+                  "within": false
+                },
+                {
+                  "estimate": "friction_held.rolls_touch",
+                  "value": 0.025357693612962827,
+                  "within": true
+                }
+              ],
+              "judged_at": "no entry tension",
+              "limit_fraction": 0.03,
+              "margin_fraction": -0.23683764145118563,
+              "status": "DEPENDS_ON_THE_ESTIMATE",
+              "status_words": "at the tail only, over 15 m of strip, at a held screw position, no gauge control credited: within the tolerance for some estimates and outside for others at no entry tension",
+              "tolerance": {
+                "class": "thickness",
+                "judged_by": "not_stated",
+                "limit_fraction": 0.03,
+                "name": "GB/T 33143 ultra-high precision (catalogue)",
+                "origin": "catalogue",
+                "read_tag": "excerpt",
+                "sources": [
+                  "BF-S2"
+                ],
+                "status": "COMPARED",
+                "unit": "fraction",
+                "value": 0.03
+              }
+            },
+            "trough_threshold": {
+              "expected": {
+                "status": "LATERAL_STRESS_NOT_KNOWN"
+              },
+              "lateral_compressive_stress_pa": null,
+              "lateral_stress_from": null,
+              "rows": [
+                {
+                  "entry_tension_fraction": 1.0,
+                  "share_of_run_value": 1.0,
+                  "status": "THRESHOLD_COMPUTED",
+                  "trough_critical_lateral_stress_pa": -31337.680022029715
+                },
+                {
+                  "entry_tension_fraction": 0.5,
+                  "share_of_run_value": 0.7071067811865475,
+                  "status": "THRESHOLD_COMPUTED",
+                  "trough_critical_lateral_stress_pa": -22159.086050231406
+                },
+                {
+                  "entry_tension_fraction": 0.25,
+                  "share_of_run_value": 0.5,
+                  "status": "THRESHOLD_COMPUTED",
+                  "trough_critical_lateral_stress_pa": -15668.840011014858
+                },
+                {
+                  "entry_tension_fraction": 0.1,
+                  "share_of_run_value": 0.31622776601683794,
+                  "status": "THRESHOLD_COMPUTED",
+                  "trough_critical_lateral_stress_pa": -9909.84454551695
+                },
+                {
+                  "entry_tension_fraction": 0.02,
+                  "share_of_run_value": 0.1414213562373095,
+                  "status": "THRESHOLD_COMPUTED",
+                  "trough_critical_lateral_stress_pa": -4431.817210046282
+                },
+                {
+                  "entry_tension_fraction": 0.0,
+                  "share_of_run_value": 0.0,
+                  "status": "TROUGH_MARGIN_GONE_NO_TENSION",
+                  "trough_critical_lateral_stress_pa": 0.0,
+                  "words": "no tension: the entry span has no trough threshold; any lateral compression creases it"
+                }
+              ],
+              "run_value_pa": -31337.680022029715,
+              "status": "COMPUTED"
+            }
+          },
           "timeline": {
             "coil": {
               "entry_coil_radius_m": 0.5,
@@ -19748,7 +20267,15 @@
         "If strip tension acts weakly on the gauge, its closest approach to the upper end of the bender range is 42.6 kN per chock, at 0 s (threading).",
         "If strip tension acts weakly on the gauge, the bending for a flat strip stays within the bender range you entered, -250 kN to 400 kN per chock, at every time computed.",
         "If strip tension acts weakly on the gauge, the work rolls touch outside the strip at every time computed.",
-        "With friction from the tool's unfitted placeholder law: not formed, the roll-gap model refuses the pass at 3 speeds from 0.3 m/s (18 m/min) to 2 m/s (120 m/min); no other end's heat is used in its place."
+        "With friction from the tool's unfitted placeholder law: not formed, the roll-gap model refuses the pass at 3 speeds from 0.3 m/s (18 m/min) to 2 m/s (120 m/min); no other end's heat is used in its place.",
+        "Tail of F2, 30 \u2192 18 \u00b5m: the entry tension falls from its run value of 38 MPa to zero at the tail speed of 0.3 m/s (18 m/min), the exit tension and the screw position stay at their run values. This is the roll gap solved as if steady at each tension; how fast the tension falls is not modelled. It is a sweep of the entry tension only: what the strip does when its end leaves the entry coil (tail pinching and fold-over) is not computed. The tail is 15 m of exit strip; the heel (15.7 m in exit-gauge terms) stays on the spool and is not rolled.",
+        "If the entry tension falls to zero at the tail with friction held (friction 0.03): if the gauge is held at the product gauge, the roll force would be 2.05 MN (11.4 % more than in the run) and the screw would close the gap by 91.1 \u00b5m; if the screw stays at its run position, the strip of F2, 30 \u2192 18 \u00b5m would come out 3.71 % thicker with the gap open (roll force 1.84 MN) and 2.54 % thicker with the work rolls touching outside the strip, if strip tension acts strongly on the gauge (roll force 1.91 MN).",
+        "With friction from the tool's unfitted placeholder law, the tail of F2, 30 \u2192 18 \u00b5m is not computed: the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled); at every tension of the tail the state is refused, and no other end or model is used in its place.",
+        "The gauge budget's linear estimate (its gauge elasticity to the entry tension times the fall of the tension, at the run state) beside the gauge re-solved with friction held, the screw at its run position: with the gap open (0.0428 % thicker for each 1 % less entry tension): 2.14 % thicker against 1.99 % thicker re-solved at 50 % of the entry tension, and 4.28 % thicker against 3.71 % thicker re-solved at no entry tension; with the work rolls touching outside the strip, if strip tension acts strongly on the gauge (0.0293 % thicker for each 1 % less entry tension): 1.47 % thicker against 1.36 % thicker re-solved at 50 % of the entry tension, and 2.93 % thicker against 2.54 % thicker re-solved at no entry tension. The straight line holds for a small fall of the tension; the table shows where it stops holding.",
+        "The trough threshold of the entry span (31.3 kPa of lateral compression at the run entry tension) falls with the square root of the entry tension: to 70.7 % at 50 % of the entry tension, 31.6 % at 10 % of the entry tension and 14.1 % at 2 % of the entry tension, and it is zero at no entry tension. No tension: the entry span has no trough threshold; any lateral compression creases it.",
+        "No lateral compression of the entry span is entered or computed for this pass, so the entry tension at which troughs start is not known.",
+        "The trough threshold is about the strip in the entry span; the lowest tension a reel holds during a ramp and the reel-tension range you entered (the reels part) are about the reel drive, and neither is used here.",
+        "Against the product's thickness tolerance of \u00b13 % (GB/T 33143 ultra-high precision catalogue), the tail gauge at the held screw position: with friction held, with the gap open, the gauge leaves it between 10 % and 25 % of the entry tension and with the work rolls touching outside the strip, if strip tension acts strongly on the gauge, the gauge stays within it down to no entry tension; with friction from the tool's unfitted placeholder law, not compared: every state of the tail is refused. Status: at the tail only, over 15 m of strip, at a held screw position, no gauge control credited: within the tolerance for some estimates and outside for others at no entry tension. This is not added to the thickness budget of the table."
       ],
       "statement": "Times and lengths that follow from the speeds, ramps and coil sizes entered: kinematics only, not a record of the mill.",
       "status": "ALONG_THE_COIL_SCREENING_NOT_A_VERDICT"

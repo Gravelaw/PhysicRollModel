@@ -533,18 +533,25 @@ class PassStates:
                                                 sp['pass']['friction_coefficient']}
         return ss.end_job(self.lc, end, sp, ss._BY_NAME['exit_speed'])
 
-    def solve(self, end, u):
+    def solve(self, end, u, derive=True, **pass_over):
         """The friction and the roll gap of one end at exit speed ``u``: ``(out, solved)`` with
         ``out`` the state's first keys (``status`` set when the law or the roll gap refuses it,
         ``solved`` then None) and ``solved`` ``{'job', 'sub', 'src', 'trib', 'bite', 'st'}``.
-        The ONE place a state's friction and roll gap are formed: the speed states (``state``)
-        and the heat history of the roll crown (SPEC25 package 6, ``heat``) both start here."""
+        The ONE place a state's friction and roll gap are formed: the speed states (``state``),
+        the heat history of the roll crown (SPEC25 package 6, ``heat``) and the tail estimate
+        (SPEC25 package 7, ``coil_tail``) all start here. ``pass_over``: pass values set after
+        the end's friction is formed (the tail's entry tension; none for the speed states), so
+        the end's friction is the one at speed ``u`` with the run tensions. ``derive`` False
+        (the tail): the nominal roll-gap solve only, no derived bite response (``bite`` None),
+        so a state is refused only where the roll gap itself refuses it."""
         job, set_ = self.end_case(end, u)
         out = {'exit_speed_m_s': u, 'exit_speed_m_min': u * 60.0}
         if job.get('law_refused'):
             return dict(out, status=job['law_refused']['status'],
                         reason=job['law_refused']['reason']), None
         cs = job['sub']
+        if pass_over:
+            cs = dict(cs, **{'pass': dict(cs['pass'], **pass_over)})
         src, trib = cs['pass'], cs.get('tribology')
         mu = src['friction_coefficient']
         out['friction_coefficient'] = mu
@@ -552,7 +559,7 @@ class PassStates:
             out['law_friction_coefficient'] = set_['law_friction_coefficient']
         q = self._q(src)
         try:
-            bite = self.cache.get(q, model=self.model)
+            bite = self.cache.get(q, model=self.model) if derive else None
             st = self.cache.state(q, self.model)
         except ValueError as exc:
             return dict(out, status='BITE_REFUSED',
@@ -733,6 +740,13 @@ class _NoState(ValueError):
     """The pass has no state to start from (its own words)."""
 
 
+def pass_ends(case, ps):
+    """The friction ends of one pass's states (the ONE rule; the speed states and the tail
+    estimate read it): every end of the sensitivity run's exit speed, friction held alone
+    without the oil inputs."""
+    return ['friction_held'] if ps.lc is None else ss.friction_ends(case, 'exit_speed')
+
+
 def pass_states(case, p, base_state, names, u_th, u_run, film=None, refine=False):
     """``speed_states`` of one pass: every end at every speed of the grid."""
     name = sc.pass_name(p['label'], p['src'])
@@ -741,9 +755,7 @@ def pass_states(case, p, base_state, names, u_th, u_run, film=None, refine=False
     except _NoState as exc:
         return _not('NOT_COMPUTED_NO_STATE', f'The speed states of {name} are not computed: '
                     f'{exc}.')
-    ends = ss.friction_ends(case, 'exit_speed')
-    if ps.lc is None:
-        ends = ['friction_held']
+    ends = pass_ends(case, ps)
     speeds = speed_grid(u_th, u_run, refine)
     states = {e: [ps.state(e, u, film) for u in speeds] for e in ends}
     out = {'status': 'COMPUTED', 'label': p['label'], 'pass_name': name,

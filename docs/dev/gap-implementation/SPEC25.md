@@ -375,6 +375,42 @@ These hold over the packages below.
   shows no bender range end; draw the range end where it is within sight or say how far it is.
   Not followed along the coil: the third level (entry-tension feedback).
   Register L-COIL-RUN-06 new.
+- **A9, package 7 as built (the tail estimate).** New: `physicroll/coil_tail.py`,
+  `tests/test_coil_tail.py` (18 tests, about 23 s). Only the along-coil demo changes, by added
+  keys (`passes.<label>.tail`, eight sentences). As built:
+  (a) per pass and friction end, at the tail speed, the entry tension at 100, 50, 25, 10, 2 and
+  0 % of its run value, each fraction solved on its own through `coil_states.PassStates.solve`
+  (`derive=False`: nominal solves; `pass_ends()` is the one rule for which ends a pass has); a
+  refused fraction reads refused, alone;
+  (b) two readings, labelled as in the speed states: gauge held at the product gauge (roll
+  force, screw move) and screw held at its run position (gauge change per gauge response, each
+  with its own force);
+  (c) the linear estimate from the gauge budget's entry-tension elasticity is shown beside the
+  re-solved value (friction-held end only); measured: off by 0.32 to 0.36 % at a fraction of
+  0.98, falling by four when the step halves (curvature); the tail's elasticities equal the
+  gauge budget's exactly;
+  (d) the entry-span trough threshold as a share of its run value (the square root of the
+  fraction, within four floating-point spacings; one measured); at zero tension "no threshold";
+  where troughs start is an interval of the grid when a lateral stress is entered or computed,
+  else "not known";
+  (e) against the tolerance, final checked pass only: an interval of the grid per end and
+  response; the status reads "at the tail only, over {L} m of strip, at a held screw position,
+  no gauge control credited: ..."; the length is the tail phase (the heel is not rolled); not
+  added to the thickness budget;
+  (f) once per pass: "This is the roll gap solved as if steady at each tension; how fast the
+  tension falls is not modelled." and "It is a sweep of the entry tension only: what the strip
+  does when its end leaves the entry coil (tail pinching and fold-over) is not computed."; the
+  out-of-scope statement of package 2 is unchanged;
+  (g) demo, F2, friction held: at no entry tension the roll force with the gauge held is 2.05
+  MN (11.4 % above the run); with the screw held the strip comes out 3.71 % thicker with the gap
+  open and 2.54 % with the work rolls touching; against ±3 % the gap-open response leaves the
+  tolerance between 10 % and 25 % of the entry tension and the other stays within; the trough
+  threshold falls to 70.7, 31.6 and 14.1 % at 50, 10 and 2 %. The placeholder end is refused at
+  every fraction (thread and tail speed 0.3 m/s). These are section 0 item 7's numbers;
+  (h) cost: 12 states, under 3 s; the bearing film is not included in the tail (basis).
+  Register L-COIL-16 rewritten with the demo's 3.71 % (a test ties the two), L-COIL-RUN-07 new.
+  **For packages 8 and 9:** the label reads "at the product gauge" here and "the run gauge" in
+  the speed states: use one wording for the held-gauge reading across the part.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

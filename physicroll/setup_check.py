@@ -3247,6 +3247,14 @@ def along_coil_block(case, checked=None, ctx=None):
         err = bproc.failed('setup_check.along_coil roll crown', exc)
         for ent in (block.get('passes') or {}).values():
             ent['crown'] = dict(err, sentences=[], sentence='')
+    # SPEC25 package 7: the tail estimate, in its own guard (L6)
+    from . import coil_tail
+    try:
+        coil_tail.add_to_block(block, case, checked, ctx)
+    except bproc.SECTION_ERRORS as exc:
+        err = bproc.failed('setup_check.along_coil tail', exc)
+        for ent in (block.get('passes') or {}).values():
+            ent['tail'] = dict(err, sentences=[], sentence='')
     return block
 
 

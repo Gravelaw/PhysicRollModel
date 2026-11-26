@@ -39,6 +39,7 @@ from physicroll import band_report as brep
 from physicroll import band_roll_stack as brs
 from physicroll import coil_crown as cr
 from physicroll import coil_states as cs
+from physicroll import coil_tail as ct
 from physicroll import setup_check as sc
 from tests.test_along_coil import ART, F1, F2, fixture
 
@@ -67,7 +68,10 @@ def setUpModule():
     c['width_model']['numerics'] = dict(GRID)
     c['setup_check']['along_coil'].update(thread_speed_m_s=5.0, tail_speed_m_s=5.0)
     t = time.perf_counter()
-    with mock.patch.object(cr, 'add_to_block', capture):
+    # the tail estimate (SPEC25 package 7) is left out of this run: its own module
+    # (tests/test_coil_tail.py) runs it
+    with mock.patch.object(cr, 'add_to_block', capture), \
+            mock.patch.object(ct, 'add_to_block', lambda block, *a: block):
         res = bd.diagnose(c, path='setup')
     R['run_s'] = time.perf_counter() - t
     R['result'] = json.loads(bd.result_json(res))
@@ -377,12 +381,14 @@ class WordingTests(unittest.TestCase):
         """L6: an error forming the part is its own failed status; the timeline, speed states
         and reels stand."""
         case, checked, ctx = R['case'], R['checked'], R['ctx']
-        with mock.patch.object(cr, 'pass_crown', side_effect=ArithmeticError('broken')):
+        skip_tail = mock.patch.object(ct, 'add_to_block', lambda block, *a: block)
+        with mock.patch.object(cr, 'pass_crown', side_effect=ArithmeticError('broken')), \
+                skip_tail:
             out = sc.along_coil_block(copy.deepcopy(case), checked, ctx)
         self.assertEqual(out['passes'][F2]['crown']['status'], 'FAILED')
         self.assertEqual(out['passes'][F2]['speed_states']['status'], 'COMPUTED')
         self.assertEqual(out['passes'][F2]['reels']['status'], 'COMPUTED')
-        with mock.patch.object(cr, 'add_to_block', side_effect=KeyError('x')):
+        with mock.patch.object(cr, 'add_to_block', side_effect=KeyError('x')), skip_tail:
             out = sc.along_coil_block(copy.deepcopy(case), checked, ctx)
         self.assertEqual(out['passes'][F2]['crown']['status'], 'FAILED')
         self.assertEqual(out['passes'][F2]['timeline']['status'], 'COMPUTED')
