@@ -2757,7 +2757,12 @@ def _setup_check(eff, result, gauge_forces=None):
     try:
         return setup_check.section(eff, result, gauge_forces=gauge_forces)
     except bp.SECTION_ERRORS as exc:
-        return bp.failed('setup_check', exc)
+        out = bp.failed('setup_check', exc)
+        if eff['setup_check'].get('along_coil') is not None:
+            # SPEC25 package 2: the coil timeline needs only the case and the route; a fault
+            # of the table does not take it down (L6, both ways)
+            out['along_coil'] = setup_check.along_coil_block(eff)
+        return out
 
 
 GAUGE_FORCES_STATUSES = ('COMPUTED', 'NOT_ASSESSABLE', 'FAILED')

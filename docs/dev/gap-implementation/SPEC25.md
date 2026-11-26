@@ -202,6 +202,44 @@ These hold over the packages below.
   to one or two figures.
   (i) Register: L-COIL-RUN-01 new, L-FRIC-01, L-DYN-10 and L-SET-11 amended, 23 benchmark rows
   added to the generated block. Not changed: `foil_gauge._g` (`.4g`, can print an exponent).
+- **A5, package 2 as built (the coil timeline).** New: `physicroll/coil_course.py`,
+  `tests/test_coil_course.py` (29 tests, no engine, under 1 s), `tests/test_along_coil.py` (13
+  tests, about 11 s), `scenarios/band_diagnosis_along_coil.json` and the pair
+  `artifacts/band_diagnosis/along-coil-demo.*` (the set-up demo's case with `along_coil` added
+  and `sensitivity` null; about 57 s). The set-up demo gains two added keys
+  (`inputs.setup_check.along_coil` null, `setup_check.along_coil` not supplied). As built:
+  (a) the block `setup_check.along_coil` is formed last by `setup_check.along_coil_block` inside
+  its own guard; when the table section fails, `band_diagnosis._setup_check` still forms it, so
+  neither takes the other down. Keys: `status`
+  (`ALONG_THE_COIL_SCREENING_NOT_A_VERDICT`), `not_supplied`, `pass_choice`, `pass_labels`,
+  `passes` (a map by label: `label`, `pass_name`, `status`, `timeline`), `inputs_used` (key,
+  plain name, value, unit, entered or fallback), `missing`, `roll_start`, `provenance`, `basis`,
+  `flags` (`ALONG_COIL_CHECKED`, also a top-level flag), `limitations`, `ramp_sentence`,
+  `statement`, `sentences`, `out_of_scope`. **Packages 3 to 7 add their own keys beside
+  `timeline`** (`speed_states`, `reels`, `crown`, `tail`) with their sentences and basis lines;
+  (b) pass statuses: `COMPUTED`, `RUN_SPEED_NOT_REACHED` (triangular profile),
+  `NOT_COMPUTED_NEEDS_INPUT` (with `missing`), and three the package text does not name:
+  `NOT_COMPUTED_SPEED_ABOVE_RUN`, `NOT_COMPUTED_COIL_TOO_SHORT`, `NOT_A_CHECKED_PASS`; plus
+  `FAILED`;
+  (c) phases `threading`, `tension_on`, `ramp_up`, `steady`, `deceleration`, `tailout`, `heel`;
+  shares are of the whole coil with the heel's exit-gauge equivalent as the last phase, so the
+  phases add up to the coil (run share on the demo 99.37 %; section 0 divided by the rolled
+  strip, 99.41 %);
+  (d) demo, F2: 39 700 m of exit strip, 4 090 s from threading to the end of the tail, ramps
+  19.4 s and 99.9 m each, the slow-down starting at an entry-coil radius 2.47 mm above the core
+  (82.5 wraps), a heel of 15.7 m in exit-gauge terms: the worked numbers of section 0 item 3;
+  (e) `passes` as a list must be in rolling order; passes between two listed ones are followed
+  for the mass chain and not shown; the pass under study takes the case pass's exit speed,
+  other passes their schedule exit speed; half of `kinematics.entry_coil_diameter_m` is used
+  only when the first pass of the block is the pass under study; a ramp given as a time in a
+  short coil uses the rate that time gives at the run speed;
+  (f) `bearing_oil_film` must be null until package 4; `roll_start` and
+  `inertia_compensation_error_fraction` are validated and kept for packages 5 and 6;
+  (g) report: a plain block (statement, ramp sentence, phase table, sentences, out-of-scope
+  list); the app ignores the block until package 9 (tested);
+  (h) a fault of package 1 fixed: `limitations.REGISTER_ID` matched only one-word ids, so
+  L-COIL-RUN-01 was invisible to the uniqueness and flag tests.
+  Register L-COIL-RUN-02 new, L-LIM-02 amended; the README counts eight demos.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

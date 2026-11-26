@@ -6618,6 +6618,7 @@
       }
     ],
     "setup_check": {
+      "along_coil": null,
       "disturbances": null,
       "per_pass": "all",
       "per_pass_workers": null,
@@ -14669,6 +14670,11 @@
     }
   },
   "setup_check": {
+    "along_coil": {
+      "not_supplied": true,
+      "reason": "setup_check.along_coil is null or absent",
+      "status": "NOT_SUPPLIED"
+    },
     "basis": [
       "Rows from results the engine already computes (no new physics); the classes and their treatments from the reject register of the product.",
       "Margin: maximum limit - value, minimum value - limit, window the smaller of the two; the fraction is the margin over the limit (none for a zero limit). A value at a limit is within it (relative tie 1e-9 [D, SPEC24: analyst choice]; a published temperature maximum by the one rule of the catalogue). A temperature has no ratio scale: its margin is in kelvin only, with no fraction, and the temperature closest to its limit is named apart by that margin.",

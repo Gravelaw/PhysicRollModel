@@ -4427,6 +4427,11 @@ FLAGS = {
     'LAST_PASS_DOUBLED_NOT_CHECKED': (
         'The last pass is doubled; the tool checks the route up to the pass before it.',
         'The doubled pass and its marks are outside the tool.'),
+    # SPEC25 package 2: along the coil (the coil timeline)
+    'ALONG_COIL_CHECKED': (
+        'The passes were followed along the coil: thread, ramps, run, slow-down and tail.',
+        'Read the times and lengths as what follows from the speeds, ramps and coil sizes '
+        'entered; nothing of the strip or the rolls is solved along them.'),
     # SPEC24 package 10: the flags of the set-up check's sensitivity run (its own block)
     'SENSITIVITY_STATE_FAILED': (
         'At least one re-solved state of the sensitivity run did not finish; the settings that '

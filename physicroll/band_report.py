@@ -4773,7 +4773,7 @@ def _setup_check_block(r):
         return ''
     head = '<section class="sc"><h2>Set-up check: what the product is rejected on</h2>'
     if _bad(sc):
-        return head + _state_p(_bad(sc)) + '</section>'
+        return head + _state_p(_bad(sc)) + _along_coil_block(sc.get('along_coil')) + '</section>'
     pr = sc.get('product') or {}
     scope = sc.get('product_scope') or {}
     out = [head, '<div class="top">']
@@ -4819,7 +4819,52 @@ def _setup_check_block(r):
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
+    out.append(_along_coil_block(sc.get('along_coil')))
     return ''.join(out) + '</section>'
+
+
+def _along_coil_block(ac):
+    """SPEC25 package 2: the coil timeline of the set-up check, a minimal block (package 8
+    designs the part): per pass the phases with duration, length and speeds, the slow-down
+    trigger, the ramp sentence and what is out of scope. Nothing when the block is absent or
+    not supplied, so a result without it renders as before."""
+    if not isinstance(ac, dict) or ac.get('not_supplied'):
+        return ''
+    from . import coil_course as cc
+    out = ['<h3>Along the coil: the coil timeline</h3>']
+    if _bad(ac):
+        return out[0] + _state_p(_bad(ac))
+    out.append(f'<p>{_e(ac.get("statement") or "")} {_e(ac.get("ramp_sentence") or "")}</p>')
+    for p in (ac.get('passes') or {}).values():
+        tl = p.get('timeline') or {}
+        out.append(f'<h4>{_e(p.get("pass_name") or p.get("label") or "")}</h4>')
+        if tl.get('status') not in cc.TIMELINE_STATUSES:
+            out.append(_state_p(tl.get('sentence') or tl.get('error') or ''))
+            continue
+        rows = []
+        for ph in tl.get('phases') or []:
+            if ph['rolled']:
+                speed = (cc.speed_words(ph['start_exit_speed_m_s'])
+                         if ph['start_exit_speed_m_s'] == ph['end_exit_speed_m_s'] else
+                         f'{cc.speed_words(ph["start_exit_speed_m_s"])} to '
+                         f'{cc.speed_words(ph["end_exit_speed_m_s"])}')
+                dur = cc.time_words(ph['duration_s'])
+            else:
+                speed, dur = 'not rolled', 'stays on the spool'
+            rows.append([_e(ph['words'][0].upper() + ph['words'][1:]), _e(dur),
+                         _e(cc.length_words(ph['exit_length_m'])),
+                         _e(f'{_sc_g(100 * ph["exit_length_share"])} %'), _e(speed)])
+        out.append(_table(['Phase', 'Duration', 'Exit strip', 'Share of the coil',
+                           'Exit speed'], rows, cls='ac'))
+        out.append(_ul([_e(t) for t in tl.get('sentences') or []]))
+    out.append('<p>What the timeline does not cover:</p>'
+               + _ul([_e(t) for t in ac.get('out_of_scope') or []]))
+    return ''.join(out)
+
+
+def _sc_g(x):
+    from . import setup_check
+    return setup_check._g(x)
 
 
 # SPEC24 package 9: the style of the set-up part, added only when the part is on the page (the

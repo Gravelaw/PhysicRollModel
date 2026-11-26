@@ -245,6 +245,7 @@ FLAG_REGISTER = {
     'PASS_OUTSIDE_MODEL_RANGE_DOUBTFUL': ('L-SET-02', 'L-BITE-13'),
     'PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE': ('L-SET-04',),
     'LAST_PASS_DOUBLED_NOT_CHECKED': ('L-SET-04',),
+    'ALONG_COIL_CHECKED': ('L-COIL-RUN-02',),           # SPEC25 package 2
     # SPEC24 package 10: the block flags of the sensitivity run, now with plain sentences
     'SENSITIVITY_STATE_FAILED': ('L-SET-09',),
     'LINK_TABLE_CONTRADICTED': ('L-SET-10',),
@@ -279,7 +280,8 @@ FLAG_REGISTER = {
     'OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON': ('L-FRIC-10', 'L-HEAT-16'),
 }
 
-REGISTER_ID = re.compile(r'^\| (L-[A-Z]+-\d{2}) \|', re.MULTILINE)
+# SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
+REGISTER_ID = re.compile(r'^\| (L-[A-Z]+(?:-[A-Z]+)?-\d{2}) \|', re.MULTILINE)
 
 
 def _repo_root():

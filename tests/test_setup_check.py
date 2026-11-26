@@ -138,7 +138,7 @@ class ValidationTests(unittest.TestCase):
         out = bd.validate_case(c)['setup_check']
         self.assertEqual(out, {'provenance': SC_INPUT['provenance'], 'product': None,
                                'route_labels': None, 'targets': None, 'disturbances': None,
-                               'sensitivity': None, 'per_pass': 'all',
+                               'sensitivity': None, 'along_coil': None, 'per_pass': 'all',
                                'per_pass_workers': None})
         v1 = bd.load_case(SCEN / 'band_diagnosis_bearing_order.json')
         self.assertIsNone(bd.validate_case(v1)['setup_check'])
@@ -579,9 +579,11 @@ class HelperTests(unittest.TestCase):
         """L16: every band, set-up and reject test module is named in the local helper."""
         text = VERIFY.read_text(encoding='utf-8')
         names = sorted(p.stem for pat in ('test_band_*.py', 'test_setup_*.py',
-                                          'test_reject_*.py')
+                                          'test_reject_*.py', 'test_coil_*.py',
+                                          'test_along_coil*.py')       # SPEC25 R.3
                        for p in (ROOT / 'tests').glob(pat))
         self.assertIn('test_setup_check', names)
+        self.assertIn('test_coil_course', names)
         missing = [n for n in names if not re.search(rf'tests\.{n}\b', text)]
         self.assertEqual(missing, [])
 

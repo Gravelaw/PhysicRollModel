@@ -10,7 +10,7 @@ python -m unittest tests.test_band_v2_sections tests.test_band_v2_process_sectio
   tests.test_band_buckling_fe tests.test_band_width_coupling \
   tests.test_spray_header_options tests.test_wound_roll \
   tests.test_band_coil_winding tests.test_band_coil_temperature tests.test_foil_gauge \
-  tests.test_band_strip_coupling > "$S/a.txt" 2>&1 &
+  tests.test_band_strip_coupling tests.test_coil_course > "$S/a.txt" 2>&1 &
 python -m unittest tests.test_band_foil tests.test_band_plain tests.test_band_plain_partial tests.test_benchmarks_boe20 \
   tests.test_band_thermal_check tests.test_band_process_temperatures \
   tests.test_band_robustness_v2_sweep tests.test_band_diagnosis_reports \
@@ -21,7 +21,7 @@ python -m unittest tests.test_band_lengthwise tests.test_band_diagnosis \
   tests.test_band_flatness_demos tests.test_band_flatness_demos_lengthwise \
   tests.test_band_stack_couplings tests.test_roll_ends tests.test_band_setup_path \
   tests.test_reject_limits tests.test_reject_register tests.test_setup_check_passes \
-  tests.test_band_report_setup > "$S/c.txt" 2>&1 &
+  tests.test_band_report_setup tests.test_along_coil > "$S/c.txt" 2>&1 &
 python -m unittest tests.test_band_survey tests.test_band_app tests.test_band_app_drawing \
   tests.test_band_app_reopen tests.test_band_lengthwise_events tests.test_band_foil_demo \
   tests.test_band_plain_phase1 tests.test_band_local_sources tests.test_band_grinding \

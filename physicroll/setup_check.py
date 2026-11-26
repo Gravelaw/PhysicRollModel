@@ -68,7 +68,7 @@ from . import strip_shape as ss
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
-        'sensitivity', 'provenance')
+        'sensitivity', 'along_coil', 'provenance')
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -92,7 +92,9 @@ DEPENDS_FLAG = 'SET_UP_DEPENDS_ON_UNKNOWN_ESTIMATE'
 DOUBTFUL_FLAG = 'PASS_OUTSIDE_MODEL_RANGE_DOUBTFUL'
 SCOPE_FLAG = 'PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE'
 DOUBLED_FLAG = 'LAST_PASS_DOUBLED_NOT_CHECKED'
-TOP_FLAGS = (CHECKED_FLAG, OUTSIDE_FLAG, DEPENDS_FLAG, DOUBTFUL_FLAG, SCOPE_FLAG, DOUBLED_FLAG)
+ALONG_COIL_FLAG = 'ALONG_COIL_CHECKED'       # SPEC25 package 2 (coil_course.FLAG)
+TOP_FLAGS = (CHECKED_FLAG, OUTSIDE_FLAG, DEPENDS_FLAG, DOUBTFUL_FLAG, SCOPE_FLAG, DOUBLED_FLAG,
+             ALONG_COIL_FLAG)
 
 DOUBTFUL_SUFFIX = ' (the roll-gap model is outside its range on this pass)'
 NOT_A_VERDICT = ('A margin from a screening model against a literature or entered limit, not a '
@@ -199,6 +201,11 @@ def validate(section, case):
     out['sensitivity'] = setup_sensitivity.validate(
         section.get('sensitivity'), _route_label_list(out['route_labels'],
                                                       case.get('schedule') or []))
+    # SPEC25 package 2: along the coil (null = the block is not supplied)
+    from . import coil_course
+    out['along_coil'] = coil_course.validate(
+        section.get('along_coil'), _route_label_list(out['route_labels'],
+                                                     case.get('schedule') or []))
     out['per_pass'] = _per_pass(section.get('per_pass', 'all'), out['route_labels'],
                                 case.get('schedule') or [])
     w = section.get('per_pass_workers')
@@ -3111,6 +3118,8 @@ def section(case, result, gauge_forces=None):
     ctx.rows_by_label = {p['label']: {r['class_id']: r for r in p['rows']} for p in out_passes}
     sensitivity = _sensitivity(ctx, sc)
     _apply_speed_terms(ctx, sensitivity, out_passes, per_pass_reg, doubled)
+    # SPEC25 package 2: along the coil, last and inside its own guard (L6)
+    along_coil = along_coil_block(case, checked)
     every = [r for p in out_passes for r in p['rows']] + route_rows
     sentences = []
     flags = [CHECKED_FLAG]
@@ -3130,6 +3139,8 @@ def section(case, result, gauge_forces=None):
         flags.append(DEPENDS_FLAG)
     if any(p['model_range']['status'] == MODEL_RANGE[1] for p in out_passes):
         flags.append(DOUBTFUL_FLAG)
+    if ALONG_COIL_FLAG in (along_coil.get('flags') or []):
+        flags.append(ALONG_COIL_FLAG)
     weakest = _weakest(every)
     sentences.append(weakest['sentence'])
     temperature = _closest_temperature(every)
@@ -3173,9 +3184,24 @@ def section(case, result, gauge_forces=None):
            'flatness': {'status': 'COMPUTED', 'not_supplied': False, 'what': FLATNESS_WHAT,
                         'passes': ctx.flat_passes, 'classes': ctx.flat_classes or [],
                         'basis': list(FLATNESS_BASIS)},
-           'sensitivity': sensitivity}
+           'sensitivity': sensitivity,
+           'along_coil': along_coil}
     json.dumps(out, allow_nan=False)
     return out
+
+
+def along_coil_block(case, checked=None):
+    """``setup_check.along_coil`` (SPEC25 package 2): not supplied without the input, else the
+    block of ``coil_course.section``; an error is the block's FAILED status (L6), never the
+    table's. ``checked``: the checked passes (formed by the block when None, so the block is
+    formed also when the table could not be)."""
+    if (case.get('setup_check') or {}).get('along_coil') is None:
+        return bproc.not_supplied('setup_check.along_coil is null or absent')
+    from . import coil_course
+    try:
+        return coil_course.section(case, checked)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.along_coil', exc)
 
 
 def _sensitivity(ctx, sc):
