@@ -111,6 +111,41 @@ These hold over the packages below.
   sign on the thick soft strip (no rate term). No sentence of this phase may say that the
   benchmark supports the tool's speed results. What it supports is the form of the
   friction-against-speed law backed out from measured slip.
+- **A3, Phase 4a as built (read SPEC24 amendments A3 to A12 before any package).** Phase 4a
+  was built after this brief was written, and several things this brief assumes came out
+  differently. Where this brief and SPEC24's as-built amendments differ, the as-built state
+  holds; package 1's contract check (1.0) records the names. The points that change this
+  brief's text:
+  (a) **Speed ends are not a range.** SPEC24 A10: exit speed, oil inlet temperature and roll
+  roughness are computed at named ends (`friction_held`, `placeholder_law`, `load_sharing_law`),
+  each with its own cells, window and words; nothing is merged into a range. A law entered under
+  `tribology.speed_law` is therefore one more named end ("friction from the law you entered"),
+  not a third estimate of a range. Every sentence of 1.2 that says "the range covers" is
+  reworded to the pattern of the once-per-pass sentence of SPEC24 A10 (c): each end is one
+  assumption, a mill can lie outside all of them. An entered law is the user's own statement
+  about the mill, and the sentence says so with its provenance; it is still not checked by the
+  tool.
+  (b) **The helpers** are `band_process.offset_friction_law` and `offset_friction`; the strip
+  heat share follows the same offset form through `diagnose(heat_share_anchor=...)`.
+  (c) **Cost.** One more end adds the stencil and window states of the three settings (18
+  states, about 50 s on the set-up demo); the hand-back of every package that adds states
+  reports the count and the time.
+  (d) **Window and cell statuses** are those of SPEC24 A9 and A10 (`NO_LINK_IN_MODEL`,
+  `CHECK_STATE_LOST_A_ROW`, `USED_UP_AMOUNT_NOT_KNOWN`, `NOT_ESTABLISHED`, `ALREADY_OUTSIDE`);
+  a bending need beyond the entered bending range is "outside the limit by an amount not
+  known" (A9 (h)). Packages 5 and 6 use these and add none without need.
+  (e) **Presentation.** The report's set-up part and the app's set-up path exist as SPEC24 A11
+  and A12 describe (one pass at a time, a margin bar per check, the sensitivity run as its own
+  announced step, plain names for the roll model's two estimates from
+  `setup_check.passes[].estimate_names`). Packages 8 and 9 extend those; they do not add a
+  second design. Anything that costs minutes is offered as its own announced step with its
+  cost, never run with the table.
+  (f) **Review rules that came out of Phase 4a** and hold here: headline only among entered or
+  published limits, computed-limit margins beside and labelled; no share of a limit above
+  100 %; a state that failed, lost a row or has no link is never reported as a clean result; a
+  check of a declared missing link holds within rounding, measured; with computed friction the
+  friction fixed point is solved tighter than the differences taken from it; no internal code
+  in user text (a test fails on a token in capitals with underscores).
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
