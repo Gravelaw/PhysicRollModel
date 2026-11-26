@@ -2461,7 +2461,11 @@ SUB_READ_PATHS = (('bite',), ('width', 'status'), ('width', 'failures'),
                   ('width', 'shape', 'ridges'), ('width', 'troughs'),
                   ('width', 'coil_temperature'), ('foil_gauge_control',),
                   ('gauge_control', 'speed_change_gauge_shift'),
-                  ('setup_gauge_forces',))      # package 6: the pass's force derivatives
+                  ('setup_gauge_forces',),      # package 6: the pass's force derivatives
+                  # SPEC25 package 3: the level, flow stress and heat share the speed states'
+                  # friction ends are anchored at (setup_sensitivity.law_context)
+                  ('process', 'friction', 'operating'), ('process', 'flow_stress', 'passes'),
+                  ('process', 'heating', 'operating'))
 SUB_LIST_MAX = 24
 
 
@@ -3119,7 +3123,7 @@ def section(case, result, gauge_forces=None):
     sensitivity = _sensitivity(ctx, sc)
     _apply_speed_terms(ctx, sensitivity, out_passes, per_pass_reg, doubled)
     # SPEC25 package 2: along the coil, last and inside its own guard (L6)
-    along_coil = along_coil_block(case, checked)
+    along_coil = along_coil_block(case, checked, ctx)
     every = [r for p in out_passes for r in p['rows']] + route_rows
     sentences = []
     flags = [CHECKED_FLAG]
@@ -3190,18 +3194,31 @@ def section(case, result, gauge_forces=None):
     return out
 
 
-def along_coil_block(case, checked=None):
+def along_coil_block(case, checked=None, ctx=None):
     """``setup_check.along_coil`` (SPEC25 package 2): not supplied without the input, else the
     block of ``coil_course.section``; an error is the block's FAILED status (L6), never the
     table's. ``checked``: the checked passes (formed by the block when None, so the block is
-    formed also when the table could not be)."""
+    formed also when the table could not be). SPEC25 packages 3 and 4: each pass gains
+    ``speed_states`` (``coil_states.add_to_block``) from the table's context ``ctx`` (the main
+    result and the per-pass states); without it (the table did not finish) they read not
+    computed. A fault there is the speed states' own FAILED status; the timeline stands."""
     if (case.get('setup_check') or {}).get('along_coil') is None:
         return bproc.not_supplied('setup_check.along_coil is null or absent')
     from . import coil_course
     try:
-        return coil_course.section(case, checked)
+        if checked is None:
+            checked = coil_course._checked(case)
+        block = coil_course.section(case, checked)
     except bproc.SECTION_ERRORS as exc:
         return bproc.failed('setup_check.along_coil', exc)
+    from . import coil_states
+    try:
+        coil_states.add_to_block(block, case, checked, ctx)
+    except bproc.SECTION_ERRORS as exc:
+        err = bproc.failed('setup_check.along_coil speed states', exc)
+        for ent in (block.get('passes') or {}).values():
+            ent['speed_states'] = dict(err, sentences=[], sentence='')
+    return block
 
 
 def _sensitivity(ctx, sc):

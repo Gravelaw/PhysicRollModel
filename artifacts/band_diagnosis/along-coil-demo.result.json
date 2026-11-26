@@ -14702,6 +14702,7 @@
         "No value stands in for a missing mill value: the only values taken from another input are the entry coil radius of the pass under study (half of kinematics.entry_coil_diameter_m) and the core radii (foil_gauge_control.reels), each said below when used.",
         "Out of scope [TR \"The judgement, phase by phase\"]: the head gauge at thread speed on foil and tail pinching or fold-over are not buildable without plant data (the foil roll-gap models stop at thread-speed friction, L-BITE-11; no pinching model for cold strip exists); the span-reel-gap time simulation (TR rank 7) and the gauge loop with speed-dependent delay (TR rank 8) are planned later."
       ],
+      "bearing_film_sentence": "The bearing oil film is not included: its coefficients come from a kiss-roll speed test or the bearing maker, and none were entered.",
       "flags": [
         "ALONG_COIL_CHECKED"
       ],
@@ -14817,6 +14818,831 @@
         "F2 0.030->0.018 mm (plant pass 2, final)": {
           "label": "F2 0.030->0.018 mm (plant pass 2, final)",
           "pass_name": "F2, 30 \u2192 18 \u00b5m",
+          "speed_states": {
+            "basis": [
+              "Speed states [SPEC25 package 3, the p07 sweep of P4R 5.2 in the engine]: at the thread speed, at 0.1, 0.2, 0.4, 0.6 and 0.8 of the run speed where above the thread speed, and at the run speed [D, SPEC25: analyst choice], the roll gap solved as if it ran steady there (no inertia of strip or rolls, no time), with the run gauges, tensions and flow stress, the pass's own roll-gap model and the run screw position.",
+              "Friction at each speed: one state per friction end of the set-up check's sensitivity run, formed by the same helpers (friction held at the friction the set-up used; the placeholder or load-sharing law by the offset form mu(u) = mu_used + [mu_closure(u) - mu_closure(u_run)] with the inlet radius, forward slip and mean pressure of the set-up bite held, floored at the closure's valley friction; an entered law anchored at the friction the set-up used); at a law end the strip's share of the bite heat follows the computed share by the same offset form. With computed friction every end, the case's own included, takes its friction from its law in this way; the friction fixed point is not solved again at each speed.",
+              "Gauge at the run screw position [derived in SPEC25 from P4R 5.2, p07]: (M + K)(h - h_run) = F(h) - F_run, the gap open (K the kiss stiffness you entered, else zero) and with the work rolls touching outside the strip (K the pass's kiss stiffness at the pointwise level of the roll model); M the mill modulus of the gap mode; F the roll force at the state's friction with the run entry gauge and tensions; a verified bracket, the Illinois method and the residual checked (at most 1e-7 of the run force) [D, SPEC25: analyst choice].",
+              "Two readings of each state, kept apart: held_gauge, the exit gauge held at the run gauge (the state's force, slip, torque, power and heat are all at the run gauge), with the screw move that holds it, -(F(u) - F_run)/M, the same for both gauge responses in this equation (the roll contact outside the strip follows the gauge, which is held); and held_screw, the screw at its run position, each gauge response with the roll force at its own solution. Where the work rolls touch, the roll contact takes K / (K + S) of the load a screw move adds (S the strip's secant stiffness between the two readings) [derived in SPEC25]. The entry tension that holds both the gauge and the screw at their run values: F(h_run, T) = F_run, by the same method, searched from zero to just below the flow stress; its reel force is the tension times the width and the entry gauge.",
+              "Values between the grid speeds are not interpolated in this package. Measured on the test fixture, a straight line between two grid speeds misses the state solved half way by up to 4.25 % of the force (F2 at 5 m/s, on the steep part just above the speeds the roll gap refuses at the placeholder end) and 0.0015 of the gauge change; packages 5 to 7 decide whether they need more points.",
+              "Heat and power per state: the engine's pass heating row and pass quantities at the state (roll power 2 T V_r / R with the state's own slip; motor power with the entered drive efficiency, else 1), and the power balance of the mill limits as a self-check.",
+              "A state the roll-gap model refuses reads refused with its reason (L-BITE-11: the foil model stops where the friction reaches the strip's shear strength); nothing is taken from another end or model."
+            ],
+            "bearing_film": "NOT_ENTERED",
+            "bite_model": "experimental_mattress",
+            "end_words": {
+              "friction_held": "friction held",
+              "placeholder_law": "friction from the tool's unfitted placeholder law"
+            },
+            "ends": [
+              "friction_held",
+              "placeholder_law"
+            ],
+            "estimate_names": {
+              "gap_open": "with the gap open",
+              "rolls_touch": "with the work rolls touching outside the strip, if strip tension acts strongly on the gauge"
+            },
+            "gap_mode": "position",
+            "held_gauge_words": "if the gauge is held at the run gauge",
+            "held_screw_words": "if the screw stays at its run position",
+            "kiss_stiffness_n_m": {
+              "gap_open": 0.0,
+              "rolls_touch": 139865367666.38034
+            },
+            "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+            "limitations": [
+              "Each speed state is the roll gap as if it ran steady at that speed: no inertia, no time, no control acting; the run gauges, tensions and screw position are held, and the flow stress has no rate or temperature term unless the case enters one.",
+              "Friction against speed is not known for this mill: each end is one of the tool's assumptions (or your own statement), and a mill can lie outside all of them."
+            ],
+            "mill_modulus_n_m": 2307692307.6923075,
+            "pass_name": "F2, 30 \u2192 18 \u00b5m",
+            "roll_gap_solves": 90,
+            "run_speed_m_s": 10.0,
+            "run_state": {
+              "entry_tension_pa": 38000000.0,
+              "exit_thickness_m": 1.8e-05,
+              "force_n": 1843256.8799036415,
+              "forward_slip_fraction": 0.3078665799118516,
+              "friction_coefficient": 0.03,
+              "roll_surface_speed_m_s": 7.646039858801183
+            },
+            "sentences": [
+              "F2, 30 \u2192 18 \u00b5m: At each speed from thread to run speed the roll gap is solved as if it ran steady there (no inertia of strip or rolls).",
+              "Friction against speed is not known for this mill: the values are shown for \"friction held\" and \"friction from the tool's unfitted placeholder law\", each one of the tool's assumptions and not a limit of what the mill does, so a mill can lie outside all of them.",
+              "With friction held, speed does not reach the roll gap: the same state at every speed from 0.3 m/s (18 m/min) to 10 m/s (600 m/min) (friction 0.03, roll force 1.84 MN): whether the gauge or the screw is held, the gauge, the screw and the roll force stay at their run values; only the power and the heat change.",
+              "At thread speed, 0.3 m/s (18 m/min), with friction from the tool's unfitted placeholder law: not computed: the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled). The lowest speed with a state at this end is 4 m/s (240 m/min) (friction 0.0437): if the gauge is held at the run gauge, the roll force would be 5.38 MN and the screw would close the gap by 1.53 mm; if the screw stays at its run position, as if the roll gap ran steady at that speed, the exit gauge would be 26 % thicker with the gap open (roll force 1.85 MN) and 19.6 % thicker with the work rolls touching outside the strip, if strip tension acts strongly on the gauge (roll force 2.35 MN).",
+              "The screw moves are those of the reading \"if the gauge is held at the run gauge\": the largest, 1.53 mm at 4 m/s (240 m/min), is the force change of 3.54 MN over the mill modulus of 2310 kN/mm, and the gauge equation gives the same move with the work rolls touching, since it ties their contact outside the strip to the gauge, which is held. With the work rolls touching, that contact takes about 14 % of the load a screw move adds at this state and the strip the rest, so a screw move moves that gauge less than with the gap open. It rests on the friction of this end, which is not fitted to a mill: it is not a set-up value.",
+              "The states at thread speed keep the run tensions and are read at the run gauge or at the run screw position: they are not the gauge of the strip head while threading, which is not computed.",
+              "At the run speed every end gives the pass's own set-up state: each end's friction there is the friction the set-up used."
+            ],
+            "speeds_m_s": [
+              0.3,
+              1.0,
+              2.0,
+              4.0,
+              6.0,
+              8.0,
+              10.0
+            ],
+            "state_count": 14,
+            "states": {
+              "friction_held": [
+                {
+                  "bite_heat_per_width_w_m": 1554.528162787362,
+                  "closure_friction_coefficient": 0.08912958126254952,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "film_ratio": 0.010671602185161827,
+                  "film_thickness_m": 2.667900546290457e-09,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "motor_power_w": 1839.5137950618807,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 1839.5137950618807,
+                  "roll_surface_speed_m_s": 0.22938119576403548,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_temperature_rise_k": 26.06281022810697,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                },
+                {
+                  "bite_heat_per_width_w_m": 5181.760542624539,
+                  "closure_friction_coefficient": 0.08713436575095859,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 60.0,
+                  "exit_speed_m_s": 1.0,
+                  "film_ratio": 0.03557200728387276,
+                  "film_thickness_m": 8.89300182096819e-09,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "motor_power_w": 6131.712650206268,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 6131.712650206268,
+                  "roll_surface_speed_m_s": 0.7646039858801182,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_temperature_rise_k": 26.06281022810696,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                },
+                {
+                  "bite_heat_per_width_w_m": 10363.521085249078,
+                  "closure_friction_coefficient": 0.08436887613178648,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 120.0,
+                  "exit_speed_m_s": 2.0,
+                  "film_ratio": 0.07114401456774552,
+                  "film_thickness_m": 1.778600364193638e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "motor_power_w": 12263.425300412537,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 12263.425300412537,
+                  "roll_surface_speed_m_s": 1.5292079717602365,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_temperature_rise_k": 26.06281022810696,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                },
+                {
+                  "bite_heat_per_width_w_m": 20727.042170498156,
+                  "closure_friction_coefficient": 0.0791244541662457,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 240.0,
+                  "exit_speed_m_s": 4.0,
+                  "film_ratio": 0.14228802913549105,
+                  "film_thickness_m": 3.557200728387276e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "motor_power_w": 24526.850600825073,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 24526.850600825073,
+                  "roll_surface_speed_m_s": 3.058415943520473,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_temperature_rise_k": 26.06281022810696,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                },
+                {
+                  "bite_heat_per_width_w_m": 31090.563255747238,
+                  "closure_friction_coefficient": 0.07424017841662123,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 360.0,
+                  "exit_speed_m_s": 6.0,
+                  "film_ratio": 0.2134320437032366,
+                  "film_thickness_m": 5.3358010925809146e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "motor_power_w": 36790.27590123761,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 36790.27590123761,
+                  "roll_surface_speed_m_s": 4.58762391528071,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_temperature_rise_k": 26.06281022810697,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                },
+                {
+                  "bite_heat_per_width_w_m": 41454.08434099631,
+                  "closure_friction_coefficient": 0.06969131683471201,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 480.0,
+                  "exit_speed_m_s": 8.0,
+                  "film_ratio": 0.2845760582709821,
+                  "film_thickness_m": 7.114401456774551e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "motor_power_w": 49053.70120165015,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 49053.70120165015,
+                  "roll_surface_speed_m_s": 6.116831887040946,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_temperature_rise_k": 26.06281022810696,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                },
+                {
+                  "bite_heat_per_width_w_m": 51817.6054262454,
+                  "closure_friction_coefficient": 0.06545483577752337,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 600.0,
+                  "exit_speed_m_s": 10.0,
+                  "film_ratio": 0.3557200728387276,
+                  "film_thickness_m": 8.89300182096819e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "motor_power_w": 61317.126502062696,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 61317.126502062696,
+                  "roll_surface_speed_m_s": 7.646039858801183,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_temperature_rise_k": 26.06281022810697,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                }
+              ],
+              "placeholder_law": [
+                {
+                  "exit_speed_m_min": 18.0,
+                  "exit_speed_m_s": 0.3,
+                  "friction_coefficient": 0.053674745485026154,
+                  "law_friction_coefficient": 0.08912958126254952,
+                  "model_message": "Coulomb shear mu*p reaches 1.24 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "exit_speed_m_min": 60.0,
+                  "exit_speed_m_s": 1.0,
+                  "friction_coefficient": 0.05167952997343522,
+                  "law_friction_coefficient": 0.08713436575095859,
+                  "model_message": "Coulomb shear mu*p reaches 1.16 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0517: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "exit_speed_m_min": 120.0,
+                  "exit_speed_m_s": 2.0,
+                  "friction_coefficient": 0.04891404035426311,
+                  "law_friction_coefficient": 0.08436887613178648,
+                  "model_message": "Coulomb shear mu*p reaches 1.05 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+                  "reason": "the foil roll-gap model refuses the pass at a friction of 0.0489: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled)",
+                  "status": "BITE_REFUSED"
+                },
+                {
+                  "bite_heat_per_width_w_m": 23451.96022872232,
+                  "closure_friction_coefficient": 0.0795292898272845,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_tension_pa": null,
+                    "model_message": "the entry slip branch already reaches the no-slip state at h_n = 1.643e-05 m <= exit thickness 1.800e-05 m: the reduction would need a sticking exit (zero forward slip), a structure this experimental model does not represent (foil regime beyond its limit)",
+                    "reason": "the roll-gap model refuses an entry tension of the search",
+                    "status": "SEARCH_REFUSED"
+                  },
+                  "exit_speed_m_min": 240.0,
+                  "exit_speed_m_s": 4.0,
+                  "film_ratio": 0.13661223351304982,
+                  "film_thickness_m": 3.4153058378262455e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 5378809.0570078725,
+                  "forward_slip_fraction": 0.40811227885609513,
+                  "friction_coefficient": 0.043669618388722325,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 5378809.0570078725,
+                    "screw_move_m": {
+                      "gap_open": -0.0015320726100785003,
+                      "rolls_touch": -0.0015320726100785003
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.2596264731171455,
+                      "exit_thickness_m": 2.267327651610862e-05,
+                      "force_n": 1854041.364171588,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": -3.59978002961725e-09,
+                      "roll_contact_share_of_a_screw_move": 0.0,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.1961438169984582,
+                      "exit_thickness_m": 2.1530588705972248e-05,
+                      "force_n": 2345211.479741617,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 4.0745362639427185e-10,
+                      "roll_contact_share_of_a_screw_move": 0.13999161830806253,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "law_friction_coefficient": 0.0791244541662457,
+                  "motor_power_w": 27796.752056203146,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 27796.752056203146,
+                  "roll_surface_speed_m_s": 2.840682564922643,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 329.94727811783173,
+                  "strip_heat_fraction": 0.12531369449861757,
+                  "strip_heat_fraction_offset_status": "APPLIED",
+                  "strip_temperature_rise_k": 16.797278117831723,
+                  "torque_per_work_roll_nm": 660.5034955198548
+                },
+                {
+                  "bite_heat_per_width_w_m": 35567.412005782055,
+                  "closure_friction_coefficient": 0.07468884285024482,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_tension_pa": null,
+                    "model_message": "the entry slip branch already reaches the no-slip state at h_n = 1.715e-05 m <= exit thickness 1.800e-05 m: the reduction would need a sticking exit (zero forward slip), a structure this experimental model does not represent (foil regime beyond its limit)",
+                    "reason": "the roll-gap model refuses an entry tension of the search",
+                    "status": "SEARCH_REFUSED"
+                  },
+                  "exit_speed_m_min": 360.0,
+                  "exit_speed_m_s": 6.0,
+                  "film_ratio": 0.20668158194398825,
+                  "film_thickness_m": 5.167039548599706e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 3494145.814655512,
+                  "forward_slip_fraction": 0.38610881758570237,
+                  "friction_coefficient": 0.03878534263909786,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 3494145.814655512,
+                    "screw_move_m": {
+                      "gap_open": -0.000715385205059144,
+                      "rolls_touch": -0.000715385205059144
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.18077135805691474,
+                      "exit_thickness_m": 2.1253884445024466e-05,
+                      "force_n": 1850765.844007545,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": -7.767084753140807e-10,
+                      "roll_contact_share_of_a_screw_move": 0.0,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.1319608840743229,
+                      "exit_thickness_m": 2.0375295913337813e-05,
+                      "force_n": 2180959.9682467906,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": -2.5029294192790985e-09,
+                      "roll_contact_share_of_a_screw_move": 0.20190842678165322,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "law_friction_coefficient": 0.07424017841662123,
+                  "motor_power_w": 42162.49433744917,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 42162.49433744917,
+                  "roll_surface_speed_m_s": 4.328664477043501,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 334.1312274404061,
+                  "strip_heat_fraction": 0.15481343788985966,
+                  "strip_heat_fraction_offset_status": "APPLIED",
+                  "strip_temperature_rise_k": 20.981227440406144,
+                  "torque_per_work_roll_nm": 657.4703081911374
+                },
+                {
+                  "bite_heat_per_width_w_m": 45213.83480645843,
+                  "closure_friction_coefficient": 0.07000337412092046,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 3790.1054157800045,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 1.7705448945760267,
+                    "entry_tension_pa": 105280705.99388902,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 480.0,
+                  "exit_speed_m_s": 8.0,
+                  "film_ratio": 0.2795304423947782,
+                  "film_thickness_m": 6.988261059869455e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 2494195.145576949,
+                  "forward_slip_fraction": 0.3506045724033475,
+                  "friction_coefficient": 0.03423648105718864,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 2494195.145576949,
+                    "screw_move_m": {
+                      "gap_open": -0.0002820732484584334,
+                      "rolls_touch": -0.0002820732484584334
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.09464412838032897,
+                      "exit_thickness_m": 1.9703594310845922e-05,
+                      "force_n": 1847188.2513902069,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 2.180058800149709e-09,
+                      "roll_contact_share_of_a_screw_move": 0.0,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.06684983290147382,
+                      "exit_thickness_m": 1.920329699222653e-05,
+                      "force_n": 2014333.2953460847,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 3.2014213502407074e-10,
+                      "roll_contact_share_of_a_screw_move": 0.2596568838548052,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "law_friction_coefficient": 0.06969131683471201,
+                  "motor_power_w": 53565.40174237952,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 53565.40174237952,
+                  "roll_surface_speed_m_s": 5.923273298093695,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 337.17765417873295,
+                  "strip_heat_fraction": 0.185955400293126,
+                  "strip_heat_fraction_offset_status": "APPLIED",
+                  "strip_temperature_rise_k": 24.027654178732995,
+                  "torque_per_work_roll_nm": 610.4166456027377
+                },
+                {
+                  "bite_heat_per_width_w_m": 51817.6054262454,
+                  "closure_friction_coefficient": 0.06545483577752337,
+                  "entry_tension_to_hold_gauge_and_screw": {
+                    "entry_reel_force_n": 1368.0,
+                    "entry_reel_tension_range_n": [
+                      1125.0,
+                      4355.0
+                    ],
+                    "entry_tension_change_fraction": 0.0,
+                    "entry_tension_pa": 38000000.0,
+                    "reason": "",
+                    "reel_status": "WITHIN_ENTERED_RANGE",
+                    "status": "FOUND"
+                  },
+                  "exit_speed_m_min": 600.0,
+                  "exit_speed_m_s": 10.0,
+                  "film_ratio": 0.3557200728387276,
+                  "film_thickness_m": 8.89300182096819e-08,
+                  "flags": [
+                    "POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP"
+                  ],
+                  "force_n": 1843256.8799036415,
+                  "forward_slip_fraction": 0.3078665799118516,
+                  "friction_coefficient": 0.03,
+                  "heat_status": "COMPUTED",
+                  "held_gauge": {
+                    "force_n": 1843256.8799036415,
+                    "screw_move_m": {
+                      "gap_open": 0.0,
+                      "rolls_touch": 0.0
+                    }
+                  },
+                  "held_screw": {
+                    "gap_open": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 0.0,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    },
+                    "rolls_touch": {
+                      "change_fraction": 0.0,
+                      "exit_thickness_m": 1.8e-05,
+                      "force_n": 1843256.8799036415,
+                      "kiss_stiffness_n_m": 139865367666.38034,
+                      "reason": "",
+                      "residual_n": 0.0,
+                      "roll_contact_share_of_a_screw_move": null,
+                      "status": "COMPUTED"
+                    }
+                  },
+                  "law_friction_coefficient": 0.06545483577752337,
+                  "motor_power_w": 61317.126502062696,
+                  "power_balance_status": "AGREES_WITHIN_TOLERANCE",
+                  "regime": "MIXED_SUBSTANTIAL_CONTACT",
+                  "roll_mechanical_power_w": 61317.126502062696,
+                  "roll_surface_speed_m_s": 7.646039858801183,
+                  "status": "COMPUTED",
+                  "strip_exit_temperature_k": 339.21281022810695,
+                  "strip_heat_fraction": 0.22,
+                  "strip_heat_fraction_offset_status": "APPLIED",
+                  "strip_temperature_rise_k": 26.06281022810697,
+                  "torque_per_work_roll_nm": 541.3136885658569
+                }
+              ]
+            },
+            "status": "COMPUTED",
+            "thread_speed_m_s": 0.3
+          },
           "status": "COMPUTED",
           "timeline": {
             "coil": {
@@ -15011,7 +15837,15 @@
         "On F2, 30 \u2192 18 \u00b5m, the coil holds 39700 m of exit strip (23800 m at entry) and takes 4090 s (68.2 min) from threading to the end of the tail; 99.4 % of it is rolled at the run speed of 10 m/s (600 m/min).",
         "Speeding up from 0.3 m/s (18 m/min) to 10 m/s (600 m/min) takes 19.4 s and 99.9 m of strip; slowing down to 0.3 m/s (18 m/min) takes 19.4 s and 99.9 m.",
         "The slow-down starts when the entry coil is down to a radius of 152 mm, 2.47 mm above the core (82.5 wraps of the entry strip), at 4030 s (67.1 min); then 115 m of exit strip remain to the end of the tail and 10 wraps stay on the spool.",
-        "On F2, 30 \u2192 18 \u00b5m, the exit coil ends at a radius of 500 mm on its 150 mm core."
+        "On F2, 30 \u2192 18 \u00b5m, the exit coil ends at a radius of 500 mm on its 150 mm core.",
+        "F2, 30 \u2192 18 \u00b5m: At each speed from thread to run speed the roll gap is solved as if it ran steady there (no inertia of strip or rolls).",
+        "Friction against speed is not known for this mill: the values are shown for \"friction held\" and \"friction from the tool's unfitted placeholder law\", each one of the tool's assumptions and not a limit of what the mill does, so a mill can lie outside all of them.",
+        "With friction held, speed does not reach the roll gap: the same state at every speed from 0.3 m/s (18 m/min) to 10 m/s (600 m/min) (friction 0.03, roll force 1.84 MN): whether the gauge or the screw is held, the gauge, the screw and the roll force stay at their run values; only the power and the heat change.",
+        "At thread speed, 0.3 m/s (18 m/min), with friction from the tool's unfitted placeholder law: not computed: the foil roll-gap model refuses the pass at a friction of 0.0537: the friction reaches the shear strength of the strip in the roll gap, where the model stops (sticking friction is not modelled). The lowest speed with a state at this end is 4 m/s (240 m/min) (friction 0.0437): if the gauge is held at the run gauge, the roll force would be 5.38 MN and the screw would close the gap by 1.53 mm; if the screw stays at its run position, as if the roll gap ran steady at that speed, the exit gauge would be 26 % thicker with the gap open (roll force 1.85 MN) and 19.6 % thicker with the work rolls touching outside the strip, if strip tension acts strongly on the gauge (roll force 2.35 MN).",
+        "The screw moves are those of the reading \"if the gauge is held at the run gauge\": the largest, 1.53 mm at 4 m/s (240 m/min), is the force change of 3.54 MN over the mill modulus of 2310 kN/mm, and the gauge equation gives the same move with the work rolls touching, since it ties their contact outside the strip to the gauge, which is held. With the work rolls touching, that contact takes about 14 % of the load a screw move adds at this state and the strip the rest, so a screw move moves that gauge less than with the gap open. It rests on the friction of this end, which is not fitted to a mill: it is not a set-up value.",
+        "The states at thread speed keep the run tensions and are read at the run gauge or at the run screw position: they are not the gauge of the strip head while threading, which is not computed.",
+        "At the run speed every end gives the pass's own set-up state: each end's friction there is the friction the set-up used.",
+        "The bearing oil film is not included: its coefficients come from a kiss-roll speed test or the bearing maker, and none were entered."
       ],
       "statement": "Times and lengths that follow from the speeds, ramps and coil sizes entered: kinematics only, not a record of the mill.",
       "status": "ALONG_THE_COIL_SCREENING_NOT_A_VERDICT"

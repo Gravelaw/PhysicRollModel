@@ -137,7 +137,8 @@ class ValidationTests(unittest.TestCase):
             cc.validate([], self.ROUTE)
         with self.assertRaisesRegex(ValueError, r'along_coil\.roll_start must be'):
             self.v(roll_start='warm')
-        with self.assertRaisesRegex(ValueError, r'along_coil\.bearing_oil_film must be null'):
+        # SPEC25 package 4: the bearing film is validated (tests/test_coil_states.py)
+        with self.assertRaisesRegex(ValueError, r'along_coil\.bearing_oil_film\.provenance'):
             self.v(bearing_oil_film={'form': 'saturating'})
         with self.assertRaisesRegex(ValueError, r'entry_coil_radius_m must be above'):
             self.v(entry_coil_radius_m=0.15, entry_core_radius_m=0.15)

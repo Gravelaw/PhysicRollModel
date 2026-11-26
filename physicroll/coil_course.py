@@ -242,10 +242,8 @@ def validate(v, route_labels):
     if rs not in ROLL_STARTS:
         raise ValueError(f'{WHERE}.roll_start must be one of {list(ROLL_STARTS)}')
     out['roll_start'] = rs
-    if v.get('bearing_oil_film') is not None:
-        raise ValueError(f'{WHERE}.bearing_oil_film must be null: the bearing oil film term is '
-                         'not in this version')
-    out['bearing_oil_film'] = None
+    from . import coil_states      # SPEC25 package 4 (here: coil_states imports this module)
+    out['bearing_oil_film'] = coil_states.validate_film(v.get('bearing_oil_film'))
     return out
 
 

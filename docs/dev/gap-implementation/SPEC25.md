@@ -240,6 +240,53 @@ These hold over the packages below.
   (h) a fault of package 1 fixed: `limitations.REGISTER_ID` matched only one-word ids, so
   L-COIL-RUN-01 was invisible to the uniqueness and flag tests.
   Register L-COIL-RUN-02 new, L-LIM-02 amended; the README counts eight demos.
+- **A6, packages 3 and 4 as built (speed states; bearing oil film).** New:
+  `physicroll/coil_states.py`, `tests/test_coil_states.py` (20 tests, about 30 to 37 s). Only
+  the along-coil demo changes, by added keys (`passes.<label>.speed_states`,
+  `bearing_film_sentence`, eight sentences). As built:
+  (a) per pass of the block, the roll gap is solved at thread speed, the run speed and 0.1,
+  0.2, 0.4, 0.6, 0.8 of the run speed above thread speed, at each friction end as built
+  (`friction_held`, `placeholder_law`, `load_sharing_law`, an entered law), through the same
+  helper the sensitivity run uses (`end_job`); with computed friction every end takes its
+  friction from its law, the fixed point is not solved again at each speed (basis);
+  (b) **a state has two readings and they are never mixed.** `held_gauge`: the roll force with
+  the gauge held at the run gauge (`force_n`) and the screw move that takes, per gauge response
+  (`screw_move_m`); the state's top-level force, slip, torque, power and heat are at the run
+  gauge. `held_screw`: per gauge response (`gap_open`, `rolls_touch`) the exit gauge, its change
+  and the roll force at that response's own solution, with `roll_contact_share_of_a_screw_move`.
+  The gauge equation solved is `(M + K)(h - h_run) = F(h) - F_run`. The table and every sentence
+  label which reading a number belongs to; a test checks that the force beside a held-screw
+  gauge satisfies that response's gauge equation;
+  (c) demo, F2: with friction held the same state at every speed (force 1.84 MN; only power
+  and heat change). With the placeholder law the foil model refuses the pass below 4 m/s
+  (friction reaches the shear strength); at 4, 6, 8 m/s: held gauge 5.38, 3.49, 2.49 MN with
+  the screw closing by 1.53 mm, 715 µm, 282 µm; held screw 26, 18.1, 9.46 % thicker with the gap
+  open (force 1.85 MN) and 19.6, 13.2, 6.68 % with the work rolls touching (2.35, 2.18, 2.01
+  MN). A sentence says the screw moves are mill-modulus arithmetic on an unfitted friction law
+  and not set-up values; another says the thread-speed states are not the gauge of the strip
+  head while threading, which stays not computed (package 2's out-of-scope statement holds);
+  (d) the prototype's F1 row at 9 m/s on the placeholder end is reproduced (friction 0.036956,
+  force 1653.7 kN, gauge +13.385 % with the gap open; +10.14 % with the rolls touching against
+  the prototype's +10.18 %, from the coarse fixture's kiss stiffness);
+  (e) statuses: per state `COMPUTED`, `BITE_REFUSED`, `OUTSIDE_LAW_RANGE`; pass statuses
+  `NOT_COMPUTED_NO_STATE`, `NOT_COMPUTED_SPEED_ABOVE_RUN`; the entry tension that would hold
+  both gauge and screw (`entry_tension_to_hold_gauge_and_screw`: `FOUND`,
+  `NOT_ATTAINABLE_BELOW_FLOW_STRESS`, `NOT_ATTAINABLE_ABOVE_ZERO`, `SEARCH_REFUSED`) is in the
+  result and in no table or sentence;
+  (f) **values between grid speeds are not interpolated.** Measured worst case of a straight
+  line between grid points: 4.25 % of the force (F2 at 5 m/s, just above where the model
+  refuses) and 0.0015 of the gauge change. **Packages 5 to 7 decide whether they need more
+  points before they use a value between grid speeds;**
+  (g) cost: 14 states and about 4 s on the demo (59.6 s in all);
+  (h) package 4: `along_coil.bearing_oil_film` (two forms, strict validation, a curve is not
+  extrapolated: `OUTSIDE_ENTERED_CURVE`); each state gains `held_screw_with_bearing_film` and
+  `held_gauge.screw_move_with_bearing_film_m`, zero at the run state; the sentence that the
+  film is not included appears once per block when it is not entered; the demo does not enter
+  it; a test fixture does (the strip gets thinner as speed rises);
+  (i) side task from the end of Phase 4a: `tests/test_band_coil_winding.py` (53.6 s alone) is
+  split into itself (12 tests, about 25 s) and `tests/test_band_coil_winding_section.py` (7
+  tests, about 27 s); no test changed.
+  Register L-COIL-RUN-03 and L-COIL-RUN-04 new.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

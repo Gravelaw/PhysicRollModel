@@ -4857,9 +4857,67 @@ def _along_coil_block(ac):
         out.append(_table(['Phase', 'Duration', 'Exit strip', 'Share of the coil',
                            'Exit speed'], rows, cls='ac'))
         out.append(_ul([_e(t) for t in tl.get('sentences') or []]))
+        out.append(_speed_states_block(p.get('speed_states')))
+    if ac.get('bearing_film_sentence'):
+        out.append(f'<p>{_e(ac["bearing_film_sentence"])}</p>')
     out.append('<p>What the timeline does not cover:</p>'
                + _ul([_e(t) for t in ac.get('out_of_scope') or []]))
     return ''.join(out)
+
+
+def _speed_states_block(st):
+    """SPEC25 package 3: per pass one small table of the speed states (speed; per friction end
+    the friction, then the two readings apart, each with its label: the gauge held at the run
+    gauge (roll force, screw move) and the screw held at its run position (exit gauge and roll
+    force of each gauge response); friction held in one row, its state the same at every
+    speed) and the pass's sentences; package 8 designs the part."""
+    if not isinstance(st, dict):
+        return ''
+    if st.get('status') != 'COMPUTED':
+        return _state_p(st.get('sentence') or st.get('error') or '')
+    from . import coil_course as cc
+    from . import coil_states as cs
+    from . import setup_check as sc
+    names = st.get('estimate_names') or {}
+    h_run = st['run_state']['exit_thickness_m']
+    rows = []
+    for end in st.get('ends') or []:
+        xs = (st.get('states') or {}).get(end) or []
+        if end == 'friction_held' and cs.held_end_sentence(st) is not None:
+            x = xs[-1]
+            rows.append([_e(f'every speed, {cc.speed_words(xs[0]["exit_speed_m_s"])} to '
+                            f'{cc.speed_words(x["exit_speed_m_s"])}'),
+                         _e('friction held: speed does not reach the roll gap, the same state '
+                            'at every speed'),
+                         _e(_sc_g(x['friction_coefficient'])),
+                         _e(sc.q(x['held_gauge']['force_n'], 'N')), _e('no screw move'),
+                         _e('the run gauge'), _e('the run gauge')])
+            continue
+        for x in xs:
+            row = [_e(cc.speed_words(x['exit_speed_m_s'])), _e(st['end_words'][end])]
+            if x.get('friction_coefficient') is None:
+                row += [_e('no friction from the law here'), '', '', '', '']
+            elif x['status'] != 'COMPUTED':
+                row += [_e(_sc_g(x['friction_coefficient'])),
+                        _e('not computed: refused by the roll-gap model'), '', '', '']
+            else:
+                hg = x['held_gauge']
+                row += [_e(_sc_g(x['friction_coefficient'])), _e(sc.q(hg['force_n'], 'N')),
+                        _e(cs.move_words(hg['screw_move_m']['gap_open'], h_run))]
+                row += [_e(cs.screw_cell(x['held_screw'].get(e) or {})) for e in cs.ESTIMATES]
+            rows.append(row)
+    screw = st.get('held_screw_words') or cs.HELD_SCREW_WORDS['position']
+    head = ['Exit speed', 'Friction end', 'Friction',
+            f'{cs.HELD_GAUGE_WORDS[:1].upper()}{cs.HELD_GAUGE_WORDS[1:]}: roll force',
+            f'{cs.HELD_GAUGE_WORDS[:1].upper()}{cs.HELD_GAUGE_WORDS[1:]}: screw move',
+            f'{screw[:1].upper()}{screw[1:]}: exit gauge '
+            + names.get('gap_open', cs.ESTIMATE_WORDS['gap_open']) + ', roll force',
+            f'{screw[:1].upper()}{screw[1:]}: exit gauge '
+            + names.get('rolls_touch', cs.ESTIMATE_WORDS['rolls_touch']) + ', roll force']
+    return ('<p>The roll gap at each speed, as if it ran steady there, in two readings: '
+            f'{_e(cs.HELD_GAUGE_WORDS)}, and {_e(screw)}:</p>'
+            + _table(head, rows, cls='ac')
+            + _ul([_e(t) for t in st.get('sentences') or []]))
 
 
 def _sc_g(x):

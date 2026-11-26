@@ -27,6 +27,7 @@ from physicroll import band_plain as bpl
 from physicroll import band_process as bproc
 from physicroll import band_report as brep
 from physicroll import coil_course as cc
+from physicroll import coil_states as cs
 from physicroll import setup_check as sc
 from tests.json_close import first_difference
 from tests.test_band_app import ServerCase
@@ -73,6 +74,17 @@ def setUpModule():
     R['case'], R['main'], R['forces'], R['section'] = calls[0]
 
 
+def timeline_only(ac):
+    """The block without what SPEC25 packages 3 and 4 add (the speed states, their sentences
+    and the bearing-film sentence): the part ``coil_course.section`` forms from the case."""
+    ac = copy.deepcopy(ac)
+    extra = set(cs.all_sentences(ac)) | {ac.pop('bearing_film_sentence', None)}
+    for p in ac['passes'].values():
+        p.pop('speed_states', None)
+    ac['sentences'] = [t for t in ac['sentences'] if t not in extra]
+    return ac
+
+
 def demo(name):
     return json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))
 
@@ -86,7 +98,7 @@ class EngineBlockTests(unittest.TestCase):
         self.assertEqual(ac['status'], cc.STATUS)
         self.assertEqual(ac['pass_labels'], [F1, F2])
         direct = json.loads(json.dumps(cc.section(R['case'])))
-        self.assertEqual(ac, direct)
+        self.assertEqual(timeline_only(ac), direct)
         for lab in (F1, F2):
             self.assertEqual(ac['passes'][lab]['status'], 'COMPUTED')
         # F2 is the case pass: its run speed is the case pass's exit speed
@@ -127,8 +139,12 @@ class EngineBlockTests(unittest.TestCase):
         with mock.patch.object(sc, 'gauge_block', side_effect=KeyError('gauge')):
             out = bd._setup_check(copy.deepcopy(R['case']), R['main'], R['forces'])
         self.assertEqual(out['status'], 'FAILED')
-        self.assertEqual(json.loads(json.dumps(out['along_coil'])),
-                         R['result']['setup_check']['along_coil'])
+        self.assertEqual(timeline_only(json.loads(json.dumps(out['along_coil']))),
+                         timeline_only(R['result']['setup_check']['along_coil']))
+        # SPEC25 package 3: without the table's states the speed states read not computed
+        st = out['along_coil']['passes'][F2]['speed_states']
+        self.assertEqual(st['status'], 'NOT_COMPUTED_NO_STATE')
+        self.assertIn('the set-up table did not finish', st['sentence'])
         html = brep._setup_check_block(dict(R['result'], setup_check=out))
         self.assertIn('Along the coil', html)
         self.assertIn('F2, 30 → 18 µm', html)
@@ -145,7 +161,7 @@ class CommittedDemoTests(unittest.TestCase):
     def test_along_coil_demo(self):
         r = demo('along-coil-demo')
         ac = r['setup_check']['along_coil']
-        self.assertIsNone(first_difference(ac, json.loads(json.dumps(
+        self.assertIsNone(first_difference(timeline_only(ac), json.loads(json.dumps(
             cc.section(bd.validate_case(bd.load_case(SCEN)))))))
         self.assertEqual(r['setup_check']['sensitivity']['status'], 'NOT_SUPPLIED')
         self.assertIn('ALONG_COIL_CHECKED', r['flags'])
