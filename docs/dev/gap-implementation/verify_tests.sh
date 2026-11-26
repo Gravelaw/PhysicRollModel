@@ -22,7 +22,7 @@ python -m unittest tests.test_band_lengthwise tests.test_band_diagnosis \
   tests.test_band_flatness_demos tests.test_band_flatness_demos_lengthwise \
   tests.test_band_stack_couplings tests.test_roll_ends tests.test_band_setup_path \
   tests.test_reject_limits tests.test_reject_register tests.test_setup_check_passes \
-  tests.test_band_report_setup tests.test_along_coil > "$S/c.txt" 2>&1 &
+  tests.test_band_report_setup tests.test_along_coil tests.test_band_report_along_coil > "$S/c.txt" 2>&1 &
 python -m unittest tests.test_band_survey tests.test_band_app tests.test_band_app_drawing \
   tests.test_band_app_reopen tests.test_band_lengthwise_events tests.test_band_foil_demo \
   tests.test_band_plain_phase1 tests.test_band_local_sources tests.test_band_grinding \

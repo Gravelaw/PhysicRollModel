@@ -556,7 +556,7 @@ class BlockTests(unittest.TestCase):
         self.assertIn('Rewind reel (exit strip)', html)
         self.assertIn('Motor torque at the motor shaft', html)
         self.assertIn('Against the product', html)
-        self.assertIn('not checked: no limit entered', html)
+        self.assertIn('Not checked against the drive&#x27;s limits (none entered)', html)
         html0 = brep._reels_block(form(demo_case(**NEITHER)))
         self.assertIn('own inertia torque at the reel shaft (no motor in it)', html0)
         self.assertNotIn('Motor torque at the motor shaft', html0)

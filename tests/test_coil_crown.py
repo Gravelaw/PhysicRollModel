@@ -358,15 +358,19 @@ class WordingTests(unittest.TestCase):
         renders as before."""
         html = brep._crown_block(crown())
         c = crown()
-        self.assertEqual(html.count('<svg'), 2)
+        self.assertEqual(html.count('class="acs"'), 2)
         self.assertEqual(html.count('<table'), 4)
         for e in c['ends']:
             x = c['by_end'][e]
             svg = brep._crown_svg(x, c['estimate_names'])
             vals = sum(1 for lv in x['levels'].values() for r in lv['rows']
                        if r['bending_for_flat_n_per_chock'] is not None)
-            keys = 1 + len(x['levels'])
-            self.assertEqual(svg.count('<circle'), len(x['records']['times_s']) + vals + keys)
+            # SPEC25 package 8: a point per computed bending and per table time of the crown,
+            # the crown at every record as one line
+            crowns = len(next(iter(x['levels'].values()))['rows'])
+            self.assertEqual(svg.count('class="pt"'), vals + crowns)
+            line = svg[svg.index('class="crl" points="') + 20:]
+            self.assertEqual(len(line[:line.index('"')].split()), len(x['records']['times_s']))
         text = re.sub(r'<[^>]+>', ' ', html)
         self.assertIsNone(SCREAM.search(text))
         self.assertNotIn('None', text)
@@ -416,7 +420,8 @@ class CommittedDemoTests(unittest.TestCase):
                                316.4, delta=0.1)
         self.assertEqual(sum(t.count(cr.TIME_SENTENCE) for t in c['sentences']), 1)
         html = (ART / 'along-coil-demo.report.html').read_text(encoding='utf-8')
-        self.assertEqual(html.count('class="crown"'), 1)
+        self.assertEqual(html.count('aria-label="bending for a flat strip and roll crown '
+                                    'against time"'), 1)
 
     def test_feedback_stiffness_in_the_sub_states(self):
         """C5 (added key): every sub-state's roll-stack level carries the feedback stiffness the

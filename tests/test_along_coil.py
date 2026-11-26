@@ -163,9 +163,9 @@ class EngineBlockTests(unittest.TestCase):
 
     def test_report_renders_the_block_once(self):
         html = brep.render_band_report(R['result'])
-        self.assertEqual(html.count('Along the coil: the coil timeline'), 1)
-        text = re.sub(r'<[^>]+>', ' ', html[html.index('Along the coil: the coil timeline'):])
-        text = text[:text.index('What the timeline does not cover')]
+        self.assertEqual(html.count('<h3>Along the coil</h3>'), 1)
+        text = re.sub(r'<[^>]+>', ' ', html[html.index('<h3>Along the coil</h3>'):])
+        text = text[:text.index('Not covered along the coil')]
         self.assertIsNone(re.search(r'\b[A-Z]{2,}_[A-Z_]+\b|\bNone\b|\bn/a\b', text))
 
 
@@ -182,7 +182,7 @@ class CommittedDemoTests(unittest.TestCase):
         self.assertAlmostEqual(tl['slow_down_trigger']['height_above_core_m'] * 1e3, 2.47,
                                places=2)
         html = (ART / 'along-coil-demo.report.html').read_text(encoding='utf-8')
-        self.assertIn('Along the coil: the coil timeline', html)
+        self.assertIn('<h3>Along the coil</h3>', html)
         self.assertIn('152 mm', html)
 
     def test_setup_demo_without_the_block(self):
@@ -270,7 +270,7 @@ class AppTests(ServerCase):
         self.assertEqual(res['setup_check']['along_coil']['status'], cc.STATUS)
         resp, body = self.client.request('GET', f'/api/runs/{out["id"]}/report.html')
         self.assertEqual(resp.status, 200)
-        self.assertIn('Along the coil: the coil timeline', body.decode('utf-8'))
+        self.assertIn('<h3>Along the coil</h3>', body.decode('utf-8'))
 
 
 def _texts(obj, key=None):

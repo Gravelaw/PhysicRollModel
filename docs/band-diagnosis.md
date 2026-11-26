@@ -1990,7 +1990,7 @@ tension sweep, not a time course**: "This is the roll gap solved as if steady at
 fast the tension falls is not modelled" (once per pass), and the strip's end leaving the entry
 coil, tail pinching and fold-over, is not computed (the out-of-scope statement above holds). Each
 state is read in the two readings of the speed states, kept apart: "if the gauge is held at the
-product gauge" (the roll force, and the screw move that holds the gauge) and "if the screw stays
+run gauge" (the roll force, and the screw move that holds the gauge) and "if the screw stays
 at its run position" (the exit gauge with the gap open and with the work rolls touching outside
 the strip, each with the roll force at its own gauge, from (M + K)(h - h_run) = F(h) - F_run).
 Beside them: the gauge budget's linear estimate, e_se (fraction - 1) with its gauge elasticity to
@@ -2064,7 +2064,7 @@ times (648 to 507 kN). The placeholder end is not formed: the roll gap refuses t
 states, about 3 s of the run, which takes about 90 s): with friction held, if the entry tension
 falls to zero at the tail with the screw where it was in the run, the strip comes out 3.71 %
 thicker with the gap open (roll force 1.84 MN) and 2.54 % thicker with the work rolls touching
-outside the strip (1.91 MN); if the gauge is held at the product gauge instead, the roll force
+outside the strip (1.91 MN); if the gauge is held at the run gauge instead, the roll force
 rises by 11.4 % to 2.05 MN. The gauge budget's linear estimate gives 4.28 % and 2.93 % at no
 entry tension (2.14 % against 1.99 % re-solved at half the tension). The entry-span trough
 threshold of 31.3 kPa falls to 70.7 % at half the tension and 31.6 % at a tenth; the demo enters
@@ -6985,36 +6985,100 @@ collapsed headings visible. Block by block:
    margin and the matrix of every cell (margin against setting, the change for the smaller step
    or the cell status in words, both friction ends) are collapsed below, with Part B's
    limitations.
-8. **Along the coil: the coil timeline** (only with `setup_check.along_coil`, SPEC25 package 2,
-   section 3.14.1; `artifacts/band_diagnosis/along-coil-demo.report.html`): a minimal block
-   until the part is designed (SPEC25 package 8): the statement that it is kinematics only and
-   the ramp sentence; per pass a table of the phases (duration, exit strip, share of the coil,
-   exit speed) and the sentences of the timeline with the slow-down trigger radius, or the
-   sentence of a pass that is not computed; then (SPEC25 package 3) per pass a small table of
-   the speed states, one row per speed and friction end (friction; "if the gauge is held at the
-   run gauge": roll force and screw move; "if the screw stays at its run position": exit gauge
-   and roll force with the gap open and with the work rolls touching outside the strip; or "not
-   computed: refused by the roll-gap model"; friction held in one row, the same state at every
-   speed), with the pass's speed-state sentences, and the bearing-film sentence once; then
-   (SPEC25 package 5) per pass one small table per reel (phase and point, coil radius, motor
-   torque at the motor shaft, its tension, inertia and loss parts at the reel shaft, against the
-   drive's limits, the tension error of the two estimates with the gauge error that reel's error
-   leaves, the lowest tension held) with the reel's sentences, a small table of the gauge error
-   both reels leave against the product's thickness tolerance (its status cell carrying "during
-   the ramp only, over ... m of strip"), and the main-drive sentences; then (SPEC25 package 6)
-   per pass the roll crown and the bending along the coil: per friction end formed one small
-   chart (the crown at every record and the bending for a flat strip at every stack time of both
-   levels against time, points only where computed and joined by straight lines, a time without
-   a value breaking the line, the phase boundaries dashed) and per level one small table (time,
-   phase, exit speed, roll crown, whether the work rolls touch outside the strip, bending for a
-   flat strip, room to the bender range), an end not formed in one line with the speeds it is
-   refused at, and the part's sentences; then (SPEC25 package 7) per pass a small table of the
-   tail, one row per share of the entry tension and friction end ("if the gauge is held at the
-   product gauge": roll force and its change from the run; "if the screw stays at its run
-   position": exit gauge and roll force with the gap open and with the work rolls touching; the
-   gauge budget's linear estimate and the entry-span trough threshold as a share of its run
-   value, the same for every end), with the tail's sentences; then what the timeline does not
-   cover. A result without the block, or without the part, renders as before.
+8. **Along the coil** (only with `setup_check.along_coil`; SPEC25 packages 2 to 7 compute it,
+   package 8 lays it out; section 3.14.1; `artifacts/band_diagnosis/along-coil-demo.report.html`;
+   render tests in `tests/test_band_report_along_coil.py`). One part at the end of the set-up
+   part, in its design: the answer first, the tables on demand. The along-coil demo's part is
+   about 2 300 px tall at 1280 px with the timeline open and the other parts collapsed (about
+   11 100 px as a plain run of tables before package 8); its first box is about 770 px.
+   - **First box, nothing to open.** "A screening of one coil run from the values entered: not
+     a record of the mill and not a verdict."; the ramp sentence; then per pass at most six
+     lines, one per part that was computed, each a takeaway with its status as word, mark and
+     colour from the same status (the kinds of the set-up part's legend): *the coil* (the time
+     from threading to the end of the tail, the share of the strip at the run speed, when the
+     slow-down starts and how far above its core the entry coil is then); *the roll gap at lower
+     speed* (per friction end: with friction held "nothing changes with speed"; at a law end the
+     lowest speed with a state, the gauge there "if the screw stays at its run position", and
+     the speeds refused with the reason); *the reels* (the closest entered reel-drive limit, or
+     that the reel drive limits are not entered; then, labelled "computed by the tool", the
+     largest tension error without inertia compensation through the ramps and whether the strip
+     would go slack); *the main drive (the rolls)*, its own line so that its status never
+     reads as covering the reels (per friction end with states, its closest entered limit with
+     the speed and the room left, the speeds it is not checked at, and the limits not entered);
+     *crown and bending* (per friction end formed, whether the bending for a
+     flat strip stays within the bender range you entered and its closest approach with time and
+     phase, per estimate of the roll model by its plain name; an end not formed with its reason);
+     *the tail* (against the thickness tolerance, with its condition, where the tail gauge
+     leaves it per gauge response; or why it is not compared, with the gauge change at no entry
+     tension). The lines without a limit (the coil, the roll gap at lower speed) carry their own
+     neutral mark, "computed, no limit"; "no comparison" stays for a comparison looked for
+     without a limit. A part that was not computed is one line saying what it needs. Under the lines:
+     the friction-ends box (each end is one of the tool's assumptions, a mill can lie outside all
+     of them) with the steel benchmark sentence and its clause, and a legend of the kinds used.
+     The headline rule of the set-up part holds: only an entered or published limit gives a
+     line its "within" or "outside"; a value against a limit the tool computes is labelled so.
+   - **The coil: phases, times and speeds** (open on the last pass). The timeline's statement,
+     then the speed profile: the whole coil, and below it the start and the end drawn again,
+     magnified ("Start, magnified: the first 100 s", "End, magnified: the last 100 s"), each with
+     its own time axis, the magnified windows shaded on the whole coil and named in a caption.
+     Its points are the phase boundaries of the table; between them the line is straight
+     (constant acceleration). Phase names above each panel, boundaries dashed. Then the table
+     (phase, start, duration, exit strip, share of the coil, exit speed) and the timeline's
+     sentences.
+   - **The roll gap at each speed, as if steady** (collapsed). The L19 sentence, then the two
+     readings, each in its own table so that a row never holds a number of the other: "if the
+     gauge is held at the run gauge" (speed, friction end, friction, roll force, screw move) and
+     "if the screw stays at its run position" (exit gauge and the roll force there, with the gap
+     open and with the work rolls touching outside the strip; with the bearing oil film when it
+     is entered); friction held in one row, consecutive speeds refused for the same reason in
+     one row. A third small table: "the entry tension that would hold both the gauge and the
+     screw at their run values", each cell the speed states' own sentence for its status
+     (`entry_tension_to_hold_gauge_and_screw.sentence`: the tension with its change against the
+     run and its reel force against the unwind tension range you entered; or none below the
+     flow stress, none above zero, or not found, each with its reason). The pass's
+     sentences, the bearing-film sentence, and "how this part is computed" (limitations, basis
+     as provenance) collapsed.
+   - **The reels: torque and tension through the ramps** (collapsed). Per reel one small table
+     (phase and point, coil radius, motor torque at the motor shaft, its tension, inertia and
+     loss parts at the reel shaft, against the drive's limits when any is entered, the tension
+     error without compensation, computed by the tool, and with compensation, each with the
+     gauge it leaves on a second line in words ("1.37 % thinner": more tension leaves a thinner
+     strip; a band without a sign reads "up to ... either way"), the lowest tension held, computed by the tool);
+     one line above it when the limits or the loss torque are not entered, and the reel's
+     sentences below it, which name each missing value by its plain name with its key in
+     parentheses. A reel that is not computed shows its "needs" line and the values at the reel
+     shaft only. Then the gauge error both reels leave (the two reels' parts added at their
+     worst, a sum of magnitudes, labelled so) against the thickness tolerance, its
+     status as word, mark and colour with the condition ("during the ramp only, over ... m of
+     strip ..."), and the main drive at each speed.
+   - **Roll crown and bending along the coil** (collapsed). Per friction end formed one chart:
+     the bending for a flat strip against time, one line per estimate of the roll model under its
+     plain name (no band over the friction ends, A3 (a)), points only where computed; an end of
+     the bender range is drawn as a line when it lies within one data span of the points and is
+     otherwise stated under the chart with its distance ("Lower end of the bender range, -250 kN
+     per chock: 553 kN below the lowest point, off the chart"); the roll crown on its own small
+     panel (a line through every recorded time, points at the times of the table); phase
+     boundaries dashed and named ("start", "run at speed", "end"). An end not formed is named
+     with its reason and not drawn. Then per estimate the table (time, phase, exit speed, roll
+     crown, whether the work rolls touch outside the strip, bending for a flat strip, room to
+     the bender range) and the part's sentences.
+   - **The tail: the entry tension falling to zero** (collapsed). Per friction end with a state
+     one chart: the exit gauge change at a held screw position against the entry tension (0 to
+     100 % of its run value), the re-solved points per gauge response, the gauge budget's linear
+     estimate as a dotted line in the colour of its response, the thickness tolerance as a
+     horizontal line when it is compared; an end refused at every tension is named, not drawn.
+     Then the two readings in their own tables, in the speed states' wording ("if the gauge is
+     held at the run gauge", "if the screw stays at its run position"), the linear estimate beside the re-solved gauge, the trough threshold of
+     the entry span in its own small table, and the tail's sentences.
+   - **How the timeline was formed** (collapsed): the inputs used (plain name, value, entered or
+     from another input), the block's limitations, its basis and provenance.
+   - **Not covered along the coil** (visible, closing the part): the three out-of-scope
+     sentences.
+   Charts are inline SVG without script, drawn in the set-up part's colour tokens (both themes);
+   every chart point carries the value of its table row, and a test compares them. At a phone's
+   width the charts scale to the column and the tables scroll inside their own box. A result
+   without the block renders as before; a set-up-path result (section 12, the set-up check
+   report) carries the same part.
 
 The roll model's two estimates are named in the part by what they mean for the pass, as in the
 app: "if strip tension acts strongly on the gauge" (the roll model with tension acting at each

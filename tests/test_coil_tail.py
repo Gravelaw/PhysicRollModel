@@ -185,7 +185,7 @@ class EngineTailTests(unittest.TestCase):
     def test_two_readings_and_the_gauge_equation(self):
         """A6 (b): the force beside a held-screw gauge is the force at that response's own
         solution and satisfies that response's gauge equation; the held-gauge force is at the
-        product gauge."""
+        run gauge."""
         for lab in (F2,):
             t = tail(lab)
             ps = pstates(lab)
@@ -440,7 +440,9 @@ class WordsTests(unittest.TestCase):
         RefusalTests._words(self, tail(F2))
         s = tail(F2)['sentences']
         self.assertIn('If the entry tension falls to zero at the tail with friction held', s[1])
-        self.assertIn('if the gauge is held at the product gauge, the roll force would be', s[1])
+        self.assertIn('if the gauge is held at the run gauge, the roll force would be', s[1])
+        # SPEC25 package 8 review: one wording of the held-gauge reading in both modules
+        self.assertEqual(tail(F2)['held_gauge_words'], cs.HELD_GAUGE_WORDS)
         self.assertIn('if the screw stays at its run position, the strip of', s[1])
         self.assertIn('3.71 % thicker with the gap open', s[1])
         self.assertIn('between 10 % and 25 % of the entry tension', s[-1])
@@ -466,9 +468,12 @@ class WordsTests(unittest.TestCase):
 
     def test_report_part(self):
         html = brep._tail_block(tail(F2))
-        self.assertIn('The tail: the entry tension falls to zero', html)
-        self.assertIn('If the gauge is held at the product gauge: roll force', html)
-        self.assertIn('If the screw stays at its run position: exit gauge with the gap open', html)
+        self.assertIn('Tail of F2', html)
+        # SPEC25 package 8: the two readings in their own tables, the held-gauge reading in
+        # the speed states' words
+        self.assertIn('<p class="lab2 rd">If the gauge is held at the run gauge</p>', html)
+        self.assertIn('<p class="lab2 rd">If the screw stays at its run position</p>', html)
+        self.assertIn('Exit gauge with the gap open (roll force there)', html)
         for f in tail(F2)['fractions']:
             self.assertIn(ct.share_words(f), html)
         self.assertIn('no threshold (no tension)', html)
@@ -503,7 +508,7 @@ class CommittedDemoTests(unittest.TestCase):
         self.assertIn(f'grows by {n}', row)
         self.assertIn('| L-COIL-RUN-07 |', reg)
         html = (ART / 'along-coil-demo.report.html').read_text(encoding='utf-8')
-        self.assertIn('The tail: the entry tension falls to zero', html)
+        self.assertIn('The tail: the entry tension falling to zero</summary>', html)
 
 
 if __name__ == '__main__':

@@ -14,7 +14,7 @@ fold-over) is not computed (out of scope, SPEC25 "Scope").
 
 Per state, two readings kept apart (SPEC25 A6 (b)):
 
-- ``held_gauge``: the roll force with the exit gauge held at the product gauge (the run gauge),
+- ``held_gauge``: the roll force with the exit gauge held at the run gauge of the pass,
   and the screw move that holds it, ``-(F - F_run)/M``;
 - ``held_screw``: the screw at its run position, per gauge response (``gap_open``,
   ``rolls_touch``) the exit gauge from ``(M + K)(h - h_run) = F(h) - F_run`` (the speed states'
@@ -87,8 +87,8 @@ BASIS = (
     'friction at the tail speed formed by the speed states\' own helper with the run tensions '
     '(the entry tension does not enter the friction of an end; it enters the roll gap); one '
     'nominal roll-gap solve per state and search step, no derived sensitivities.',
-    'Two readings of each state, kept apart: the gauge held at the product gauge (the run '
-    'gauge), the roll force and the screw move that holds it, -(F - F_run)/M; and the screw held '
+    'Two readings of each state, kept apart: the gauge held at the run gauge of the pass, the '
+    'roll force and the screw move that holds it, -(F - F_run)/M; and the screw held '
     'at its run position, (M + K)(h - h_run) = F(h) - F_run for the gap open and for the work '
     'rolls touching outside the strip (the speed states\' gauge equation and search, with the '
     'state\'s entry tension in F), each with the roll force at its own solution.',
@@ -354,8 +354,7 @@ def pass_tail(case, p, ctx, ent, is_final):
            'tail_exit_length_m': tail_len, 'heel_exit_length_m': heel_len,
            'run_entry_tension_pa': t_run, 'fractions': list(TAIL_FRACTIONS),
            'bite_model': ps.model_name, 'gap_mode': ps.gap_mode,
-           'held_gauge_words': cs.HELD_GAUGE_WORDS.replace('the run gauge',
-                                                           'the product gauge'),
+           'held_gauge_words': cs.HELD_GAUGE_WORDS,      # one wording with the speed states
            'held_screw_words': cs.HELD_SCREW_WORDS[ps.gap_mode],
            'mill_modulus_n_m': ps.modulus,
            'kiss_stiffness_n_m': {e: ps.kiss[e][0] for e in ESTIMATES},

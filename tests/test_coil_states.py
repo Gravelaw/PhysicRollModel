@@ -374,24 +374,32 @@ class EngineStatesTests(unittest.TestCase):
         self.assertGreater(n, 4)
 
     def test_table_never_puts_the_held_gauge_force_in_a_held_screw_cell(self):
+        # SPEC25 package 8: each reading in its own table (a row never holds a number of the
+        # other reading); the held-screw table's force is that response's own
         html = brep._speed_states_block(states(F2))
-        rows = [[re.sub(r'<[^>]+>', '', c) for c in re.findall(r'<td>(.*?)</td>', tr)]
-                for tr in re.findall(r'<tr>(.*?)</tr>', html)]
-        rows = [r for r in rows if r]
-        heads = re.findall(r'<th scope="col">(.*?)</th>', html)
-        self.assertTrue(heads[3].startswith('If the gauge is held at the run gauge: roll force'))
-        self.assertTrue(heads[5].startswith('If the screw stays at its run position: exit gauge'))
-        held = [r for r in rows if r[1].startswith('friction held')]
+
+        def table(label):
+            t = html[html.index(f'<p class="lab2 rd">{label}</p>'):]
+            t = t[:t.index('</table>')]
+            rows = [[re.sub(r'<[^>]+>', '', c) for c in re.findall(r'<td>(.*?)</td>', tr)]
+                    for tr in re.findall(r'<tr>(.*?)</tr>', t)]
+            return re.findall(r'<th scope="col">(.*?)</th>', t), [r for r in rows if r]
+        gh, grows = table('If the gauge is held at the run gauge')
+        sh, srows = table('If the screw stays at its run position')
+        self.assertEqual(gh[3:], ['Roll force', 'Screw move'])
+        self.assertTrue(sh[2].startswith('Exit gauge with the gap open'))
+        held = [r for r in grows if r[1].startswith('friction held')]
         self.assertEqual(len(held), 1)                     # one row for the friction-held end
         xs = {x['exit_speed_m_s']: x for x in states(F2)['states']['placeholder_law']}
         checked = 0
-        for r in rows:
+        for r in grows:
             if r[1].startswith('friction held') or 'not computed' in r[3]:
                 continue
             x = next(v for k, v in xs.items() if cc.speed_words(k) == r[0])
             hg = sc.q(x['held_gauge']['force_n'], 'N')
             self.assertEqual(r[3], hg)
-            for cell, e in zip(r[5:], cs.ESTIMATES):
+            s = next(q for q in srows if q[0] == r[0] and q[1] == r[1])
+            for cell, e in zip(s[2:], cs.ESTIMATES):
                 g = x['held_screw'][e]
                 self.assertIn(f'roll force {sc.q(g["force_n"], "N")}', cell)
                 if g['change_fraction'] > 1e-3:
@@ -401,9 +409,9 @@ class EngineStatesTests(unittest.TestCase):
 
     def test_report_table(self):
         html = brep.render_band_report(R['result'])
-        part = html[html.index('Along the coil: the coil timeline'):]
-        part = part[:part.index('What the timeline does not cover')]
-        self.assertEqual(part.count('The roll gap at each speed, as if it ran steady there'), 2)
+        part = html[html.index('<h3>Along the coil</h3>'):]
+        part = part[:part.index('Not covered along the coil')]
+        self.assertEqual(part.count('The roll gap at each speed, as if steady</summary>'), 2)
         self.assertIn('Friction end', part)
         self.assertIn('not computed: refused by the roll-gap model', part)
         self.assertIn(cs.FILM_NOT_ENTERED.replace("'", '&#x27;'), part)

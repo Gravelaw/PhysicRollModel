@@ -411,6 +411,41 @@ These hold over the packages below.
   Register L-COIL-16 rewritten with the demo's 3.71 % (a test ties the two), L-COIL-RUN-07 new.
   **For packages 8 and 9:** the label reads "at the product gauge" here and "the run gauge" in
   the speed states: use one wording for the held-gauge reading across the part.
+- **A10, package 8 as built (the report part "Along the coil").** Presentation, with two small
+  changes in the calculation modules it led to. Tests `tests/test_band_report_along_coil.py`
+  (33 tests, about 2 s, from the committed demo). The part is about 2 260 px tall at 1280 px
+  with the timeline open and the other parts folded (about 11 100 px before). As built:
+  (a) the top box: the statement "A screening of one coil run from the values entered: not a
+  record of the mill and not a verdict.", the ramp sentence, then per pass six lines with word,
+  mark and colour: the coil; the roll gap at lower speed; the reels; the main drive; crown and
+  bending; the tail; then the friction-ends box with the steel sentence and its clause, and a
+  legend of the kinds used. A new kind "computed, no limit" marks lines that have nothing to
+  compare with; "no comparison" stays for rows where a limit was looked for and none exists;
+  (b) headline rule: the reels line marks entered reel-drive limits only and says when none
+  are entered; the main drive has its own line with its closest entered limit per friction end
+  and what is not entered; values the tool computes itself (the tension error, "the strip would
+  go slack") are worded "computed by the tool";
+  (c) charts, each drawn from the rows of its table (points carry the row values, tests compare
+  them): the timeline as the whole coil plus the first and the last 100 s magnified, each with
+  its own time axis; bending for a flat strip against time, both levels under their plain
+  names, with the bender range end drawn where it is within the plotted span and stated with
+  its distance where it is not, and the crown on its own panel; the tail's gauge change against
+  entry tension with the linear estimate dotted and the tolerance line. One chart per formed
+  friction end; an end that is not formed is named with its reason, never drawn; no band over
+  ends;
+  (d) each part behind its own fold; the two readings in separate tables; the entry tension
+  that would hold both gauge and screw in its own table; the out-of-scope statement visible at
+  the end; the part also renders in the report of a set-up-path result;
+  (e) changes in the calculation modules: `coil_tail` words its held-gauge reading "if the
+  gauge is held at the run gauge" like the speed states (`coil_states.HELD_GAUGE_WORDS`; four
+  changed sentence paths in the along-coil demo, declared); `coil_states.tension_sentence` gives
+  each status of the entry tension that would hold both a plain sentence (11 added `sentence`
+  keys in the demo);
+  (f) the reel table words the gauge error as "x % thinner" or "x % thicker" (a positive
+  signed fraction is thicker) and labels the sum over both reels as a sum of magnitudes.
+  **For package 9:** the app's card reuses the six lines, the kinds and the three charts; on a
+  phone the top box is long (about 1 700 px at 390 px in the report): the app shows the six
+  lines as short rows with their details folded.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

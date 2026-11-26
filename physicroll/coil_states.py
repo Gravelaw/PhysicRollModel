@@ -722,7 +722,44 @@ class PassStates:
                 out['reel_status'] = ('WITHIN_ENTERED_RANGE' if lo <= f <= hi
                                       else 'OUTSIDE_ENTERED_RANGE')
                 out['entry_reel_tension_range_n'] = list(self.reel_range)
+        out['sentence'] = tension_sentence(out, src['entry_tension_pa'])
         return out
+
+
+HOLD_BOTH = 'hold both the gauge and the screw at their run values'
+TENSION_HEADS = {
+    'NOT_ATTAINABLE_BELOW_FLOW_STRESS': f'No entry tension below the flow stress would {HOLD_BOTH}',
+    'NOT_ATTAINABLE_ABOVE_ZERO': f'No entry tension above zero would {HOLD_BOTH}',
+    'SEARCH_REFUSED': f'The entry tension that would {HOLD_BOTH} is not found'}
+REEL_RANGE_WORDS = {'WITHIN_ENTERED_RANGE': 'within the unwind tension range you entered',
+                    'OUTSIDE_ENTERED_RANGE': 'outside the unwind tension range you entered',
+                    'NO_RANGE_ENTERED': 'not compared: no unwind tension range is entered'}
+
+
+def tension_sentence(t, t_run):
+    """The plain sentence of the entry tension that would hold both the gauge and the screw
+    at their run values, one per status of ``TENSION_STATUSES`` (SPEC25 package 8 review)."""
+    st = t.get('status')
+    if st != 'FOUND':
+        why = t.get('reason') or ''
+        return TENSION_HEADS.get(st, f'The entry tension that would {HOLD_BOTH} is not '
+                                     'computed') + (f': {why}.' if why else '.')
+    ch = t.get('entry_tension_change_fraction')
+    out = f'An entry tension of {sc.q(t["entry_tension_pa"], "Pa")}'
+    if ch is not None:
+        out += (' (the run value)' if ch == 0 else
+                f' ({"+" if ch > 0 else "-"}{sc.q(abs(ch), "fraction")} against the run\'s '
+                f'{sc.q(t_run, "Pa")})')
+    out += f' would {HOLD_BOTH}'
+    if t.get('entry_reel_force_n') is not None:
+        out += f'; its reel force of {sc.q(t["entry_reel_force_n"], "N")} is '
+        rs = t.get('reel_status')
+        out += REEL_RANGE_WORDS.get(rs, 'not compared with a range')
+        if rs in ('WITHIN_ENTERED_RANGE', 'OUTSIDE_ENTERED_RANGE') and \
+                t.get('entry_reel_tension_range_n'):
+            lo, hi = t['entry_reel_tension_range_n']
+            out += f' ({sc.q(lo, "N")} to {sc.q(hi, "N")})'
+    return out + '.'
 
 
 def _contact_share(g, kiss, f_held, h_run):
