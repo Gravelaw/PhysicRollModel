@@ -533,12 +533,17 @@ class PassStates:
                                                 sp['pass']['friction_coefficient']}
         return ss.end_job(self.lc, end, sp, ss._BY_NAME['exit_speed'])
 
-    def state(self, end, u, film=None):
+    def solve(self, end, u):
+        """The friction and the roll gap of one end at exit speed ``u``: ``(out, solved)`` with
+        ``out`` the state's first keys (``status`` set when the law or the roll gap refuses it,
+        ``solved`` then None) and ``solved`` ``{'job', 'sub', 'src', 'trib', 'bite', 'st'}``.
+        The ONE place a state's friction and roll gap are formed: the speed states (``state``)
+        and the heat history of the roll crown (SPEC25 package 6, ``heat``) both start here."""
         job, set_ = self.end_case(end, u)
         out = {'exit_speed_m_s': u, 'exit_speed_m_min': u * 60.0}
         if job.get('law_refused'):
             return dict(out, status=job['law_refused']['status'],
-                        reason=job['law_refused']['reason'])
+                        reason=job['law_refused']['reason']), None
         cs = job['sub']
         src, trib = cs['pass'], cs.get('tribology')
         mu = src['friction_coefficient']
@@ -552,7 +557,62 @@ class PassStates:
         except ValueError as exc:
             return dict(out, status='BITE_REFUSED',
                         reason=_plain_refusal(self.model_name, mu, str(exc)),
-                        model_message=str(exc))
+                        model_message=str(exc)), None
+        return out, {'job': job, 'sub': cs, 'src': src, 'trib': trib, 'bite': bite, 'st': st}
+
+    def heating(self, solved):
+        """``(friction row, heating row)`` of a solved state (``solve``): the engine's pass
+        heating row at the state, with the computed heat share's offset at a law end; ``(None,
+        None)`` without the oil inputs, the heating row ``{'rejected': reason}`` when the heating
+        refuses it."""
+        cs, src, trib, bite, job = (solved[k] for k in ('sub', 'src', 'trib', 'bite', 'job'))
+        if not isinstance(trib, dict):
+            return None, None
+        fr = bproc.friction_single(cs, src, trib, self.cache, op_bite=bite)
+        e, nu = cs['stand']['roll_youngs_modulus_pa'], cs['stand']['roll_poisson_ratio']
+        hs = self.cache.state_for(bite) if bproc.is_half_space(bite) else None
+        kw = ({'heat_share_anchor': job['heat_share_anchor']}
+              if job.get('heat_share_anchor') is not None else {})
+        try:
+            heat = bproc.heating_row(cs, src, bite, trib, cs['model_options']['cells'], e,
+                                     nu, hs, fr, **kw)
+        except ValueError as exc:
+            heat = {'rejected': str(exc)}
+        return fr, heat
+
+    def heat(self, end, u):
+        """The bite heat of one end at exit speed ``u`` for the roll-temperature transient
+        (SPEC25 package 6): the state's roll force (at the run gauge, the reading "if the gauge is
+        held at the run gauge"), its heating row and the heat per width and roll share the width
+        section takes from it (``band_width.thermal_heat_inputs``, the ONE place). ``status``
+        ``COMPUTED``, the state's refusal, or ``HEAT_NOT_AVAILABLE`` with its reason."""
+        from . import band_width as bw
+        out, solved = self.solve(end, u)
+        if solved is None:
+            return out
+        out.update(force_n=solved['st']['force_n'])
+        _, heat = self.heating(solved)
+        if heat is None or heat.get('rejected'):
+            return dict(out, status='HEAT_NOT_AVAILABLE',
+                        reason=('needs the oil inputs (tribology)' if heat is None
+                                else heat['rejected']))
+        fraction, fbasis, q, hbasis, _ = bw.thermal_heat_inputs(
+            self.case['width_model'], solved['trib'], heat)
+        out.update(status='COMPUTED', bite_heat_per_width_w_m=q,
+                   roll_heat_fraction_per_roll=fraction, roll_heat_fraction_basis=fbasis,
+                   bite_heat_basis=hbasis, strip_heat_fraction=heat['strip_heat_fraction'],
+                   flags=([ss.HEATERS_FLAG] if solved['job'].get('heat_share_anchor')
+                          is not None and self.lc.get('heaters') else []))
+        if heat.get('strip_heat_fraction_offset_status'):
+            out['strip_heat_fraction_offset_status'] = heat['strip_heat_fraction_offset_status']
+        return out
+
+    def state(self, end, u, film=None):
+        out, solved = self.solve(end, u)
+        if solved is None:
+            return out
+        cs, src, bite, st = (solved[k] for k in ('sub', 'src', 'bite', 'st'))
+        job = solved['job']
         from . import mill_limits as ml
         qty, qflags = ml.pass_quantities(cs, src, st, self.eta)
         out.update(status='COMPUTED', force_n=st['force_n'],
@@ -561,21 +621,11 @@ class PassStates:
                    roll_surface_speed_m_s=qty['roll_surface_speed_m_s'],
                    roll_mechanical_power_w=qty['roll_mechanical_power_w'],
                    motor_power_w=qty['motor_power_w'], flags=list(qflags))
-        heat = None
-        if isinstance(trib, dict):
-            fr = bproc.friction_single(cs, src, trib, self.cache, op_bite=bite)
+        fr, heat = self.heating(solved)
+        if fr is not None:
             out.update(film_thickness_m=fr.get('film_thickness_m'),
                        film_ratio=fr.get('film_ratio'), regime=fr.get('regime'),
                        closure_friction_coefficient=fr.get('computed_friction_coefficient'))
-            e, nu = cs['stand']['roll_youngs_modulus_pa'], cs['stand']['roll_poisson_ratio']
-            hs = self.cache.state_for(bite) if bproc.is_half_space(bite) else None
-            kw = ({'heat_share_anchor': job['heat_share_anchor']}
-                  if job.get('heat_share_anchor') is not None else {})
-            try:
-                heat = bproc.heating_row(cs, src, bite, trib, cs['model_options']['cells'], e,
-                                         nu, hs, fr, **kw)
-            except ValueError as exc:
-                heat = {'rejected': str(exc)}
         if heat is None or heat.get('rejected'):
             out['heat_status'] = 'NOT_AVAILABLE'
             out['heat_reason'] = ('needs the oil inputs (tribology)' if heat is None

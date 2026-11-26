@@ -1314,6 +1314,108 @@ def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb, onset_kinds=ONSE
     return out
 
 
+# ============================================================================= SPEC25 package 6
+ALONG_LEVELS = LEVELS          # both levels always (SPEC23 decision); the third level of the
+# entry-tension option is the section's own and is not followed along the coil
+
+
+class Force:
+    """The bite as ``_setup`` reads it, the roll force only (SPEC25 package 6: what the spawn
+    pool carries of a bite)."""
+
+    def __init__(self, force_n):
+        self.separating_force_n = force_n
+
+
+def bending_range(case):
+    """The range the bending search runs over and its source, the section's rule: the bending
+    range of the mill data sheet when entered, else the roll model's own search range."""
+    ml = case.get('mill_limits') or {}
+    if ml.get('bending_force_range_n_per_chock') is not None:
+        return list(ml['bending_force_range_n_per_chock']), 'mill_limits'
+    return list(BENDING_SEARCH_RANGE_N_PER_CHOCK), 'default_search_range'
+
+
+def along_history(case, w, sp, k_by_level, bite, z_m, growth_profiles, strip_centre_m,
+                  per_time=None, warm_start=True):
+    """The roll stack along the coil (SPEC25 package 6): per level of ``k_by_level`` (``{level:
+    feedback stiffness per width [Pa] or None}``) and per thermal radius growth of
+    ``growth_profiles`` (each on ``z_m``, the healthy header's growth at one time of the
+    roll-temperature transient), the stack of ``section`` built by ``_setup`` with that growth as
+    its thermal camber, the base state with the centre gauge held at the case exit gauge, the
+    held quantity of the section (``_held_for_moves``) and the bending for a flat low-order
+    profile against the section's range (``bending_range``). ``per_time``: per profile
+    ``{'sp', 'bite'}``, the strip law of the roll gap at that time (a law end: the bite derived
+    at the speed of that time and its shape parameters), else ``sp`` and ``bite`` at every
+    time; the feedback stiffness of each level is ``k_by_level``'s throughout. ``warm_start``:
+    each base state starts from the previous time's (not the first). With one profile and
+    ``sp`` and ``bite`` of the section, this is ``section``'s arithmetic exactly (the identity of
+    SPEC25 package 6).
+
+    Returns ``{'status': 'COMPUTED', 'range_n_per_chock', 'range_source', 'held', 'levels':
+    {level: {'status', 'reason', 'feedback_stiffness_per_width_pa', 'rows': [...]}}}`` with per
+    row the base summary (kiss force and length, crown at 25 mm, low-order coefficients,
+    solver status) and the bending search (status, value, sentence), or the reason ``_setup``
+    gives (``NOT_ASSESSABLE`` / ``NOT_SUPPLIED``)."""
+    if not w.get('roll_stack'):
+        return not_supplied('width_model.roll_stack is null or absent')
+    if not w['roll_stack']['include_thermal_camber']:
+        return not_assessable('the roll stack does not include the thermal camber '
+                              '(width_model.roll_stack.include_thermal_camber)')
+    brange, bsrc = bending_range(case)
+    h_ref = case['pass']['exit_thickness_m']
+    out = {'status': 'COMPUTED', 'not_supplied': False, 'range_n_per_chock': brange,
+           'range_source': bsrc, 'held': None, 'held_source': None, 'levels': {}}
+    stacks = []
+    for i, g in enumerate(growth_profiles):
+        steady = {'z_m': z_m, 'healthy_radius_growth_m': g, 'strip_centre_m': strip_centre_m}
+        sp_i, b = (sp, bite) if per_time is None else (per_time[i]['sp'], per_time[i]['bite'])
+        ctx, why = _setup(case, w, sp_i, steady, b)
+        if ctx is None:
+            return why
+        stacks.append(ctx)
+    if stacks:
+        out['held'], out['held_source'] = stacks[0]['held_kind'], stacks[0]['held_src']
+    for name in ALONG_LEVELS:
+        k_fb = (k_by_level or {}).get(name)
+        lv = {'status': 'COMPUTED', 'feedback_stiffness_per_width_pa': k_fb, 'rows': []}
+        out['levels'][name] = lv
+        if k_fb is None:
+            lv.update(status='NOT_DEFINED', reason='the level is not defined on this pass')
+            continue
+        prev = None
+        for ctx in stacks:
+            stack = ctx['stack']
+            n0 = stack.solves
+            base = stack.solve(k_fb, held=('centre_gauge', h_ref),
+                               start=prev if warm_start else None)
+            row = {'converged': _converged(base),
+                   'base': {k: v for k, v in _base_summary(stack, base).items()
+                            if k in ALONG_BASE_KEYS}}
+            if _converged(base):
+                held = _held_for_moves(ctx['held_kind'], base, stack, h_ref)
+                bf = bending_for_flat(stack, k_fb, base, held, brange, bsrc)
+                row['bending_for_flat_low_order'] = {k: v for k, v in bf.items()
+                                                     if k in ALONG_BENDING_KEYS}
+                prev = base
+            else:
+                row['bending_for_flat_low_order'] = dict(
+                    _not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE),
+                    range_n_per_chock=brange, range_source=bsrc, bending_n_per_chock=None)
+            row['solves'] = stack.solves - n0
+            lv['rows'].append(row)
+    return out
+
+
+ALONG_BASE_KEYS = ('status', 'range_status', 'held', 'bending_n_per_chock', 'screw_load_n',
+                   'strip_force_n', 'kiss_force_n', 'kiss_length_per_side_m', 'centre_gauge_m',
+                   'mean_gauge_m', 'crown_25_mm_m', 'low_order', 'solver_flags')
+ALONG_BENDING_KEYS = ('status', 'range_n_per_chock', 'range_source', 'held',
+                      'bending_n_per_chock', 'evaluations', 'order2_at_minimum_i_units',
+                      'order2_at_maximum_i_units', 'residual_order2_i_units', 'kiss_force_n',
+                      'centre_gauge_m', 'last_bending_n_per_chock', 'sentence')
+
+
 # ============================================================================= package 6: entry
 def entry_crown_m(state, edge_distance_m=rs.CROWN_EDGE_DISTANCE_M):
     """Entry crown of a state's entry deviation (m, centre minus ``edge_distance_m`` inside the

@@ -330,6 +330,51 @@ These hold over the packages below.
   drive is assumed for both reels so that the reel rows can be shown; not a mill"; the set-up
   demo scenario is untouched.
   Register L-LIM-02 rewritten, L-COIL-RUN-05 new.
+- **A8, package 6 as built (roll crown and bending along the coil).** New:
+  `physicroll/coil_crown.py`, `tests/test_coil_crown.py` (about 39 s on 3.12) and
+  `tests/test_coil_crown_refinement.py` (about 41 s; one module ran 58 s, so it is split).
+  Artifacts: the along-coil demo gains `passes.<label>.crown` and 13 sentences; the along-coil
+  and set-up demos gain eight feedback-stiffness keys in the per-pass sub-states (C5); nothing
+  else changes. As built:
+  (a) per pass and friction end: the bite heat along the timeline (threading and tension-on at
+  thread speed, each ramp in 10 parts, run, tail) drives `roll_thermal.simulate` from a cold or
+  steady start; the roll stack is re-solved at the phase boundaries and at the first recorded
+  times at which the crown has moved by each further eighth of its range
+  (`band_roll_stack.along_history`, both levels), with the bending for a flat strip against the
+  bender range;
+  (b) **heat is solved at every segment speed, for every end, not interpolated** (measured:
+  with friction held heat over speed is constant to 2e-16; at the placeholder end interpolation
+  misses by up to 0.85 %); `coil_states.PassStates` is split into `solve()`, `heating()` and
+  `heat()` and the speed states stay bit-identical; the extra speeds are this part's
+  `heat_history`, package 3's grid is unchanged;
+  (c) **at a law end the bite is derived at every stack time** (measured: keeping the run
+  state's strip stiffness and half-length with the law force is off by up to 23 kN per chock,
+  above the package's 1 kN mark); the run's feedback stiffness is kept;
+  (d) the stack solve holds the centre gauge: the "gauge held at the run gauge" reading; an end
+  with a refused state anywhere on the timeline is not formed and names the speeds; an entered
+  bite heat makes the pass not assessable here (the heat is not known at other speeds);
+  (e) row statuses `WITHIN_RANGE`, `OUTSIDE_AMOUNT_NOT_KNOWN` (the search runs over the entered
+  range, so "outside by a known amount" cannot occur), `NO_RANGE_ENTERED`, `NOT_ASSESSABLE`;
+  the summary over time names times and phases; kiss changes are intervals between consecutive
+  stack times;
+  (f) identity: `along_history` on the steady growth gives the section's kiss force and
+  bending exactly, both levels. Refinement, measured (tests allow ten times): time step halved
+  1.61 nm and 9.9 N; 20 ramp parts 1.13 nm and 7.2 N; sixteenths against eighths 35 to 50 N at
+  new times; cold against steady start at the run end 0.014 nm;
+  (g) demo, F2, friction held, cold start: 14 stack times, the crown grows from 0 to 5.32 µm
+  (7.6 % of the steady crown at the end of speeding up); the bending for a flat strip moves from
+  354 to 303 kN per chock (357 to 306 at the other level), 7.96 % of the entered range of -250
+  to 400 kN; the closest approach to the upper end is 45.6 kN (42.6 kN) at the cold start,
+  during threading; the work rolls touch outside the strip at every time computed. The
+  placeholder end is not formed (refused at 0.3 to 2 m/s). These are section 0 item 5's numbers;
+  (h) cost: about 27 s for the part, the demo 84 s alone (64 s before); no switch key was added
+  (under the 60 s mark); jobs go through `setup_check.run_jobs` (one transient job per pass and
+  end, one stack job per pass, end and level);
+  (i) report: a table per end and level and a small chart of crown and bending against time,
+  points only where computed, phase boundaries dashed. **For package 8:** the bending chart
+  shows no bender range end; draw the range end where it is within sight or say how far it is.
+  Not followed along the coil: the third level (entry-tension feedback).
+  Register L-COIL-RUN-06 new.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

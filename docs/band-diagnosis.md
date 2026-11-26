@@ -1929,6 +1929,57 @@ speed: the roll-gap model refuses the pass"; no value between the grid speeds is
 drive's own inertia torque is not modelled (the mill limits hold no roll or motor inertia).
 Register rows L-LIM-02 and L-COIL-RUN-05.
 
+**Roll crown and bending along the coil (SPEC25 package 6).** Each pass of the block with a
+timeline and speed states also gets `crown`: per friction end of its speed states whose heat is
+defined over the whole coil, the roll temperature as a **time simulation** through the coil and
+the roll stack solved again on the crown of each stack time. "The roll temperature is a time
+simulation; the roll gap at each speed is solved as if steady" (once per pass).
+
+- **Heat history.** Threading and tension coming on at the thread speed, each ramp in 10 parts
+  at their middle speeds, the run and the tail at the tail speed [D, SPEC25: analyst choice];
+  the bite heat per width and the roll's share of each part are **solved at that part's speed**
+  with the speed states' own helper (the end's friction, the pass's roll-gap model, the engine's
+  heating row, the width section's heat inputs), never read between the grid speeds of the speed
+  states (a straight line would miss them by up to 0.85 % at the placeholder end, measured). With
+  friction held the heat per width over the speed is the same at every speed to rounding.
+- **Transient.** `roll_thermal.simulate` on the width section's grid, time step and barrel ends,
+  the healthy header (every nozzle at 1) at the case's strip position and coolant, from a cold
+  roll (`along_coil.roll_start: "cold"`, the default) or from the steady state at run heat
+  (`"steady"`); records every 5 s in threading, ramps and tail, every 30 s in the run and at every
+  phase boundary.
+- **Stack times.** Every phase boundary and the first record at which the crown has moved by a
+  further eighth of its range over the coil since the last stack time.
+- **Roll stack.** At each stack time and at both levels of the roll model, the stack of the width
+  section with that time's radius growth as its thermal camber (`band_roll_stack.along_history`):
+  the base state with **the centre gauge held at the run gauge** (the reading "if the gauge is held
+  at the run gauge" of the speed states), the bending for a flat low-order profile with the
+  section's held quantity (the screw position when the gauge loop holds position) over the
+  section's range. With friction held the strip law is the run state's at every speed (speed does
+  not reach the roll gap); at a law end the bite is derived at each stack time's speed, because
+  keeping the run state's strip stiffness and bite half-length with the law's force moves the
+  bending by 8 to 23 kN per chock (measured on the test fixture). The feedback stiffness of each
+  level is the run state's throughout: every pass's sub-state now carries it
+  (`per_pass_engine.passes[].values.roll_stack_levels.<level>.feedback_stiffness_per_width_pa`).
+- **Against the bender range** (the set-up table's rule): a bending found inside the range you
+  entered is within it, with its room to the nearer end; a search that ends at the end of that
+  range is outside it by an amount not known; without an entered range the bending is shown
+  without a limit, and beyond the roll model's own search range it has no value. Per level: the
+  bending at the cold start and at the end of the run as a share of the range, its closest
+  approach to an end of the range with the time and phase, the times outside or not assessed,
+  and whether the work rolls touch outside the strip, a change reported between two consecutive
+  stack times (no time inside that interval is searched).
+- **Not formed.** A friction end whose state the roll gap refuses anywhere on the timeline (or
+  whose law gives no friction there) is not formed, the speeds named; no other end's heat is
+  used in its place. Without `width_model.roll_stack.include_thermal_camber` the pass reads "not
+  assessable: the roll stack does not include the thermal camber"; with the bite heat entered
+  for the run (`width_model.bite_heat_per_width_w_m`) it is not known at the other speeds and the
+  pass reads not assessable.
+- **On the steady growth at run heat the stack gives the width section's kiss force and bending
+  for a flat strip exactly** (`tests/test_coil_crown.py`).
+
+The transients run one job per pass and end, the stacks one job per pass, end and level, in the
+set-up check's process pool (`setup_check.per_pass_workers`). Register row L-COIL-RUN-06.
+
 **The demo.** `scenarios/band_diagnosis_along_coil.json` is the set-up check demo with
 `along_coil` added for F2 (thread 12 m at 0.3 m/s, 20 s of tension coming on, 0.5 m/s2 up and
 down, tail 15 m at 0.3 m/s, 10 wraps of heel, entry coil 0.5 m on 0.15 m cores; assumed, not
@@ -1969,7 +2020,16 @@ and outside for others. The main drive's motor power runs from 1.84 kW at thread
 (no torque limit entered). Without an entered gear ratio (`tests/test_reel_budget.py`) both reels
 read "not computed: it needs the ... reel's gear ratio" and show only the reel-shaft parts. The
 section 0 numbers of SPEC25 (rewind at 0.45 m: 256.1 kg m², 408.2 and 284.6 N m, 632 N) are for
-a coil radius the timeline does not pass through while ramping (the test pins them). The run takes about a minute.
+a coil radius the timeline does not pass through while ramping (the test pins them). Roll crown
+and bending of F2 (SPEC25 package 6; `crown`): with friction held, from the cold start the crown
+grows from 0 to 5.32 µm through the run (7.6 % of the steady crown of 5.32 µm at the end of
+speeding up, 93.4 % at the end of slowing down, 3.93 µm at the end of the tail); the bending that
+keeps the low-order flatness flat falls from 354 to 303 kN per chock if strip tension acts
+strongly on the gauge (357 to 306 kN if it acts weakly), 7.96 % of the bender range of -250 to
+400 kN per chock entered in the mill data, with its closest approach to the upper end, 45.6 kN
+per chock (42.6 kN), at the cold start; the work rolls touch outside the strip at all 14 stack
+times (648 to 507 kN). The placeholder end is not formed: the roll gap refuses the pass at 0.3,
+1 and 2 m/s. The crown adds about 20 s to the run, which takes about 85 s.
 
 ## 4. How to run
 
@@ -2031,7 +2091,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_mill_data.json` | v2 | the battery-foil demo with a synthetic mill-limit record (`mill_limits`): every pass against the force, power-against-speed, speed, reel-tension, roll, width and coil limits of a mill data sheet (section 3.13); and the roll stack of the mill (`width_model.roll_stack`, assumed bearing and bender centres, flat ground rolls; section 7.16), since SPEC23 package 6 with an assumed 1 um entry crown, the entry-tension level and the lateral-flow filter at the steel value (sections 7.2, 7.14, 7.16); about 40 s |
 | `scenarios/band_diagnosis_realistic_header.json` | v2 | the battery-foil demo with a spray header chosen to match nozzle makers' overlap practice (footprint 1.3 nozzle pitches, a parabolic stand-in fan profile); it shows how much a wide-overlap header smooths a blocked nozzle (section 7.1) |
 | `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status, the gauge budget and flatness of every pass against the product's limits on F2; coil temperature and foil gauge control assumed; every pass computed on its own (four in a pool of four processes); about 65 s (about 110 s in one process) |
-| `scenarios/band_diagnosis_along_coil.json` | v2 | the set-up check demo with the coil timeline (section 3.14.1): F2 followed through threading, tension coming on, the ramps, the run, the slow-down, the tail and the heel, with the slow-down trigger radius; thread, ramp, tail, heel and coil values assumed; the sensitivity run switched off; about 60 s |
+| `scenarios/band_diagnosis_along_coil.json` | v2 | the set-up check demo with the coil timeline (section 3.14.1): F2 followed through threading, tension coming on, the ramps, the run, the slow-down, the tail and the heel, with the slow-down trigger radius; thread, ramp, tail, heel and coil values assumed; the sensitivity run switched off; with the speed states, reels and the roll crown and bending along the coil (SPEC25 packages 3 to 6); about 85 s |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -6899,8 +6959,15 @@ collapsed headings visible. Block by block:
    drive's limits, the tension error of the two estimates with the gauge error that reel's error
    leaves, the lowest tension held) with the reel's sentences, a small table of the gauge error
    both reels leave against the product's thickness tolerance (its status cell carrying "during
-   the ramp only, over ... m of strip"), and the main-drive sentences; then what the timeline
-   does not cover. A result without the block renders as before.
+   the ramp only, over ... m of strip"), and the main-drive sentences; then (SPEC25 package 6)
+   per pass the roll crown and the bending along the coil: per friction end formed one small
+   chart (the crown at every record and the bending for a flat strip at every stack time of both
+   levels against time, points only where computed and joined by straight lines, a time without
+   a value breaking the line, the phase boundaries dashed) and per level one small table (time,
+   phase, exit speed, roll crown, whether the work rolls touch outside the strip, bending for a
+   flat strip, room to the bender range), an end not formed in one line with the speeds it is
+   refused at, and the part's sentences; then what the timeline does not cover. A result
+   without the block, or without the part, renders as before.
 
 The roll model's two estimates are named in the part by what they mean for the pass, as in the
 app: "if strip tension acts strongly on the gauge" (the roll model with tension acting at each
@@ -6993,6 +7060,7 @@ raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (set
 | coil timeline (SPEC25 package 2) / `tests/test_coil_course.py`, `tests/test_along_coil.py` | without the engine: the validation messages of `setup_check.along_coil` (each key, a zero refused where it would divide, a ramp's rate and time together refused naming both, the passes in rolling order); the F2 worked numbers of the brief (30 -> 18 um at 10 m/s, entry coil 0.5 m on 0.15 m cores) for a ramp rate and a ramp time against the closed forms written out again; the identities (the phases add up to the coil and to the total time, entry length times entry gauge equals exit length times exit gauge per phase, the entry coil at the start of the slow-down is the trigger radius, which never lies below the heel); a short coil (the peak speed where the ramps meet), coils too short for the heel or for the phases; each missing value named with its key, the two named fallbacks with their basis; the mass chain over two passes and over a pass between; a doubled last pass; the phase names against the operating phases; every sentence plain (no None, null, n/a, engine token, verdict or forbidden word; three figures) and the report block for every status. Through the engine (one coarse set-up run of F1 and F2): the block in the result equals the block formed from the case, the table is the same with and without it, a fault in the block leaves the table and a fault in the table leaves the block; the committed demos with and without the block; the app's summaries and a stored set-up run read a result with the block | 1e-9 relative for the closed forms, 1e-12 for the sums; exact for the engine block |
 | speed states and bearing oil film (SPEC25 packages 3 and 4) / `tests/test_coil_states.py` | one coarse set-up run of F1 and F2, each computed on its own: the run state of every end equals the pass's set-up state (force, slip, torque, motor power, heat, strip temperature, film; gauge change and screw move zero, the entry tension the run tension); each held-screw gauge carries the force at its own gauge, which satisfies that response's gauge equation within the accepted residual, and the report table never puts the held-gauge force in a held-screw cell; with friction held force, slip, torque and gauge the same at every speed; the placeholder end at 9 m/s on F1 reproduces the research's p07 row (friction 0.0370, force 1650 kN, gauge 13.4 % thicker with the gap open) and is pinned; the midpoints of the speed grid against the straight line between its states; a refused state reads refused with its reason and leaves the other end and the faster states; an entered law as one more end (below its speed range no state); the statuses without a state or an input; a fault in the speed states leaves the timeline; the wording (once per pass, the thread-speed state not the head gauge, no engine token, verdict or forbidden word); the report table. Without the engine: the bearing film's two forms, its validation (a zero refused, the factor 1 at the zeroing force), zero at the run state, the curve not extrapolated, the sign (the gauge with the film thinner as speed rises), the root-finders' statuses; with the engine and fixture coefficients the same sign on F2 | exact where the arithmetic is the same; 1e-12 relative for the heat over the speed with friction held (measured 2e-16); 5e-5 against p07's five printed figures (measured 2.6e-5); 5 % of the force and 0.002 of the gauge for the speed grid (measured 4.25 % and 0.0015) |
 | reel torque and tension budget (SPEC25 package 5) / `tests/test_reel_budget.py` | without the engine: the worked numbers of SPEC25 section 0 item 6 (F2 rewind at 0.45 m: 256.1 kg m², 408.2 and 284.6 N m, 632 N, 70 %; at the bare core 1111 N, 122 %; unwind at 0.5 m: 219.3 on 684.0 N m, 439 N, 32 %); the one frame conversion (gear ratio 1 gives equal values; N for torque and speed, N^2 for inertia; the reel inertia equal to N^2 times `mill_dynamics.reel_inertia_kg_m2` and to the gauge loop's reel-shaft value; every torque, inertia and speed key names its shaft); the signs per phase and the regenerative cases; the drive validation and the two sources refused when they differ; a missing gear ratio, inertia, limit or loss torque read with its plain name and key; an error share of zero gives no error; the bare core gives a set tension below the lowest tension held; compensation "off"; the gauge error against the gauge budget's own elasticities by hand, its condition in every status cell, not compared on an earlier pass; the main drive at the grid speeds only, refused states not checked; the committed demo's reels formed again from its own timeline, speed states and gauge budget; the wording and the report tables | 1e-9 relative for the closed forms; the printed figures of the brief; 1e-12 for the gauge identity; the committed demo through `tests/json_close` |
+| roll crown and bending along the coil (SPEC25 package 6) / `tests/test_coil_crown.py`, `tests/test_coil_crown_refinement.py` | on the along-coil fixture (F1 and F2, quick roll-stack slices, the 10 mm / 12-cell thermal grid, thread and tail at 5 m/s so that the placeholder law has a state at every speed of F2): the roll stack on the pass's steady growth at run heat gives the width section's kiss force and bending for a flat strip exactly, the steady growth and the run heat are the main result's exactly; a run of 66 min ends at the steady crown; the heat with friction held is proportional to speed to rounding and at a law end the heat of each ramp part is the state solved at its speed (a straight line between grid speeds would be off by up to 0.85 %); at a law end the bite is derived at each stack time (the package text's approximation measured 8.2 / -8.6 kN per chock off at F2's thread speed); the time step halved, the ramps in twice the parts and stack times at each sixteenth of the crown's range; cold against steady start; a kiss that ends as the roll warms reported between two stack times; an end refused at low speed not formed with its speeds named; without the thermal camber or with an entered bite heat not assessable; the row and summary rules against the bender range; the words, the report part (every chart mark from a computed value) and a fault that stays in the part; the committed demo's trajectory and the feedback stiffness of every sub-state | exact for the identity; ten times the measured difference otherwise (crown 16 / 12 nm, bending 100 / 75 N per chock, sampling 500 N, cold and steady 0.15 nm) |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
 case. Run, for example, `python -m unittest tests.test_band_lengthwise -v` or
@@ -7014,6 +7082,12 @@ guide's own list.
   the tool's assumptions and a mill can lie outside all of them; the state at thread speed is
   not the gauge of the strip head while threading. The bearing oil film enters only from your
   coefficients (L-COIL-RUN-04).
+- **Roll crown along the coil: a time simulation of the roll temperature with quasi-static heat
+  and roll stack** (SPEC25 package 6, section 3.14.1; register L-COIL-RUN-06). The heat of each
+  part of the coil is that of a speed state solved as if steady at its speed, the roll stack at
+  each stack time is solved as if steady on that time's crown with the run state's feedback
+  stiffness, and the bending between stack times is not searched; no plant thermal crown against
+  time is published to check it.
 - **Steel speed benchmark: the form of a law on steel, not its size for foil** (SPEC25 package 1, section 10.2; register L-COIL-RUN-01, L-DYN-10). Four speed series measured on a steel pilot mill run on their printed tensions and gauges; one friction does not give both measured signals, the slow rows of the thin strip are out of the model's reach and the thick strip's force has the wrong trend (no rate term). What they show is the form of the friction-against-speed law backed out from measured slip, on steel, on a pilot mill: this shows the form of the law, not its size for aluminium foil.
 - **A friction law you enter is your statement** (SPEC25 package 1, sections 3.14 and 8.1; register L-FRIC-01, L-SET-11). It is one more named end of the exit speed in the sensitivity run, not checked by the tool; a mill can lie outside every end.
 - **The coil timeline is kinematics with a prescribed ramp shape** (SPEC25 package 2, section 3.14.1; register L-COIL-RUN-02, L-LIM-02). Times and lengths follow from the speeds, ramps (constant acceleration) and coil sizes entered; a foil mill's ramp is set inside its gauge loop, which the tool does not model; nothing of the strip, the rolls or the reels is solved along the timeline, and the head gauge at thread speed and tail pinching are not modelled.
@@ -7472,7 +7546,7 @@ Known disagreements:
   against below 50 um [S17]; the tool reports the range 50-200 um.
 - Onset gauge of tension lines: below 15 um [S27] against below 30 um for battery foil [S28].
 
-Transitions along the coil (SPEC25; ids of the transitions research [`transitions-models-and-open-data.md`](research/band-screening-2026-11/transitions-models-and-open-data.md), tags as printed there): TR-BOE20 Boemer D. (2020) "Numerical modeling of friction in lubricated cold rolling", PhD thesis, University of Liege [FT of sections 3.1, 3.2 and appendix E; the four speed series transcribed in the repository, tensions and torque included]: steel, a pilot mill; it gives the steel speed benchmark (section 10.2), and this shows the form of the law, not its size for aluminium foil. TR-MIK26 Mikhaylyuk, Bazzaro & Gasparetto (2026) Appl. Sci. 16:1262 [EX]: the power form of friction against roll speed, printed for 0.4 to 2.5 m/s on a steel tandem mill. TR-ZEN15 Zeng, Zang, Gao, Liu & Liu (2015) J. Vibroengineering [EX], citing Sims & Arthur (1952) [CIT]: the plateau-plus-exponential form. Both forms are what `tribology.speed_law` takes (section 8.1); no coefficient of theirs is a default. The coil timeline (section 3.14.1) is the kinematics of TR 1.3 (a) [derived in SPEC25]; the along-coil demo's thread speed of 0.3 m/s is inside one foil-mill listing's 10 to 20 m/min (TR-DHM [VP]) and its ramp of 0.5 m/s2 is the tool's own foil gauge control test value; neither is a default. The speed states (section 3.14.1) are the quasi-static sweep of the Phase 4 research [P4R 5.2, prototype p07] in the engine. The bearing oil film: TR-KUC Kucsera & Béres, "Hot rolling mill hydraulic gap control (HGC) thickness control improvement", Acta Polytechnica Hungarica [FT of sections 1.4 and 2]: steel, a hot mill; the saturating form (eq. 5), written here in SI. TR-TIE16 Tie, Bi & Ding (2016) IET Control Theory Appl. 10(12):1420 [EX]: steel, a cold tandem mill; the stand equation with the film, h = S + P/M - Q (eq. 3); its own film form is garbled in the extract and not coded. TR-IJCA9 Zhang, Zhang & Chen (2016) Int. J. Control and Automation 9(2):143 [EX]: steel, a plate mill; the speed curve times a force modifier and the sign (the rolls close as speed rises). None gives a coefficient for a cold mill. The reels (section 3.14.1, SPEC25 package 5): TR-SOL08 [FT] eq. 11, 12 (steel tandem mill; the reel torque balance), TR-ABBAN [VP] (a drive maker; the coil inertia and the static plus speed-proportional loss torque), the tension error through a ramp of TR 1.2 (g) [derived there]; the +-3 % of the set tension while accelerating is one foil-mill listing's stated figure (TR-DHM [VP]; P3-M2 [VP]), shown as that listing's figure, not a mill's, and never a limit.
+Transitions along the coil (SPEC25; ids of the transitions research [`transitions-models-and-open-data.md`](research/band-screening-2026-11/transitions-models-and-open-data.md), tags as printed there): TR-BOE20 Boemer D. (2020) "Numerical modeling of friction in lubricated cold rolling", PhD thesis, University of Liege [FT of sections 3.1, 3.2 and appendix E; the four speed series transcribed in the repository, tensions and torque included]: steel, a pilot mill; it gives the steel speed benchmark (section 10.2), and this shows the form of the law, not its size for aluminium foil. TR-MIK26 Mikhaylyuk, Bazzaro & Gasparetto (2026) Appl. Sci. 16:1262 [EX]: the power form of friction against roll speed, printed for 0.4 to 2.5 m/s on a steel tandem mill. TR-ZEN15 Zeng, Zang, Gao, Liu & Liu (2015) J. Vibroengineering [EX], citing Sims & Arthur (1952) [CIT]: the plateau-plus-exponential form. Both forms are what `tribology.speed_law` takes (section 8.1); no coefficient of theirs is a default. The coil timeline (section 3.14.1) is the kinematics of TR 1.3 (a) [derived in SPEC25]; the along-coil demo's thread speed of 0.3 m/s is inside one foil-mill listing's 10 to 20 m/min (TR-DHM [VP]) and its ramp of 0.5 m/s2 is the tool's own foil gauge control test value; neither is a default. The speed states (section 3.14.1) are the quasi-static sweep of the Phase 4 research [P4R 5.2, prototype p07] in the engine. The bearing oil film: TR-KUC Kucsera & Béres, "Hot rolling mill hydraulic gap control (HGC) thickness control improvement", Acta Polytechnica Hungarica [FT of sections 1.4 and 2]: steel, a hot mill; the saturating form (eq. 5), written here in SI. TR-TIE16 Tie, Bi & Ding (2016) IET Control Theory Appl. 10(12):1420 [EX]: steel, a cold tandem mill; the stand equation with the film, h = S + P/M - Q (eq. 3); its own film form is garbled in the extract and not coded. TR-IJCA9 Zhang, Zhang & Chen (2016) Int. J. Control and Automation 9(2):143 [EX]: steel, a plate mill; the speed curve times a force modifier and the sign (the rolls close as speed rises). None gives a coefficient for a cold mill. The roll crown along the coil (section 3.14.1, SPEC25 package 6) is the engine's roll-temperature model run through the coil timeline with the heat of the speed states and the engine's roll stack re-solved on its crown; the time scales are those of the Phase 4 research [P4R 5.3]; no plant thermal crown against time is published (TR Part 5). The reels (section 3.14.1, SPEC25 package 5): TR-SOL08 [FT] eq. 11, 12 (steel tandem mill; the reel torque balance), TR-ABBAN [VP] (a drive maker; the coil inertia and the static plus speed-proportional loss torque), the tension error through a ramp of TR 1.2 (g) [derived there]; the +-3 % of the set tension while accelerating is one foil-mill listing's stated figure (TR-DHM [VP]; P3-M2 [VP]), shown as that listing's figure, not a mill's, and never a limit.
 
 Product requirements (SPEC24 package 1): the two product-requirements reports, foil families
 [`PQF-`] and strip families [`PQS-`], with the sources they cite from the Phase 4 literature

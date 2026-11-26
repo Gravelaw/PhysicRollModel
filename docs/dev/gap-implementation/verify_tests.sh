@@ -15,7 +15,7 @@ python -m unittest tests.test_band_foil tests.test_band_plain tests.test_band_pl
   tests.test_band_thermal_check tests.test_band_process_temperatures \
   tests.test_band_robustness_v2_sweep tests.test_band_diagnosis_reports \
    tests.test_mill_limits tests.test_roll_stack tests.test_roll_stack_refinement tests.test_band_roll_stack \
-  tests.test_band_coil_winding_section > "$S/b.txt" 2>&1 &
+  tests.test_band_coil_winding_section tests.test_coil_crown_refinement > "$S/b.txt" 2>&1 &
 python -m unittest tests.test_band_lengthwise tests.test_band_diagnosis \
   tests.test_package_resources tests.test_band_products tests.test_band_extended_domain \
   tests.test_band_robustness tests.test_band_local tests.test_band_flatness_loop \
@@ -37,7 +37,7 @@ python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_band_rate_temperature tests.test_band_heat_partition tests.test_roll_skin \
   tests.test_band_spray_calibration \
   tests.test_roll_stack_full tests.test_roll_stack_full_refinement tests.test_band_roll_stack_full \
-  tests.test_recipe_rules > "$S/e.txt" 2>&1 &
+  tests.test_recipe_rules tests.test_coil_crown > "$S/e.txt" 2>&1 &
 python -m unittest tests.test_band_event_position tests.test_band_material_selection \
   tests.test_band_operating_bite_missing tests.test_band_pass_identity tests.test_band_single_source \
   tests.test_band_survey_chatter tests.test_band_survey_guards tests.test_band_survey_own_mill \

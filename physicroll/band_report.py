@@ -4859,6 +4859,7 @@ def _along_coil_block(ac):
         out.append(_ul([_e(t) for t in tl.get('sentences') or []]))
         out.append(_speed_states_block(p.get('speed_states')))
         out.append(_reels_block(p.get('reels')))
+        out.append(_crown_block(p.get('crown')))
     if ac.get('bearing_film_sentence'):
         out.append(f'<p>{_e(ac["bearing_film_sentence"])}</p>')
     out.append('<p>What the timeline does not cover:</p>'
@@ -5048,6 +5049,139 @@ def _reels_block(rb):
                           rows, cls='ac'))
     out.append(_ul([_e(t) for t in ge.get('sentences') or []]))
     out.append(_ul([_e(t) for t in (rb.get('main_drive') or {}).get('sentences') or []]))
+    return ''.join(out)
+
+
+_CROWN_ROOM = {'WITHIN_RANGE': None, 'OUTSIDE_AMOUNT_NOT_KNOWN': 'outside, amount not known',
+               'NO_RANGE_ENTERED': 'no bender range entered',
+               'NOT_ASSESSABLE': 'not assessed'}
+
+
+def _crown_cells(r):
+    from . import coil_course as cc
+    from . import coil_crown as ccr
+    from . import setup_check as sc
+    kiss = ('not known' if r['kiss_on'] is None else
+            f'yes, {sc.q(r["kiss_force_n"], "N")}' if r['kiss_on'] else 'no')
+    if r['bending_status'] == 'WITHIN_RANGE':
+        room = (f'{sc.q(r["margin_to_range_n_per_chock"], "N")} per chock to the '
+                f'{r["nearer_end"]} end')
+    else:
+        room = _CROWN_ROOM[r['bending_status']]
+    point = {'start': 'start of', 'end': 'end of', 'inside': 'during'}[r['point']]
+    return [_e(cc.time_words(r['time_s'])),
+            _e(f'{point} {cc.PHASE_WORDS[r["phase"]]}'),
+            _e(cc.speed_words(r['exit_speed_m_s'])), _e(ccr.um(r['crown_m'])), _e(kiss),
+            _e(ccr._bending_words(r)), _e(room)]
+
+
+def _crown_svg(e, names):
+    """One small chart of an end: the crown at every record and the bending for a flat strip at
+    every stack time of both levels, points only where computed (joined by straight lines, no
+    smoothing), the phase boundaries as dashed lines. Every mark comes from the value its label
+    names (L17)."""
+    from . import setup_check as sc
+    rec = e['records']
+    t_end = rec['times_s'][-1] or 1.0
+    W_, L_, R_, P_ = 640, 70, 16, 96               # width, left, right, panel height
+    H_ = 2 * P_ + 76 + 14 * (1 + len(e['levels']))
+    xs = (lambda t: L_ + (W_ - L_ - R_) * t / t_end)
+
+    def panel(top, vals_by_series, unit_words, fmt):
+        allv = [v for vs in vals_by_series.values() for _, v in vs if v is not None]
+        if not allv:
+            return ''
+        lo, hi = min(allv), max(allv)
+        if hi == lo:
+            hi, lo = hi + 1e-12 + abs(hi) * 0.05, lo - 1e-12 - abs(lo) * 0.05
+        ys = (lambda v: top + P_ - (v - lo) / (hi - lo) * P_)
+        out = [f'<text x="{L_ + 4}" y="{top - 4}" class="ax">{_e(unit_words)}</text>',
+               f'<text x="{L_ - 4}" y="{ys(hi) + 4:.1f}" text-anchor="end" class="ax">'
+               f'{_e(fmt(hi))}</text>',
+               f'<text x="{L_ - 4}" y="{ys(lo) + 4:.1f}" text-anchor="end" class="ax">'
+               f'{_e(fmt(lo))}</text>',
+               f'<line x1="{L_}" y1="{top + P_}" x2="{W_ - R_}" y2="{top + P_}" class="axl"/>']
+        for (name, colour), vs in vals_by_series.items():
+            runs, run = [], []
+            for t, v in vs:                  # a time without a value breaks the line
+                if v is None:
+                    runs.append(run)
+                    run = []
+                else:
+                    run.append((xs(t), ys(v)))
+            runs.append(run)
+            for pts in runs:
+                if len(pts) > 1:
+                    out.append('<polyline fill="none" stroke="' + colour + '" stroke-width="1.5"'
+                               ' points="' + ' '.join(f'{x:.1f},{y:.1f}' for x, y in pts)
+                               + '"/>')
+                out += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="{colour}"/>'
+                        for x, y in pts]
+        return ''.join(out)
+    bounds = sorted({r['time_s'] for lv in e['levels'].values() for r in lv.get('rows') or []
+                     if r['point'] != 'inside'})
+    parts = [f'<line x1="{xs(t):.1f}" y1="14" x2="{xs(t):.1f}" y2="{2 * P_ + 50}" class="pb"/>'
+             for t in bounds]
+    parts.append(panel(18, {('crown', 'var(--acc)'): list(zip(rec['times_s'],
+                                                               rec['crowns_m']))},
+                       'roll crown', lambda v: f'{sc._g(v * 1e6)} µm'))
+    series = {}
+    colours = {'pointwise': 'var(--more)', 'kernel': 'var(--less)'}
+    for lvl, lv in e['levels'].items():
+        if lv.get('rows'):
+            series[(lvl, colours.get(lvl, 'var(--fg)'))] = [
+                (r['time_s'], r['bending_for_flat_n_per_chock']) for r in lv['rows']]
+    parts.append(panel(P_ + 44, series, 'bending for a flat strip, per chock',
+                       lambda v: f'{sc._g(v / 1e3)} kN'))
+    y0 = 2 * P_ + 64
+    parts.append(f'<text x="{L_}" y="{y0}" class="ax">0 s</text>'
+                 f'<text x="{W_ - R_}" y="{y0}" text-anchor="end" class="ax">'
+                 f'{_e(sc._g(t_end))} s (dashed: phase boundaries)</text>')
+    key = [('roll crown', 'var(--acc)')] + [(f'bending, {names.get(k, k)}', c)
+                                             for (k, c) in series]
+    for i, (label, colour) in enumerate(key):
+        y = y0 + 14 * (i + 1)
+        parts.append(f'<circle cx="{L_ + 3}" cy="{y - 4}" r="3" fill="{colour}"/>'
+                     f'<text x="{L_ + 10}" y="{y}" class="ax">{_e(label)}</text>')
+    return (f'<svg viewBox="0 0 {W_} {H_}" width="{W_}" height="{H_}" role="img" '
+            f'class="crown" aria-label="{_e("crown and bending for a flat strip against time")}"'
+            '><style>.crown .ax{font-size:11px;fill:var(--fg)}.crown .axl{stroke:var(--line)}'
+            '.crown .pb{stroke:var(--gap);stroke-dasharray:3 3}</style>'
+            + ''.join(parts) + '</svg>')
+
+
+def _crown_block(cr):
+    """SPEC25 package 6: per pass the roll crown and the bending along the coil, per friction
+    end formed one small chart (crown and bending against time, points only where computed,
+    phase boundaries dashed) and per level one small table (time, phase, speed, crown, whether
+    the work rolls touch outside the strip, bending for a flat strip, room to the bender range),
+    and the sentences; package 8 designs the part. Nothing without the key, so a result without
+    it renders as before."""
+    if not isinstance(cr, dict):
+        return ''
+    if cr.get('status') != 'COMPUTED':
+        return _state_p(cr.get('sentence') or cr.get('error') or '')
+    names = cr.get('estimate_names') or {}
+    out = [f'<p>{_e(cr["sentences"][0])}</p>']
+    for end, e in (cr.get('by_end') or {}).items():
+        words = (cr.get('end_words') or {}).get(end, end)
+        out.append(f'<h5>{_e(words[:1].upper() + words[1:])}</h5>')
+        if e.get('status') != 'COMPUTED':
+            out.append(_state_p(f'Not formed: {e.get("reason") or ""}.'))
+            continue
+        out.append(_wide(_crown_svg(e, names)))
+        for lvl, lv in e['levels'].items():
+            nm = names.get(lvl, lvl)
+            if lv.get('status') != 'COMPUTED':
+                out.append(_state_p(f'{nm[:1].upper()}{nm[1:]}: not assessed along the coil: '
+                                    f'{lv.get("reason") or ""}.'))
+                continue
+            out.append(f'<p class="lab2">{_e(nm[:1].upper() + nm[1:])}</p>')
+            out.append(_table(['Time', 'Phase', 'Exit speed', 'Roll crown',
+                               'Work rolls touch outside the strip', 'Bending for a flat strip',
+                               'Room to the bender range'],
+                              [_crown_cells(r) for r in lv['rows']], cls='ac'))
+    out.append(_ul([_e(t) for t in cr['sentences'][1:]]))
     return ''.join(out)
 
 

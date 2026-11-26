@@ -27,6 +27,7 @@ from physicroll import band_plain as bpl
 from physicroll import band_process as bproc
 from physicroll import band_report as brep
 from physicroll import coil_course as cc
+from physicroll import coil_crown as cr
 from physicroll import coil_states as cs
 from physicroll import reel_budget as rb
 from physicroll import setup_check as sc
@@ -68,7 +69,10 @@ def setUpModule():
         calls.append((copy.deepcopy(case), result, gauge_forces, copy.deepcopy(out)))
         return out
     t = time.perf_counter()
-    with mock.patch.object(sc, 'section', capture):
+    # the roll crown along the coil (SPEC25 package 6) is left out of this run: its own modules
+    # (tests/test_coil_crown*.py) run it on this fixture
+    with mock.patch.object(sc, 'section', capture), \
+            mock.patch.object(cr, 'add_to_block', lambda block, *a: block):
         res = bd.diagnose(fixture(), path='setup')
     R['run_s'] = time.perf_counter() - t
     R['result'] = json.loads(bd.result_json(res))
@@ -76,15 +80,16 @@ def setUpModule():
 
 
 def timeline_only(ac):
-    """The block without what SPEC25 packages 3 to 5 add (the speed states and the reels, their
-    sentences and the bearing-film sentence): the part ``coil_course.section`` forms from the
-    case."""
+    """The block without what SPEC25 packages 3 to 6 add (the speed states, the reels and the
+    roll crown, their sentences and the bearing-film sentence): the part ``coil_course.section``
+    forms from the case."""
     ac = copy.deepcopy(ac)
-    extra = (set(cs.all_sentences(ac)) | set(rb.all_sentences(ac))
+    extra = (set(cs.all_sentences(ac)) | set(rb.all_sentences(ac)) | set(cr.all_sentences(ac))
              | {ac.pop('bearing_film_sentence', None)})
     for p in ac['passes'].values():
         p.pop('speed_states', None)
         p.pop('reels', None)
+        p.pop('crown', None)
     ac['sentences'] = [t for t in ac['sentences'] if t not in extra]
     return ac
 

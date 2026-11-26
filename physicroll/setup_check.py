@@ -2547,15 +2547,23 @@ def run_sub_states(subs, workers):
     spawn pool, a script that calls ``diagnose`` must guard its top level with
     ``if __name__ == '__main__':`` (the command line and the app do), or set
     ``setup_check.per_pass_workers`` to 1."""
-    if workers <= 1 or len(subs) <= 1 or multiprocessing.parent_process() is not None:
-        # one worker, one state, or already inside a child process (no pool of pools)
-        return [sub_state(x) for x in subs]
+    return run_jobs(sub_state, subs, workers)
+
+
+def run_jobs(fn, items, workers):
+    """``[fn(x) for x in items]``, in a spawn pool of ``workers`` processes when there is more
+    than one worker and one item (``fn`` at module level); the same arithmetic either way. The
+    pool of the sub-states (``run_sub_states``) and of the roll crown along the coil (SPEC25
+    package 6)."""
+    if workers <= 1 or len(items) <= 1 or multiprocessing.parent_process() is not None:
+        # one worker, one item, or already inside a child process (no pool of pools)
+        return [fn(x) for x in items]
     try:
         ctx = multiprocessing.get_context('spawn')
-        with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as ex:
-            return list(ex.map(sub_state, subs))
-    except Exception:                       # noqa: BLE001 (no pool: the same states here)
-        return [sub_state(x) for x in subs]
+        with ProcessPoolExecutor(max_workers=min(workers, len(items)), mp_context=ctx) as ex:
+            return list(ex.map(fn, items))
+    except Exception:                       # noqa: BLE001 (no pool: the same jobs here)
+        return [fn(x) for x in items]
 
 
 def _values(state, sub):
@@ -2570,6 +2578,10 @@ def _values(state, sub):
             bf = v.get('bending_for_flat_low_order') or {}
             on = _get(v, 'kiss_onset', 'bending') or {}
             levels[k] = {'status': v.get('status'), 'kiss_force_n': b.get('kiss_force_n'),
+                         # SPEC25 package 6 (C5, added key): the level's feedback stiffness,
+                         # which the roll stack along the coil is solved with
+                         'feedback_stiffness_per_width_pa':
+                             v.get('feedback_stiffness_per_width_pa'),
                          'crown_25_mm_m': b.get('crown_25_mm_m'),
                          'edge_drop_m': b.get('edge_drop_m'),
                          'bending_for_flat_status': bf.get('status'),
@@ -3227,6 +3239,14 @@ def along_coil_block(case, checked=None, ctx=None):
         err = bproc.failed('setup_check.along_coil reels', exc)
         for ent in (block.get('passes') or {}).values():
             ent['reels'] = dict(err, sentences=[], sentence='')
+    # SPEC25 package 6: the roll crown and the bending along the coil, in their own guard (L6)
+    from . import coil_crown
+    try:
+        coil_crown.add_to_block(block, case, checked, ctx)
+    except bproc.SECTION_ERRORS as exc:
+        err = bproc.failed('setup_check.along_coil roll crown', exc)
+        for ent in (block.get('passes') or {}).values():
+            ent['crown'] = dict(err, sentences=[], sentence='')
     return block
 
 

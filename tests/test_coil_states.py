@@ -26,6 +26,7 @@ from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
 from physicroll import band_report as brep
 from physicroll import coil_course as cc
+from physicroll import coil_crown as cr
 from physicroll import coil_states as cs
 from physicroll import setup_check as sc
 from tests.test_along_coil import F1, F2, fixture
@@ -60,7 +61,10 @@ def setUpModule():
     c = fixture()
     c['setup_check']['per_pass'] = 'all'
     t = time.perf_counter()
-    with mock.patch.object(cs, 'add_to_block', capture):
+    # the roll crown along the coil (SPEC25 package 6) is left out of this run: its own modules
+    # (tests/test_coil_crown*.py) run it
+    with mock.patch.object(cs, 'add_to_block', capture), \
+            mock.patch.object(cr, 'add_to_block', lambda block, *a: block):
         res = bd.diagnose(c, path='setup')
     R['run_s'] = time.perf_counter() - t
     R['result'] = json.loads(bd.result_json(res))
