@@ -1,0 +1,568 @@
+[
+ {
+  "pass": "S1",
+  "bite_model_of_pass": "hitchcock",
+  "solve_model": "hitchcock",
+  "exit_um": 135.0,
+  "flow_stress_mpa": 150.0,
+  "mu_entered": 0.03,
+  "force_kn": 851.1497983244208,
+  "slip": 0.04525542471139632,
+  "flags": [],
+  "identity_start_0.05": {
+   "status": "FOUND",
+   "mu": 0.030000010978727547,
+   "rel_err": 3.6595758490243213e-07,
+   "solves": 6,
+   "wall_s": 0.399,
+   "reason": null
+  },
+  "identity_start_0.01": {
+   "status": "NOT_FOUND",
+   "mu": null,
+   "rel_err": null,
+   "solves": null,
+   "wall_s": 0.001,
+   "reason": "the bite model rejected the pass at the case friction: no unique interior neutral point; slab case out of domain"
+  },
+  "sensitivity": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.037499214079662384,
+    "rel_change": 0.2499738026554128,
+    "reason": null
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.033564724514342066,
+    "rel_change": 0.11882415047806894,
+    "reason": null
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.026801451065029236,
+    "rel_change": -0.10661829783235877,
+    "reason": null
+   },
+   "Y+10%": {
+    "status": "FOUND",
+    "mu": 0.02395809313292319,
+    "rel_change": -0.20139689556922702,
+    "reason": null
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.029055467690871428,
+    "rel_change": -0.031484410304285726,
+    "reason": null
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.03094181296484291,
+    "rel_change": 0.03139376549476358,
+    "reason": null
+   }
+  },
+  "load_exponent_in_friction": 0.6373791712314159,
+  "slip_exponent_in_friction": 2.6786559446838125,
+  "load_exponent_in_flow_stress": 1.4359059549765636,
+  "force_ratio_scan": [
+   [
+    0.003,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.005,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.01,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.02,
+    0.7869
+   ],
+   [
+    0.03,
+    1.0
+   ],
+   [
+    0.05,
+    1.5015
+   ],
+   [
+    0.08,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.12,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.2,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.3,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ]
+  ]
+ },
+ {
+  "pass": "S2",
+  "bite_model_of_pass": "hitchcock",
+  "solve_model": "hitchcock",
+  "exit_um": 85.0,
+  "flow_stress_mpa": 160.0,
+  "mu_entered": 0.03,
+  "force_kn": 734.7297673856566,
+  "slip": 0.06637141023640614,
+  "flags": [],
+  "identity_start_0.05": {
+   "status": "FOUND",
+   "mu": 0.030000155147990246,
+   "rel_err": 5.171599674946847e-06,
+   "solves": 6,
+   "wall_s": 0.349,
+   "reason": null
+  },
+  "identity_start_0.01": {
+   "status": "NOT_FOUND",
+   "mu": null,
+   "rel_err": null,
+   "solves": null,
+   "wall_s": 0.001,
+   "reason": "the bite model rejected the pass at the case friction: no unique interior neutral point; slab case out of domain"
+  },
+  "sensitivity": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.03729417875009382,
+    "rel_change": 0.24313929166979387,
+    "reason": null
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.03352415567800223,
+    "rel_change": 0.11747185593340781,
+    "reason": null
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.026709063640699714,
+    "rel_change": -0.1096978786433428,
+    "reason": null
+   },
+   "Y+10%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Hitchcock contact radius ratio 1.530 exceeds max_radius_ratio 1.5: circular flattening is outside its envelope; a foil (non-circular) contact model or supplied sensitivities are needed"
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.02908834452815766,
+    "rel_change": -0.03038851572807799,
+    "reason": null
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.030889636638496382,
+    "rel_change": 0.02965455461654609,
+    "reason": null
+   }
+  },
+  "load_exponent_in_friction": 0.6661681486669849,
+  "slip_exponent_in_friction": 0.9831995605161451,
+  "load_exponent_in_flow_stress": 1.5129134893109701,
+  "force_ratio_scan": [
+   [
+    0.003,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.005,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.01,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.02,
+    0.8016
+   ],
+   [
+    0.03,
+    1.0
+   ],
+   [
+    0.05,
+    1.6443
+   ],
+   [
+    0.08,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.12,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.2,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.3,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ]
+  ]
+ },
+ {
+  "pass": "S3",
+  "bite_model_of_pass": "hitchcock",
+  "solve_model": "hitchcock",
+  "exit_um": 50.0,
+  "flow_stress_mpa": 168.0,
+  "mu_entered": 0.03,
+  "force_kn": 883.7336616793189,
+  "slip": 0.0934011474400549,
+  "flags": [],
+  "identity_start_0.05": {
+   "status": "NOT_FOUND",
+   "mu": null,
+   "rel_err": null,
+   "solves": null,
+   "wall_s": 0.008,
+   "reason": "the bite model rejected the pass at the case friction: Coulomb shear exceeds material shear yield; sticking model required"
+  },
+  "identity_start_0.01": {
+   "status": "NOT_FOUND",
+   "mu": null,
+   "rel_err": null,
+   "solves": 3,
+   "wall_s": 0.322,
+   "reason": "the bite model rejected the pass at friction 0.04569: Hitchcock contact radius ratio 2.277 exceeds max_radius_ratio 1.5: circular flattening is outside its envelope; a foil (non-circular) contact model or supplied sensitivities are needed"
+  },
+  "sensitivity": {
+   "Y-10%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear exceeds material shear yield; sticking model required"
+   },
+   "Y-5%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear exceeds material shear yield; sticking model required"
+   },
+   "Y+5%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear exceeds material shear yield; sticking model required"
+   },
+   "Y+10%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear exceeds material shear yield; sticking model required"
+   },
+   "F-2%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear exceeds material shear yield; sticking model required"
+   },
+   "F+2%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear exceeds material shear yield; sticking model required"
+   }
+  },
+  "load_exponent_in_friction": 1.1935794882752984,
+  "slip_exponent_in_friction": 0.7180344489668596,
+  "load_exponent_in_flow_stress": 1.7881688744803905,
+  "force_ratio_scan": [
+   [
+    0.003,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.005,
+    "REJECTED: no unique interior neutral point; slab case out of domain"
+   ],
+   [
+    0.01,
+    0.4824
+   ],
+   [
+    0.02,
+    0.697
+   ],
+   [
+    0.03,
+    1.0
+   ],
+   [
+    0.05,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.08,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.12,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.2,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ],
+   [
+    0.3,
+    "REJECTED: Coulomb shear exceeds material shear yield; sticking model required"
+   ]
+  ]
+ },
+ {
+  "pass": "F1",
+  "bite_model_of_pass": "experimental_mattress",
+  "solve_model": "mattress",
+  "exit_um": 30.0,
+  "flow_stress_mpa": 175.0,
+  "mu_entered": 0.03,
+  "force_kn": 1150.3255991277372,
+  "slip": 0.1896489804627004,
+  "flags": [
+   "EXPERIMENTAL_MATTRESS_FOIL_MODEL",
+   "FOUNDATION_MODULUS_FROM_MEMORY_FORMULA",
+   "MATTRESS_REGIME_FOIL",
+   "CONTACT_END_ZONES_ADDED_TO_SPEC_EQUATIONS",
+   "THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN",
+   "FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL"
+  ],
+  "identity_start_0.05": {
+   "status": "FOUND",
+   "mu": 0.03000000375848025,
+   "rel_err": 1.2528267512301738e-07,
+   "solves": 5,
+   "wall_s": 0.122,
+   "reason": null
+  },
+  "identity_start_0.01": {
+   "status": "FOUND",
+   "mu": 0.029999585874856485,
+   "rel_err": -1.3804171450471081e-05,
+   "solves": 7,
+   "wall_s": 0.177,
+   "reason": null
+  },
+  "sensitivity": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.03416596322829995,
+    "rel_change": 0.13886544094333164,
+    "reason": null
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.031988085280788336,
+    "rel_change": 0.06626950935961129,
+    "reason": null
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.028178042155025004,
+    "rel_change": -0.06073192816583317,
+    "reason": null
+   },
+   "Y+10%": {
+    "status": "FOUND",
+    "mu": 0.02649941730319149,
+    "rel_change": -0.11668608989361695,
+    "reason": null
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.029623467849822675,
+    "rel_change": -0.012551071672577518,
+    "reason": null
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.030371085823144437,
+    "rel_change": 0.012369527438147898,
+    "reason": null
+   }
+  },
+  "load_exponent_in_friction": 1.6085597357449593,
+  "slip_exponent_in_friction": 1.5895783441226965,
+  "load_exponent_in_flow_stress": 2.0381837191656644,
+  "force_ratio_scan": [
+   [
+    0.003,
+    "REJECTED: the entry slip branch already reaches the no-slip state at h_n = 2.953e-05 m <= exit thickness 3.000e-05 m: th"
+   ],
+   [
+    0.005,
+    "REJECTED: the entry slip branch already reaches the no-slip state at h_n = 2.967e-05 m <= exit thickness 3.000e-05 m: th"
+   ],
+   [
+    0.01,
+    0.3656
+   ],
+   [
+    0.02,
+    0.592
+   ],
+   [
+    0.03,
+    1.0
+   ],
+   [
+    0.05,
+    2.6016
+   ],
+   [
+    0.08,
+    "REJECTED: Coulomb shear mu*p reaches 2.34 x the material shear yield K/2 in a slip zone; sticking/shear-friction model r"
+   ],
+   [
+    0.12,
+    "REJECTED: Coulomb shear mu*p reaches 4.28 x the material shear yield K/2 in a slip zone; sticking/shear-friction model r"
+   ],
+   [
+    0.2,
+    "REJECTED: Coulomb shear mu*p reaches 8.06 x the material shear yield K/2 in a slip zone; sticking/shear-friction model r"
+   ],
+   [
+    0.3,
+    "REJECTED: Coulomb shear mu*p reaches 12.62 x the material shear yield K/2 in a slip zone; sticking/shear-friction model "
+   ]
+  ]
+ },
+ {
+  "pass": "F2",
+  "bite_model_of_pass": "experimental_mattress",
+  "solve_model": "mattress",
+  "exit_um": 18.0,
+  "flow_stress_mpa": 180.0,
+  "mu_entered": 0.03,
+  "force_kn": 1843.2568799036414,
+  "slip": 0.3078665799118516,
+  "flags": [
+   "EXPERIMENTAL_MATTRESS_FOIL_MODEL",
+   "FOUNDATION_MODULUS_FROM_MEMORY_FORMULA",
+   "MATTRESS_REGIME_FOIL",
+   "CONTACT_END_ZONES_ADDED_TO_SPEC_EQUATIONS",
+   "THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN",
+   "FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL",
+   "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN",
+   "BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY"
+  ],
+  "identity_start_0.05": {
+   "status": "NOT_FOUND",
+   "mu": null,
+   "rel_err": null,
+   "solves": null,
+   "wall_s": 0.002,
+   "reason": "the bite model rejected the pass at the case friction: Coulomb shear mu*p reaches 1.09 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+  },
+  "identity_start_0.01": {
+   "status": "FOUND",
+   "mu": 0.029999996631251667,
+   "rel_err": -1.1229161112069619e-07,
+   "solves": 7,
+   "wall_s": 0.193,
+   "reason": null
+  },
+  "sensitivity": {
+   "Y-10%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear mu*p reaches 1.12 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+   },
+   "Y-5%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear mu*p reaches 1.11 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+   },
+   "Y+5%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear mu*p reaches 1.08 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+   },
+   "Y+10%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear mu*p reaches 1.06 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+   },
+   "F-2%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear mu*p reaches 1.09 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+   },
+   "F+2%": {
+    "status": "NOT_FOUND",
+    "mu": null,
+    "rel_change": null,
+    "reason": "the bite model rejected the pass at the case friction: Coulomb shear mu*p reaches 1.09 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)"
+   }
+  },
+  "load_exponent_in_friction": 2.1578054318431152,
+  "slip_exponent_in_friction": 1.0819233142459348,
+  "load_exponent_in_flow_stress": 2.7160064356546014,
+  "force_ratio_scan": [
+   [
+    0.003,
+    "REJECTED: the entry slip branch already reaches the no-slip state at h_n = 1.765e-05 m <= exit thickness 1.800e-05 m: th"
+   ],
+   [
+    0.005,
+    "REJECTED: the entry slip branch already reaches the no-slip state at h_n = 1.780e-05 m <= exit thickness 1.800e-05 m: th"
+   ],
+   [
+    0.01,
+    0.2223
+   ],
+   [
+    0.02,
+    0.4684
+   ],
+   [
+    0.03,
+    1.0
+   ],
+   [
+    0.05,
+    "REJECTED: Coulomb shear mu*p reaches 1.09 x the material shear yield K/2 in a slip zone; sticking/shear-friction model r"
+   ],
+   [
+    0.08,
+    "REJECTED: Coulomb shear mu*p reaches 2.25 x the material shear yield K/2 in a slip zone; sticking/shear-friction model r"
+   ],
+   [
+    0.12,
+    "REJECTED: Coulomb shear mu*p reaches 3.76 x the material shear yield K/2 in a slip zone; sticking/shear-friction model r"
+   ],
+   [
+    0.2,
+    "REJECTED: Coulomb shear mu*p reaches 6.67 x the material shear yield K/2 in a slip zone; sticking/shear-friction model r"
+   ],
+   [
+    0.3,
+    "REJECTED: Coulomb shear mu*p reaches 10.21 x the material shear yield K/2 in a slip zone; sticking/shear-friction model "
+   ]
+  ]
+ }
+]

@@ -1,0 +1,9 @@
+{"pass": "S1", "model": "hitchcock", "mu_true": 0.0237, "1e-06": {"status": "FOUND", "rel_err": -3.002074699942625e-09, "solves": 17}, "1e-07": {"status": "FOUND", "rel_err": -3.002074699942625e-09, "solves": 17}}
+{"pass": "S1", "model": "hitchcock", "mu_true": 0.0371, "1e-06": {"status": "FOUND", "rel_err": -5.981996115123067e-07, "solves": 17}, "1e-07": {"status": "FOUND", "rel_err": -2.8069435664690445e-10, "solves": 18}}
+{"pass": "S2", "model": "hitchcock", "mu_true": 0.0237, "1e-06": {"status": "FOUND", "rel_err": -1.1641728218103609e-06, "solves": 17}, "1e-07": {"status": "FOUND", "rel_err": -7.413616387452748e-10, "solves": 18}}
+{"pass": "S2", "model": "hitchcock", "mu_true": 0.0371, "1e-06": {"status": "FOUND", "rel_err": -8.76596994991985e-09, "solves": 18}, "1e-07": {"status": "FOUND", "rel_err": -8.76596994991985e-09, "solves": 18}}
+{"pass": "S3", "model": "hitchcock", "mu_true": 0.0237, "1e-06": {"status": "FOUND", "rel_err": -9.928430522165854e-09, "solves": 18}, "1e-07": {"status": "FOUND", "rel_err": -9.928430522165854e-09, "solves": 18}}
+{"pass": "F1", "model": "mattress", "mu_true": 0.0237, "1e-06": {"status": "FOUND", "rel_err": -4.608972759001517e-09, "solves": 18}, "1e-07": {"status": "FOUND", "rel_err": -4.608972759001517e-09, "solves": 18}}
+{"pass": "F1", "model": "mattress", "mu_true": 0.0371, "1e-06": {"status": "FOUND", "rel_err": -2.135385512858079e-08, "solves": 17}, "1e-07": {"status": "FOUND", "rel_err": -2.135385512858079e-08, "solves": 17}}
+{"pass": "F2", "model": "mattress", "mu_true": 0.0237, "1e-06": {"status": "FOUND", "rel_err": -3.3254395881421317e-07, "solves": 17}, "1e-07": {"status": "FOUND", "rel_err": -1.070699084948501e-10, "solves": 18}}
+{"pass": "F2", "model": "mattress", "mu_true": 0.0371, "1e-06": {"status": "FOUND", "rel_err": -8.823461405960131e-08, "solves": 18}, "1e-07": {"status": "FOUND", "rel_err": -7.327471962526033e-15, "solves": 20}}

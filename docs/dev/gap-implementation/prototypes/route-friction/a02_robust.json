@@ -1,0 +1,388 @@
+[
+ {
+  "pass": "S1",
+  "model": "hitchcock",
+  "force_kn": 851.1497983244208,
+  "identity": {
+   "status": "FOUND",
+   "mu": 0.03000000000000001,
+   "solves": 14,
+   "wall_s": 0.263,
+   "rel_change": 4.440892098500626e-16
+  },
+  "sens": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.03749858274078151,
+    "solves": 17,
+    "wall_s": 0.447,
+    "rel_change": 0.24995275802605033
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.03356254740017397,
+    "solves": 17,
+    "wall_s": 0.559,
+    "rel_change": 0.118751580005799
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.026801429817019936,
+    "solves": 17,
+    "wall_s": 0.535,
+    "rel_change": -0.10661900609933539
+   },
+   "Y+10%": {
+    "status": "FOUND",
+    "mu": 0.023958069998841376,
+    "solves": 17,
+    "wall_s": 0.454,
+    "rel_change": -0.20139766670528747
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.029055454508710502,
+    "solves": 17,
+    "wall_s": 0.507,
+    "rel_change": -0.03148484970964993
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.030937690832356313,
+    "solves": 17,
+    "wall_s": 0.398,
+    "rel_change": 0.031256361078543904
+   }
+  },
+  "reach_high": {
+   "status": "ABOVE_MODEL_REACH",
+   "edge_mu": 0.07783658164212041,
+   "force_at_edge_n": 2487219.787210272,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "Coulomb shear exceeds material shear yield; sticking model required",
+   "solves": 19,
+   "wall_s": 0.61
+  },
+  "reach_low": {
+   "status": "BELOW_MODEL_REACH",
+   "edge_mu": 0.018680654493298667,
+   "force_at_edge_n": 643932.8964377852,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "no unique interior neutral point; slab case out of domain",
+   "solves": 19,
+   "wall_s": 0.398
+  }
+ },
+ {
+  "pass": "S2",
+  "model": "hitchcock",
+  "force_kn": 734.7297673856566,
+  "identity": {
+   "status": "FOUND",
+   "mu": 0.029999999999999995,
+   "solves": 13,
+   "wall_s": 0.353,
+   "rel_change": -1.1102230246251565e-16
+  },
+  "sens": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.03729221876686718,
+    "solves": 18,
+    "wall_s": 0.544,
+    "rel_change": 0.24307395889557282
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.03352412430504168,
+    "solves": 18,
+    "wall_s": 0.661,
+    "rel_change": 0.11747081016805616
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.02670851664518422,
+    "solves": 17,
+    "wall_s": 0.531,
+    "rel_change": -0.10971611182719265
+   },
+   "Y+10%": {
+    "status": "FOUND",
+    "mu": 0.023645257273807084,
+    "solves": 17,
+    "wall_s": 0.43,
+    "rel_change": -0.21182475753976382
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.02908812306223571,
+    "solves": 17,
+    "wall_s": 0.507,
+    "rel_change": -0.030395897925476256
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.03088950865677755,
+    "solves": 17,
+    "wall_s": 0.496,
+    "rel_change": 0.02965028855925156
+   }
+  },
+  "reach_high": {
+   "status": "ABOVE_MODEL_REACH",
+   "edge_mu": 0.0536692370363671,
+   "force_at_edge_n": 1351604.9258766961,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "Hitchcock contact radius ratio 1.502 exceeds max_radius_ratio 1.5: circular flattening is outside its envelope; a foil (non-circular) contact model or supplied sensitivities are needed",
+   "solves": 19,
+   "wall_s": 0.8
+  },
+  "reach_low": {
+   "status": "BELOW_MODEL_REACH",
+   "edge_mu": 0.011424847752850981,
+   "force_at_edge_n": 471741.7869320722,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "no unique interior neutral point; slab case out of domain",
+   "solves": 19,
+   "wall_s": 0.45
+  }
+ },
+ {
+  "pass": "S3",
+  "model": "hitchcock",
+  "force_kn": 883.7336616793189,
+  "identity": {
+   "status": "FOUND",
+   "mu": 0.029999999999999995,
+   "solves": 16,
+   "wall_s": 0.613,
+   "rel_change": -1.1102230246251565e-16
+  },
+  "sens": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.03476972262469276,
+    "solves": 18,
+    "wall_s": 0.767,
+    "rel_change": 0.15899075415642527
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.03231364376207388,
+    "solves": 19,
+    "wall_s": 0.656,
+    "rel_change": 0.07712145873579601
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.02781512593854598,
+    "solves": 20,
+    "wall_s": 0.824,
+    "rel_change": -0.07282913538180058
+   },
+   "Y+10%": {
+    "status": "FOUND",
+    "mu": 0.02574828541747166,
+    "solves": 19,
+    "wall_s": 0.872,
+    "rel_change": -0.14172381941761125
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.02948872041822264,
+    "solves": 17,
+    "wall_s": 0.545,
+    "rel_change": -0.01704265272591199
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.030494344732527975,
+    "solves": 20,
+    "wall_s": 0.744,
+    "rel_change": 0.01647815775093253
+   }
+  },
+  "reach_high": {
+   "status": "ABOVE_MODEL_REACH",
+   "edge_mu": 0.03166348802635808,
+   "force_at_edge_n": 945713.2879727298,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "Hitchcock contact radius ratio 1.501 exceeds max_radius_ratio 1.5: circular flattening is outside its envelope; a foil (non-circular) contact model or supplied sensitivities are needed",
+   "solves": 19,
+   "wall_s": 0.724
+  },
+  "reach_low": {
+   "status": "BELOW_MODEL_REACH",
+   "edge_mu": 0.009717127951317095,
+   "force_at_edge_n": 420731.17291807564,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "no unique interior neutral point; slab case out of domain",
+   "solves": 19,
+   "wall_s": 0.568
+  }
+ },
+ {
+  "pass": "F1",
+  "model": "mattress",
+  "force_kn": 1150.3255991277372,
+  "identity": {
+   "status": "FOUND",
+   "mu": 0.029999999999999995,
+   "solves": 13,
+   "wall_s": 0.153,
+   "rel_change": -1.1102230246251565e-16
+  },
+  "sens": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.03416541251283828,
+    "solves": 17,
+    "wall_s": 0.323,
+    "rel_change": 0.13884708376127608
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.03198696834623251,
+    "solves": 17,
+    "wall_s": 0.368,
+    "rel_change": 0.06623227820775046
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.028178032746626377,
+    "solves": 17,
+    "wall_s": 0.244,
+    "rel_change": -0.06073224177912073
+   },
+   "Y+10%": {
+    "status": "FOUND",
+    "mu": 0.026499389816143706,
+    "solves": 17,
+    "wall_s": 0.248,
+    "rel_change": -0.1166870061285431
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.02962346246693234,
+    "solves": 17,
+    "wall_s": 0.235,
+    "rel_change": -0.0125512511022553
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.030369550902955372,
+    "solves": 17,
+    "wall_s": 0.286,
+    "rel_change": 0.01231836343184578
+   }
+  },
+  "reach_high": {
+   "status": "ABOVE_MODEL_REACH",
+   "edge_mu": 0.05115547104535785,
+   "force_at_edge_n": 3138677.509042662,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+   "solves": 19,
+   "wall_s": 0.23
+  },
+  "reach_low": {
+   "status": "BELOW_MODEL_REACH",
+   "edge_mu": 0.008775403363647774,
+   "force_at_edge_n": 394198.3653306567,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "the entry slip branch already reaches the no-slip state at h_n = 3.000e-05 m <= exit thickness 3.000e-05 m: the reduction would need a sticking exit (zero forward slip), a structure this experimental model does not represent (foil regime beyond its limit)",
+   "solves": 19,
+   "wall_s": 0.255
+  },
+  "screw_load_as_gap_force": {
+   "status": "FOUND",
+   "mu": 0.030863669880284012,
+   "solves": 17,
+   "wall_s": 0.313,
+   "rel_change": 0.02878899600946716
+  },
+  "kiss_kn": 54.4287830858011
+ },
+ {
+  "pass": "F2",
+  "model": "mattress",
+  "force_kn": 1843.2568799036414,
+  "identity": {
+   "status": "FOUND",
+   "mu": 0.03000000000000001,
+   "solves": 14,
+   "wall_s": 0.178,
+   "rel_change": 4.440892098500626e-16
+  },
+  "sens": {
+   "Y-10%": {
+    "status": "FOUND",
+    "mu": 0.03423893893110576,
+    "solves": 18,
+    "wall_s": 0.275,
+    "rel_change": 0.14129796437019193
+   },
+   "Y-5%": {
+    "status": "FOUND",
+    "mu": 0.03199685512659529,
+    "solves": 18,
+    "wall_s": 0.271,
+    "rel_change": 0.06656183755317624
+   },
+   "Y+5%": {
+    "status": "FOUND",
+    "mu": 0.02820948351873899,
+    "solves": 17,
+    "wall_s": 0.258,
+    "rel_change": -0.05968388270870029
+   },
+   "Y+10%": {
+    "status": "FOUND",
+    "mu": 0.026594299442028416,
+    "solves": 17,
+    "wall_s": 0.267,
+    "rel_change": -0.11352335193238616
+   },
+   "F-2%": {
+    "status": "FOUND",
+    "mu": 0.02971943123463086,
+    "solves": 17,
+    "wall_s": 0.258,
+    "rel_change": -0.009352292178971267
+   },
+   "F+2%": {
+    "status": "FOUND",
+    "mu": 0.030275597703974397,
+    "solves": 17,
+    "wall_s": 0.25,
+    "rel_change": 0.00918659013247991
+   }
+  },
+  "reach_high": {
+   "status": "ABOVE_MODEL_REACH",
+   "edge_mu": 0.047319257501729176,
+   "force_at_edge_n": 8481477.075714855,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "Coulomb shear mu*p reaches 1.00 x the material shear yield K/2 in a slip zone; sticking/shear-friction model required (outside this model's domain)",
+   "solves": 19,
+   "wall_s": 0.218
+  },
+  "reach_low": {
+   "status": "BELOW_MODEL_REACH",
+   "edge_mu": 0.007243254663769921,
+   "force_at_edge_n": 336501.4881075506,
+   "edge_is_bracket_end": false,
+   "beyond_edge": "the entry slip branch already reaches the no-slip state at h_n = 1.800e-05 m <= exit thickness 1.800e-05 m: the reduction would need a sticking exit (zero forward slip), a structure this experimental model does not represent (foil regime beyond its limit)",
+   "solves": 19,
+   "wall_s": 0.41
+  },
+  "screw_load_as_gap_force": {
+   "status": "FOUND",
+   "mu": 0.033401843294419704,
+   "solves": 18,
+   "wall_s": 0.404,
+   "rel_change": 0.11339477648065688
+  },
+  "kiss_kn": 506.60546454195133
+ }
+]
