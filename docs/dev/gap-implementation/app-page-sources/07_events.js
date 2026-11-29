@@ -128,6 +128,11 @@
       S.banner = (S.banner ? S.banner + ' ' : '') + (isSetup() ? 'It asks for the sensitivity run ("what moves it"): it is not run with the table; the result offers it as its own step.' :
         'It asks for the sensitivity run of a set-up check ("what moves it"): it is not run here; it is offered on the set-up path ("Check a set-up"), on the result.');
     }
+    // SPEC25 package 9: a starting point that asks for "Along the coil" (decision: run with the table)
+    if (p.along_coil_asked && p.kind !== 'example') {
+      S.banner = (S.banner ? S.banner + ' ' : '') + (isSetup() ? 'It asks for "Along the coil": that is computed with the table and shown on the result (see the line beside the run button).' :
+        'It asks for "Along the coil" of a set-up check: it is not computed here; it is offered on the set-up path ("Check a set-up").');
+    }
     scheduleCheck();
   }
 
@@ -322,6 +327,7 @@
     var t = e.target;
     if (t.dataset && t.dataset.more) { S.openMore = S.openMore || {}; S.openMore[t.dataset.more] = t.open; }
     if (t.dataset && t.dataset.other) { S.otherOpen = t.open; }
+    if (t.dataset && t.dataset.acline) { S.acOpen = S.acOpen || {}; S.acOpen[t.dataset.acline] = t.open; }
     if (t.dataset && t.dataset.trust) { S.trustOpen = t.open; }
     if (t.dataset && t.dataset.nozlist) { S.nozListOpen = t.open; }
     if (t.dataset && t.dataset.group) { S.openGroups = S.openGroups || {}; S.openGroups[t.dataset.group] = t.open; }

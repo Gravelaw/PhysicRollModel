@@ -112,7 +112,9 @@ class WaysInTest(unittest.TestCase):
     def test_the_causes_path_is_unchanged(self):
         self.assertEqual(bpl.STEPS, CAUSES_STEPS)
         new = {q.id for q in bpl.SETUP_QUESTIONS}
-        counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in new)
+        # SPEC25 package 9: the folds of "Your mill" on the set-up path are set-up only too
+        setup_only = new | {q.id for q in bpl.SETUP_MILL_QUESTIONS}
+        counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), CAUSES_ASK_FIRST)
@@ -228,8 +230,9 @@ class QuestionTest(unittest.TestCase):
     def test_worked_example_and_preset_round_trip(self):
         p = preset('example_setup_check')
         self.assertEqual((p['kind'], p['way_in']), ('example', 'setup'))
+        setup_ids = {e[0] for e in bpl.SETUP_EXAMPLES}     # SPEC25 package 9: two now
         self.assertTrue(all(x.get('way_in') == 'causes' for x in bpl.presets(EXAMPLES)
-                            if x['kind'] == 'example' and x['id'] != p['id']))
+                            if x['kind'] == 'example' and x['id'] not in setup_ids))
         a = bpl.answers_from_case(p['case'])
         c = bpl.case_from_answers(a, p)                       # as test_round_trip_case_...
         ref = bd.validate_case(copy.deepcopy(p['case']))      # (both as the engine reads them)

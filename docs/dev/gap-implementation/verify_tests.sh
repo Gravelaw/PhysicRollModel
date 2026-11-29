@@ -26,7 +26,7 @@ python -m unittest tests.test_band_lengthwise tests.test_band_diagnosis \
 python -m unittest tests.test_band_survey tests.test_band_app tests.test_band_app_drawing \
   tests.test_band_app_reopen tests.test_band_lengthwise_events tests.test_band_foil_demo \
   tests.test_band_plain_phase1 tests.test_band_local_sources tests.test_band_grinding \
-  tests.test_band_step_test_demos tests.test_limitations_register tests.test_band_plain_phase2 tests.test_band_demo_no_failures tests.test_band_edge_inputs tests.test_band_local_changes tests.test_band_coil_lane_invariance tests.test_band_supply_flow tests.test_model_cross_checks tests.test_foil_gauge_margins tests.test_spray_rows tests.test_band_app_phase3a tests.test_band_app_setup tests.test_band_thermal_independent_sources tests.test_band_thermal_sources_checks tests.test_band_thermal_sensitivity_review "$@" > "$S/d.txt" 2>&1 &
+  tests.test_band_step_test_demos tests.test_limitations_register tests.test_band_plain_phase2 tests.test_band_demo_no_failures tests.test_band_edge_inputs tests.test_band_local_changes tests.test_band_coil_lane_invariance tests.test_band_supply_flow tests.test_model_cross_checks tests.test_foil_gauge_margins tests.test_spray_rows tests.test_band_app_phase3a tests.test_band_app_setup tests.test_band_app_along_coil tests.test_band_thermal_independent_sources tests.test_band_thermal_sources_checks tests.test_band_thermal_sensitivity_review "$@" > "$S/d.txt" 2>&1 &
 python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_band_sensors_gauge tests.test_band_strip_temperature \
   tests.test_band_friction_stripes tests.test_band_roll_profile tests.test_halfspace_bite \

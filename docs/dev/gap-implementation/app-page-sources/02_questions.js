@@ -66,6 +66,7 @@
     if (q.kind === 'yesno') {
       return chipGroup(q, ctx, [{value: true, label: 'Yes'}, {value: false, label: 'No'}], v, unk);
     }
+    if (q.id === 'ac_passes' && Array.isArray(v) && ctx.prefix === 'f') { return passesChoice(q); }
     if (q.kind === 'choice') {
       if (q.choices.length <= 6 && q.unknown !== 'preset') {
         return chipGroup(q, ctx, q.choices, v, unk);

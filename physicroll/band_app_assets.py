@@ -561,6 +561,54 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .listedit .rmw{display:inline}
 .listedit input,.listedit select{min-width:0}
 }
+/* SPEC25 package 9: the folds of "Your mill" on the set-up path and the card "Along the coil" */
+.setup-fold{margin-top:.6rem}.setup-fold .subhead{font-weight:700;margin:.9rem 0 .2rem;color:var(--soft);
+font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+.setup-fold>summary .g-state{font-weight:400;font-size:.9rem}
+:root{--ac-line:var(--more)}
+.k-computed{color:var(--blue);background:var(--panel)}
+.along .stmt{font-weight:700;border-left:4px solid var(--orange);padding:.15rem .6rem;margin:.4rem 0}
+.acl{list-style:none;padding:0;margin:.3rem 0 .6rem}
+.acrow{border-top:1px solid var(--line)}.acrow:last-child{border-bottom:1px solid var(--line)}
+.acdet>summary{display:grid;grid-template-columns:minmax(12rem,15rem) minmax(0,1fr);gap:.2rem 12px;align-items:start;
+padding:.5rem .2rem;cursor:pointer;list-style:none}
+.acdet>summary::-webkit-details-marker{display:none}
+.acdet>summary .acs1{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem}
+.acdet>summary .acs1 b::after{content:" ▸";color:var(--blue);font-weight:400}
+.acdet[open]>summary .acs1 b::after{content:" ▾"}
+.acdet>summary .act{font-size:.93rem;overflow-wrap:anywhere}
+.acbody{background:var(--paper);border-radius:6px;padding:.3rem .7rem .5rem;margin:0 0 .5rem;font-size:.9rem;overflow-wrap:anywhere}
+.acbody ul{margin:.3rem 0;padding-left:1.1rem}.acblk{margin:.5rem 0}.acbt{font-weight:700;margin:.4rem 0 .2rem}
+.acneeds{list-style:none;padding:0!important}.acneeds li{margin:.2rem 0;font-weight:600}
+.actabw{max-width:100%}
+.actab{border-collapse:collapse;width:100%;font-size:.84rem;margin:.3rem 0}
+.actab th,.actab td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+.actab th{font-size:.78rem;color:var(--soft);font-weight:600}
+.acch{margin:1.1rem 0 .3rem}
+.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:720px}
+.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:352px}
+.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:11.5px}.acs .acat{font-size:12px}
+.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:11.5px}
+.acs .acfr{fill:none;stroke:var(--line)}.acs .acgl{stroke:var(--line);stroke-opacity:.6}.acs .acax{stroke:var(--soft)}
+.acs .acpb{stroke:var(--soft);stroke-dasharray:3 3;stroke-opacity:.7}
+.acs .acmag{fill:var(--cl-bg);stroke:var(--cl);stroke-width:.8}
+.acs .acrg{stroke:var(--ink);stroke-width:1.4;stroke-dasharray:8 3}.acs .acrgt{fill:var(--ink);font-weight:600}
+.acs .actol{stroke:var(--out);stroke-width:1.6;stroke-dasharray:8 3}.acs .actolt{fill:var(--out);font-weight:600}
+.acs .acpt{cursor:pointer;outline:none}.acs .acpt:focus{stroke:var(--ink);stroke-width:2}
+.ackey{list-style:none;padding:0;margin:.1rem 0 .3rem;font-size:.82rem;color:var(--soft)}.ackey li{margin:.1rem 0}
+.ackey svg{vertical-align:middle;margin-right:.45rem}
+.acnot{font-size:.92rem;border-left:3px dashed var(--line);padding:.1rem .6rem}
+.oos{border:1px dashed var(--line);border-radius:6px;padding:.2rem .8rem;margin:.8rem 0 0}.oos p{margin:.3rem 0}
+@media (max-width:860px){
+.acdet>summary{grid-template-columns:minmax(0,1fr)}
+.acdet:not([open])>summary .act{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.actab thead{display:none}.actab,.actab tbody,.actab tr,.actab td{display:block;width:100%}
+.actab tr{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;margin:.4rem 0;background:var(--card)}
+.actab td{border:0;padding:.1rem 0}
+.actab td::before{content:attr(data-label);display:block;font-size:.74rem;color:var(--soft);line-height:1.2}
+.acpair .acs{max-width:none}
+}
+.actd{margin:.2rem 0}.actd>summary{font-size:.84rem;color:var(--blue);cursor:pointer}
 '''
 
 APP_JS = r''''use strict';
@@ -968,6 +1016,7 @@ APP_JS = r''''use strict';
     if (q.kind === 'yesno') {
       return chipGroup(q, ctx, [{value: true, label: 'Yes'}, {value: false, label: 'No'}], v, unk);
     }
+    if (q.id === 'ac_passes' && Array.isArray(v) && ctx.prefix === 'f') { return passesChoice(q); }
     if (q.kind === 'choice') {
       if (q.choices.length <= 6 && q.unknown !== 'preset') {
         return chipGroup(q, ctx, q.choices, v, unk);
@@ -1790,6 +1839,7 @@ APP_JS = r''''use strict';
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
     h += '<details class="more" data-more="mill"' + (S.openMore && S.openMore.mill ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
       groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
+    if (isSetup()) { h += setupMillFolds(); }       // SPEC25 package 9: own folds, set-up path only
     h += addonArea();
     h += '<div class="q"><label class="w" for="casename">Name for this case</label><input type="text" class="wide" id="casename" value="' + esc(S.answers.name || '') +
       '" placeholder="for example coil 4711, stand 2" style="padding:.4rem;border:1px solid var(--line);border-radius:5px;width:min(26rem,100%)"></div>';
@@ -1842,7 +1892,7 @@ APP_JS = r''''use strict';
     if (rb) {
       var bad = S.generalError || Object.keys(S.errors).length;
       rb.className = 'msg' + (bad ? ' err' : '');
-      rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready to check. What moves it is offered on the result, as its own step.' : 'Choose the product before checking.') :
+      rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready to check.' + alongReadyLine() + ' What moves it is offered on the result, as its own step.' : 'Choose the product before checking.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
   }
@@ -2982,6 +3032,11 @@ APP_JS = r''''use strict';
     parts.push('Pass under study: ' + (isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') : 'gauge not set') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
     var st = (model().setup || {}).product_targets;
     parts.push('What the product must meet: ' + (st ? st.summary : 'not filled in') + '.');
+    var cr = (model().setup || {}).coil_run;
+    if (cr) { parts.push('How a coil is run: ' + cr.summary + '.'); }
+    // the phone hides the line beside the run button: what the run will include is said here too
+    var rd = (model().setup || {}).along_coil_ready;
+    if (rd) { parts.push(rd.replace(/^It includes/, 'The run includes')); }
     parts.push((sd.starting_point || preset().label) + (sd.measured || sd.estimated ? ', ' + sd.measured + ' value' + (sd.measured === 1 ? '' : 's') + ' measured, ' + sd.estimated + ' estimated' : ', no values of your own yet') + (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
   }
@@ -3147,7 +3202,7 @@ APP_JS = r''''use strict';
   }
   function windowRow(row, two) {
     var dirs = row.directions.slice().sort(function (a, b) { return a.dir === 'down' ? -1 : 1; });
-    return '<div class="wrow">' + (two ? '<p class="endname">' + esc(row.end_words) + '</p>' : '') + '<div class="wfig">' + windowBar(row) + '</div><ul class="wdirs">' +
+    return '<div class="wrow">' + (two ? '<p class="endname">' + esc(row.end_words) + '</p>' + (row.end_note ? '<p class="small soft">' + esc(row.end_note) + '</p>' : '') : '') + '<div class="wfig">' + windowBar(row) + '</div><ul class="wdirs">' +
       dirs.map(function (d) {
         return '<li><span class="dir">' + (d.dir === 'up' ? '↑ up' : '↓ down') + '</span> ' + wchip(d.mark, d.status_words) + ' <span>' + esc(d.amount) + '</span>' +
           (d.ends_it && d.status !== 'NO_LINK_IN_MODEL' && d.status !== 'NO_MARGIN_USED_UP_IN_RANGE' ? '<span class="cond">ended by: ' + esc(d.ends_it) + '</span>' : '') +
@@ -3192,6 +3247,7 @@ APP_JS = r''''use strict';
       if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
       else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }
       else { h += offerCard(sum, run); }
+      h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
     }
     h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p><ul class="flags">' +
       sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') +
@@ -3202,6 +3258,230 @@ APP_JS = r''''use strict';
       (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
+  }
+  // ------------------------------------------------------------------ along the coil (SPEC25 package 9)
+  // Inputs: three folds of "Your mill" on the set-up path only (outside the add-on group list).
+  // Result: the card "Along the coil". Words, kinds and every number come from band_plain
+  // (along_coil_view); each chart point is a value of a result row (L17), nothing is computed.
+  SC_MARK.computed = '<path d="M6 1.3 10.7 6 6 10.7 1.3 6z" class="o"/>';
+  function foldLineHtml(id) {
+    var st = (model().setup || {})[id] || {filled: false, summary: 'not filled in'};
+    return '<span class="g-state ' + (st.filled ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (st.filled ? '●' : '○') + '</span> ' + esc(st.summary) + '</span>';
+  }
+  ['coil_run', 'reel_drives', 'speed_law'].forEach(function (id) { VIEWS['fold_' + id] = function () { return foldLineHtml(id); }; });
+  function passesChoice(q) {
+    // a case file may name its passes as a list: shown as one more choice, kept as it is
+    var v = val(q.id);
+    if (!Array.isArray(v)) { return null; }
+    var name = 'f-' + q.id;
+    return '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+      return '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i + '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '">' + esc(c.label) + '</label>';
+    }).join('') + '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-l" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(v)) + '" checked>The passes the case file names: ' + esc(v.join(', ')) + '</label></fieldset>';
+  }
+  function setupMillFolds() {
+    return (M.setup_mill_folds || []).map(function (g) {
+      var open = S.openMore && S.openMore['fold_' + g.id];
+      var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
+      var sub = {};
+      (g.subheadings || []).forEach(function (sh) {
+        var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
+        if (first) { sub[first.id] = sh.title; }
+      });
+      return '<details class="addons setup-targets setup-fold" data-more="fold_' + g.id + '" id="fold-' + g.id + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
+        '</span> <span data-view="fold_' + g.id + '">' + foldLineHtml(g.id) + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
+        qs.map(function (q) { return (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q); }).join('') + '</details>';
+    }).join('');
+  }
+  function alongReadyLine() { var t = (model().setup || {}).along_coil_ready; return t ? ' ' + t : ''; }
+
+  // ------------------------------------------------------------------ the card's charts
+  var AC_COL = ['var(--more)', 'var(--less)'], AC_DASH = ['', '6 3'];
+  function acW() { return Math.min(720, drawW()); }
+  function acFrame(p, xt, yt, xl, yl, xfmt, ylY) {
+    var s = '<rect class="acfr" x="' + p.l + '" y="' + p.t + '" width="' + p.w + '" height="' + p.h + '"/>';
+    yt.forEach(function (v) { var y = p.y(v); s += '<line class="acgl" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actk" x="' + (p.l - 5) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + esc(sig(v, 3)) + '</text>'; });
+    xt.forEach(function (v) { var x = p.x(v); s += '<line class="acax" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (p.t + p.h) + '" y2="' + (p.t + p.h + 4) + '"/><text class="actk" x="' + x.toFixed(1) + '" y="' + (p.t + p.h + 16) + '" text-anchor="middle">' + esc(xfmt ? xfmt(v) : sig(v, 3)) + '</text>'; });
+    if (yl) { s += '<text class="acat" x="4" y="' + (ylY || p.t - 8) + '">' + esc(yl) + '</text>'; }
+    if (xl) { s += '<text class="acat" x="' + (p.l + p.w / 2).toFixed(1) + '" y="' + (p.t + p.h + 32) + '" text-anchor="middle">' + esc(xl) + '</text>'; }
+    return s;
+  }
+  function acPlot(x0, x1, y0, y1, l, t, w, h) {
+    return {l: l, t: t, w: w, h: h, x: function (v) { return l + w * (v - x0) / ((x1 - x0) || 1); }, y: function (v) { return t + h - h * (v - y0) / ((y1 - y0) || 1); }};
+  }
+  function acLine(pts, col, dash, cls, wd) {
+    if (pts.length < 2) { return ''; }
+    return '<polyline fill="none" stroke="' + col + '" stroke-width="' + (wd || 2) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + (cls ? ' class="' + cls + '"' : '') + ' points="' + pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>';
+  }
+  function acDot(x, y, col, tip, data, shape) {
+    var a = ' class="acpt mark" tabindex="0" data-tip="' + esc(tip) + '"' + Object.keys(data).map(function (k) { return ' data-' + k + '="' + esc(String(data[k])) + '"'; }).join('');
+    if (shape === 'square') { return '<rect' + a + ' x="' + (x - 3.4).toFixed(1) + '" y="' + (y - 3.4).toFixed(1) + '" width="6.8" height="6.8" fill="' + col + '"/>'; }
+    return '<circle' + a + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.6" fill="' + col + '"/>';
+  }
+  function acKey(items) {
+    return '<ul class="ackey">' + items.map(function (k) {
+      var mk = k.shape === 'square' ? '<rect x="10" y="2" width="6" height="6" fill="' + k.col + '"/>' : k.shape === 'circle' ? '<circle cx="13" cy="5" r="3" fill="' + k.col + '"/>' : '';
+      return '<li><svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="' + k.col + '" stroke-width="2"' + (k.dash ? ' stroke-dasharray="' + k.dash + '"' : '') + '/>' + mk + '</svg>' + esc(k.label) + '</li>';
+    }).join('') + '</ul>';
+  }
+  function acPhaseMarks(p, phases, t0, t1, yText, group) {
+    // dashed phase boundaries; a name where its phase is wide enough, else one name for a run
+    var s = '', runs = [], cur = [];
+    phases.forEach(function (ph) {
+      var a = Math.max(ph.start, t0), b = Math.min(ph.end, t1);
+      if (b <= a) { return; }
+      if (ph.start > t0) { var x = p.x(ph.start); s += '<line class="acpb" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + p.t + '" y2="' + (p.t + p.h) + '"/>'; }
+      var wide = !group || p.x(b) - p.x(a) >= 6.4 * ph.name.length + 8;
+      if (wide) { if (cur.length) { runs.push(cur); cur = []; } runs.push([{a: a, b: b, n: ph.name}]); } else { cur.push({a: a, b: b, n: ph.name}); }
+    });
+    if (cur.length) { runs.push(cur); }
+    var placed = [];
+    runs.forEach(function (g, i) {
+      var n = g.length === 1 ? g[0].n : (i === 0 && g[0].a <= t0 ? 'start' : i === runs.length - 1 && g[g.length - 1].b >= t1 ? 'end' : g[0].n + ' to ' + g[g.length - 1].n);
+      var wd = 6.4 * n.length, cx = (p.x(g[0].a) + p.x(g[g.length - 1].b)) / 2, lo = Math.min(Math.max(cx - wd / 2, p.l), p.l + p.w - wd), row = 0;
+      while (placed.some(function (q) { return q.r === row && lo < q.b + 6 && lo + wd > q.a - 6; })) { row += 1; }
+      placed.push({a: lo, b: lo + wd, r: row});
+      s += '<text class="acph" x="' + lo.toFixed(1) + '" y="' + (yText + 13 * row) + '">' + esc(n) + '</text>';
+    });
+    return s;
+  }
+  function speedPanel(c, t0, t1, W, title, cls, mag) {
+    var vmax = Math.max.apply(null, c.points.map(function (q) { return q.v; })) * 1.12 || 1;
+    var L = 44, top = 74, H = 110, p = acPlot(t0, t1, 0, vmax, L, top, W - L - 22, H);
+    var s = '<text class="acttl" x="4" y="15">' + esc(title) + '</text>';
+    (mag || []).forEach(function (m) { s += '<rect class="acmag" x="' + p.x(m[0]).toFixed(1) + '" y="' + p.t + '" width="' + Math.max(3, p.x(m[1]) - p.x(m[0])).toFixed(1) + '" height="' + p.h + '"/>'; });
+    s += acFrame(p, ticks(t0, t1, W < 420 ? 3 : 5), ticks(0, vmax, 3), 'time from the start of threading, s', 'exit speed, m/s', function (v) { return sig(v, 4); }, 33);
+    s += acPhaseMarks(p, c.phases, t0, t1, 52, !!mag);
+    var seg = [];
+    c.points.forEach(function (q, i) {
+      if (i === 0) { return; }
+      var a = c.points[i - 1];
+      if (q.t < t0 || a.t > t1) { return; }
+      [Math.max(a.t, t0), Math.min(q.t, t1)].forEach(function (t) { var v = q.t === a.t ? q.v : a.v + (q.v - a.v) * (t - a.t) / (q.t - a.t); seg.push([p.x(t), p.y(v)]); });
+    });
+    s += acLine(seg, 'var(--ac-line)', '', '', 2.2);
+    c.points.forEach(function (q) { if (q.t >= t0 && q.t <= t1) { s += acDot(p.x(q.t), p.y(q.v), 'var(--ac-line)', q.tip, {t: q.t, v: q.v, s: cls}); } });
+    return '<svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc(title) + '">' + s + '</svg>';
+  }
+  function timelineChart(c) {
+    if (!c) { return ''; }
+    var W = acW(), whole = speedPanel(c, 0, c.total_s, W, 'The whole coil: ' + c.total_words, 'whole', c.windows || []);
+    if (!c.windows) { return '<div class="acfig" data-chart="timeline">' + whole + '</div>'; }
+    var w2 = window.innerWidth < 860 ? W : Math.floor((W - 16) / 2);
+    return '<div class="acfig" data-chart="timeline">' + whole + '<p class="small soft">The shaded strips are drawn again below, magnified, each with its own time axis: ' + esc(c.window_words.join(' and ')) + '.</p><div class="acpair">' +
+      speedPanel(c, c.windows[0][0], c.windows[0][1], w2, 'Start, magnified: ' + c.window_words[0], 'start') +
+      speedPanel(c, c.windows[1][0], c.windows[1][1], w2, 'End, magnified: ' + c.window_words[1], 'end') + '</div></div>';
+  }
+  function crownChart(e) {
+    if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not formed, not drawn: ' + esc(e.reason) + '.</p>'; }
+    var W = acW(), L = 50, top = 74, H = 160, t1 = e.t_end || 1;
+    var p = acPlot(0, t1, e.span_kn[0], e.span_kn[1], L, top, W - L - 22, H);
+    var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
+    s += acFrame(p, [], ticks(e.span_kn[0], e.span_kn[1], 4), null, 'bending for a flat strip, kN per chock', null, 33);
+    s += acPhaseMarks(p, e.phases, 0, t1, 52, true);
+    e.range_drawn.forEach(function (r) {
+      var y = p.y(r.kn);
+      s += '<line class="acrg" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="acrgt" x="' + (p.l + p.w - 4) + '" y="' + (y + (r.which === 'upper' ? 14 : -5)).toFixed(1) + '" text-anchor="end">' + esc(r.which + ' end of the bender range, ' + sig(r.kn, 3) + ' kN') + '</text>';
+    });
+    var key = [];
+    e.levels.forEach(function (lv, i) {
+      var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle', run = [], runs = [];
+      lv.points.forEach(function (q) { if (q.v === null) { runs.push(run); run = []; return; } run.push(q); });
+      runs.push(run);
+      runs.forEach(function (r) {
+        s += acLine(r.map(function (q) { return [p.x(q.t), p.y(q.v / 1e3)]; }), col, AC_DASH[i % 2]);
+        r.forEach(function (q) { s += acDot(p.x(q.t), p.y(q.v / 1e3), col, q.tip, {t: q.t, v: q.v, s: lv.id}, sh); });
+      });
+      key.push({label: 'bending for a flat strip, ' + lv.name, col: col, dash: AC_DASH[i % 2], shape: sh});
+    });
+    // the crown on its own small panel
+    var cv = e.crown_line.map(function (q) { return q.v * 1e6; }), chi = Math.max.apply(null, cv.concat([0])) * 1.1 || 1;
+    var cp = acPlot(0, t1, Math.min.apply(null, cv.concat([0])), chi, L, top + H + 26, W - L - 22, 64);
+    e.phases.forEach(function (ph) { if (ph.start > 0) { var x = cp.x(ph.start); s += '<line class="acpb" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + cp.t + '" y2="' + (cp.t + cp.h) + '"/>'; } });
+    s += acFrame(cp, ticks(0, t1, W < 420 ? 3 : 5), ticks(0, chi, 2), 'time from the start of threading, s', 'roll crown, µm', function (v) { return sig(v, 4); }, cp.t - 7);
+    s += acLine(e.crown_line.map(function (q) { return [cp.x(q.t), cp.y(q.v * 1e6)]; }), 'var(--free)', '', 'accrl', 1.6);
+    e.crown_points.forEach(function (q) { s += acDot(cp.x(q.t), cp.y(q.v * 1e6), 'var(--free)', q.tip, {t: q.t, v: q.v, s: 'crown'}); });
+    key.push({label: 'roll crown (line: every recorded time; points: the times of the table)', col: 'var(--free)', shape: 'circle'});
+    if (e.range_drawn.length) { key.push({label: 'the bender range you entered, where it is in sight', col: 'var(--ink)', dash: '8 3'}); }
+    return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (cp.t + cp.h + 40) + '" role="group" aria-label="' + esc('bending for a flat strip and roll crown against time, ' + e.end_words) + '">' + s + '</svg>' + acKey(key) +
+      (e.range_stated.length ? '<p class="small soft">' + esc(e.range_stated.join(' ')) + '</p>' : '') + '</div>';
+  }
+  function tailChart(e) {
+    if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not drawn, ' + esc(e.reason) + '.</p>'; }
+    var vals = [0];
+    e.responses.forEach(function (r) { r.points.concat(r.linear).forEach(function (q) { vals.push(100 * q.v); }); });
+    if (e.tolerance_fraction) { vals.push(100 * e.tolerance_fraction); }
+    var hi = Math.max.apply(null, vals) * 1.12 || 1, lo = Math.min.apply(null, vals);
+    var W = acW(), L = 46, top = 46, H = 160, p = acPlot(0, 100, lo, hi, L, top, W - L - 22, H);
+    var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
+    s += acFrame(p, [0, 25, 50, 75, 100], ticks(lo, hi, 4), 'entry tension, % of its run value', 'exit gauge change, % (thicker above 0)', null, 33);
+    if (e.tolerance_fraction) {
+      var y = p.y(100 * e.tolerance_fraction);
+      s += '<line class="actol" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actolt" x="' + (p.l + p.w - 4) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="end">' + esc(e.tolerance_words) + '</text>';
+    }
+    var key = [];
+    e.responses.forEach(function (r, i) {
+      var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle';
+      s += acLine(r.points.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col);
+      s += acLine(r.linear.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col, '2 3', 'aclin', 1.3);
+      r.points.forEach(function (q) { s += acDot(p.x(100 * q.f), p.y(100 * q.v), col, q.tip, {f: q.f, v: q.v, s: r.id}, sh); });
+      key.push({label: 're-solved, ' + r.name, col: col, shape: sh});
+    });
+    if (e.responses.some(function (r) { return r.linear.length; })) { key.push({label: 'dotted: the gauge budget\'s linear estimate, in the colour of its response', col: 'var(--soft)', dash: '2 3'}); }
+    if (e.tolerance_fraction) { key.push({label: 'the product\'s thickness tolerance', col: 'var(--out)', dash: '8 3'}); }
+    return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc('tail: exit gauge change against the entry tension, ' + e.end_words) + '">' + s + '</svg>' + acKey(key) + '</div>';
+  }
+  function cap(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
+
+  // ------------------------------------------------------------------ the card
+  function acTable(t) {
+    if (!t || !t.rows.length) { return ''; }
+    return '<div class="actabw"><table class="actab"><thead><tr>' + t.head.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      t.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td data-label="' + esc(t.head[i]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+  }
+  function needsHtml(needs) {
+    if (!needs || !needs.length) { return ''; }
+    return '<ul class="acneeds">' + needs.map(function (n) {
+      return '<li>Needs: “' + esc(n.wording) + '” <button type="button" class="btn link" data-goto="' + esc(n.question) + '">Go to this question</button></li>';
+    }).join('') + '</ul>';
+  }
+  function acBlock(b) {
+    return '<div class="acblk">' + (b.title ? '<p class="acbt">' + esc(b.title) + '</p>' : '') + needsHtml(b.needs) +
+      (b.sentences && b.sentences.length ? '<ul class="small">' + b.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+      (b.table && b.table.rows.length ? '<details class="actd"><summary>The table, row by row (' + b.table.rows.length + ' rows)</summary>' + acTable(b.table) + '</details>' : '') + '</div>';
+  }
+  function acLineHtml(l, pass) {
+    var open = S.acOpen && S.acOpen[pass + ':' + l.id];
+    return '<li class="acrow r-' + l.kind + '" data-line="' + esc(l.id) + '"><details class="acdet" data-acline="' + esc(pass + ':' + l.id) + '"' + (open ? ' open' : '') + '><summary><span class="acs1">' + chip(l.kind, l.words) + '<b>' + esc(l.title) + '</b></span>' +
+      '<span class="act">' + esc(l.text) + '</span></summary><div class="acbody">' + needsHtml(l.needs) +
+      (l.sentences.length ? '<ul class="small">' + l.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+      l.blocks.map(acBlock).join('') + '</div></details></li>';
+  }
+  function alongCard(sum) {
+    var v = sum.along_coil_view;
+    if (!v || !v.available) { return ''; }
+    var h = '<section class="card setup-card along" id="along-coil"><h2>Along the coil</h2><p class="stmt">' + esc(v.statement) + '</p>';
+    if (v.failed) { return h + '<p class="banner">' + esc(v.reason) + '</p>' + oosHtml(v) + '</section>'; }
+    h += '<p class="small soft">' + esc(v.ramp_sentence) + '</p>';
+    var many = v.passes.length > 1;
+    v.passes.forEach(function (p) {
+      if (many) { h += '<h3 class="pname">' + esc(p.pass_name) + '</h3>'; } else { h += '<p class="small lab2">' + esc(p.pass_name) + '</p>'; }
+      h += '<ul class="acl">' + p.lines.map(function (l) { return acLineHtml(l, p.label); }).join('') + '</ul>';
+    });
+    h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
+    if (v.ends_note) {
+      h += '<div class="ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
+    }
+    v.passes.forEach(function (p) {
+      var c = p.charts, pre = many ? p.short + ': ' : '';
+      if (c.timeline) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.timeline) + '</p>' + timelineChart(c.timeline); }
+      if (c.crown.length) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.crown) + '</p>' + c.crown.map(crownChart).join(''); }
+      if (c.tail.length) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.tail) + '</p>' + c.tail.map(tailChart).join(''); }
+    });
+    h += '<details class="more"><summary>The values the coil run used, and the limits of this part</summary><ul class="small">' + v.inputs.concat(v.film ? [v.film] : []).concat(v.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    return h + oosHtml(v) + '</section>';
+  }
+  function oosHtml(v) {
+    return '<div class="oos" id="along-oos"><p class="lab2">Not covered along the coil:</p><ul class="small">' + v.out_of_scope.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
   }
   // ------------------------------------------------------------------ render and navigation
   function render() {
@@ -3332,6 +3612,11 @@ APP_JS = r''''use strict';
     if (p.sensitivity_asked) {
       S.banner = (S.banner ? S.banner + ' ' : '') + (isSetup() ? 'It asks for the sensitivity run ("what moves it"): it is not run with the table; the result offers it as its own step.' :
         'It asks for the sensitivity run of a set-up check ("what moves it"): it is not run here; it is offered on the set-up path ("Check a set-up"), on the result.');
+    }
+    // SPEC25 package 9: a starting point that asks for "Along the coil" (decision: run with the table)
+    if (p.along_coil_asked && p.kind !== 'example') {
+      S.banner = (S.banner ? S.banner + ' ' : '') + (isSetup() ? 'It asks for "Along the coil": that is computed with the table and shown on the result (see the line beside the run button).' :
+        'It asks for "Along the coil" of a set-up check: it is not computed here; it is offered on the set-up path ("Check a set-up").');
     }
     scheduleCheck();
   }
@@ -3527,6 +3812,7 @@ APP_JS = r''''use strict';
     var t = e.target;
     if (t.dataset && t.dataset.more) { S.openMore = S.openMore || {}; S.openMore[t.dataset.more] = t.open; }
     if (t.dataset && t.dataset.other) { S.otherOpen = t.open; }
+    if (t.dataset && t.dataset.acline) { S.acOpen = S.acOpen || {}; S.acOpen[t.dataset.acline] = t.open; }
     if (t.dataset && t.dataset.trust) { S.trustOpen = t.open; }
     if (t.dataset && t.dataset.nozlist) { S.nozListOpen = t.open; }
     if (t.dataset && t.dataset.group) { S.openGroups = S.openGroups || {}; S.openGroups[t.dataset.group] = t.open; }

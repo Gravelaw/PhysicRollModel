@@ -65,6 +65,11 @@
     parts.push('Pass under study: ' + (isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') : 'gauge not set') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
     var st = (model().setup || {}).product_targets;
     parts.push('What the product must meet: ' + (st ? st.summary : 'not filled in') + '.');
+    var cr = (model().setup || {}).coil_run;
+    if (cr) { parts.push('How a coil is run: ' + cr.summary + '.'); }
+    // the phone hides the line beside the run button: what the run will include is said here too
+    var rd = (model().setup || {}).along_coil_ready;
+    if (rd) { parts.push(rd.replace(/^It includes/, 'The run includes')); }
     parts.push((sd.starting_point || preset().label) + (sd.measured || sd.estimated ? ', ' + sd.measured + ' value' + (sd.measured === 1 ? '' : 's') + ' measured, ' + sd.estimated + ' estimated' : ', no values of your own yet') + (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
   }
@@ -230,7 +235,7 @@
   }
   function windowRow(row, two) {
     var dirs = row.directions.slice().sort(function (a, b) { return a.dir === 'down' ? -1 : 1; });
-    return '<div class="wrow">' + (two ? '<p class="endname">' + esc(row.end_words) + '</p>' : '') + '<div class="wfig">' + windowBar(row) + '</div><ul class="wdirs">' +
+    return '<div class="wrow">' + (two ? '<p class="endname">' + esc(row.end_words) + '</p>' + (row.end_note ? '<p class="small soft">' + esc(row.end_note) + '</p>' : '') : '') + '<div class="wfig">' + windowBar(row) + '</div><ul class="wdirs">' +
       dirs.map(function (d) {
         return '<li><span class="dir">' + (d.dir === 'up' ? '↑ up' : '↓ down') + '</span> ' + wchip(d.mark, d.status_words) + ' <span>' + esc(d.amount) + '</span>' +
           (d.ends_it && d.status !== 'NO_LINK_IN_MODEL' && d.status !== 'NO_MARGIN_USED_UP_IN_RANGE' ? '<span class="cond">ended by: ' + esc(d.ends_it) + '</span>' : '') +
@@ -275,6 +280,7 @@
       if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
       else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }
       else { h += offerCard(sum, run); }
+      h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
     }
     h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p><ul class="flags">' +
       sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') +

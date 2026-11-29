@@ -431,6 +431,10 @@ class RunStore:
         case = self.read_json(run_id, 'case.json')
         engine_case, left_out = bpl.apply_profile(case, meta['profile'])
         setup = meta.get('way_in') == 'setup'
+        if not setup and bpl.along_coil_asked(engine_case):
+            # SPEC25 package 9: "Along the coil" is a card of the set-up path; the cause-finding
+            # run does not compute it (the page says it is offered there); the case is kept
+            engine_case['setup_check']['along_coil'] = None
         t_engine = time.monotonic()
         try:
             # SPEC24 package 10: a set-up check runs on the engine's set-up path
@@ -533,7 +537,8 @@ def _preset_info(p):
     out = {'id': p['id'], 'label': p['label'], 'description': p['description'],
            'kind': p['kind'], 'generated_by_model': p['generated_by_model'],
            'answers': bpl.answers_from_case(case), 'way_in': p.get('way_in'),
-           'sensitivity_asked': bpl.sensitivity_asked(case)}
+           'sensitivity_asked': bpl.sensitivity_asked(case),
+           'along_coil_asked': bpl.along_coil_asked(case)}
     out['model'], out['model_key'] = _drawing(case, p)
     return out
 
@@ -561,6 +566,12 @@ def page_meta(store):
             'setup_addon_groups': [{'id': g[0], 'title': g[1], 'help': g[2],
                                     'questions': list(g[3]), 'subheadings': []}
                                    for g in bpl.SETUP_ADDON_GROUPS],
+            # SPEC25 package 9: the three folds of "Your mill" on the set-up path
+            'setup_mill_folds': [{'id': g[0], 'title': g[1], 'help': g[2],
+                                  'questions': list(g[3]),
+                                  'subheadings': [{'title': t, 'questions': list(qs)} for t, qs
+                                                  in bpl.SETUP_MILL_SUBHEADINGS.get(g[0], ())]}
+                                 for g in bpl.SETUP_MILL_FOLDS],
             'setup_words': bpl.SETUP_WORDS, 'setup_stages': list(bpl.SETUP_STAGES),
             'sensitivity_stages': list(bpl.SENSITIVITY_STAGES),
             'weak_nozzle_level': bpl.WEAK_NOZZLE_LEVEL,

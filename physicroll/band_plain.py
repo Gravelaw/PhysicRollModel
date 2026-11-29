@@ -135,6 +135,10 @@ UNITS = {
     'mm_from_centre': ('mm from the strip centre', 1.0, 1e3, 0.0),
     # SPEC24 package 10: a share of the gauge (a thickness tolerance, plus or minus)
     'pct_of_gauge': ('% of gauge', 1.0, 100.0, 0.0),
+    # SPEC25 package 9: the coil run, the reel drives and the speed law
+    'm_s': ('m/s', 1.0, 1.0, 0.0), 'nm': ('N·m', 1.0, 1.0, 0.0),
+    'rpm_rad': ('r/min', 2.0 * math.pi, 60.0, 0.0),           # shown in r/min, stored in rad/s
+    'nm_per_rpm': ('N·m per r/min', 60.0, 2.0 * math.pi, 0.0),  # stored per rad/s
 }
 INTEGER_UNITS = ('count', 'nozzle_no')
 
@@ -1812,9 +1816,197 @@ SETUP_ADDON_GROUPS = (
 for _q_ in SETUP_ADDON_GROUPS[0][3]:
     ADDON_BY_QUESTION.setdefault(_q_, 'product_targets')
 
+# SPEC25 package 9: the inputs of a coil run, on the set-up path only, in three folds of their
+# own outside the add-on group list (as "What the product must meet", SPEC24 A12 (c)), so the
+# cause-finding path keeps its steps and question counts. Every answer is optional and stays
+# "Don't know" (null); a typical figure from a listing may be named in the help, never filled in.
+COIL_RUN_GROUP = 'How a coil is run'
+REEL_DRIVE_GROUP = 'The reel drives'
+SPEED_LAW_GROUP = 'How friction changes with speed'
+NOT_FILLED = ' It is not filled in for you.'
+ROLL_START_WORDS = {'cold': 'Rolls cold (the first coil after a roll change)',
+                    'steady': 'Rolls already warm (coils rolled back to back)'}
+AC_PASS_WORDS = {'last_checked': 'The last pass of the route', 'all': 'Every checked pass'}
+COMPENSATION_WORDS = {'on': 'On', 'off': 'Off'}
+SPEED_LAW_WORDS = {'plateau_exponential': 'Falls with speed and levels off (plateau plus '
+                                          'exponential)',
+                   'power': 'A power of the speed'}
+
+
+def _ac(id_, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    return _q(id_, 'mill', COIL_RUN_GROUP, 'setup_check.along_coil.' + key, kind, wording, help_,
+              **kw)
+
+
+def _rd(id_, side, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    reel = 'Unwind reel' if side == 'entry' else 'Rewind reel'
+    return _q(id_, 'mill', REEL_DRIVE_GROUP, f'mill_limits.{side}_reel_drive.{key}', kind,
+              f'{reel}: {wording}', help_, **kw)
+
+
+def _sl(id_, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    return _q(id_, 'mill', SPEED_LAW_GROUP, 'tribology.speed_law.' + key, kind, wording, help_,
+              **kw)
+
+
+COIL_RUN_QUESTIONS = (
+    _ac('ac_passes', 'passes', 'choice', 'Which passes to follow along the coil',
+        'The last pass of the route (the final pass), or every checked pass: each pass then '
+        'takes its own run, and the check takes longer. "Don\'t know": the last pass.',
+        choices=_choices(('last_checked', 'all'), AC_PASS_WORDS)),
+    _ac('ac_thread_speed', 'thread_speed_m_s', 'number', 'Speed while threading',
+        'The exit strip speed while the strip head is threaded to the rewind reel. One foil-mill '
+        'listing gives 10 to 20 m/min (TR-DHM, a vendor page).' + NOT_FILLED, unit='m_min',
+        lo_si=1e-9, hi_si=5.0),
+    _ac('ac_thread_length', 'thread_length_m', 'number',
+        'Strip run at thread speed before the tension comes on',
+        'The gap from the roll gap to the rewind reel plus the first wraps.',
+        unit='m', lo_si=1e-9, hi_si=1000.0),
+    _ac('ac_tension_on_time', 'tension_on_time_s', 'number',
+        'Time at thread speed while the tension builds',
+        'From the head on the reel to the set tension, still at thread speed.',
+        unit='s', lo_si=0.0, hi_si=600.0),
+    _ac('ac_ramp_up_rate', 'ramp_up_m_s2', 'number', 'How fast the mill speeds up (a rate)',
+        'The acceleration of the exit strip from thread speed to the run speed. Enter the rate '
+        'or the time below, not both.', unit='m_s2', lo_si=1e-9, hi_si=10.0),
+    _ac('ac_ramp_up_time', 'ramp_up_time_s', 'number', 'How long the mill takes to speed up',
+        'The time from thread speed to the run speed, instead of the rate above.',
+        unit='s', lo_si=1e-9, hi_si=1000.0),
+    _ac('ac_ramp_down_rate', 'ramp_down_m_s2', 'number', 'How fast the mill slows down (a rate)',
+        'The deceleration of the exit strip from the run speed to the tail speed. Enter the rate '
+        'or the time below, not both.', unit='m_s2', lo_si=1e-9, hi_si=10.0),
+    _ac('ac_ramp_down_time', 'ramp_down_time_s', 'number', 'How long the mill takes to slow down',
+        'The time from the run speed to the tail speed, instead of the rate above.',
+        unit='s', lo_si=1e-9, hi_si=1000.0),
+    _ac('ac_tail_speed', 'tail_speed_m_s', 'number', 'Speed at the tail',
+        'The exit strip speed after the slow-down, while the end of the coil runs out.',
+        unit='m_min', lo_si=1e-9, hi_si=5.0),
+    _ac('ac_tail_length', 'tail_length_m', 'number', 'Strip run at tail speed',
+        'The exit strip rolled at the tail speed.', unit='m', lo_si=0.0,
+        hi_si=5000.0),
+    _ac('ac_heel_wraps', 'heel_wraps', 'number', 'Wraps left on the spool at the tail',
+        'The wraps of the entry coil left on its spool, not rolled.',
+        unit='count', lo_si=0, hi_si=1000),
+    _ac('ac_entry_coil', 'entry_coil_radius_m', 'number', 'Entry coil diameter',
+        'The full entry coil of the first pass followed. "Don\'t know": the entry coil diameter '
+        'of the pass under study, when that pass is the first one followed, and the result '
+        'says so.', unit='mm_dia', lo_si=1e-9),
+    _ac('ac_entry_core', 'entry_core_radius_m', 'number', 'Entry spool core diameter',
+        '"Don\'t know": the core of the entry reel under gauge control, if you entered it, and '
+        'the result says so; else the coil run is not computed.', unit='mm_dia', lo_si=1e-9),
+    _ac('ac_exit_core', 'exit_core_radius_m', 'number', 'Exit spool core diameter',
+        '"Don\'t know": the core of the exit reel under gauge control, if one is entered; else '
+        'the coil run is not computed.', unit='mm_dia', lo_si=1e-9),
+    _ac('ac_roll_start', 'roll_start', 'choice', 'How warm the rolls are at the start',
+        'Sets where the roll temperature starts for crown and bending along the coil. "Don\'t '
+        'know": rolls cold.', choices=_choices(('cold', 'steady'), ROLL_START_WORDS)),
+)
+_REEL = []
+for _s in ('entry', 'exit'):
+    _REEL += [
+        _rd(f'rd_{_s}_gear_ratio', _s, 'gear_ratio', 'number', 'gear ratio (motor over reel speed)',
+            'From the drive\'s data sheet; 1 for a motor on the reel shaft. Without it the reel '
+            'reads "not computed": the tool never takes a gear ratio for you.', unit='ratio',
+            lo_si=1e-9),
+        _rd(f'rd_{_s}_motor_inertia', _s, 'motor_inertia_kg_m2', 'number', 'motor inertia',
+            'At the motor shaft, from the motor data sheet. "Don\'t know": the motor inertia of '
+            'the reels under gauge control, if entered.', unit='kg_m2', lo_si=0.0),
+        _rd(f'rd_{_s}_max_torque', _s, 'max_motor_torque_n_m', 'number', 'largest motor torque',
+            'At the motor shaft, from the drive\'s data sheet. "Don\'t know": not checked.',
+            unit='nm', lo_si=1e-9),
+        _rd(f'rd_{_s}_min_torque', _s, 'min_motor_torque_n_m', 'number',
+            'lowest torque the drive holds steadily',
+            'At the motor shaft, from the drive\'s data sheet. "Don\'t know": not checked.',
+            unit='nm', lo_si=0.0),
+        _rd(f'rd_{_s}_max_power', _s, 'max_motor_power_w', 'number', 'largest motor power',
+            'From the drive\'s data sheet. "Don\'t know": not checked.', unit='kw', lo_si=1e-9),
+        _rd(f'rd_{_s}_max_speed', _s, 'max_motor_speed_rad_s', 'number', 'largest motor speed',
+            'At the motor shaft, from the drive\'s data sheet. "Don\'t know": not checked.',
+            unit='rpm_rad', lo_si=1e-9),
+        _rd(f'rd_{_s}_loss_static', _s, 'loss_torque_static_n_m', 'number',
+            'loss torque at standstill',
+            'At the motor shaft. The loss torque is counted only with both loss values; '
+            '"Don\'t know": not included, and the result says so.', unit='nm', lo_si=0.0),
+        _rd(f'rd_{_s}_loss_per_speed', _s, 'loss_torque_per_rad_s', 'number',
+            'loss torque per motor speed',
+            'How much the loss torque grows with the motor speed, at the motor shaft.',
+            unit='nm_per_rpm', lo_si=0.0),
+        _rd(f'rd_{_s}_compensation', _s, 'inertia_compensation', 'choice',
+            'inertia compensation',
+            'Whether the drive adds the torque that speeds the coil up or slows it down. Off: '
+            'only the tension error without compensation is shown.',
+            choices=_choices(('on', 'off'), COMPENSATION_WORDS)),
+    ]
+REEL_DRIVE_QUESTIONS = tuple(_REEL) + (
+    _ac('ac_compensation_error', 'inertia_compensation_error_fraction', 'number',
+        'Both reels: tension error left by the inertia compensation while the speed changes',
+        'As a share of the set tension. "Don\'t know": the band one foil-mill listing states, '
+        '3 % of the set tension (TR-DHM, a vendor page), shown as that listing\'s figure, not '
+        'your mill. Used when the coil run is filled in.', unit='percent', lo_si=0.0,
+        hi_si=1.0),
+)
+SPEED_LAW_QUESTIONS = (
+    _sl('sl_form', 'form', 'choice', 'How friction changes with speed',
+        'A law you state for your mill: the set-up check then shows one more friction end, '
+        '"friction from the law you entered", beside the tool\'s own two.',
+        choices=_choices(bt.SPEED_LAW_FORMS, SPEED_LAW_WORDS)),
+    _sl('sl_e_folding', 'e_folding_speed_m_s', 'number', 'Speed over which the excess fades',
+        'The speed (strip exit speed) over which the friction above its plateau falls to about a '
+        'third.', unit='m_s', lo_si=1e-9, hi_si=100.0,
+        show_if=('sl_form', ('plateau_exponential',))),
+    _sl('sl_standstill_excess', 'standstill_excess', 'number',
+        'Friction at standstill above the plateau',
+        'The friction coefficient at standstill minus the one at high speed, from 0 to 0.3.',
+        unit='ratio', lo_si=0.0, hi_si=0.3, show_if=('sl_form', ('plateau_exponential',))),
+    _sl('sl_exponent', 'exponent', 'number', 'Exponent of the speed',
+        'Friction falls as the speed to minus this power, from 0 to 2.', unit='ratio',
+        lo_si=0.0, hi_si=2.0, show_if=('sl_form', ('power',))),
+    _sl('sl_valid_from', 'valid_from_m_s', 'number', 'Lowest speed the law holds at',
+        'Below it the law is not used (strip exit speed). "Don\'t know": every speed.',
+        unit='m_s', lo_si=1e-9, show_if=('sl_form', ('power',))),
+    _sl('sl_provenance', 'provenance', 'text', 'Where the coefficients come from',
+        'For example a test on your mill or a paper; it is shown beside every value of this '
+        'end.'),
+)
+SETUP_MILL_QUESTIONS = COIL_RUN_QUESTIONS + REEL_DRIVE_QUESTIONS + SPEED_LAW_QUESTIONS
+SETUP_MILL_FOLDS = (
+    ('coil_run', COIL_RUN_GROUP,
+     'How a coil runs through this mill: threading, the ramps, the run, the slow-down and the '
+     'tail. With it the set-up result shows "Along the coil": the timeline, the roll gap at '
+     'lower speed, the reels, crown and bending, and the tail. No value is filled in for you: '
+     '"Don\'t know" leaves what needs it not computed, and the result says what it needs. The '
+     'bearing oil film is not asked here: a case file can enter it.',
+     tuple(q.id for q in COIL_RUN_QUESTIONS)),
+    ('reel_drives', REEL_DRIVE_GROUP,
+     'The unwind and rewind reel drives, for the reel torque and tension through the ramps. The '
+     'gear ratio comes first: without it a reel reads "not computed". Each limit is optional; '
+     'a limit left at "Don\'t know" is not checked.',
+     tuple(q.id for q in REEL_DRIVE_QUESTIONS)),
+    ('speed_law', SPEED_LAW_GROUP,
+     'Friction against speed is not known for a mill: the tool shows its own two assumptions. '
+     'Here you can state a law for your mill, the form and its coefficients. '
+     + bbench.steel_law_sentence().replace(' You can enter a law of this form under Tribology; '
+                                           'it takes the strip exit speed.',
+                                           ' The law you enter takes the strip exit speed.'),
+     tuple(q.id for q in SPEED_LAW_QUESTIONS)),
+)
+SETUP_MILL_SUBHEADINGS = {
+    'reel_drives': (('Unwind reel (entry strip)', tuple(q.id for q in REEL_DRIVE_QUESTIONS[:9])),
+                    ('Rewind reel (exit strip)', tuple(q.id for q in REEL_DRIVE_QUESTIONS[9:18])),
+                    ('Both reels', (REEL_DRIVE_QUESTIONS[18].id,)))}
+for _g_ in SETUP_MILL_FOLDS:
+    for _q_ in _g_[3]:
+        ADDON_BY_QUESTION.setdefault(_q_, _g_[0])
+# the questions the cause-finding path never shows (the pinhole order is the coil group's own)
+SETUP_ONLY_IDS = tuple(q.id for q in SETUP_QUESTIONS) + tuple(q.id for q in SETUP_MILL_QUESTIONS)
+
 QUESTIONS = tuple(q.validate() for q in OBSERVATION_QUESTIONS + PASS_QUESTIONS + FAULT_QUESTIONS
                   + MILL_QUESTIONS + MEASUREMENT_QUESTIONS + PHASE1_QUESTIONS
-                  + PHASE2_QUESTIONS + PHASE3A_QUESTIONS + SETUP_QUESTIONS)
+                  + PHASE2_QUESTIONS + PHASE3A_QUESTIONS + SETUP_QUESTIONS
+                  + SETUP_MILL_QUESTIONS)
 QUESTION_BY_ID = {q.id: q for q in QUESTIONS}
 if len(QUESTION_BY_ID) != len(QUESTIONS):
     raise RuntimeError('duplicate question id')
@@ -1915,6 +2107,11 @@ SECTIONS = {
     'setup_check.targets.flatness_limit': ('the flatness limit on the order',
                                            ('value_i_units', 'measured_as'), APP_PROV),
     'setup_check.disturbances': ('the disturbance sizes', (), APP_PROV),
+    # SPEC25 package 9: how a coil is run, the reel drives, the speed law
+    'setup_check.along_coil': ('how a coil is run', (), APP_PROV),
+    'mill_limits.entry_reel_drive': ('the unwind reel drive', (), APP_PROV),
+    'mill_limits.exit_reel_drive': ('the rewind reel drive', (), APP_PROV),
+    'tribology.speed_law': ('the law of friction against speed', ('form', 'provenance'), {}),
 }
 SECTION_NAMES = {'width_model': 'a roll thermal model (width model)',
                  'tribology': 'rolling-oil data (tribology)', 'lubrication': 'a simple oil film '
@@ -2464,9 +2661,11 @@ def case_from_answers(answers, preset):
     _tidy_optional(case, values)
     _phase2_tidy(case)
     _phase3a_tidy(case)
+    _speed_law_tidy(case)
     if (answers or {}).get('way_in') == 'setup':
         _setup_tidy(case, values)
-    elif sensitivity_asked(case):
+        _coil_run_tidy(case)
+    if (answers or {}).get('way_in') != 'setup' and sensitivity_asked(case):
         # SPEC24 package 10 review: a starting point (an opened case file, the set-up example)
         # that asks for the sensitivity run never runs it unannounced on the causes path either;
         # the page says that it is offered on the set-up path
@@ -2571,6 +2770,54 @@ def _setup_tidy(case, values):
     have = {r.get('label') for r in case.get('schedule') or []}
     if isinstance(labels, list) and not set(labels) <= have:
         sc_['route_labels'] = None
+
+
+AC_TIMELINE_KEYS = ('thread_speed_m_s', 'thread_length_m', 'tension_on_time_s', 'ramp_up_m_s2',
+                    'ramp_down_m_s2', 'ramp_up_time_s', 'ramp_down_time_s', 'tail_speed_m_s',
+                    'tail_length_m', 'heel_wraps', 'entry_coil_radius_m', 'entry_core_radius_m',
+                    'exit_core_radius_m')
+
+
+def along_coil_asked(case):
+    """Whether a case asks for the block "Along the coil" (SPEC25 package 9)."""
+    sc_ = case.get('setup_check') if isinstance(case, dict) else None
+    return isinstance(sc_, dict) and sc_.get('along_coil') is not None
+
+
+def _coil_run_tidy(case):
+    """SPEC25 package 9, the set-up path: "How a coil is run" with no value of the coil run
+    entered is not described (the block is not computed), and a reel drive with nothing entered
+    is null; the bearing oil film of a case file is kept as it is."""
+    ac = (case.get('setup_check') or {}).get('along_coil')
+    if isinstance(ac, dict) and all(ac.get(k) is None for k in AC_TIMELINE_KEYS) and \
+            ac.get('bearing_oil_film') is None and \
+            ac.get('inertia_compensation_error_fraction') is None:
+        case['setup_check']['along_coil'] = None
+    ml_ = case.get('mill_limits')
+    if isinstance(ml_, dict):
+        for k in mlim.REEL_DRIVE_KEYS:
+            d = ml_.get(k)
+            if isinstance(d, dict) and all(d.get(x) is None for x in mlim.DRIVE_KEYS
+                                           if x != 'provenance'):
+                ml_[k] = None
+
+
+def _speed_law_tidy(case):
+    """SPEC25 package 9: the keys of the other form of an entered speed law are left out (the
+    page hides them); a law with no form and no coefficient is not described."""
+    t = case.get('tribology')
+    law = t.get('speed_law') if isinstance(t, dict) else None
+    if not isinstance(law, dict):
+        return
+    coeffs = ('e_folding_speed_m_s', 'standstill_excess', 'exponent', 'valid_from_m_s')
+    if law.get('form') is None and all(law.get(k) is None for k in coeffs):
+        t.pop('speed_law')
+        return
+    keep = {'plateau_exponential': ('e_folding_speed_m_s', 'standstill_excess'),
+            'power': ('exponent', 'valid_from_m_s')}.get(law.get('form'), coeffs)
+    for k in coeffs:
+        if k not in keep:
+            law[k] = None
 
 
 def sensitivity_asked(case):
@@ -4454,6 +4701,19 @@ FLAGS = {
 FLAG_FALLBACK = 'no plain description yet'
 
 GLOSSARY = {
+    # SPEC25 package 9: along the coil
+    'threading': 'Leading the strip head through the roll gap to the rewind reel, at a low speed.',
+    'ramp': 'The change of the rolling speed from thread speed to the run speed, or back.',
+    'tail-out': 'The end of the coil leaving the entry reel at the tail speed.',
+    'heel': 'The wraps left on the entry spool at the end, not rolled.',
+    'inertia compensation': 'The extra reel torque a drive adds to speed the coil up or slow it '
+                            'down, so that the strip tension stays at its set value.',
+    'bearing oil film': 'The oil film in the backup-roll bearings; it thickens with speed and '
+                        'closes the roll gap a little.',
+    'gear ratio': 'The motor speed over the reel speed; 1 for a motor on the reel shaft.',
+    'friction end': 'One assumption on how friction changes with speed; the tool shows each one '
+                    'separately, never as a range.',
+    'bender range': 'The lowest and highest roll bending the mill can apply.',
     'control zone': 'The nozzles one spray valve switches together.',
     'dwell time': 'The shortest time a spray valve stays on or off once switched.',
     'valve dead band': 'A flatness error small enough that the control leaves the valves alone.',
@@ -7772,9 +8032,89 @@ def setup_input_model(case):
                                 'read_tag': c.get('read_tag') or ''})
         except (ValueError, KeyError, TypeError):
             classes = []
-    return {'product_targets': {'filled': line is not None, 'summary': line or 'not filled in: '
-                                'the catalogue\'s classes of the product are used'},
-            'product': pid, 'thickness_classes': classes}
+    out = {'product_targets': {'filled': line is not None, 'summary': line or 'not filled in: '
+                               'the catalogue\'s classes of the product are used'},
+           'product': pid, 'thickness_classes': classes}
+    out.update(coil_run_input_model(case))
+    return out
+
+
+# SPEC25 package 9: what "Along the coil" adds to the table run, measured through the engine's
+# set-up path on the along-coil worked example (development machine, 4 cores, F2 followed):
+# quick 18.5 s -> 31.2 s, detailed 43.5 s -> 82.7 s; said as an estimate per pass followed
+ALONG_COIL_ADDED_S = {'quick': 13, 'detailed': 39}   # [D, SPEC25: analyst choice] measured once
+
+
+def _missing_coil_inputs(case, ac):
+    """The coil-run questions still needed for a timeline (their wording), with the brief's two
+    fallbacks (the entry coil of the pass under study, the cores of the gauge-control reels)."""
+    miss = []
+    for k in ('thread_speed_m_s', 'thread_length_m', 'tension_on_time_s', 'tail_speed_m_s',
+              'tail_length_m', 'heel_wraps'):
+        if ac.get(k) is None:
+            miss.append(QUESTION_BY_KEY['setup_check.along_coil.' + k].wording)
+    for side, w in (('up', 'How fast the mill speeds up (a rate or a time)'),
+                    ('down', 'How fast the mill slows down (a rate or a time)')):
+        if ac.get(f'ramp_{side}_m_s2') is None and ac.get(f'ramp_{side}_time_s') is None:
+            miss.append(w)
+    reels = (case.get('foil_gauge_control') or {}).get('reels') or {}
+    for k, side in (('entry_core_radius_m', 'entry'), ('exit_core_radius_m', 'exit')):
+        if ac.get(k) is None and (reels.get(side) or {}).get('core_radius_m') is None:
+            miss.append(QUESTION_BY_KEY['setup_check.along_coil.' + k].wording)
+    if ac.get('entry_coil_radius_m') is None and \
+            (case.get('kinematics') or {}).get('entry_coil_diameter_m') is None:
+        miss.append(QUESTION_BY_KEY['setup_check.along_coil.entry_coil_radius_m'].wording)
+    return miss
+
+
+def coil_run_input_model(case):
+    """The one-line state of the three folds of "Your mill" on the set-up path (from the BUILT
+    case) and the ready line's words about "Along the coil"."""
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    ac = sc_.get('along_coil')
+    if isinstance(ac, dict):
+        n = sum(1 for k in AC_TIMELINE_KEYS if ac.get(k) is not None)
+        miss = _missing_coil_inputs(case, ac)
+        coil = {'filled': True, 'needs': miss,
+                'summary': (f'{n} value{"s" if n != 1 else ""} entered; ' + (
+                    'still needed for the timeline: ' + '; '.join(m.lower() for m in miss)
+                    if miss else 'enough for the timeline'))}
+        each = ac.get('passes') == 'all' or (isinstance(ac.get('passes'), list)
+                                             and len(ac['passes']) > 1)
+        which = ('each pass followed' if each else _short(ac['passes'][0])
+                 if isinstance(ac.get('passes'), list) else 'the last pass')
+        ready = ('It includes "Along the coil" for ' + which + ': on the worked '
+                 f'example that adds about {ALONG_COIL_ADDED_S["quick"]} s to a quick run and '
+                 f'about {ALONG_COIL_ADDED_S["detailed"]} s to a detailed one'
+                 + (' per pass' if each else '') + ' (measured on the development machine; '
+                 'an estimate, not a promise).')
+    else:
+        coil = {'filled': False, 'needs': [],
+                'summary': 'not filled in: "Along the coil" is not computed'}
+        ready = ''
+    ml_ = case.get('mill_limits') if isinstance(case.get('mill_limits'), dict) else {}
+    bits = []
+    for k, name in (('entry_reel_drive', 'unwind'), ('exit_reel_drive', 'rewind')):
+        d = ml_.get(k)
+        if not isinstance(d, dict):
+            continue
+        lims = sum(1 for x in ('max_motor_torque_n_m', 'min_motor_torque_n_m',
+                               'max_motor_power_w', 'max_motor_speed_rad_s')
+                   if d.get(x) is not None)
+        bits.append(f'{name}: ' + ('gear ratio entered' if d.get('gear_ratio') is not None
+                                   else 'no gear ratio, so "not computed"')
+                    + (f', {lims} limit{"s" if lims != 1 else ""}' if lims else ''))
+    reels = {'filled': bool(bits), 'summary': '; '.join(bits) if bits else
+             'not filled in: without a gear ratio the reels read "not computed"'}
+    law = ((case.get('tribology') or {}).get('speed_law'))
+    if isinstance(law, dict) and law.get('form'):
+        speed = {'filled': True, 'summary': f'{SPEED_LAW_WORDS[law["form"]].lower()}; from: '
+                                            f'{law.get("provenance") or ""}'}
+    else:
+        speed = {'filled': False, 'summary': 'not filled in: the tool\'s own two friction ends '
+                                             'only'}
+    return {'coil_run': coil, 'reel_drives': reels, 'speed_law': speed,
+            'along_coil_ready': ready}
 
 
 SECTION_WORDS = {'chatter': 'Chatter (roll-stack vibration) checks',
@@ -7950,6 +8290,13 @@ SETUP_EXAMPLES = (
      'against the published limits of Li-ion collector foil and the mill data sheet. Running it '
      'computes the table; what moves it is offered afterwards as its own step. The mill values '
      'are synthetic.'),
+    # SPEC25 package 9
+    ('example_along_coil', 'band_diagnosis_along_coil.json',
+     'Worked example: following the battery-foil pass along its coil',
+     'The checked battery-foil route with the final pass F2 followed along its coil: threading, '
+     'the ramps, the run, the slow-down and the tail, with a direct drive assumed for both '
+     'reels. Running it computes the table and "Along the coil". Every mill and coil value is '
+     'synthetic, not a mill.'),
 )
 SETUP_WORDS = {
     'route_help': 'The passes in rolling order; the last one makes the product. Each pass is '
@@ -8454,6 +8801,8 @@ def _windows_view(sv, sc_, result):
                       and (end is None or w.get('end') == end)]
                 if ws:
                     rows.append(_window_end_view(ws, s, names, end))
+                    if end == 'entered_law':          # SPEC25 package 9: with its provenance
+                        rows[-1]['end_note'] = _ac_entered_law(result) or ''
             settings.append({'id': s['name'], 'words': clean(short), 'qualifier': clean(qual),
                              'now': _unit_words(scheck.q(s.get('value'), s.get('unit')))
                              if s.get('value') is not None else '',
@@ -8499,6 +8848,502 @@ def setup_sensitivity_view(result):
             'limitations': [clean(breport.sc_plain(t, names)) for t in sv.get('limitations')
                             or []],
             'flags': list(sv.get('flags') or [])})
+
+
+# ----------------------------------------------------------------------------- along the coil
+# SPEC25 package 9: the card "Along the coil" of the set-up result. The six lines are the
+# report's (``band_report.ac_takeaways``: words, kinds, order); the details and the three charts
+# are read from the result rows (a chart point is a row value, L17); a case key in a sentence
+# becomes the question that asks it ("needs" lines offer to go there). Nothing is recomputed.
+AC_CHART_HOW = {
+    'timeline': ('The exit strip speed against the time from the start of threading. Points are '
+                 'the phase boundaries of the table; between them the speed is a straight line '
+                 '(constant acceleration). The start and the end are drawn again, magnified, each '
+                 'with its own time axis.'),
+    'crown': ('One line per estimate of the roll model: the bending that keeps the strip flat, at '
+              'each time the roll stack was re-solved. The dashed line is the end of the bender '
+              'range you entered, where it is in sight; the small panel below is the roll crown. '
+              'Each friction end has its own chart; an end that is not formed is named, not '
+              'drawn.'),
+    'tail': ('The exit gauge change at a held screw position as the entry tension falls from its '
+             'run value (right) to zero (left), one line per gauge response; dotted: the gauge '
+             'budget\'s linear estimate; the dashed line: the product\'s thickness tolerance.'),
+}
+AC_CHART_TITLES = {'timeline': 'The coil: speed against time',
+                   'crown': 'Bending for a flat strip and roll crown against time',
+                   'tail': 'The tail: exit gauge against the entry tension'}
+AC_KEY_PREFIXES = ('setup_check.', 'mill_limits.', 'foil_gauge_control.', 'kinematics.',
+                   'tribology.', 'width_model.', 'material.', 'pass.')
+_AC_KEY = re.compile(r'\b(?:' + '|'.join(re.escape(p.rstrip('.')) for p in AC_KEY_PREFIXES)
+                     + r')(?:\.[a-z_0-9]+)+')
+_AC_PAREN = re.compile(r'\(([^()]*\b(?:' + '|'.join(re.escape(p.rstrip('.'))
+                                                    for p in AC_KEY_PREFIXES)
+                       + r')\.[^()]*)\)')
+AC_NEED_WORDS = ('need', 'not computed', 'not checked', 'not included', 'not shown')
+AC_STEEL_WHERE = ('You can enter a law of this form under Tribology; it takes the strip exit '
+                  'speed.', 'You can enter a law of this form under "How friction changes with '
+                  'speed" in Your mill; it takes the strip exit speed.')
+
+
+def _ac_question(key):
+    k = key
+    while k:
+        if k in QUESTION_BY_KEY:
+            return QUESTION_BY_KEY[k]
+        k = k.rpartition('.')[0]
+    return None
+
+
+def ac_plain(text):
+    """(text, needs) of an along-coil sentence for the page: every case key replaced by the
+    question that asks it ("the question "..."") or dropped where the app has none; ``needs``
+    the questions named in a clause that says what is missing, each once."""
+    if not isinstance(text, str):
+        return text, []
+    needs = []
+
+    def note(q, clause):
+        if q is not None and any(w in clause for w in AC_NEED_WORDS) and \
+                q.id not in [n['question'] for n in needs]:
+            needs.append({'question': q.id, 'wording': q.wording, 'step': q.step})
+
+    def paren(m):
+        inner = m.group(1)
+        keys = _AC_KEY.findall(inner)
+        rest = _AC_KEY.sub('', inner).replace(' or ', ' ').replace(' and ', ' ')
+        if rest.strip(' ,;'):                     # a parenthesis with words of its own
+            return '(' + _AC_KEY.sub(lambda mm: _ac_key_words(mm.group(0)), inner) + ')'
+        qs = []
+        for k in keys:
+            q = _ac_question(k)
+            if q is not None and q.key == k and q not in qs:
+                qs.append(q)
+        if not qs:
+            return ''
+        return '(' + ' or '.join(f'the question "{q.wording}"' for q in qs) + ')'
+
+    out = _AC_PAREN.sub(paren, text)
+    out = _AC_KEY.sub(lambda m: _ac_key_words(m.group(0)), out)
+    out = re.sub(r'\s+([,;.:)])', r'\1', re.sub(r' {2,}', ' ', out)).strip()
+    for clause in re.split(r'(?<=[;.])\s', text):
+        for k in _AC_KEY.findall(clause):
+            q = _ac_question(k)
+            note(q if q is not None and q.key == k else None, clause.lower())
+    out = out.replace(*AC_STEEL_WHERE)
+    return clean(_NOT_VALIDATED.sub('not checked', out)), needs
+
+
+def _ac_key_words(key):
+    q = _ac_question(key)
+    if q is not None and q.key == key:
+        return f'the question "{q.wording}"'
+    return 'the case file'
+
+
+def _ac_texts(items):
+    out, needs = [], []
+    for t in items or []:
+        x, n = ac_plain(t)
+        if x:
+            out.append(x)
+        needs += [y for y in n if y['question'] not in [z['question'] for z in needs]]
+    return out, needs
+
+
+def _ac_rows(head, rows):
+    """A small table as stacked blocks: the column names and the rows of cells (plain text)."""
+    return {'head': list(head), 'rows': [[clean(c) for c in r] for r in rows]}
+
+
+def _ac_timeline_details(tl):
+    from . import coil_course as cc
+    rows = []
+    for ph in tl.get('phases') or []:
+        if ph['rolled']:
+            sp = (cc.speed_words(ph['start_exit_speed_m_s'])
+                  if ph['start_exit_speed_m_s'] == ph['end_exit_speed_m_s'] else
+                  f'{cc.speed_words(ph["start_exit_speed_m_s"])} to '
+                  f'{cc.speed_words(ph["end_exit_speed_m_s"])}')
+            rows.append([breport._cap(ph['words']), cc.time_words(ph['start_time_s']),
+                         cc.time_words(ph['duration_s']), cc.length_words(ph['exit_length_m']),
+                         f'{scheck._g(100 * ph["exit_length_share"])} %', sp])
+        else:
+            rows.append([breport._cap(ph['words']), 'not rolled', 'stays on the spool',
+                         cc.length_words(ph['exit_length_m']),
+                         f'{scheck._g(100 * ph["exit_length_share"])} %', 'not rolled'])
+    return [{'title': 'Phases of the coil', 'table': _ac_rows(
+        ('Phase', 'Starts at', 'Duration', 'Exit strip', 'Share of the coil', 'Exit speed'),
+        rows)}]
+
+
+def _ac_states_details(st):
+    from . import coil_course as cc
+    from . import coil_states as cs
+    if st.get('status') != 'COMPUTED':
+        return []
+    names = st.get('estimate_names') or {}
+    h_run = st['run_state']['exit_thickness_m']
+    screw = st.get('held_screw_words') or cs.HELD_SCREW_WORDS['position']
+    g_rows, s_rows = [], []
+    for end in st.get('ends') or []:
+        w = st['end_words'][end]
+        for x in (st.get('states') or {}).get(end) or []:
+            sp = cc.speed_words(x['exit_speed_m_s'])
+            if not breport._ac_ok(x):
+                why = 'not computed: ' + breport.AC_STATE_WORDS.get(breport._ac_why(x),
+                                                                    'not computed')
+                g_rows.append([sp, w, why, ''])
+                s_rows.append([sp, w, why, ''])
+                continue
+            hg = x['held_gauge']
+            g_rows.append([sp, w, scheck.q(hg['force_n'], 'N'),
+                           cs.move_words(hg['screw_move_m']['gap_open'], h_run)])
+            s_rows.append([sp, w] + [cs.screw_cell(x['held_screw'].get(e) or {})
+                                     for e in cs.ESTIMATES])
+    est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in cs.ESTIMATES]
+    return [{'title': breport._cap(cs.HELD_GAUGE_WORDS), 'table': _ac_rows(
+                ('Exit speed', 'Friction end', 'Roll force', 'Screw move'), g_rows)},
+            {'title': breport._cap(screw), 'table': _ac_rows(
+                ['Exit speed', 'Friction end'] + [f'Exit gauge {e} (roll force there)'
+                                                  for e in est], s_rows)}]
+
+
+def _ac_reels_details(rb):
+    from . import reel_budget as rbm
+    if rb.get('status') != 'COMPUTED':
+        return []
+    out = []
+    for name in ('unwind', 'rewind'):
+        r = rb['reels'][name]
+        title = f'{name[:1].upper()}{name[1:]} reel ({r["strip"]})'
+        sents, needs = _ac_texts(r.get('sentences'))
+        if r['status'] != 'COMPUTED':
+            rows = [[f'{rbm.PHASE_WORDS[p["phase"]]}, {p["point"]}',
+                     scheck.q(p['coil_radius_m'], 'm'),
+                     f'{scheck._g(p["speed_reel_shaft_rad_s"])} rad/s',
+                     scheck.q(p['tension_torque_reel_shaft_n_m'], 'N m'),
+                     rbm._signed(p['coil_inertia_torque_reel_shaft_n_m'], 'N m')]
+                    for p in r.get('points_without_drive') or []]
+            out.append({'title': title, 'not_computed': True, 'sentences': sents,
+                        'needs': needs, 'table': _ac_rows(
+                            ('Phase', 'Coil radius', 'Reel speed at the reel shaft',
+                             'Tension torque at the reel shaft',
+                             'The coil\'s own inertia torque at the reel shaft'), rows)})
+            continue
+        rows = []
+        for pt in r['points']:
+            t, i, loss = rbm.parts(pt, r['side'])
+            rows.append([f'{breport.AC_PHASE_SHORT.get(pt["phase"], pt["phase"])}, '
+                         f'{pt["point"]}', scheck.q(pt['coil_radius_m'], 'm'),
+                         scheck.q(pt['torque_motor_shaft_n_m'], 'N m'),
+                         f'{scheck.q(t, "N m")} / {rbm._signed(i, "N m")}'
+                         + (f' / {rbm._signed(loss, "N m")}' if loss is not None else ''),
+                         breport._reel_limits_cell(pt['checks']),
+                         breport._reel_error_cell(pt, 'without_compensation'),
+                         breport._reel_error_cell(pt, 'with_compensation')])
+        out.append({'title': title, 'not_computed': False, 'sentences': sents, 'needs': needs,
+                    'table': _ac_rows(
+                        ('Phase', 'Coil radius', 'Motor torque at the motor shaft',
+                         'At the reel shaft: tension / inertia (/ loss)',
+                         'Against the drive\'s limits',
+                         'Tension error without inertia compensation (computed by the tool); '
+                         'the gauge it leaves',
+                         'With compensation; the gauge it leaves'), rows)})
+    ge, gn = _ac_texts((rb.get('gauge_error') or {}).get('sentences'))
+    if ge:
+        out.append({'title': 'Both reels: the gauge error the tension errors leave',
+                    'sentences': ge, 'needs': gn})
+    return out
+
+
+def _ac_main_details(rb):
+    md = rb.get('main_drive') or {}
+    s, n = _ac_texts(md.get('sentences'))
+    return [{'title': 'The main drive at each speed', 'sentences': s, 'needs': n}] if s else []
+
+
+def _ac_crown_details(cr):
+    from . import coil_course as cc
+    from . import coil_crown as ccr
+    if cr.get('status') != 'COMPUTED':
+        return []
+    names = cr.get('estimate_names') or {}
+    out = []
+    for end, e in (cr.get('by_end') or {}).items():
+        w = (cr.get('end_words') or {}).get(end, end)
+        if e.get('status') != 'COMPUTED':
+            out.append({'title': breport._cap(w), 'sentences': [clean(
+                f'Not formed, not drawn: {e.get("reason") or ""}.')]})
+            continue
+        for lvl in [k for k in ccr.LEVELS if k in e['levels']] + [
+                k for k in e['levels'] if k not in ccr.LEVELS]:
+            lv = e['levels'][lvl]
+            nm = names.get(lvl, lvl)
+            if lv.get('status') != 'COMPUTED':
+                out.append({'title': breport._cap(f'{w}, {nm}'), 'sentences': [clean(
+                    f'Not assessed along the coil: {lv.get("reason") or ""}.')]})
+                continue
+            rows = []
+            for r in lv['rows']:
+                room = (f'{scheck.q(r["margin_to_range_n_per_chock"], "N")} per chock to the '
+                        f'{r["nearer_end"]} end' if r['bending_status'] == 'WITHIN_RANGE' else
+                        breport._CROWN_ROOM.get(r['bending_status']) or 'not assessed')
+                point = {'start': 'start of', 'end': 'end of', 'inside': 'during'}[r['point']]
+                rows.append([cc.time_words(r['time_s']), f'{point} {cc.PHASE_WORDS[r["phase"]]}',
+                             cc.speed_words(r['exit_speed_m_s']), ccr.um(r['crown_m']),
+                             ccr._bending_words(r), room])
+            out.append({'title': breport._cap(f'{w}, {nm}'), 'table': _ac_rows(
+                ('Time', 'Phase', 'Exit speed', 'Roll crown', 'Bending for a flat strip',
+                 'Room to the bender range'), rows)})
+    return out
+
+
+def _ac_tail_details(tl):
+    from . import coil_states as cs
+    from . import coil_tail as ct
+    if tl.get('status') != 'COMPUTED':
+        return []
+    names = tl.get('estimate_names') or {}
+    h_run = (tl.get('run_state') or {}).get('exit_thickness_m') or 1.0
+    g_rows, s_rows = [], []
+    for end in tl['ends']:
+        w = tl['end_words'][end]
+        for x in tl['states'][end]:
+            share = ct.share_words(x['entry_tension_fraction'])
+            if x['status'] != 'COMPUTED':
+                why = ('not computed: refused by the roll-gap model' if x['status'] ==
+                       'BITE_REFUSED' else 'not computed: no friction from the law here')
+                g_rows.append([share, w, why, ''])
+                s_rows.append([share, w, why, ''])
+                continue
+            hg = x['held_gauge']
+            g_rows.append([share, w, scheck.q(hg['force_n'], 'N'),
+                           cs.move_words(hg.get('screw_move_m'), h_run)])
+            s_rows.append([share, w] + [breport._tail_screw_cell(x['held_screw'].get(e) or {})
+                                        for e in ct.ESTIMATES])
+    est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in ct.ESTIMATES]
+    return [{'title': breport._cap(tl.get('held_gauge_words') or cs.HELD_GAUGE_WORDS),
+             'table': _ac_rows(('Entry tension', 'Friction end', 'Roll force', 'Screw move'),
+                               g_rows)},
+            {'title': breport._cap(tl.get('held_screw_words') or ''),
+             'table': _ac_rows(['Entry tension', 'Friction end'] + [f'Exit gauge {e} (roll '
+                                                                     'force there)'
+                                                                     for e in est], s_rows)}]
+
+
+def ac_timeline_chart(tl):
+    """The timeline chart's data: the rolled phases and the vertices (time, exit speed) of the
+    table's rows, the magnified windows (``band_report.ac_windows``)."""
+    from . import coil_course as cc
+    if tl.get('status') not in cc.TIMELINE_STATUSES:
+        return None
+    rolled, pts = breport.ac_profile(tl)
+    win = breport.ac_windows(tl)
+    return {'id': 'timeline', 'title': AC_CHART_TITLES['timeline'],
+            'how_to_read': AC_CHART_HOW['timeline'],
+            'points': [{'t': t, 'v': v, 'tip': f'{cc.time_words(t)}: {cc.speed_words(v)}'}
+                       for t, v in pts],
+            'phases': [{'name': breport.AC_PHASE_SHORT.get(ph['phase'], ph['phase']),
+                        'start': ph['start_time_s'], 'end': ph['end_time_s']} for ph in rolled],
+            'total_s': pts[-1][0] if pts else 0.0,
+            'windows': [list(w) for w in win] if win else None,
+            'window_words': ([f'the first {breport._ac_t(win[0][1] - win[0][0])} s',
+                              f'the last {breport._ac_t(win[1][1] - win[1][0])} s']
+                             if win else None),
+            'total_words': cc.time_words(pts[-1][0]) if pts else ''}
+
+
+def ac_crown_charts(cr, tl=None):
+    """One crown-and-bending chart per friction end formed (points: the level rows), an end not
+    formed named with its reason; the bender range ends drawn in sight or stated with their
+    distance (``band_report.ac_range_view``)."""
+    from . import coil_course as cc
+    from . import coil_crown as ccr
+    if cr.get('status') != 'COMPUTED':
+        return []
+    names = cr.get('estimate_names') or {}
+    rng = cr.get('range_n_per_chock')
+    phases = [{'name': breport.AC_PHASE_SHORT.get(ph['phase'], ph['phase']),
+               'start': ph['start_time_s'], 'end': ph['end_time_s']}
+              for ph in (tl or {}).get('phases') or [] if ph['rolled']]
+    out = []
+    for end, e in (cr.get('by_end') or {}).items():
+        w = (cr.get('end_words') or {}).get(end, end)
+        if e.get('status') != 'COMPUTED':
+            out.append({'end': end, 'end_words': w, 'formed': False,
+                        'reason': clean(e.get('reason') or '')})
+            continue
+        levels = []
+        for lvl in [k for k in ccr.LEVELS if k in e['levels']] + [
+                k for k in e['levels'] if k not in ccr.LEVELS]:
+            lv = e['levels'][lvl]
+            if not lv.get('rows'):
+                continue
+            levels.append({'id': lvl, 'name': names.get(lvl, lvl), 'points': [
+                {'t': r['time_s'], 'v': r['bending_for_flat_n_per_chock'],
+                 'tip': (f'{cc.time_words(r["time_s"])}, {names.get(lvl, lvl)}: '
+                         + ccr._bending_words(r))} for r in lv['rows']]})
+        vals = [p['v'] / 1e3 for lv in levels for p in lv['points'] if p['v'] is not None]
+        rng_k = [None if x is None else x / 1e3 for x in (rng or [None, None])]
+        if vals:
+            span, drawn, stated = breport.ac_range_view(min(vals), max(vals), rng_k)
+        else:
+            span, drawn, stated = (0.0, 1.0), [], []
+        rec = e.get('records') or {}
+        first = levels[0]['points'] if levels else []
+        rows0 = e['levels'][levels[0]['id']]['rows'] if levels else []
+        out.append({'end': end, 'end_words': w, 'formed': True, 'levels': levels,
+                    'span_kn': list(span),
+                    'range_drawn': [{'which': a, 'kn': b} for a, b in drawn],
+                    'range_stated': [clean(
+                        f'{breport._cap(a)} end of the bender range, {scheck._g(b)} kN per '
+                        f'chock: {scheck._g(d)} kN '
+                        f'{"below the lowest" if a == "lower" else "above the highest"} point, '
+                        'off the chart.') for a, b, d in stated]
+                    + ([] if rng else ['No bender range entered: none drawn.']),
+                    'crown_line': [{'t': t, 'v': v} for t, v in zip(rec.get('times_s') or [],
+                                                                     rec.get('crowns_m') or [])
+                                   if v is not None],
+                    'crown_points': [{'t': r['time_s'], 'v': r['crown_m'],
+                                      'tip': f'{cc.time_words(r["time_s"])}: roll crown '
+                                             f'{ccr.um(r["crown_m"])}'}
+                                     for r in rows0 if r.get('crown_m') is not None],
+                    'phases': phases,
+                    't_end': (rec.get('times_s') or [0.0])[-1] or max(
+                        [p['t'] for p in first] or [1.0])})
+    return out
+
+
+def ac_tail_charts(tl):
+    """One tail chart per friction end with states (points: the state rows, per gauge response),
+    the linear estimate (friction held) and the tolerance line when it is compared."""
+    from . import coil_tail as ct
+    if tl.get('status') != 'COMPUTED':
+        return []
+    names = tl.get('estimate_names') or {}
+    tol = tl.get('tolerance') or {}
+    lim = tol.get('limit_fraction') if tol.get('status') in ct.COMPARE_STATUSES[:5] else None
+    out = []
+    for end in tl.get('ends') or []:
+        w = tl['end_words'][end]
+        xs = [x for x in tl['states'][end] if x['status'] == 'COMPUTED']
+        if not xs:
+            allr = all(x['status'] == 'BITE_REFUSED' for x in tl['states'][end])
+            out.append({'end': end, 'end_words': w, 'formed': False, 'reason': (
+                'refused by the roll-gap model at every tension of the tail' if allr else
+                'no state from the law at any tension of the tail')})
+            continue
+        lin = (tl.get('linear') or {}).get('rows') or [] if end == 'friction_held' else []
+        resp = []
+        for r in ct.ESTIMATES:
+            pts = sorted((x['entry_tension_fraction'], x['held_screw'][r]['change_fraction'])
+                         for x in xs if x['held_screw'].get(r, {}).get('status') == 'COMPUTED')
+            lp = sorted((x['entry_tension_fraction'], x['change_fraction'][r]) for x in lin
+                        if x['change_fraction'].get(r) is not None)
+            resp.append({'id': r, 'name': names.get(r, r),
+                         'points': [{'f': f, 'v': v, 'tip': f'{ct.share_words(f)}: '
+                                     f'{ct.change_words(v)}, {names.get(r, r)}'}
+                                    for f, v in pts],
+                         'linear': [{'f': f, 'v': v} for f, v in lp]})
+        out.append({'end': end, 'end_words': w, 'formed': True, 'responses': resp,
+                    'tolerance_fraction': lim,
+                    'tolerance_words': (f'thickness tolerance, +{scheck.q(lim, "fraction")}'
+                                        if lim else '')})
+    return out
+
+
+AC_LINE_DETAILS = {'timeline': lambda p: _ac_timeline_details(p.get('timeline') or {}),
+                   'speed_states': lambda p: _ac_states_details(p.get('speed_states') or {}),
+                   'reels': lambda p: _ac_reels_details(p.get('reels') or {}),
+                   'main_drive': lambda p: _ac_main_details(p.get('reels') or {}),
+                   'crown': lambda p: _ac_crown_details(p.get('crown') or {}),
+                   'tail': lambda p: _ac_tail_details(p.get('tail') or {})}
+AC_LINE_SENTENCES = {'timeline': 'timeline', 'speed_states': 'speed_states', 'crown': 'crown',
+                     'tail': 'tail', 'reels': None, 'main_drive': None}
+
+
+def _ac_entered_law(result):
+    t = (result.get('inputs') or {}).get('tribology') or {}
+    law = t.get('speed_law')
+    if not isinstance(law, dict) or not law.get('form'):
+        return None
+    if law['form'] == 'plateau_exponential':
+        coeff = (f'the excess over the plateau fades over {scheck._g(law["e_folding_speed_m_s"])} '
+                 f'm/s, {scheck._g(law["standstill_excess"])} above the plateau at standstill')
+    else:
+        coeff = (f'exponent {scheck._g(law["exponent"])}' + (
+            f', from {scheck._g(law["valid_from_m_s"])} m/s' if law.get('valid_from_m_s')
+            else ''))
+    return clean(f'Friction from the law you entered: {SPEED_LAW_WORDS[law["form"]].lower()}, '
+                 f'{coeff}; where it comes from: {law.get("provenance") or ""}. It is your '
+                 'statement about the mill, not checked by the tool; a mill can lie outside '
+                 'every end, this one included.')
+
+
+def along_coil_view(result):
+    """The card "Along the coil" (SPEC25 package 9) of a set-up result: the statement, per pass
+    the six lines of the report (word, mark and colour from one kind; each with its details),
+    the three charts from the result rows, the friction-ends box with the steel sentence, the
+    out-of-scope statement. ``available`` False when the result has no block."""
+    sc_ = result.get('setup_check') if isinstance(result, dict) else None
+    ac = sc_.get('along_coil') if isinstance(sc_, dict) else None
+    if not isinstance(ac, dict) or ac.get('not_supplied'):
+        return {'available': False, 'reason': 'not asked'}
+    bad = breport._bad(ac)
+    if bad:
+        return {'available': True, 'failed': True, 'statement': breport.AC_STATEMENT,
+                'reason': ac_plain(words(bad))[0], 'passes': [],
+                'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
+    passes, kinds, ends_shown, end_ids = [], set(), False, []
+    for lab, p in (ac.get('passes') or {}).items():
+        lines = []
+        for key, kind, text in breport.ac_takeaways(p):
+            kinds.add(kind)
+            t, needs = ac_plain(text)
+            part = p.get(AC_LINE_SENTENCES[key]) if AC_LINE_SENTENCES.get(key) else None
+            sents, n2 = _ac_texts((part or {}).get('sentences') if isinstance(part, dict)
+                                  else [])
+            needs += [x for x in n2 if x['question'] not in [y['question'] for y in needs]]
+            lines.append({'id': key, 'title': breport.AC_TITLES[key], 'kind': kind,
+                          'words': breport.AC_KINDS[kind], 'text': breport._cap(t),
+                          'needs': needs, 'sentences': sents,
+                          'blocks': AC_LINE_DETAILS[key](p)})
+        st = p.get('speed_states') or {}
+        if st.get('status') == 'COMPUTED':
+            ends_shown = True
+            end_ids += [e for e in st.get('ends') or [] if e not in end_ids]
+        tl = p.get('timeline') or {}
+        passes.append({'label': lab, 'pass_name': p.get('pass_name') or lab,
+                       'short': _short(lab), 'lines': lines,
+                       'charts': {'timeline': ac_timeline_chart(tl),
+                                  'crown': ac_crown_charts(p.get('crown') or {}, tl)
+                                  if isinstance(p.get('crown'), dict) else [],
+                                  'tail': ac_tail_charts(p.get('tail') or {})
+                                  if isinstance(p.get('tail'), dict) else []}})
+    ends = ''
+    if ends_shown:
+        ends = ac_plain(f'{breport.AC_ENDS_NOTE} {bbench.steel_law_sentence()}')[0]
+    inputs = []
+    for x in ac.get('inputs_used') or []:
+        v = x.get('value')
+        val = (f'{scheck._g(v)} {x.get("unit") or ""}'.strip()
+               if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v))
+        src = x.get('source') or ''
+        src = 'entered' if src == 'entered' else ac_plain(f'from {src}')[0]
+        inputs.append(clean(f'{breport._cap(x.get("name") or "")}: {val} ({src})'))
+    lims, _ = _ac_texts(ac.get('limitations'))
+    out = {'available': True, 'failed': False, 'statement': breport.AC_STATEMENT,
+           'ramp_sentence': clean(ac.get('ramp_sentence') or ''),
+           'passes': passes, 'ends_note': ends, 'entered_law': _ac_entered_law(result),
+           'ends_heading': ends_heading(end_ids),
+           'legend': [{'kind': k, 'words': breport.AC_KIND_LEGEND[k]}
+                      for k in breport.AC_KIND_LEGEND if k in kinds],
+           'chart_titles': dict(AC_CHART_TITLES), 'how_to_read': dict(AC_CHART_HOW),
+           'inputs': inputs, 'limitations': lims,
+           'film': ac_plain(ac.get('bearing_film_sentence') or '')[0],
+           'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
+    json.dumps(out, allow_nan=False)
+    return out
 
 
 # ----------------------------------------------------------------------------- the offer
@@ -8582,11 +9427,15 @@ def sensitivity_offer(result, case, elapsed_s):
     lo_s = plan['low'] * elapsed_s / n_table / w
     hi_s = -(-plan['high'] // w) * elapsed_s / rounds
     what = ', '.join(plan['passes'])
+    # SPEC25 package 9: with a law entered the exit speed has one more end, counted in the plan
+    law_words = (' and the exit speed again at the law you entered' if isinstance(
+        ((case or {}).get('tribology') or {}).get('speed_law'), dict) else '')
     total = _span_time(elapsed_s + lo_s, elapsed_s + hi_s)      # what the user waits, once
     text = (f'It re-solves {what}, {plan["low"]} to {plan["high"]} times, up to {w} at a time: '
             f'every setting of the list moved by two steps each way ({plan["first"]} states, with '
             'the operating point), the settings that act through the oil film again at the '
-            f'tool\'s other friction assumption ({plan["other_ends"]}), and at most one check per '
+            f'tool\'s other friction assumption{law_words} ({plan["other_ends"]}), and at most '
+            'one check per '
             f'window (up to {plan["checks_at_most"]}). The table is computed again first; it just '
             f'took {_seconds(elapsed_s)} for its {n_table} {"pass" if n_table == 1 else "passes"}. '
             f'At that pace the whole step takes roughly {total}, the table again included: an '
@@ -8625,6 +9474,7 @@ def setup_summary(result, case=None):
            'headline': {'text': sv.get('headline', {}).get('text') or
                         ('The set-up check could not be shown: ' + sv.get('reason', '') + '.')},
            'setup_view': sv, 'setup_sensitivity_view': setup_sensitivity_view(result),
+           'along_coil_view': along_coil_view(result),
            'flags_plain': _flags_plain(result),
            'limitations': list(SETUP_STANDING),
            'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',

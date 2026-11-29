@@ -40,7 +40,10 @@ Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS)
 
 - The first screen asks "What do you want to solve?": find causes of bands or marks, or check
   a set-up (the product, the passes and the mill, pass by pass against the product's published
-  limits, as margins from a screening model, not a verdict).
+  limits, as margins from a screening model, not a verdict). On that path "Your mill" can also
+  say how a coil is run, the reel drives and a law of friction against speed; the result then
+  shows "Along the coil" (the coil timeline, the roll gap at lower speed, the reels, crown and
+  bending, the tail), a screening of one coil run, not a record of the mill.
 - Three steps: what you see, what you are rolling, your mill.
 - Every question starts at "Don't know". An unanswered observation never counts against a cause.
 - The result is a shortlist of causes with a trust level. The trust level stays low until your

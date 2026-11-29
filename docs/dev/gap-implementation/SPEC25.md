@@ -446,6 +446,42 @@ These hold over the packages below.
   **For package 9:** the app's card reuses the six lines, the kinds and the three charts; on a
   phone the top box is long (about 1 700 px at 390 px in the report): the app shows the six
   lines as short rows with their details folded.
+- **A11, package 9 as built (the app).** New: `tests/test_band_app_along_coil.py` (17 tests,
+  about 2 s, no engine run), page source `06d_along.js`. No engine module, scenario or artifact
+  changes. As built:
+  (a) three folds on the set-up path's "Your mill" step only, outside the add-on group list, so
+  the causes path keeps its pinned counts (31 / 44 / 223 questions, 29 ask-first, 14 groups,
+  139 group questions): "How a coil is run" (the `along_coil` keys, the passes as a choice, the
+  roll start as a choice; the bearing oil film is not asked and a help line says a case file
+  can enter it), "The reel drives" (per reel the gear ratio first, then motor inertia, the four
+  limits, the two loss values, inertia compensation; then the tension error left by the
+  compensation), "How friction changes with speed" (the form, that form's coefficients, where
+  they come from; the steel sentence with its clause as help). "Don't know" stays null; a
+  listing's figure appears in help only;
+  (b) the along-coil block **runs with the table** when "How a coil is run" holds a value
+  (measured on the worked example: 12.7 s added to a quick run of 18.5 s, 39.2 s to a detailed
+  run of 43.5 s; `band_plain.ALONG_COIL_ADDED_S`, register L-APP-13); the ready line and the
+  side panel say that it is included and what it adds; on the causes path the block is not run
+  and a banner says where it is offered. The sensitivity run stays its own step and its cost
+  statement counts an entered law's extra end;
+  (c) the card "Along the coil" after the set-up cards: the statement, the six lines of the
+  report's top box as rows with word, mark and colour (words, kinds and order from
+  `band_report.ac_takeaways`), each row opening its details with every table behind its own
+  fold; the three charts (timeline with start and end magnified; bending and crown against time
+  with the bender range end; the tail), drawn from the result rows; an end that is not formed
+  named, not drawn; the out-of-scope statement visible; a "Needs" line names the question and
+  offers "Go to this question" (no key path in the app);
+  (d) with an entered speed law the friction-ends box reads "Three ends: two assumptions of the
+  tool and the law you entered" and the exit-speed card has three named rows, the law's row
+  with its provenance and "not checked by the tool";
+  (e) a worked example on the set-up path: "following the battery-foil pass along its coil";
+  (f) one existing test adapted (`tests/test_band_app_setup.py`, two lines: its count now also
+  leaves out the new set-up-only questions and every set-up example; the pinned numbers are
+  unchanged).
+  Noted, not changed: SPEC24's friction-ends sentence names published measurements on steel
+  without the clause of this brief's L21 (the clause is required where TR-BOE20 is named); the
+  phone hides the ready message beside the run button (the side panel repeats it); a reel
+  "needs" sentence shows two parentheses in a row.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

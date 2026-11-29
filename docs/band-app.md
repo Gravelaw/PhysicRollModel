@@ -22,7 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up)
+11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil))
 
 ## 1. Starting it
 
@@ -762,13 +762,15 @@ The set-up path has two steps, the existing ones with the same questions:
   hardness and the stock gauge names the published typical size the tool uses without your
   value, 2 % and 5 %, the others say the tool needs your value).
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
-  group on this path).
+  group on this path), with three folds of its own before "Add what else you have" (section
+  11.6).
 
 On a phone the route (and every other list question, on both paths) is one block per entry: the
 pass name on top with its "Study this pass" (or "Use as the pass") control and "Remove", the
 numbers as labelled fields in two columns.
 
-The starting points on this path are the two typical mills, a case file and the worked example
+The starting points on this path are the two typical mills, a case file and the worked examples
+**following the battery-foil pass along its coil** (section 11.6) and
 **checking the battery-foil route** (the mill-data example's route S1 to F2, scenario
 `band_diagnosis_setup_check.json`). The example opens by running: the table takes about 18 s
 quick on the development machine (measured through the app; about 37 s in detail, measured on
@@ -861,3 +863,75 @@ report of the set-up run: the set-up part first, then the process, temperature, 
 dynamics sections the set-up path computes; one line at its top says that the cause shortlist,
 the strip spans and the frequency checks were not computed and are not in it. The set-up page has
 no one-page print layout of its own.
+
+### 11.6 Along the coil
+
+**The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
+with one line saying whether it is filled in. They are not in the add-on group list and the
+cause-finding path never shows them, so its steps and question counts are as before (31, 44
+and 223 questions; 29 asked first; 14 groups with 139 questions).
+
+- **How a coil is run**: which passes to follow (the last pass of the route, or every checked
+  pass; a case file that names passes keeps its list as one more choice), the speed while
+  threading (m/min; the help names one foil-mill listing's 10 to 20 m/min and says it is not
+  filled in), the strip run at thread speed before the tension comes on, the time while the
+  tension builds, how fast the mill speeds up and slows down (a rate in m/s² or a time in s,
+  one of the two), the speed and the strip run at the tail, the wraps left on the spool, the
+  entry coil diameter and the two spool core diameters, and how warm the rolls are at the start
+  (cold after a roll change, or already warm). "Don't know" stays empty; the line says what the
+  timeline still needs (the cores fall back to the gauge-control reels and the entry coil to the
+  pass under study, as the engine does, and the result says so). The bearing oil film is not
+  asked: a case file can enter it, and the fold's help says so.
+- **The reel drives**: per reel (unwind, then rewind) the gear ratio first (without it the reel
+  reads "not computed": the tool never takes one for you), the motor inertia, the largest and the
+  lowest steady motor torque, the largest power, the largest motor speed (r/min), the loss torque
+  at standstill and per motor speed, inertia compensation on or off; then, for both reels, the
+  tension error the compensation leaves (without it, the band one listing states, shown as that
+  listing's figure). Each limit is optional; one left at "Don't know" is not checked.
+- **How friction changes with speed**: the form (falls with speed and levels off, or a power of
+  the speed), its coefficients (only those of the chosen form are shown) and where they come
+  from (required). The help carries the steel sentence with its clause: on a steel pilot mill
+  the friction backed out from slip has this form; this shows the form of the law, not its size
+  for aluminium foil. It sits in "Your mill" beside the coil run because the rolling-oil and
+  friction questions of the app are there.
+
+**When it runs.** With "How a coil is run" filled in, "Along the coil" is computed with the
+table (the decision of SPEC25 package 9, measured on the worked example through the engine's
+set-up path on the development machine: quick 18.5 s without it and 31.2 s with it, detailed
+43.5 s and 82.7 s), and the line beside the run button says so: "It includes "Along the coil"
+for F2: on the worked example that adds about 13 s to a quick run and about 39 s to a detailed
+one (measured on the development machine; an estimate, not a promise)." A case file that asks
+for it runs it the same way on this path; on the cause-finding path it is left out and a line
+says that it is offered on the set-up path. The sensitivity run stays its own step; with a law
+entered its cost statement counts the extra end.
+
+**The card.** After the other cards of the set-up result, only when the result carries the
+block: the statement "A screening of one coil run from the values entered: not a record of the
+mill and not a verdict.", the ramp sentence, then the six lines of the report's top box (the
+coil; the roll gap at lower speed; the reels; the main drive; crown and bending; the tail), each
+a row with its status as word, mark and colour from one kind ("computed, no limit" for a line
+with nothing to compare with). A row opens to its details: the part's sentences, small tables
+(on a phone stacked blocks, the longer ones behind "The table, row by row"), the two readings
+(gauge held at the run gauge, screw held at its run position) always in separate tables, and a
+"Needs" line naming the question with "Go to this question" wherever a value is missing (no case
+key is shown). On a phone a closed row shows its first three lines.
+
+Then the friction-ends box (each end an assumption of the tool, or your own law, with the steel
+sentence and its clause; an entered law is named "friction from the law you entered" with where
+it comes from) and three charts, each with a "how to read this" line, drawn from the result rows
+(each point carries its row's value, with the exact value on hover, tap or keyboard focus): the
+speed against time for the whole coil with the start and the end magnified on their own time
+axes; the bending for a flat strip of both roll-model estimates against time with the bender
+range end drawn where it is in sight (the other end stated with its distance) and the roll crown
+on its own panel; the tail's exit gauge change against the entry tension per gauge response with
+the linear estimate dotted and the tolerance line. One chart per friction end; an end that is
+not formed is named with its reason, never drawn, and no band is drawn over ends. At the end,
+visible, the out-of-scope statement (the head gauge at thread speed and tail pinching are not
+buildable without plant data; a span time simulation and a speed-dependent gauge loop are
+planned later).
+
+What it can say: how a coil run with the values you entered moves the model's roll gap, reels,
+crown and bending and tail, at each speed as if steady, against the limits you entered. What it
+cannot say: what a real mill does through a thread, a ramp or a tail (no time series of a mill
+was compared), the gauge of the strip head at thread speed, pinching and fold-over, anything
+between or beyond the friction ends; nothing here is a verdict or a set-up value.
