@@ -601,6 +601,7 @@
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
 
+  document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
   window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;

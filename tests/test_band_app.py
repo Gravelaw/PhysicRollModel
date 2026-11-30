@@ -438,6 +438,13 @@ class ResultPagePackage2Test(unittest.TestCase):
         self.assertIn('Other checks', checks)
         self.assertLess(checks.index('todo.concat(done)'), checks.index('Other checks'))
         self.assertIn("<summary>More you can add (' + mg.length + ')</summary>", js)
+        # review round 2: the fold's two groups; the chip strip fades while more chips follow
+        self.assertIn("[['Ask for something', ns.folded_action], ['No action needed', "
+                      "ns.folded_quiet]]", notes)
+        self.assertIn("c.classList.toggle('more', c.scrollWidth - c.clientWidth - c.scrollLeft "
+                      "> 2)", js)
+        self.assertIn('.rb-chips.more{-webkit-mask-image:linear-gradient(to right,#000 '
+                      'calc(100% - 36px),transparent);', css)
         # A6: the first sentence bold, the rest in normal weight
         self.assertIn("'<p class=\"hrest\">' + esc(sum.headline.rest)", res)
 

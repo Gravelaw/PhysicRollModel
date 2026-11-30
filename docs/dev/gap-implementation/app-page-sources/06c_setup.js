@@ -353,4 +353,5 @@
       (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
+    barFade();
   }

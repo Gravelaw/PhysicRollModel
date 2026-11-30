@@ -678,6 +678,11 @@ border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoratio
 .trustwrap.trust-top{display:none}.trust-phone{display:block}
 }
 @media print{.resbar,.trust-phone{display:none!important}details.notesfold:not([open])>*:not(summary){display:block!important}}
+/* review round 2 of package 2: the chip strip fades out at its right edge while more chips
+   follow (a mask: the same in both themes; "Report" stays outside it); the notes fold's groups */
+.rb-chips.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);
+mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.notesfold .nfh{margin:.7rem 0 .1rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
 '''
 
 APP_JS = r''''use strict';
@@ -2429,7 +2434,10 @@ APP_JS = r''''use strict';
     var ns = sum.notes_screen;
     if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
     return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
-      (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary><ul class="flags">' + ns.folded.map(li).join('') + '</ul></details>' : '');
+      (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
+        (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
+          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
+        }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
   }
   // interface review package 2 (finding 1): the result's own sticky bar: back to the answers, a
   // chip per card that is on this result, the report
@@ -2437,6 +2445,11 @@ APP_JS = r''''use strict';
     return '<nav class="resbar noprint" aria-label="This result"><button type="button" class="btn rb-back" data-back-input="1">Change the answers</button>' +
       '<div class="rb-chips">' + items.map(function (it) { return '<a class="rb-chip" href="#' + it[0] + '" data-jump="' + it[0] + '">' + esc(it[1]) + '</a>'; }).join('') + '</div>' +
       (run.report_available !== false ? '<button type="button" class="btn rb-rep" data-report="' + run.id + '">Report</button>' : '') + '</nav>';
+  }
+  // review round 2: the chip strip fades at its right edge while more chips follow (a phone)
+  function barFade() {
+    var c = app.querySelector('.rb-chips');
+    if (c) { c.classList.toggle('more', c.scrollWidth - c.clientWidth - c.scrollLeft > 2); }
   }
   function gaugeTable(sum) {
     var gv = sum.gauge_view;
@@ -2507,6 +2520,7 @@ APP_JS = r''''use strict';
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
       '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
+    barFade();
     animateBars();
   }
 
@@ -3586,6 +3600,7 @@ APP_JS = r''''use strict';
       (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
+    barFade();
   }
   // ------------------------------------------------------------------ along the coil (SPEC25 package 9)
   // Inputs: three folds of "Your mill" on the set-up path only (outside the add-on group list).
@@ -4422,6 +4437,7 @@ APP_JS = r''''use strict';
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
 
+  document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
   window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;

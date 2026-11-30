@@ -328,7 +328,9 @@ updated result, a run in detail of one of those, and a run from an opened case f
 case of that run as it was run: step 3 then shows "Starting point: the earlier run '<name>'" (or
 "the case file you opened"), and every value you do not change stays as it was in that run. This
 also works after the app was restarted or the page reloaded, because the app reads the run's
-stored case from the runs folder. If that folder can no longer be read, the page says so ("the
+stored case from the runs folder. The notice "These are the answers of the run ..." carries
+**Back to the result**: it opens that run's result again without running anything (the same
+after "Go to this question" in an "Along the coil" row). If that folder can no longer be read, the page says so ("the
 earlier run this one was built on can no longer be read") instead of using another mill.
 
 ## 3. Running
@@ -352,9 +354,18 @@ level stays low.
 
 Each block starts with a one-line "How to read this".
 
+**The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
+answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
+"What you added" when you added something, Trust; on a set-up result: Table, What moves it,
+Along the coil when it was computed, Trust), then **Report** (the full engineering report). A
+chip scrolls its card's heading to just below the bar and puts the keyboard focus on it. On a
+phone the bar is one row; its chips scroll sideways and fade at the right edge while more
+follow. On a phone the trust level comes after the shortlist.
+
 1. **Headline and trust.** One or two sentences: which causes fit best ("What you entered fits
    best with: ... This is a shortlist from a screening model, not a finding."), whether leaders
-   tie, or, when nothing leads, what is missing. Beside it the trust level on a three-step meter
+   tie, or, when nothing leads, what is missing. Only the first sentence is bold ("Nothing
+   stands out yet." when nothing leads); the rest follows in normal type. Beside it the trust level on a three-step meter
    (low, moderate, fair) with "Why not higher?" (section 6). The not-validated status is always
    shown here in plain words. Below the headline: whether this was a quick or a detailed run, what
    quick left out, and **Run in detail**.
@@ -381,9 +392,14 @@ Each block starts with a one-line "How to read this".
    measured against the spacing of the best-fitting candidate with a spacing.
 4. **What to check next.** The measurements that would narrow the shortlist. For those that
    answer a question of the form, "I have checked this" opens the question in place; answer it and
-   press **Update the result**. The new result shows what changed: the bars move from the old to
-   the new score (a thin grey line marks the earlier score), changed rows are marked, and a box
-   says it in words, for example "Tension troughs or creases: fits → does not fit, score 6 → 0".
+   press **Update the result** (or **Discard**), directly under the answer. Items you have
+   answered already are marked "answered" and come after the others ("Change the answer");
+   items with no question in the form are listed under "Other checks" at the end. The new
+   result opens at the shortlist with one line above the bars saying what changed, for example
+   "What changed: Blocked or weak coolant nozzle 19 → 20." (scores that moved, causes that now
+   fit or no longer fit; "Nothing in the shortlist changed." when nothing did); "Cause by
+   cause" opens the full list ("Tension troughs or creases: fits → does not fit, score 6 → 0").
+   The bars move from the old to the new score (a thin grey line marks the earlier score) and
    **Back to the earlier result** returns to the run before. This is the main loop: answer one
    question, see the shortlist narrow.
 5. **What if.** Change the exit gauge, the speed, the exit tension or one nozzle (weak or
@@ -408,8 +424,9 @@ Each block starts with a one-line "How to read this".
    shows (the takeaway); one chart; one "how to read this" sentence that adds only what the axes
    and the legend do not say; the caveat that must stay with it; **Details, and the chart as a
    list** (the chart in words) folded; and "From '<group>' in step 3". A card appears only when
-   its group is in use, so a run with no add-on shows no add-on card; one quiet line under the
-   cards names the groups that would add more.
+   its group is in use, so a run with no add-on shows no add-on card; a closed fold under the
+   cards, "More you can add (N)", names the groups that would add more and what each would
+   show.
    Every chart is drawn from one description in the plain layer: each series has one shape,
    fill, colour and line style, and its legend entry is drawn by the same code as the mark
    itself. One colour carries one meaning in a chart: the data series of the card charts are
@@ -488,7 +505,17 @@ Each block starts with a one-line "How to read this".
 8. **How far to trust this.** The tool's notes on this case in plain words with what to do about
    each, what could not be assessed and why, and what is always true (one stand of a four-high
    mill; no closed-gap rolling; nothing compared with plant data; the score is a tally, not a
-   likelihood).
+   likelihood). "Always true" is always shown. Of the notes, at most five that ask you to do or
+   avoid something are shown; notes that say the same thing are shown once (the three notes on
+   the experimental foil model are one note). The five are chosen in this order, the result's
+   own order kept within each: first the notes that change how a shown result should be read
+   ("Do not lean on ...", "Treat ... as rough / with caution", "order of magnitude only", "not
+   modelled"), then those that ask for a check or a value, last those that point to another
+   part of the page ("See the zone table ..."). The rest is under one line that counts it, for
+   example "30 more notes on this case: 25 ask for something, 5 need no action", and opens in
+   two groups, "Ask for something" and "No action needed". The engineering report lists every
+   note; the printed page keeps the fold open. On the screen a comparison is written in words
+   ("at most 75 °C", "below 0.005", "38 to 45 °C"); the report keeps the engine's text.
 9. **Take it with you.** Open the full engineering report (`docs/band-diagnosis.md`, section 12),
    download the case file or the result, or print a one-page summary (headline, trust, shortlist,
    strip picture, the first next checks and the standing limitations, in black and white with
@@ -785,13 +812,19 @@ set-up path.
 ### 11.2 The result: the top of the page
 
 The product, a product-scope sentence and a doubled-pass sentence when they apply, the statement
-above, then one sentence: the margin closest to an entered or published limit on the last
-checked pass (on the worked example: thickness against the tolerance, 3.76 to 6.64 % against at
-most 3 %, published; outside the limit for each estimate, at a held screw position, no gauge
-control credited), the closest over the whole route when it lies on another pass, the route
-(checked passes, passes left out, whether the last pass is doubled, the rule the route follows),
-one line per checked pass with its closest margin (a link to that pass's table), the legend of
-the six status marks, and the kind of run with "Run in detail".
+above, then one short sentence in bold: the margin closest to an entered or published limit on
+the last checked pass, at most 20 words (on the worked example "F2 (30 → 18 µm): thickness 3.76
+to 6.64 % against at most 3 %: outside."), with its conditions on a small line below ("at a held
+screw position, no gauge control credited"); the full sentence is in the report and in the
+table's row. Then the closest over the whole route when it lies on another pass, the route as
+one line ("5 passes checked, 2 left out"; open it for the passes, those left out, whether the
+last pass is doubled and the rule the route follows), one line per checked pass with its
+closest margin (a link to that pass's table), "What the marks mean" (the six status marks,
+closed), and the kind of run with "Run in detail". Passes are named by their gauges in µm
+("S1, 260 → 135 µm") on both result pages. The second step is offered in one line ("Takes
+roughly 58 s to 3 minutes. Shows which settings move the closest limits and how far each can
+go."), with the counts behind "How it is computed"; the box "Two ends, each an assumption of
+the tool." is shown once, on the first card that needs it, and later cards point back to it.
 
 ### 11.3 How close each limit is, pass by pass
 
@@ -910,11 +943,14 @@ block: the statement "A screening of one coil run from the values entered: not a
 mill and not a verdict.", the ramp sentence, then the six lines of the report's top box (the
 coil; the roll gap at lower speed; the reels; the main drive; crown and bending; the tail), each
 a row with its status as word, mark and colour from one kind ("computed, no limit" for a line
-with nothing to compare with). A row opens to its details: the part's sentences, small tables
+with nothing to compare with). Closed, a row says one fact ("The main drive (the rolls): 61.3
+kW of 650 kW, 90.6 % left"); open, the report's whole sentence comes first, then the part's
+sentences, small tables
 (on a phone stacked blocks, the longer ones behind "The table, row by row"), the two readings
 (gauge held at the run gauge, screw held at its run position) always in separate tables, and a
 "Needs" line naming the question with "Go to this question" wherever a value is missing (no case
-key is shown). On a phone a closed row shows its first three lines.
+key is shown). A row with no fact (a part not computed) shows its first sentence, on a phone
+cut at three lines.
 
 Then the friction-ends box (each end an assumption of the tool, or your own law, with the steel
 sentence and its clause; an entered law is named "friction from the law you entered" with where

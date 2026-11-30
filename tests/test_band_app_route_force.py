@@ -471,8 +471,9 @@ class ResultTest(unittest.TestCase):
         v = bpl._route_friction_view(r)
         self.assertTrue(v['available'])
         labels = [x['label'] for x in v['rows']]
-        self.assertEqual(labels, ['30 → 18 µm (this pass)', '0.26 → 0.135 mm',
-                                  '0.135 → 0.085 mm', '85 → 50 µm', '50 → 30 µm'])
+        # review round 2 of package 2: every pass in µm, as the charts and the set-up views
+        self.assertEqual(labels, ['30 → 18 µm (this pass)', '260 → 135 µm',
+                                  '135 → 85 µm', '85 → 50 µm', '50 → 30 µm'])
         f2 = v['rows'][0]
         self.assertIn('between 0.0283 and 0.0334', f2['line'])
         self.assertEqual(len(f2['ends']), 2)

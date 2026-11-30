@@ -648,3 +648,8 @@ border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoratio
 .trustwrap.trust-top{display:none}.trust-phone{display:block}
 }
 @media print{.resbar,.trust-phone{display:none!important}details.notesfold:not([open])>*:not(summary){display:block!important}}
+/* review round 2 of package 2: the chip strip fades out at its right edge while more chips
+   follow (a mask: the same in both themes; "Report" stays outside it); the notes fold's groups */
+.rb-chips.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);
+mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.notesfold .nfh{margin:.7rem 0 .1rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}

@@ -5539,8 +5539,8 @@ def evidence_sentences(e, qids=(), edge_m=None):
         expects = 'This cause expects: ' + _sentence(words(exp, qids))
     verdict = VERDICT_WORDS.get((e['verdict'], e['weight'])) or \
         OTHER_VERDICT_WORDS.get(e['verdict'], 'Counted')
-    return {'verdict_words': verdict, 'seen_words': seen_w, 'model_words': model_w,
-            'expects_words': expects}
+    return {'verdict_words': verdict, 'seen_words': screen_signs(seen_w),
+            'model_words': screen_signs(model_w), 'expects_words': screen_signs(expects)}
 
 
 def _evidence_item(e, edge_m=None):
@@ -8856,12 +8856,85 @@ PASS_CODE = re.compile(r'[A-Z]{1,4}\d{1,2}')
 
 
 def gauge_words(entry_m, exit_m):
-    """'50 → 30 µm' below 0.1 mm, '2.2 → 1.4 mm' above."""
+    """'50 → 30 µm', '260 → 135 µm': a pass by its gauges, always in µm, as the charts and the
+    set-up views name it (review round 2 of package 2: one unit on a page)."""
     if entry_m is None or exit_m is None:
         return None
-    if max(entry_m, exit_m) < 1e-4:
-        return f'{_f3(round(entry_m * 1e6, 6))} → {_f3(round(exit_m * 1e6, 6))} µm'
-    return f'{_f3(round(entry_m * 1e3, 6))} → {_f3(round(exit_m * 1e3, 6))} mm'
+    return f'{_um_words(entry_m * 1e6)} → {_um_words(exit_m * 1e6)} µm'
+
+
+def _um_words(x):
+    """A gauge in µm: three significant figures, four from 1,000 µm (no digit of a mm gauge
+    such as 1.234 mm is lost)."""
+    x = round(x, 6)
+    return _fixed(x, 4 if abs(x) >= 1000 else 3)
+
+
+_MM_PASS = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?) → (\d+(?:\.\d+)?) mm\b')
+
+
+def um_pass_words(text):
+    """A pass named by its gauges in mm inside a sentence ('S1, 0.26 → 0.135 mm') in µm
+    ('S1, 260 → 135 µm'), each number with the significant figures it was written with."""
+    if not isinstance(text, str) or ' mm' not in text:
+        return text
+
+    def one(t):
+        return _fixed(round(float(t) * 1000, 6), max(1, _sig_digits(t)))
+    return _MM_PASS.sub(lambda m: f'{one(m.group(1))} → {one(m.group(2))} µm', text)
+
+
+# review round 2 of package 2: comparison signs and a bare "C" written after a temperature, in
+# words on the screen (the engine's text and the report keep them)
+_NUM_ = r'[+-]?\d+(?:\.\d+)?'
+_SIGN_WORDS = {'<=': 'at most', '≤': 'at most', '>=': 'at least', '≥': 'at least',
+               '<': 'below', '>': 'above'}
+# a sign that stands alone before a number: not inside a formula or a code name ("h<=0.5",
+# "T>=3"), not part of an arrow ("->", "=>", "<-")
+_SIGN = re.compile(r'(?<![\w<>=\-])(<=|>=|≤|≥|<|>)(?![=>\-])\s?(?=' + _NUM_ + r'(?![\w-]))')
+# "speed >= the critical speed": a two-character sign standing as a word between two words
+# (two letters at least on each side: "a <= b" stays a formula)
+_SIGN_WORD = re.compile(r'(?<=[a-z]{2} )(<=|>=|≤|≥) (?=[a-z]{2})')
+# "38-45 C" (a range of temperatures): a hyphen between two plain numbers, a bare C after them
+_C_RANGE = re.compile(r'(?<![\w.\-])(\d+(?:\.\d+)?)\s?[-–]\s?(\d+(?:\.\d+)?)\s?(C|um)(?![\w\-])')
+# "75 C": a plain number (not part of a code such as "S2" or "PT-T1") and a C that is a word
+# of its own (not "C1", not "C-frame", not "°C")
+_C_ONE = re.compile(r'(?<![\w.\-])(' + _NUM_ + r')\s?C(?![\w\-])')
+# "50 um": micrometres written without the µ sign
+_UM = re.compile(r'(?<![\w.\-])(' + _NUM_ + r')\s?um(?![\w\-])')
+
+
+def screen_signs(text):
+    """Text for the screen with "<= 75 C" as "at most 75 °C", "> 0.02" as "above 0.02",
+    "38-45 C" as "38 to 45 °C" and "50 um" as "50 µm". Only a sign standing before a number and a C standing after a
+    number are changed; formulas, code names, arrows and hyphenated words stay as written."""
+    if not isinstance(text, str):
+        return text
+    out = _C_RANGE.sub(lambda m: f'{m.group(1)} to {m.group(2)} '
+                       + ('°C' if m.group(3) == 'C' else 'µm'), text)
+    out = _C_ONE.sub(lambda m: f'{m.group(1)} °C', out)
+    out = _UM.sub(lambda m: f'{m.group(1)} µm', out)
+    out = _SIGN_WORD.sub(lambda m: 'is ' + _SIGN_WORDS[m.group(1)] + ' ', out)
+    return _SIGN.sub(lambda m: _SIGN_WORDS[m.group(1)] + ' ', out)
+
+
+def screen_text(text):
+    """Every on-screen string of a summary: passes in µm, signs and bare units in words."""
+    return screen_signs(um_pass_words(text))
+
+
+SCREEN_RAW_KEYS = ('observed', 'expected', 'criterion', 'engine_text', 'engine_texts',
+                   'engine_limitations', 'sources', 'read_tag')
+
+
+def _screen_walk(obj, fn):
+    """The same structure with ``fn`` applied to every string the page shows (engine records
+    and source ids left as they are)."""
+    if isinstance(obj, dict):
+        return {k: (v if k in SCREEN_RAW_KEYS else _screen_walk(v, fn)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_screen_walk(v, fn) for v in obj]
+    return fn(obj) if isinstance(obj, str) else obj
 
 
 def pass_names(case):
@@ -10306,7 +10379,9 @@ def sensitivity_offer(result, case, elapsed_s):
             f'At that pace the whole step takes roughly {total}, the table again included: an '
             'estimate from this run, not a promise. You can leave the page; the run stays under '
             'Previous runs.')
-    return {'passes': plan['passes'], 'states_low': plan['low'], 'states_high': plan['high'],
+    text = um_pass_words(text)
+    return {'passes': [um_pass_words(x) for x in plan['passes']],
+            'states_low': plan['low'], 'states_high': plan['high'],
             'first': plan['first'], 'other_ends': plan['other_ends'],
             'checks_at_most': plan['checks_at_most'], 'workers': w,
             'table_s': elapsed_s, 'table_passes': n_table,
@@ -10344,11 +10419,46 @@ def _plural(n, one, many=None):
     return f'{n} {one if n == 1 else (many or one + "s")}'
 
 
+# review round 2 of package 2: the order of the notes that ask for something. The engine's flags
+# carry no severity, level or kind (``band_diagnosis`` gives a name only), so the rank is read
+# from the note's own words, one rule for both ways in.
+NOTE_RANK_WORDS = (
+    # 0: the note says a shown result is unreliable or rough: read it differently
+    (0, re.compile(r'\bdo not (lean|use|act|read|rely)\b|\brough\b|order of magnitude|'
+                   r'\bwith caution\b|\bnot (modelled|modeled|reliable)\b|\bsign only\b|'
+                   r'\bsigns of the parts\b|several times larger|\bas indicative\b|'
+                   r'\bas a range\b|\bas open-gap values\b|\bnot as this mill\b', re.I)),
+    # 2: the note points to another part of the page
+    (2, re.compile(r'^(see |look at the rows|read the [\w -]+ table\b|read\b[^;]*\bin the '
+                   r'[\w -]+ table\b)', re.I)),
+)
+NOTE_RANK_WORDS_ON = ('what_to_do', 'text')       # where rank 0 is looked for; rank 2: what to do
+NOTE_RANKS = {0: 'a result to read differently', 1: 'a check or a value to give',
+              2: 'a pointer to another part of the page'}
+
+
+def note_rank(note):
+    """The rank of a note that asks for something: 0 when it tells the user that a result is
+    unreliable or rough ("Do not lean on ...", "Treat ... as rough / with caution", "order of
+    magnitude only", "not modelled / not reliable"), 2 when it only points to another part of
+    the page ("See the zone table ...", "Read the set-up table ..."), 1 for the rest (a check
+    to make or a value to give). A note that asks for nothing ranks 3."""
+    if not note.get('action'):
+        return 3
+    todo = note.get('what_to_do') or ''
+    if NOTE_RANK_WORDS[0][1].search(todo) or NOTE_RANK_WORDS[0][1].search(note.get('text') or ''):
+        return 0
+    if NOTE_RANK_WORDS[1][1].search(todo.strip()):
+        return 2
+    return 1
+
+
 def trust_notes(flags_plain):
     """The notes of "How far to trust this" for the screen: notes that say the same thing merged
-    into one, the notes that ask for something shown (at most ``NOTES_SHOWN_MAX``, in the
-    result's order), the rest behind one fold line that says truthfully how many there are and
-    how many of them ask for something. Each note keeps the flags it stands for."""
+    into one; the notes that ask for something ranked by ``note_rank`` (the result's order kept
+    inside a rank), at most ``NOTES_SHOWN_MAX`` of them shown; the rest behind one fold line that
+    counts them truthfully, in two groups: those that ask for something (ranked) and those that
+    need no action. Each note keeps the flags it stands for and its rank."""
     notes, seen = [], {}
     merged_of = {f: i for i, (fs, _, _) in enumerate(FLAG_MERGES) for f in fs}
     present = {f['flag'] for f in flags_plain}
@@ -10372,22 +10482,26 @@ def trust_notes(flags_plain):
                       'described': f.get('described', True)})
     for n in notes:
         n['action'] = bool(n['described']) and needs_action(n['what_to_do'])
-    act = [i for i, n in enumerate(notes) if n['action']]
-    shown_i = set(act[:NOTES_SHOWN_MAX])
-    shown = [n for i, n in enumerate(notes) if i in shown_i]
-    folded = [n for i, n in enumerate(notes) if i not in shown_i]
-    k = sum(1 for n in folded if n['action'])
+        n['rank'] = note_rank(n)
+    ranked = sorted(notes, key=lambda n: n['rank'])            # stable: the result's order kept
+    act = [n for n in ranked if n['action']]
+    shown = act[:NOTES_SHOWN_MAX]
+    folded_action = act[NOTES_SHOWN_MAX:]
+    folded_quiet = [n for n in ranked if not n['action']]
+    folded = folded_action + folded_quiet
     line = ''
     if folded:
         head = _plural(len(folded), 'more note' if shown else 'note') + ' on this case'
-        if k == 0:
-            tail = 'it needs no action' if len(folded) == 1 else 'none needs action'
-        elif len(folded) == 1:
-            tail = 'it asks for something'
-        else:
-            tail = f'{k} of them ask for something'
-        line = f'{head}; {tail}'
-    return {'shown': shown, 'folded': folded, 'fold_line': line, 'total': len(notes),
+        parts = []
+        if folded_action:
+            parts.append(f'{len(folded_action)} '
+                         + ('asks' if len(folded_action) == 1 else 'ask') + ' for something')
+        if folded_quiet:
+            parts.append(f'{len(folded_quiet)} '
+                         + ('needs' if len(folded_quiet) == 1 else 'need') + ' no action')
+        line = f'{head}: ' + ', '.join(parts)
+    return {'shown': shown, 'folded': folded, 'folded_action': folded_action,
+            'folded_quiet': folded_quiet, 'fold_line': line, 'total': len(notes),
             'flags': len(flags_plain), 'action': len(act)}
 
 
@@ -10686,6 +10800,7 @@ def setup_summary(result, case=None):
                                                              'exit_speed_m_s')},
            'product': result['inputs']['material'].get('product'),
            'roll_gap_failed': bool(result.get('bite_error'))}
+    out = _screen_walk(out, screen_text)
     json.dumps(out, allow_nan=False)
     return out
 
@@ -10731,7 +10846,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         for key, ids in NEXT_CHECK_MAP:
             if key in line:
                 qs += [q for q in ids if q not in qs]
-        checks.append({'text': words(line), 'questions': qs, 'mapped': bool(qs),
+        checks.append({'text': screen_signs(words(line)), 'questions': qs, 'mapped': bool(qs),
                        'answered': check_answered(case, origins, qs)})
     out = {
         'schema': SCHEMA, 'status': result['status'],
@@ -10792,6 +10907,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         out[k] = _rename_passes(out[k], names, codes)
     out['addon_cards'], out['addon_more'] = _cards_and_more(out, result, case)
     out['addon_sections'] = addon_sections(out['addon_cards'])
+    out = _screen_walk(out, screen_text)
     json.dumps(out, allow_nan=False)
     return out
 

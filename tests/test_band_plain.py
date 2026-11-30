@@ -820,7 +820,7 @@ class CardPatternTest(unittest.TestCase):
                 self.assertEqual(found, [])
         s = bpl.plain_summary(artifact('battery-foil-demo'))
         self.assertEqual([r['label'] for r in s['heat_share_view']['rows']][:2],
-                         ['50 → 30 µm (this pass)', '0.26 → 0.135 mm'])
+                         ['50 → 30 µm (this pass)', '260 → 135 µm'])   # µm: review round 2
         self.assertIn('50 → 25 µm (alternative route)',
                       [r['label'] for r in s['heat_share_view']['rows']])
 
@@ -1581,7 +1581,8 @@ class ScreenSentencesTest(unittest.TestCase):
 
     def test_trust_notes_merge_select_and_fold(self):
         """Finding 2: the notes that say the same thing are one note; at most five notes that
-        ask for something are shown; the fold line counts the rest truthfully."""
+        ask for something are shown, ranked; the fold line counts the rest truthfully, in two
+        groups."""
         for name in ('battery-foil-demo', 'setup-check-demo', 'lengthwise-bands-demo'):
             r = artifact(name)
             flags = bpl._flags_plain(r)
@@ -1594,13 +1595,15 @@ class ScreenSentencesTest(unittest.TestCase):
             self.assertLessEqual(len(ns['shown']), bpl.NOTES_SHOWN_MAX)
             self.assertTrue(all(n['action'] for n in ns['shown']), name)
             self.assertEqual(ns['action'], sum(1 for n in notes if n['action']))
-            k = sum(1 for n in ns['folded'] if n['action'])
-            self.assertTrue(ns['fold_line'].startswith(f'{len(ns["folded"])} more note'),
-                            ns['fold_line'])
-            self.assertTrue(ns['fold_line'].endswith(f'{k} of them ask for something'
-                                                     if k > 1 else 'none needs action'
-                                                     if k == 0 else 'it asks for something'),
-                            ns['fold_line'])
+            self.assertEqual(ns['folded'], ns['folded_action'] + ns['folded_quiet'])
+            self.assertTrue(all(n['action'] for n in ns['folded_action']))
+            self.assertFalse(any(n['action'] for n in ns['folded_quiet']))
+            a, q = len(ns['folded_action']), len(ns['folded_quiet'])
+            parts = ([f'{a} ' + ('asks' if a == 1 else 'ask') + ' for something'] if a else []) + \
+                ([f'{q} ' + ('needs' if q == 1 else 'need') + ' no action'] if q else [])
+            self.assertEqual(ns['fold_line'], f'{len(ns["folded"])} more note'
+                             + ('s' if len(ns['folded']) > 1 else '') + ' on this case: '
+                             + ', '.join(parts), name)
             self.assertEqual(engine_token_problems([('n', n['text']) for n in notes
                                                     if n['described']]), [])
         # the three foil-model notes of the review are one note on the battery-foil example
@@ -1614,32 +1617,139 @@ class ScreenSentencesTest(unittest.TestCase):
         for t in ('The roll-gap numbers come from the experimental foil model.',
                   'A roll-gap result was computed by the experimental foil model.'):
             self.assertNotIn(t, [n['text'] for n in ns['shown'] + ns['folded']])
+        self.assertEqual(ns['fold_line'], '30 more notes on this case: 25 ask for something, '
+                                          '5 need no action')
         # the summary carries the notes; flags_plain stays whole for the report
         s = bpl.plain_summary(artifact('battery-foil-demo'))
         self.assertEqual(s['notes_screen'], ns)
         self.assertEqual(len(s['flags_plain']), ns['flags'])
+
+    def test_note_rank_pins_the_order(self):
+        """Review round 2: the notes that change how a shown result is read first, then the
+        checks and values to give, then the pointers to another part of the page; the result's
+        order kept inside a rank. Pinned on the battery-foil and the set-up example."""
+        ns = bpl.trust_notes(bpl._flags_plain(artifact('battery-foil-demo')))
+        self.assertEqual([n['flags'][0] for n in ns['shown']],
+                         ['BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+                          'CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT',
+                          'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED',
+                          'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL',
+                          'FOUNDATION_MODULUS_FROM_MEMORY_FORMULA'])
+        ranks = [n['rank'] for n in ns['shown'] + ns['folded_action']]
+        self.assertEqual(ranks, sorted(ranks))
+        self.assertEqual([n['flags'][0] for n in ns['folded_action'] if n['rank'] == 2],
+                         ['CONTROL_MADE_BAND'])
+        self.assertEqual(next(n for n in ns['folded_action']
+                              if n['flags'][0] == 'SYNTHETIC_INPUTS')['rank'], 1)
+        # inside a rank, the order of the result's flags
+        order = [f['flag'] for f in bpl._flags_plain(artifact('battery-foil-demo'))]
+        for k in (0, 1, 2):
+            got = [n['flags'][0] for n in ns['shown'] + ns['folded_action'] if n['rank'] == k]
+            self.assertEqual(got, sorted(got, key=order.index), k)
+        st = bpl.trust_notes(bpl._flags_plain(artifact('setup-check-demo')))
+        self.assertEqual([n['flags'][0] for n in st['shown']],
+                         ['BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+                          'CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT',
+                          'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED',
+                          'ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED',
+                          'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN'])
+        self.assertEqual([n['flags'][0] for n in st['folded_action'] if n['rank'] == 2],
+                         ['MILL_LIMITS_CHECKED', 'MILL_LIMIT_EXCEEDED_IN_A_PASS',
+                          'RECIPE_RULES_CHECKED', 'ROLL_KISS_IN_STACK_MODEL',
+                          'ROLL_STACK_COMPUTED', 'SET_UP_CHECKED', 'SET_UP_OUTSIDE_A_LIMIT'])
+        # the rule on single notes
+        def rk(todo, text='A note.'):
+            return bpl.note_rank({'action': True, 'what_to_do': todo, 'text': text})
+        self.assertEqual(rk('Do not lean on the chatter result.'), 0)
+        self.assertEqual(rk('Treat speed advice with caution at this gauge.'), 0)
+        self.assertEqual(rk('Check it.', 'Its numbers are order of magnitude only.'), 0)
+        self.assertEqual(rk('Enter the drive efficiency if it is known.'), 1)
+        self.assertEqual(rk('See the zone table for where and how long.'), 2)
+        self.assertEqual(rk('Read the set-up table; each row is a margin.'), 2)
+        self.assertEqual(bpl.note_rank({'action': False, 'what_to_do': 'No action.'}), 3)
 
     def test_fold_line_words(self):
         def flag(i, todo):
             return {'flag': f'F{i}', 'text': f'Note {i}.', 'what_to_do': todo, 'described': True}
         none = bpl.trust_notes([flag(i, 'No action.') for i in range(3)])
         self.assertEqual((none['shown'], none['fold_line']),
-                         ([], '3 notes on this case; none needs action'))
+                         ([], '3 notes on this case: 3 need no action'))
         mixed = bpl.trust_notes([flag(i, 'Check it.') for i in range(7)]
                                 + [flag(9, 'No action; a standing limit.'), flag(8, '')])
         self.assertEqual([n['text'] for n in mixed['shown']], [f'Note {i}.' for i in range(5)])
-        self.assertEqual(mixed['fold_line'], '4 more notes on this case; 2 of them ask for '
-                                             'something')
+        self.assertEqual(mixed['fold_line'], '4 more notes on this case: 2 ask for something, '
+                                             '2 need no action')
         one = bpl.trust_notes([flag(1, 'Check it.'), flag(2, 'No action.')])
-        self.assertEqual(one['fold_line'], '1 more note on this case; it needs no action')
+        self.assertEqual(one['fold_line'], '1 more note on this case: 1 needs no action')
+        six = bpl.trust_notes([flag(i, 'Check it.') for i in range(6)])
+        self.assertEqual(six['fold_line'], '1 more note on this case: 1 asks for something')
         self.assertEqual(bpl.trust_notes([flag(1, 'Check it.')])['fold_line'], '')
+        # a rough-result note comes before a check, a pointer after it
+        ranked = bpl.trust_notes([flag(1, 'See the zone table.'), flag(2, 'Check it.'),
+                                  flag(3, 'Read it as rough.')])
+        self.assertEqual([n['text'] for n in ranked['shown']], ['Note 3.', 'Note 2.', 'Note 1.'])
         # word for word the same note: one entry with both flags
         same = bpl.trust_notes([flag(1, 'Check it.'), dict(flag(2, 'Check it.'), text='Note 1.')])
         self.assertEqual([n['flags'] for n in same['shown']], [['F1', 'F2']])
         # an undescribed flag is never shown as a note that asks for something
         raw = bpl.trust_notes(bpl._flags_plain({'flags': ['NOT_A_KNOWN_FLAG']}))
         self.assertEqual((raw['shown'], raw['fold_line']),
-                         ([], '1 note on this case; it needs no action'))
+                         ([], '1 note on this case: 1 needs no action'))
+
+    def test_signs_and_bare_units_in_words(self):
+        """Review round 2: comparison signs and a bare C after a temperature in words on the
+        screen; formulas, code names, arrows and hyphenated words stay."""
+        for raw, want in (
+                ('This cause expects: <= 0 (strong), < 0.005 (moderate); >= 0.02 contradicts.',
+                 'This cause expects: at most 0 (strong), below 0.005 (moderate); at least 0.02 '
+                 'contradicts.'),
+                ('limits are <= 75 C entering and <= 80 C leaving it (above 90 C it decays)',
+                 'limits are at most 75 °C entering and at most 80 °C leaving it (above 90 °C '
+                 'it decays)'),
+                ('against the 38-45 C window (battery foil 40-45 C)',
+                 'against the 38 to 45 °C window (battery foil 40 to 45 °C)'),
+                ('≥ 3 and ≤ 4.5 and > -5 C', 'at least 3 and at most 4.5 and above -5 °C'),
+                ('This cause expects: < 50 um.', 'This cause expects: below 50 µm.'),
+                ('15-30 um weak', '15 to 30 µm weak'),
+                ('The operating speed >= the critical speed(beta).',
+                 'The operating speed is at least the critical speed(beta).'),
+                ('model <= limit', 'model is at most limit')):
+            self.assertEqual(bpl.screen_signs(raw), want)
+        for same in ('h<=0.5 and T>=3', 'a -> b', 'x => 2', 'a C-frame of 5 C-frames',
+                     'passes ALT1-2 C', 'S2 C', 'pass C1', '75 °C', '3 C1', 'a > b',
+                     'the 2-3 roll stack', 'PT-T1 C', 'a drum of 5 umbrellas',
+                     '30 µm', 'a <= b', 'x >= 2y'):
+            self.assertEqual(bpl.screen_signs(same), same)
+        # on the battery-foil example: no sign and no bare C left in the shortlist details and
+        # the checks; the engine's records keep them
+        r = artifact('battery-foil-demo')
+        s = bpl.plain_summary(r)
+        shown = [c['text'] for c in s['next_checks']] + [
+            t for c in s['causes'] for k in ('fits_because', 'speaks_against', 'neutral')
+            for e in c[k] for t in (e['seen_words'], e['model_words'], e['expects_words']) if t]
+        for t in shown:
+            self.assertNotRegex(t, r'(<=|>=|(?<![-\w])[<>](?=\s?\d))|\d\s?(C|um)\b', t)
+        self.assertIn('at most 75 °C entering', ' '.join(shown))
+        self.assertTrue(any('<=' in str(e['expected']) for c in s['causes']
+                            for k in ('fits_because', 'speaks_against') for e in c[k]))
+        self.assertTrue(any('<= 75 C' in x for x in r['recommended_next_measurements']))
+
+    def test_passes_in_micrometres(self):
+        """Review round 2: a pass named by its gauges in µm on both result pages."""
+        self.assertEqual(bpl.gauge_words(0.26e-3, 0.135e-3), '260 → 135 µm')
+        self.assertEqual(bpl.gauge_words(2.2e-3, 1.2345e-3), '2200 → 1234 µm')
+        self.assertEqual(bpl.um_pass_words('on S1, 0.26 → 0.135 mm, rewind; F2, 30 → 18 µm'),
+                         'on S1, 260 → 135 µm, rewind; F2, 30 → 18 µm')
+        self.assertEqual(bpl.um_pass_words('a 13 mm band; 1.2 → 0.85 mm'),
+                         'a 13 mm band; 1200 → 850 µm')
+        for name in ('battery-foil-demo', 'setup-check-demo'):
+            r = artifact(name)
+            s = bpl.plain_summary(dict(r, path='setup') if name.startswith('setup') else r)
+            bad = [t for _, t in display_texts(s) if re.search(r'\d → [\d.]+ mm', t)]
+            self.assertEqual(bad, [], name)
+        sv = bpl.setup_summary(dict(artifact('setup-check-demo'), path='setup'))['setup_view']
+        self.assertTrue(sv['headline']['route_note'].startswith(
+            'Closest over the whole route: on S1, 260 → 135 µm, '), sv['headline']['route_note'])
 
     def test_change_line_after_an_update(self):
         """Finding 3: one line on what the update changed, from the run before and after."""
