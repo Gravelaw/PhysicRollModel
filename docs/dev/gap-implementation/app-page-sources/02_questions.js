@@ -28,15 +28,32 @@
       }).join('') + '</fieldset>';
   }
 
+  // SPEC26 3.2: the pass's friction is backed out of its route pass's logged force
+  function passFricHtml() {
+    var t = (model().route || {}).pass_friction_from_row;
+    return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
+  }
   function typicalLine(q, ctx) {
     if (!q.origin_tracked || !ctx.origin) { return ''; }
+    // the friction of the pass: a view of the drawing model, redrawn with every check
+    var pf = q.id === 'friction' && ctx.prefix === 'f' ? '<div data-view="passfric">' + passFricHtml() + '</div>' : '';
+    if (pf && (model().route || {}).pass_friction_from_row) { return pf; }
     var p = pv(q.id), out = '';
+    var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
+    if (pe && passEstHtml()) { return pe; }
     if (p !== null && !same(p, ctx.get(q.id))) { out = 'Typical value: ' + esc(fmtVal(q, p)) + '. '; }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return out ? '<div class="typical">' + out + '</div>' : '';
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe;
+  }
+  // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
+  // pass", or the pass is its estimated route row in the built case), marked as on the route row
+  function passEstHtml() {
+    var f = S.answers.pass_flow_stress_estimated;
+    var on = f === true || (f !== false && (model().route || {}).pass_estimated);
+    return on ? '<div class="typical pestim"><span class="badge est">estimated</span> ' + esc(M.pass_estimate_words) + '</div>' : '';
   }
 
   function chipGroup(q, ctx, choices, current, unknownLabel) {
@@ -100,10 +117,18 @@
     return '';
   }
 
+  // SPEC26 package 3: a field's hint (band_plain) as its label's tooltip (the first sentence) and,
+  // for the route, all of them in one fold under the table
+  function firstSentence(t) { var m = /^(.*?[.;:])(\s|$)/.exec(t || ''); return m ? m[1].replace(/[;:]$/, '.') : (t || ''); }
+  function fieldLabel(f) {
+    var lab = esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '');
+    return f.hint ? '<span class="mark flabt" tabindex="0" data-tip="' + esc(firstSentence(f.hint)) + '" title="' + esc(firstSentence(f.hint)) + '">' + lab + '</span>' : lab;
+  }
   function listEditor(q, ctx) {
     var rows = Array.isArray(ctx.get(q.id)) ? ctx.get(q.id) : [];
-    var h = '<div class="scrollbox"><table class="listedit"><thead><tr>';
-    q.fields.forEach(function (f) { h += '<th scope="col">' + esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '') + '</th>'; });
+    var route = q.id === 'route' && ctx.prefix === 'f', est = route ? routeEstimate() : null;
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"><thead><tr>';
+    q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
     rows.forEach(function (row, i) {
@@ -111,7 +136,8 @@
       q.fields.forEach(function (f, k) {
         var v = row[f.name], a = ' data-list="' + q.id + '" data-row="' + i + '" data-field="' + f.name + '"';
         // the field's label for the phone layout (one block per entry, labelled fields)
-        var tdo = '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '" data-label="' + esc(f.label + (f.unit_label ? ' (' + f.unit_label + ')' : '')) + '">';
+        var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :
+          '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '" data-label="' + esc(f.label + (f.unit_label ? ' (' + f.unit_label + ')' : '')) + '">';
         var lab = ' aria-label="' + esc(f.label + ', entry ' + (i + 1)) + '"';
         if (f.kind === 'choice') {
           h += tdo + '<select' + a + lab + '>' + f.choices.map(function (c) {
@@ -121,6 +147,12 @@
           h += tdo + '<input type="text"' + a + lab + ' data-fkind="numbers" value="' + esc(Array.isArray(v) ? v.join(', ') : '') + '"></td>';
         } else if (f.kind === 'text') {
           h += tdo + '<input type="text"' + a + lab + ' data-fkind="text" value="' + esc(v === null || v === undefined ? '' : v) + '"></td>';
+        } else if (route && f.name === 'mean_flow_stress_pa') {
+          // the estimate action (SPEC26 A3 (d)): offered on a row without a flow stress when a
+          // product is chosen; a value it filled shows "estimated" until the person types one
+          h += tdo + '<input type="number" step="any"' + a + lab + ' data-fkind="number" value="' + (isNum(v) ? esc(v) : '') + '">' +
+            (row.mean_flow_stress_estimated && isNum(v) ? '<span class="badge est">estimated</span>' : '') +
+            (!isNum(v) && est ? '<button type="button" class="btn link estact" data-est-row="' + i + '">' + esc(est.action) + '</button>' : '') + '</td>';
         } else {
           h += tdo + '<input type="number" step="any"' + a + lab + ' data-fkind="number" value="' + (isNum(v) ? esc(v) : '') + '"></td>';
         }
@@ -133,7 +165,28 @@
     h += '</tbody></table></div><button type="button" class="btn" data-list-add="' + q.id + '">Add ' +
       (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
     if (!rows.length) { h += ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    if (route) { h += '<div data-view="routeest">' + routeEstimateHtml() + '</div>' + routeHints(q); }
     return h;
+  }
+  // under the route: the estimated figure with its origin and what it costs, and the action for
+  // every pass without a flow stress; without a product, why it is not offered
+  // the figure of the product chosen now (sent once with the page, band_plain.route_estimate)
+  function routeEstimate() { var pid = val('product'); return pid && M.route_estimates ? M.route_estimates[pid] || null : null; }
+  function routeEstimateHtml() {
+    var r = {estimate: routeEstimate(), estimate_no_product: M.route_estimate_no_product}, rows = Array.isArray(val('route')) ? val('route') : [];
+    var empty = rows.filter(function (x) { return !isNum(x.mean_flow_stress_pa); }).length;
+    var marked = rows.filter(function (x) { return x.mean_flow_stress_estimated && isNum(x.mean_flow_stress_pa); }).length;
+    if (!rows.length || (!empty && !marked)) { return ''; }
+    if (!r.estimate) { return '<p class="small soft estnote">' + esc(r.estimate_no_product) + '</p>'; }
+    return '<div class="estbox"><p class="small"><strong>' + esc(r.estimate.words) + '</strong> ' + esc(r.estimate.cost) + '</p>' +
+      (empty ? '<p><button type="button" class="btn" data-est-all="1">' + esc(r.estimate.all_action) + ' (' + empty + ')</button></p>' : '') +
+      '<details class="small"><summary>Where the figure comes from</summary><p>' + esc(r.estimate.basis) + '</p></details></div>';
+  }
+  function routeHints(q) {
+    return '<details class="more colhints" data-more="routehints"' + (S.openMore && S.openMore.routehints ? ' open' : '') + '><summary>What each column means</summary><dl>' +
+      q.fields.filter(function (f) { return f.hint; }).map(function (f) {
+        return '<dt>' + esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '') + '</dt><dd>' + esc(f.hint) + '</dd>';
+      }).join('') + '</dl><p class="small soft">No hint fills in a value.</p></details>';
   }
 
   function renderQ(q, ctx) {

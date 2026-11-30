@@ -44,6 +44,8 @@ Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS)
   say how a coil is run, the reel drives and a law of friction against speed; the result then
   shows "Along the coil" (the coil timeline, the roll gap at lower speed, the reels, crown and
   bending, the tail), a screening of one coil run, not a record of the mill.
+- The route takes per pass the roll force your mill logged in place of the friction: the tool
+  works the friction out of it and says per pass which friction it used and where it came from.
 - Three steps: what you see, what you are rolling, your mill.
 - Every question starts at "Don't know". An unanswered observation never counts against a cause.
 - The result is a shortlist of causes with a trust level. The trust level stays low until your

@@ -104,6 +104,12 @@
     opts = opts || {};
     S.touched[id] = true;
     delete S.suggested[id];
+    // SPEC26 review: a flow stress typed on the pass question is the person's own (the
+    // estimate's mark taken from a route row goes)
+    if (id === 'flow_stress' && !opts.fromEstimate) {
+      S.answers.pass_flow_stress_estimated = false;
+      var pe = app.querySelector('#f-q-flow_stress .pestim'); if (pe) { pe.remove(); }
+    }
     if (q.origin_tracked) {
       if (v === null || v === '' || (Array.isArray(v) && !v.length && pv(id) !== null)) {
         S.answers.values[id] = clone(pv(id));

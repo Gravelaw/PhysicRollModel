@@ -579,3 +579,31 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .acpair .acs{max-width:none}
 }
 .actd{margin:.2rem 0}.actd>summary{font-size:.84rem;color:var(--blue);cursor:pointer}
+/* SPEC26 package 3: the route with roll forces. The field labels carry the first sentence of
+   their hint as a tooltip; the phone block labels its fields with the same element; the
+   estimate action and its mark sit inside the flow-stress field's cell */
+.listedit .flab{display:none}
+.flabt{border-bottom:1px dotted currentColor;cursor:help}
+.badge.est{color:var(--amber);margin-top:.15rem;font-weight:600}
+.badge.fromforce{color:var(--blue)}
+.listedit .estact{font-size:.8rem;padding:.1rem 0;min-height:0;text-align:left;line-height:1.2;white-space:normal}
+.routeedit input{min-width:3.6rem}
+.estbox{border-left:4px solid var(--amber);background:var(--paper);padding:.4rem .7rem;margin:.6rem 0}
+.estbox p{margin:.25rem 0}.estbox details{margin:.2rem 0}
+.colhints dl{margin:.3rem 0;font-size:.88rem}.colhints dt{font-weight:700;margin-top:.45rem}
+.colhints dd{margin:.1rem 0 0 0;color:var(--ink)}
+.fric{border-left:4px solid var(--blue);padding:.2rem .7rem;margin:.4rem 0 .7rem}
+.fric .fl1{font-weight:700;margin:.15rem 0}.fric .fl2{font-size:.88rem;color:var(--soft);margin:.15rem 0}
+.tag.rests{background:transparent;border:1px dashed var(--soft)}
+.ends2 p{margin:.1rem 0;font-size:.85rem;display:flex;gap:.35rem;align-items:flex-start}
+.ends2 .mk{flex:none;margin-top:.2rem}
+.fcompact{display:block;font-size:.82rem;color:var(--soft);margin-left:1.4rem}
+.estbanner p{margin:.2rem 0}
+.flines{margin:.4rem 0;padding-left:1.1rem;font-size:.92rem}.flines li{margin:.2rem 0}
+@media (max-width:600px){
+.listedit .flab{display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.listedit .flabt{border-bottom:0}
+.routeedit input{min-width:0}
+}
+.fric .rdet p{font-size:.88rem;margin:.3rem 0}
+@media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}

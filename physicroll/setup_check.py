@@ -1283,9 +1283,42 @@ def _forces_of(ctx, p, state):
     if not isinstance(f, dict):
         return None, 'the gauge sensitivities of this pass were not computed'
     if f.get('status') != 'COMPUTED':
-        return None, ('the gauge sensitivities of this pass could not be formed ('
-                      + str(f.get('reason') or f.get('status')) + ')')
+        return None, ('the gauge sensitivities of this pass could not be formed'
+                      + _backed_out_clause(_rf_row(getattr(ctx, 'route_friction', None) or {},
+                                                   p))
+                      + ' (' + str(f.get('reason') or f.get('status')) + ')')
     return f, ''
+
+
+def _backed_out_clause(rf):
+    """SPEC26 package 3 review: the clause a reason gains when the gauge sensitivities of a pass
+    whose friction was backed out of a logged force cannot be formed: the friction it was formed
+    at, "with an estimated flow stress" where the flow stress came from the estimate action, and,
+    only where the back-out's own scan shows it, that the friction lies beyond the frictions the
+    roll-gap model accepted on that scan for this pass (below the lowest or above the highest
+    accepted scan friction: at the edge of what the model accepts). Nothing else is inferred;
+    '' for a friction not backed out of a force."""
+    if not isinstance(rf, dict) or rf.get('friction_source') != 'backed_out_of_logged_force':
+        return ''
+    mu = rf.get('friction_used')
+    if not isinstance(mu, (int, float)):
+        return ''
+    est = (' ' + bproc.ESTIMATE_WORDS) if rf.get('flow_stress_source') == 'estimated' else ''
+    out = f' at the friction backed out of your logged roll force{est}, {_g(mu)}'
+    acc = ((rf.get('back_out') or {}).get('reach') or {}).get('accepted_friction_on_scan')
+    model = {'hitchcock': 'the sheet roll-gap model',
+             'experimental_mattress': 'the experimental foil roll-gap model',
+             'reduced_half_space': 'the reduced half-space foil roll-gap model'}.get(
+                 rf.get('model'), 'the roll-gap model')
+    if isinstance(acc, (list, tuple)) and len(acc) == 2 and all(
+            isinstance(x, (int, float)) for x in acc):
+        if mu < acc[0]:
+            out += (f', which lies below the lowest friction {model} accepted on the scan of '
+                    f'this pass ({_g(acc[0])}): at the lower edge of what it accepts')
+        elif mu > acc[1]:
+            out += (f', which lies above the highest friction {model} accepted on the scan of '
+                    f'this pass ({_g(acc[1])}): at the upper edge of what it accepts')
+    return out
 
 
 def _stack_levels(state):

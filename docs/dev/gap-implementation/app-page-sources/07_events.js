@@ -175,7 +175,7 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -235,8 +235,28 @@
       var r0 = (val('route') || [])[Number(d.routeUse)];
       if (r0) {
         [['entry_gauge', 'entry_thickness_m'], ['exit_gauge', 'exit_thickness_m'], ['flow_stress', 'mean_flow_stress_pa'], ['friction', 'friction_coefficient'],
-          ['entry_tension', 'entry_tension_pa'], ['exit_tension', 'exit_tension_pa'], ['exit_speed', 'exit_speed_m_s']].forEach(function (p) { if (isNum(r0[p[1]])) { setVal(p[0], r0[p[1]]); } });
+          ['entry_tension', 'entry_tension_pa'], ['exit_tension', 'exit_tension_pa'], ['exit_speed', 'exit_speed_m_s']].forEach(function (p) {
+          // an estimated flow stress stays estimated on the pass (never the person's own value)
+          if (isNum(r0[p[1]])) { setVal(p[0], r0[p[1]], p[0] === 'flow_stress' && r0.mean_flow_stress_estimated ? {origin: 'estimated', fromEstimate: true} : undefined); }
+        });
+        if (r0.mean_flow_stress_estimated && isNum(r0.mean_flow_stress_pa)) { S.answers.pass_flow_stress_estimated = true; }
+        // SPEC26 3.2: a pass on a logged force with no friction: the friction is left at the
+        // typical value, so the pass takes the row's force and its friction is backed out of it
+        if (isNum(r0.measured_roll_force_n) && !isNum(r0.friction_coefficient)) {
+          S.answers.values.friction = clone(pv('friction')); S.answers.origins.friction = 'preset'; S.touched.friction = true; touch();
+        }
         render(); checkNow();
+      }
+    }
+    else if (d.estRow !== undefined || d.estAll) {
+      // SPEC26 A3 (d): the estimated figure, recorded as estimated, on one row or on every row
+      // without a flow stress
+      var est = routeEstimate(), rs = clone(val('route') || []);
+      if (est) {
+        rs.forEach(function (row, i) {
+          if ((d.estAll && !isNum(row.mean_flow_stress_pa)) || String(i) === d.estRow) { row.mean_flow_stress_pa = est.value_mpa; row.mean_flow_stress_estimated = true; }
+        });
+        setVal('route', rs); render(); checkNow();
       }
     }
     else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
@@ -302,7 +322,7 @@
       }
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
-    else if (d.origin) { S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
+    else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
     else if (d.preset) { setPreset(d.preset); render(); }
     else if (d.profile) { S.profile = d.profile; }
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
@@ -342,7 +362,20 @@
     else if (d.list) {
       var q = Q[d.list], cur = clone((ctxOf(t) === 'p' ? PEND : FORM).get(q.id) || []), row = cur[Number(d.row)];
       var fk = d.fkind, v = t.tagName === 'SELECT' ? t.value : fk === 'numbers' ? (parseNums(t.value) || []) : fk === 'text' ? t.value : (t.value === '' ? null : Number(t.value));
-      row[d.field] = v; storeQuiet(q.id, cur, t);
+      row[d.field] = v;
+      // SPEC26: a value the person types is their own (the estimate's mark goes); a force they
+      // type is a new reading (the keys of an older one go with it)
+      if (q.id === 'route' && d.field === 'mean_flow_stress_pa' && row.mean_flow_stress_estimated) {
+        delete row.mean_flow_stress_estimated; var b = t.parentNode.querySelector('.badge.est'); if (b) { b.remove(); }
+      }
+      if (q.id === 'route' && d.field === 'mean_flow_stress_pa' && ctxOf(t) === 'f') {
+        // the estimate action follows the field: offered while it is empty
+        var ea = t.parentNode.querySelector('.estact'), es = routeEstimate();
+        if (v === null && !ea && es) { t.insertAdjacentHTML('afterend', '<button type="button" class="btn link estact" data-est-row="' + d.row + '">' + esc(es.action) + '</button>'); }
+        if (v !== null && ea) { ea.remove(); }
+      }
+      if (q.id === 'route' && d.field === 'measured_roll_force_n') { ['measured_provenance', 'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'].forEach(function (k) { delete row[k]; }); }
+      storeQuiet(q.id, cur, t);
     }
     else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '') { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
   });
@@ -444,6 +477,7 @@
       Object.keys(v).forEach(function (k) {
         if (!Q[k] || v[k] === null) { return; }
         if (k === 'product') { return; }
+        if (k === 'flow_stress') { S.answers.pass_flow_stress_estimated = false; }
         S.answers.values[k] = v[k];
         if (Q[k].origin_tracked) { S.answers.origins[k] = 'estimated'; }
         S.suggested[k] = true; S.touched[k] = true;

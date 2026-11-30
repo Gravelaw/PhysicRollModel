@@ -190,6 +190,9 @@
     var pname = '';
     if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = sentenceName(p.name); } }); }); }
     parts.push((isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') + ' ' : '') + (pname || 'strip') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
+    var rt = model().route;
+    if (rt && (rt.logged_force || rt.estimated)) { parts.push('Route: ' + rt.rows.length + ' pass' + (rt.rows.length > 1 ? 'es' : '') + routeCounts(rt) + '.'); }
+    if (rt && rt.extra_time) { parts.push(rt.extra_time); }
     var oc = {measured: sd.measured, estimated: sd.estimated};
     parts.push((sd.starting_point || preset().label) + (oc.measured || oc.estimated ? ', ' + oc.measured + ' value' + (oc.measured === 1 ? '' : 's') + ' measured, ' + oc.estimated + ' estimated' : ', no values of your own yet') +
       (sd.own_mill ? ' (marked as your mill)' : '') + '.');

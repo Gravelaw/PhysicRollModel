@@ -60,7 +60,8 @@
     if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = p.name; } }); }); }
     parts.push(pname ? 'Product: ' + pname + '.' : 'Product: not chosen yet (needed).');
     var r = model().route, n = r && r.rows ? r.rows.length : 0;
-    parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered.' : 'Route: the pass under study alone.');
+    parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered' + routeCounts(r) + '.' : 'Route: the pass under study alone.');
+    if (r && r.extra_time) { parts.push(r.extra_time); }
     var g = sd.exit_gauge, sp = sd.exit_speed;
     parts.push('Pass under study: ' + (isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') : 'gauge not set') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
     var st = (model().setup || {}).product_targets;
@@ -72,6 +73,15 @@
     if (rd) { parts.push(rd.replace(/^It includes/, 'The run includes')); }
     parts.push((sd.starting_point || preset().label) + (sd.measured || sd.estimated ? ', ' + sd.measured + ' value' + (sd.measured === 1 ? '' : 's') + ' measured, ' + sd.estimated + ' estimated' : ', no values of your own yet') + (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
+  }
+
+  // SPEC26 A3 (d): the passes on a logged force and those with an estimated flow stress, counted
+  // apart from the person's own values
+  function routeCounts(r) {
+    var p = [];
+    if (r && r.logged_force) { p.push(r.logged_force + ' on a logged roll force'); }
+    if (r && r.estimated) { p.push(r.estimated + ' with an estimated flow stress (not your mill\'s value)'); }
+    return p.length ? ', ' + p.join(', ') : '';
   }
 
   // ------------------------------------------------------------------ the margin bar
@@ -100,13 +110,26 @@
     return s + '<path class="lim" d="M' + MB.mid + ' 0V' + MB.h + '"/></svg>';
   }
 
+  // SPEC26 A5 (c): a row whose status differs between the two ends of the friction range shows
+  // both ends as two short lines in place of one bar
+  function endsHtml(r) {
+    return '<div class="ends2">' + r.ends.map(function (e) { return '<p>' + chip(e.kind, '') + '<span>' + esc(e.text) + '</span></p>'; }).join('') + '</div>';
+  }
   function rowHtml(r, open) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
-    return '<li class="srow r-' + r.kind + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') + '</span></div>' +
-      '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>' +
-      '<div class="s3"><span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> <span class="lm">' + esc(r.limit) + '</span>' + og +
+    return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
+      (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
+      (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
+      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
+  }
+  // SPEC26 3.3: the friction of the pass in one short line, the line on what the logged force
+  // holds, the full sentences behind details
+  function frictionHtml(f) {
+    if (!f) { return ''; }
+    return '<div class="fric' + (f.range ? ' frange' : '') + '"><p class="fl1">' + esc(f.line) + '</p>' + (f.held ? '<p class="fl2">' + esc(f.held) + '</p>' : '') +
+      (f.details.length ? '<details class="rdet"><summary>how this friction was found</summary>' + f.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div>';
   }
   function cannotSayHtml(list, label) {
     if (!list.length) { return ''; }
@@ -131,6 +154,7 @@
     }).join('') + '</div>';
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
+    body += frictionHtml(p.friction);
     body += p.closest ? '<p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
     body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
     body += p.groups.map(function (g) { return '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + g.rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }).join('');
@@ -155,13 +179,15 @@
     if (v.scope_sentence) { h += '<p class="banner">' + esc(v.scope_sentence) + '</p>'; }
     if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
+    if (v.estimate_note) { h += '<div class="banner estbanner"><p>' + esc(v.estimate_note.text) + '</p>' + (v.estimate_note.thickness ? '<p>' + esc(v.estimate_note.thickness) + '</p>' : '') + '</div>'; }
     h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.text) + '</p>';
     if (v.headline.route_note) { h += '<p>' + esc(v.headline.route_note) + '</p>'; }
     h += '<p class="route small">Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
       (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
-        chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') + '</li>';
+        chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
+        (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
     h += profileLine(sum, run) + '</section>';

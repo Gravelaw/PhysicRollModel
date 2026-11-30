@@ -321,7 +321,8 @@
     return '<p class="small" role="status">' + (hits.length ? who + ' is the same as route pass ' + esc(hits.join(', ')) + '.' :
       isSetup() ? 'The pass under study is not one of the route passes: the route is checked pass by pass, each pass as its own case.' :
       'The pass where the bands show is not one of the route passes: the tool treats it as one more pass.') +
-      (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>';
+      (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>' +
+      (r.extra_time ? '<p class="small banner" role="status">' + esc(r.extra_time) + '</p>' : '');
   }
   // the rows of the spray bar (SPEC23 package 11), each from the engine's own row layout: one
   // line of nozzles per row on the barrel scale of the header drawing
@@ -379,7 +380,8 @@
 
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
     coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
-    rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml};
+    rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml,
+    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;

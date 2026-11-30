@@ -22,7 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil))
+11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces))
 
 ## 1. Starting it
 
@@ -935,3 +935,71 @@ crown and bending and tail, at each speed as if steady, against the limits you e
 cannot say: what a real mill does through a thread, a ramp or a tail (no time series of a mill
 was compared), the gauge of the strip head at thread speed, pinching and fold-over, anything
 between or beyond the friction ends; nothing here is a verdict or a set-up value.
+
+### 11.7 The route with roll forces
+
+A plant knows per pass the gauges, the tensions, the speed and the roll force the mill displays;
+it seldom knows the flow stress or the friction. The route (on both paths: one list question, the
+same on desktop and phone) therefore has a field **Roll force (measured)** (kN, the load-cell
+force from the mill log) after the friction, and flow stress and friction may be left empty:
+
+- **A row with a logged force and no friction**: the tool backs the friction out of the force on
+  the pass's own roll-gap model (guide `docs/band-diagnosis.md`, section 8.5.1). One force gives
+  one unknown: the flow stress is still needed.
+- **A row without a flow stress**: type it, use a work-hardening law for every pass (What are you
+  rolling?, More details, Hardening), or press **Use an estimated figure** in the row (or **Use it
+  for every pass without a flow stress** under the table). The figure is the product's one
+  as-rolled strength from the catalogue (`band_products.estimated_flow_stress`), shown with its
+  origin at the point of use: published with its read tag, or assumed. It is offered only once a
+  product is chosen; without one a line says why. A filled field shows **estimated** until you
+  type a value of your own. Where it is offered the page says what it costs, in two sentences:
+  it is the finished strip's strength, the same figure for every pass; earlier passes are softer,
+  so for them it is too high and the friction worked out of the force comes out too low (on the
+  example route 0.019 on the first pass against a true 0.030), and that can take the thickness
+  check of the whole route with it. "What the tool has so far" counts the passes on a logged force
+  and those with an estimated flow stress; an estimated value never counts as your mill's own.
+- **A row with neither**: the check names the pass and what it needs, for example "The passes of
+  the route, in rolling order, pass "S3": needs a friction, or the roll force you logged (kN)".
+- Each column has a hint (what it is, where a plant gets it, a typical figure shown, never
+  filled): the first sentence is the tooltip of the column's label, all of them are in the fold
+  **What each column means** under the table.
+- **The pass under study** has no force question of its own: when its route row (same gauges,
+  flow stress and tensions) has a logged force and no friction and its friction is left at the
+  typical value, it takes that row's force and its friction question says "Backed out of the roll
+  force you logged for route pass ... (see the result)". A friction you enter is kept and the
+  force is compared beside it. "Study this pass" copies the force with the other values; a flow
+  stress it takes from an estimated route row (or the pass being that row) is marked
+  "estimated" on the pass question too and reads "with an estimated flow stress" in the result,
+  until you type your own. A friction
+  backed out this way counts as neither measured nor typical in the trust rule (section 6); an
+  estimated flow stress behind it keeps the trust low (register L-APP-14).
+- On the half-space roll-gap model each back-out takes about 90 s; the page says how long before
+  the run.
+
+**What the result says.** On the set-up path, under each pass's heading, one short line: the
+friction used and where it came from, for example "Friction 0.0301 from your logged roll force
+(sheet model), with your flow stress of 160 MPa" (or "with an estimated flow stress of 180 MPa");
+then one line: only the roll force against the mill's maximum is held by your logged force; the
+rows marked **rests on the flow stress** move with the flow stress. That is what the measurement
+of SPEC26 found: with the same force and a 10 % different flow stress every other result that
+uses the roll gap moves (the thickness budget by up to 48 %). Where the work rolls touch outside
+the strip, part of the force went through the roll contact and the line gives the friction as a
+range ("between 0.0283 and 0.0334"); a row whose status differs between the two ends reads
+"depends on the friction within the range your force allows" and shows each end on its own short
+line. The flow-stress dependence (the 5 % ends) and the roll-contact range are two separate
+uncertainties, kept apart; the full sentences are under "how this friction was found". The top of
+the page lists the friction per pass under each pass's closest margin. With an estimated flow
+stress a box at the top names the passes and, when the thickness rows cannot be assessed, on which
+pass and why, in the result's own words (on the example route with the estimate on every pass:
+S1's friction falls to 0.0193, its gauge sensitivities cannot be formed, and every later pass has
+no entry-gauge variation to start from).
+
+On the cause-finding path the card **Friction of the route passes** (beside "Friction from your
+pass records", only when a pass has a logged force) shows the same lines and a chart: the
+friction used, the 5 % flow-stress ends as a line and the roll-contact range as an open bar, never added together.
+
+The worked example **the battery-foil route from logged roll forces** (set-up path, scenario
+`band_diagnosis_setup_check_forces.json`) has a force on every pass and no friction; the forces
+are synthetic (the screw loads the tool computes for the set-up example at friction 0.03,
+rounded), not a mill. It opens at once; a quick check took about 20 s through the app and a
+detailed one about 43 s on the engine (development machine).

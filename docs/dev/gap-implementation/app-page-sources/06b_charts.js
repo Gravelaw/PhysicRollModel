@@ -240,6 +240,39 @@
     return svgOpen(w, yb + 22 + xt.h, 'Friction from each pass record') + s + xt.s + '</svg>';
   }
 
+  // SPEC26 package 3: the friction of each route pass on a logged force. The dot is the friction
+  // used; the thin line the two flow-stress ends (5 % lower and higher, the same force); the open
+  // bar, a row below, the range the force allows from the roll contact alone (two separate
+  // uncertainties, drawn apart and never added)
+  function routeFrictionChart(c) {
+    var w = Math.min(760, chartWidth()), lw = Math.min(170, w * 0.3);
+    var rl = rowLabels(c.rows, lw, 34);
+    var vals = []; c.rows.forEach(function (r) { vals.push(r.used); (r.ends || []).concat(r.contact || []).forEach(function (x) { vals.push(x); }); });
+    vals = vals.filter(isNum);
+    var rg = niceRange(Math.min.apply(null, vals), Math.max.apply(null, vals));
+    function X(v) { return lw + (v - rg[0]) / (rg[1] - rg[0]) * (w - lw - 16); }
+    var lg = chartLegend(c, w, 0), top = lg.h + 12, yb = top + rl.total;
+    var s = lg.s + xTicks(ticks(rg[0], rg[1], 4), X, top, yb, function (t) { return sig(t, 3); });
+    var mu = markOf(c, 'used'), me = markOf(c, 'ends'), mc = markOf(c, 'contact');
+    c.rows.forEach(function (r, i) {
+      var y0 = top + rl.tops[i], rowH = rl.hs[i], y = y0 + rowH / 2 - (r.contact ? 5 : 0);
+      s += rowLabel(rl.lines[i], lw - 8, y0 + rowH / 2);
+      if (r.ends && isNum(r.ends[0])) {
+        s += markG('<line class="glyph" data-mark="ends" stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[0]) + '" x2="' + X(r.ends[1]) + '" y1="' + y + '" y2="' + y + '"/>' +
+          '<line stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[0]) + '" x2="' + X(r.ends[0]) + '" y1="' + (y - 4) + '" y2="' + (y + 4) + '"/><line stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[1]) + '" x2="' + X(r.ends[1]) + '" y1="' + (y - 4) + '" y2="' + (y + 4) + '"/>',
+          r.label + ': at a 5 % lower and a 5 % higher flow stress, with the same force, the friction is ' + sig(r.ends[0], 3) + ' to ' + sig(r.ends[1], 3) + ' (no unit)');
+      }
+      if (r.contact) {
+        var yc = y + 11;
+        s += markG(barRect(mc, X(r.contact[0]), yc - 4, X(r.contact[1]) - X(r.contact[0]), 8),
+          r.label + ': from the roll contact alone the force allows a friction between ' + sig(r.contact[0], 3) + ' and ' + sig(r.contact[1], 3) + ' (no unit)');
+      }
+      if (isNum(r.used)) { s += markG(glyph(mu, X(r.used), y), r.label + ': ' + r.line); }
+    });
+    var xt = xTitle(c, yb + 32, w);
+    return svgOpen(w, yb + 22 + xt.h, 'Friction of each route pass on a logged roll force') + s + xt.s + '</svg>';
+  }
+
   // the roll surface over one turn: temperature against angle after the roll gap
   function cycleChart(c) {
     var w = Math.min(860, chartWidth()), l = 34, r = Math.round(Math.min(170, w * 0.3)), hh = 170;
@@ -541,6 +574,7 @@
     if (c.type === 'bars') { return barsChart(c); }
     if (c.type === 'pass_levels') { return passLevels(c); }
     if (c.type === 'records') { return recordsChart(c); }
+    if (c.type === 'route_friction') { return routeFrictionChart(c); }
     if (c.type === 'cycle') { return cycleChart(c); }
     if (c.type === 'shares') { return sharesChart(c); }
     if (c.type === 'loads') { return loadsChart(c); }
@@ -560,13 +594,17 @@
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
     if (card.chart) { h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; }
+    if (card.lines && card.lines.length) {
+      // SPEC26 package 3: per pass the friction used and where it came from, one short line each
+      h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';
+    }
     h += '<p class="howto">' + gloss(card.how_to_read) + '</p>' + meaningBlock(card);
     if (card.caveat) { h += '<p class="warnline">' + gloss(card.caveat) + '</p>'; }
     // one fold: the details, then the chart as a list (its text alternative)
     h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
-    return h + '<p class="small soft">From "' + esc(card.group_title) + '" in step 3.</p></section>';
+    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
   }
   // the short "what this means for the mill" block of the roll-model card (at most four lines)
   function meaningBlock(card) {

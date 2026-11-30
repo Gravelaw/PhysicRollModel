@@ -609,6 +609,34 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .acpair .acs{max-width:none}
 }
 .actd{margin:.2rem 0}.actd>summary{font-size:.84rem;color:var(--blue);cursor:pointer}
+/* SPEC26 package 3: the route with roll forces. The field labels carry the first sentence of
+   their hint as a tooltip; the phone block labels its fields with the same element; the
+   estimate action and its mark sit inside the flow-stress field's cell */
+.listedit .flab{display:none}
+.flabt{border-bottom:1px dotted currentColor;cursor:help}
+.badge.est{color:var(--amber);margin-top:.15rem;font-weight:600}
+.badge.fromforce{color:var(--blue)}
+.listedit .estact{font-size:.8rem;padding:.1rem 0;min-height:0;text-align:left;line-height:1.2;white-space:normal}
+.routeedit input{min-width:3.6rem}
+.estbox{border-left:4px solid var(--amber);background:var(--paper);padding:.4rem .7rem;margin:.6rem 0}
+.estbox p{margin:.25rem 0}.estbox details{margin:.2rem 0}
+.colhints dl{margin:.3rem 0;font-size:.88rem}.colhints dt{font-weight:700;margin-top:.45rem}
+.colhints dd{margin:.1rem 0 0 0;color:var(--ink)}
+.fric{border-left:4px solid var(--blue);padding:.2rem .7rem;margin:.4rem 0 .7rem}
+.fric .fl1{font-weight:700;margin:.15rem 0}.fric .fl2{font-size:.88rem;color:var(--soft);margin:.15rem 0}
+.tag.rests{background:transparent;border:1px dashed var(--soft)}
+.ends2 p{margin:.1rem 0;font-size:.85rem;display:flex;gap:.35rem;align-items:flex-start}
+.ends2 .mk{flex:none;margin-top:.2rem}
+.fcompact{display:block;font-size:.82rem;color:var(--soft);margin-left:1.4rem}
+.estbanner p{margin:.2rem 0}
+.flines{margin:.4rem 0;padding-left:1.1rem;font-size:.92rem}.flines li{margin:.2rem 0}
+@media (max-width:600px){
+.listedit .flab{display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.listedit .flabt{border-bottom:0}
+.routeedit input{min-width:0}
+}
+.fric .rdet p{font-size:.88rem;margin:.3rem 0}
+@media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}
 '''
 
 APP_JS = r''''use strict';
@@ -717,6 +745,12 @@ APP_JS = r''''use strict';
     opts = opts || {};
     S.touched[id] = true;
     delete S.suggested[id];
+    // SPEC26 review: a flow stress typed on the pass question is the person's own (the
+    // estimate's mark taken from a route row goes)
+    if (id === 'flow_stress' && !opts.fromEstimate) {
+      S.answers.pass_flow_stress_estimated = false;
+      var pe = app.querySelector('#f-q-flow_stress .pestim'); if (pe) { pe.remove(); }
+    }
     if (q.origin_tracked) {
       if (v === null || v === '' || (Array.isArray(v) && !v.length && pv(id) !== null)) {
         S.answers.values[id] = clone(pv(id));
@@ -978,15 +1012,32 @@ APP_JS = r''''use strict';
       }).join('') + '</fieldset>';
   }
 
+  // SPEC26 3.2: the pass's friction is backed out of its route pass's logged force
+  function passFricHtml() {
+    var t = (model().route || {}).pass_friction_from_row;
+    return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
+  }
   function typicalLine(q, ctx) {
     if (!q.origin_tracked || !ctx.origin) { return ''; }
+    // the friction of the pass: a view of the drawing model, redrawn with every check
+    var pf = q.id === 'friction' && ctx.prefix === 'f' ? '<div data-view="passfric">' + passFricHtml() + '</div>' : '';
+    if (pf && (model().route || {}).pass_friction_from_row) { return pf; }
     var p = pv(q.id), out = '';
+    var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
+    if (pe && passEstHtml()) { return pe; }
     if (p !== null && !same(p, ctx.get(q.id))) { out = 'Typical value: ' + esc(fmtVal(q, p)) + '. '; }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return out ? '<div class="typical">' + out + '</div>' : '';
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe;
+  }
+  // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
+  // pass", or the pass is its estimated route row in the built case), marked as on the route row
+  function passEstHtml() {
+    var f = S.answers.pass_flow_stress_estimated;
+    var on = f === true || (f !== false && (model().route || {}).pass_estimated);
+    return on ? '<div class="typical pestim"><span class="badge est">estimated</span> ' + esc(M.pass_estimate_words) + '</div>' : '';
   }
 
   function chipGroup(q, ctx, choices, current, unknownLabel) {
@@ -1050,10 +1101,18 @@ APP_JS = r''''use strict';
     return '';
   }
 
+  // SPEC26 package 3: a field's hint (band_plain) as its label's tooltip (the first sentence) and,
+  // for the route, all of them in one fold under the table
+  function firstSentence(t) { var m = /^(.*?[.;:])(\s|$)/.exec(t || ''); return m ? m[1].replace(/[;:]$/, '.') : (t || ''); }
+  function fieldLabel(f) {
+    var lab = esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '');
+    return f.hint ? '<span class="mark flabt" tabindex="0" data-tip="' + esc(firstSentence(f.hint)) + '" title="' + esc(firstSentence(f.hint)) + '">' + lab + '</span>' : lab;
+  }
   function listEditor(q, ctx) {
     var rows = Array.isArray(ctx.get(q.id)) ? ctx.get(q.id) : [];
-    var h = '<div class="scrollbox"><table class="listedit"><thead><tr>';
-    q.fields.forEach(function (f) { h += '<th scope="col">' + esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '') + '</th>'; });
+    var route = q.id === 'route' && ctx.prefix === 'f', est = route ? routeEstimate() : null;
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"><thead><tr>';
+    q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
     rows.forEach(function (row, i) {
@@ -1061,7 +1120,8 @@ APP_JS = r''''use strict';
       q.fields.forEach(function (f, k) {
         var v = row[f.name], a = ' data-list="' + q.id + '" data-row="' + i + '" data-field="' + f.name + '"';
         // the field's label for the phone layout (one block per entry, labelled fields)
-        var tdo = '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '" data-label="' + esc(f.label + (f.unit_label ? ' (' + f.unit_label + ')' : '')) + '">';
+        var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :
+          '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '" data-label="' + esc(f.label + (f.unit_label ? ' (' + f.unit_label + ')' : '')) + '">';
         var lab = ' aria-label="' + esc(f.label + ', entry ' + (i + 1)) + '"';
         if (f.kind === 'choice') {
           h += tdo + '<select' + a + lab + '>' + f.choices.map(function (c) {
@@ -1071,6 +1131,12 @@ APP_JS = r''''use strict';
           h += tdo + '<input type="text"' + a + lab + ' data-fkind="numbers" value="' + esc(Array.isArray(v) ? v.join(', ') : '') + '"></td>';
         } else if (f.kind === 'text') {
           h += tdo + '<input type="text"' + a + lab + ' data-fkind="text" value="' + esc(v === null || v === undefined ? '' : v) + '"></td>';
+        } else if (route && f.name === 'mean_flow_stress_pa') {
+          // the estimate action (SPEC26 A3 (d)): offered on a row without a flow stress when a
+          // product is chosen; a value it filled shows "estimated" until the person types one
+          h += tdo + '<input type="number" step="any"' + a + lab + ' data-fkind="number" value="' + (isNum(v) ? esc(v) : '') + '">' +
+            (row.mean_flow_stress_estimated && isNum(v) ? '<span class="badge est">estimated</span>' : '') +
+            (!isNum(v) && est ? '<button type="button" class="btn link estact" data-est-row="' + i + '">' + esc(est.action) + '</button>' : '') + '</td>';
         } else {
           h += tdo + '<input type="number" step="any"' + a + lab + ' data-fkind="number" value="' + (isNum(v) ? esc(v) : '') + '"></td>';
         }
@@ -1083,7 +1149,28 @@ APP_JS = r''''use strict';
     h += '</tbody></table></div><button type="button" class="btn" data-list-add="' + q.id + '">Add ' +
       (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
     if (!rows.length) { h += ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    if (route) { h += '<div data-view="routeest">' + routeEstimateHtml() + '</div>' + routeHints(q); }
     return h;
+  }
+  // under the route: the estimated figure with its origin and what it costs, and the action for
+  // every pass without a flow stress; without a product, why it is not offered
+  // the figure of the product chosen now (sent once with the page, band_plain.route_estimate)
+  function routeEstimate() { var pid = val('product'); return pid && M.route_estimates ? M.route_estimates[pid] || null : null; }
+  function routeEstimateHtml() {
+    var r = {estimate: routeEstimate(), estimate_no_product: M.route_estimate_no_product}, rows = Array.isArray(val('route')) ? val('route') : [];
+    var empty = rows.filter(function (x) { return !isNum(x.mean_flow_stress_pa); }).length;
+    var marked = rows.filter(function (x) { return x.mean_flow_stress_estimated && isNum(x.mean_flow_stress_pa); }).length;
+    if (!rows.length || (!empty && !marked)) { return ''; }
+    if (!r.estimate) { return '<p class="small soft estnote">' + esc(r.estimate_no_product) + '</p>'; }
+    return '<div class="estbox"><p class="small"><strong>' + esc(r.estimate.words) + '</strong> ' + esc(r.estimate.cost) + '</p>' +
+      (empty ? '<p><button type="button" class="btn" data-est-all="1">' + esc(r.estimate.all_action) + ' (' + empty + ')</button></p>' : '') +
+      '<details class="small"><summary>Where the figure comes from</summary><p>' + esc(r.estimate.basis) + '</p></details></div>';
+  }
+  function routeHints(q) {
+    return '<details class="more colhints" data-more="routehints"' + (S.openMore && S.openMore.routehints ? ' open' : '') + '><summary>What each column means</summary><dl>' +
+      q.fields.filter(function (f) { return f.hint; }).map(function (f) {
+        return '<dt>' + esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '') + '</dt><dd>' + esc(f.hint) + '</dd>';
+      }).join('') + '</dl><p class="small soft">No hint fills in a value.</p></details>';
   }
 
   function renderQ(q, ctx) {
@@ -1426,7 +1513,8 @@ APP_JS = r''''use strict';
     return '<p class="small" role="status">' + (hits.length ? who + ' is the same as route pass ' + esc(hits.join(', ')) + '.' :
       isSetup() ? 'The pass under study is not one of the route passes: the route is checked pass by pass, each pass as its own case.' :
       'The pass where the bands show is not one of the route passes: the tool treats it as one more pass.') +
-      (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>';
+      (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>' +
+      (r.extra_time ? '<p class="small banner" role="status">' + esc(r.extra_time) + '</p>' : '');
   }
   // the rows of the spray bar (SPEC23 package 11), each from the engine's own row layout: one
   // line of nozzles per row on the barrel scale of the header drawing
@@ -1484,7 +1572,8 @@ APP_JS = r''''use strict';
 
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
     coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
-    rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml};
+    rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml,
+    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;
@@ -1865,6 +1954,9 @@ APP_JS = r''''use strict';
     var pname = '';
     if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = sentenceName(p.name); } }); }); }
     parts.push((isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') + ' ' : '') + (pname || 'strip') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
+    var rt = model().route;
+    if (rt && (rt.logged_force || rt.estimated)) { parts.push('Route: ' + rt.rows.length + ' pass' + (rt.rows.length > 1 ? 'es' : '') + routeCounts(rt) + '.'); }
+    if (rt && rt.extra_time) { parts.push(rt.extra_time); }
     var oc = {measured: sd.measured, estimated: sd.estimated};
     parts.push((sd.starting_point || preset().label) + (oc.measured || oc.estimated ? ', ' + oc.measured + ' value' + (oc.measured === 1 ? '' : 's') + ' measured, ' + oc.estimated + ' estimated' : ', no values of your own yet') +
       (sd.own_mill ? ' (marked as your mill)' : '') + '.');
@@ -2564,6 +2656,39 @@ APP_JS = r''''use strict';
     return svgOpen(w, yb + 22 + xt.h, 'Friction from each pass record') + s + xt.s + '</svg>';
   }
 
+  // SPEC26 package 3: the friction of each route pass on a logged force. The dot is the friction
+  // used; the thin line the two flow-stress ends (5 % lower and higher, the same force); the open
+  // bar, a row below, the range the force allows from the roll contact alone (two separate
+  // uncertainties, drawn apart and never added)
+  function routeFrictionChart(c) {
+    var w = Math.min(760, chartWidth()), lw = Math.min(170, w * 0.3);
+    var rl = rowLabels(c.rows, lw, 34);
+    var vals = []; c.rows.forEach(function (r) { vals.push(r.used); (r.ends || []).concat(r.contact || []).forEach(function (x) { vals.push(x); }); });
+    vals = vals.filter(isNum);
+    var rg = niceRange(Math.min.apply(null, vals), Math.max.apply(null, vals));
+    function X(v) { return lw + (v - rg[0]) / (rg[1] - rg[0]) * (w - lw - 16); }
+    var lg = chartLegend(c, w, 0), top = lg.h + 12, yb = top + rl.total;
+    var s = lg.s + xTicks(ticks(rg[0], rg[1], 4), X, top, yb, function (t) { return sig(t, 3); });
+    var mu = markOf(c, 'used'), me = markOf(c, 'ends'), mc = markOf(c, 'contact');
+    c.rows.forEach(function (r, i) {
+      var y0 = top + rl.tops[i], rowH = rl.hs[i], y = y0 + rowH / 2 - (r.contact ? 5 : 0);
+      s += rowLabel(rl.lines[i], lw - 8, y0 + rowH / 2);
+      if (r.ends && isNum(r.ends[0])) {
+        s += markG('<line class="glyph" data-mark="ends" stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[0]) + '" x2="' + X(r.ends[1]) + '" y1="' + y + '" y2="' + y + '"/>' +
+          '<line stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[0]) + '" x2="' + X(r.ends[0]) + '" y1="' + (y - 4) + '" y2="' + (y + 4) + '"/><line stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[1]) + '" x2="' + X(r.ends[1]) + '" y1="' + (y - 4) + '" y2="' + (y + 4) + '"/>',
+          r.label + ': at a 5 % lower and a 5 % higher flow stress, with the same force, the friction is ' + sig(r.ends[0], 3) + ' to ' + sig(r.ends[1], 3) + ' (no unit)');
+      }
+      if (r.contact) {
+        var yc = y + 11;
+        s += markG(barRect(mc, X(r.contact[0]), yc - 4, X(r.contact[1]) - X(r.contact[0]), 8),
+          r.label + ': from the roll contact alone the force allows a friction between ' + sig(r.contact[0], 3) + ' and ' + sig(r.contact[1], 3) + ' (no unit)');
+      }
+      if (isNum(r.used)) { s += markG(glyph(mu, X(r.used), y), r.label + ': ' + r.line); }
+    });
+    var xt = xTitle(c, yb + 32, w);
+    return svgOpen(w, yb + 22 + xt.h, 'Friction of each route pass on a logged roll force') + s + xt.s + '</svg>';
+  }
+
   // the roll surface over one turn: temperature against angle after the roll gap
   function cycleChart(c) {
     var w = Math.min(860, chartWidth()), l = 34, r = Math.round(Math.min(170, w * 0.3)), hh = 170;
@@ -2865,6 +2990,7 @@ APP_JS = r''''use strict';
     if (c.type === 'bars') { return barsChart(c); }
     if (c.type === 'pass_levels') { return passLevels(c); }
     if (c.type === 'records') { return recordsChart(c); }
+    if (c.type === 'route_friction') { return routeFrictionChart(c); }
     if (c.type === 'cycle') { return cycleChart(c); }
     if (c.type === 'shares') { return sharesChart(c); }
     if (c.type === 'loads') { return loadsChart(c); }
@@ -2884,13 +3010,17 @@ APP_JS = r''''use strict';
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
     if (card.chart) { h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; }
+    if (card.lines && card.lines.length) {
+      // SPEC26 package 3: per pass the friction used and where it came from, one short line each
+      h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';
+    }
     h += '<p class="howto">' + gloss(card.how_to_read) + '</p>' + meaningBlock(card);
     if (card.caveat) { h += '<p class="warnline">' + gloss(card.caveat) + '</p>'; }
     // one fold: the details, then the chart as a list (its text alternative)
     h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
-    return h + '<p class="small soft">From "' + esc(card.group_title) + '" in step 3.</p></section>';
+    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
   }
   // the short "what this means for the mill" block of the roll-model card (at most four lines)
   function meaningBlock(card) {
@@ -3027,7 +3157,8 @@ APP_JS = r''''use strict';
     if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = p.name; } }); }); }
     parts.push(pname ? 'Product: ' + pname + '.' : 'Product: not chosen yet (needed).');
     var r = model().route, n = r && r.rows ? r.rows.length : 0;
-    parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered.' : 'Route: the pass under study alone.');
+    parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered' + routeCounts(r) + '.' : 'Route: the pass under study alone.');
+    if (r && r.extra_time) { parts.push(r.extra_time); }
     var g = sd.exit_gauge, sp = sd.exit_speed;
     parts.push('Pass under study: ' + (isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') : 'gauge not set') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
     var st = (model().setup || {}).product_targets;
@@ -3039,6 +3170,15 @@ APP_JS = r''''use strict';
     if (rd) { parts.push(rd.replace(/^It includes/, 'The run includes')); }
     parts.push((sd.starting_point || preset().label) + (sd.measured || sd.estimated ? ', ' + sd.measured + ' value' + (sd.measured === 1 ? '' : 's') + ' measured, ' + sd.estimated + ' estimated' : ', no values of your own yet') + (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
+  }
+
+  // SPEC26 A3 (d): the passes on a logged force and those with an estimated flow stress, counted
+  // apart from the person's own values
+  function routeCounts(r) {
+    var p = [];
+    if (r && r.logged_force) { p.push(r.logged_force + ' on a logged roll force'); }
+    if (r && r.estimated) { p.push(r.estimated + ' with an estimated flow stress (not your mill\'s value)'); }
+    return p.length ? ', ' + p.join(', ') : '';
   }
 
   // ------------------------------------------------------------------ the margin bar
@@ -3067,13 +3207,26 @@ APP_JS = r''''use strict';
     return s + '<path class="lim" d="M' + MB.mid + ' 0V' + MB.h + '"/></svg>';
   }
 
+  // SPEC26 A5 (c): a row whose status differs between the two ends of the friction range shows
+  // both ends as two short lines in place of one bar
+  function endsHtml(r) {
+    return '<div class="ends2">' + r.ends.map(function (e) { return '<p>' + chip(e.kind, '') + '<span>' + esc(e.text) + '</span></p>'; }).join('') + '</div>';
+  }
   function rowHtml(r, open) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
-    return '<li class="srow r-' + r.kind + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') + '</span></div>' +
-      '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>' +
-      '<div class="s3"><span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> <span class="lm">' + esc(r.limit) + '</span>' + og +
+    return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
+      (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
+      (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
+      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
+  }
+  // SPEC26 3.3: the friction of the pass in one short line, the line on what the logged force
+  // holds, the full sentences behind details
+  function frictionHtml(f) {
+    if (!f) { return ''; }
+    return '<div class="fric' + (f.range ? ' frange' : '') + '"><p class="fl1">' + esc(f.line) + '</p>' + (f.held ? '<p class="fl2">' + esc(f.held) + '</p>' : '') +
+      (f.details.length ? '<details class="rdet"><summary>how this friction was found</summary>' + f.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div>';
   }
   function cannotSayHtml(list, label) {
     if (!list.length) { return ''; }
@@ -3098,6 +3251,7 @@ APP_JS = r''''use strict';
     }).join('') + '</div>';
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
+    body += frictionHtml(p.friction);
     body += p.closest ? '<p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
     body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
     body += p.groups.map(function (g) { return '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + g.rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }).join('');
@@ -3122,13 +3276,15 @@ APP_JS = r''''use strict';
     if (v.scope_sentence) { h += '<p class="banner">' + esc(v.scope_sentence) + '</p>'; }
     if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
+    if (v.estimate_note) { h += '<div class="banner estbanner"><p>' + esc(v.estimate_note.text) + '</p>' + (v.estimate_note.thickness ? '<p>' + esc(v.estimate_note.thickness) + '</p>' : '') + '</div>'; }
     h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.text) + '</p>';
     if (v.headline.route_note) { h += '<p>' + esc(v.headline.route_note) + '</p>'; }
     h += '<p class="route small">Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
       (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
-        chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') + '</li>';
+        chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
+        (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
     h += profileLine(sum, run) + '</section>';
@@ -3660,7 +3816,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -3720,8 +3876,28 @@ APP_JS = r''''use strict';
       var r0 = (val('route') || [])[Number(d.routeUse)];
       if (r0) {
         [['entry_gauge', 'entry_thickness_m'], ['exit_gauge', 'exit_thickness_m'], ['flow_stress', 'mean_flow_stress_pa'], ['friction', 'friction_coefficient'],
-          ['entry_tension', 'entry_tension_pa'], ['exit_tension', 'exit_tension_pa'], ['exit_speed', 'exit_speed_m_s']].forEach(function (p) { if (isNum(r0[p[1]])) { setVal(p[0], r0[p[1]]); } });
+          ['entry_tension', 'entry_tension_pa'], ['exit_tension', 'exit_tension_pa'], ['exit_speed', 'exit_speed_m_s']].forEach(function (p) {
+          // an estimated flow stress stays estimated on the pass (never the person's own value)
+          if (isNum(r0[p[1]])) { setVal(p[0], r0[p[1]], p[0] === 'flow_stress' && r0.mean_flow_stress_estimated ? {origin: 'estimated', fromEstimate: true} : undefined); }
+        });
+        if (r0.mean_flow_stress_estimated && isNum(r0.mean_flow_stress_pa)) { S.answers.pass_flow_stress_estimated = true; }
+        // SPEC26 3.2: a pass on a logged force with no friction: the friction is left at the
+        // typical value, so the pass takes the row's force and its friction is backed out of it
+        if (isNum(r0.measured_roll_force_n) && !isNum(r0.friction_coefficient)) {
+          S.answers.values.friction = clone(pv('friction')); S.answers.origins.friction = 'preset'; S.touched.friction = true; touch();
+        }
         render(); checkNow();
+      }
+    }
+    else if (d.estRow !== undefined || d.estAll) {
+      // SPEC26 A3 (d): the estimated figure, recorded as estimated, on one row or on every row
+      // without a flow stress
+      var est = routeEstimate(), rs = clone(val('route') || []);
+      if (est) {
+        rs.forEach(function (row, i) {
+          if ((d.estAll && !isNum(row.mean_flow_stress_pa)) || String(i) === d.estRow) { row.mean_flow_stress_pa = est.value_mpa; row.mean_flow_stress_estimated = true; }
+        });
+        setVal('route', rs); render(); checkNow();
       }
     }
     else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
@@ -3787,7 +3963,7 @@ APP_JS = r''''use strict';
       }
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
-    else if (d.origin) { S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
+    else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
     else if (d.preset) { setPreset(d.preset); render(); }
     else if (d.profile) { S.profile = d.profile; }
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
@@ -3827,7 +4003,20 @@ APP_JS = r''''use strict';
     else if (d.list) {
       var q = Q[d.list], cur = clone((ctxOf(t) === 'p' ? PEND : FORM).get(q.id) || []), row = cur[Number(d.row)];
       var fk = d.fkind, v = t.tagName === 'SELECT' ? t.value : fk === 'numbers' ? (parseNums(t.value) || []) : fk === 'text' ? t.value : (t.value === '' ? null : Number(t.value));
-      row[d.field] = v; storeQuiet(q.id, cur, t);
+      row[d.field] = v;
+      // SPEC26: a value the person types is their own (the estimate's mark goes); a force they
+      // type is a new reading (the keys of an older one go with it)
+      if (q.id === 'route' && d.field === 'mean_flow_stress_pa' && row.mean_flow_stress_estimated) {
+        delete row.mean_flow_stress_estimated; var b = t.parentNode.querySelector('.badge.est'); if (b) { b.remove(); }
+      }
+      if (q.id === 'route' && d.field === 'mean_flow_stress_pa' && ctxOf(t) === 'f') {
+        // the estimate action follows the field: offered while it is empty
+        var ea = t.parentNode.querySelector('.estact'), es = routeEstimate();
+        if (v === null && !ea && es) { t.insertAdjacentHTML('afterend', '<button type="button" class="btn link estact" data-est-row="' + d.row + '">' + esc(es.action) + '</button>'); }
+        if (v !== null && ea) { ea.remove(); }
+      }
+      if (q.id === 'route' && d.field === 'measured_roll_force_n') { ['measured_provenance', 'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'].forEach(function (k) { delete row[k]; }); }
+      storeQuiet(q.id, cur, t);
     }
     else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '') { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
   });
@@ -3929,6 +4118,7 @@ APP_JS = r''''use strict';
       Object.keys(v).forEach(function (k) {
         if (!Q[k] || v[k] === null) { return; }
         if (k === 'product') { return; }
+        if (k === 'flow_stress') { S.answers.pass_flow_stress_estimated = false; }
         S.answers.values[k] = v[k];
         if (Q[k].origin_tracked) { S.answers.origins[k] = 'estimated'; }
         S.suggested[k] = true; S.touched[k] = true;

@@ -429,7 +429,7 @@ def validate_case(case):
     out['notes'] = list(notes)
 
     p = case['pass']
-    _keys('pass', p, PASS_KEYS, bp.LOGGED_FORCE_KEYS)
+    _keys('pass', p, PASS_KEYS, bp.LOGGED_FORCE_KEYS + (bp.ESTIMATE_MARKER,))
     if p['friction_coefficient'] is None and p.get('measured_roll_force_n') is None:
         raise ValueError('pass needs friction_coefficient or measured_roll_force_n (the roll '
                          'force the mill logged for this pass, from which the friction is '
@@ -442,6 +442,12 @@ def validate_case(case):
         if p[k] is not None or k != 'friction_coefficient':
             _num(f'pass.{k}', p[k], positive=True)
     out['pass'].update(_logged_force('pass', p))    # SPEC26: keys only when entered
+    if bp.ESTIMATE_MARKER in p:                     # SPEC26 review: as on a route row
+        if p[bp.ESTIMATE_MARKER] is not True:
+            raise ValueError(f'pass.{bp.ESTIMATE_MARKER} must be true: it records that the '
+                             'value in mean_flow_stress_pa came from the estimate action; leave '
+                             'it out when the value is your own')
+        out['pass'][bp.ESTIMATE_MARKER] = True
     if not out['pass']['exit_thickness_m'] < out['pass']['entry_thickness_m']:
         raise ValueError('pass.exit_thickness_m must be below pass.entry_thickness_m')
 

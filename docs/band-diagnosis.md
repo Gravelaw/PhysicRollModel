@@ -2356,6 +2356,15 @@ products; how do I change the values?"* A case file holds three kinds of input: 
 diagnosis you edit all three in one case file. For the product survey (section 3.10) you
 give the tool a case file of your machine and it takes only the machine keys from it.
 
+**In the guided app** the route (`schedule`) is one list question on both paths with the field
+"Roll force (measured)" (`measured_roll_force_n`, kN in the app; a force typed there gets
+`measured_provenance` "entered in the band app"); flow stress and friction may be left empty
+where the force or a hardening law used for every pass stands in, and a row without a flow stress
+can take the product's estimated figure through the explicit action "Use an estimated figure"
+(`mean_flow_stress_estimated: true` on the row). The pass under study takes its route row's
+force when its friction is left at the typical value (register L-APP-14). Forward slip and
+torque of a logged pass stay case-file keys. See `docs/band-app.md`, section 11.7.
+
 **(a) The machine specification.** These keys describe the stand and the line; the product
 survey takes exactly these from your file (`physicroll/band_survey.py`, `MACHINE_KEYS`, and
 the result lists them under `mills.<kind>.keys_taken`). All values are SI units.

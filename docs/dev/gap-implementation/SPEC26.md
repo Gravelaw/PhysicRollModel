@@ -221,6 +221,52 @@ These hold over the packages below.
   a two-end row is wordy in the report; the app shows the friction, its source and its range as
   one short line per pass with the rest behind details, and a row that depends on the friction
   range with both ends as two short lines.
+- **A6, package 3 as built (the app).** New: `tests/test_band_app_route_force.py` (12 tests,
+  about 22 s, one live quick run). No scenario or artifact changes; all nine committed pairs
+  regenerate byte-identically. As built:
+  (a) the route question (one list question on both paths; the causes path keeps its pins
+  31 / 44 / 223 questions, 29 ask-first, 14 groups, 139 group questions): a field "Roll force
+  (measured)" after friction; flow stress and friction optional; a fold "What each column
+  means" and a tooltip per column label; a row is checked after it is built and the message
+  names the pass and what it needs with the ways out (the hardening questions are named where
+  they are: "What are you rolling?, More details, Hardening");
+  (b) the estimate (A3 (d)): a row with an empty flow stress shows "Use an estimated figure",
+  and "Use it for every pass without a flow stress (n)" sits under the table; both only when a
+  product is chosen (else a line says why); the box shows the figure with its origin and the
+  two sentences on its weakness (the example's 0.019 against 0.030 on the first pass, and that
+  it can take the thickness check of the whole route); a filled field shows "estimated" until a
+  value is typed; the case carries `mean_flow_stress_estimated`; the side panel counts the
+  passes on a logged force and on an estimated flow stress;
+  (c) the pass under study (`band_plain._pass_force_rule`): it takes its route row's force when
+  that row is the same pass, has a force and no friction, and the pass's friction is left at
+  the typical value; an entered friction is kept and compared. A friction backed out of a force
+  counts as neither measured nor preset in the trust rule, and when the flow stress behind it is
+  the estimate the trust is capped at low (register L-APP-14);
+  (d) the result: on the first screen a short line under each pass ("friction 0.0300, from your
+  logged roll force", a range where the rolls touch, "(estimated flow stress)" where it
+  applies); in the pass tab the friction line, the line that only the roll force against the
+  mill's maximum is held, the "rests on the flow stress" tags, and a row that depends on the
+  friction range with its two ends as two lines; with estimates a box at the top names the
+  passes and which thickness rows cannot be assessed, in the result's own words. On the causes
+  path a card "Friction of the route passes" when a pass has a logged force;
+  (e) a worked example on the set-up path, "the battery-foil route from logged roll forces"
+  (about 20 s quick);
+  (f) two engine changes made in the review round: the marker `mean_flow_stress_estimated` is
+  accepted on the pass as on a route row, so the pass under study's record and sentences read
+  "with an estimated flow stress" (before, they said "with your flow stress" for a value that
+  came from the estimate action); and when a pass's gauge sensitivities cannot be formed and
+  its friction was backed out, the reason gains one clause from what the engine knows
+  (`setup_check._backed_out_clause`): the friction, "with an estimated flow stress" when the
+  marker is set, and, only when the friction lies outside the accepted run of the back-out's
+  scan, that it lies at the edge of what the roll-gap model accepts (the flat-estimate S1:
+  0.0193 below the lowest accepted 0.0204);
+  (g) not-assessable reasons shown in the app leave out the engine's parenthesis that carries
+  key names; a half-space model with forces to back out announces its time
+  (`HALF_SPACE_BACKOUT_S`, about 90 s a pass; no screenshot).
+  Noted, not changed: on the pass question the origin radio still reads "Left at the typical
+  value" when the estimated mark shows; a worked example's product cannot be cleared to "Not
+  chosen"; the pass-name column truncates long labels on desktop. These go to the interface
+  review's fix list (`ux-review`).
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

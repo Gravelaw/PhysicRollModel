@@ -573,3 +573,86 @@ class CoarseRunTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ReviewPackage3Test(unittest.TestCase):
+    """SPEC26 package 3 review: the estimate's marker on the pass under study, and the clause a
+    reason gains when the gauge sensitivities of a pass on a backed-out friction cannot be
+    formed."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.route = _Route.get()
+
+    def test_the_marker_on_the_pass(self):
+        raw = _raw('setup_check_forces')
+        ref = bd.validate_case(copy.deepcopy(raw))
+        self.assertNotIn(bp.ESTIMATE_MARKER, ref['pass'])              # absent equals today
+        raw['pass'][bp.ESTIMATE_MARKER] = True
+        out = bd.validate_case(copy.deepcopy(raw))
+        self.assertIs(out['pass'][bp.ESTIMATE_MARKER], True)
+        self.assertEqual({k: v for k, v in out['pass'].items() if k != bp.ESTIMATE_MARKER},
+                         ref['pass'])
+        raw['pass'][bp.ESTIMATE_MARKER] = False
+        with self.assertRaises(ValueError) as cm:
+            bd.validate_case(copy.deepcopy(raw))
+        self.assertIn(f'pass.{bp.ESTIMATE_MARKER} must be true', str(cm.exception))
+        # the pass under study's record reads estimated and says so in its sentence
+        p = self.route['F2']
+        case = copy.deepcopy(p['sub'])
+        case['pass'].update(friction_coefficient=None, measured_roll_force_n=p['force_n'],
+                            measured_provenance='test')
+        plain = bp.route_friction_finish(bp.route_friction(copy.deepcopy(case), p['cache'], []),
+                                         case)['rows'][0]
+        self.assertEqual(plain['flow_stress_source'], 'entered')
+        self.assertIn('with your flow stress of 180 MPa', plain['words'])
+        case['pass'][bp.ESTIMATE_MARKER] = True
+        row = bp.route_friction_finish(bp.route_friction(case, p['cache'], []), case)['rows'][0]
+        self.assertEqual((row['label'], row['flow_stress_source']), ('case pass', 'estimated'))
+        self.assertIn('with an estimated flow stress of 180 MPa', row['words'])
+        self.assertIn(bp.ESTIMATE_SENTENCE, row['words'])
+        # the report prints the pass under study with the estimate named
+        from physicroll import band_report
+        html = band_report._route_friction_block({'process': {'route_friction': {
+            'status': bp.ROUTE_FRICTION_STATUS, 'rows': [row], 'limitations': []}}})
+        self.assertIn('<b>the pass under study</b>: Friction 0.0', html)
+        self.assertIn('with an estimated flow stress of 180 MPa', html)
+        self.assertNotIn('with your flow stress', html)
+
+    def test_the_clause_on_the_flat_estimate_case(self):
+        """S1 with the product's one figure (180 MPa against its own 150) and the force of the
+        forces demo: the friction backed out lies below the lowest friction the sheet model
+        accepted on the scan, which the clause says; a friction inside the accepted run gets
+        the friction only; an entered friction gets nothing."""
+        p = self.route['S1']
+        sub = copy.deepcopy(p['sub'])
+        src = dict(sub['pass'], mean_flow_stress_pa=180e6, friction_coefficient=None)
+        force = _raw('setup_check_forces')['schedule'][0]['measured_roll_force_n']
+        bo = bp.route_back_out(bd._BiteCache(sub), sub, src, force)
+        self.assertEqual(bo['status'], 'FOUND')
+        rf = {'friction_source': 'backed_out_of_logged_force', 'friction_used': bo['value'],
+              'flow_stress_source': 'estimated', 'model': bo['model'], 'back_out': bo}
+        lo = bo['reach']['accepted_friction_on_scan'][0]
+        self.assertLess(bo['value'], lo)
+        clause = sc._backed_out_clause(rf)
+        self.assertEqual(clause, f' at the friction backed out of your logged roll force with an '
+                                 f'estimated flow stress, {sc._g(bo["value"])}, which lies below '
+                                 'the lowest friction the sheet roll-gap model accepted on the '
+                                 f'scan of this pass ({sc._g(lo)}): at the lower edge of what it '
+                                 'accepts')
+        self.assertEqual(sc._g(bo['value']), '0.0193')
+        inside = dict(rf, friction_used=0.03, flow_stress_source='entered')
+        self.assertEqual(sc._backed_out_clause(inside),
+                         ' at the friction backed out of your logged roll force, 0.03')
+        self.assertEqual(sc._backed_out_clause(dict(rf, friction_source='entered')), '')
+        self.assertEqual(sc._backed_out_clause(None), '')
+        # in the reason of a pass whose gauge sensitivities could not be formed
+        ctx = type('Ctx', (), {})()
+        ctx.route_friction = {'S1': dict(rf, label='S1')}
+        ctx.local_states = {'S1': {'setup_gauge_forces': {'status': 'FAILED',
+                                                          'reason': 'gauge forces: x'}}}
+        f, why = sc._forces_of(ctx, {'label': 'S1', 'is_case_pass': False},
+                               ctx.local_states['S1'])
+        self.assertIsNone(f)
+        self.assertTrue(why.startswith('the gauge sensitivities of this pass could not be formed'
+                                       + clause + ' ('), why)

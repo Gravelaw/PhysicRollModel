@@ -573,6 +573,10 @@ def page_meta(store):
                                                   in bpl.SETUP_MILL_SUBHEADINGS.get(g[0], ())]}
                                  for g in bpl.SETUP_MILL_FOLDS],
             'setup_words': bpl.SETUP_WORDS, 'setup_stages': list(bpl.SETUP_STAGES),
+            # SPEC26 package 3: the estimated flow stress the route offers, per product
+            'route_estimates': {p.id: bpl.route_estimate(p.id) for p in bprod.products()},
+            'route_estimate_no_product': bpl.ESTIMATE_NO_PRODUCT,
+            'pass_estimate_words': bpl.PASS_ESTIMATE_WORDS,
             'sensitivity_stages': list(bpl.SENSITIVITY_STAGES),
             'weak_nozzle_level': bpl.WEAK_NOZZLE_LEVEL,
             'trust_rule': bpl.TRUST_RULE, 'limitations': list(bpl.STANDING_LIMITATIONS),
