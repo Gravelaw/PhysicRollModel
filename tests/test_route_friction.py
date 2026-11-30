@@ -294,6 +294,143 @@ class PassRecordsFallbackTest(unittest.TestCase):
         self.assertIn('rejected', r['secant_reason'])
 
 
+_GRID = [math.exp(math.log(bp.IDENT_BRACKET[0]) + math.log(bp.IDENT_BRACKET[1] /
+                                                        bp.IDENT_BRACKET[0]) * i
+                  / (bp.FORCE_SCAN_POINTS - 1)) for i in range(bp.FORCE_SCAN_POINTS)]
+
+
+def _stub(window, slope=1.0):
+    """A solver accepting scan indices ``window`` (and frictions between them), force
+    1 MN * (mu/0.03)**slope; refused elsewhere."""
+    lo, hi = _GRID[window[0]], _GRID[window[-1]]
+
+    def solve(mu):
+        if not lo * (1 - 1e-12) <= mu <= hi * (1 + 1e-12):
+            raise ValueError('Coulomb shear exceeds material shear yield')
+        return 1e6 * (mu / 0.03) ** slope
+    return solve
+
+
+class ScanRootTest(unittest.TestCase):
+    """Review: a root on an accepted scan point is found whatever its neighbours are."""
+
+    def _check(self, solve, i, others=()):
+        force = solve(_GRID[i])
+        r = bp.friction_from_force(solve, force)
+        self.assertEqual(r['status'], 'FOUND', r)
+        self.assertEqual(r['value'], _GRID[i])
+        self.assertEqual(r['residual_ln'], 0.0)
+        self.assertEqual(r['bracket'], [_GRID[i], _GRID[i]])
+        self.assertEqual(r['solves'], bp.FORCE_SCAN_POINTS)    # the scan only
+        self.assertEqual(r['reach']['accepted_friction_on_scan'],
+                         [_GRID[min(others + (i,))], _GRID[max(others + (i,))]])
+        return r
+
+    def test_root_on_the_last_first_and_an_interior_accepted_point(self):
+        self._check(_stub(range(4, 7)), 6, (4,))              # last accepted, refused above
+        self._check(_stub(range(4, 7)), 4, (6,))              # first accepted, refused below
+        self._check(_stub(range(4, 7)), 5, (4, 6))            # interior
+        self._check(_stub(range(5, 13)), 5, (12,))            # next to a refused one, below
+
+    def test_within_tolerance_takes_the_smallest_residual(self):
+        """Two accepted points within FORCE_TOL_LN (a flat stretch): the smaller residual."""
+        def flat(mu):
+            if mu > _GRID[7] * (1 + 1e-12):
+                raise ValueError('Coulomb shear exceeds material shear yield')
+            k = min(range(13), key=lambda j: abs(math.log(mu / _GRID[j])))
+            return 1e6 * math.exp({6: 4e-7, 7: -2e-7}.get(k, -0.1 * (7 - k)))
+        r = bp.friction_from_force(flat, 1e6)
+        self.assertEqual((r['status'], r['value']), ('FOUND', _GRID[7]))
+        self.assertAlmostEqual(r['residual_ln'], -2e-7, delta=1e-15)
+
+    def test_sign_change_across_a_refused_stretch(self):
+        """Below the logged force under a refused stretch, above it after: never an Illinois
+        step on two points of one sign; the stretch's edges are searched, and with no
+        accepted friction there NOT_CONVERGED names the two scan points."""
+        def holed(mu):
+            if _GRID[6] * (1 + 1e-12) < mu < _GRID[9] * (1 - 1e-12):
+                raise ValueError('no unique interior neutral point')
+            return 1e6 * mu / 0.03
+        r = bp.friction_from_force(holed, 1e6 * 0.06 / 0.03)
+        self.assertEqual(r['status'], 'NOT_CONVERGED')
+        self.assertEqual(r['bracket'], [_GRID[6], _GRID[9]])
+        self.assertIn('passes the logged force', r['reason'])
+
+        def narrower(mu):                                    # accepted again from 0.05
+            if _GRID[6] * (1 + 1e-12) < mu < 0.05:
+                raise ValueError('no unique interior neutral point')
+            return 1e6 * mu / 0.03
+        r = bp.friction_from_force(narrower, 1e6 * 0.055 / 0.03)
+        self.assertEqual(r['status'], 'FOUND')
+        self.assertAlmostEqual(r['value'], 0.055, delta=0.055 * bp.FORCE_IDENTITY_REL_TOL)
+
+    def test_the_reported_case_on_the_sheet_model(self):
+        """The set-up demo's S3 on the sheet (Hitchcock) model, whose accepted window ends at the
+        scan point nearest 0.03: the force there (883733.66 N, as the search evaluates it) gave
+        NOT_CONVERGED; it is found at that scan point."""
+        p = _Route.get()['S3']
+        mu = min(_GRID, key=lambda m: abs(m - 0.03))
+        solve, _ = bp._force_solver(p['cache'], p['sub'], p['sub']['pass'], 'hitchcock')
+        force = solve(mu)
+        self.assertAlmostEqual(force, 883733.6616793188, delta=1.0)
+        with self.assertRaises(ValueError):
+            solve(_GRID[_GRID.index(mu) + 1])                 # the next scan point is refused
+        r = bp.route_back_out(p['cache'], p['sub'], p['sub']['pass'], force,
+                              state_model='hitchcock')
+        self.assertEqual(r['status'], 'FOUND')
+        self.assertEqual(r['value'], mu)
+        self.assertEqual(r['residual_ln'], 0.0)
+        self.assertEqual(r['bracket'], [mu, mu])
+        self.assertEqual(r['reach']['accepted_friction_on_scan'][1], mu)
+
+
+class ResultTextTest(unittest.TestCase):
+    """Review: no result value is a docstring (its text depends on the Python version: 3.13
+    strips the common indentation at compile time, older versions keep it)."""
+    DOCSTRING_TRACE = re.compile(r'``|\n {4}')
+
+    def test_no_committed_result_carries_a_docstring(self):
+        folder = os.path.join(ROOT, 'artifacts', 'band_diagnosis')
+        names = sorted(n for n in os.listdir(folder) if n.endswith('.result.json'))
+        self.assertGreaterEqual(len(names), 10)
+
+        def walk(o, path):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    yield from walk(v, f'{path}.{k}')
+            elif isinstance(o, list):
+                for i, v in enumerate(o):
+                    yield from walk(v, f'{path}[{i}]')
+            elif isinstance(o, str) and self.DOCSTRING_TRACE.search(o):
+                yield path
+        for name in names:
+            with open(os.path.join(folder, name), encoding='utf-8') as fh:
+                self.assertEqual(list(walk(json.load(fh), '')), [], name)
+
+    def test_the_model_rule_is_its_own_sentence(self):
+        self.assertIsNone(self.DOCSTRING_TRACE.search(bp.ROUTE_MODEL_RULE))
+        self.assertNotIn('\n', bp.ROUTE_MODEL_RULE)
+        self.assertNotIn('1.2', bp.ROUTE_MODEL_RULE)
+        p = _Route.get()['F2']
+        case = copy.deepcopy(p['sub'])
+        case['pass'].update(friction_coefficient=0.03, measured_roll_force_n=p['force_n'],
+                            measured_provenance='test')
+        out = bp.route_friction_finish(bp.route_friction(case, p['cache'], []), case)
+        self.assertIs(out['basis']['model_rule'], bp.ROUTE_MODEL_RULE)
+        self.assertIs(out['basis']['search'], bp.ROUTE_SEARCH_RULE)
+        self.assertIsNone(self.DOCSTRING_TRACE.search(bp.ROUTE_SEARCH_RULE))
+        self.assertNotIn('\n', bp.ROUTE_SEARCH_RULE)
+        for part in ('already matches', 'first pair', 'refused stretch', 'edge of the accepted'):
+            self.assertIn(part, bp.ROUTE_SEARCH_RULE)
+        with open(os.path.join(ROOT, 'artifacts', 'band_diagnosis',
+                               'setup-check-forces-demo.result.json'), encoding='utf-8') as fh:
+            demo = json.load(fh)
+        self.assertEqual(demo['process']['route_friction']['basis']['model_rule'],
+                         bp.ROUTE_MODEL_RULE)
+        self.assertEqual(demo['process']['route_friction']['basis']['search'],
+                         bp.ROUTE_SEARCH_RULE)
+
+
 def _row(status, source='backed_out_of_logged_force', fs_source='entered', ends=True):
     reach = {'force_at_edge_n': 2.1e6, 'edge_friction': 0.047, 'edge_reason': 'the friction '
              'would reach the shear strength of the strip', 'edge_model_message': 'x'}

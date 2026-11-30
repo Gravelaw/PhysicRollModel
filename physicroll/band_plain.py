@@ -2972,6 +2972,38 @@ SETUP_SECTION_DEFAULTS = {'product': None, 'route_labels': None, 'targets': None
 PRODUCT_REQUIRED_TEXT = 'Choose the product: the limits come from it.'
 
 
+def _product_name(pid):
+    try:
+        return bprod.product(pid).name
+    except (KeyError, ValueError, AttributeError):
+        return next((p.name for p in bprod.products() if p.id == pid), str(pid))
+
+
+def setup_product_notice(answers, preset):
+    """The set-up path's one product (SPEC24 package 10 review): a starting point whose set-up
+    check names another product than its material's is told once, under the product question,
+    which product the check uses now (the one chosen there). [] off the set-up path or when
+    the starting point's set-up product is not set or is the material's."""
+    if (answers or {}).get('way_in') != 'setup':
+        return []
+    try:
+        base = _preset_of(preset)['case']
+    except (ValueError, TypeError, KeyError):
+        return []
+    sc_ = base.get('setup_check')
+    own = sc_.get('product') if isinstance(sc_, dict) else None
+    mat = (base.get('material') or {}).get('product')
+    if own is None or own == mat:
+        return []
+    chosen = ((answers or {}).get('values') or {}).get('product')
+    now = (f'The check here uses the product chosen below: {_product_name(chosen)}.' if chosen
+           else 'Choose the product below: the check here uses the product chosen there.')
+    return [{'question': 'product', 'kind': 'check',
+             'text': f'This case file checked the set-up against {_product_name(own)}, not '
+                     'against the product of its material ('
+                     + (_product_name(mat) if mat else 'none chosen') + '). ' + now}]
+
+
 def _setup_tidy(case, values):
     """SPEC24 package 10: the case of the set-up path. The product is required (the limits come
     from it); the set-up check is described (``SETUP_SECTION_DEFAULTS`` when the starting point
@@ -2983,7 +3015,12 @@ def _setup_tidy(case, values):
     sc_ = case.get('setup_check')
     if not isinstance(sc_, dict):
         sc_ = case['setup_check'] = dict(SETUP_SECTION_DEFAULTS)
-    if case['material'].get('product') is None and sc_.get('product') is None:
+    # one product on the app's set-up path: the one the product question shows
+    # (material.product); a case file's own set-up product is not carried (the check then
+    # follows the material, and the page says so where the product is chosen:
+    # ``setup_product_notice``); a case file run from the command line keeps it
+    sc_['product'] = None
+    if case['material'].get('product') is None:
         raise AnswerError(PRODUCT_REQUIRED_TEXT, 'product')
     sc_['sensitivity'] = None
     t = sc_.get('targets')
@@ -3509,8 +3546,10 @@ def reconcile_answers(answers, preset):
     the barrel length and the nozzle pitch) are reset to "Don't know" — never re-mapped — with a
     notice of kind 'reset'. Values that are still accepted by the engine but now lie outside the
     strip or the roll (band positions, band width, incoming ridges, strip centre) are left as
-    entered with a notice of kind 'check'. Nothing is changed silently: the caller shows every
-    notice, and a run is not started while a 'reset' notice is pending."""
+    entered with a notice of kind 'check'; so is, on the set-up path, a starting point whose
+    set-up product differs from its material's (``setup_product_notice``). Nothing is changed
+    silently: the caller shows every notice, and a run is not started while a 'reset' notice
+    is pending."""
     _norm_answers(answers)                         # the same checks as case_from_answers
     answers = answers or {}
     notices = []
@@ -3521,14 +3560,15 @@ def reconcile_answers(answers, preset):
     try:
         case = case_from_answers(probe, preset)
     except (ValueError, TypeError, KeyError):
-        return answers, []                         # validation reports the real problem
+        # validation reports the real problem
+        return answers, setup_product_notice(answers, preset)
     out = copy.deepcopy(answers)
     vals = out.setdefault('values', {})
     try:
         n_header = len(nozzle_layout(case)) if case.get('width_model') else None
         n_cover = _coverage_nozzle_count(case)
     except ValueError:
-        return answers, []
+        return answers, setup_product_notice(answers, preset)
     levels = vals.get('nozzle_levels')
     if n_header is not None and isinstance(levels, list) and len(levels) != n_header:
         vals['nozzle_levels'] = None
@@ -3589,7 +3629,7 @@ def reconcile_answers(answers, preset):
                             'text': f'The strip ({width_mm:.0f} mm) does not fit on the roll '
                                     f'barrel ({barrel * 1000:.0f} mm) where it is placed. Check '
                                     'the strip width, the barrel length or the strip centre.'})
-    return out, notices
+    return out, notices + setup_product_notice(out, preset)
 
 
 # ============================================================================= drawing model

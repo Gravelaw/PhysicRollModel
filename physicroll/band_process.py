@@ -1824,6 +1824,7 @@ IDENT_BRACKET = (0.003, 0.3)
 IDENT_REL_TOL = 1e-4               # relative, in the matched quantity
 IDENT_MAX_SOLVES = 12              # secant of mu_F
 IDENT_REFINE_SOLVES = 8            # refinement of a scan root (slip, torque) [D]
+IDENT_EDGE_HALVINGS = 6            # halvings of a refused stretch's edge [D, as the route's]
 IDENT_SCAN = (0.4, 2.5, 9)         # geometric scan around mu_F
 IDENT_EXPONENT_STEP = 0.01         # mu_F*(1 +- 0.01)
 IDENT_CONSISTENT_LIMIT = 2.0       # |normalised residual|
@@ -1989,53 +1990,117 @@ def _scan(solver, center):
 
 def _scan_root(solver, scan, name, meas, unc, center):
     """Step 2: the root of quantity ``name`` on the scan nearest ``center``, refined by
-    Illinois regula falsi in ln mu."""
-    pts = []
+    Illinois regula falsi in ln mu. In order: the centre when it already meets the test; the
+    sign change between neighbouring accepted scan points nearest the centre (a refused point,
+    or a force or torque not above zero, is not accepted), refined; where such a bracket spans
+    refused points and its refinement meets a refusal, both edges of the refused stretch are
+    searched by ``IDENT_EDGE_HALVINGS`` halvings each; else an accepted scan point that meets
+    the test, whatever its neighbours (nearest the centre); else not found with a plain reason
+    (a refused stretch where the value passes the measured one is named)."""
+    vals = []
     for m, st in scan:
         v = None if st is None else _quantity_of(st, name)
-        if v is not None and (name == 'slip' or v > 0):
-            pts.append((m, _match_error(name, v, meas, unc)))
-    if not pts:
+        vals.append(None if v is None or (name != 'slip' and v <= 0) else
+                    _match_error(name, v, meas, unc))
+    acc = [i for i, gv in enumerate(vals) if gv is not None]
+    if not acc:
         return _not_found('the model returns no value of this quantity on the scan')
-    for m, (g, ok) in pts:
-        if ok and m == center:
-            return {'status': 'FOUND', 'value': m, 'multiple_roots': False, 'roots_on_scan': 1}
-    brackets = [(a, ga, b, gb) for (a, (ga, _)), (b, (gb, _)) in zip(pts, pts[1:])
-                if ga == 0 or ga * gb < 0]
-    if not brackets:
-        vals = [_quantity_of(st, name) for _, st in scan if st is not None]
-        return _not_found(f'no friction between {scan[0][0]:.4g} and {scan[-1][0]:.4g} reproduces '
-                          f'the measured value {meas:.4g} (model range {min(vals):.4g} to '
-                          f'{max(vals):.4g})')
-    a, ga, b, gb = min(brackets, key=lambda t: abs(math.log(math.sqrt(t[0] * t[2]) / center)))
-    la, lb, side = math.log(a), math.log(b), 0
-    value = None
-    for _ in range(IDENT_REFINE_SOLVES):
-        lc = (la * gb - lb * ga) / (gb - ga) if gb != ga else 0.5 * (la + lb)
-        mc = math.exp(lc)
-        st = solver(mc)
+    for i in acc:
+        if vals[i][1] and scan[i][0] == center:
+            return {'status': 'FOUND', 'value': center, 'multiple_roots': False,
+                    'roots_on_scan': 1}
+
+    def g(m):
+        st = solver(m)
         v = None if st is None else _quantity_of(st, name)
-        if v is None or (name != 'slip' and v <= 0):
-            return _not_found(f'the bite model rejected the pass at friction {mc:.4g}')
-        gc, ok = _match_error(name, v, meas, unc)
-        if ok:
-            value = mc
-            break
-        if (gc > 0) == (gb > 0):
-            lb, gb = lc, gc
-            if side == 1:
-                ga /= 2
-            side = 1
-        else:
-            la, ga = lc, gc
-            if side == -1:
-                gb /= 2
-            side = -1
-    if value is None:
-        return _not_found(f'refinement not converged in {IDENT_REFINE_SOLVES} solves '
-                          f'(between {math.exp(la):.5g} and {math.exp(lb):.5g})')
-    return {'status': 'FOUND', 'value': value, 'multiple_roots': len(brackets) > 1,
-            'roots_on_scan': len(brackets)}
+        return None if v is None or (name != 'slip' and v <= 0) else \
+            _match_error(name, v, meas, unc)
+
+    def refine(a, ga, b, gb):
+        """(value, None) or (None, (refused, reason))."""
+        la, lb, side = math.log(a), math.log(b), 0
+        for _ in range(IDENT_REFINE_SOLVES):
+            lc = (la * gb - lb * ga) / (gb - ga) if gb != ga else 0.5 * (la + lb)
+            mc = math.exp(lc)
+            r = g(mc)
+            if r is None:
+                return None, (True, f'the bite model rejected the pass at friction {mc:.4g}')
+            gc, ok = r
+            if ok:
+                return mc, None
+            if (gc > 0) == (gb > 0):
+                lb, gb = lc, gc
+                if side == 1:
+                    ga /= 2
+                side = 1
+            else:
+                la, ga = lc, gc
+                if side == -1:
+                    gb /= 2
+                side = -1
+        return None, (False, f'refinement not converged in {IDENT_REFINE_SOLVES} solves '
+                             f'(between {math.exp(la):.5g} and {math.exp(lb):.5g})')
+
+    def halve(i, j):
+        """From accepted scan point i toward refused neighbour j: a point that meets the test,
+        or an accepted point of the other sign refined against the last accepted one."""
+        a, b, ga = scan[i][0], scan[j][0], vals[i][0]
+        for _ in range(IDENT_EDGE_HALVINGS):
+            m = math.sqrt(a * b)
+            r = g(m)
+            if r is None:
+                b = m
+                continue
+            gm, ok = r
+            if ok:
+                return m
+            if gm * ga < 0:
+                return (refine(a, ga, m, gm) if a < m else refine(m, gm, a, ga))[0]
+            a, ga = m, gm
+        return None
+
+    def across(i, k):
+        """A sign change between accepted scan points i < k with refused points between."""
+        for e, toward in ((i, i + 1), (k, k - 1)):
+            v = halve(e, toward)
+            if v is not None:
+                return v
+        return None
+
+    def near(m):
+        return abs(math.log(m / center))
+
+    brackets = [(i, k) for i, k in zip(acc, acc[1:])
+                if vals[i][0] == 0 or vals[i][0] * vals[k][0] < 0]
+    hits = [i for i in acc if vals[i][1]]
+    why = None
+    if brackets:
+        i, k = min(brackets, key=lambda t: near(math.sqrt(scan[t[0]][0] * scan[t[1]][0])))
+        value, why = refine(scan[i][0], vals[i][0], scan[k][0], vals[k][0])
+        if value is None and why[0] and k > i + 1:
+            value = across(i, k)
+            if value is None:
+                why = (True, _refused_stretch(scan[i][0], scan[k][0], meas))
+        if value is not None:
+            return {'status': 'FOUND', 'value': value, 'multiple_roots': len(brackets) > 1,
+                    'roots_on_scan': len(brackets)}
+    if hits:
+        i = min(hits, key=lambda t: near(scan[t][0]))
+        n = len(hits) + sum(1 for a, b in brackets if not (vals[a][1] or vals[b][1]))
+        return {'status': 'FOUND', 'value': scan[i][0], 'multiple_roots': n > 1,
+                'roots_on_scan': n}
+    if why is not None:
+        return _not_found(why[1])
+    measured = [_quantity_of(st, name) for _, st in scan if st is not None]
+    measured = [v for v in measured if v is not None]
+    return _not_found(f'no friction between {scan[0][0]:.4g} and {scan[-1][0]:.4g} reproduces '
+                      f'the measured value {meas:.4g} (model range {min(measured):.4g} to '
+                      f'{max(measured):.4g})')
+
+
+def _refused_stretch(lo, hi, meas):
+    return (f'the bite model refuses the pass between friction {lo:.4g} and {hi:.4g}, where '
+            f'its value passes the measured value {meas:.4g}')
 
 
 def _objective(st, meas, unc):
@@ -2506,6 +2571,33 @@ ROUTE_FRICTION_LIMITATIONS = [
     'the foil model gives a lower friction than the sheet model on the sheet passes).']
 
 
+# the search of ``friction_from_force`` as a result states it (a plain sentence, as the model
+# rule below)
+ROUTE_SEARCH_RULE = (
+    f'The model force is computed at {FORCE_SCAN_POINTS} frictions spaced evenly in '
+    f'ln(friction) from {IDENT_BRACKET[0]:g} to {IDENT_BRACKET[1]:g}. A scan friction whose '
+    f'force already matches the logged force (|ln(F/F_logged)| at most {FORCE_TOL_LN:g}) is '
+    'the answer, the closest one where several do. Otherwise the first pair of neighbouring '
+    'accepted frictions whose forces lie on either side of the logged force is narrowed down '
+    'by regula falsi in ln(friction) to that tolerance. Where the force passes the logged '
+    'force only across frictions the model refuses, each edge of that refused stretch is '
+    f'halved {FORCE_EDGE_HALVINGS} times to look for an accepted friction on the other side, '
+    'and without one the search stops there. Where the force stays on one side, the edge of '
+    f'the accepted range on the side the force points to is halved {FORCE_EDGE_HALVINGS} times '
+    'in the same way, and without a root the furthest force the model reaches is reported.')
+# the model rule of ``route_back_out`` as a result states it (its own sentence: a result never
+# carries a docstring, whose text depends on the Python version)
+ROUTE_MODEL_RULE = (
+    'The friction is backed out on the pass\'s own roll-gap model. With the sheet, the foil or '
+    'the half-space model chosen in the model options, that model only; with the automatic '
+    'choice, the sheet model first, and when it finds the friction that is the pass\'s model; '
+    'otherwise the foil model (the half-space model for the automatic half-space choice), and '
+    'where the sheet model also accepts the friction found there, or the engine\'s own bite at '
+    'that friction takes another model, the status says the model switches at this friction '
+    '(the engine would derive another bite there, whose force differs). The two flow-stress '
+    'ends use the pass\'s model only.')
+
+
 def _plain_model_reason(message):
     """The roll-gap model's own refusal message in plain words (the raw message is kept beside
     it in the result)."""
@@ -2528,13 +2620,18 @@ def friction_from_force(solve, force_n):
     """Friction whose model force equals ``force_n`` (SPEC26 1.2, section 0 item 2).
 
     ``solve(mu)`` returns the model force [N] or raises ``ValueError`` (the model refuses).
-    The search: ``FORCE_SCAN_POINTS`` frictions geometric over ``IDENT_BRACKET``; Illinois in
-    ln(mu) on the first sign change of ln(F/F_logged) between adjacent accepted points, to
-    ``FORCE_TOL_LN``; with no sign change, ``FORCE_EDGE_HALVINGS`` halvings of the accepted
-    run's edge on the side the force points to (force rises with friction), then the reach is
-    reported. L3: the bracket is two evaluated points of opposite sign; the residual at the
-    returned friction is evaluated and decides. Returns ``{status, value, solves, reach,
-    residual_ln, bracket}``; ``status`` one of ``FOUND``, ``ABOVE_MODEL_REACH``,
+    The search: ``FORCE_SCAN_POINTS`` frictions geometric over ``IDENT_BRACKET``; an accepted
+    scan point whose |ln(F/F_logged)| is within ``FORCE_TOL_LN`` (the Illinois step's own
+    acceptance) is returned as it is, the smallest residual of several, with ``bracket`` that
+    point twice; else Illinois in ln(mu) on the first sign change of ln(F/F_logged) between
+    adjacent accepted points, to ``FORCE_TOL_LN``; with no sign change, ``FORCE_EDGE_HALVINGS``
+    halvings of the accepted run's edge on the side the force points to (force rises with
+    friction), then the reach is reported; where the sign changes only across refused scan
+    points, both edges of that refused stretch are halved and, with no accepted root there,
+    ``NOT_CONVERGED`` with those two scan points as ``bracket``. L3: the bracket is two
+    evaluated points of opposite sign (or the one evaluated point that meets the acceptance);
+    the residual at the returned friction is evaluated and decides. Returns ``{status, value,
+    solves, reach, residual_ln, bracket}``; ``status`` one of ``FOUND``, ``ABOVE_MODEL_REACH``,
     ``BELOW_MODEL_REACH`` (``reach`` then carries ``force_at_edge_n``, ``edge_friction``,
     ``edge_reason`` in plain words and the model's own ``edge_model_message``),
     ``MODEL_REJECTS_THE_PASS``, ``NOT_CONVERGED``."""
@@ -2575,10 +2672,13 @@ def friction_from_force(solve, force_n):
         return {'status': 'FOUND', 'value': math.exp(x), 'solves': len(seen), 'reach': reach,
                 'residual_ln': fx, 'bracket': [math.exp(min(a, b)), math.exp(max(a, b))]}
 
+    def hit(v):                     # the acceptance of the Illinois step, exact zero included
+        return abs(v) <= FORCE_TOL_LN
+
     def illinois(a, fa, b, fb):
-        if fa == 0:
+        if hit(fa):
             return found(a, fa, a, b)
-        if fb == 0:
+        if hit(fb):
             return found(b, fb, a, b)
         a0, b0, side = a, b, 0
         for _ in range(FORCE_MAX_ILLINOIS):
@@ -2606,28 +2706,61 @@ def friction_from_force(solve, force_n):
                 'residual_ln': None, 'bracket': [math.exp(min(a, b)), math.exp(max(a, b))],
                 'reason': f'not settled in {FORCE_MAX_ILLINOIS} steps'}
 
+    # an accepted scan point that already meets the acceptance is the answer, whatever its
+    # neighbours are (a root on the last accepted point before a refusal has no accepted pair
+    # to bracket it); of several, the smallest residual; ``bracket`` is that point itself
+    hits = [(abs(v), x, v) for x, v in ok if hit(v)]
+    if hits:
+        _, x, v = min(hits)
+        return found(x, v, x, x)
     for (a, fa), (b, fb) in zip(pts, pts[1:]):
-        if fa is not None and fb is not None and (fa == 0 or fa * fb < 0):
+        if fa is not None and fb is not None and fa * fb < 0:
             return illinois(a, fa, b, fb)
-    if pts[-1][1] == 0:
-        return illinois(pts[-1][0], 0.0, pts[-1][0], 0.0)
-    want_up = all(v < 0 for _, v in ok)
-    idx = [i for i, (_, v) in enumerate(pts) if v is not None]
-    i_edge = max(idx) if want_up else min(idx)
-    j = i_edge + (1 if want_up else -1)
-    edge_x, beyond = pts[i_edge][0], None
-    if 0 <= j < len(pts):
-        a, b = pts[i_edge][0], pts[j][0]
+
+    def halve(i, j):
+        """Halvings from accepted scan point ``i`` toward refused neighbour ``j`` for an
+        accepted friction of the other sign; returns (result or None, last accepted x,
+        x refused beyond it)."""
+        a, b = pts[i][0], pts[j][0]
+        fa = pts[i][1]
         for _ in range(FORCE_EDGE_HALVINGS):
             m = 0.5 * (a + b)
             gm = g(m)
             if gm is None:
                 b = m
                 continue
-            if (gm > 0) if want_up else (gm < 0):
-                return illinois(a, g(a), m, gm) if want_up else illinois(m, gm, a, g(a))
-            a = m
-        edge_x, beyond = a, ev(b)[2]
+            if hit(gm):
+                return found(m, gm, m, m), a, b
+            if gm * fa < 0:         # the lower friction first, as the scan pairs
+                return (illinois(a, fa, m, gm) if a < m else illinois(m, gm, a, fa)), a, b
+            a, fa = m, gm
+        return None, a, b
+
+    idx = [i for i, (_, v) in enumerate(pts) if v is not None]
+    if not (all(v < 0 for _, v in ok) or all(v > 0 for _, v in ok)):
+        # signs differ only across refused scan points: the force passes the logged force
+        # where the model refuses; search both edges of that refused stretch
+        i = next(i for i, k in zip(idx, idx[1:]) if pts[i][1] * pts[k][1] < 0)
+        k = idx[idx.index(i) + 1]
+        for e, toward in ((i, i + 1), (k, k - 1)):
+            out, _, _ = halve(e, toward)
+            if out is not None:
+                return out
+        return {'status': 'NOT_CONVERGED', 'value': None, 'solves': len(seen), 'reach': reach,
+                'residual_ln': None,
+                'bracket': [math.exp(pts[i][0]), math.exp(pts[k][0])],
+                'reason': f'the model refuses the pass between friction '
+                          f'{math.exp(pts[i][0]):.4g} and {math.exp(pts[k][0]):.4g}, where '
+                          'its force passes the logged force'}
+    want_up = all(v < 0 for _, v in ok)
+    i_edge = max(idx) if want_up else min(idx)
+    j = i_edge + (1 if want_up else -1)
+    edge_x, beyond = pts[i_edge][0], None
+    if 0 <= j < len(pts):
+        out, edge_x, b = halve(i_edge, j)
+        if out is not None:
+            return out
+        beyond = ev(b)[2]
     reach.update(force_at_edge_n=ev(edge_x)[1], edge_friction=math.exp(edge_x),
                  edge_is_bracket_end=not 0 <= j < len(pts),
                  edge_model_message=beyond,
@@ -3090,18 +3223,13 @@ def route_friction_finish(block, case):
         row['words'] = route_friction_words(row)
         rows.append(row)
     return {'status': ROUTE_FRICTION_STATUS, 'rows': rows,
-            'basis': {'search': f'{FORCE_SCAN_POINTS} frictions geometric over '
-                                f'{IDENT_BRACKET[0]:g} to {IDENT_BRACKET[1]:g}; Illinois in '
-                                'ln(friction) on the first sign change of ln(F/F_logged) '
-                                f'between accepted points to {FORCE_TOL_LN:g}; without one, '
-                                f'{FORCE_EDGE_HALVINGS} halvings of the accepted edge, then '
-                                'the reach [D, SPEC26: analyst choice]',
+            'basis': {'search': ROUTE_SEARCH_RULE,
                       'identity_tolerance': FORCE_IDENTITY_REL_TOL,
                       'identity_measurement': 'relative error of the backed-out friction '
                                               '1.16e-6 at the tolerance and 2.1e-8 at a tenth '
                                               'of it on the demo route (SPEC26 section 0 item '
                                               '4 (a)); ten times the first (L13)',
-                      'model_rule': route_back_out.__doc__.split('``model``')[0].strip(),
+                      'model_rule': ROUTE_MODEL_RULE,
                       'flow_stress_ends': f'the back-out repeated at {1 - FORCE_FLOW_STRESS_STEP:g}'
                                           f' and {1 + FORCE_FLOW_STRESS_STEP:g} times the flow '
                                           'stress used, on the pass\'s model, re-solved',

@@ -316,6 +316,118 @@ class ReviewFixesTest(unittest.TestCase):
                            css.rindex('.progress .short{display:none}'))
 
 
+def checked_product(case):
+    """The product the engine's set-up check uses for a built case (``setup_check.section``:
+    ``setup_check.product`` first, then ``material.product``)."""
+    sc_ = bd.validate_case(case)['setup_check']
+    return sc_['product'] or case['material']['product']
+
+
+def override_file():
+    """A case file whose set-up check names another product than its material's."""
+    raw = scenario()
+    raw['material']['product'] = 'household_foil'
+    raw['setup_check']['product'] = 'battery_collector_foil'
+    return bpl.file_preset(raw)
+
+
+class SetupProductTest(unittest.TestCase):
+    """Review: on the set-up path the product the check uses is the one the selector shows."""
+
+    def _built(self, f, product=None):
+        a = setup_answers(f)
+        if product is not None:
+            a['values']['product'] = product
+            a['origins']['product'] = 'estimated'          # as the page marks a changed answer
+        return a, bpl.case_from_answers(a, f)
+
+    def _classes_follow(self, case, pid):
+        m = bpl.setup_input_model(case)
+        self.assertEqual(m['product'], pid)
+        from physicroll import setup_targets as stg
+        self.assertEqual([c['name'] for c in m['thickness_classes']],
+                         [c['name'] for c in stg.thickness_classes(pid)])
+
+    def test_an_untouched_file_with_its_own_set_up_product(self):
+        f = override_file()
+        a, case = self._built(f)
+        self.assertEqual(a['values']['product'], 'household_foil')
+        self.assertEqual(checked_product(case), 'household_foil')
+        self.assertIsNone(case['setup_check']['product'])
+        self._classes_follow(case, 'household_foil')
+
+    def test_the_same_file_with_the_selector_changed(self):
+        f = override_file()
+        for pid in ('converter_foil', 'battery_collector_foil'):
+            a, case = self._built(f, pid)
+            self.assertEqual(checked_product(case), pid)
+            self.assertEqual(case['material']['product'], pid)
+            self._classes_follow(case, pid)
+        a, case = self._built(f, 'converter_foil')
+        self.assertNotEqual([c['name'] for c in bpl.setup_input_model(case)['thickness_classes']],
+                            [c['name'] for c in bpl.setup_input_model(
+                                self._built(f)[1])['thickness_classes']])
+
+    def test_a_file_without_one_and_the_worked_examples(self):
+        f = bpl.file_preset(scenario())
+        self.assertIsNone(f['case']['setup_check']['product'])
+        a, case = self._built(f)
+        self.assertEqual(checked_product(case), a['values']['product'])
+        self.assertEqual(bpl.reconcile_answers(a, f)[1], [])
+        done = 0
+        for p in bpl.presets(EXAMPLES):
+            if p['kind'] != 'example':
+                continue
+            a = setup_answers(p)
+            if a['values'].get('product') is None:
+                with self.assertRaises(bpl.AnswerError):
+                    bpl.case_from_answers(a, p)
+                continue
+            case = bpl.case_from_answers(a, p)
+            self.assertEqual(checked_product(case), a['values']['product'], p['id'])
+            self._classes_follow(case, a['values']['product'])
+            done += 1
+        self.assertGreater(done, 0)
+
+    def test_the_page_says_it_once_where_the_product_is_chosen(self):
+        f = override_file()
+        a = setup_answers(f)
+        a['values']['product'] = 'converter_foil'
+        a['origins']['product'] = 'estimated'
+        _, notices = bpl.reconcile_answers(a, f)
+        (n,) = [x for x in notices if 'set-up' in x['text']]
+        self.assertEqual((n['question'], n['kind']), ('product', 'check'))
+        for name in ('Li-ion cathode current-collector foil', 'Household foil, standard',
+                     'Converter / flexible-packaging foil'):
+            self.assertIn(name, n['text'])
+        low = n['text'].lower()
+        for w in bpl.FORBIDDEN:
+            self.assertNotIn(w, low)
+        self.assertNotRegex(n['text'], r'\b[a-z_]+\.[a-z_]+\b')
+        self.assertNotRegex(n['text'], r'\b[a-z]+_[a-z_]+\b')
+        self.assertEqual(engine_token_problems([('text', n['text'])]), [])
+        self.assertEqual(bpl.reconcile_answers(dict(a, way_in='causes'), f)[1], [])
+        a['values']['product'] = None                       # nothing chosen: still said, once
+        (n,) = bpl.setup_product_notice(a, f)
+        self.assertIn('Choose the product', n['text'])         # the page holds the run then
+        st = band_app.RunStore.check(setup_answers(f), f)          # what the page receives
+        self.assertEqual(sum(1 for x in st['reconciled'] if x['question'] == 'product'), 1)
+        self.assertEqual(checked_product(st['case']), st['model']['setup']['product'])
+        js = assets.APP_JS
+        block = js[js.index('function productBlock()'):js.index('function stepRolling()')]
+        self.assertEqual(block.count('data-notice="product"'), 1)
+        self.assertIn("noticeHtml('product')", block)
+
+    def test_the_command_line_keeps_the_file_feature(self):
+        raw = scenario()
+        raw['material']['product'] = 'household_foil'
+        raw['setup_check']['product'] = 'battery_collector_foil'
+        self.assertEqual(checked_product(bd.validate_case(raw)), 'battery_collector_foil')
+        a = setup_answers(override_file())
+        c = bpl.case_from_answers(dict(a, way_in='causes'), override_file())
+        self.assertEqual(c['setup_check']['product'], 'battery_collector_foil')
+
+
 class SetupViewTest(unittest.TestCase):
     def test_numbers_words_and_order_of_the_table(self):
         r = demo()
