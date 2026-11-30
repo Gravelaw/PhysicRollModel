@@ -2719,7 +2719,7 @@ def _process_inputs(eff, cache, flags, supplied=None):
         except ValueError as exc:
             out['friction'] = bp.failed('process.friction', exc)
     if route is not None:                         # key only with a logged force (R5)
-        out['route_friction'] = bp.route_friction_finish(route, eff)
+        out['route_friction'] = bp.route_friction_finish(route, eff, out['friction'])
     return out
 
 

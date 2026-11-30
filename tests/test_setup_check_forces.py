@@ -489,6 +489,54 @@ class EstimatedFlowStressTest(unittest.TestCase):
 R2 = {}
 
 
+class ClosureFrictionSourceTest(unittest.TestCase):
+    """Review: with the friction computed by the tool's law (``use_computed_friction``) the
+    per-pass record of the set-up check names the law's friction, with and without a logged
+    force; the law off keeps "as you entered it". Function level on the effective case of
+    ``band_diagnosis._process_inputs`` (no set-up run)."""
+
+    def record(self, case):
+        from tests.test_route_friction import process
+        eff, out, _ = process(case) if case['pass'].get('measured_roll_force_n') else (
+            None, None, None)
+        if eff is None:
+            eff = copy.deepcopy(case)
+            out = bd._process_inputs(eff, bd._BiteCache(eff), [])
+        ctx = type('Ctx', (), {})()
+        ctx.case = eff
+        ctx.route_friction = sc.route_friction_rows({'process': out})
+        p = {'label': 'F2', 'is_case_pass': True, 'src': eff['pass']}
+        return eff, sc.friction_source(ctx, p, [])
+
+    def test_logged_force_and_the_law(self):
+        from tests.test_route_friction import closure_case
+        eff, fs = self.record(closure_case())
+        self.assertEqual((fs['source'], fs['friction_used']),
+                         ('computed_closure', eff['pass']['friction_coefficient']))
+        self.assertAlmostEqual(fs['friction_used'], 0.062, delta=5e-4)
+        self.assertIn('from the tool\'s friction law', fs['words'])
+        self.assertIn('the friction you entered, 0.03, is not used', fs['words'])
+        self.assertNotIn('as you entered it', fs['words'])
+        self.assertEqual(TOKEN.findall(fs['words']), [])
+        for w in FORBIDDEN:
+            self.assertNotIn(w, fs['words'].lower())
+
+    def test_no_logged_force(self):
+        from tests.test_route_friction import closure_case
+        case = closure_case()
+        for k in bp.LOGGED_FORCE_KEYS:
+            case['pass'].pop(k, None)
+        eff, fs = self.record(case)
+        self.assertEqual((fs['source'], fs['friction_used']),
+                         ('computed_closure', eff['pass']['friction_coefficient']))
+        self.assertNotEqual(fs['friction_used'], 0.03)
+        self.assertTrue(fs['words'].startswith('Friction 0.062 from the tool\'s friction law'))
+        case['tribology']['use_computed_friction'] = False
+        eff, fs = self.record(case)
+        self.assertEqual((fs['source'], fs['friction_used'], fs['words']),
+                         ('entered', 0.03, 'Friction 0.03 as you entered it.'))
+
+
 def committed(name):
     if name not in R2:
         R2[name] = json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))

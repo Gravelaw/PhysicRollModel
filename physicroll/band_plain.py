@@ -6210,13 +6210,18 @@ def _route_friction_view(result):
                     'contact': fl['range'], 'estimated': fl['estimated']})
     n = sum(1 for x in out if x['source'] == 'backed_out_of_logged_force')
     k = sum(1 for x in out if x['source'] == 'backed_out_of_logged_force' and x['estimated'])
+    law = sum(1 for x in out if x['source'] == 'computed_closure')
     take = (f'The friction of {n} of the {len(out)} passes with a logged roll force was worked out '
             'of that force in a screening roll-gap model; each moves with the flow stress it '
             'rests on' + (f', and {k} of them {"rests" if k == 1 else "rest"} on the estimated flow '
                                 'stress' if k else '')
             + '.') if n else ('No friction was worked out of a logged roll force: every pass '
                               'with one keeps the friction it has, and the force is compared '
-                              'beside it.')
+                              'beside it.') if not law else (
+        'No friction was worked out of a logged roll force: '
+        + ('every pass with one' if law == len(out) else f'{law} of the {len(out)} passes with one')
+        + ' takes its friction from the tool\'s friction law, as the case asks, and the friction '
+          'the force would give is shown beside it.')
     return {'available': True, 'rows': out, 'takeaway': take,
             'held': (f'Only the {_held_item()} is held by a logged force; every other result of '
                      'a pass that uses the roll gap moves with its flow stress.'),
@@ -8997,6 +9002,15 @@ def friction_lines(fs, rf_row=None, preset_pass=False, marks=True):
     elif src == 'computed_closure':
         line = f'Friction {_fric(used)} from the tool\'s friction law (not fitted)'
         compact = f'{_fric(used)}, from the tool\'s friction law'
+        rf = rf_row or {}
+        if rf.get('entered_friction') is not None:
+            line += f'; the friction you entered, {_fric(rf["entered_friction"])}, is not used'
+        bo = rf.get('back_out') or {}
+        if bo.get('status') == 'FOUND':
+            line += (f'; your logged roll force would give {_fric(bo["value"])} ({model}, '
+                     f'{fsw}), ' + ('used only as the friction law\'s starting value'
+                                    if rf.get('closure_start_friction') is not None
+                                    else 'not used'))
     else:
         line = (f'Friction {_fric(used)}: the typical value of the starting point, which you left'
                 if preset_pass else f'Friction {_fric(used)}, as entered')
