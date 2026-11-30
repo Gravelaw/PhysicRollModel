@@ -5627,7 +5627,16 @@ def _headline(result, causes, missing_first):
         text += (' The roll-gap model could not compute the pass where the bands show, so the '
                  'parts of the screening that need it are missing (see "What could not be '
                  'assessed").')
-    return {'text': text, 'kind': kind, 'leaders': [c['id'] for c in leaders]}
+    # interface review package 2 (A6): the screen shows the first sentence in bold and the rest
+    # in normal weight; ``text`` stays whole for the report and the stored runs
+    if kind == 'nothing_leads':
+        lead, rest = 'Nothing stands out yet.', text[len('Nothing stands out yet: '):]
+        rest = rest[:1].upper() + rest[1:]
+    else:
+        lead, sep, rest = text.partition('. ')
+        lead = lead + '.' if sep else text
+    return {'text': text, 'kind': kind, 'leaders': [c['id'] for c in leaders],
+            'lead': lead, 'rest': rest.strip()}
 
 
 TRUST_LEVELS = ('LOW', 'MODERATE', 'FAIR')
@@ -8416,7 +8425,11 @@ def _cards_and_more(views, result, case=None):
              f'further choices in "{GROUP_TITLES[g]}"' for g in groups]
     text = ('More cards are possible with what you can add in step 3: ' + ', '.join(words)
             + '.') if more else ''
-    return cards, {'items': more, 'text': text}
+    # interface review package 2 (A8): the same, one entry per group, for a closed fold
+    by_group = [{'group': g, 'title': GROUP_TITLES[g],
+                 'in_use': bool((status.get(g) or {}).get('filled')),
+                 'what': [m['what'] for m in more if m['group'] == g]} for g in groups]
+    return cards, {'items': more, 'text': text, 'groups': by_group}
 
 
 def addon_sections(cards):
@@ -9285,6 +9298,7 @@ def setup_view(result):
     origins = (value_origins(result['inputs'])
                if any(isinstance(n, str) and n.startswith(ORIGIN_NOTE) for n in notes) else {})
     rf_rows = scheck.route_friction_rows(result)
+    closest_rows = {}
     for p in sc_.get('passes') or []:
         names = breport._sc_names(sc_, p['label'], result)
         w = p.get('weakest') or {}
@@ -9310,6 +9324,8 @@ def setup_view(result):
                     None)
         closest = None
         if wrow is not None:
+            closest_rows[p['label']] = next(
+                (rv for rv, r in zip(rows, p.get('rows') or []) if r is wrow), None)
             k, t = _takeaway(wrow, sc_, p['label'], names)
             closest = {'kind': k, 'words': breport.SC_KINDS[k], 'text': t,
                        'name': clean(wrow.get('plain_name') or ''),
@@ -9373,6 +9389,8 @@ def setup_view(result):
                       f'{rw["closest"]["name"][:1].lower()}{rw["closest"]["name"][1:]}, '
                       f'{rw["closest"]["margin"]}.')
     left = rt.get('left_out') or []
+    screen = setup_screen_headline(final, closest_rows.get(final['label']) if final else None,
+                                   head)
     return _no_verdict_words({
         'available': True, 'statement': SETUP_STATEMENT,
         'product': {'id': pr.get('id'), 'name': pr.get('name') or ''},
@@ -9383,8 +9401,10 @@ def setup_view(result):
                   else None, 'left_out': [_short(x) for x in left],
                   'rule': ('the route as entered' if 'route_labels' in (rt.get('rule') or '')
                            else clean(rt.get('rule') or '')),
-                  'doubled_words': (dbl[:1].upper() + dbl[1:] + '.') if dbl else ''},
+                  'doubled_words': (dbl[:1].upper() + dbl[1:] + '.') if dbl else '',
+                  'line': route_count_line(len(rt.get('checked_labels') or []), len(left))},
         'headline': {'text': head, 'route_note': route_note,
+                     'short': screen['short'], 'conditions': screen['conditions'],
                      'kind': final['closest']['kind'] if final and final['closest']
                      else 'no_comparison'},
         'passes': passes, 'default_pass': final['label'] if final else None,
@@ -10145,8 +10165,11 @@ def along_coil_view(result):
             sents, n2 = _ac_texts((part or {}).get('sentences') if isinstance(part, dict)
                                   else [])
             needs += [x for x in n2 if x['question'] not in [y['question'] for y in needs]]
+            part_ = ((p.get('reels') or {}).get('main_drive') if key == 'main_drive'
+                     else p.get(key))
             lines.append({'id': key, 'title': breport.AC_TITLES[key], 'kind': kind,
                           'words': breport.AC_KINDS[kind], 'text': breport._cap(t),
+                          'fact': ac_fact(key, kind, part_ if isinstance(part_, dict) else {}),
                           'needs': needs, 'sentences': sents,
                           'blocks': AC_LINE_DETAILS[key](p)})
         st = p.get('speed_states') or {}
@@ -10289,7 +10312,345 @@ def sensitivity_offer(result, case, elapsed_s):
             'table_s': elapsed_s, 'table_passes': n_table,
             'estimate_s': [elapsed_s + lo_s, elapsed_s + hi_s],
             'extra_s': [lo_s, hi_s], 'text': text,
-            'total': total, 'button': f'Compute what moves it (roughly {total})'}
+            'total': total, 'button': f'Compute what moves it (roughly {total})',
+            'short': offer_short(total)}
+
+
+# ============================================================================= screen sentences
+# Interface review package 2 (docs/dev/gap-implementation/ux-review-2026-11.md, findings 2, 3, 7,
+# A6, A8, B3, C1): shorter sentences for the screen, formed here from the same values as the full
+# ones. The full sentences stay in their keys: the engineering report, the printout and the
+# stored runs keep them; nothing in the engine result changes.
+NOTES_SHOWN_MAX = 5
+# notes that say the same thing in other words: shown as one note on the screen (each flag stays
+# in the result and in the report); [D, review package 2: analyst choice of the groups]
+FLAG_MERGES = (
+    (('EXPERIMENTAL_MATTRESS_FOIL_MODEL', 'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+      'DERIVED_BY_EXPERIMENTAL_MATTRESS_MODEL', 'MATTRESS_REGIME_FOIL'),
+     'At this foil gauge the roll gap comes from the experimental foil model, which has no '
+     'benchmark: its numbers (roll force, forward slip and what is computed from them) are '
+     'order of magnitude only.',
+     'Treat the model parts of the result as rough; lean on the observations.'),
+)
+
+
+def needs_action(what_to_do):
+    """True when a note asks the reader to do or avoid something (not "No action ...")."""
+    t = (what_to_do or '').strip().lower()
+    return bool(t) and not t.startswith('no action')
+
+
+def _plural(n, one, many=None):
+    return f'{n} {one if n == 1 else (many or one + "s")}'
+
+
+def trust_notes(flags_plain):
+    """The notes of "How far to trust this" for the screen: notes that say the same thing merged
+    into one, the notes that ask for something shown (at most ``NOTES_SHOWN_MAX``, in the
+    result's order), the rest behind one fold line that says truthfully how many there are and
+    how many of them ask for something. Each note keeps the flags it stands for."""
+    notes, seen = [], {}
+    merged_of = {f: i for i, (fs, _, _) in enumerate(FLAG_MERGES) for f in fs}
+    present = {f['flag'] for f in flags_plain}
+    for f in flags_plain:
+        gi = merged_of.get(f['flag'])
+        if gi is not None and len(present & set(FLAG_MERGES[gi][0])) > 1:
+            key = ('merge', gi)
+            if key in seen:
+                notes[seen[key]]['flags'].append(f['flag'])
+                continue
+            seen[key] = len(notes)
+            notes.append({'text': FLAG_MERGES[gi][1], 'what_to_do': FLAG_MERGES[gi][2],
+                          'flags': [f['flag']], 'described': True})
+            continue
+        key = ('text', f['text'], f['what_to_do'])
+        if f.get('described', True) and key in seen:          # word for word the same note
+            notes[seen[key]]['flags'].append(f['flag'])
+            continue
+        seen[key] = len(notes)
+        notes.append({'text': f['text'], 'what_to_do': f['what_to_do'], 'flags': [f['flag']],
+                      'described': f.get('described', True)})
+    for n in notes:
+        n['action'] = bool(n['described']) and needs_action(n['what_to_do'])
+    act = [i for i, n in enumerate(notes) if n['action']]
+    shown_i = set(act[:NOTES_SHOWN_MAX])
+    shown = [n for i, n in enumerate(notes) if i in shown_i]
+    folded = [n for i, n in enumerate(notes) if i not in shown_i]
+    k = sum(1 for n in folded if n['action'])
+    line = ''
+    if folded:
+        head = _plural(len(folded), 'more note' if shown else 'note') + ' on this case'
+        if k == 0:
+            tail = 'it needs no action' if len(folded) == 1 else 'none needs action'
+        elif len(folded) == 1:
+            tail = 'it asks for something'
+        else:
+            tail = f'{k} of them ask for something'
+        line = f'{head}; {tail}'
+    return {'shown': shown, 'folded': folded, 'fold_line': line, 'total': len(notes),
+            'flags': len(flags_plain), 'action': len(act)}
+
+
+FITS = ('CONSISTENT_LEADING', 'CONSISTENT')
+CHANGE_LINE_MAX = 4
+
+
+def change_line(old, new):
+    """One line on what changed in the shortlist between two summaries of the same case (the
+    run before and after an update): scores that moved and causes that newly fit or no longer
+    fit, in the new order; "Nothing in the shortlist changed." when nothing did."""
+    before = {c['id']: c for c in old['causes']}
+    short = set(new.get('shortlist_ids') or [c['id'] for c in new['causes']])
+    parts = []
+    for c in sorted(new['causes'], key=lambda x: x['rank']):
+        b = before.get(c['id'])
+        if b is None:
+            continue
+        was, now = b['standing'] in FITS, c['standing'] in FITS
+        if c['id'] not in short and was == now:
+            continue
+        bits = []
+        if b['score'] != c['score']:
+            bits.append(f'{b["score"]} → {c["score"]}')
+        if was and not now:
+            bits.append('no longer fits')
+        elif now and not was:
+            bits.append('now fits best' if c['standing'] == 'CONSISTENT_LEADING'
+                        else 'now fits')
+        elif c['standing'] == 'CONSISTENT_LEADING' != b['standing']:
+            bits.append('now fits best')
+        elif b['standing'] == 'CONSISTENT_LEADING' != c['standing']:
+            bits.append('no longer fits best')
+        if bits:
+            parts.append(f'{c["name"]} ' + ', '.join(bits))
+    if not parts:
+        out = 'Nothing in the shortlist changed.'
+    else:
+        more = len(parts) - CHANGE_LINE_MAX
+        out = ('What changed: ' + '; '.join(parts[:CHANGE_LINE_MAX])
+               + (f'; and {_plural(more, "more cause")}' if more > 0 else '') + '.')
+    lv = {'LOW': 'low', 'MODERATE': 'moderate', 'FAIR': 'fair'}
+    if old['trust']['level'] != new['trust']['level']:
+        out += (f' Trust level {lv.get(old["trust"]["level"], "")} → '
+                f'{lv.get(new["trust"]["level"], "")}.')
+    return out
+
+
+def check_answered(case, origins, qids):
+    """True when every question of a "what to check next" item already has an answer in the
+    case (a mill value only when it is the person's own, not the typical value)."""
+    if not qids:
+        return False
+    for qid in qids:
+        q = QUESTION_BY_ID.get(qid)
+        if q is None or _empty(_get(case, q.key)):
+            return False
+        if q.origin_tracked and (origins or {}).get(q.key, 'preset') == 'preset':
+            return False
+    return True
+
+
+SCREEN_HEADLINE_WORDS = 20      # the bold set-up headline on the screen: at most this many words
+
+
+def _pass_words(pass_name):
+    a, sep, b = (pass_name or '').partition(', ')
+    return f'{a} ({b})' if sep and b else (pass_name or '')
+
+
+def _row_short_name(name):
+    n = (name or '').split(' (')[0].split(' against ')[0].strip()
+    return n[:1].lower() + n[1:] if n[1:2].islower() else n
+
+
+def word_count(text):
+    return len((text or '').split())
+
+
+def setup_screen_headline(final, rv, head):
+    """The set-up headline for the screen: one short sentence (at most
+    ``SCREEN_HEADLINE_WORDS`` words) naming the pass, the closest row, its value against its
+    limit and the status word; the row's conditions on their own line. Formed from the row
+    the table shows (the same words and numbers)."""
+    if not final:
+        return {'short': head.split('. ')[0].rstrip('.') + '.', 'conditions': ''}
+    pw = _pass_words(final['pass_name'])
+    c = final.get('closest')
+    if not c:
+        t = f'{pw}: no margin against an entered or published limit.'
+        return {'short': t if word_count(t) <= SCREEN_HEADLINE_WORDS else
+                f'{final["short"]}: no margin against a limit.', 'conditions': ''}
+    nm = _row_short_name(c['name'])
+    cands = []
+    if rv and re.search(r'\d', rv.get('value') or '') and rv.get('limit'):
+        cands.append(f'{pw}: {nm} {rv["value"]} against {rv["limit"]}: {c["words"]}.')
+    cands += [f'{pw}: {nm}: {c["words"]}.', f'{final["short"]}: {nm}: {c["words"]}.',
+              f'{final["short"]}: {c["words"]}.']
+    short = next(t for t in cands if word_count(t) <= SCREEN_HEADLINE_WORDS)
+    return {'short': short, 'conditions': (rv or {}).get('condition') or ''}
+
+
+def route_count_line(checked, left_out):
+    """'5 passes checked, 2 left out' (the route line of the set-up result's top)."""
+    t = _plural(checked, 'pass', 'passes') + ' checked'
+    return t + (f', {left_out} left out' if left_out else '')
+
+
+OFFER_SHORT = ('Takes roughly {total}. Shows which settings move the closest limits and how far '
+               'each can go.')
+
+
+def offer_short(total):
+    return OFFER_SHORT.format(total=total)
+
+
+def _minutes(t):
+    return f'{scheck._g(t / 60.0)} min' if t > 120.0 else f'{scheck._g(t)} s'
+
+
+def _ac_fact_timeline(part, kind):
+    from . import coil_course as cc
+    if part.get('status') not in cc.TIMELINE_STATUSES:
+        return ''
+    t = f'{_minutes(part["total_time_s"])} in all'
+    steady = next((p for p in part.get('phases') or [] if p.get('phase') == 'steady'), None)
+    if steady and part.get('status') == 'COMPUTED':
+        return (t + f', {scheck.q(steady["exit_length_share"], "fraction")} of the strip at '
+                f'{scheck._g(part["run_speed_m_s"])} m/s')
+    if part.get('peak_exit_speed_m_s') is not None:
+        return t + ', the run speed is not reached'
+    return t
+
+
+def _ac_fact_states(part, kind):
+    from . import coil_states as cs
+    if part.get('status') != 'COMPUTED':
+        return ''
+    ends = part.get('ends') or []
+    held = [e for e in ends if e == 'friction_held' and cs.held_end_sentence(part) is not None]
+    other = [e for e in ends if e not in held]
+    for end in other:
+        ok = [x for x in (part.get('states') or {}).get(end) or [] if breport._ac_ok(x)]
+        if not ok:
+            continue
+        lo = ok[0]
+        g = (lo.get('held_screw') or {}).get('gap_open') or {}
+        tail = ', under one of the friction assumptions' if len(ends) > 1 else ''
+        if g.get('status') == 'COMPUTED' and lo['exit_speed_m_s'] < part['run_speed_m_s']:
+            return (f'At {scheck._g(lo["exit_speed_m_s"])} m/s the strip comes out '
+                    f'{cs.change_words(g["change_fraction"])} with the gap open{tail}')
+        return f'Lowest speed with a state: {scheck._g(lo["exit_speed_m_s"])} m/s{tail}'
+    if held and not other:
+        return 'Friction held: nothing changes with speed'
+    return 'No state below the run speed' if other else ''
+
+
+def _ac_fact_reels(part, kind):
+    from . import mill_limits as ml
+    from . import reel_budget as rbm
+    if part.get('status') != 'COMPUTED':
+        return ''
+    ev, slack = [], []
+    for name in ('unwind', 'rewind'):
+        r = (part.get('reels') or {}).get(name) or {}
+        if r.get('status') != 'COMPUTED':
+            continue
+        for pt in r.get('points') or []:
+            ev += [(c, name) for c in pt.get('checks') or [] if c['status'] in rbm.EVALUATED]
+        slack += [name for h in r.get('lowest_holdable_tension') or []
+                  if h.get('estimate') == 'without_compensation'
+                  and h.get('status') == 'SET_TENSION_BELOW' and name not in slack]
+    if ev:
+        c, name = min(ev, key=lambda x: (x[0]['margin_fraction'] if x[0]['margin_fraction']
+                                         is not None else math.inf))
+        what = rbm.LIMIT_WORDS.get(c['check'], 'limit')
+        t = (f'{name[:1].upper()}{name[1:]} reel, {what}: {scheck.q(c["value"], c["unit"])} '
+             f'of {scheck.q(c["limit"], c["unit"])}')
+        if c['status'] == ml.WITHIN:
+            return t + ', ' + (f'{scheck.q(abs(c["margin_fraction"]), "fraction")} left'
+                               if c.get('margin_fraction') is not None else
+                               f'{scheck.q(abs(c["margin"]), c["unit"])} left')
+        return t + f', outside by {scheck.q(abs(c["margin"]), c["unit"])}'
+    t = 'Reel limits not entered'
+    if slack:
+        t += ': the strip would go slack on the ' + ' and '.join(slack) + ' reel'
+    return t
+
+
+def _ac_fact_main(part, kind):
+    from . import mill_limits as ml
+    if part.get('status') != 'COMPUTED':
+        return ''
+    ev = [c for rows in (part.get('ends') or {}).values() for r in rows
+          for c in r.get('checks') or [] if c['status'] in (ml.WITHIN, ml.OUTSIDE)]
+    if not ev:
+        return 'No entered limit checked'
+    c = min(ev, key=lambda x: (x['margin_fraction'] if x['margin_fraction'] is not None
+                               else math.inf))
+    t = f'{scheck.q(c["value"], c["unit"])} of {scheck.q(c["limit"], c["unit"])}'
+    if c['status'] == ml.WITHIN:
+        return t + ', ' + (f'{scheck.q(abs(c["margin_fraction"]), "fraction")} left'
+                           if c.get('margin_fraction') is not None else
+                           f'{scheck.q(abs(c["margin"]), c["unit"])} left')
+    return t + f', outside by {scheck.q(abs(c["margin"]), c["unit"])}'
+
+
+def _ac_fact_crown(part, kind):
+    if part.get('status') != 'COMPUTED':
+        return ''
+    rng = part.get('range_n_per_chock')
+    if kind in ('within', 'close'):
+        cs_ = []
+        for e in (part.get('by_end') or {}).values():
+            if e.get('status') != 'COMPUTED':
+                continue
+            for lv in (e.get('levels') or {}).values():
+                k, ca = breport._ac_crown_level(lv, rng)
+                if ca and ca.get('margin_n_per_chock') is not None:
+                    cs_.append(ca)
+        if cs_:
+            ca = min(cs_, key=lambda x: abs(x['margin_n_per_chock']))
+            return (f'Within the bender range; closest '
+                    f'{scheck.q(abs(ca["margin_n_per_chock"]), "N")} per chock from its '
+                    f'{ca["nearer_end"]} end')
+        return 'Within the bender range'
+    if kind == 'outside':
+        return 'Outside the bender range at some times'
+    if kind == 'depends':
+        return 'Within or outside the bender range, depending on the friction'
+    return 'No bender range entered' if not rng else 'Not assessed at some times'
+
+
+def _ac_fact_tail(part, kind):
+    if part.get('status') != 'COMPUTED':
+        return ''
+    tol = part.get('tolerance') or {}
+    if kind in ('within', 'close', 'outside', 'depends') and \
+            tol.get('limit_fraction') is not None:
+        lim = '±' + scheck.q(tol['limit_fraction'], 'fraction')
+        return {'within': f'The gauge stays within {lim} at the tail',
+                'close': f'The gauge stays within {lim} at the tail, with little to spare',
+                'outside': f'The gauge leaves {lim} at the tail',
+                'depends': f'Within or outside {lim} at the tail, depending on the '
+                           'friction and the estimate'}[kind]
+    t = breport.AC_TAIL_NOT_COMPARED.get(tol.get('status'), 'not compared with the tolerance')
+    return t[:1].upper() + t[1:]
+
+
+AC_FACTS = {'timeline': _ac_fact_timeline, 'speed_states': _ac_fact_states,
+            'reels': _ac_fact_reels, 'main_drive': _ac_fact_main, 'crown': _ac_fact_crown,
+            'tail': _ac_fact_tail}
+
+
+def ac_fact(key, kind, part):
+    """One fact for the closed row of "Along the coil" (C1), from the values of the row's own
+    part (the long sentence stays in the opened row); '' when the part is not computed (the
+    row then shows its own first sentence: what it needs)."""
+    try:
+        t = AC_FACTS[key](part or {}, kind)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+        return ''
+    return clean(t) if t else ''
 
 
 SETUP_FLAGS = scheck.TOP_FLAGS + (ssens.STATE_FAILED_FLAG, ssens.LINK_FLAG, ssens.HEATERS_FLAG,
@@ -10318,6 +10679,7 @@ def setup_summary(result, case=None):
            'setup_view': sv, 'setup_sensitivity_view': setup_sensitivity_view(result),
            'along_coil_view': along_coil_view(result),
            'flags_plain': _flags_plain(result),
+           'notes_screen': trust_notes(_flags_plain(result)),
            'limitations': list(SETUP_STANDING),
            'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
                                                              'exit_thickness_m', 'width_m',
@@ -10369,7 +10731,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         for key, ids in NEXT_CHECK_MAP:
             if key in line:
                 qs += [q for q in ids if q not in qs]
-        checks.append({'text': words(line), 'questions': qs, 'mapped': bool(qs)})
+        checks.append({'text': words(line), 'questions': qs, 'mapped': bool(qs),
+                       'answered': check_answered(case, origins, qs)})
     out = {
         'schema': SCHEMA, 'status': result['status'],
         'status_words': 'Screening result from a model that has not been compared with plant '
@@ -10388,6 +10751,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'trust': _trust(result, causes, origins, own, asked, answered),
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
         'flags_plain': _flags_plain(result),
+        'notes_screen': trust_notes(_flags_plain(result)),
         'strip_view': _strip_view(result),
         'along_view': _along_view(result, names),
         'gauge_view': _gauge_view(result),
@@ -10458,4 +10822,5 @@ def compare_summaries(old, new):
         trust = f'Trust level {old["trust"]["level"]} -> {new["trust"]["level"]}'
     return {'changes': changes, 'trust': trust,
             'text': ('; '.join(x['text'] for x in changes[:6]) if changes
-                     else 'The shortlist did not change.')}
+                     else 'The shortlist did not change.'),
+            'line': change_line(old, new)}

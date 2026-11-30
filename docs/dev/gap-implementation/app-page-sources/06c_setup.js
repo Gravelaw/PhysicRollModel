@@ -185,16 +185,20 @@
     if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
     if (v.estimate_note) { h += '<div class="banner estbanner"><p>' + esc(v.estimate_note.text) + '</p>' + (v.estimate_note.thickness ? '<p>' + esc(v.estimate_note.thickness) + '</p>' : '') + '</div>'; }
-    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.text) + '</p>';
+    // interface review package 2 (finding 7, B3): one short sentence in bold, its conditions on
+    // the line below; the full sentence stays in the report and in the table's row
+    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.short || v.headline.text) + '</p>';
+    if (v.headline.short && v.headline.conditions) { h += '<p class="cond hcond">' + esc(v.headline.conditions) + '</p>'; }
     if (v.headline.route_note) { h += '<p>' + esc(v.headline.route_note) + '</p>'; }
-    h += '<p class="route small">Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
-      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.</p>';
+    var routeText = 'Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
+      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.';
+    h += rt.line ? '<details class="route rtl small"><summary>' + esc(rt.line) + '</summary><p>' + routeText + '</p></details>' : '<p class="route small">' + routeText + '</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
-    h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
+    h += '<details class="marks small"><summary>What the marks mean</summary><p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p></details>';
     h += profileLine(sum, run) + '</section>';
     return h;
   }
@@ -211,6 +215,12 @@
         '<p class="takeaway-line">' + (done ? 'Computed: it is its own run, made from this one.' : 'Being computed now, as its own run made from this one.') + '</p>' +
         '<p><button type="button" class="btn primary" data-open-run="' + esc((done || going).id) + '">' + (done ? 'Open "What moves it"' : 'Show its progress') + '</button></p></section>';
     }
+    if (o.short) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">Not computed yet. ' + esc(o.short) + '</p>' +
+        '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p>' +
+        '<details class="more"><summary>How it is computed</summary><p class="small">' + esc(o.text) + '</p></details></section>';
+    }
     return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
       '<p class="takeaway-line">Not computed yet: it is its own step, because it takes minutes.</p><p>' + esc(o.text) + '</p>' +
       '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p></section>';
@@ -225,8 +235,15 @@
     var mid = 60, ln = (mid - 3) * x.share, a = x.change > 0 ? mid : mid - ln;
     return '<svg class="mvbar" viewBox="0 0 120 12" aria-hidden="true"><rect class="' + (x.change > 0 ? 'more' : 'less') + '" x="' + a.toFixed(1) + '" y="1" width="' + ln.toFixed(1) + '" height="10"/><path class="lim" d="M60 0V12"/></svg>';
   }
+  var ENDS = {shown: false};
+  function endsRef() {
+    return '<p class="small soft endsref">' + 'Two ends of friction, each an assumption of the tool: see <a href="#friction-ends" data-jump="friction-ends">the box above</a>.</p>';
+  }
   function frictionBox(st) {
-    return st.friction_ends ? '<div class="ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>' : '';
+    if (!st.friction_ends) { return ''; }
+    if (ENDS.shown) { return endsRef(); }
+    ENDS.shown = true;
+    return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>';
   }
   function movesCard(sv) {
     var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2><p class="small soft">' + esc(sv.intro) + '</p>';
@@ -310,7 +327,14 @@
     S.resultGeometry = null;
     setTopbar('setup');
     resetGloss();
-    var h = '<div class="wrap setup-result">';
+    ENDS.shown = false;
+    var sv0 = sum.setup_sensitivity_view, av = sum.along_coil_view;
+    var bar = [['setup-table', 'Table']];
+    if (v.available && sv0 && sv0.available) { bar.push(['setup-moves', 'What moves it']); }
+    else if (v.available && run.kind !== 'sensitivity' && sum.sensitivity_offer) { bar.push(['setup-offer', 'What moves it']); }
+    if (v.available && av && av.available) { bar.push(['along-coil', 'Along the coil']); }
+    bar.push(['trust', 'Trust']);
+    var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
@@ -321,9 +345,8 @@
       else { h += offerCard(sum, run); }
       h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
     }
-    h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p><ul class="flags">' +
-      sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') +
-      '</ul><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
+      notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
       (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +

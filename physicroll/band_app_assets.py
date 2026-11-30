@@ -641,6 +641,43 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 }
 .fric .rdet p{font-size:.88rem;margin:.3rem 0}
 @media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}
+/* interface review package 2: the result's sticky bar (one row; on a phone 44 px, its chips scroll
+   sideways, never the page), the trust panel after the shortlist on a phone, the shorter screen
+   sentences and their folds; print opens the notes */
+.resbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:.5rem;background:var(--card);
+border:1px solid var(--line);border-top:0;border-bottom:2px solid var(--ink);border-radius:0 0 8px 8px;
+padding:6px 8px;margin:-16px 0 16px;min-height:54px}
+.rb-chips{display:flex;align-items:center;gap:.4rem;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px}
+.rb-chip{display:inline-flex;align-items:center;flex:none;white-space:nowrap;min-height:40px;padding:.3rem .85rem;
+border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--paper);font-size:.92rem}
+.rb-chip:hover{border-color:var(--soft);background:var(--panel)}
+.rb-chip:focus-visible{outline-offset:-4px}
+.resbar .btn{flex:none;white-space:nowrap}
+.result section[id],.result details[id],.result li[id],.result #friction-ends{scroll-margin-top:70px}
+.result h2[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+.trust-phone{display:none}
+.headline .hrest{font-size:1rem;font-weight:400;line-height:1.45;margin:.2rem 0 .5rem}
+.tag.done{color:var(--ok);background:var(--ok-bg);border-color:currentColor;font-weight:600}
+.checklist li.answered .row>span:first-child{color:var(--soft)}
+.inline-q .pending{margin:.5rem 0 .3rem}.pending .pbtns{display:flex;flex-wrap:wrap;gap:.5rem}
+.pending.idle{background:none;padding:.2rem 0}
+.change .cline{margin:.1rem 0 .2rem}.change .cmore{margin:.2rem 0 .4rem}.change .cmore>summary{cursor:pointer;color:var(--blue)}
+.setup-top .hcond{margin:-.3rem 0 .5rem}
+.setup-top details.rtl,.setup-top details.marks{margin:.35rem 0}
+.setup-top details.rtl>summary,.setup-top details.marks>summary{cursor:pointer;color:var(--soft);font-weight:600}
+.notesfold>summary,.rtl>summary,.marks>summary,.cmore>summary,[data-more-add]>summary,.offer details>summary,.along details.more>summary{min-height:40px;padding:.45rem 0}
+.acbody .aclong{margin:.35rem 0 .2rem;font-size:.92rem}
+.endsref{margin:.4rem 0}
+.banner .backres{margin-left:.4rem}
+@media (max-width:860px){
+.resbar{margin:-12px -12px 12px;border-radius:0;border-left:0;border-right:0;padding:2px 6px;height:44px;min-height:44px;gap:.3rem}
+.resbar .btn{min-height:40px;padding:.25rem .55rem;font-size:.88rem}
+.rb-chip{min-height:40px;padding:.2rem .65rem;font-size:.88rem}
+.rb-chips{gap:.3rem;padding:0}
+.result section[id],.result details[id],.result li[id],.result #friction-ends{scroll-margin-top:56px}
+.trustwrap.trust-top{display:none}.trust-phone{display:block}
+}
+@media print{.resbar,.trust-phone{display:none!important}details.notesfold:not([open])>*:not(summary){display:block!important}}
 '''
 
 APP_JS = r''''use strict';
@@ -2060,7 +2097,9 @@ APP_JS = r''''use strict';
     var nav = '<div class="numrow noprint" style="justify-content:space-between;margin-top:1rem">' +
       (i > 0 ? '<button type="button" class="btn" data-step="' + ids[i - 1] + '">Back: ' + esc(steps[i - 1].label) + '</button>' : '<span></span>') +
       (i < ids.length - 1 ? '<button type="button" class="btn" data-step="' + ids[i + 1] + '">Next: ' + esc(steps[i + 1].label) + '</button>' : '') + '</div>';
-    var ban = S.banner ? '<p class="banner" role="status">' + esc(S.banner) + '</p>' : '';
+    // finding 10: the notice of a reopened run leads back to its result without running again
+    var ban = S.banner ? '<p class="banner" role="status">' + esc(S.banner) +
+      (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '">Back to the result</button>' : '') + '</p>' : '';
     var wayName = M.ways_in.filter(function (w) { return w.id === way(); })[0];
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + stepHtml + nav +
@@ -2179,21 +2218,24 @@ APP_JS = r''''use strict';
     if (Object.prototype.hasOwnProperty.call(S.pending, id)) { return S.pending[id]; }
     var v = S.runAnswers ? S.runAnswers.values[id] : null; return v === undefined ? null : v;
   }, prefix: 'p', origin: false};
+  // interface review package 2 (finding 3): "Update the result" and "Discard" sit directly under
+  // the answer they belong to, inside the opened block
   function inlineQs(ids) {
+    var drawn = ids.filter(function (id) { return Q[id].kind !== 'positions' && Q[id].kind !== 'nozzles'; });
     return '<div class="inline-q">' + ids.map(function (id) {
       return Q[id].kind === 'positions' || Q[id].kind === 'nozzles' ? '<p class="small">Change this one in the answers (it needs the drawing): <button type="button" class="btn link" data-goto="' + id + '">open the question</button></p>' : renderQ(Q[id], PEND);
-    }).join('') + '</div>';
+    }).join('') + (drawn.length ? pendingBar() : '') + '</div>';
   }
   function pendingBar() {
     var ids = Object.keys(S.pending);
-    if (!ids.length) { return ''; }
-    return '<div class="pending noprint" role="status"><span>Changed answers: ' + esc(ids.map(function (i) { return qWord(Q[i]) + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
-      '</span><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard the changes</button></div>';
+    if (!ids.length) { return '<div class="pending idle noprint" role="status"><span class="small soft">Choose an answer above, then update the result.</span></div>'; }
+    return '<div class="pending noprint" role="status"><span>Changed: ' + esc(ids.map(function (i) { return qWord(Q[i]) + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
+      '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
-  function trustBox(t) {
+  function trustBox(t, where) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
-    return '<div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
+    return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
       '<div class="meter" role="img" aria-label="Trust level ' + words[t.level] + ', step ' + t.step + ' of 3">' +
       t.levels.map(function (l) { return '<span class="' + (l === t.level ? 'on' : '') + '">' + words[l] + '</span>'; }).join('') + '</div>' +
       (t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
@@ -2203,7 +2245,7 @@ APP_JS = r''''use strict';
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
       '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
-      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p>';
+      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p></div>';
   }
 
   function profileLine(sum, run) {
@@ -2219,14 +2261,16 @@ APP_JS = r''''use strict';
     if (!cmp) { return ''; }
     var main = cmp.changes.filter(function (c) { return c.standing_before !== c.standing_after || c.score_before !== c.score_after; });
     var moved = cmp.changes.length - main.length;
-    return '<div class="change" role="status"><strong>What changed since the earlier result</strong> (' + esc((S.run.changes || []).join(', ')) + ')' +
+    var line = cmp.line ? '<p class="cline"><strong>' + esc(cmp.line) + '</strong> <span class="small soft">(' + esc((S.run.changes || []).join(', ')) + ')</span></p>' :
+      '<strong>What changed since the earlier result</strong> (' + esc((S.run.changes || []).join(', ')) + ')';
+    return '<div class="change" role="status" id="changeline">' + line + (cmp.line ? '<details class="cmore"><summary>Cause by cause</summary>' : '') +
       (main.length ? '<ul>' + main.map(function (c) {
         return '<li><strong>' + esc(c.name) + '</strong>: ' + (c.standing_before !== c.standing_after ? esc(standingWordsOf(c.standing_before)) + ' → <strong>' + esc(standingWordsOf(c.standing_after)) + '</strong>, ' : esc(standingWordsOf(c.standing_after)) + ', ') +
           'score ' + c.score_before + ' → ' + c.score_after + ', place ' + c.rank_before + ' → ' + c.rank_after + '</li>';
       }).join('') + '</ul>' : '<p>No cause changed its standing or score.</p>') +
       (moved ? '<p class="small">' + moved + ' other cause' + (moved > 1 ? 's' : '') + ' moved place only because of the change above.</p>' : '') +
       (cmp.trust ? '<p>' + esc(cmp.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>';
+      (cmp.line ? '</details>' : '') + '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>';
   }
   function standingWordsOf(s) { return M.standing_words[s] || s; }
 
@@ -2326,17 +2370,25 @@ APP_JS = r''''use strict';
         (c.chart ? chartSvg(c.chart) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
     }).join('') + '</section>';
   }
+  // interface review package 2 (finding 3, A8): the items still to do first, the answered ones
+  // after them (marked), the items without a question under "Other checks" at the end
   function nextChecks(sum) {
     if (!sum.next_checks.length) { return '<p class="empty">No further checks listed.</p>'; }
-    var more = sum.next_checks.length - 3;
-    return '<ul class="checklist">' + sum.next_checks.map(function (c, i) {
-      var qs = c.questions.filter(function (q) { return Q[q]; });
-      var key = 'nc-' + i;
-      var open = S.openChecks[key];
-      return '<li' + (i >= 3 ? ' class="pr-hide"' : '') + '><div class="row"><span>' + esc(c.text) + '</span>' + (qs.length ? '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(qs.join(',')) +
-        '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : 'I have checked this') + '</button>' : '<span class="small soft">(no question in the form for this)</span>') + '</div>' +
-        (open ? inlineQs(qs) : '') + '</li>';
+    var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
+    var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
+    var other = all.filter(function (x) { return !x.qs.length; });
+    var list = todo.concat(done), more = list.length - 3;
+    var h = '<ul class="checklist">' + list.map(function (x, k) {
+      var key = 'nc-' + x.i, open = S.openChecks[key];
+      return '<li id="' + key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><span>' + (x.c.answered ? '<span class="tag done"><span aria-hidden="true">✓</span> answered</span> ' : '') + esc(x.c.text) + '</span>' +
+        '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button></div>' +
+        (open ? inlineQs(x.qs) : '') + '</li>';
     }).join('') + '</ul>' + (more > 0 ? '<p class="printonly small">… and ' + more + ' more (see the app).</p>' : '');
+    if (other.length) {
+      h += '<h3 class="grp noprint">Other checks</h3><p class="small soft noprint">No question in the form for ' + (other.length > 1 ? 'these' : 'this one') + ': note what you find.</p><ul class="checklist noprint">' +
+        other.map(function (x) { return '<li><div class="row"><span>' + esc(x.c.text) + '</span></div></li>'; }).join('') + '</ul>';
+    }
+    return h;
   }
 
   function whatIfCard() {
@@ -2372,6 +2424,20 @@ APP_JS = r''''use strict';
       '<p>' + esc(cmp.diff) + '</p><div class="compare">' + col('This run', cmp.before) + col('What-if', cmp.after) + '</div>' +
       '<button type="button" class="btn" data-open-run="' + cmp.afterId + '">Open the what-if result</button></div>';
   }
+  function notesHtml(sum) {
+    function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
+    var ns = sum.notes_screen;
+    if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
+    return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
+      (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary><ul class="flags">' + ns.folded.map(li).join('') + '</ul></details>' : '');
+  }
+  // interface review package 2 (finding 1): the result's own sticky bar: back to the answers, a
+  // chip per card that is on this result, the report
+  function resultBar(items, run) {
+    return '<nav class="resbar noprint" aria-label="This result"><button type="button" class="btn rb-back" data-back-input="1">Change the answers</button>' +
+      '<div class="rb-chips">' + items.map(function (it) { return '<a class="rb-chip" href="#' + it[0] + '" data-jump="' + it[0] + '">' + esc(it[1]) + '</a>'; }).join('') + '</div>' +
+      (run.report_available !== false ? '<button type="button" class="btn rb-rep" data-report="' + run.id + '">Report</button>' : '') + '</nav>';
+  }
   function gaugeTable(sum) {
     var gv = sum.gauge_view;
     if (!gv.available) { return ''; }
@@ -2391,27 +2457,34 @@ APP_JS = r''''use strict';
     var fam = sum.family.observed;
     var shortIds = sum.shortlist_ids, otherIds = sum.other_family_ids;
     var note = '<p class="screening-note">A shortlist from a screening model that has not been compared with plant data, not a finding.</p>';
-    var h = '<div class="wrap"><p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
-    h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>' + esc(sum.family.text) + '</p>' +
-      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust) + '</div></section>';
+    var transverse = fam === 'transverse' || (!sum.strip_view.available && sum.along_view.available);
+    var bar = [['shortlist', 'Shortlist'], ['where', transverse ? 'Along the strip' : 'Where'], ['checknext', 'Check next']];
+    if ((sum.addon_sections || []).length) { bar.push(['sec-' + sum.addon_sections[0].group, 'What you added']); }
+    bar.push(['trust', 'Trust']);
+    var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
+    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
+    h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
+      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
     var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
     if (sum.roll_gap_failed && missing.length) {
       h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
         '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
     }
-    h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed_words) +
-      '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note + changeBox(sum) +
+    h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
+      '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
       barsHtml(sum, shortIds, {old: S.baseSummary}) +
       (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
-      pendingBar() + '</section>';
-    if (fam === 'transverse' || (!sum.strip_view.available && sum.along_view.available)) {
-      h += '<section class="card"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
+      '</section>';
+    // on a phone the trust panel follows the shortlist (it sits beside the headline on a wide screen)
+    h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>';
+    if (transverse) {
+      h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
         (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
     } else {
-      h += '<section class="card stripcard"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
+      h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
         shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
     }
-    h += '<section class="card"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Tick one you have done, answer it, and update the result.</p>' + nextChecks(sum) + pendingBar() + '</section>';
+    h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>';
     resetGloss();
     h += addonCards(sum);
     h += phase3aPrint(sum);
@@ -2426,8 +2499,8 @@ APP_JS = r''''use strict';
       h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
         '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
     }
-    h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-      '<div class="noprint"><h3>Notes on this case</h3><ul class="flags">' + sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') + '</ul>' +
+    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
+      '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
       '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
       '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
@@ -3094,7 +3167,12 @@ APP_JS = r''''use strict';
         sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
         sec.cards.map(function (id) { return addonCard(by[id]); }).join('') + '</details>';
     }).join('');
-    if (sum.addon_more && sum.addon_more.text) { h += '<p class="small soft quietline noprint">' + esc(sum.addon_more.text) + '</p>'; }
+    // interface review package 2 (A8): what more can be added, as one closed fold
+    var mg = sum.addon_more && sum.addon_more.groups;
+    if (mg && mg.length) {
+      h += '<details class="more quietline noprint" data-more-add="1"><summary>More you can add (' + mg.length + ')</summary><p class="small">Each adds its card to the result when you fill it in under "Add what else you have" in step 3.</p><ul class="small">' +
+        mg.map(function (g) { return '<li><b>' + esc(g.title) + '</b>' + (g.in_use ? ' (further choices)' : '') + ': ' + esc(g.what.join('; ')) + '</li>'; }).join('') + '</ul></details>';
+    } else if (sum.addon_more && sum.addon_more.text) { h += '<p class="small soft quietline noprint">' + esc(sum.addon_more.text) + '</p>'; }
     return h;
   }
 
@@ -3340,16 +3418,20 @@ APP_JS = r''''use strict';
     if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
     if (v.estimate_note) { h += '<div class="banner estbanner"><p>' + esc(v.estimate_note.text) + '</p>' + (v.estimate_note.thickness ? '<p>' + esc(v.estimate_note.thickness) + '</p>' : '') + '</div>'; }
-    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.text) + '</p>';
+    // interface review package 2 (finding 7, B3): one short sentence in bold, its conditions on
+    // the line below; the full sentence stays in the report and in the table's row
+    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.short || v.headline.text) + '</p>';
+    if (v.headline.short && v.headline.conditions) { h += '<p class="cond hcond">' + esc(v.headline.conditions) + '</p>'; }
     if (v.headline.route_note) { h += '<p>' + esc(v.headline.route_note) + '</p>'; }
-    h += '<p class="route small">Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
-      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.</p>';
+    var routeText = 'Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
+      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.';
+    h += rt.line ? '<details class="route rtl small"><summary>' + esc(rt.line) + '</summary><p>' + routeText + '</p></details>' : '<p class="route small">' + routeText + '</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
-    h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
+    h += '<details class="marks small"><summary>What the marks mean</summary><p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p></details>';
     h += profileLine(sum, run) + '</section>';
     return h;
   }
@@ -3366,6 +3448,12 @@ APP_JS = r''''use strict';
         '<p class="takeaway-line">' + (done ? 'Computed: it is its own run, made from this one.' : 'Being computed now, as its own run made from this one.') + '</p>' +
         '<p><button type="button" class="btn primary" data-open-run="' + esc((done || going).id) + '">' + (done ? 'Open "What moves it"' : 'Show its progress') + '</button></p></section>';
     }
+    if (o.short) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">Not computed yet. ' + esc(o.short) + '</p>' +
+        '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p>' +
+        '<details class="more"><summary>How it is computed</summary><p class="small">' + esc(o.text) + '</p></details></section>';
+    }
     return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
       '<p class="takeaway-line">Not computed yet: it is its own step, because it takes minutes.</p><p>' + esc(o.text) + '</p>' +
       '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p></section>';
@@ -3380,8 +3468,15 @@ APP_JS = r''''use strict';
     var mid = 60, ln = (mid - 3) * x.share, a = x.change > 0 ? mid : mid - ln;
     return '<svg class="mvbar" viewBox="0 0 120 12" aria-hidden="true"><rect class="' + (x.change > 0 ? 'more' : 'less') + '" x="' + a.toFixed(1) + '" y="1" width="' + ln.toFixed(1) + '" height="10"/><path class="lim" d="M60 0V12"/></svg>';
   }
+  var ENDS = {shown: false};
+  function endsRef() {
+    return '<p class="small soft endsref">' + 'Two ends of friction, each an assumption of the tool: see <a href="#friction-ends" data-jump="friction-ends">the box above</a>.</p>';
+  }
   function frictionBox(st) {
-    return st.friction_ends ? '<div class="ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>' : '';
+    if (!st.friction_ends) { return ''; }
+    if (ENDS.shown) { return endsRef(); }
+    ENDS.shown = true;
+    return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>';
   }
   function movesCard(sv) {
     var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2><p class="small soft">' + esc(sv.intro) + '</p>';
@@ -3465,7 +3560,14 @@ APP_JS = r''''use strict';
     S.resultGeometry = null;
     setTopbar('setup');
     resetGloss();
-    var h = '<div class="wrap setup-result">';
+    ENDS.shown = false;
+    var sv0 = sum.setup_sensitivity_view, av = sum.along_coil_view;
+    var bar = [['setup-table', 'Table']];
+    if (v.available && sv0 && sv0.available) { bar.push(['setup-moves', 'What moves it']); }
+    else if (v.available && run.kind !== 'sensitivity' && sum.sensitivity_offer) { bar.push(['setup-offer', 'What moves it']); }
+    if (v.available && av && av.available) { bar.push(['along-coil', 'Along the coil']); }
+    bar.push(['trust', 'Trust']);
+    var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
@@ -3476,9 +3578,8 @@ APP_JS = r''''use strict';
       else { h += offerCard(sum, run); }
       h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
     }
-    h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p><ul class="flags">' +
-      sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') +
-      '</ul><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
+      notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
       (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
@@ -3680,8 +3781,10 @@ APP_JS = r''''use strict';
   }
   function acLineHtml(l, pass) {
     var open = S.acOpen && S.acOpen[pass + ':' + l.id];
+    // interface review package 2 (C1): the closed row says one fact; the whole sentence opens
+    // with the row
     return '<li class="acrow r-' + l.kind + '" data-line="' + esc(l.id) + '"><details class="acdet" data-acline="' + esc(pass + ':' + l.id) + '"' + (open ? ' open' : '') + '><summary><span class="acs1">' + chip(l.kind, l.words) + '<b>' + esc(l.title) + '</b></span>' +
-      '<span class="act">' + esc(l.text) + '</span></summary><div class="acbody">' + needsHtml(l.needs) +
+      '<span class="act' + (l.fact ? ' fact' : '') + '">' + esc(l.fact || l.text) + '</span></summary><div class="acbody">' + (l.fact ? '<p class="aclong">' + esc(l.text) + '</p>' : '') + needsHtml(l.needs) +
       (l.sentences.length ? '<ul class="small">' + l.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       l.blocks.map(acBlock).join('') + '</div></details></li>';
   }
@@ -3697,8 +3800,12 @@ APP_JS = r''''use strict';
       h += '<ul class="acl">' + p.lines.map(function (l) { return acLineHtml(l, p.label); }).join('') + '</ul>';
     });
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
-    if (v.ends_note) {
-      h += '<div class="ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
+    if (v.ends_note && ENDS.shown) {
+      // the box is on the page already (finding 7): one line here, this card's own note folded
+      h += endsRef() + '<details class="more"><summary>Friction against speed, on this card</summary><p class="small">' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p class="small">' + esc(v.entered_law) + '</p>' : '') + '</details>';
+    } else if (v.ends_note) {
+      ENDS.shown = true;
+      h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
     }
     v.passes.forEach(function (p) {
       var c = p.charts, pre = many ? p.short + ': ' : '';
@@ -3743,7 +3850,7 @@ APP_JS = r''''use strict';
   function openRun(id, opts) {
     stopPoll();
     S.drawer = false; renderDrawer();
-    S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null;
+    S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
     S.view = 'run';
     poll(id, true);
   }
@@ -3773,9 +3880,21 @@ APP_JS = r''''use strict';
         S.sensRuns = st.sensitivity_runs || [];
         if (st.summary && st.summary.way_in === 'setup' && S.wayIn !== 'setup') { S.wayIn = 'setup'; }
         renderResult(st);
-        if (first) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
+        // after "Update the result" the result opens at the shortlist, its change line on top
+        if (S.afterUpdate === run.id && document.getElementById('shortlist')) { S.afterUpdate = null; window.scrollTo(0, 0); jumpTo('shortlist'); }
+        else if (first) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
       });
     });
+  }
+  // a chip of the result bar: the card's heading lands below the bar (its scroll margin) and
+  // takes the focus
+  function jumpTo(id) {
+    var sec = document.getElementById(id);
+    if (!sec) { return; }
+    var hd = sec.matches('h2, summary') ? sec : sec.querySelector('h2, :scope > summary') || sec;
+    if (hd.tagName !== 'SUMMARY' && !hd.hasAttribute('tabindex')) { hd.setAttribute('tabindex', '-1'); }
+    sec.scrollIntoView({block: 'start'});
+    hd.focus({preventScroll: true});
   }
   function rerenderResult() {
     var y = window.scrollY, active = document.activeElement && document.activeElement.id;
@@ -3821,6 +3940,7 @@ APP_JS = r''''use strict';
 
   function setPreset(id, info) {
     var keepSteps = ['see', 'rolling'];
+    S.bannerBack = null;
     touch(); S.ctx += 1;
     S.presetId = id;
     var p = preset();
@@ -3904,7 +4024,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -3927,7 +4047,7 @@ APP_JS = r''''use strict';
       var navU = S.nav;
       api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
         if (navU !== S.nav) { return; }
-        if (r.status === 202) { openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
+        if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
       });
     }
     else if (d.discard) { S.pending = {}; S.openChecks = {}; rerenderResult(); }
@@ -4005,6 +4125,7 @@ APP_JS = r''''use strict';
       if (sec) { sec.open = true; sec.scrollIntoView({block: 'start'}); sec.querySelector('summary').focus({preventScroll: true}); }
     }
     else if (d.new) { newScreening(); }
+    else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
   });
 
   function alertBox(t) { announce(t || ''); window.alert(t || 'Something went wrong.'); }
@@ -4031,6 +4152,7 @@ APP_JS = r''''use strict';
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
+      S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
     });
@@ -4091,6 +4213,7 @@ APP_JS = r''''use strict';
     if (t.dataset && t.dataset.other) { S.otherOpen = t.open; }
     if (t.dataset && t.dataset.acline) { S.acOpen = S.acOpen || {}; S.acOpen[t.dataset.acline] = t.open; }
     if (t.dataset && t.dataset.trust) { S.trustOpen = t.open; }
+    if (t.dataset && t.dataset.notes) { S.notesOpen = t.open; }
     if (t.dataset && t.dataset.nozlist) { S.nozListOpen = t.open; }
     if (t.dataset && t.dataset.group) { S.openGroups = S.openGroups || {}; S.openGroups[t.dataset.group] = t.open; }
     if (t.dataset && t.dataset.section) { S.openSections = S.openSections || {}; S.openSections[t.dataset.section] = t.open; }
@@ -4283,6 +4406,7 @@ APP_JS = r''''use strict';
     api('GET', '/api/runs').then(function (r) { if (r.status === 200) { S.runs = r.data.runs; } renderDrawer(); var c = document.querySelector('#drawer button'); if (c && S.drawer) { c.focus(); } });
   }
   function newScreening() {
+    S.bannerBack = null;
     S.answers = {values: {}, origins: {}, own_mill: false, name: ''}; S.touched = {}; S.presetId = 'foil_mill';
     setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.runTried = false; S.step = 'see'; S.wayIn = null; S.setupPass = null;
     stopPoll(); renderFront();
@@ -4298,6 +4422,8 @@ APP_JS = r''''use strict';
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
 
+  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
+  window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {
     if (Math.abs(window.innerWidth - lastW) < 40) { return; }

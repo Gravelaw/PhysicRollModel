@@ -620,7 +620,12 @@
         sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
         sec.cards.map(function (id) { return addonCard(by[id]); }).join('') + '</details>';
     }).join('');
-    if (sum.addon_more && sum.addon_more.text) { h += '<p class="small soft quietline noprint">' + esc(sum.addon_more.text) + '</p>'; }
+    // interface review package 2 (A8): what more can be added, as one closed fold
+    var mg = sum.addon_more && sum.addon_more.groups;
+    if (mg && mg.length) {
+      h += '<details class="more quietline noprint" data-more-add="1"><summary>More you can add (' + mg.length + ')</summary><p class="small">Each adds its card to the result when you fill it in under "Add what else you have" in step 3.</p><ul class="small">' +
+        mg.map(function (g) { return '<li><b>' + esc(g.title) + '</b>' + (g.in_use ? ' (further choices)' : '') + ': ' + esc(g.what.join('; ')) + '</li>'; }).join('') + '</ul></details>';
+    } else if (sum.addon_more && sum.addon_more.text) { h += '<p class="small soft quietline noprint">' + esc(sum.addon_more.text) + '</p>'; }
     return h;
   }
 

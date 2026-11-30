@@ -192,8 +192,10 @@
   }
   function acLineHtml(l, pass) {
     var open = S.acOpen && S.acOpen[pass + ':' + l.id];
+    // interface review package 2 (C1): the closed row says one fact; the whole sentence opens
+    // with the row
     return '<li class="acrow r-' + l.kind + '" data-line="' + esc(l.id) + '"><details class="acdet" data-acline="' + esc(pass + ':' + l.id) + '"' + (open ? ' open' : '') + '><summary><span class="acs1">' + chip(l.kind, l.words) + '<b>' + esc(l.title) + '</b></span>' +
-      '<span class="act">' + esc(l.text) + '</span></summary><div class="acbody">' + needsHtml(l.needs) +
+      '<span class="act' + (l.fact ? ' fact' : '') + '">' + esc(l.fact || l.text) + '</span></summary><div class="acbody">' + (l.fact ? '<p class="aclong">' + esc(l.text) + '</p>' : '') + needsHtml(l.needs) +
       (l.sentences.length ? '<ul class="small">' + l.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       l.blocks.map(acBlock).join('') + '</div></details></li>';
   }
@@ -209,8 +211,12 @@
       h += '<ul class="acl">' + p.lines.map(function (l) { return acLineHtml(l, p.label); }).join('') + '</ul>';
     });
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
-    if (v.ends_note) {
-      h += '<div class="ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
+    if (v.ends_note && ENDS.shown) {
+      // the box is on the page already (finding 7): one line here, this card's own note folded
+      h += endsRef() + '<details class="more"><summary>Friction against speed, on this card</summary><p class="small">' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p class="small">' + esc(v.entered_law) + '</p>' : '') + '</details>';
+    } else if (v.ends_note) {
+      ENDS.shown = true;
+      h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
     }
     v.passes.forEach(function (p) {
       var c = p.charts, pre = many ? p.short + ': ' : '';

@@ -805,5 +805,70 @@ class PartialCaseRunTest(unittest.TestCase):
         json.dumps(s, allow_nan=False)
 
 
+class ScreenSentenceTest(unittest.TestCase):
+    """Interface review package 2 (finding 7, B3): the set-up result's top in short screen
+    sentences, formed from the row the table shows; the full sentence stays in ``text``."""
+
+    def test_short_headline_and_its_conditions(self):
+        v = bpl.setup_summary(dict(demo(), path='setup'))['setup_view']
+        hl = v['headline']
+        self.assertTrue(hl['text'].startswith('On F2, 30 → 18 µm, the last checked pass'))
+        self.assertEqual(hl['short'], 'F2 (30 → 18 µm): thickness 3.76 to 6.64 % against at '
+                                      'most 3 %: outside.')
+        self.assertLessEqual(bpl.word_count(hl['short']), bpl.SCREEN_HEADLINE_WORDS)
+        self.assertEqual(hl['conditions'], 'at a held screw position, no gauge control credited')
+        # the same value, limit and condition as the table's row of that pass
+        f2 = next(p for p in v['passes'] if p['is_last'])
+        row = next(r for g in f2['groups'] for r in g['rows'] if r['closest'])
+        self.assertIn(f'{row["value"]} against {row["limit"]}', hl['short'])
+        self.assertEqual(row['condition'], hl['conditions'])
+        self.assertNotIn(hl['conditions'], hl['short'])
+        self.assertEqual(VERDICT.findall(hl['short']), [])
+
+    def test_the_length_limit_falls_back_to_shorter_forms(self):
+        final = {'pass_name': 'F2, 30 → 18 µm', 'short': 'F2',
+                 'closest': {'name': 'Rewind reel tension against its range', 'words': 'outside'}}
+        rv = {'value': '5.67 kN', 'limit': 'at most 2.48 kN', 'condition': ''}
+        self.assertEqual(bpl.setup_screen_headline(final, rv, '')['short'],
+                         'F2 (30 → 18 µm): rewind reel tension 5.67 kN against at most 2.48 kN: '
+                         'outside.')
+        long_limit = dict(rv, limit='at most ' + ' '.join(['2.48 kN or more words'] * 4))
+        t = bpl.setup_screen_headline(final, long_limit, '')['short']
+        self.assertEqual(t, 'F2 (30 → 18 µm): rewind reel tension: outside.')
+        long_name = dict(final, closest=dict(final['closest'], name=' '.join(['Word'] * 25)))
+        t = bpl.setup_screen_headline(long_name, rv, '')['short']
+        self.assertEqual(t, 'F2: outside.')
+        for x in (t, bpl.setup_screen_headline(dict(final, closest=None), None, '')['short']):
+            self.assertLessEqual(bpl.word_count(x), bpl.SCREEN_HEADLINE_WORDS)
+        # a value without a number ("within") is not put before "against"
+        self.assertEqual(bpl.setup_screen_headline(final, dict(rv, value='within'), '')['short'],
+                         'F2 (30 → 18 µm): rewind reel tension: outside.')
+
+    def test_route_line_and_offer(self):
+        v = bpl.setup_summary(dict(demo(), path='setup'))['setup_view']
+        self.assertEqual(v['route']['line'], '5 passes checked, 2 left out')
+        self.assertEqual(bpl.route_count_line(1, 0), '1 pass checked')
+        self.assertEqual(bpl.offer_short('58 s to 3 minutes'),
+                         'Takes roughly 58 s to 3 minutes. Shows which settings move the closest '
+                         'limits and how far each can go.')
+
+    def test_the_page_code(self):
+        js, css = assets.APP_JS, assets.APP_CSS
+        top = js[js.index('function setupTop('):js.index('function offerCard(')]
+        self.assertIn('esc(v.headline.short || v.headline.text)', top)
+        self.assertIn('<summary>What the marks mean</summary>', top)
+        self.assertIn("'<details class=\"route rtl small\"><summary>' + esc(rt.line)", top)
+        offer = js[js.index('function offerCard('):js.index('function arrowSvg(')]
+        self.assertIn('<summary>How it is computed</summary>', offer)
+        self.assertLess(offer.index('esc(o.short)'), offer.index('esc(o.text)'))
+        # the box "Two ends" once; the later cards refer to it
+        self.assertIn('if (ENDS.shown) { return endsRef(); }', js)
+        self.assertIn('ENDS.shown = false;', js[js.index('function renderSetupResult('):])
+        res = js[js.index('function renderSetupResult('):]
+        self.assertLess(res.index('resultBar(bar, run)'), res.index('setupTop(sum, run)'))
+        self.assertIn('notesHtml(sum)', res)
+        self.assertIn('.resbar{position:sticky;top:0;', css)
+
+
 if __name__ == '__main__':
     unittest.main()

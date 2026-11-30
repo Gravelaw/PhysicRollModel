@@ -245,7 +245,9 @@
     var nav = '<div class="numrow noprint" style="justify-content:space-between;margin-top:1rem">' +
       (i > 0 ? '<button type="button" class="btn" data-step="' + ids[i - 1] + '">Back: ' + esc(steps[i - 1].label) + '</button>' : '<span></span>') +
       (i < ids.length - 1 ? '<button type="button" class="btn" data-step="' + ids[i + 1] + '">Next: ' + esc(steps[i + 1].label) + '</button>' : '') + '</div>';
-    var ban = S.banner ? '<p class="banner" role="status">' + esc(S.banner) + '</p>' : '';
+    // finding 10: the notice of a reopened run leads back to its result without running again
+    var ban = S.banner ? '<p class="banner" role="status">' + esc(S.banner) +
+      (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '">Back to the result</button>' : '') + '</p>' : '';
     var wayName = M.ways_in.filter(function (w) { return w.id === way(); })[0];
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + stepHtml + nav +

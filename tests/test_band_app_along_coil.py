@@ -529,5 +529,40 @@ class StoredRunTest(ServerCase):
         self.assertIsNone(SEEN[-1]['setup_check']['along_coil'])
 
 
+class ClosedRowFactTest(unittest.TestCase):
+    """Interface review package 2 (C1): a closed row of "Along the coil" says one fact; the
+    whole sentence opens with the row. The fact's numbers are the sentence's numbers."""
+
+    def test_one_fact_per_row(self):
+        r = demo()
+        (p,) = bpl.along_coil_view(r)['passes']
+        facts = {x['id']: x['fact'] for x in p['lines']}
+        self.assertEqual(facts['timeline'], '68.2 min in all, 99.4 % of the strip at 10 m/s')
+        self.assertEqual(facts['reels'],
+                         'Reel limits not entered: the strip would go slack on the rewind reel')
+        self.assertTrue(facts['main_drive'].endswith(' left'), facts['main_drive'])
+        self.assertTrue(facts['crown'].startswith('Within the bender range; closest '))
+        self.assertEqual(facts['tail'], 'Within or outside ±3 % at the tail, depending on the '
+                                        'friction and the estimate')
+        for r_ in (r, _partial()):
+            for p_ in bpl.along_coil_view(r_)['passes']:
+                for x in p_['lines']:
+                    if not x['fact']:
+                        continue
+                    self.assertLessEqual(bpl.word_count(x['fact']), 20, x['fact'])
+                    self.assertLess(len(x['fact']), len(x['text']), x['id'])
+                    for n in re.findall(r'\d+(?:\.\d+)?', x['fact']):
+                        self.assertIn(n, x['text'], (x['id'], x['fact']))
+                    self.assertEqual(engine_token_problems([('fact', x['fact'])]), [])
+
+    def test_the_page_code(self):
+        js = assets.APP_JS
+        row = js[js.index('function acLineHtml('):js.index('function alongCard(')]
+        self.assertIn("esc(l.fact || l.text)", row)
+        self.assertIn('<p class="aclong">', row)
+        card = js[js.index('function alongCard(sum)'):js.index('function oosHtml(v)')]
+        self.assertIn('if (v.ends_note && ENDS.shown) {', card)
+
+
 if __name__ == '__main__':
     unittest.main()

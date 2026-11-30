@@ -1574,5 +1574,149 @@ class ReviewPlainBugsTest(unittest.TestCase):
         self.assertEqual(set(bpl.SETUP_WORDS['wordings']), {'entry_gauge', 'exit_gauge'})
 
 
+class ScreenSentencesTest(unittest.TestCase):
+    """Interface review package 2 (docs/dev/gap-implementation/ux-review-2026-11.md, findings 2,
+    3, A6, A8): the shorter screen texts of the plain layer. The full texts stay in their keys
+    (the report and the printout keep them)."""
+
+    def test_trust_notes_merge_select_and_fold(self):
+        """Finding 2: the notes that say the same thing are one note; at most five notes that
+        ask for something are shown; the fold line counts the rest truthfully."""
+        for name in ('battery-foil-demo', 'setup-check-demo', 'lengthwise-bands-demo'):
+            r = artifact(name)
+            flags = bpl._flags_plain(r)
+            ns = bpl.trust_notes(flags)
+            notes = ns['shown'] + ns['folded']
+            # every flag is in exactly one note; no two notes say the same words
+            self.assertEqual(sorted(f for n in notes for f in n['flags']),
+                             sorted(f['flag'] for f in flags), name)
+            self.assertEqual(len({n['text'] for n in notes}), len(notes), name)
+            self.assertLessEqual(len(ns['shown']), bpl.NOTES_SHOWN_MAX)
+            self.assertTrue(all(n['action'] for n in ns['shown']), name)
+            self.assertEqual(ns['action'], sum(1 for n in notes if n['action']))
+            k = sum(1 for n in ns['folded'] if n['action'])
+            self.assertTrue(ns['fold_line'].startswith(f'{len(ns["folded"])} more note'),
+                            ns['fold_line'])
+            self.assertTrue(ns['fold_line'].endswith(f'{k} of them ask for something'
+                                                     if k > 1 else 'none needs action'
+                                                     if k == 0 else 'it asks for something'),
+                            ns['fold_line'])
+            self.assertEqual(engine_token_problems([('n', n['text']) for n in notes
+                                                    if n['described']]), [])
+        # the three foil-model notes of the review are one note on the battery-foil example
+        ns = bpl.trust_notes(bpl._flags_plain(artifact('battery-foil-demo')))
+        foil = [n for n in ns['shown'] + ns['folded']
+                if 'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL' in n['flags']]
+        self.assertEqual(len(foil), 1)
+        self.assertTrue({'EXPERIMENTAL_MATTRESS_FOIL_MODEL',
+                         'DERIVED_BY_EXPERIMENTAL_MATTRESS_MODEL'} <= set(foil[0]['flags']))
+        self.assertIn('order of magnitude only', foil[0]['text'])
+        for t in ('The roll-gap numbers come from the experimental foil model.',
+                  'A roll-gap result was computed by the experimental foil model.'):
+            self.assertNotIn(t, [n['text'] for n in ns['shown'] + ns['folded']])
+        # the summary carries the notes; flags_plain stays whole for the report
+        s = bpl.plain_summary(artifact('battery-foil-demo'))
+        self.assertEqual(s['notes_screen'], ns)
+        self.assertEqual(len(s['flags_plain']), ns['flags'])
+
+    def test_fold_line_words(self):
+        def flag(i, todo):
+            return {'flag': f'F{i}', 'text': f'Note {i}.', 'what_to_do': todo, 'described': True}
+        none = bpl.trust_notes([flag(i, 'No action.') for i in range(3)])
+        self.assertEqual((none['shown'], none['fold_line']),
+                         ([], '3 notes on this case; none needs action'))
+        mixed = bpl.trust_notes([flag(i, 'Check it.') for i in range(7)]
+                                + [flag(9, 'No action; a standing limit.'), flag(8, '')])
+        self.assertEqual([n['text'] for n in mixed['shown']], [f'Note {i}.' for i in range(5)])
+        self.assertEqual(mixed['fold_line'], '4 more notes on this case; 2 of them ask for '
+                                             'something')
+        one = bpl.trust_notes([flag(1, 'Check it.'), flag(2, 'No action.')])
+        self.assertEqual(one['fold_line'], '1 more note on this case; it needs no action')
+        self.assertEqual(bpl.trust_notes([flag(1, 'Check it.')])['fold_line'], '')
+        # word for word the same note: one entry with both flags
+        same = bpl.trust_notes([flag(1, 'Check it.'), dict(flag(2, 'Check it.'), text='Note 1.')])
+        self.assertEqual([n['flags'] for n in same['shown']], [['F1', 'F2']])
+        # an undescribed flag is never shown as a note that asks for something
+        raw = bpl.trust_notes(bpl._flags_plain({'flags': ['NOT_A_KNOWN_FLAG']}))
+        self.assertEqual((raw['shown'], raw['fold_line']),
+                         ([], '1 note on this case; it needs no action'))
+
+    def test_change_line_after_an_update(self):
+        """Finding 3: one line on what the update changed, from the run before and after."""
+        old = bpl.plain_summary(artifact('battery-foil-demo'))
+        self.assertEqual(bpl.change_line(old, copy.deepcopy(old)),
+                         'Nothing in the shortlist changed.')
+        new = copy.deepcopy(old)
+        by = {c['id']: c for c in new['causes']}
+        lead = next(c for c in new['causes'] if c['standing'] == 'CONSISTENT_LEADING')
+        fits = next(c for c in new['causes'] if c['standing'] == 'CONSISTENT'
+                    and c['id'] in new['shortlist_ids'])
+        lead['score'] += 2
+        fits.update(standing='CONTRADICTED', score=fits['score'] - 5)
+        line = bpl.change_line(old, new)
+        before = {c['id']: c for c in old['causes']}
+        self.assertTrue(line.startswith('What changed: '), line)
+        self.assertIn(f'{lead["name"]} {before[lead["id"]]["score"]} → {lead["score"]}', line)
+        self.assertIn(f'{fits["name"]} {before[fits["id"]]["score"]} → {fits["score"]}, '
+                      'no longer fits', line)
+        back = bpl.change_line(new, old)
+        self.assertIn(f'{fits["name"]} {fits["score"]} → {before[fits["id"]]["score"]}, '
+                      'now fits', back)
+        # a cause of the other kind that does not change whether it fits is not named
+        other = next(c for c in new['causes'] if c['id'] not in new['shortlist_ids']
+                     and c['standing'] not in bpl.FITS)
+        by[other['id']]['score'] -= 1
+        self.assertNotIn(other['name'], bpl.change_line(old, new))
+        # the trust level, when it moved
+        new['trust'] = dict(new['trust'], level='MODERATE')
+        self.assertTrue(bpl.change_line(old, new).endswith('Trust level low → moderate.'))
+        self.assertEqual(bpl.compare_summaries(old, new)['line'], bpl.change_line(old, new))
+
+    def test_headline_lead_and_rest(self):
+        """A6: the first sentence in bold, the rest in normal weight; the whole text kept."""
+        for name in ('battery-foil-demo', 'setup-check-demo', 'bearing-order-demo'):
+            h = bpl.plain_summary(artifact(name))['headline']
+            if h['kind'] == 'nothing_leads':
+                self.assertEqual(h['lead'], 'Nothing stands out yet.')
+                self.assertTrue(h['text'].startswith('Nothing stands out yet: '))
+                self.assertEqual(h['rest'][:1], h['rest'][:1].upper())
+                self.assertEqual(h['rest'][1:], h['text'][len('Nothing stands out yet: ') + 1:])
+            else:
+                self.assertEqual(h['lead'] + ' ' + h['rest'], h['text'])
+                self.assertEqual(h['rest'],
+                                 'This is a shortlist from a screening model, not a finding.')
+
+    def test_next_checks_answered_and_other(self):
+        """Finding 3 and A8: an item whose questions are all answered is marked; an item with
+        no question is not."""
+        r = artifact('battery-foil-demo')
+        s = bpl.plain_summary(r)
+        case, origins = r['inputs'], bpl.value_origins(r['inputs'])
+        seen = set()
+        for c in s['next_checks']:
+            want = bool(c['questions']) and all(
+                not bpl._empty(bpl._get(case, bpl.QUESTION_BY_ID[q].key))
+                and (not bpl.QUESTION_BY_ID[q].origin_tracked
+                     or origins.get(bpl.QUESTION_BY_ID[q].key, 'preset') != 'preset')
+                for q in c['questions'])
+            self.assertEqual(c['answered'], want, c['text'])
+            seen.add((c['mapped'], c['answered']))
+        self.assertEqual(seen, {(True, True), (True, False), (False, False)})
+        # a mill value left at the typical value is not an answer
+        self.assertFalse(bpl.check_answered(case, {}, ['gap_crown']))
+        self.assertFalse(bpl.check_answered(case, origins, []))
+
+    def test_more_you_can_add(self):
+        """A8: the groups that can add a card, one entry each, for the fold."""
+        for name in ('battery-foil-demo', 'bearing-order-demo'):
+            more = bpl.plain_summary(artifact(name))['addon_more']
+            self.assertEqual([g['group'] for g in more['groups']],
+                             list(dict.fromkeys(m['group'] for m in more['items'])))
+            for g in more['groups']:
+                self.assertIn(g['title'], more['text'])
+                self.assertEqual(g['what'], [m['what'] for m in more['items']
+                                             if m['group'] == g['group']])
+
+
 if __name__ == '__main__':
     unittest.main()

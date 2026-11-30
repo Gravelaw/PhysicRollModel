@@ -298,6 +298,10 @@ class GuardTest(ServerCase):
         self.assertEqual(var['run']['base_run_id'], ids[0])
         self.assertEqual(var['run']['changes'], ['Exit speed'])
         self.assertIn('compared_with_base', var['summary'])
+        # interface review package 2 (finding 3): the one line the page shows above the
+        # shortlist after an update
+        self.assertEqual(var['summary']['compared_with_base']['line'],
+                         bpl.change_line(first['summary'], var['summary']))
         case = self.client.json('GET', f'/api/runs/{out["id"]}/case.json')[1]
         self.assertEqual(case['pass']['exit_speed_m_s'], 400.0 / 60)
         st, out2 = self.client.json('POST', f'/api/runs/{ids[0]}/rerun', {'profile': 'detailed'})
@@ -385,6 +389,57 @@ class RealEngineTest(ServerCase):
         self.assertIn("default-src 'none'", resp.getheader('Content-Security-Policy'))
         meta = json.loads((self.tmp / rid / 'meta.json').read_text())
         self.assertEqual(meta['engine']['case_schema'], bd.CASE_SCHEMA_V2)
+
+
+class ResultPagePackage2Test(unittest.TestCase):
+    """Interface review package 2 (docs/dev/gap-implementation/ux-review-2026-11.md, findings
+    1, 2, 3, 10, A6, A8) on the built page; checked in the browser at 1366 and 390 px wide
+    (screenshots of the package)."""
+
+    def test_the_page_code(self):
+        from physicroll import band_app_assets as assets
+        js, css = assets.APP_JS, assets.APP_CSS
+        res = js[js.index('function renderResult('):js.index('function animateBars(')]
+        # finding 1: the sticky bar first on both results, its chips for the cards present
+        self.assertIn("'<div class=\"wrap result\">' + resultBar(bar, run)", res)
+        for card in ("id=\"shortlist\"", "id=\"where\"", "id=\"checknext\"", "id=\"trust\""):
+            self.assertIn(card, res)
+        bar = js[js.index('function resultBar('):js.index('function gaugeTable(')]
+        self.assertIn('data-back-input="1">Change the answers</button>', bar)
+        self.assertIn('data-jump="', bar)
+        self.assertIn('>Report</button>', bar)
+        jump = js[js.index('function jumpTo('):js.index('function rerenderResult(')]
+        self.assertIn("sec.scrollIntoView({block: 'start'});", jump)
+        self.assertIn('hd.focus({preventScroll: true});', jump)
+        self.assertIn('scroll-margin-top:70px', css)
+        self.assertIn('.rb-chips{display:flex;align-items:center;gap:.4rem;flex:1 1 auto;'
+                      'min-width:0;overflow-x:auto;', css)
+        self.assertIn('height:44px;min-height:44px', css)
+        # on a phone the trust panel follows the shortlist
+        self.assertLess(res.index("id=\"shortlist\""), res.index('trust-phone'))
+        self.assertIn('.trustwrap.trust-top{display:none}.trust-phone{display:block}', css)
+        # finding 10: the notice of a reopened run leads back to its result
+        self.assertIn('S.bannerBack = {id: runId, text: S.banner};', js)
+        self.assertIn('>Back to the result</button>', js)
+        # finding 2: the notes that ask for something, the rest under one fold line
+        notes = js[js.index('function notesHtml('):js.index('function resultBar(')]
+        self.assertIn("'><summary>' + esc(ns.fold_line) + '</summary>", notes)
+        self.assertIn('details.notesfold:not([open])>*:not(summary){display:block!important}',
+                      css)
+        # finding 3: update and discard inside the opened block; landing on the shortlist
+        inline = js[js.index('function inlineQs('):js.index('function trustBox(')]
+        self.assertIn("(drawn.length ? pendingBar() : '')", inline)
+        self.assertIn('>Discard</button>', inline)
+        self.assertIn("S.afterUpdate = r.data.id; openRun(r.data.id);", js)
+        self.assertIn("if (S.afterUpdate === run.id && document.getElementById('shortlist'))", js)
+        self.assertNotIn('pendingBar() + \'</section>\'', res)
+        # A8: "Other checks" at the end, "More you can add (N)" folded
+        checks = js[js.index('function nextChecks('):js.index('function whatIfCard(')]
+        self.assertIn('Other checks', checks)
+        self.assertLess(checks.index('todo.concat(done)'), checks.index('Other checks'))
+        self.assertIn("<summary>More you can add (' + mg.length + ')</summary>", js)
+        # A6: the first sentence bold, the rest in normal weight
+        self.assertIn("'<p class=\"hrest\">' + esc(sum.headline.rest)", res)
 
 
 if __name__ == '__main__':

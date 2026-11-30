@@ -611,3 +611,40 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 }
 .fric .rdet p{font-size:.88rem;margin:.3rem 0}
 @media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}
+/* interface review package 2: the result's sticky bar (one row; on a phone 44 px, its chips scroll
+   sideways, never the page), the trust panel after the shortlist on a phone, the shorter screen
+   sentences and their folds; print opens the notes */
+.resbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:.5rem;background:var(--card);
+border:1px solid var(--line);border-top:0;border-bottom:2px solid var(--ink);border-radius:0 0 8px 8px;
+padding:6px 8px;margin:-16px 0 16px;min-height:54px}
+.rb-chips{display:flex;align-items:center;gap:.4rem;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px}
+.rb-chip{display:inline-flex;align-items:center;flex:none;white-space:nowrap;min-height:40px;padding:.3rem .85rem;
+border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--paper);font-size:.92rem}
+.rb-chip:hover{border-color:var(--soft);background:var(--panel)}
+.rb-chip:focus-visible{outline-offset:-4px}
+.resbar .btn{flex:none;white-space:nowrap}
+.result section[id],.result details[id],.result li[id],.result #friction-ends{scroll-margin-top:70px}
+.result h2[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+.trust-phone{display:none}
+.headline .hrest{font-size:1rem;font-weight:400;line-height:1.45;margin:.2rem 0 .5rem}
+.tag.done{color:var(--ok);background:var(--ok-bg);border-color:currentColor;font-weight:600}
+.checklist li.answered .row>span:first-child{color:var(--soft)}
+.inline-q .pending{margin:.5rem 0 .3rem}.pending .pbtns{display:flex;flex-wrap:wrap;gap:.5rem}
+.pending.idle{background:none;padding:.2rem 0}
+.change .cline{margin:.1rem 0 .2rem}.change .cmore{margin:.2rem 0 .4rem}.change .cmore>summary{cursor:pointer;color:var(--blue)}
+.setup-top .hcond{margin:-.3rem 0 .5rem}
+.setup-top details.rtl,.setup-top details.marks{margin:.35rem 0}
+.setup-top details.rtl>summary,.setup-top details.marks>summary{cursor:pointer;color:var(--soft);font-weight:600}
+.notesfold>summary,.rtl>summary,.marks>summary,.cmore>summary,[data-more-add]>summary,.offer details>summary,.along details.more>summary{min-height:40px;padding:.45rem 0}
+.acbody .aclong{margin:.35rem 0 .2rem;font-size:.92rem}
+.endsref{margin:.4rem 0}
+.banner .backres{margin-left:.4rem}
+@media (max-width:860px){
+.resbar{margin:-12px -12px 12px;border-radius:0;border-left:0;border-right:0;padding:2px 6px;height:44px;min-height:44px;gap:.3rem}
+.resbar .btn{min-height:40px;padding:.25rem .55rem;font-size:.88rem}
+.rb-chip{min-height:40px;padding:.2rem .65rem;font-size:.88rem}
+.rb-chips{gap:.3rem;padding:0}
+.result section[id],.result details[id],.result li[id],.result #friction-ends{scroll-margin-top:56px}
+.trustwrap.trust-top{display:none}.trust-phone{display:block}
+}
+@media print{.resbar,.trust-phone{display:none!important}details.notesfold:not([open])>*:not(summary){display:block!important}}
