@@ -2,7 +2,20 @@
   // One drawing for input (place bands, mark nozzles) and for the result (what fits where).
   var W = 1000, ML = 14, MR = 14;
   // drawings are laid out at about their on-screen width, so 12 px text stays 12 px
-  function drawW() { return window.innerWidth < 860 ? Math.max(300, window.innerWidth - 70) :  Math.round(Math.max(320, Math.min(1120, (app.clientWidth || window.innerWidth) - (window.innerWidth < 860 ? 70 : 120)))); }
+  // package 5: a drawing (an input drawing, a chart of a result card) is drawn again at the width
+  // it is shown at when it is shown narrower than drawn (the column beside the side panel, a
+  // fold, a card inside a card), so its text is its size on the screen
+  function drawW(key) { var f = key && S.dwFix && S.dwFix[key]; return f || drawW0(); }
+  function fitDrawings() {
+    var again = false;
+    app.querySelectorAll('svg[data-dwkey]').forEach(function (sv) {
+      var k = sv.getAttribute('data-dwkey'), want = Number(sv.getAttribute('data-dw')), got = Math.round(sv.getBoundingClientRect().width);
+      if (got > 200 && (want - got) / want > 0.01) { S.dwFix = S.dwFix || {}; if (S.dwFix[k] !== got) { S.dwFix[k] = got; again = true; } }
+    });
+    return again;
+  }
+  function dwAttr(key, w) { return key ? ' data-dwkey="' + key + '" data-dw="' + Math.round(w) + '"' : ''; }
+  function drawW0() { return window.innerWidth < 860 ? Math.max(300, window.innerWidth - 70) :  Math.round(Math.max(320, Math.min(1112, (app.clientWidth || window.innerWidth) - (window.innerWidth < 860 ? 70 : 120)))); }
   var KIND_STYLE = {   // dash pattern + letter: never colour alone
     steady_stripes: {dash: '', letter: 'S', colour: 'var(--orange)'},
     blocked_or_low_level_nozzles: {dash: '6 3', letter: 'N', colour: 'var(--blue)'},
@@ -12,10 +25,10 @@
     two_tone: {dash: '1 2', letter: 'T', colour: 'var(--soft)'}
   };
 
-  var LETTER_ROWS = 4, LETTER_STEP = 13;   // at most four candidate letters stacked over one place
+  var LETTER_ROWS = 4, LETTER_STEP = 15;   // at most four candidate letters stacked over one place
 
   function drawStrip(o) {
-    W = o.compact ? Math.max(320, Math.round(drawW() / 2 - 30)) : drawW();
+    W = o.compact ? Math.max(320, Math.round(drawW() / 2 - 30)) : drawW(o.id);
     var barrel = o.barrel || (o.edge * 2 + o.width) || 1.5;
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
@@ -26,13 +39,22 @@
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
     // first, so the strip moves down by the rows actually used and no letter sits on the roll bar
-    var letters = [], rowsUsed = 0;
+    // package 5 (A9): rows 15 units apart so stacked letters never touch; on a phone at most two
+    // fixed rows; a letter already shown at the same place is not repeated (its box keeps its
+    // dash pattern, its tooltip says the letter, the legend explains it); a letter with no free
+    // row at its place is left out the same way, never drawn over another
+    var letters = [], rowsUsed = 0, maxRows = narrow ? 2 : LETTER_ROWS;
     if (res && res.predicted) {
       res.predicted.forEach(function (p) {
+        var lt = (KIND_STYLE[p.kind] || {letter: '?'}).letter;
         p.positions_m.forEach(function (x) {
           var lx = X(x), row = 0;
-          while (row < LETTER_ROWS - 1 && letters.some(function (q) { return q.r === row && Math.abs(q.x - lx) < 11; })) { row += 1; }
-          letters.push({x: lx, r: row});
+          if (letters.some(function (q) { return !q.skip && q.l === lt && Math.abs(q.x - lx) < 11; })) { letters.push({x: lx, r: 0, l: lt, skip: true}); return; }
+          var taken = function (rw) { return letters.some(function (q) { return !q.skip && q.r === rw && Math.abs(q.x - lx) < 11; }); };
+          while (row < maxRows - 1 && taken(row)) { row += 1; }
+          // every row taken at this place: the letter is left out rather than drawn over another
+          if (taken(row)) { letters.push({x: lx, r: 0, l: lt, skip: true}); return; }
+          letters.push({x: lx, r: row, l: lt});
           rowsUsed = Math.max(rowsUsed, row + 1);
         });
       });
@@ -40,7 +62,7 @@
     var yN = 38 + off, yRoll = (hasTh ? 146 : 92) + off, RH = 14;
     var yTop = yRoll + RH + 20 + LETTER_STEP * Math.max(0, rowsUsed - 1), yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44 + (narrow ? 16 : 0);
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.label) + '"' +
-      (o.id ? ' id="' + o.id + '"' : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
+      (o.id ? ' id="' + o.id + '"' + dwAttr(o.id, W) : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
       '" data-width="' + o.width + '" data-ml="' + ML + '" data-sx="' + sx + '">';
     s += '<defs><pattern id="half" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="var(--card)"/>' +
       '<path d="M0 4L4 0" stroke="var(--ink)" stroke-width="1.4"/></pattern>' +
@@ -52,7 +74,7 @@
       s += '<text x="' + X(0) + '" y="' + (28 + 15 * k) + '" font-size="12" class="softtext drawcap">' + esc(line) + '</text>';
     });
     s += '<rect class="workroll" x="' + X(0) + '" y="' + yRoll + '" width="' + (barrel * sx) + '" height="' + RH + '" rx="3"/>';
-    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="11" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
+    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="12" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
     var noz = o.nozzles || [];
     // interface review E1: an input drawing is ONE tab stop (a roving tab stop over its nozzles
     // and bands, in their order across the strip); arrow keys move inside, Escape leaves
@@ -128,12 +150,12 @@
         p.positions_m.forEach(function (x) {
           var words = p.label + ' at ' + mmInt(x - o.edge) + ' from the strip edge (marked ' + st.letter + ')';
           // letters stacked when marks are close, so none hides another (laid out above)
-          var lx = letters[li].x, row = letters[li].r;
+          var lx = letters[li].x, row = letters[li].r, skip = letters[li].skip;
           li += 1;
           s += '<g class="mark" tabindex="0" aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
             '<rect class="pred" x="' + (X(x - tol)) + '" y="' + (yTop + 4) + '" width="' + Math.max(4, 2 * tol * sx) + '" height="' + (yBot - yTop - 8) +
             '" stroke="' + st.colour + '" stroke-dasharray="' + st.dash + '"/>' +
-            '<text x="' + lx + '" y="' + (yTop - 4 - LETTER_STEP * row) + '" font-size="12" font-weight="700" text-anchor="middle" class="predletter">' + st.letter + '</text></g>';
+            (skip ? '' : '<text x="' + lx + '" y="' + (yTop - 4 - LETTER_STEP * row) + '" font-size="12" font-weight="700" text-anchor="middle" class="predletter">' + st.letter + '</text>') + '</g>';
         });
       });
     }
@@ -208,7 +230,7 @@
   function legKind(k, label) {
     var st = KIND_STYLE[k] || {dash: '3 3', letter: '?', colour: 'var(--soft)'};
     return {icon: '<rect x="2" y="2" width="26" height="12" fill="none" stroke="' + st.colour + '" stroke-width="2" stroke-dasharray="' + st.dash + '"/>' +
-      '<text x="15" y="12" font-size="10" font-weight="700" text-anchor="middle">' + st.letter + '</text>', text: st.letter + ': ' + label};
+      '<text x="15" y="12.5" font-size="12" font-weight="700" text-anchor="middle">' + st.letter + '</text>', text: st.letter + ': ' + label};
   }
 
   // nozzles and bands exactly as the server's drawing model has them (effective levels)
@@ -340,10 +362,10 @@
   function rowsView() {
     var m = model(), sr = m.spray_rows;
     if (!sr || !sr.rows.length) { return ''; }
-    var a = stripArgs(m), w = drawW(), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
+    var a = stripArgs(m), w = drawW('rows'), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
     function X(z) { return ML + z * sx; }
     var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
     s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
     sr.rows.forEach(function (r, k) {
       var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
@@ -357,7 +379,7 @@
     });
     var yb = 22 + rowH * sr.rows.length + 4;
     s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
-    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="11" class="softtext">the strip</text></svg>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="12" class="softtext">the strip</text></svg>';
     return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
   }
 
@@ -366,15 +388,15 @@
   function rollOutlineView() {
     var o = model().roll_outline;
     if (!o) { return ''; }
-    var w = Math.min(760, drawW()), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
+    var w = Math.min(760, drawW('rolloutline')), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
     var sx = (w - 20) / span, cx = w / 2;
     function X(dx) { return cx + dx * sx; }
     var yb = 34, hb = 34, yw = yb + hb + 6, hw = 18, ys = yw + hw + 4, H = ys + 58;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rolloutline', w) + ' role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
     s += '<rect class="roll" x="' + X(-o.backup_barrel_m / 2) + '" y="' + yb + '" width="' + (o.backup_barrel_m * sx) + '" height="' + hb + '"/>';
     s += '<rect class="roll" x="' + X(-o.work_barrel_m / 2) + '" y="' + yw + '" width="' + (o.work_barrel_m * sx) + '" height="' + hw + '"/>';
-    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
-    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="12" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="12" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
     [-1, 1].forEach(function (sd) {
       var xb = X(sd * o.bearing_centres_m / 2), xj = X(sd * o.bending_centres_m / 2);
       var tb = 'Backup-roll bearing centre: ' + mmInt(o.bearing_centres_m / 2) + ' from the mill centre (' + mmInt(o.bearing_centres_m) + ' apart)';
@@ -385,7 +407,7 @@
     s += '<text x="' + X(0) + '" y="' + (yb - 10) + '" font-size="12" text-anchor="middle">bearing centres ' + mmInt(o.bearing_centres_m) + ' apart (triangles)</text>';
     s += '<line class="tick" x1="' + X(-o.bending_centres_m / 2) + '" x2="' + X(o.bending_centres_m / 2) + '" y1="' + (ys + 18) + '" y2="' + (ys + 18) + '"/>';
     s += '<text x="' + X(0) + '" y="' + (ys + 34) + '" font-size="12" text-anchor="middle">bending cylinders ' + mmInt(o.bending_centres_m) + ' apart (crosses)</text>';
-    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="11" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
+    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="12" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
     return '<div class="fig">' + s + '</div>';
   }
 

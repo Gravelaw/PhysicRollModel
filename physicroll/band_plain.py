@@ -5468,6 +5468,12 @@ def words(text, question_ids=()):
                lambda m: (f'bearing {m.group(1)} {m.group(2)} '
                           f'{TOKEN_WORDS.get(m.group(3), m.group(3))}'), t)
     t = re.sub(r'deflector_roll:(\d+)', lambda m: f'deflector roll {int(m.group(1)) + 1}', t)
+    # the critical speed with and without the roll-gap damping heuristic ('u_crit(beta=0.5)',
+    # 'u_crit(beta)', 'u_crit(0)'): plain words, never the raw '(beta)' token
+    t = re.sub(r'\bu_crit\(beta=([^)]+)\)',
+               r'the critical speed with roll-gap damping (fraction \1)', t)
+    t = re.sub(r'\bu_crit\(beta\)', 'the critical speed with roll-gap damping', t)
+    t = re.sub(r'\bu_crit\(0\)', 'the critical speed without roll-gap damping', t)
     t = _SNAKE.sub(lambda m: _token(m.group(0), local), t)
     # booleans only (a value after "=" or ":"), never the word in prose ("the true shape")
     t = re.sub(r'^(true|True)$|([=:(]\s*)(true|True)\b',
@@ -5605,8 +5611,20 @@ def evidence_sentences(e, qids=(), edge_m=None):
         expects = 'This cause expects: ' + _sentence(words(exp, qids))
     verdict = VERDICT_WORDS.get((e['verdict'], e['weight'])) or \
         OTHER_VERDICT_WORDS.get(e['verdict'], 'Counted')
-    return {'verdict_words': verdict, 'seen_words': screen_signs(seen_w),
-            'model_words': screen_signs(model_w), 'expects_words': screen_signs(expects)}
+    out = {'verdict_words': verdict, 'seen_words': screen_signs(seen_w),
+           'model_words': screen_signs(model_w), 'expects_words': screen_signs(expects)}
+    # interface review A7: a partial answer the engine counts as a match says why, in words
+    why = PARTIAL_MATCH_WHY.get((crit, obs.strip(), exp.strip()))
+    if why and e['verdict'] == 'SUPPORTS':
+        out['why_words'] = why
+    return out
+
+
+# (criterion, observed, expected) of an answer that differs from what the cause expects and is
+# still counted as a match by the engine (band_width._choice mappings), with the reason
+PARTIAL_MATCH_WHY = {
+    ('continuity', 'both', 'continuous'):
+        'Counted as a match: some of your bands are always there, as this cause expects.'}
 
 
 def _evidence_item(e, edge_m=None):
@@ -9013,6 +9031,11 @@ def pass_names(case):
     for r in case.get('schedule') or []:
         lab = r.get('label')
         if not lab:
+            continue
+        if lab in CASE_PASS_LABELS:
+            # by pass identity, never by label (as the route friction rows): in the engine's
+            # text 'case pass' is the pass under study, so a schedule row labelled the same way
+            # never renames it; that row is named by its own gauges where it is listed by index
             continue
         w = gauge_words(r.get('entry_thickness_m'), r.get('exit_thickness_m')) or lab
         if ALTERNATIVE.search(lab):

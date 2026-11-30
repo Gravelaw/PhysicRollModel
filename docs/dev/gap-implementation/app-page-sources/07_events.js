@@ -426,6 +426,10 @@
     if (t.dataset && t.dataset.nozlist) { S.nozListOpen = t.open; }
     if (t.dataset && t.dataset.group) { S.openGroups = S.openGroups || {}; S.openGroups[t.dataset.group] = t.open; }
     if (t.dataset && t.dataset.section) { S.openSections = S.openSections || {}; S.openSections[t.dataset.section] = t.open; }
+    // a drawing in a fold just opened is drawn at the width it is shown at (package 5)
+    if (t.open && t.querySelector && t.querySelector('svg[data-dwkey]') && fitDrawings()) {
+      if (S.view === 'input') { refreshViews(true); } else if (app.querySelector('.result') && S.summary) { rerenderResult(); }
+    }
   }, true);
   document.addEventListener('input', function (e) {
     var t = e.target, d = t.dataset;
@@ -517,6 +521,74 @@
       // closing "Previous runs" puts focus back on the button that opened it
       if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
     }
+  });
+  // interface review package 5 (E2, C2): each chart of a result is ONE tab stop; inside it the
+  // arrow keys go from point to point (Home and End to the first and last), Escape leaves it.
+  // The margin bars of one pass of the set-up table are one stop the same way. A tap on a
+  // chart that misses a point picks the nearest point within reach (its value shows).
+  function cgItems(g) { return Array.prototype.slice.call(g.querySelectorAll('.cg-i')); }
+  function chartStops(root) {
+    root = root || app;
+    var groups = Array.prototype.slice.call(root.querySelectorAll('.result svg')).filter(function (s) { return !s.parentElement.closest('svg') && !s.querySelector('.rv'); });
+    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody')));
+    groups.forEach(function (g) {
+      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : '.s2.mark[data-tip]'));
+      if (!it.length) { return; }
+      g.setAttribute('data-cg', it.length);
+      it.forEach(function (x, i) { x.classList.add('cg-i'); x.setAttribute('tabindex', i ? '-1' : '0'); });
+      // the stop says how to move inside it (screen readers read it with the first point)
+      var first = it[0];
+      if (it.length > 1 && !first.getAttribute('data-cg-said')) {
+        first.setAttribute('data-cg-said', '1');
+        first.setAttribute('aria-label', (first.getAttribute('aria-label') || first.getAttribute('data-tip') || '') + ' (point 1 of ' + it.length + '; the arrow keys go to the others)');
+      }
+    });
+  }
+  function cgMove(t, how) {
+    var g = t.closest('[data-cg]'), items = cgItems(g);
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    items.forEach(function (x) { x.setAttribute('tabindex', x === items[n] ? '0' : '-1'); });
+    items[n].focus({preventScroll: true});
+    var r = items[n].getBoundingClientRect();
+    if (r.top < 60 || r.bottom > window.innerHeight - 10) { items[n].scrollIntoView({block: 'nearest'}); }
+  }
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('cg-i'))) { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { cgMove(t, 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { cgMove(t, -1); e.preventDefault(); }
+    else if (e.key === 'Home' || e.key === 'End') { cgMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); }
+    else if (e.key === 'Escape') { var g = t.closest('[data-cg]'); leaveDrawing(g); e.preventDefault(); e.stopPropagation(); }
+  });
+  // E4: the pass buttons are tabs: the arrow keys (Home, End) select the next pass and keep
+  // the focus on its tab
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('ptab'))) { return; }
+    var tabs = Array.prototype.slice.call(t.parentNode.querySelectorAll('.ptab')), k = tabs.indexOf(t), n = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { n = (k + 1) % tabs.length; }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { n = (k - 1 + tabs.length) % tabs.length; }
+    else if (e.key === 'Home') { n = 0; } else if (e.key === 'End') { n = tabs.length - 1; }
+    if (n < 0) { return; }
+    e.preventDefault();
+    var pass = tabs[n].getAttribute('data-pass');
+    S.setupPass = pass; rerenderResult();
+    var nt = app.querySelector('.ptab[data-pass="' + pass.replace(/"/g, '\\"') + '"]'); if (nt) { nt.focus({preventScroll: true}); }
+  });
+  // the stop of a chart is the point last visited in it
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains('cg-i')) { cgItems(t.closest('[data-cg]')).forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var svg = e.target.closest && e.target.closest('svg[data-cg]');
+    if (!svg || e.target.closest('.cg-i')) { return; }
+    var best = null, bd = 30;
+    cgItems(svg).forEach(function (x) {
+      var r = x.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      var d = Math.sqrt(dx * dx + dy * dy); if (d < bd) { bd = d; best = x; }
+    });
+    if (best) { e.preventDefault(); best.focus({preventScroll: true}); showTip(best); }
   });
   document.addEventListener('focusin', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-tip')) { showTip(e.target); } });
   document.addEventListener('focusout', hideTip);
@@ -730,7 +802,7 @@
     if (Math.abs(window.innerWidth - lastW) < 40) { return; }
     lastW = window.innerWidth;
     clearTimeout(S.resizeT);
-    S.resizeT = setTimeout(function () { if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
+    S.resizeT = setTimeout(function () { S.dwFix = null; if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
   });
 
   // ------------------------------------------------------------------ start

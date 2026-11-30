@@ -114,14 +114,31 @@ Every question has a "Don't know / not checked" answer, and that is where every 
 of its unit: **typical** while it is the starting point's value, **estimated** as soon as you
 change it. Press the mark to make it **measured**; press it again to take that back. When a value
 differs from the typical one, the line under the field says "Typical value: 30 µm." with **Use
-the typical value**, which sets the value (and its mark) back. The mark is a button: Tab reaches
+the typical value**, which sets the value (and its mark) back; the line appears while you type,
+as soon as the value differs, and goes when it is the typical one again. The mark is a button: Tab reaches
 it, Enter or Space presses it, and a screen reader hears "Where this value comes from:
 estimated". One line before the first mark of a step says this; the side panel counts the values
 measured and estimated as before, and the trust level reads the same three states as before.
 
 On a wide screen, values that pair naturally sit two across: entry beside exit gauge, entry beside
 exit tension, the unwind reel beside the rewind reel, the largest entry gauge beside the smallest
-exit gauge of the mill limits. On a phone they stack.
+exit gauge of the mill limits. The two fields of a pair stand on one line with one rule above
+them. Under column heads ("Unwind reel (entry strip)", "Rewind reel (exit strip)") a label does not
+repeat its head ("Gear ratio (motor over reel speed)"); its full name ("Unwind reel: gear ratio
+...") stays what a screen reader hears, and on a phone, where the heads are not shown, it is the
+label. On a phone they stack.
+
+**Folds.** Every fold opens with a triangle in front of its words (▸ closed, ▾ open), in one of
+two looks: a group of questions or of details is a bordered box with its title in bold ("More
+details" parts, "How a coil is run", "Details, and the chart as a list"); the details of one row
+or line are a blue line ("details" under a table row, "Which ones", "What the quick run left
+out", the closed lines of the checks the tool cannot assess, the rows of "Along the coil"). On a
+phone the "details" line of a table row is a 44 px tall target across the row.
+
+**Drawings and charts** are drawn at the width they are shown at (in the column beside the side
+panel, in a fold, in a card inside a card), so their text is 12 px or more on the screen on a
+phone and on a desktop; where a chart's words would not fit a phone, it has its own phone layout
+(fewer ticks, a key under it).
 
 Each step shows a short "ask first" set: the questions that separate the causes best (the
 engineering guide `docs/band-diagnosis.md` explains how they were chosen, in its sections on what
@@ -435,8 +452,10 @@ follow. On a phone the trust level comes after the shortlist.
 1. **Headline and trust.** One or two sentences: which causes fit best ("What you entered fits
    best with: ... This is a shortlist from a screening model, not a finding."), whether leaders
    tie, or, when nothing leads, what is missing. Only the first sentence is bold ("Nothing
-   stands out yet." when nothing leads); the rest follows in normal type. Beside it the trust level on a three-step meter
-   (low, moderate, fair) with "Why not higher?" (section 6). The not-validated status is always
+   stands out yet." when nothing leads); the rest follows in normal type. On a wide screen the
+   trust level comes under it across the card: the three-step meter (low, moderate, fair) at the
+   left and "Why not higher?" (section 6) beside it in two columns, so the card leaves no tall
+   empty area, whether a cause leads or not. The not-validated status is always
    shown here in plain words. Below the headline: whether this was a quick or a detailed run, what
    quick left out, and **Run in detail**.
 2. **The shortlist.** One horizontal bar per cause of the kind of mark you described, on one
@@ -447,7 +466,11 @@ follow. On a phone the trust level comes after the shortlist.
    score is a tally of what fits minus what speaks against; it is not a measure of how likely a
    cause is. Select a bar to open its detail: a one-sentence description, a labelled sketch, what
    fits and what speaks against (each line says whether it is something you saw, something the
-   model computed or one of your mill values, and what the cause expects), what has not been
+   model computed or one of your mill values, and what the cause expects; the first three lines
+   of each are open, the rest under one fold "6 more lines that fit"; a partial answer the tool
+   counts as a match says why, for example under "Matches": "You saw: Some always there, some
+   come and go. This cause expects: Always there, along the whole coil. Counted as a match: some
+   of your bands are always there, as this cause expects."), what has not been
    looked at yet (each with "Answer this"), and how to check it on the floor. Causes of the other
    kind are folded underneath.
 3. **Where across the width** (stripes along the strip). The strip seen from above with the spray
@@ -456,8 +479,11 @@ follow. On a phone the trust level comes after the shortlist.
    valve event, E a short-lived stripe after a valve event, R a ridge in the incoming strip, T the
    edge of earlier narrower strip. The line above the strip is how much the roll grows across the
    barrel (bumps are hot stripes). A dashed link with a shaded box under the strip marks a band
-   that lies within the matching tolerance of a predicted position. Hover, tap or move the
-   keyboard focus to any mark for its position in millimetres. "The same as a list" gives the
+   that lies within the matching tolerance of a predicted position. Letters over close marks
+   stand on rows of their own that never touch (on a phone at most two rows; a letter already
+   shown at that place, or one with no free row, is left out: its box keeps its dash pattern and
+   its tooltip names it). Hover, tap or move the keyboard focus to any mark for its position in
+   millimetres. "The same as a list" gives the
    matches in words. **Along the strip** (marks across the strip) shows instead the spacing you
    measured against the spacing of the best-fitting candidate with a spacing.
 4. **What to check next.** The measurements that would narrow the shortlist. For those that
@@ -510,7 +536,11 @@ follow. On a phone the trust level comes after the shortlist.
    surface lines are listed in the legend instead). Charts across the width use the strip
    picture's scale. Passes are named the way the route is entered, by their gauges ("50 → 30
    µm"), with "(this pass)" on the pass where the bands show and "(alternative route)" where the
-   route row says so. Hover, tap or keyboard focus on a mark gives its exact value. A technical
+   route row says so. Hover, tap or keyboard focus on a mark gives its exact value. Each chart
+   of a result is one Tab stop: the arrow keys go from point to point inside it (Home and End to
+   the first and last), Escape leaves it; a tap that misses a point picks the nearest one within
+   reach. Chart text is 12 px or more on the screen; the data-sheet grid names its columns on a
+   phone by number, with the key under it. A technical
    term (I-unit, forward slip, heat share, half-space model, ...) is underlined with its plain
    meaning on its first use on a screen; the meanings come from one glossary in the plain layer.
    **What your flatness roll would show** (when you described a flatness roll and the model has
@@ -860,8 +890,8 @@ The set-up path has two steps, the existing ones with the same questions:
   sentence points), and at the end one more group: **What the product must meet**, folded, one
   line saying whether it is filled in. Its questions, each "Don't know"
   until answered: the thickness tolerance class on the order (a list of the classes the
-  catalogue gives for the chosen product, with the tolerance, the gauges it applies to, the
-  source and how it was read; "Don't know" compares with the tightest class that applies), your
+  catalogue gives for the chosen product: the standard and class with the tolerance and the
+  gauges it applies to; where it was read stays in the report; "Don't know" compares with the tightest class that applies), your
   own thickness tolerance (plus or minus, % of gauge; read as a local limit, the roll model's
   edge drop added), the flatness limit on the order (I-units) and how it is measured, the pinhole
   standard and grade (the coil group's own two questions, shown here on this path only), the
@@ -911,7 +941,9 @@ the tool." is shown once, on the first card that needs it, and later cards point
 
 One pass at a time, on desktop and phone alike: a row of buttons, one per checked pass in rolling
 order, each with the number of its rows within, close to and outside a limit (the last checked
-pass is open first). For the pass: its closest margin in one sentence, then one line per check
+pass is open first). The buttons are tabs: the arrow keys (Home, End) go to the next pass, and
+each button's tooltip and the name a screen reader hears give its counts in words, "S2: 7
+within, 1 close, 3 outside". For the pass: its closest margin in one sentence, then one line per check
 that has a margin, grouped "What the product must meet", "The pass and the mill" and "Marks and
 defects on the strip": the status (word, mark and colour from the same status, the words of the
 report), the name, a bar and the value against the limit with where the limit comes from
@@ -921,7 +953,8 @@ The bar is the margin as a share of the limit: the middle line is the limit, to 
 room left, to the left how far the value is past it, clipped at the whole limit with "‹" or "›";
 two estimates are one bar, solid where both are and light where only one reaches. A row without a
 share (a temperature margin in kelvin, the bending at which the work rolls stop touching) has no
-bar and says why. Hover, tap or tab to a bar for the value, the limit, its source and the status;
+bar and says why. Hover, tap or tab to a bar for the value, the limit, its source and the status
+(the bars of one pass are one Tab stop; the arrow keys go from bar to bar);
 "details" under each line gives the full sentence, the two estimates and the sources. The checks
 the tool cannot assess are one folded line per kind ("2 checks have no published limit", "5
 checks cannot be assessed on this pass", "6 checks have no model in the tool", "1 check is set
@@ -956,7 +989,8 @@ took. When it is done it opens at "What moves the closest limits".
   then for each margin at risk the three settings that move it most: an arrow (up: more room,
   down: less room) and a bar for raising the setting by the run's smaller step, the change in the
   margin's unit, and the settings not linked in the model or below what it resolves, folded.
-- **How far each setting can go**: one block per setting, stacked: a range bar (the range
+- **How far each setting can go**: one block per setting, one under the other on desktop and
+  phone alike: a range bar across the whole block (the range
   searched as a grey track, the setting now as a tick, each way only what the run holds: solid to
   where a margin is used up with an end mark, solid to the range end when none is used up, light
   where it is used up by an amount not known, nothing where there is no window), and for each way
@@ -1043,8 +1077,13 @@ it comes from) and three charts, each with a "how to read this" line, drawn from
 speed against time for the whole coil with the start and the end magnified on their own time
 axes; the bending for a flat strip of both roll-model estimates against time with the bender
 range end drawn where it is in sight (the other end stated with its distance) and the roll crown
-on its own panel; the tail's exit gauge change against the entry tension per gauge response with
-the linear estimate dotted and the tolerance line. One chart per friction end; an end that is
+on its own panel, and where its points lie close together at the start and at the end (closer
+than 16 units on its time axis) those spans drawn again below, magnified, each on its own time
+axis, so every point can be picked by touch; the tail's exit gauge change against the entry tension per gauge response with
+the linear estimate dotted and the tolerance line. On a wide screen the charts take the card's
+width (up to 1000 px) and name their lines at the right end ("if strip tension acts strongly on
+the gauge", "roll crown"); the key under each chart stays, and on a phone it alone names them.
+Each chart is one Tab stop with the arrow keys inside. One chart per friction end; an end that is
 not formed is named with its reason, never drawn, and no band is drawn over ends. At the end,
 visible, the out-of-scope statement (the head gauge at thread speed and tail pinching are not
 buildable without plant data; a span time simulation and a speed-dependent gauge loop are

@@ -589,10 +589,10 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .actab th,.actab td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
 .actab th{font-size:.78rem;color:var(--soft);font-weight:600}
 .acch{margin:1.1rem 0 .3rem}
-.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:720px}
-.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:352px}
-.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:11.5px}.acs .acat{font-size:12px}
-.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:11.5px}
+.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:1000px}
+.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px;max-width:1000px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:none}
+.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:12px}.acs .acat{font-size:12px}
+.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:12px}.acs .aclab{font-size:12px;font-weight:600}
 .acs .acfr{fill:none;stroke:var(--line)}.acs .acgl{stroke:var(--line);stroke-opacity:.6}.acs .acax{stroke:var(--soft)}
 .acs .acpb{stroke:var(--soft);stroke-dasharray:3 3;stroke-opacity:.7}
 .acs .acmag{fill:var(--cl-bg);stroke:var(--cl);stroke-width:.8}
@@ -764,6 +764,60 @@ svg .band.moving{stroke:var(--orange);stroke-width:4;stroke-dasharray:5 3;opacit
 .routeedit th,.routeedit td{padding:0}
 .routeedit td.lact{grid-column:auto}
 }
+
+/* interface review package 5: chart text 12 px or more on screen */
+svg .onbar{fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+svg .colkey{fill:var(--ink)}
+/* B4: "How far each setting can go", one block per row, the bar across the block */
+.wsets{grid-template-columns:minmax(0,1fr)}
+.wfig,.wbar2,.wscale{max-width:none}
+.wbar2{width:100%;height:26px}
+/* the input steps: a pair of fields two across sits on one line with one rule above it; under
+   the column heads ("Unwind reel", "Rewind reel") a label does not repeat its head */
+.qpair{border-top:1px solid var(--line)}
+.qpair>.q{border-top:0}
+.qpair.qhead,.qhead+.qpair{border-top:0}
+@media (min-width:861px){
+.qpair .qpre{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qpair .qrest{display:inline-block}.qpair .qrest::first-letter{text-transform:uppercase}
+}
+@media (max-width:860px){.qpair{border-top:0}.qpair>.q{border-top:1px solid var(--line)}}
+/* B6: one fold style for groups (a bordered box, its title bold) and one for row details (a
+   blue line); the triangle is always in front of the words */
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'\25B8';display:inline-block;width:1.1em;flex:none;color:var(--soft);font-weight:400;text-decoration:none}
+details[open]>summary::before{content:'\25BE'}
+details.more,details.addons{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:.2rem .8rem;margin:.8rem 0}
+details.more>summary,details.addons>summary{font-weight:700;padding:.5rem 0;min-height:40px}
+details.addons details.more{background:var(--paper)}
+.rdet>summary,.cs>summary,.apart>summary,.actd>summary,details.inline>summary,.cmore>summary,.marks>summary,.rtl>summary,
+details.small>summary,.profile details>summary,.stripcard details:not(.more)>summary,.trust details>summary,.lofold>summary,.fric details>summary{color:var(--blue-text);font-weight:600;font-size:.9rem;text-decoration:none}
+.rdet>summary::before,.cs>summary::before,.apart>summary::before,.actd>summary::before,details.inline>summary::before,.cmore>summary::before,
+.marks>summary::before,.rtl>summary::before,details.small>summary::before,.profile details>summary::before,.trust details>summary::before,.lofold>summary::before{color:var(--blue-text)}
+.acdet>summary::before{content:none}
+.acdet>summary .acs1 b::after{content:none}
+.acdet>summary .acs1 b::before{content:'\25B8';display:inline-block;width:1.1em;color:var(--blue-text);font-weight:400}
+.acdet[open]>summary .acs1 b::before{content:'\25BE'}
+/* B2: a row's "details" on a phone is a 44 px target across the row */
+@media (max-width:860px){.srow .rdet>summary,.fric .rdet>summary{display:flex;align-items:center;min-height:44px;width:100%}}
+/* A6: on a wide screen the trust level sits under the headline across the card: the meter at
+   the left, "Why not higher?" beside it in two columns, so no tall empty area is left */
+@media screen and (min-width:861px){
+.headline{grid-template-columns:minmax(0,1fr)}
+.trustwrap.trust-top .trust{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:.2rem 28px;align-items:start}
+.trustwrap.trust-top .trust>strong,.trustwrap.trust-top .trust>.meter,.trustwrap.trust-top .trust>p{grid-column:1}
+.trustwrap.trust-top .trust>details{grid-column:2;grid-row:1/span 3;margin:0}
+.trustwrap.trust-top .trust>details>ul{columns:2;column-gap:28px;margin:.2rem 0}
+.trustwrap.trust-top .trust>details>ul>li{break-inside:avoid}
+}
+/* A7: why a partial answer counts as a match */
+.evsub .why{font-weight:600}
+/* E5: blue words on a tinted background (the badge "computed, no limit", the word "fits" on an
+   opened shortlist bar) at 4.5 : 1 or more in the light theme */
+:root{--blue-text:#245A86}
+@media (prefers-color-scheme:dark){:root{--blue-text:var(--blue)}}
+.k-computed,.stand.s-fits{color:var(--blue-text)}
 '''
 
 APP_JS = r''''use strict';
@@ -1069,6 +1123,7 @@ APP_JS = r''''use strict';
       // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)
       paintProv(id);
+      paintTypical(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }
@@ -1342,6 +1397,15 @@ APP_JS = r''''use strict';
       b.setAttribute('aria-label', provLabel(o)); b.setAttribute('title', provLabel(o));
     });
   }
+  // package 5: the "Typical value: ... · Use the typical value" line follows a typed value at
+  // once (it appears as soon as the value differs from the typical one, and goes when it is
+  // the same again), without drawing the step again
+  function paintTypical(id) {
+    var q = Q[id];
+    app.querySelectorAll('[data-tyslot="' + id + '"]').forEach(function (n) {
+      var h = typicalLine(q, FORM); if (n.innerHTML !== h) { n.innerHTML = h; }
+    });
+  }
   // one line per step says what the control is, before the first one
   function provHelp(q, ctx) {
     ctx = ctx || FORM;
@@ -1360,18 +1424,22 @@ APP_JS = r''''use strict';
   // the questions of a list rendered, pairs side by side; sub = {question id: sub-heading}
   function qsHtml(qs, sub, ctx) {
     sub = sub || {};
-    var ids = qs.map(function (q) { return q.id; }), used = {}, h = '';
+    var ids = qs.map(function (q) { return q.id; }), used = {}, h = '', heads = null;
     qs.forEach(function (q) {
       if (used[q.id]) { return; }
       var pid = partnerOf(q.id), k = pid ? ids.indexOf(pid) : -1, p = k >= 0 ? qs[k] : null;
       if (p && !used[p.id] && q.kind === 'number' && p.kind === 'number') {
         used[q.id] = used[p.id] = true;
-        if (sub[q.id] && sub[p.id]) { h += '<div class="qpair qhead"><p class="subhead">' + esc(sub[q.id]) + '</p><p class="subhead">' + esc(sub[p.id]) + '</p></div>'; }
-        else if (sub[q.id]) { h += '<p class="subhead">' + esc(sub[q.id]) + '</p>'; }
-        h += (provHelp(q, ctx) || provHelp(p, ctx)) + '<div class="qpair">' + renderQ(q, ctx) + renderQ(p, ctx) + '</div>';
+        if (sub[q.id] && sub[p.id]) { heads = [sub[q.id], sub[p.id]]; h += '<div class="qpair qhead"><p class="subhead">' + esc(sub[q.id]) + '</p><p class="subhead">' + esc(sub[p.id]) + '</p></div>'; }
+        else if (sub[q.id]) { heads = null; h += '<p class="subhead">' + esc(sub[q.id]) + '</p>'; }
+        // package 5: under the column heads ("Unwind reel", "Rewind reel") a label does not
+        // repeat its head on a wide screen; the full label stays its accessible name and shows
+        // on a phone, where the heads are not shown
+        h += (provHelp(q, ctx) || provHelp(p, ctx)) + '<div class="qpair">' + renderQ(q, ctx, heads && heads[0]) + renderQ(p, ctx, heads && heads[1]) + '</div>';
         return;
       }
       used[q.id] = true;
+      if (sub[q.id]) { heads = null; }
       h += (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q, ctx);
     });
     return h;
@@ -1569,15 +1637,17 @@ APP_JS = r''''use strict';
       }).join('') + '</dl><p class="small soft">No hint fills in a value.</p></details>';
   }
 
-  function renderQ(q, ctx) {
+  function renderQ(q, ctx, head) {
     ctx = ctx || FORM;
+    var word = ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q), wh = esc(word);
+    var hb = head ? head.replace(/\s*\([^)]*\)\s*$/, '') : '';           // "Unwind reel (entry strip)" -> "Unwind reel"
+    if (hb && word.indexOf(hb + ': ') === 0) { wh = '<span class="qpre">' + esc(hb + ': ') + '</span><span class="qrest">' + esc(word.slice(hb.length + 2)) + '</span>'; }
     return provHelp(q, ctx) + '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
-      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q)) +
-      (q.ask_first ? '' : '') + '</label>' +
+      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + wh + '</label>' +
       '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
-      widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + typicalLine(q, ctx) +
+      widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
       '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 
@@ -1591,7 +1661,20 @@ APP_JS = r''''use strict';
   // One drawing for input (place bands, mark nozzles) and for the result (what fits where).
   var W = 1000, ML = 14, MR = 14;
   // drawings are laid out at about their on-screen width, so 12 px text stays 12 px
-  function drawW() { return window.innerWidth < 860 ? Math.max(300, window.innerWidth - 70) :  Math.round(Math.max(320, Math.min(1120, (app.clientWidth || window.innerWidth) - (window.innerWidth < 860 ? 70 : 120)))); }
+  // package 5: a drawing (an input drawing, a chart of a result card) is drawn again at the width
+  // it is shown at when it is shown narrower than drawn (the column beside the side panel, a
+  // fold, a card inside a card), so its text is its size on the screen
+  function drawW(key) { var f = key && S.dwFix && S.dwFix[key]; return f || drawW0(); }
+  function fitDrawings() {
+    var again = false;
+    app.querySelectorAll('svg[data-dwkey]').forEach(function (sv) {
+      var k = sv.getAttribute('data-dwkey'), want = Number(sv.getAttribute('data-dw')), got = Math.round(sv.getBoundingClientRect().width);
+      if (got > 200 && (want - got) / want > 0.01) { S.dwFix = S.dwFix || {}; if (S.dwFix[k] !== got) { S.dwFix[k] = got; again = true; } }
+    });
+    return again;
+  }
+  function dwAttr(key, w) { return key ? ' data-dwkey="' + key + '" data-dw="' + Math.round(w) + '"' : ''; }
+  function drawW0() { return window.innerWidth < 860 ? Math.max(300, window.innerWidth - 70) :  Math.round(Math.max(320, Math.min(1112, (app.clientWidth || window.innerWidth) - (window.innerWidth < 860 ? 70 : 120)))); }
   var KIND_STYLE = {   // dash pattern + letter: never colour alone
     steady_stripes: {dash: '', letter: 'S', colour: 'var(--orange)'},
     blocked_or_low_level_nozzles: {dash: '6 3', letter: 'N', colour: 'var(--blue)'},
@@ -1601,10 +1684,10 @@ APP_JS = r''''use strict';
     two_tone: {dash: '1 2', letter: 'T', colour: 'var(--soft)'}
   };
 
-  var LETTER_ROWS = 4, LETTER_STEP = 13;   // at most four candidate letters stacked over one place
+  var LETTER_ROWS = 4, LETTER_STEP = 15;   // at most four candidate letters stacked over one place
 
   function drawStrip(o) {
-    W = o.compact ? Math.max(320, Math.round(drawW() / 2 - 30)) : drawW();
+    W = o.compact ? Math.max(320, Math.round(drawW() / 2 - 30)) : drawW(o.id);
     var barrel = o.barrel || (o.edge * 2 + o.width) || 1.5;
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
@@ -1615,13 +1698,22 @@ APP_JS = r''''use strict';
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
     // first, so the strip moves down by the rows actually used and no letter sits on the roll bar
-    var letters = [], rowsUsed = 0;
+    // package 5 (A9): rows 15 units apart so stacked letters never touch; on a phone at most two
+    // fixed rows; a letter already shown at the same place is not repeated (its box keeps its
+    // dash pattern, its tooltip says the letter, the legend explains it); a letter with no free
+    // row at its place is left out the same way, never drawn over another
+    var letters = [], rowsUsed = 0, maxRows = narrow ? 2 : LETTER_ROWS;
     if (res && res.predicted) {
       res.predicted.forEach(function (p) {
+        var lt = (KIND_STYLE[p.kind] || {letter: '?'}).letter;
         p.positions_m.forEach(function (x) {
           var lx = X(x), row = 0;
-          while (row < LETTER_ROWS - 1 && letters.some(function (q) { return q.r === row && Math.abs(q.x - lx) < 11; })) { row += 1; }
-          letters.push({x: lx, r: row});
+          if (letters.some(function (q) { return !q.skip && q.l === lt && Math.abs(q.x - lx) < 11; })) { letters.push({x: lx, r: 0, l: lt, skip: true}); return; }
+          var taken = function (rw) { return letters.some(function (q) { return !q.skip && q.r === rw && Math.abs(q.x - lx) < 11; }); };
+          while (row < maxRows - 1 && taken(row)) { row += 1; }
+          // every row taken at this place: the letter is left out rather than drawn over another
+          if (taken(row)) { letters.push({x: lx, r: 0, l: lt, skip: true}); return; }
+          letters.push({x: lx, r: row, l: lt});
           rowsUsed = Math.max(rowsUsed, row + 1);
         });
       });
@@ -1629,7 +1721,7 @@ APP_JS = r''''use strict';
     var yN = 38 + off, yRoll = (hasTh ? 146 : 92) + off, RH = 14;
     var yTop = yRoll + RH + 20 + LETTER_STEP * Math.max(0, rowsUsed - 1), yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44 + (narrow ? 16 : 0);
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.label) + '"' +
-      (o.id ? ' id="' + o.id + '"' : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
+      (o.id ? ' id="' + o.id + '"' + dwAttr(o.id, W) : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
       '" data-width="' + o.width + '" data-ml="' + ML + '" data-sx="' + sx + '">';
     s += '<defs><pattern id="half" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="var(--card)"/>' +
       '<path d="M0 4L4 0" stroke="var(--ink)" stroke-width="1.4"/></pattern>' +
@@ -1641,7 +1733,7 @@ APP_JS = r''''use strict';
       s += '<text x="' + X(0) + '" y="' + (28 + 15 * k) + '" font-size="12" class="softtext drawcap">' + esc(line) + '</text>';
     });
     s += '<rect class="workroll" x="' + X(0) + '" y="' + yRoll + '" width="' + (barrel * sx) + '" height="' + RH + '" rx="3"/>';
-    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="11" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
+    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="12" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
     var noz = o.nozzles || [];
     // interface review E1: an input drawing is ONE tab stop (a roving tab stop over its nozzles
     // and bands, in their order across the strip); arrow keys move inside, Escape leaves
@@ -1717,12 +1809,12 @@ APP_JS = r''''use strict';
         p.positions_m.forEach(function (x) {
           var words = p.label + ' at ' + mmInt(x - o.edge) + ' from the strip edge (marked ' + st.letter + ')';
           // letters stacked when marks are close, so none hides another (laid out above)
-          var lx = letters[li].x, row = letters[li].r;
+          var lx = letters[li].x, row = letters[li].r, skip = letters[li].skip;
           li += 1;
           s += '<g class="mark" tabindex="0" aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
             '<rect class="pred" x="' + (X(x - tol)) + '" y="' + (yTop + 4) + '" width="' + Math.max(4, 2 * tol * sx) + '" height="' + (yBot - yTop - 8) +
             '" stroke="' + st.colour + '" stroke-dasharray="' + st.dash + '"/>' +
-            '<text x="' + lx + '" y="' + (yTop - 4 - LETTER_STEP * row) + '" font-size="12" font-weight="700" text-anchor="middle" class="predletter">' + st.letter + '</text></g>';
+            (skip ? '' : '<text x="' + lx + '" y="' + (yTop - 4 - LETTER_STEP * row) + '" font-size="12" font-weight="700" text-anchor="middle" class="predletter">' + st.letter + '</text>') + '</g>';
         });
       });
     }
@@ -1797,7 +1889,7 @@ APP_JS = r''''use strict';
   function legKind(k, label) {
     var st = KIND_STYLE[k] || {dash: '3 3', letter: '?', colour: 'var(--soft)'};
     return {icon: '<rect x="2" y="2" width="26" height="12" fill="none" stroke="' + st.colour + '" stroke-width="2" stroke-dasharray="' + st.dash + '"/>' +
-      '<text x="15" y="12" font-size="10" font-weight="700" text-anchor="middle">' + st.letter + '</text>', text: st.letter + ': ' + label};
+      '<text x="15" y="12.5" font-size="12" font-weight="700" text-anchor="middle">' + st.letter + '</text>', text: st.letter + ': ' + label};
   }
 
   // nozzles and bands exactly as the server's drawing model has them (effective levels)
@@ -1929,10 +2021,10 @@ APP_JS = r''''use strict';
   function rowsView() {
     var m = model(), sr = m.spray_rows;
     if (!sr || !sr.rows.length) { return ''; }
-    var a = stripArgs(m), w = drawW(), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
+    var a = stripArgs(m), w = drawW('rows'), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
     function X(z) { return ML + z * sx; }
     var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
     s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
     sr.rows.forEach(function (r, k) {
       var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
@@ -1946,7 +2038,7 @@ APP_JS = r''''use strict';
     });
     var yb = 22 + rowH * sr.rows.length + 4;
     s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
-    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="11" class="softtext">the strip</text></svg>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="12" class="softtext">the strip</text></svg>';
     return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
   }
 
@@ -1955,15 +2047,15 @@ APP_JS = r''''use strict';
   function rollOutlineView() {
     var o = model().roll_outline;
     if (!o) { return ''; }
-    var w = Math.min(760, drawW()), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
+    var w = Math.min(760, drawW('rolloutline')), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
     var sx = (w - 20) / span, cx = w / 2;
     function X(dx) { return cx + dx * sx; }
     var yb = 34, hb = 34, yw = yb + hb + 6, hw = 18, ys = yw + hw + 4, H = ys + 58;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rolloutline', w) + ' role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
     s += '<rect class="roll" x="' + X(-o.backup_barrel_m / 2) + '" y="' + yb + '" width="' + (o.backup_barrel_m * sx) + '" height="' + hb + '"/>';
     s += '<rect class="roll" x="' + X(-o.work_barrel_m / 2) + '" y="' + yw + '" width="' + (o.work_barrel_m * sx) + '" height="' + hw + '"/>';
-    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
-    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="12" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="12" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
     [-1, 1].forEach(function (sd) {
       var xb = X(sd * o.bearing_centres_m / 2), xj = X(sd * o.bending_centres_m / 2);
       var tb = 'Backup-roll bearing centre: ' + mmInt(o.bearing_centres_m / 2) + ' from the mill centre (' + mmInt(o.bearing_centres_m) + ' apart)';
@@ -1974,7 +2066,7 @@ APP_JS = r''''use strict';
     s += '<text x="' + X(0) + '" y="' + (yb - 10) + '" font-size="12" text-anchor="middle">bearing centres ' + mmInt(o.bearing_centres_m) + ' apart (triangles)</text>';
     s += '<line class="tick" x1="' + X(-o.bending_centres_m / 2) + '" x2="' + X(o.bending_centres_m / 2) + '" y1="' + (ys + 18) + '" y2="' + (ys + 18) + '"/>';
     s += '<text x="' + X(0) + '" y="' + (ys + 34) + '" font-size="12" text-anchor="middle">bending cylinders ' + mmInt(o.bending_centres_m) + ' apart (crosses)</text>';
-    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="11" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
+    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="12" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
     return '<div class="fig">' + s + '</div>';
   }
 
@@ -2128,8 +2220,9 @@ APP_JS = r''''use strict';
     })) : '';
     return '<div class="multiples">' + gv.quantities.map(function (qt) {
       var f = qt.unit === 'um' ? 1e6 : qt.unit === 'mpa' ? 1e-6 : 1;
-      // text 13 units in a 300-unit drawing: at least 11 px on a 390 px phone and on desktop
-      var w = 300, h = 176 + (codes ? 15 : 0), l = 50, r = 14, t = 14, b = 44 + (codes ? 15 : 0), fs = 13;
+      // text 13 units in a 300-unit drawing on a phone (about 14 px there); 15 units on a wide
+      // screen, where four charts share a row and each is drawn smaller (package 5: 12 px or more)
+      var fs = window.innerWidth < 860 ? 13 : 15, w = 300, h = 176 + (codes ? fs + 2 : 0) + (fs - 13) * 2, l = 50, r = 14, t = 14, b = 44 + (codes ? fs + 2 : 0) + (fs - 13) * 2;
       var vals = ps.map(function (p) { var v = p.values[qt.key]; return isNum(v) && !p.not_credible ? v * f : null; });
       var ok = vals.filter(isNum);
       var lo = Math.min.apply(null, ok.concat([0])), hi = Math.max.apply(null, ok.concat([0]));
@@ -2154,7 +2247,7 @@ APP_JS = r''''use strict';
           s += '<g class="mark" tabindex="0" data-tip="' + esc(words) + '" aria-label="' + esc(words) + '"><circle cx="' + X(i) + '" cy="' + Y(v) + '" r="4.5" fill="var(--blue)"/></g>';
         }
         if (codes) { s += '<text x="' + X(i) + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(ps[i].label)) + '</text>'; }
-        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? 15 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
+        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? fs + 2 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
       });
       s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge, µm; thinner →</text>';
       return '<figure><figcaption>' + esc(qt.label) + ' (' + esc(qt.unit_label) + ')</figcaption>' + s + '</svg><p class="small soft">' + esc(qt.reading) + '</p></figure>';
@@ -2251,7 +2344,7 @@ APP_JS = r''''use strict';
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
   var PICK_DIR = '<g class="rolldir"><path d="M86 72V10M81 16l5-6 5 6"/>' +
-    '<text x="94" y="38" font-size="13">rolling</text><text x="94" y="54" font-size="13">direction</text></g>';
+    '<text x="91" y="38" font-size="14">rolling</text><text x="91" y="54" font-size="14">direction</text></g>';
   var PICK_STRIP = '<rect x="6" y="4" width="68" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>';
   var PICK_ART = {
     longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
@@ -2499,6 +2592,7 @@ APP_JS = r''''use strict';
       (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
       '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1">' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
     updateSide();
+    if (fitDrawings()) { refreshViews(true); }
   }
   // ------------------------------------------------------------------ running view
   // interface review package 3 (finding 4): the expected time from the app's own records of
@@ -2605,15 +2699,20 @@ APP_JS = r''''use strict';
     return h + '</div>';
   }
 
-  function evidList(items, empty) {
+  // interface review A7: the first three lines open, the rest under one fold; a partial answer
+  // counted as a match says why (why_words, from the plain layer)
+  function evidList(items, empty, more) {
     if (!items.length) { return '<p class="empty">' + esc(empty) + '</p>'; }
-    return '<ul class="evid">' + items.map(function (e) {
+    function li(e) {
       var good = e.verdict === 'SUPPORTS';
       return '<li><span class="vw ' + (good ? 'ok' : 'no') + '"><span aria-hidden="true">' + (good ? '✓' : '✕') + '</span> ' + esc(e.verdict_words) +
         '</span> <span class="w">(' + esc(e.weight_words) + ')</span>: <span class="lab">' + esc(e.label) + '</span>' +
         '<ul class="evsub small">' + (e.seen_words ? '<li>' + esc(e.seen_words) + '</li>' : '') + (e.model_words ? '<li>' + esc(e.model_words) + '</li>' : '') +
-        '<li>' + esc(e.expects_words) + '</li></ul></li>';
-    }).join('') + '</ul>';
+        '<li>' + esc(e.expects_words) + '</li>' + (e.why_words ? '<li class="why">' + esc(e.why_words) + '</li>' : '') + '</ul></li>';
+    }
+    var rest = items.slice(3);
+    return '<ul class="evid">' + items.slice(0, 3).map(li).join('') + '</ul>' +
+      (rest.length ? '<details class="more evmore"><summary>' + rest.length + ' more ' + esc(more) + '</summary><ul class="evid">' + rest.map(li).join('') + '</ul></details>' : '');
   }
 
   function causeDetail(c) {
@@ -2624,8 +2723,8 @@ APP_JS = r''''use strict';
     }).join('') + '</ul>' : '<p class="empty">Everything this cause looks at has an answer.</p>';
     return '<div class="detail" id="detail-' + c.id + '"><div class="top"><div>' + picto(c.pictogram, true) + '</div><div><h3>' + esc(c.name) + '</h3>' +
       '<p>' + esc(c.description) + '</p><p>' + standWords(c) + ' <span class="num small">score ' + c.score + ', place ' + c.rank + ' of 20</span></p></div></div>' +
-      '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.') + '</div>' +
-      '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.') + '</div></div>' +
+      '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.', c.fits_because.length - 3 === 1 ? 'line that fits' : 'lines that fit') + '</div>' +
+      '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
       '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
@@ -2722,7 +2821,7 @@ APP_JS = r''''use strict';
   // On the screen (spec = the card's chart) with its legend and axis titles; on the printed page
   // (print) at its earlier size, the caption above it saying the same.
   function shapemeterSvg(v, print, spec) {
-    W = drawW();
+    W = print ? drawW() : chartWidth();
     var barrel = v.barrel_length_m || (v.strip_end_m + v.strip_start_m);
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
@@ -2753,7 +2852,7 @@ APP_JS = r''''use strict';
     v.profile.z_m.forEach(function (z, i) { pts.push(X(z).toFixed(1) + ',' + Y(v.profile.i_units[i]).toFixed(1)); });
     if (pts.length) { s += lineOf(mp, pts); }
     var yb = top + hh;
-    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
     var label = 'What each shapemeter zone would read, with the modelled flatness as a line';
     if (print) {
       s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 32) + '" font-size="12" class="softtext">mm from the strip edge nearest nozzle 1; up = longer (loose), down = shorter (tight)</text>';
@@ -2934,6 +3033,8 @@ APP_JS = r''''use strict';
     app.innerHTML = h;
     barFade();
     animateBars();
+    chartStops();
+    if (fitDrawings()) { renderResult(st); }
   }
 
   function animateBars() {
@@ -3071,9 +3172,9 @@ APP_JS = r''''use strict';
   }
   function refLine(x1, y1, x2, y2, id) { return '<line class="ref" data-ref="' + esc(id) + '" x1="' + x1 + '" x2="' + x2 + '" y1="' + y1 + '" y2="' + y2 + '"/>'; }
   function refArea(x, y, w, h, id) { return '<rect class="ref-area" data-ref="' + esc(id) + '" x="' + x + '" y="' + y + '" width="' + Math.max(1, w) + '" height="' + h + '"/>'; }
-  function refText(x, y, text, anchor) { return '<text class="ref-label" x="' + x + '" y="' + y + '" font-size="11"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(text) + '</text>'; }
+  function refText(x, y, text, anchor) { return '<text class="ref-label" x="' + x + '" y="' + y + '" font-size="12"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(text) + '</text>'; }
   function refLabel(c, id) { var r = ((c && c.references) || []).filter(function (x) { return x.id === id; })[0]; return r ? r.label : id; }
-  function svgOpen(w, h, label) { return '<svg viewBox="0 0 ' + w + ' ' + Math.ceil(h) + '" role="group" aria-label="' + esc(label) + '">'; }
+  function svgOpen(w, h, label) { return '<svg viewBox="0 0 ' + w + ' ' + Math.ceil(h) + '"' + dwAttr(CUR_KEY, w) + ' role="group" aria-label="' + esc(label) + '">'; }
   function niceRange(lo, hi) {
     if (lo === hi) { lo -= 1; hi += 1; }
     var pad = (hi - lo) * 0.08; return [lo - pad, hi + pad];
@@ -3084,7 +3185,8 @@ APP_JS = r''''use strict';
     var out = []; for (var t = Math.ceil(lo / step) * step; t <= hi + 1e-12; t += step) { out.push(Number(t.toFixed(10))); }
     return out;
   }
-  function chartWidth() { return drawW(); }
+  var CUR_KEY = null;                          // the card a chart is drawn for (its width key)
+  function chartWidth() { return drawW(CUR_KEY); }
   // words in a chart, broken into lines that fit maxW (about 6.4 px a character at 12 px)
   function wrapLines(text, maxW, px) {
     var n = Math.max(8, Math.floor(maxW / ((px || 12) * 0.54))), out = [], cur = '';
@@ -3116,7 +3218,7 @@ APP_JS = r''''use strict';
   }
   // a horizontal value axis under rows: ticks and their numbers
   function xTicks(tk, X, yTop, yBot, fmt) {
-    return tk.map(function (t) { return '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + yTop + '" y2="' + yBot + '"/><text x="' + X(t) + '" y="' + (yBot + 14) + '" font-size="11" text-anchor="middle">' + (fmt ? fmt(t) : sig(t, 3)) + '</text>'; }).join('');
+    return tk.map(function (t) { return '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + yTop + '" y2="' + yBot + '"/><text x="' + X(t) + '" y="' + (yBot + 14) + '" font-size="12" text-anchor="middle">' + (fmt ? fmt(t) : sig(t, 3)) + '</text>'; }).join('');
   }
 
   // a profile across the strip, on the strip picture's horizontal scale (lines labelled on the chart)
@@ -3131,7 +3233,7 @@ APP_JS = r''''use strict';
     var s = lg.s + yTitle(c, 4, top - 10);
     s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
     ticks(r[0], r[1], 4).forEach(function (t) {
-      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="11" class="softtext">' + sig(t, 3) + '</text>';
+      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="12" class="softtext">' + sig(t, 3) + '</text>';
     });
     s += '<line class="tick" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
     c.series.forEach(function (ser, k) {
@@ -3145,7 +3247,7 @@ APP_JS = r''''use strict';
       s += labelText(m, right ? x - 8 : x + 8, y + (k ? 16 : -8), right ? 'end' : null);
     });
     var yb = top + hh;
-    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Profile across the strip in ' + c.unit) + s + xt.s + '</svg>';
   }
@@ -3166,8 +3268,8 @@ APP_JS = r''''use strict';
       var y = top + rl.tops[i], rowH = rl.hs[i], bh = Math.min(rowH - 8, 18);
       s += rowLabel(rl.lines[i], lw - 8, y + rowH / 2);
       s += markG(barRect(m, X(lo), y + (rowH - bh) / 2, X(r.value) - X(lo), bh), r.tip || (r.label + ': ' + fmt(r.value)));
-      var inside = X(r.value) + 4 + fmt(r.value).length * 6.2 > w;     // no room on the right: in the bar
-      s += '<text x="' + (inside ? X(r.value) - 4 : X(r.value) + 4) + '" y="' + (y + rowH / 2 + 4) + '" font-size="11"' + (inside ? ' text-anchor="end" class="inbar"' : '') + '>' + fmt(r.value) + '</text>';
+      var inside = X(r.value) + 4 + fmt(r.value).length * 6.8 > w;     // no room on the right: in the bar
+      s += '<text x="' + (inside ? X(r.value) - 4 : X(r.value) + 4) + '" y="' + (y + rowH / 2 + 4) + '" font-size="12"' + (inside ? ' text-anchor="end" class="inbar"' : '') + '>' + fmt(r.value) + '</text>';
     });
     s += refLine(X(c.line), top - 4, X(c.line), yb, (c.references[0] || {}).id || 'line') + refText(X(c.line) + 4, top - 8, c.line_label);
     var xt = xTitle(c, yb + 32, w);
@@ -3264,7 +3366,7 @@ APP_JS = r''''use strict';
     var w = Math.min(860, chartWidth()), l = 34, r = Math.round(Math.min(170, w * 0.3)), hh = 170;
     // labels at the line ends where each fits on one line; otherwise (a phone) the legend lists
     // the same marks, drawn the same way, and the plot takes the whole width
-    var fits = c.series.every(function (ser, k) { return wrapLines(markOf(c, 's' + k).label, r - 10, 11).length === 1; });
+    var fits = c.series.every(function (ser, k) { return wrapLines(markOf(c, 's' + k).label, r - 10, 12).length === 1; });
     if (!fits) { c = Object.assign({}, c, {legend: c.series.map(function (ser, k) { return 's' + k; })}); r = 14; }
     var lg = chartLegend(c, w, 0), top = lg.h + 26;
     var labs = [], all = []; c.series.forEach(function (s) { all = all.concat(s.temperature_k); });
@@ -3272,8 +3374,8 @@ APP_JS = r''''use strict';
     function X(a) { return l + a / 360 * (w - l - r); }
     function Y(tc) { return top + (rg[1] - tc) / (rg[1] - rg[0]) * hh; }
     var s = lg.s + yTitle(c, 4, top - 12);
-    ticks(rg[0], rg[1], 5).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="11" text-anchor="end">' + sig(t, 3) + '</text>'; });
-    [0, 90, 180, 270, 360].forEach(function (a) { s += '<text x="' + X(a) + '" y="' + (top + hh + 15) + '" font-size="11" text-anchor="middle">' + a + '</text>'; });
+    ticks(rg[0], rg[1], 5).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end">' + sig(t, 3) + '</text>'; });
+    [0, 90, 180, 270, 360].forEach(function (a) { s += '<text x="' + X(a) + '" y="' + (top + hh + 15) + '" font-size="12" text-anchor="middle">' + a + '</text>'; });
     c.series.forEach(function (ser, k) {
       var m = markOf(c, 's' + k);
       // unwrap the angle so the line runs 0..360 from the roll gap exit
@@ -3286,16 +3388,16 @@ APP_JS = r''''use strict';
     // labels beside the line ends, pushed apart and kept inside the plot
     labs.sort(function (a, b) { return a.y - b.y; });
     var prev = top + 4;
-    labs.forEach(function (lb) { lb.ls = wrapLines(lb.m.label, r - 10, 11); lb.y = Math.max(lb.y, prev); prev = lb.y + lb.ls.length * 13.2 + 3; });
+    labs.forEach(function (lb) { lb.ls = wrapLines(lb.m.label, r - 10, 12); lb.y = Math.max(lb.y, prev); prev = lb.y + lb.ls.length * 14.4 + 3; });
     var floor = top + hh;
     for (var j = labs.length - 1; j >= 0; j--) {
-      var lim = j === labs.length - 1 ? floor - (labs[j].ls.length - 1) * 13.2 : labs[j + 1].y - labs[j].ls.length * 13.2 - 3;
+      var lim = j === labs.length - 1 ? floor - (labs[j].ls.length - 1) * 14.4 : labs[j + 1].y - labs[j].ls.length * 14.4 - 3;
       if (labs[j].y > lim) { labs[j].y = lim; }
     }
     if (!fits) { labs = []; }
     labs.forEach(function (lb) {
       var x = w - r + 8;
-      s += '<text x="' + x + '" y="' + lb.y + '" font-size="11" style="fill:' + TEXTCOL[lb.m.colour] + '" class="dlab" data-mark="' + esc(lb.m.id) + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 13.2 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+      s += '<text x="' + x + '" y="' + lb.y + '" font-size="12" style="fill:' + TEXTCOL[lb.m.colour] + '" class="dlab" data-mark="' + esc(lb.m.id) + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 14.4 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
     });
     var yb = top + hh, xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Roll surface temperature over one turn at three places') + s + xt.s + '</svg>';
@@ -3335,12 +3437,12 @@ APP_JS = r''''use strict';
     s += refText(X(c.published), y + 30, refLabel(c, 'published'), 'middle');
     var fam = refLabel(c, 'family') + ': ' + Math.round(c.range[0]) + ' to ' + Math.round(c.range[1]), fx = X(c.range[0]);
     s += refText(fx + fam.length * 5.8 > w ? w - 2 : fx, y + 46, fam, fx + fam.length * 5.8 > w ? 'end' : null);
-    s += ticks(lo, hi, 5).map(function (t) { return '<text x="' + X(t) + '" y="' + (y + 64) + '" font-size="11" text-anchor="middle">' + sig(t, 3) + '</text>'; }).join('');
+    s += ticks(lo, hi, 5).map(function (t) { return '<text x="' + X(t) + '" y="' + (y + 64) + '" font-size="12" text-anchor="middle">' + sig(t, 3) + '</text>'; }).join('');
     // the first model's label above the line, the second's below it: they never meet
     c.points.forEach(function (p, k) {
       var m = markOf(c, p.id), xl = X(p.value), left = xl < w * 0.6;
       s += markG(glyph(m, xl, y), p.label + ': a load of ' + Math.round(p.value) + ' (no unit) on the published foil case');
-      s += labelText({id: m.id, label: p.label + ' ' + Math.round(p.value), colour: m.colour}, left ? Math.max(2, xl - 6) : Math.min(w - 2, xl + 6), k ? y + 30 : y - 18, left ? null : 'end', 11);
+      s += labelText({id: m.id, label: p.label + ' ' + Math.round(p.value), colour: m.colour}, left ? Math.max(2, xl - 6) : Math.min(w - 2, xl + 6), k ? y + 30 : y - 18, left ? null : 'end', 12);
     });
     var xt = xTitle(c, y + 84, w);
     return svgOpen(w, y + 74 + xt.h, 'Loads on the one published foil case') + s + xt.s + '</svg>';
@@ -3392,7 +3494,7 @@ APP_JS = r''''use strict';
   // under it the largest zone error the flatness roll would read
   function valveMap(c) {
     var w = chartWidth(), l = 34, r = 8, mv = markOf(c, 'level'), me = markOf(c, 'error');
-    var n = (c.levels[0] || []).length, rowH = Math.max(5, Math.min(12, Math.floor(160 / Math.max(1, n))));
+    var n = (c.levels[0] || []).length, rowH = Math.max(5, Math.min(14, Math.floor(190 / Math.max(1, n))));
     var lg = chartLegend(c, w, 0), top = lg.h + 22, mapH = n * rowH, gap = 30, errH = 70;
     var t0 = 0, t1 = c.time_s[c.time_s.length - 1] || 1;
     function X(t) { return l + (t - t0) / (t1 - t0) * (w - l - r); }
@@ -3412,20 +3514,23 @@ APP_JS = r''''use strict';
           k0 = k;
         }
       }
-      if (w >= 600 || z % Math.max(1, Math.ceil(n / 7)) === 0) { s += '<text x="' + (l - 4) + '" y="' + (top + z * rowH + rowH - 1) + '" font-size="10" text-anchor="end">' + (z + 1) + '</text>'; }
-      if (dead) { s += '<text x="' + (l + 4) + '" y="' + (top + z * rowH + rowH - 2) + '" font-size="' + Math.min(10, rowH - 1) + '">no authority (blocked)</text>'; }
+      // valve numbers at 12 px: every row where a row is tall enough, else every second (a
+      // phone: about seven numbers)
+      var every = w < 600 ? Math.max(1, Math.ceil(n / 7)) : rowH >= 13 ? 1 : 2;
+      if (z % every === 0) { s += '<text x="' + (l - 4) + '" y="' + (top + z * rowH + rowH / 2 + 4) + '" font-size="12" text-anchor="end">' + (z + 1) + '</text>'; }
+      if (dead) { s += '<text x="' + (l + 4) + '" y="' + (top + z * rowH + rowH / 2 + 4) + '" font-size="12" class="onbar">no authority (blocked)</text>'; }
     }
     var e = c.error || {}, ey = top + mapH + gap, emax = Math.max.apply(null, (e.i_units || [1]).concat([1]));
     function Y(v) { return ey + errH - v / emax * errH; }
     s += '<text x="4" y="' + (ey - 8) + '" font-size="12" class="axis-title" data-axis="y2">' + esc(me.label) + '</text>';
-    s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/><text x="' + (l - 4) + '" y="' + (Y(emax) + 4) + '" font-size="10" text-anchor="end">' + sig(emax, 2) + '</text><text x="' + (l - 4) + '" y="' + (Y(0) + 4) + '" font-size="10" text-anchor="end">0</text>';
+    s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/><text x="' + (l - 4) + '" y="' + (Y(emax) + 4) + '" font-size="12" text-anchor="end">' + sig(emax, 2) + '</text><text x="' + (l - 4) + '" y="' + (Y(0) + 4) + '" font-size="12" text-anchor="end">0</text>';
     if (e.time_s && e.time_s.length) {
       s += lineOf(me, e.time_s.map(function (t, i) { return X(t).toFixed(1) + ',' + Y(e.i_units[i]).toFixed(1); }));
       var ip = 0; e.i_units.forEach(function (v, i) { if (v > e.i_units[ip]) { ip = i; } });
       s += markG(glyph({id: me.id, shape: 'circle', fill: 'solid', colour: me.colour}, X(e.time_s[ip]), Y(e.i_units[ip])), 'Largest zone error ' + sig(e.i_units[ip], 3) + ' I-units at ' + Math.round(e.time_s[ip]) + ' s');
     }
     var yb = ey + errH;
-    s += ticks(t0, t1, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
+    s += ticks(t0, t1, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Valve levels over time and the largest zone error') + s + xt.s + '</svg>';
   }
@@ -3433,7 +3538,7 @@ APP_JS = r''''use strict';
   // the zone step test: what the flatness roll zone would read after the zone was closed
   function stepResponse(c) {
     var w = Math.min(860, chartWidth()), l = 40, r = Math.round(Math.min(170, w * 0.3)), hh = 150;
-    var fits = c.curves.every(function (cv, k) { return wrapLines(markOf(c, 'c' + k).label, r - 10, 11).length === 1; });
+    var fits = c.curves.every(function (cv, k) { return wrapLines(markOf(c, 'c' + k).label, r - 10, 12).length === 1; });
     if (!fits) { c = Object.assign({}, c, {legend: c.curves.map(function (cv, k) { return 'c' + k; })}); r = 12; }
     var lg = chartLegend(c, w, 0), top = lg.h + 26, all = [0], tmax = 0;
     c.curves.forEach(function (cv) { all = all.concat(cv.i_units); tmax = Math.max(tmax, cv.time_s[cv.time_s.length - 1]); });
@@ -3441,7 +3546,7 @@ APP_JS = r''''use strict';
     function X(t) { return l + t / tmax * (w - l - r); }
     function Y(v) { return top + (rg[1] - v) / (rg[1] - rg[0]) * hh; }
     var s = lg.s + yTitle(c, 4, top - 12);
-    ticks(rg[0], rg[1], 4).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="11" text-anchor="end">' + sig(t, 3) + '</text>'; });
+    ticks(rg[0], rg[1], 4).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end">' + sig(t, 3) + '</text>'; });
     (c.references || []).forEach(function (x) {
       if (!isNum(x.value)) { return; }
       s += markG(refLine(X(x.value), top, X(x.value), top + hh, x.id), x.tip || (x.label + ': ' + sig(x.value, 3) + ' s'));
@@ -3452,10 +3557,10 @@ APP_JS = r''''use strict';
       s += lineOf(m, cv.time_s.filter(function (t, i) { return i % step === 0; }).map(function (t, j) { var i = j * step; return X(t).toFixed(1) + ',' + Y(cv.i_units[i]).toFixed(1); }));
       var e = cv.time_s.length - 1;
       s += markG(glyph({id: m.id, shape: 'circle', fill: 'solid', colour: m.colour}, X(cv.time_s[e]), Y(cv.i_units[e])), cv.label + ': ' + sig(cv.i_units[e], 3) + ' I-units after ' + Math.round(cv.time_s[e]) + ' s');
-      if (fits) { s += labelText({id: m.id, label: cv.label, colour: m.colour}, w - r + 6, Y(cv.i_units[e]) + 4 + (k - 1) * 13, null, 11); }
+      if (fits) { s += labelText({id: m.id, label: cv.label, colour: m.colour}, w - r + 6, Y(cv.i_units[e]) + 4 + (k - 1) * 14, null, 12); }
     });
     var yb = top + hh;
-    s += ticks(0, tmax, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
+    s += ticks(0, tmax, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Zone step test: flatness roll reading over time') + s + xt.s + '</svg>';
   }
@@ -3467,18 +3572,20 @@ APP_JS = r''''use strict';
     var w = Math.min(860, chartWidth()), lw = Math.round(Math.min(200, Math.max(96, w * 0.27)));
     var n = c.columns.length, cw = (w - lw - 6) / Math.max(1, n);
     var rl = rowLabels(c.rows, lw, 30);
-    // narrow columns (a phone): smaller words, every second column one line lower
-    var px = cw < 56 ? 10 : 11, narrow = c.columns.some(function (col) { return col.short.split(' ').some(function (wd) { return wd.length * px * 0.56 > cw - 2; }); });
-    var hdr = c.columns.map(function (col) { return wrapLines(col.short, cw - 2, px); });
-    var hh = 8 + 13 * (Math.max.apply(null, hdr.map(function (l) { return l.length; }).concat([1])) + (narrow ? 1 : 0));
+    // package 5: column heads at 12 px; where a word of a head does not fit its column (a
+    // phone), the heads are numbers and the key under the chart names them (direct labels
+    // otherwise)
+    var px = 12, narrow = c.columns.some(function (col) { return col.short.split(' ').some(function (wd) { return wd.length * px * 0.56 > cw - 2; }); });
+    var hdr = c.columns.map(function (col, j) { return narrow ? [String(j + 1)] : wrapLines(col.short, cw - 2, px); });
+    var hh = 8 + 14 * Math.max.apply(null, hdr.map(function (l) { return l.length; }).concat([1]));
     var lg = chartLegend(c, w, 0), top = lg.h + 12 + hh, yb = top + rl.total;
     var s = lg.s, mk = {};
     ['within', 'close', 'outside'].forEach(function (k) { mk[k] = markOf(c, k); });
     c.columns.forEach(function (col, j) {
       var xm = lw + j * cw + cw / 2;
-      s += '<text x="' + xm + '" y="' + (lg.h + 20 + (narrow && j % 2 ? 13 : 0)) + '" font-size="' + px + '" text-anchor="middle" class="colhead">' + hdr[j].map(function (t, i) { return '<tspan x="' + xm + '" dy="' + (i ? 13 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+      s += '<text x="' + xm + '" y="' + (lg.h + 20) + '" font-size="' + px + '" text-anchor="middle" class="colhead"' + (narrow ? ' font-weight="700"' : '') + '>' + hdr[j].map(function (t, i) { return '<tspan x="' + xm + '" dy="' + (i ? 14 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
       s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + (top - 4) + '" y2="' + yb + '"/>';
-      if (!narrow || j === 0) { s += '<text x="' + xm + '" y="' + (yb + 13) + '" font-size="10" text-anchor="middle" class="softtext">limit</text>'; }
+      if (!narrow || j === 0) { s += '<text x="' + xm + '" y="' + (yb + 14) + '" font-size="12" text-anchor="' + (narrow ? 'start' : 'middle') + '" class="softtext">' + (narrow ? 'middle line: the limit' : 'limit') + '</text>'; }
     });
     c.rows.forEach(function (r, i) {
       var y = top + rl.tops[i] + rl.hs[i] / 2;
@@ -3495,12 +3602,21 @@ APP_JS = r''''use strict';
         var len = Math.max(3, Math.abs(f) * half), bx = f >= 0 ? xm : xm - len;
         var inner = barRect({id: m.id, shape: 'bar', fill: m.shape === 'diamond' ? 'solid' : m.fill, colour: m.colour}, bx, y - 6, len, 12);
         if (cell['class'] === 'close') { inner += glyph(m, xm + len, y); }
-        if (isNum(cell.fraction) && cell.fraction < -1) { inner += '<text x="' + (xm - half - 2) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" class="softtext" aria-hidden="true">‹</text>'; }
+        if (isNum(cell.fraction) && cell.fraction < -1) { inner += '<text x="' + (xm - half - 2) + '" y="' + (y + 4) + '" font-size="12" text-anchor="end" class="softtext" aria-hidden="true">‹</text>'; }
         s += markG(inner, cell.tip);
       });
     });
-    var xt = xTitle(c, yb + 30, w);
-    return svgOpen(w, yb + 20 + xt.h, 'Every pass against the mill data sheet: room to each limit') + s + xt.s + '</svg>';
+    var xt = xTitle(c, yb + 32, w), kh = 0;
+    if (narrow) {
+      // the key of the numbered columns, one per line under the chart
+      var ky = yb + 32 + xt.h + 6;
+      c.columns.forEach(function (col, j) {
+        s += wrapText(4, ky + kh, (j + 1) + ': ' + col.short, w - 8, 'class="colkey"');
+        kh += wrapLines((j + 1) + ': ' + col.short, w - 8).length * 14.4;
+      });
+      kh += 6;
+    }
+    return svgOpen(w, yb + 22 + xt.h + kh, 'Every pass against the mill data sheet: room to each limit') + s + xt.s + '</svg>';
   }
 
   // the exit gauge across the strip at the two feedback levels of the roll model (SPEC23 package
@@ -3517,7 +3633,7 @@ APP_JS = r''''use strict';
     var s = lg.s + yTitle(c, 4, top - 12);
     s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
     ticks(r[0], r[1], 4).forEach(function (t) {
-      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="11" class="softtext">' + sig(t, 4) + '</text>';
+      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="12" class="softtext">' + sig(t, 4) + '</text>';
     });
     var a = c.series[0], b = c.series[1];
     if (b && a.z_m.length === b.z_m.length) {
@@ -3547,7 +3663,7 @@ APP_JS = r''''use strict';
       s += labelText(m, X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), ly, 'start', 12);
     });
     var yb = top + hh;
-    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
     if (b) { s += refText(X(c.strip_end_m), top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Exit gauge across the strip at the two levels of the roll model') + s + xt.s + '</svg>';
@@ -3579,7 +3695,7 @@ APP_JS = r''''use strict';
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
-    if (card.chart) { h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; }
+    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; CUR_KEY = null; }
     if (card.lines && card.lines.length) {
       // SPEC26 package 3: per pass the friction used and where it came from, one short line each
       h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';
@@ -3731,7 +3847,9 @@ APP_JS = r''''use strict';
     var known = cs.some(function (c) { return c.name === v; });
     return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
       cs.map(function (c) {
-        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.provenance ? ' — ' + c.provenance : '');
+        // interface review B5: standard, class and tolerance only (where it was read stays in
+        // the report and the result's source line)
+        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '');
         return '<option value="' + esc(JSON.stringify(c.name)) + '"' + (c.name === v ? ' selected' : '') + '>' + esc(lab) + '</option>';
       }).join('') + (v && !known ? '<option value="' + esc(JSON.stringify(v)) + '" selected>' + esc(v) + ' (not a class of this product)</option>' : '') + '</select>';
   }
@@ -3821,17 +3939,29 @@ APP_JS = r''''use strict';
     return cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0; })
       .map(function (c) { return '<span class="cnt k-' + c.kind + '">' + scMark(c.kind) + c.count + '</span>'; }).join('');
   }
+  // the counts of a pass in words, the same kinds as its marks (the counts' own short status
+  // words: "7 within, 1 close, 3 outside")
+  function countsWords(cs) {
+    var parts = cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0 && c.count; })
+      .map(function (c) { return c.count + ' ' + c.words; });
+    return parts.length ? parts.join(', ') : 'no row within, close to or outside a limit';
+  }
   function passCard(v) {
     var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
     var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
     if (!p) { return ''; }
     // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
-    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x) {
-      var on = x.label === p.label;
-      return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '">' +
-        '<span class="pt">' + esc(x.short) + (x.is_case_pass ? '<span class="sr"> (pass under study)</span>' : '') + '</span>' +
-        '<span class="pc">' + countsHtml(x.counts) + '</span></button>';
+    // interface review package 5 (B1, E4): real tabs (the arrow keys, Home and End move between
+    // them; the selected one is the tab stop), each named with its counts in the page's own
+    // status words, which are its tooltip too ("7 within, 1 close, 3 outside")
+    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x, i) {
+      var on = x.label === p.label, cw = countsWords(x.counts);
+      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '"' +
+        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + ': ' + cw) + '">' +
+        '<span class="pt">' + esc(x.short) + '</span>' +
+        '<span class="pc" aria-hidden="true">' + countsHtml(x.counts) + '</span></button>';
     }).join('') + '</div>';
+    var selIx = v.passes.indexOf(p);
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
@@ -3844,7 +3974,7 @@ APP_JS = r''''use strict';
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
-      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel">' + body + '</div>' +
+      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + body + '</div>' +
       (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
         v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
@@ -3953,16 +4083,18 @@ APP_JS = r''''use strict';
     var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts);
     if (!(hi > lo)) { return ''; }
     function X(t) { return WB.x0 + (WB.x1 - WB.x0) * (t - lo) / (hi - lo); }
-    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
+    // package 5 (B4): the bar takes the block's full width (stretched across; its lines keep
+    // their width)
+    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="none" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
       '<rect class="track" x="' + X(b.low).toFixed(1) + '" y="11" width="' + (X(b.high) - X(b.low)).toFixed(1) + '" height="4"/>';
     row.directions.forEach(function (d) {
       var g = d.segment; if (!g) { return; }
       var sg = d.dir === 'up' ? 1 : -1, a = X(b.value), e = X(b.value + sg * g.near);
       s += '<rect class="seg ' + g.kind + '" data-dir="' + d.dir + '" data-kind="' + g.kind + '" x="' + Math.min(a, e).toFixed(1) + '" y="8" width="' + Math.abs(e - a).toFixed(1) + '" height="10"/>';
       if (g.kind === 'bracket' && g.far > g.near) { var e2 = X(b.value + sg * g.far); s += '<rect class="seg bracket2" data-dir="' + d.dir + '" data-kind="bracket_unknown" x="' + Math.min(e, e2).toFixed(1) + '" y="8" width="' + Math.abs(e2 - e).toFixed(1) + '" height="10"/>'; }
-      if (g.kind === 'end') { s += '<path class="stop" d="M' + e.toFixed(1) + ' 3V23"/>'; }
+      if (g.kind === 'end') { s += '<path class="stop" vector-effect="non-scaling-stroke" d="M' + e.toFixed(1) + ' 3V23"/>'; }
     });
-    return s + '<path class="now" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
+    return s + '<path class="now" vector-effect="non-scaling-stroke" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
   }
   function windowRow(row, two) {
     var dirs = row.directions.slice().sort(function (a, b) { return a.dir === 'down' ? -1 : 1; });
@@ -4029,6 +4161,8 @@ APP_JS = r''''use strict';
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
     barFade();
+    chartStops();
+    if (fitDrawings()) { renderSetupResult(st); }
   }
   // ------------------------------------------------------------------ along the coil (SPEC25 package 9)
   // Inputs: three folds of "Your mill" on the set-up path only (outside the add-on group list).
@@ -4069,7 +4203,35 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ the card's charts
   var AC_COL = ['var(--more)', 'var(--less)'], AC_DASH = ['', '6 3'];
-  function acW() { return Math.min(720, drawW()); }
+  // package 5 (C3): on a wide screen the charts take the card's width (up to 1000 units) and
+  // name their lines at the right end (the key under them stays); on a phone the key alone
+  function acW() { return Math.min(1000, drawW('along')); }
+  function acR(W) { return W >= 600 ? 178 : 22; }
+  // labels at the right ends of lines: [{text, y, col}] pushed apart, kept inside top..bottom
+  function acEndLabels(labs, x, top, bottom, maxW) {
+    labs.forEach(function (lb) { lb.ls = wrapLines(lb.text, maxW, 12); });
+    labs.sort(function (a, b) { return a.y - b.y; });
+    var prev = top + 4;
+    labs.forEach(function (lb) { lb.y = Math.max(lb.y + 4, prev); prev = lb.y + lb.ls.length * 14 + 4; });
+    for (var j = labs.length - 1; j >= 0; j--) {
+      var lim = j === labs.length - 1 ? bottom - (labs[j].ls.length - 1) * 14 : labs[j + 1].y - labs[j].ls.length * 14 - 4;
+      if (labs[j].y > lim) { labs[j].y = lim; }
+    }
+    return labs.map(function (lb) {
+      return '<text class="aclab" x="' + x + '" y="' + lb.y.toFixed(1) + '" style="fill:' + lb.col + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 14 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+    }).join('');
+  }
+  // C2: where the points of the bending chart crowd (closer than 16 units on its time axis) at
+  // the start and at the end, the span is drawn again, magnified, with its own time axis
+  function crowdWindows(times, t1, plotW) {
+    var ts = times.slice().sort(function (a, b) { return a - b; }), n = ts.length, k = function (d) { return d * plotW / (t1 || 1); }, out = [];
+    if (n < 3) { return out; }
+    var a = 0; while (a + 1 < n && k(ts[a + 1] - ts[a]) < 16) { a += 1; }
+    var b = n - 1; while (b - 1 > a && k(ts[b] - ts[b - 1]) < 16) { b -= 1; }
+    if (a > 0) { out.push([ts[0], ts[a] + Math.max(0.08 * (ts[a] - ts[0]), 1e-6), 'start']); }
+    if (b < n - 1) { out.push([ts[b] - Math.max(0.08 * (ts[n - 1] - ts[b]), 1e-6), ts[n - 1], 'end']); }
+    return out;
+  }
   function acFrame(p, xt, yt, xl, yl, xfmt, ylY) {
     var s = '<rect class="acfr" x="' + p.l + '" y="' + p.t + '" width="' + p.w + '" height="' + p.h + '"/>';
     yt.forEach(function (v) { var y = p.y(v); s += '<line class="acgl" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actk" x="' + (p.l - 5) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + esc(sig(v, 3)) + '</text>'; });
@@ -4139,23 +4301,26 @@ APP_JS = r''''use strict';
     if (!c) { return ''; }
     var W = acW(), whole = speedPanel(c, 0, c.total_s, W, 'The whole coil: ' + c.total_words, 'whole', c.windows || []);
     if (!c.windows) { return '<div class="acfig" data-chart="timeline">' + whole + '</div>'; }
-    var w2 = window.innerWidth < 860 ? W : Math.floor((W - 16) / 2);
+    var w2 = W < 600 ? W : Math.floor((W - 16) / 2);
     return '<div class="acfig" data-chart="timeline">' + whole + '<p class="small soft">The shaded strips are drawn again below, magnified, each with its own time axis: ' + esc(c.window_words.join(' and ')) + '.</p><div class="acpair">' +
       speedPanel(c, c.windows[0][0], c.windows[0][1], w2, 'Start, magnified: ' + c.window_words[0], 'start') +
       speedPanel(c, c.windows[1][0], c.windows[1][1], w2, 'End, magnified: ' + c.window_words[1], 'end') + '</div></div>';
   }
   function crownChart(e) {
     if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not formed, not drawn: ' + esc(e.reason) + '.</p>'; }
-    var W = acW(), L = 50, top = 74, H = 160, t1 = e.t_end || 1;
-    var p = acPlot(0, t1, e.span_kn[0], e.span_kn[1], L, top, W - L - 22, H);
+    var W = acW(), R = acR(W), L = 50, top = 74, H = 160, t1 = e.t_end || 1;
+    var p = acPlot(0, t1, e.span_kn[0], e.span_kn[1], L, top, W - L - R, H);
+    var times = []; e.levels.forEach(function (lv) { lv.points.forEach(function (q) { if (q.v !== null && times.indexOf(q.t) < 0) { times.push(q.t); } }); });
+    var wins = crowdWindows(times, t1, p.w);
     var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
+    wins.forEach(function (m) { s += '<rect class="acmag" x="' + p.x(m[0]).toFixed(1) + '" y="' + p.t + '" width="' + Math.max(3, p.x(m[1]) - p.x(m[0])).toFixed(1) + '" height="' + p.h + '"/>'; });
     s += acFrame(p, [], ticks(e.span_kn[0], e.span_kn[1], 4), null, 'bending for a flat strip, kN per chock', null, 33);
     s += acPhaseMarks(p, e.phases, 0, t1, 52, true);
     e.range_drawn.forEach(function (r) {
       var y = p.y(r.kn);
       s += '<line class="acrg" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="acrgt" x="' + (p.l + p.w - 4) + '" y="' + (y + (r.which === 'upper' ? 14 : -5)).toFixed(1) + '" text-anchor="end">' + esc(r.which + ' end of the bender range, ' + sig(r.kn, 3) + ' kN') + '</text>';
     });
-    var key = [];
+    var key = [], labs = [];
     e.levels.forEach(function (lv, i) {
       var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle', run = [], runs = [];
       lv.points.forEach(function (q) { if (q.v === null) { runs.push(run); run = []; return; } run.push(q); });
@@ -4164,19 +4329,48 @@ APP_JS = r''''use strict';
         s += acLine(r.map(function (q) { return [p.x(q.t), p.y(q.v / 1e3)]; }), col, AC_DASH[i % 2]);
         r.forEach(function (q) { s += acDot(p.x(q.t), p.y(q.v / 1e3), col, q.tip, {t: q.t, v: q.v, s: lv.id}, sh); });
       });
+      var last = lv.points.filter(function (q) { return q.v !== null; }).pop();
+      if (last) { labs.push({text: lv.name, y: p.y(last.v / 1e3), col: col}); }
       key.push({label: 'bending for a flat strip, ' + lv.name, col: col, dash: AC_DASH[i % 2], shape: sh});
     });
+    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
     // the crown on its own small panel
     var cv = e.crown_line.map(function (q) { return q.v * 1e6; }), chi = Math.max.apply(null, cv.concat([0])) * 1.1 || 1;
-    var cp = acPlot(0, t1, Math.min.apply(null, cv.concat([0])), chi, L, top + H + 26, W - L - 22, 64);
+    var cp = acPlot(0, t1, Math.min.apply(null, cv.concat([0])), chi, L, top + H + 26, W - L - R, 64);
     e.phases.forEach(function (ph) { if (ph.start > 0) { var x = cp.x(ph.start); s += '<line class="acpb" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + cp.t + '" y2="' + (cp.t + cp.h) + '"/>'; } });
     s += acFrame(cp, ticks(0, t1, W < 420 ? 3 : 5), ticks(0, chi, 2), 'time from the start of threading, s', 'roll crown, µm', function (v) { return sig(v, 4); }, cp.t - 7);
     s += acLine(e.crown_line.map(function (q) { return [cp.x(q.t), cp.y(q.v * 1e6)]; }), 'var(--free)', '', 'accrl', 1.6);
     e.crown_points.forEach(function (q) { s += acDot(cp.x(q.t), cp.y(q.v * 1e6), 'var(--free)', q.tip, {t: q.t, v: q.v, s: 'crown'}); });
+    if (R > 100) { var lc = e.crown_line[e.crown_line.length - 1]; if (lc) { s += acEndLabels([{text: 'roll crown', y: cp.y(lc.v * 1e6), col: 'var(--free)'}], cp.l + cp.w + 8, cp.t, cp.t + cp.h, R - 14); } }
     key.push({label: 'roll crown (line: every recorded time; points: the times of the table)', col: 'var(--free)', shape: 'circle'});
     if (e.range_drawn.length) { key.push({label: 'the bender range you entered, where it is in sight', col: 'var(--ink)', dash: '8 3'}); }
-    return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (cp.t + cp.h + 40) + '" role="group" aria-label="' + esc('bending for a flat strip and roll crown against time, ' + e.end_words) + '">' + s + '</svg>' + acKey(key) +
+    var mag = '';
+    if (wins.length) {
+      var w2 = W < 600 ? W : Math.floor((W - 16) / 2);
+      mag = '<p class="small soft">The shaded strips, where the points lie close together, are drawn again below, magnified, each with its own time axis.</p><div class="acpair">' +
+        wins.map(function (m) { return crownMag(e, m, w2); }).join('') + '</div>';
+    }
+    return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (cp.t + cp.h + 40) + '" role="group" aria-label="' + esc('bending for a flat strip and roll crown against time, ' + e.end_words) + '">' + s + '</svg>' + mag + acKey(key) +
       (e.range_stated.length ? '<p class="small soft">' + esc(e.range_stated.join(' ')) + '</p>' : '') + '</div>';
+  }
+  // one magnified span of the bending chart: both estimates, the same points, their own time axis
+  function crownMag(e, m, W) {
+    var t0 = m[0], t1 = m[1], L = 50, top = 40, H = 120;
+    var vals = [];
+    e.levels.forEach(function (lv) { lv.points.forEach(function (q) { if (q.v !== null && q.t >= t0 && q.t <= t1) { vals.push(q.v / 1e3); } }); });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    var pad = (hi - lo) * 0.12, p = acPlot(t0, t1, lo - pad, hi + pad, L, top, W - L - 22, H);
+    var title = (m[2] === 'start' ? 'Start, magnified: ' : 'End, magnified: ') + sig(t0, 4) + ' to ' + sig(t1, 4) + ' s';
+    var s = '<text class="acttl" x="4" y="15">' + esc(title) + '</text>';
+    s += acFrame(p, ticks(t0, t1, W < 420 ? 3 : 4), ticks(lo - pad, hi + pad, 3), 'time from the start of threading, s', 'kN per chock', function (v) { return sig(v, 4); }, 31);
+    e.levels.forEach(function (lv, i) {
+      var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle', seg = [];
+      lv.points.forEach(function (q) { if (q.v !== null && q.t >= t0 && q.t <= t1) { seg.push(q); } });
+      s += acLine(seg.map(function (q) { return [p.x(q.t), p.y(q.v / 1e3)]; }), col, AC_DASH[i % 2]);
+      seg.forEach(function (q) { s += acDot(p.x(q.t), p.y(q.v / 1e3), col, q.tip, {t: q.t, v: q.v, s: lv.id, w: m[2]}, sh); });
+    });
+    return '<svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc('bending for a flat strip, ' + title + ', ' + e.end_words) + '">' + s + '</svg>';
   }
   function tailChart(e) {
     if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not drawn, ' + esc(e.reason) + '.</p>'; }
@@ -4184,21 +4378,24 @@ APP_JS = r''''use strict';
     e.responses.forEach(function (r) { r.points.concat(r.linear).forEach(function (q) { vals.push(100 * q.v); }); });
     if (e.tolerance_fraction) { vals.push(100 * e.tolerance_fraction); }
     var hi = Math.max.apply(null, vals) * 1.12 || 1, lo = Math.min.apply(null, vals);
-    var W = acW(), L = 46, top = 46, H = 160, p = acPlot(0, 100, lo, hi, L, top, W - L - 22, H);
+    var W = acW(), R = acR(W), L = 46, top = 46, H = 160, p = acPlot(0, 100, lo, hi, L, top, W - L - R, H);
     var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
     s += acFrame(p, [0, 25, 50, 75, 100], ticks(lo, hi, 4), 'entry tension, % of its run value', 'exit gauge change, % (thicker above 0)', null, 33);
     if (e.tolerance_fraction) {
       var y = p.y(100 * e.tolerance_fraction);
       s += '<line class="actol" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actolt" x="' + (p.l + p.w - 4) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="end">' + esc(e.tolerance_words) + '</text>';
     }
-    var key = [];
+    var key = [], labs = [];
     e.responses.forEach(function (r, i) {
       var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle';
       s += acLine(r.points.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col);
       s += acLine(r.linear.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col, '2 3', 'aclin', 1.3);
       r.points.forEach(function (q) { s += acDot(p.x(100 * q.f), p.y(100 * q.v), col, q.tip, {f: q.f, v: q.v, s: r.id}, sh); });
+      var last = r.points.reduce(function (a, q) { return !a || q.f > a.f ? q : a; }, null);
+      if (last) { labs.push({text: r.name, y: p.y(100 * last.v), col: col}); }
       key.push({label: 're-solved, ' + r.name, col: col, shape: sh});
     });
+    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
     if (e.responses.some(function (r) { return r.linear.length; })) { key.push({label: 'dotted: the gauge budget\'s linear estimate, in the colour of its response', col: 'var(--soft)', dash: '2 3'}); }
     if (e.tolerance_fraction) { key.push({label: 'the product\'s thickness tolerance', col: 'var(--out)', dash: '8 3'}); }
     return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc('tail: exit gauge change against the entry tension, ' + e.end_words) + '">' + s + '</svg>' + acKey(key) + '</div>';
@@ -4690,6 +4887,10 @@ APP_JS = r''''use strict';
     if (t.dataset && t.dataset.nozlist) { S.nozListOpen = t.open; }
     if (t.dataset && t.dataset.group) { S.openGroups = S.openGroups || {}; S.openGroups[t.dataset.group] = t.open; }
     if (t.dataset && t.dataset.section) { S.openSections = S.openSections || {}; S.openSections[t.dataset.section] = t.open; }
+    // a drawing in a fold just opened is drawn at the width it is shown at (package 5)
+    if (t.open && t.querySelector && t.querySelector('svg[data-dwkey]') && fitDrawings()) {
+      if (S.view === 'input') { refreshViews(true); } else if (app.querySelector('.result') && S.summary) { rerenderResult(); }
+    }
   }, true);
   document.addEventListener('input', function (e) {
     var t = e.target, d = t.dataset;
@@ -4781,6 +4982,74 @@ APP_JS = r''''use strict';
       // closing "Previous runs" puts focus back on the button that opened it
       if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
     }
+  });
+  // interface review package 5 (E2, C2): each chart of a result is ONE tab stop; inside it the
+  // arrow keys go from point to point (Home and End to the first and last), Escape leaves it.
+  // The margin bars of one pass of the set-up table are one stop the same way. A tap on a
+  // chart that misses a point picks the nearest point within reach (its value shows).
+  function cgItems(g) { return Array.prototype.slice.call(g.querySelectorAll('.cg-i')); }
+  function chartStops(root) {
+    root = root || app;
+    var groups = Array.prototype.slice.call(root.querySelectorAll('.result svg')).filter(function (s) { return !s.parentElement.closest('svg') && !s.querySelector('.rv'); });
+    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody')));
+    groups.forEach(function (g) {
+      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : '.s2.mark[data-tip]'));
+      if (!it.length) { return; }
+      g.setAttribute('data-cg', it.length);
+      it.forEach(function (x, i) { x.classList.add('cg-i'); x.setAttribute('tabindex', i ? '-1' : '0'); });
+      // the stop says how to move inside it (screen readers read it with the first point)
+      var first = it[0];
+      if (it.length > 1 && !first.getAttribute('data-cg-said')) {
+        first.setAttribute('data-cg-said', '1');
+        first.setAttribute('aria-label', (first.getAttribute('aria-label') || first.getAttribute('data-tip') || '') + ' (point 1 of ' + it.length + '; the arrow keys go to the others)');
+      }
+    });
+  }
+  function cgMove(t, how) {
+    var g = t.closest('[data-cg]'), items = cgItems(g);
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    items.forEach(function (x) { x.setAttribute('tabindex', x === items[n] ? '0' : '-1'); });
+    items[n].focus({preventScroll: true});
+    var r = items[n].getBoundingClientRect();
+    if (r.top < 60 || r.bottom > window.innerHeight - 10) { items[n].scrollIntoView({block: 'nearest'}); }
+  }
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('cg-i'))) { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { cgMove(t, 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { cgMove(t, -1); e.preventDefault(); }
+    else if (e.key === 'Home' || e.key === 'End') { cgMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); }
+    else if (e.key === 'Escape') { var g = t.closest('[data-cg]'); leaveDrawing(g); e.preventDefault(); e.stopPropagation(); }
+  });
+  // E4: the pass buttons are tabs: the arrow keys (Home, End) select the next pass and keep
+  // the focus on its tab
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('ptab'))) { return; }
+    var tabs = Array.prototype.slice.call(t.parentNode.querySelectorAll('.ptab')), k = tabs.indexOf(t), n = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { n = (k + 1) % tabs.length; }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { n = (k - 1 + tabs.length) % tabs.length; }
+    else if (e.key === 'Home') { n = 0; } else if (e.key === 'End') { n = tabs.length - 1; }
+    if (n < 0) { return; }
+    e.preventDefault();
+    var pass = tabs[n].getAttribute('data-pass');
+    S.setupPass = pass; rerenderResult();
+    var nt = app.querySelector('.ptab[data-pass="' + pass.replace(/"/g, '\\"') + '"]'); if (nt) { nt.focus({preventScroll: true}); }
+  });
+  // the stop of a chart is the point last visited in it
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains('cg-i')) { cgItems(t.closest('[data-cg]')).forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var svg = e.target.closest && e.target.closest('svg[data-cg]');
+    if (!svg || e.target.closest('.cg-i')) { return; }
+    var best = null, bd = 30;
+    cgItems(svg).forEach(function (x) {
+      var r = x.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      var d = Math.sqrt(dx * dx + dy * dy); if (d < bd) { bd = d; best = x; }
+    });
+    if (best) { e.preventDefault(); best.focus({preventScroll: true}); showTip(best); }
   });
   document.addEventListener('focusin', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-tip')) { showTip(e.target); } });
   document.addEventListener('focusout', hideTip);
@@ -4994,7 +5263,7 @@ APP_JS = r''''use strict';
     if (Math.abs(window.innerWidth - lastW) < 40) { return; }
     lastW = window.innerWidth;
     clearTimeout(S.resizeT);
-    S.resizeT = setTimeout(function () { if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
+    S.resizeT = setTimeout(function () { S.dwFix = null; if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
   });
 
   // ------------------------------------------------------------------ start

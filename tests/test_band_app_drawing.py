@@ -9,6 +9,7 @@ nozzle_levels``), and after a nozzle edit they are exactly what the person set. 
 verification only; the screening itself is not validated against plant data.
 """
 import copy
+import itertools
 import json
 import random
 import re
@@ -490,7 +491,8 @@ class StripLettersTest(unittest.TestCase):
         cases = [
             self.result([('steady_stripes', [0.62]), ('blocked_or_low_level_nozzles', [0.615]),
                          ('event_nozzles', [0.985, 1.03]), ('event_stripe_peaks', [0.99])]),
-            # more close marks than rows: the letters stop at the largest stack
+            # more close marks than rows: the letters stop at the largest stack (the rest are
+            # left out, never drawn over another; package 5)
             self.result([(k, [0.62 + 0.001 * i]) for i, k in enumerate(kinds)]),
             self.result([('steady_stripes', [0.9])]),
         ]
@@ -505,13 +507,19 @@ class StripLettersTest(unittest.TestCase):
                         with self.subTest(width=width, off_centre=off_centre, rows=rows,
                                           stacked=stacked):
                             self.assertTrue(letters)
-                            self.assertLessEqual(stacked, 4)
+                            # package 5 (A9): at most two fixed rows on a phone, four on a
+                            # wide screen; letters of one row never touch
+                            self.assertLessEqual(stacked, 2 if width < 600 else 4)
+                            for (xa, ya), (xb, yb) in itertools.combinations(letters, 2):
+                                if ya == yb:
+                                    self.assertGreaterEqual(abs(xa - xb), 11)
                             # a 12 px bold capital reaches about 9 px above its baseline
                             self.assertGreater(min(y for _, y in letters) - 10, roll_bottom)
                             self.assertGreater(top, max(y for _, y in letters))
                             self.assertLess(y0, roll_bottom - 14)
-                        self.assertEqual(top - roll_bottom, 20 + 13 * (max(
-                            round((top - 4 - y) / 13) for _, y in letters)))
+                        # rows 15 units apart (package 5: 13 let stacked letters touch)
+                        self.assertEqual(top - roll_bottom, 20 + 15 * (max(
+                            round((top - 4 - y) / 15) for _, y in letters)))
 
     def test_no_gap_without_letters(self):
         for width in (1200, 390):
@@ -670,6 +678,57 @@ class PictureDirectionTest(unittest.TestCase):
                         v = (m[-1][0] - m[0][0], m[-1][1] - m[0][1])
                         self.assertAlmostEqual(cos_between(v, arrow), 0.0)
                         self.assertEqual(len(m), 3)
+
+
+def js_function(name):
+    """The source of one top-level function of the page script (from the built assets)."""
+    js = assets.APP_JS
+    i = js.index('  function ' + name + '(')
+    j = js.index('\n  }\n', i)
+    return js[i:j + 4]
+
+
+def run_js(code):
+    out = subprocess.run([NODE, '-e', code], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+@unittest.skipUnless(NODE, 'needs node to run the page script')
+class Package5ChartTest(unittest.TestCase):
+    """Interface review package 5: the bending chart's crowded start and end are drawn again,
+    magnified (C2); the pass buttons carry their counts in words (B1)."""
+
+    def test_crowded_ends_get_magnified_windows(self):
+        # the worked example's times (s): four points in the first 100 s, four in the last 70
+        times = [0.0, 40.0, 60.0, 79.4, 109.4, 169.4, 259.4, 379.4, 559.4, 919.4, 4025.2,
+                 4044.6, 4074.6, 4094.6]
+        code = js_function('crowdWindows') + (
+            'console.log(JSON.stringify([crowdWindows(%s, 4094.6, 650), '
+            'crowdWindows([0, 1000, 2000, 3000], 3000, 650)]));' % json.dumps(times))
+        wins, none = run_js(code)
+        self.assertEqual(none, [])
+        self.assertEqual([w[2] for w in wins], ['start', 'end'])
+        start, end = wins
+        scale = 650 / 4094.6
+        # every point outside the windows is at least 16 units from its neighbours
+        outside = [t for t in times if not (start[0] <= t <= start[1] or end[0] <= t <= end[1])]
+        self.assertTrue(outside)
+        for a, b in zip(outside, outside[1:]):
+            self.assertGreaterEqual((b - a) * scale, 16)
+        self.assertEqual(start[0], 0.0)
+        self.assertEqual(end[1], 4094.6)
+        self.assertTrue(all(start[0] <= t <= start[1] for t in (0.0, 40.0, 60.0, 79.4)))
+        self.assertTrue(all(end[0] <= t <= end[1] for t in (4025.2, 4044.6, 4074.6, 4094.6)))
+
+    def test_pass_button_counts_in_words(self):
+        counts = [{'count': 7, 'kind': 'within', 'words': 'within'},
+                  {'count': 1, 'kind': 'close', 'words': 'close'},
+                  {'count': 3, 'kind': 'outside', 'words': 'outside'},
+                  {'count': 7, 'kind': 'not_assessed', 'words': 'not assessed'}]
+        code = js_function('countsWords') + (
+            'console.log(JSON.stringify([countsWords(%s), countsWords([])]));' % json.dumps(counts))
+        self.assertEqual(run_js(code), ['7 within, 1 close, 3 outside',
+                                        'no row within, close to or outside a limit'])
 
 
 if __name__ == '__main__':

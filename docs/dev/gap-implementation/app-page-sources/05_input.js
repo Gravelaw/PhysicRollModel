@@ -47,7 +47,7 @@
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
   var PICK_DIR = '<g class="rolldir"><path d="M86 72V10M81 16l5-6 5 6"/>' +
-    '<text x="94" y="38" font-size="13">rolling</text><text x="94" y="54" font-size="13">direction</text></g>';
+    '<text x="91" y="38" font-size="14">rolling</text><text x="91" y="54" font-size="14">direction</text></g>';
   var PICK_STRIP = '<rect x="6" y="4" width="68" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>';
   var PICK_ART = {
     longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
@@ -295,4 +295,5 @@
       (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
       '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1">' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
     updateSide();
+    if (fitDrawings()) { refreshViews(true); }
   }

@@ -559,10 +559,10 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .actab th,.actab td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
 .actab th{font-size:.78rem;color:var(--soft);font-weight:600}
 .acch{margin:1.1rem 0 .3rem}
-.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:720px}
-.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:352px}
-.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:11.5px}.acs .acat{font-size:12px}
-.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:11.5px}
+.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:1000px}
+.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px;max-width:1000px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:none}
+.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:12px}.acs .acat{font-size:12px}
+.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:12px}.acs .aclab{font-size:12px;font-weight:600}
 .acs .acfr{fill:none;stroke:var(--line)}.acs .acgl{stroke:var(--line);stroke-opacity:.6}.acs .acax{stroke:var(--soft)}
 .acs .acpb{stroke:var(--soft);stroke-dasharray:3 3;stroke-opacity:.7}
 .acs .acmag{fill:var(--cl-bg);stroke:var(--cl);stroke-width:.8}
@@ -734,3 +734,57 @@ svg .band.moving{stroke:var(--orange);stroke-width:4;stroke-dasharray:5 3;opacit
 .routeedit th,.routeedit td{padding:0}
 .routeedit td.lact{grid-column:auto}
 }
+
+/* interface review package 5: chart text 12 px or more on screen */
+svg .onbar{fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+svg .colkey{fill:var(--ink)}
+/* B4: "How far each setting can go", one block per row, the bar across the block */
+.wsets{grid-template-columns:minmax(0,1fr)}
+.wfig,.wbar2,.wscale{max-width:none}
+.wbar2{width:100%;height:26px}
+/* the input steps: a pair of fields two across sits on one line with one rule above it; under
+   the column heads ("Unwind reel", "Rewind reel") a label does not repeat its head */
+.qpair{border-top:1px solid var(--line)}
+.qpair>.q{border-top:0}
+.qpair.qhead,.qhead+.qpair{border-top:0}
+@media (min-width:861px){
+.qpair .qpre{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qpair .qrest{display:inline-block}.qpair .qrest::first-letter{text-transform:uppercase}
+}
+@media (max-width:860px){.qpair{border-top:0}.qpair>.q{border-top:1px solid var(--line)}}
+/* B6: one fold style for groups (a bordered box, its title bold) and one for row details (a
+   blue line); the triangle is always in front of the words */
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'\25B8';display:inline-block;width:1.1em;flex:none;color:var(--soft);font-weight:400;text-decoration:none}
+details[open]>summary::before{content:'\25BE'}
+details.more,details.addons{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:.2rem .8rem;margin:.8rem 0}
+details.more>summary,details.addons>summary{font-weight:700;padding:.5rem 0;min-height:40px}
+details.addons details.more{background:var(--paper)}
+.rdet>summary,.cs>summary,.apart>summary,.actd>summary,details.inline>summary,.cmore>summary,.marks>summary,.rtl>summary,
+details.small>summary,.profile details>summary,.stripcard details:not(.more)>summary,.trust details>summary,.lofold>summary,.fric details>summary{color:var(--blue-text);font-weight:600;font-size:.9rem;text-decoration:none}
+.rdet>summary::before,.cs>summary::before,.apart>summary::before,.actd>summary::before,details.inline>summary::before,.cmore>summary::before,
+.marks>summary::before,.rtl>summary::before,details.small>summary::before,.profile details>summary::before,.trust details>summary::before,.lofold>summary::before{color:var(--blue-text)}
+.acdet>summary::before{content:none}
+.acdet>summary .acs1 b::after{content:none}
+.acdet>summary .acs1 b::before{content:'\25B8';display:inline-block;width:1.1em;color:var(--blue-text);font-weight:400}
+.acdet[open]>summary .acs1 b::before{content:'\25BE'}
+/* B2: a row's "details" on a phone is a 44 px target across the row */
+@media (max-width:860px){.srow .rdet>summary,.fric .rdet>summary{display:flex;align-items:center;min-height:44px;width:100%}}
+/* A6: on a wide screen the trust level sits under the headline across the card: the meter at
+   the left, "Why not higher?" beside it in two columns, so no tall empty area is left */
+@media screen and (min-width:861px){
+.headline{grid-template-columns:minmax(0,1fr)}
+.trustwrap.trust-top .trust{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:.2rem 28px;align-items:start}
+.trustwrap.trust-top .trust>strong,.trustwrap.trust-top .trust>.meter,.trustwrap.trust-top .trust>p{grid-column:1}
+.trustwrap.trust-top .trust>details{grid-column:2;grid-row:1/span 3;margin:0}
+.trustwrap.trust-top .trust>details>ul{columns:2;column-gap:28px;margin:.2rem 0}
+.trustwrap.trust-top .trust>details>ul>li{break-inside:avoid}
+}
+/* A7: why a partial answer counts as a match */
+.evsub .why{font-weight:600}
+/* E5: blue words on a tinted background (the badge "computed, no limit", the word "fits" on an
+   opened shortlist bar) at 4.5 : 1 or more in the light theme */
+:root{--blue-text:#245A86}
+@media (prefers-color-scheme:dark){:root{--blue-text:var(--blue)}}
+.k-computed,.stand.s-fits{color:var(--blue-text)}

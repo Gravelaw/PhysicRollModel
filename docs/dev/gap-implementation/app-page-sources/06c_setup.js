@@ -59,7 +59,9 @@
     var known = cs.some(function (c) { return c.name === v; });
     return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
       cs.map(function (c) {
-        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.provenance ? ' — ' + c.provenance : '');
+        // interface review B5: standard, class and tolerance only (where it was read stays in
+        // the report and the result's source line)
+        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '');
         return '<option value="' + esc(JSON.stringify(c.name)) + '"' + (c.name === v ? ' selected' : '') + '>' + esc(lab) + '</option>';
       }).join('') + (v && !known ? '<option value="' + esc(JSON.stringify(v)) + '" selected>' + esc(v) + ' (not a class of this product)</option>' : '') + '</select>';
   }
@@ -149,17 +151,29 @@
     return cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0; })
       .map(function (c) { return '<span class="cnt k-' + c.kind + '">' + scMark(c.kind) + c.count + '</span>'; }).join('');
   }
+  // the counts of a pass in words, the same kinds as its marks (the counts' own short status
+  // words: "7 within, 1 close, 3 outside")
+  function countsWords(cs) {
+    var parts = cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0 && c.count; })
+      .map(function (c) { return c.count + ' ' + c.words; });
+    return parts.length ? parts.join(', ') : 'no row within, close to or outside a limit';
+  }
   function passCard(v) {
     var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
     var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
     if (!p) { return ''; }
     // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
-    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x) {
-      var on = x.label === p.label;
-      return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '">' +
-        '<span class="pt">' + esc(x.short) + (x.is_case_pass ? '<span class="sr"> (pass under study)</span>' : '') + '</span>' +
-        '<span class="pc">' + countsHtml(x.counts) + '</span></button>';
+    // interface review package 5 (B1, E4): real tabs (the arrow keys, Home and End move between
+    // them; the selected one is the tab stop), each named with its counts in the page's own
+    // status words, which are its tooltip too ("7 within, 1 close, 3 outside")
+    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x, i) {
+      var on = x.label === p.label, cw = countsWords(x.counts);
+      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '"' +
+        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + ': ' + cw) + '">' +
+        '<span class="pt">' + esc(x.short) + '</span>' +
+        '<span class="pc" aria-hidden="true">' + countsHtml(x.counts) + '</span></button>';
     }).join('') + '</div>';
+    var selIx = v.passes.indexOf(p);
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
@@ -172,7 +186,7 @@
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
-      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel">' + body + '</div>' +
+      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + body + '</div>' +
       (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
         v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
@@ -281,16 +295,18 @@
     var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts);
     if (!(hi > lo)) { return ''; }
     function X(t) { return WB.x0 + (WB.x1 - WB.x0) * (t - lo) / (hi - lo); }
-    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
+    // package 5 (B4): the bar takes the block's full width (stretched across; its lines keep
+    // their width)
+    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="none" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
       '<rect class="track" x="' + X(b.low).toFixed(1) + '" y="11" width="' + (X(b.high) - X(b.low)).toFixed(1) + '" height="4"/>';
     row.directions.forEach(function (d) {
       var g = d.segment; if (!g) { return; }
       var sg = d.dir === 'up' ? 1 : -1, a = X(b.value), e = X(b.value + sg * g.near);
       s += '<rect class="seg ' + g.kind + '" data-dir="' + d.dir + '" data-kind="' + g.kind + '" x="' + Math.min(a, e).toFixed(1) + '" y="8" width="' + Math.abs(e - a).toFixed(1) + '" height="10"/>';
       if (g.kind === 'bracket' && g.far > g.near) { var e2 = X(b.value + sg * g.far); s += '<rect class="seg bracket2" data-dir="' + d.dir + '" data-kind="bracket_unknown" x="' + Math.min(e, e2).toFixed(1) + '" y="8" width="' + Math.abs(e2 - e).toFixed(1) + '" height="10"/>'; }
-      if (g.kind === 'end') { s += '<path class="stop" d="M' + e.toFixed(1) + ' 3V23"/>'; }
+      if (g.kind === 'end') { s += '<path class="stop" vector-effect="non-scaling-stroke" d="M' + e.toFixed(1) + ' 3V23"/>'; }
     });
-    return s + '<path class="now" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
+    return s + '<path class="now" vector-effect="non-scaling-stroke" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
   }
   function windowRow(row, two) {
     var dirs = row.directions.slice().sort(function (a, b) { return a.dir === 'down' ? -1 : 1; });
@@ -357,4 +373,6 @@
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
     barFade();
+    chartStops();
+    if (fitDrawings()) { renderSetupResult(st); }
   }

@@ -301,6 +301,7 @@
       // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)
       paintProv(id);
+      paintTypical(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }

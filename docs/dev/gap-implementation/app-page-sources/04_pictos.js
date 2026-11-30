@@ -121,8 +121,9 @@
     })) : '';
     return '<div class="multiples">' + gv.quantities.map(function (qt) {
       var f = qt.unit === 'um' ? 1e6 : qt.unit === 'mpa' ? 1e-6 : 1;
-      // text 13 units in a 300-unit drawing: at least 11 px on a 390 px phone and on desktop
-      var w = 300, h = 176 + (codes ? 15 : 0), l = 50, r = 14, t = 14, b = 44 + (codes ? 15 : 0), fs = 13;
+      // text 13 units in a 300-unit drawing on a phone (about 14 px there); 15 units on a wide
+      // screen, where four charts share a row and each is drawn smaller (package 5: 12 px or more)
+      var fs = window.innerWidth < 860 ? 13 : 15, w = 300, h = 176 + (codes ? fs + 2 : 0) + (fs - 13) * 2, l = 50, r = 14, t = 14, b = 44 + (codes ? fs + 2 : 0) + (fs - 13) * 2;
       var vals = ps.map(function (p) { var v = p.values[qt.key]; return isNum(v) && !p.not_credible ? v * f : null; });
       var ok = vals.filter(isNum);
       var lo = Math.min.apply(null, ok.concat([0])), hi = Math.max.apply(null, ok.concat([0]));
@@ -147,7 +148,7 @@
           s += '<g class="mark" tabindex="0" data-tip="' + esc(words) + '" aria-label="' + esc(words) + '"><circle cx="' + X(i) + '" cy="' + Y(v) + '" r="4.5" fill="var(--blue)"/></g>';
         }
         if (codes) { s += '<text x="' + X(i) + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(ps[i].label)) + '</text>'; }
-        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? 15 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
+        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? fs + 2 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
       });
       s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge, µm; thinner →</text>';
       return '<figure><figcaption>' + esc(qt.label) + ' (' + esc(qt.unit_label) + ')</figcaption>' + s + '</svg><p class="small soft">' + esc(qt.reading) + '</p></figure>';

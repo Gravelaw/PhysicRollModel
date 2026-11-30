@@ -103,15 +103,20 @@
     return h + '</div>';
   }
 
-  function evidList(items, empty) {
+  // interface review A7: the first three lines open, the rest under one fold; a partial answer
+  // counted as a match says why (why_words, from the plain layer)
+  function evidList(items, empty, more) {
     if (!items.length) { return '<p class="empty">' + esc(empty) + '</p>'; }
-    return '<ul class="evid">' + items.map(function (e) {
+    function li(e) {
       var good = e.verdict === 'SUPPORTS';
       return '<li><span class="vw ' + (good ? 'ok' : 'no') + '"><span aria-hidden="true">' + (good ? '✓' : '✕') + '</span> ' + esc(e.verdict_words) +
         '</span> <span class="w">(' + esc(e.weight_words) + ')</span>: <span class="lab">' + esc(e.label) + '</span>' +
         '<ul class="evsub small">' + (e.seen_words ? '<li>' + esc(e.seen_words) + '</li>' : '') + (e.model_words ? '<li>' + esc(e.model_words) + '</li>' : '') +
-        '<li>' + esc(e.expects_words) + '</li></ul></li>';
-    }).join('') + '</ul>';
+        '<li>' + esc(e.expects_words) + '</li>' + (e.why_words ? '<li class="why">' + esc(e.why_words) + '</li>' : '') + '</ul></li>';
+    }
+    var rest = items.slice(3);
+    return '<ul class="evid">' + items.slice(0, 3).map(li).join('') + '</ul>' +
+      (rest.length ? '<details class="more evmore"><summary>' + rest.length + ' more ' + esc(more) + '</summary><ul class="evid">' + rest.map(li).join('') + '</ul></details>' : '');
   }
 
   function causeDetail(c) {
@@ -122,8 +127,8 @@
     }).join('') + '</ul>' : '<p class="empty">Everything this cause looks at has an answer.</p>';
     return '<div class="detail" id="detail-' + c.id + '"><div class="top"><div>' + picto(c.pictogram, true) + '</div><div><h3>' + esc(c.name) + '</h3>' +
       '<p>' + esc(c.description) + '</p><p>' + standWords(c) + ' <span class="num small">score ' + c.score + ', place ' + c.rank + ' of 20</span></p></div></div>' +
-      '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.') + '</div>' +
-      '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.') + '</div></div>' +
+      '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.', c.fits_because.length - 3 === 1 ? 'line that fits' : 'lines that fit') + '</div>' +
+      '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
       '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
@@ -220,7 +225,7 @@
   // On the screen (spec = the card's chart) with its legend and axis titles; on the printed page
   // (print) at its earlier size, the caption above it saying the same.
   function shapemeterSvg(v, print, spec) {
-    W = drawW();
+    W = print ? drawW() : chartWidth();
     var barrel = v.barrel_length_m || (v.strip_end_m + v.strip_start_m);
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
@@ -251,7 +256,7 @@
     v.profile.z_m.forEach(function (z, i) { pts.push(X(z).toFixed(1) + ',' + Y(v.profile.i_units[i]).toFixed(1)); });
     if (pts.length) { s += lineOf(mp, pts); }
     var yb = top + hh;
-    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
     var label = 'What each shapemeter zone would read, with the modelled flatness as a line';
     if (print) {
       s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 32) + '" font-size="12" class="softtext">mm from the strip edge nearest nozzle 1; up = longer (loose), down = shorter (tight)</text>';
@@ -432,6 +437,8 @@
     app.innerHTML = h;
     barFade();
     animateBars();
+    chartStops();
+    if (fitDrawings()) { renderResult(st); }
   }
 
   function animateBars() {

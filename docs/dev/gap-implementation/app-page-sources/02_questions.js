@@ -38,6 +38,15 @@
       b.setAttribute('aria-label', provLabel(o)); b.setAttribute('title', provLabel(o));
     });
   }
+  // package 5: the "Typical value: ... · Use the typical value" line follows a typed value at
+  // once (it appears as soon as the value differs from the typical one, and goes when it is
+  // the same again), without drawing the step again
+  function paintTypical(id) {
+    var q = Q[id];
+    app.querySelectorAll('[data-tyslot="' + id + '"]').forEach(function (n) {
+      var h = typicalLine(q, FORM); if (n.innerHTML !== h) { n.innerHTML = h; }
+    });
+  }
   // one line per step says what the control is, before the first one
   function provHelp(q, ctx) {
     ctx = ctx || FORM;
@@ -56,18 +65,22 @@
   // the questions of a list rendered, pairs side by side; sub = {question id: sub-heading}
   function qsHtml(qs, sub, ctx) {
     sub = sub || {};
-    var ids = qs.map(function (q) { return q.id; }), used = {}, h = '';
+    var ids = qs.map(function (q) { return q.id; }), used = {}, h = '', heads = null;
     qs.forEach(function (q) {
       if (used[q.id]) { return; }
       var pid = partnerOf(q.id), k = pid ? ids.indexOf(pid) : -1, p = k >= 0 ? qs[k] : null;
       if (p && !used[p.id] && q.kind === 'number' && p.kind === 'number') {
         used[q.id] = used[p.id] = true;
-        if (sub[q.id] && sub[p.id]) { h += '<div class="qpair qhead"><p class="subhead">' + esc(sub[q.id]) + '</p><p class="subhead">' + esc(sub[p.id]) + '</p></div>'; }
-        else if (sub[q.id]) { h += '<p class="subhead">' + esc(sub[q.id]) + '</p>'; }
-        h += (provHelp(q, ctx) || provHelp(p, ctx)) + '<div class="qpair">' + renderQ(q, ctx) + renderQ(p, ctx) + '</div>';
+        if (sub[q.id] && sub[p.id]) { heads = [sub[q.id], sub[p.id]]; h += '<div class="qpair qhead"><p class="subhead">' + esc(sub[q.id]) + '</p><p class="subhead">' + esc(sub[p.id]) + '</p></div>'; }
+        else if (sub[q.id]) { heads = null; h += '<p class="subhead">' + esc(sub[q.id]) + '</p>'; }
+        // package 5: under the column heads ("Unwind reel", "Rewind reel") a label does not
+        // repeat its head on a wide screen; the full label stays its accessible name and shows
+        // on a phone, where the heads are not shown
+        h += (provHelp(q, ctx) || provHelp(p, ctx)) + '<div class="qpair">' + renderQ(q, ctx, heads && heads[0]) + renderQ(p, ctx, heads && heads[1]) + '</div>';
         return;
       }
       used[q.id] = true;
+      if (sub[q.id]) { heads = null; }
       h += (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q, ctx);
     });
     return h;
@@ -265,15 +278,17 @@
       }).join('') + '</dl><p class="small soft">No hint fills in a value.</p></details>';
   }
 
-  function renderQ(q, ctx) {
+  function renderQ(q, ctx, head) {
     ctx = ctx || FORM;
+    var word = ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q), wh = esc(word);
+    var hb = head ? head.replace(/\s*\([^)]*\)\s*$/, '') : '';           // "Unwind reel (entry strip)" -> "Unwind reel"
+    if (hb && word.indexOf(hb + ': ') === 0) { wh = '<span class="qpre">' + esc(hb + ': ') + '</span><span class="qrest">' + esc(word.slice(hb.length + 2)) + '</span>'; }
     return provHelp(q, ctx) + '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
-      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q)) +
-      (q.ask_first ? '' : '') + '</label>' +
+      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + wh + '</label>' +
       '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
-      widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + typicalLine(q, ctx) +
+      widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
       '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 

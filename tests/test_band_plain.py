@@ -1527,6 +1527,59 @@ class ReviewPlainBugsTest(unittest.TestCase):
         self.assertIn('This cause expects the answer "No" (same place).', lines)
         self.assertTrue(any('times the pitch' in t for t in lines))
 
+    def test_partial_answer_counted_as_a_match_says_why(self):
+        """A7: "Some always there, some come and go" against a cause that expects "Always there"
+        is a match in the engine; the line under "Matches" says why, in words."""
+        s = bpl.plain_summary(artifact('battery-foil-demo'))
+        found = [e for c in s['causes'] for e in c['fits_because'] if e.get('why_words')]
+        self.assertTrue(found)
+        for e in found:
+            self.assertEqual(e['seen_words'], 'You saw: Some always there, some come and go.')
+            self.assertEqual(e['expects_words'],
+                             'This cause expects: Always there, along the whole coil.')
+            self.assertEqual(e['why_words'], 'Counted as a match: some of your bands are always '
+                                             'there, as this cause expects.')
+        # an answer that is what the cause expects needs no reason
+        for c in s['causes']:
+            for e in c['fits_because'] + c['speaks_against']:
+                if e.get('why_words'):
+                    self.assertNotEqual(e['observed'], e['expected'])
+
+    def test_critical_speed_without_raw_beta(self):
+        """The critical speed with and without the roll-gap damping in words; the engine's own
+        text keeps its symbols."""
+        self.assertEqual(bpl.words('u_op >= u_crit(beta)'),
+                         'the operating speed >= the critical speed with roll-gap damping')
+        self.assertEqual(bpl.words('operating 16 m/s; u_crit(beta=0.5) = 13.27 m/s, '
+                                   'u_crit(0) = 4.83 m/s'),
+                         'operating 16 m/s; the critical speed with roll-gap damping (fraction '
+                         '0.5) = 13.27 m/s, the critical speed without roll-gap damping = 4.83 m/s')
+        s = bpl.plain_summary(artifact('thin-gauge-chatter-demo'))
+        ev = [e for c in s['causes'] for k in ('fits_because', 'speaks_against', 'neutral')
+              for e in c[k]]
+        texts = [t for e in ev for t in (e['seen_words'], e['model_words'], e['expects_words'],
+                                         e['observed_words'], e['expected_words']) if t]
+        self.assertTrue(any('critical speed' in t for t in texts))
+        self.assertFalse([t for t in texts if 'beta' in t or 'u_crit' in t])
+        self.assertTrue(any('u_crit(beta' in str(e['expected']) for e in ev))
+
+    def test_schedule_row_labelled_case_pass_keeps_the_pass_name(self):
+        """A schedule row labelled 'case pass' (another pass) never renames the pass under
+        study: in the engine's text 'case pass' is that pass (as the route friction rows, by
+        identity, not by label)."""
+        case = {'pass': {'entry_thickness_m': 50e-6, 'exit_thickness_m': 30e-6},
+                'schedule': [{'label': 'S1', 'entry_thickness_m': 260e-6,
+                              'exit_thickness_m': 135e-6},
+                             {'label': 'case pass', 'entry_thickness_m': 135e-6,
+                              'exit_thickness_m': 85e-6}]}
+        names, codes = bpl.pass_names(case)
+        self.assertEqual(names['case pass'], '50 → 30 µm (this pass)')
+        self.assertEqual(names['case'], '50 → 30 µm (this pass)')
+        self.assertEqual(names['S1'], '260 → 135 µm')
+        self.assertNotIn('case', codes)
+        out = bpl._rename_passes({'t': 'On the case pass the margin is small.'}, names, codes)
+        self.assertEqual(out['t'], 'On the 50 → 30 µm (this pass) the margin is small.')
+
     def test_temperature_view_names_passes_by_gauge(self):
         """Bugs 4 and 5: the chart's passes in one unit, from the pass's own gauges."""
         r = artifact('battery-foil-demo')
