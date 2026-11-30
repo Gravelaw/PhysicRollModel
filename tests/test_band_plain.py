@@ -1441,5 +1441,138 @@ class SpanAlignmentPlainTest(unittest.TestCase):
                      'SPAN_SHORTER_THAN_WIDTH_BEAM_MODEL_INDICATIVE'):
             self.assertIn(flag, bpl.FLAGS)
 
+
+# internal source keys and read tags (interface review, plain bug 9): never in app text
+SOURCE_KEY = re.compile(r'\bread as (?:FT|EX|AB|VP|CIT|SN|LP|F|V|D|M|full_text|excerpt|'
+                        r'abstract_or_snippet|vendor_or_trade_page|computed|entered)\b|'
+                        r'\b[A-Z]{1,4}\d*-[A-Z]{0,6}\d+[a-z]?\b|\[[A-Z]{1,4}\d*-|'
+                        r'\[S\d+[\],]|limitations\.md')
+# summary fields that hold engine records (ids allowed, as in the JSON), not page text
+RAW_KEYS = ('criterion', 'observed', 'expected', 'observed_words', 'expected_words', 'sources',
+            'read_tag', 'engine_texts', 'basis')
+
+
+def display_texts(obj, where='summary'):
+    out = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k not in RAW_KEYS:
+                out += display_texts(v, f'{where}.{k}')
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            out += display_texts(v, f'{where}[{i}]')
+    elif isinstance(obj, str):
+        out.append((where, obj))
+    return out
+
+
+class ReviewPlainBugsTest(unittest.TestCase):
+    """Section 4 of the interface review (docs/dev/gap-implementation/ux-review-2026-11.md):
+    the plain bugs fixed in the plain layer."""
+
+    def test_no_source_keys_in_app_text(self):
+        """Bug 9 (and B5): every text the page shows of every committed result (both ways in),
+        the set-up input model and the questions, without source ids or read tags; the
+        provenance stays in plain words."""
+        for name, r in all_results().items():
+            found = display_texts(bpl.plain_summary(r), name)
+            if r.get('path') == 'setup' or r.get('setup_check'):
+                found += display_texts(bpl.setup_input_model(r['inputs']), name + '.input')
+            bad = [(w, t) for w, t in found if SOURCE_KEY.search(t)]
+            self.assertEqual(bad, [], name)
+        for q in bpl.QUESTIONS:
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help), q.id)
+        self.assertEqual(bpl.plain_sources('Catalogue: ±3 %. Sources: BF-S2, read as EX.'),
+                         'Catalogue: ±3 %. From an excerpt.')
+        self.assertEqual(bpl.plain_sources('limits [PT-T1, PT-T2].'), 'limits.')
+        self.assertEqual(bpl.plain_sources('(the published limits are for the coil, PT-T1)'),
+                         '(the published limits are for the coil)')
+        self.assertEqual(bpl.plain_sources('Passes S1, S2.'), 'Passes S1, S2.')
+        # a read tag inside the bracket, before or after the id, stays in words
+        self.assertEqual(bpl.plain_sources('reported for foil passes [V S3, S4] below 20 µm'),
+                         'reported for foil passes (from a cited source) below 20 µm')
+        self.assertEqual(bpl.plain_sources('six listings [P3 section 1.6 VP]; not this mill'),
+                         'six listings (from a vendor page); not this mill')
+        setup = bpl.setup_summary(artifact('setup-check-demo'))
+        txt = json.dumps(setup['setup_view'])
+        self.assertIn('from an excerpt', txt)
+
+    def test_class_options_carry_the_provenance_in_words(self):
+        m = bpl.setup_input_model(artifact('setup-check-demo')['inputs'])
+        self.assertTrue(m['thickness_classes'])
+        for c in m['thickness_classes']:
+            self.assertIn(c['provenance'], ('from the full text', 'from an excerpt',
+                                            'from an abstract', 'from a vendor page'))
+            self.assertTrue(c['sources'])                  # the ids stay in the JSON
+
+    def test_shortlist_details_in_plain_sentences(self):
+        """Bug 8: no raw true / false or list in the details; a band quoted from the strip edge,
+        as entered and as the drawing shows it."""
+        r = artifact('battery-foil-demo')
+        edge = bpl.strip_edge_m(r['inputs'])
+        s = bpl.plain_summary(r)
+        lines = [t for c in s['causes'] for k in ('fits_because', 'speaks_against', 'neutral')
+                 for e in c[k] for t in (e['seen_words'], e['model_words'], e['expects_words'])
+                 if t]
+        for t in lines:
+            self.assertNotRegex(t, r'\b(False|True)\b|multiples \[|\[\d')
+        entered = [round((x - edge) * 1000) for x in
+                   r['inputs']['observation']['band_positions_across_width_m']]
+        seen = [t for t in lines if t.startswith('You saw: Bands at')]
+        self.assertTrue(seen)
+        for t in seen:
+            self.assertIn('from the strip edge', t)
+            mm = int(re.search(r'at (\d+) mm', t).group(1))
+            self.assertIn(mm, entered, t)
+        self.assertIn('This cause expects the answer "No" (same place).', lines)
+        self.assertTrue(any('times the pitch' in t for t in lines))
+
+    def test_temperature_view_names_passes_by_gauge(self):
+        """Bugs 4 and 5: the chart's passes in one unit, from the pass's own gauges."""
+        r = artifact('battery-foil-demo')
+        s = bpl.plain_summary(r)
+        # the direction sentence names its two end passes in µm, as the charts do
+        self.assertTrue(s['gauge_view']['direction_text'].startswith(
+            'Direction for this case (model stripe, thick to thin, 260 → 135 µm to 30 → 18 µm)'),
+            s['gauge_view']['direction_text'])
+        tv = s['temperature_view']
+        self.assertTrue(tv['available'])
+        for row in tv['rows']:
+            self.assertIsInstance(row['exit_thickness_m'], float, row['label'])
+            self.assertIn('→', row['pass_name'])
+
+    def test_no_placeholder_alloy_and_setup_names(self):
+        """Bug 2: a typical mill's stand-in alloy is not shown as an alloy (and stays in the
+        case); finding 9: a set-up check without a name is named by its way in and product."""
+        p = preset('foil_mill')
+        a = bpl.answers_from_case(p['case'])
+        self.assertIsNone(a['values']['alloy'])
+        a['name'] = ''
+        c = bpl.case_from_answers(a, p)
+        self.assertEqual(c['material']['alloy'], p['case']['material']['alloy'])
+        self.assertEqual(c['name'], p['case']['name'])            # the causes path: as before
+        a['way_in'] = 'setup'
+        a['values']['product'] = 'battery_collector_foil'       # required on the set-up path
+        self.assertEqual(bpl.case_from_answers(a, p)['name'],
+                         'Set-up check, Li-ion cathode current-collector foil')
+
+    def test_setup_wordings_in_fields_and_errors(self):
+        """Finding 9: the pass under study, not the pass where the bands show, on the set-up
+        path, in the error texts too."""
+        p = preset('foil_mill')
+        a = bpl.answers_from_case(p['case'])
+        a['values'].update(exit_gauge=900.0)
+        a['origins']['exit_gauge'] = 'estimated'
+        causes = setup = None
+        try:
+            bpl.case_from_answers(a, p)
+        except ValueError as exc:
+            causes, setup = bpl.plain_error(exc), bpl.plain_error(exc, 'setup')
+        self.assertIn('Exit gauge of the pass where the bands show', causes['text'])
+        self.assertNotIn('where the bands show', setup['text'])
+        self.assertIn('Exit gauge of the pass under study', setup['text'])
+        self.assertEqual(set(bpl.SETUP_WORDS['wordings']), {'entry_gauge', 'exit_gauge'})
+
+
 if __name__ == '__main__':
     unittest.main()

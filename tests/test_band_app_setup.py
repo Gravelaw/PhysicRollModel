@@ -166,7 +166,9 @@ class QuestionTest(unittest.TestCase):
             + [(q, bpl.QUESTION_BY_ID[q].help) for q in qs]), [])
         # the published typical sizes are named in the help of their disturbance
         self.assertIn('2 %', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
-        self.assertIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
+        # with where it was read in plain words, never the source id (review bug 9)
+        self.assertIn('from a vendor page', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
+        self.assertNotIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
         self.assertIn('5 %', bpl.QUESTION_BY_ID['disturbance_stock_gauge'].help)
         self.assertIn('needs your value', bpl.QUESTION_BY_ID['disturbance_friction'].help)
 
@@ -676,6 +678,15 @@ class StoredRunTest(ServerCase):
         self.assertEqual(case2['setup_check']['sensitivity']['passes'], 'last_checked')
         st, out = self.client.json('POST', f'/api/runs/{sid}/sensitivity', {})
         self.assertEqual(st, 409)
+        # review bug 7: the table run says its second step exists (the page shows it as
+        # computed and links to it, never offers it again); the second step lists none
+        st, again = self.client.json('GET', f'/api/runs/{rid}')
+        self.assertEqual([(x['id'], x['status']) for x in again['sensitivity_runs']],
+                         [(sid, 'done')])
+        self.assertEqual(done2['sensitivity_runs'], [])
+        js = assets.APP_JS
+        self.assertIn('S.sensRuns = st.sensitivity_runs || [];', js)
+        self.assertIn("'Open \"What moves it\"'", js)
         # a rerun is the table again (Part B stays its own step)
         st, out = self.client.json('POST', f'/api/runs/{sid}/rerun', {'profile': 'quick'})
         self.assertEqual(st, 202)
@@ -704,6 +715,62 @@ class StoredRunTest(ServerCase):
         self.assertEqual(band_app.way_in_of(ro['answers']), 'causes')
         with self.assertRaises(band_app.RequestError):
             band_app.way_in_of({'way_in': 'other'})
+
+
+class ReviewPageFixesTest(unittest.TestCase):
+    """The page's part of the interface review's plain bugs and finding 9
+    (docs/dev/gap-implementation/ux-review-2026-11.md); checked in the browser on both ways
+    in (screenshots of the package), pinned here on the built page."""
+
+    def test_the_page_code(self):
+        js, css = assets.APP_JS, assets.APP_CSS
+        # bug 1: the origin radios follow a typed value at once
+        self.assertIn('querySelectorAll(\'input[data-origin="\' + id + \'"]\')', js)
+        # bug 3: a typed band outside the strip is refused at the field, never moved
+        self.assertIn('function bandInRange(mm, node)', js)
+        self.assertIn('mm is not on the strip: it is', js)
+        self.assertIn('id="bp-err" role="alert"', js)
+        # bugs 4 and 5: no text inside the hatched band; the passes by exit gauge in µm; the
+        # temperature chart drawn at its own width on a phone; the limit in the legend
+        self.assertNotIn("'not credible' : p.outside_model_range", js)
+        self.assertIn("'Hatched pass: ' + HATCH_WORDS[k]", js)
+        self.assertIn("exit gauge of each pass, µm; thinner →", js)
+        temp = js[js.index('function tempSvg(tv)'):js.index('function tempSvg(tv)') + 600]
+        self.assertIn('return gb - ga || a.i - b.i;', temp)          # thick to thin, stable
+        self.assertIn("var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;", js)
+        self.assertIn('.fig .legend svg', css)
+        # bug 9: no file name and no source id in the page's own words
+        self.assertNotIn('limitations.md', js)
+        self.assertNotIn("', read as ' + c.read_tag", js)
+        # bug 10: focus back on the choice made and on the button that opened the drawer
+        self.assertIn("S.focusSel = 'input[name=\"' + t.name + '\"][data-v=\"'", js)
+        self.assertIn("var ob = document.querySelector('[data-drawer=\"1\"]');", js)
+        # bug 11: the "Loaded ..." notice brought into view
+        self.assertIn("bn.scrollIntoView({block: 'start'})", js)
+        # finding 9: title, wordings and helps by way in; the product first; the spray header
+        # folded; the run bar in one short line
+        self.assertIn("var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', "
+                      "setup: 'Set-up check'};", js)
+        self.assertIn('function qWord(q)', js)
+        self.assertIn('function qHelp(q)', js)
+        rolling = js[js.index('function stepRolling()'):js.index('function stepMill()')]
+        setup = rolling[rolling.index('if (isSetup()) {'):rolling.index('} else {')]
+        self.assertLess(setup.index('productBlock()'), setup.index("'<h3>The route</h3>'"))
+        self.assertIn('<details class="more" data-more="spray"', js)
+        self.assertIn("'Ready.' + alongReadyLine()", js)
+        # round 2: an empty product before the first run attempt is a required answer, not an
+        # error (quiet badge, no red, its own run-bar line); red after an attempt
+        self.assertIn("function quietErr(id) { return isSetup() && id === 'product' && "
+                      "!val('product') && !S.runTried; }", js)
+        self.assertIn("S.runTried = true;", js)
+        self.assertIn("'Choose the product to check the set-up.'", js)
+        self.assertIn('.need.quiet{', css)
+        self.assertIn('placeholder="Search products, for example battery"', js)
+        self.assertEqual(bpl.SETUP_WORDS['wordings']['entry_gauge'],
+                         'Entry gauge of the pass under study')
+        for qid in bpl.SETUP_WORDS['helps']:
+            self.assertNotIn('stripe', bpl.SETUP_WORDS['helps'][qid])
+            self.assertIn('stripe', bpl.QUESTION_BY_ID[qid].help)
 
 
 class PartialCaseRunTest(unittest.TestCase):

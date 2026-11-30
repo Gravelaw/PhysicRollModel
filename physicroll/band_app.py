@@ -284,7 +284,8 @@ class RunStore:
             try:
                 new = bpl.apply_nozzle_edit(fixed, preset, edit)
             except (ValueError, TypeError, KeyError) as exc:
-                err = bpl.plain_error(exc)
+                way = (answers if isinstance(answers, dict) else {}).get('way_in')
+                err = bpl.plain_error(exc, way)
                 raise RequestError(400, err['text'], err['question'], err['step'])
         case, notices, patch = cls.build_case(new, preset)
         model, key = _drawing(case, preset)
@@ -306,7 +307,8 @@ class RunStore:
         try:
             return bpl.case_from_answers(fixed, preset), notices, patch
         except (ValueError, TypeError, KeyError) as exc:
-            err = bpl.plain_error(exc)
+            err = bpl.plain_error(exc, (answers or {}).get('way_in')
+                                  if isinstance(answers, dict) else None)
             raise RequestError(400, err['text'], err['question'], err['step'],
                                extra={'reconciled': notices, 'answers_patch': patch})
 
@@ -442,7 +444,7 @@ class RunStore:
             engine_s = time.monotonic() - t_engine
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             self.log_exception()
-            err = bpl.plain_error(exc)
+            err = bpl.plain_error(exc, 'setup' if setup else None)
             self._fail(run_id, {'text': 'The screening could not be run on these inputs. '
                                         + err['text'], 'question': err['question'],
                                 'step': err['step']})
@@ -761,6 +763,12 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
         def _status(self, run_id):
             meta = store.get(run_id)
             out = {'run': meta, 'queue_position': store.queue_position(run_id)}
+            # the second step of a set-up check ("What moves it") started from this run: the
+            # result shows it as computed (or in progress) and links to it, never offers it again
+            out['sensitivity_runs'] = [
+                {k: m.get(k) for k in ('id', 'status', 'created', 'finished')}
+                for m in store.list()
+                if m.get('kind') == 'sensitivity' and m.get('base_run_id') == run_id]
             if meta['status'] == 'done' and not meta.get('summary_error'):
                 out['summary'] = store.read_json(run_id, 'summary.json')
             return out

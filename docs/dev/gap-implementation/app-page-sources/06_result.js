@@ -31,7 +31,7 @@
     var title = run.status === 'cancelled' ? 'This run was cancelled' : run.status === 'interrupted' ? 'This run was interrupted' : 'The screening could not be run';
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
-      (q ? '<p>The answer to look at: <strong>' + esc(q.wording) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
+      (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
       '<button type="button" class="btn" data-rerun="' + run.id + '" data-profile="' + run.profile + '">Run the same inputs again</button></section></div>';
   }
@@ -113,7 +113,7 @@
   function pendingBar() {
     var ids = Object.keys(S.pending);
     if (!ids.length) { return ''; }
-    return '<div class="pending noprint" role="status"><span>Changed answers: ' + esc(ids.map(function (i) { return Q[i].wording + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
+    return '<div class="pending noprint" role="status"><span>Changed answers: ' + esc(ids.map(function (i) { return qWord(Q[i]) + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
       '</span><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard the changes</button></div>';
   }
 
@@ -129,7 +129,7 @@
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
       '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
-      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations that comes with the tool (limitations.md).</p>';
+      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p>';
   }
 
   function profileLine(sum, run) {
@@ -311,6 +311,7 @@
   function renderResult(st) {
     var sum = st.summary, run = st.run;
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
+    setTopbar('causes');
     S.summary = sum;
     S.resultGeometry = sum.strip_view.available ? {nozzles: sum.strip_view.nozzles, strip_start_m: sum.strip_view.strip_start_m} : null;
     var fam = sum.family.observed;

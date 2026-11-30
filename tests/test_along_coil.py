@@ -37,6 +37,8 @@ from tests.test_band_app import ServerCase
 from tests.test_band_lengthwise import COARSE
 from tests.test_band_plain import engine_token_problems
 from tests.test_band_roll_stack import QUICK
+from tests import run_time
+from tests.run_time import Reference
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -44,8 +46,9 @@ SCEN = ROOT / 'scenarios' / 'band_diagnosis_along_coil.json'
 F1 = 'F1 0.050->0.030 mm (plant pass 1; 30 um assumed)'
 F2 = 'F2 0.030->0.018 mm (plant pass 2, final)'
 # measured on the development machine (4 cores, Python 3.13) with two demo runs beside it: the
-# run 7.6 s; R11: the budget is three times that, rounded up
-RUN_BUDGET_S = 25.0
+# run 7.6 s (record; R11 set a budget of three times that, 25 s, which a busy shared runner can
+# miss with nothing changed). The guard is a ratio
+# to a reference workload, not seconds: tests/run_time.py, GUARDS['along-coil run'].
 R = {}
 
 
@@ -69,14 +72,14 @@ def setUpModule():
         out = orig(case, result, gauge_forces=gauge_forces)
         calls.append((copy.deepcopy(case), result, gauge_forces, copy.deepcopy(out)))
         return out
-    t = time.perf_counter()
     # the roll crown along the coil (SPEC25 package 6) and the tail (package 7) are left out of
     # this run: their own modules (tests/test_coil_crown*.py, tests/test_coil_tail.py) run them
     with mock.patch.object(sc, 'section', capture), \
             mock.patch.object(cr, 'add_to_block', lambda block, *a: block), \
-            mock.patch.object(ct, 'add_to_block', lambda block, *a: block):
+            mock.patch.object(ct, 'add_to_block', lambda block, *a: block), \
+            Reference('along-coil run') as ref:
         res = bd.diagnose(fixture(), path='setup')
-    R['run_s'] = time.perf_counter() - t
+    R['run'] = ref.record()
     R['result'] = json.loads(bd.result_json(res))
     R['case'], R['main'], R['forces'], R['section'] = calls[0]
 
@@ -103,7 +106,7 @@ def demo(name):
 
 class EngineBlockTests(unittest.TestCase):
     def test_run_time(self):
-        self.assertLess(R['run_s'], RUN_BUDGET_S)
+        run_time.check(self, 'along-coil run', R['run'])
 
     def test_block_in_the_result_is_the_block_of_the_case(self):
         ac = R['result']['setup_check']['along_coil']

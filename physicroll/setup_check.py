@@ -444,6 +444,10 @@ def _by_label(items, p):
     """The entry of a per-pass list for a route pass: by label; for the pass under study also
     the case-pass entry (label 'case pass' or row index 0)."""
     items = [x for x in items or [] if isinstance(x, dict)]
+    if p['label'] == CASE_PASS_LABEL and p.get('row_index') and any(
+            'row_index' in x for x in items):
+        # a route row labelled 'case pass' is not the pass under study's entry: by row index
+        return next((x for x in items if x.get('row_index') == p['row_index']), None)
     for x in items:
         if x.get('label') == p['label']:
             return x
@@ -1464,7 +1468,7 @@ def gauge_block(ctx, sc, stock=None, carry0=None):
         state, why = _state_of(ctx, p)
         lam = (stg.wavelength_m(d_coil, stock, src['exit_thickness_m'])
                if d_coil and stock else None)
-        ent = {'label': p['label'], 'pass_name': pass_name(p['label'], src),
+        ent = {'label': p['label'], 'pass_name': pass_name(p['label'], src, p['is_case_pass']),
                'is_case_pass': p['is_case_pass'], 'wavelength_m': lam,
                'frequency_hz': None if lam is None else src['exit_speed_m_s'] / lam,
                'elasticities': {}, 'kiss_stiffness_n_m': {}, 'reasons': {}}
@@ -2220,7 +2224,8 @@ def _fill_flatness(ctx, row, p):
         return row
     _own_scope(ctx, row, p)
     vals, note = _flatness_values(ctx, p)
-    fl = {'label': p['label'], 'pass_name': pass_name(p['label'], p['src']), 'levels': vals,
+    fl = {'label': p['label'], 'pass_name': pass_name(p['label'], p['src'], p['is_case_pass']),
+          'levels': vals,
           'note': note, 'what': FLATNESS_WHAT}
     ctx.flat_passes.append(fl)
     if vals is None:
@@ -2438,7 +2443,7 @@ def _fill_strength(ctx, row, checked, reg):
                                     'pass')
     v = e['mean_flow_stress_pa']
     row.update(value=v, value_unit='Pa', label=p['label'],
-               pass_name=pass_name(p['label'], p['src']),
+               pass_name=pass_name(p['label'], p['src'], p['is_case_pass']),
                quantity='entered mean flow stress of the last checked pass',
                engine_note='a check of the entered value, not a computed strength')
     if e.get('standard_min_pa') is None:
@@ -2685,23 +2690,49 @@ FRICTION_SOURCE_KEYS = ('friction_used', 'source', 'words')
 OTHER_FORCE_ROUNDING_SPACINGS = 4.0     # [D, SPEC26: analyst choice] (see above)
 
 
-def route_friction_rows(result):
-    """``{label: row}`` of ``process.route_friction`` (empty without a logged force)."""
+def route_friction_rows(result, case=None):
+    """``{row_index: row}`` of ``process.route_friction`` (empty without a logged force), by
+    pass identity, never by label: 0 is the record of the pass under study, i >= 1 the schedule
+    row i-1 (the ``row_index`` of ``route``). A schedule row may legally be labelled 'case pass'
+    (``CASE_PASS_LABEL``), so a label cannot tell it from the record of the pass under study.
+    The engine forms the rows in the order of ``band_process._logged_sources`` (the pass under
+    study, then each schedule row with a logged force, in order); they are matched to the
+    case's rows in that order. ``case``: the effective case (default: the result's
+    ``effective_inputs``, else its ``inputs``). Where the rows do not match the case (a result
+    from elsewhere), by label, with only the first row taken as the record of the pass under
+    study, and only when it is marked as the pass."""
     rf = _get(result, 'process', 'route_friction')
     if not isinstance(rf, dict) or not isinstance(rf.get('rows'), list):
         return {}
+    rows = [r for r in rf['rows'] if isinstance(r, dict)]
+    if case is None:
+        case = result.get('effective_inputs') or result.get('inputs') or {}
+    sched = [s for s in case.get('schedule') or [] if isinstance(s, dict)]
+    srcs = [(0, CASE_PASS_LABEL, case.get('pass') or {})] + [
+        (i + 1, s.get('label'), s) for i, s in enumerate(sched)]
+    logged = [(i, lab) for i, lab, s in srcs if s.get('measured_roll_force_n') is not None]
+    if len(logged) == len(rows) and all(lab == r.get('label')
+                                        for (_, lab), r in zip(logged, rows)):
+        return {i: r for (i, _), r in zip(logged, rows)}
+    index = {}
+    for i, s in enumerate(sched):
+        index.setdefault(s.get('label'), i + 1)
     out = {}
-    for r in rf['rows']:
-        out.setdefault(r['label'], r)
+    for k, r in enumerate(rows):
+        if k == 0 and r.get('label') == CASE_PASS_LABEL and r.get('is_case_pass'):
+            out[0] = r
+        elif r.get('label') in index:
+            out.setdefault(index[r['label']], r)
     return out
 
 
 def _rf_row(rows, p):
-    """The ``process.route_friction`` row of checked pass ``p``: its own label, and for the
-    pass under study the row of the pass under study when its route row has none."""
-    row = rows.get(p['label'])
+    """The ``process.route_friction`` row of checked pass ``p`` (``route_friction_rows``):
+    its own row by ``row_index``, and for the pass under study the record of the pass under
+    study when its route row has none."""
+    row = rows.get(p.get('row_index'))
     if row is None and p['is_case_pass']:
-        row = rows.get(CASE_PASS_LABEL)
+        row = rows.get(0)
     return row
 
 
@@ -2950,14 +2981,17 @@ def merge_friction_ends(up, low, lo, hi, reason=None):
     pn = up.get('pass_name') or ''
     on = f' on {pn}' if pn else ''
     name = up['plain_name']
-    rng = f'range your logged force allows ({_g(lo)} to {_g(hi)})'
-    if low is None or reason is not None:
+    # no lower end (``lo`` None: ``roll_contact`` found none; or its state failed): the row
+    # reads not established with the reason, and no range is formed from a missing number
+    if low is None or reason is not None or lo is None:
+        reason = reason or 'no lower end of the friction range was found'
         if su in _STATELESS:
             fr.update(status='NOT_ESTABLISHED_OVER_THE_FRICTION_RANGE', kept=True,
                       reason=reason)
             return out
         why = f'not established over the friction range your force allows: {reason}'
     else:
+        rng = f'range your logged force allows ({_g(lo)} to {_g(hi)})'
         sl = low['status']
         side_u, side_l = _SIDE.get(su), _SIDE.get(sl)
         if su == sl or (side_u is not None and side_u == side_l):
@@ -3123,16 +3157,22 @@ def limit_origin(reg):
                                                                          'none')
 
 
-def pass_name(label, src):
+def pass_name(label, src, is_case_pass=None):
     """'F2, 30 → 18 µm': the code of the label (when it has one) and the gauges (µm below
-    0.1 mm, else mm, both in one unit)."""
+    0.1 mm, else mm, both in one unit). The label 'case pass' names the pass under study
+    unless ``is_case_pass`` is False (a route row a user labelled so: its gauges alone)."""
     h0, h1 = src['entry_thickness_m'], src['exit_thickness_m']
     unit, k = ('µm', 1e6) if max(h0, h1) < 1e-4 else ('mm', 1e3)
     g = f'{_g(h0 * k)} → {_g(h1 * k)} {unit}'
     code = (label or '').split(' ')[0]
-    if label == CASE_PASS_LABEL:
+    if label == CASE_PASS_LABEL and is_case_pass is not False:
         return f'the pass under study, {g}'
     return f'{code}, {g}' if _PASS_CODE.match(code) else g
+
+
+def route_pass_name(p):
+    """``pass_name`` of a route pass dict (``route``): its label, gauges and identity."""
+    return pass_name(p['label'], p['src'], p.get('is_case_pass'))
 
 
 def _plain_std(text):
@@ -3384,7 +3424,7 @@ def _finish(row):
 
 def _pass_row(ctx, reg, p, doubled):
     row = _blank(reg, 'this_pass', p['label'])
-    row['pass_name'] = pass_name(p['label'], p['src'])
+    row['pass_name'] = pass_name(p['label'], p['src'], p['is_case_pass'])
     cid = reg['id']
     t = reg['treatment']
     try:
@@ -3566,7 +3606,7 @@ def section(case, result, gauge_forces=None, back_out=None):
     ctx.per_pass = sc['per_pass']
     ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
     # SPEC26 package 2: the friction of each checked pass and where it came from
-    ctx.route_friction = route_friction_rows(result)
+    ctx.route_friction = route_friction_rows(result, case)
     ctx.fs_rows = {}
     ctx.back_out = (back_out if back_out is not None or not ctx.route_friction
                     else _back_out_here(case))
@@ -3586,7 +3626,7 @@ def section(case, result, gauge_forces=None, back_out=None):
         out_passes.append({'label': p['label'], 'row_index': p['row_index'],
                            'is_case_pass': p['is_case_pass'],
                            'model_range': ctx.model_ranges[p['label']],
-                           'pass_name': pass_name(p['label'], p['src']),
+                           'pass_name': pass_name(p['label'], p['src'], p['is_case_pass']),
                            'rows': rows, 'weakest': _weakest(rows),
                            # SPEC24 package 9 (added key): the plain names of the roll
                            # model's two estimates on this pass, from its own state (A7)
@@ -3618,9 +3658,9 @@ def section(case, result, gauge_forces=None, back_out=None):
     if doubled == 'yes':
         flags.append(DOUBLED_FLAG)
         sentences.append(
-            f'The last pass, {pass_name(passes[-1]["label"], passes[-1]["src"])}, is doubled; '
+            f'The last pass, {route_pass_name(passes[-1])}, is doubled; '
             'the tool does not model the doubled pass, so the route is checked up to the pass '
-            'before it' + (f', {pass_name(checked[-1]["label"], checked[-1]["src"])}.'
+            'before it' + (f', {route_pass_name(checked[-1])}.'
                            if checked else '; no pass is left to check.'))
     if any(r['status'] in OUTSIDE_STATUSES for r in every):
         flags.append(OUTSIDE_FLAG)

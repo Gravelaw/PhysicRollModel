@@ -119,6 +119,10 @@
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
       }
+      // the "where this value comes from" radios of the field follow at once (they were drawn
+      // before the value changed; the side panel already counts the new origin)
+      var og = S.answers.origins[id] || 'preset';
+      app.querySelectorAll('input[data-origin="' + id + '"]').forEach(function (r) { r.checked = r.value === og; });
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }
@@ -162,6 +166,9 @@
   // SPEC24 package 10: the way in ("What do you want to solve?") and its steps
   function way() { return S.wayIn || 'causes'; }
   function isSetup() { return S.wayIn === 'setup'; }
+  // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
+  function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  function qWord(q) { var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording; }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
   // end of "What are you rolling?" (SPEC24 package 10 review)
@@ -318,7 +325,7 @@
     for (var i = 0; i < slots.length; i++) { slots[i].innerHTML = noticeHtml(slots[i].getAttribute('data-notice')); }
   }
   function staleNote() {
-    return S.modelStale ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
+    return staleShown() ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
   }
   function applyReconciled(data) {
     var notes = (data && data.reconciled) || [], patch = (data && data.answers_patch) || {};
@@ -331,11 +338,19 @@
     });
     return changed;
   }
+  // review round 2: the set-up path's one required answer (the product) left empty reads as a
+  // required answer, not as a mistake, until the person first tries to run; after that attempt
+  // it is marked in red as any other answer
+  function quietErr(id) { return isSetup() && id === 'product' && !val('product') && !S.runTried; }
+  function shownErr(id) { return quietErr(id) ? '' : (S.errors[id] || ''); }
+  function shownErrIds() { return Object.keys(S.errors).filter(function (k) { return !quietErr(k); }); }
+  // the drawing kept from before an answer that is not accepted: not said for a quiet one
+  function staleShown() { return S.modelStale && (!!S.generalError || shownErrIds().length > 0 || !Object.keys(S.errors).length); }
   function markErrors() {
     var nodes = app.querySelectorAll('.q');
     for (var i = 0; i < nodes.length; i++) {
       var id = nodes[i].getAttribute('data-q');
-      var bad = S.errors[id];
+      var bad = shownErr(id);
       nodes[i].classList.toggle('bad', !!bad);
       var slot = nodes[i].querySelector('.err');
       if (slot) { slot.textContent = bad || ''; }

@@ -280,6 +280,76 @@ class FrictionRangeRowsTest(unittest.TestCase):
         held = sc.merge_friction_ends(dict(up, class_id='herringbone'), None, 0.028, 0.033, 'x')
         self.assertEqual(held['friction_range']['status'], 'DOES_NOT_DEPEND_ON_FRICTION')
 
+    def test_merge_without_a_lower_end(self):
+        """``roll_contact`` found no lower friction (``lo`` None, as ``friction_range_rows``
+        passes it): a row that rests on the friction reads not established over the friction
+        range with the reason, no range is formed from the missing number (it raised a
+        TypeError before, and the whole set-up check read FAILED); the others keep theirs."""
+        up = {'class_id': 'mill_force', 'plain_name': 'Roll force', 'pass_name': 'F2',
+              'status': 'WITHIN_LIMIT', 'value': 2.0e6, 'value_unit': 'N', 'limit': 5.0e6,
+              'limit_unit': 'N', 'limit_kind': 'maximum', 'margin': 3.0e6,
+              'margin_fraction': 0.6, 'sentence': 'Roll force on F2: 2 MN.'}
+        why = 'no lower end of the friction range was found'
+        for reason in (why, None):
+            na = sc.merge_friction_ends(up, None, None, 0.033, reason)
+            fr = na['friction_range']
+            self.assertEqual((na['status'], fr['status']),
+                             ('NOT_ASSESSABLE', 'NOT_ESTABLISHED_OVER_THE_FRICTION_RANGE'))
+            self.assertEqual(na['sentence'], 'Roll force on F2: not established over the '
+                             f'friction range your force allows: {why}.')
+            self.assertIsNone(fr['lower_friction'])
+            self.assertIsNone(fr['ends'][0]['row'])
+            clean(self, na['sentence'])
+        kept = sc.merge_friction_ends(dict(up, class_id='flatness', status='NO_MODEL'), None,
+                                      None, 0.033, why)
+        self.assertEqual((kept['status'], kept['friction_range']['reason']), ('NO_MODEL', why))
+        held = sc.merge_friction_ends(dict(up, class_id='herringbone'), None, None, 0.033, why)
+        self.assertEqual((held['status'], held['friction_range']['status']),
+                         ('WITHIN_LIMIT', 'DOES_NOT_DEPEND_ON_FRICTION'))
+
+    def test_no_lower_end_in_reach(self):
+        """End to end: the fixture with the friction the model accepts starting at the friction
+        the forces were made with, so the upper end (above it) is found and the lower end
+        (below it) is out of the model's reach. The set-up check is computed; each touching
+        pass's rows that rest on the friction read not established over the friction range,
+        the others keep their status; the report and the app's view are built."""
+        from physicroll import band_plain as bpl
+        with mock.patch.object(bp, 'IDENT_BRACKET', (MU, bp.IDENT_BRACKET[1])):
+            res = json.loads(bd.result_json(bd.diagnose(copy.deepcopy(R['case']),
+                                                        path='setup')))
+        self.assertEqual(res['setup_check']['status'], R['result']['setup_check']['status'])
+        why = 'no lower end of the friction range was found'
+        for code, p in by_code(res).items():
+            rc = p['friction_source']['roll_contact']
+            self.assertEqual(rc['status'], 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT', code)
+            self.assertIsNone(rc['lower_friction'], code)
+            self.assertEqual(rc['lower_back_out']['status'], 'BELOW_MODEL_REACH', code)
+            self.assertEqual(rc['lower_state'], {'status': 'NOT_ESTABLISHED', 'reason': why,
+                                                 'friction': None,
+                                                 'force_n': rc['lower_force_n']})
+            words = p['friction_source']['words']
+            self.assertIn('no lower end was found', words)
+            self.assertIn('read not established over the friction range', words)
+            clean(self, words)
+            n = 0
+            for r in p['rows']:
+                fr = r['friction_range']
+                up = fr['ends'][1]['row']['status']
+                if fr['status'] == 'DOES_NOT_DEPEND_ON_FRICTION' or fr.get('kept'):
+                    self.assertEqual(r['status'], up, r['class_id'])
+                    continue
+                n += 1
+                self.assertEqual((r['status'], fr['status']),
+                                 ('NOT_ASSESSABLE', 'NOT_ESTABLISHED_OVER_THE_FRICTION_RANGE'))
+                self.assertIn(why, r['sentence'])
+                clean(self, r['sentence'])
+            self.assertGreater(n, 0, code)
+        html = brep.render_band_report(res)
+        self.assertIn('not established over the friction range', html)
+        part = html[html.index('<section class="sc">'):]
+        self.assertNotIn('None', part[:part.index('</section>')])
+        self.assertNotIn('None', json.dumps(bpl.setup_view(res)))
+
     def test_the_headline_orders_a_range_row_by_its_smaller_room(self):
         """Ordered as a row that depends on an estimate: by its smaller room (the end outside
         first), and named in its own words, never as "outside"."""
@@ -294,6 +364,72 @@ class FrictionRangeRowsTest(unittest.TestCase):
         self.assertIn('depends on the friction', w['sentence'])
         self.assertNotIn('Outside', w['sentence'])
 
+
+
+class RouteRowLabelledCasePassTest(unittest.TestCase):
+    """A route row a user labels exactly 'case pass' (the label of the engine's record of the
+    pass under study) keeps its own friction, force, flow stress and model: the records are
+    told apart by pass identity, not by label (reported on the forces demo with S1 renamed:
+    S1's set-up entry showed F2's 2.35 MN and friction 0.0334 instead of its own 852 kN and
+    0.03004). Here F1 of the fixture is renamed; F2 stays the pass under study."""
+
+    @classmethod
+    def setUpClass(cls):
+        c = copy.deepcopy(R['case'])
+        row = next(s for s in c['schedule'] if s['label'].startswith('F1'))
+        cls.old = row['label']
+        row['label'] = sc.CASE_PASS_LABEL
+        cls.res = json.loads(bd.result_json(bd.diagnose(c, path='setup')))
+
+    def test_each_pass_keeps_its_own_friction(self):
+        base = by_code(R['result'])
+        passes = {p['row_index']: p for p in self.res['setup_check']['passes']}
+        f1 = next(p for p in passes.values() if p['label'] == sc.CASE_PASS_LABEL)
+        f2 = next(p for p in passes.values() if p['label'].startswith('F2'))
+        self.assertFalse(f1['is_case_pass'])
+        self.assertTrue(f2['is_case_pass'])
+        for got, want in ((f1, base['F1']), (f2, base['F2'])):
+            fs, ws = got['friction_source'], want['friction_source']
+            for k in ('friction_used', 'source', 'logged_roll_force_n', 'model',
+                      'flow_stress_used_pa', 'flow_stress_source'):
+                self.assertEqual(fs[k], ws[k], (got['label'], k))
+            self.assertEqual(fs['roll_contact']['lower_friction'],
+                             ws['roll_contact']['lower_friction'])
+            self.assertEqual([r['status'] for r in got['rows']],
+                             [r['status'] for r in want['rows']])
+        self.assertNotEqual(f1['friction_source']['logged_roll_force_n'],
+                            f2['friction_source']['logged_roll_force_n'])
+        self.assertNotIn('pass under study', f1['pass_name'])
+
+    def test_the_route_friction_records(self):
+        rows = self.res['process']['route_friction']['rows']
+        self.assertEqual([r['label'] for r in rows][:2], [sc.CASE_PASS_LABEL] * 2)
+        by = sc.route_friction_rows(self.res)
+        self.assertIs(by[0], rows[0])
+        f1_index = next(p['row_index'] for p in self.res['setup_check']['passes']
+                        if p['label'] == sc.CASE_PASS_LABEL)
+        self.assertIs(by[f1_index], rows[1])
+        passes = {p['row_index']: p for p in self.res['setup_check']['passes']}
+        f2_index = next(i for i, p in passes.items() if p['is_case_pass'])
+        # each record carries the roll contact of its own pass
+        self.assertEqual(rows[0]['roll_contact'],
+                         passes[f2_index]['friction_source']['roll_contact'])
+        self.assertEqual(rows[1]['roll_contact'],
+                         passes[f1_index]['friction_source']['roll_contact'])
+        self.assertNotEqual(rows[0]['friction_used'], rows[1]['friction_used'])
+
+    def test_the_views_name_each_pass_by_its_own_values(self):
+        from physicroll import band_plain as bpl
+        view = bpl.setup_view(self.res)
+        f1 = next(p for p in view['passes'] if not p.get('is_case_pass')
+                  and p['label'] == sc.CASE_PASS_LABEL)
+        used = next(p for p in self.res['setup_check']['passes']
+                    if p['label'] == sc.CASE_PASS_LABEL)['friction_source']['friction_used']
+        self.assertIn(bpl._fric(used), f1['friction']['line'])
+        html = brep.render_band_report(self.res)
+        table = html[html.index('<h3>Friction of the route passes</h3>'):]
+        table = table[:table.index('</table>')]
+        self.assertEqual(table.count('the pass under study'), 1)
 
 
 class ConditionLineTest(unittest.TestCase):

@@ -734,7 +734,7 @@ def _gauge_sentence(row, tol, names, p, ests):
         parts.append(f'up to {cc._join(vals)} {ESTIMATE_WORDS[t]}')
     t = (f'{row["condition"][:1].upper()}{row["condition"][1:]}, {PHASE_WORDS[row["phase"]]}: '
          f'the tension errors of both reels would leave the exit gauge of '
-         f'{sc.pass_name(p["label"], p["src"])} off by ' + ', and '.join(parts)
+         f'{sc.route_pass_name(p)} off by ' + ', and '.join(parts)
          + ' (the two reels\' parts added at their worst)')
     if 'with_compensation' in ests:
         t += ('; with compensation each reel takes the error share you entered, or where you '
@@ -881,7 +881,7 @@ def _tensions(case, p):
 def pass_reels(case, p, tl, st, ctx, is_final):
     """``reels`` of one pass: both reels over the timeline ``tl``, the gauge error they leave
     and the main drive at the speed states ``st``."""
-    name = sc.pass_name(p['label'], p['src'])
+    name = sc.pass_name(p['label'], p['src'], p.get('is_case_pass'))
     ac = case['setup_check']['along_coil']
     Fe, Fx, b = _tensions(case, p)
     e_entered = ac.get('inertia_compensation_error_fraction')

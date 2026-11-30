@@ -13,10 +13,11 @@ rolls, bearing and bender centres 2.2 / 2.0 m ASSUMED), screw load 1206.6 kN, ho
 stiffness 6e9 N/m (k_side 3e9 N/m per side)."""
 import json
 import math
-import time
 import unittest
 
 from physicroll import roll_stack as rs
+from tests import run_time
+from tests.run_time import Reference
 from tests.test_roll_stack import B, GEO, K_KERNEL, LAW, demo_pass, uniform
 
 P_PLANNER = 1206.6e3
@@ -289,12 +290,12 @@ class RefusalAndBudgetTests(unittest.TestCase):
         self.assertIn('earlier result of solve_full_stack', str(cm.exception))
 
     def test_one_state_below_3_s_at_the_default_numerics(self):
-        t = time.perf_counter()
-        r = _Demo.full(numerics=None, strip_centre_m=0.02, held=('centre_gauge', None))
-        seconds = time.perf_counter() - t
+        with Reference('one full stack state, default numerics') as ref:
+            r = _Demo.full(numerics=None, strip_centre_m=0.02, held=('centre_gauge', None))
         self.assertIn(r['status'], rs.CONVERGED_STATUSES)
         self.assertEqual(len(r['x_m']), 96)
-        self.assertLess(seconds, 3.0)                 # measured 1.2-1.4 s
+        # measured 1.2-1.4 s (record: the limit was 3 s); a ratio to a reference workload
+        run_time.check(self, 'one full stack state, default numerics', ref.record())
 
 
 if __name__ == '__main__':

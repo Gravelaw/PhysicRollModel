@@ -205,7 +205,7 @@ class EstimateTest(unittest.TestCase):
             self.assertEqual(r['value_mpa'], est['value_pa'] / 1e6)
             self.assertEqual(r['origin'], est['origin'])
             self.assertIn('estimated' if False else 'Estimated figure for', r['words'])
-            self.assertIn({'published': 'published, read as vendor or trade page',
+            self.assertIn({'published': 'published, from a vendor page',
                            'assumed': 'assumed'}[est['origin']], r['words'])
             self.assertEqual(engine_token_problems([('w', r['words']), ('b', r['basis'])]), [])
         self.assertIsNone(bpl.route_estimate(None))

@@ -10,7 +10,6 @@ import json
 import math
 import os
 import re
-import time
 import unittest
 
 from physicroll import band_diagnosis as bd
@@ -20,6 +19,8 @@ from physicroll import band_products
 from physicroll import band_survey
 from physicroll import band_width as bw
 from physicroll import setup_check as sc
+from tests import run_time
+from tests.run_time import Reference
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOKEN = re.compile(r'\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b')
@@ -824,9 +825,10 @@ class CoarseRunTest(unittest.TestCase):
                      measured_provenance='synthetic: the demo force')
         raw['pass'].update(friction_coefficient=None, measured_roll_force_n=forces['F2'],
                            measured_provenance='synthetic: the demo force')
-        t0 = time.perf_counter()
-        res = bd.diagnose(raw, path='setup', lean=True)
-        self.assertLess(time.perf_counter() - t0, 45)
+        # (record: the limit was 45 s); a ratio to a reference workload (tests/run_time.py)
+        with Reference('lean set-up path on three logged forces') as ref:
+            res = bd.diagnose(raw, path='setup', lean=True)
+        run_time.check(self, 'lean set-up path on three logged forces', ref.record())
         json.dumps(res, allow_nan=False)
         block = res['process']['route_friction']
         self.assertEqual(block['status'], bp.ROUTE_FRICTION_STATUS)
@@ -921,10 +923,11 @@ class ReviewPackage3Test(unittest.TestCase):
         self.assertEqual(sc._backed_out_clause(None), '')
         # in the reason of a pass whose gauge sensitivities could not be formed
         ctx = type('Ctx', (), {})()
-        ctx.route_friction = {'S1': dict(rf, label='S1')}
+        # (route_friction_rows keys the rows by pass identity, the route's row index)
+        ctx.route_friction = {1: dict(rf, label='S1')}
         ctx.local_states = {'S1': {'setup_gauge_forces': {'status': 'FAILED',
                                                           'reason': 'gauge forces: x'}}}
-        f, why = sc._forces_of(ctx, {'label': 'S1', 'is_case_pass': False},
+        f, why = sc._forces_of(ctx, {'label': 'S1', 'row_index': 1, 'is_case_pass': False},
                                ctx.local_states['S1'])
         self.assertIsNone(f)
         self.assertTrue(why.startswith('the gauge sensitivities of this pass could not be formed'

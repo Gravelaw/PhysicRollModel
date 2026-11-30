@@ -11,12 +11,13 @@ strip 1.2 m (the battery-foil case pass, rounded as in SPEC23)."""
 import json
 import math
 from pathlib import Path
-import time
 import unittest
 from unittest import mock
 
 from physicroll import roll_stack as rs
 from physicroll.strip_shape import roll_line_compliance_m2_n
+from tests import run_time
+from tests.run_time import Reference
 
 ROOT = Path(__file__).resolve().parents[1]
 E, NU = 210e9, 0.3
@@ -513,15 +514,16 @@ class ProfileHelperTests(unittest.TestCase):
 class TimingTests(unittest.TestCase):
     def test_default_layout_run_time_per_converged_state(self):
         geo, law, camber, k_p = demo_pass()
-        times = []
-        for k_fb in (0.0, K_KERNEL, k_p):
-            t = time.perf_counter()
-            r = rs.solve_stack(geo, law, work_roll_camber=camber,
-                               feedback_stiffness_per_width_pa=k_fb)
-            times.append(time.perf_counter() - t)
-            self.assertIn(r['status'], rs.CONVERGED_STATUSES)
-        # SPEC23: below 1.5 s per converged state (planner 0.25 s; measured 0.2-0.3 s)
-        self.assertLess(max(times), 1.5)
+        # SPEC23: below 1.5 s per converged state (planner 0.25 s; measured 0.2-0.3 s; record:
+        # the limit was 1.5 s each); a ratio to a reference workload (tests/run_time.py) of the
+        # three states together (one state of 0.2 s alone is too short for a steady ratio: the
+        # slowest of three spread by a factor 1.9 between runs)
+        with Reference('three converged stack states') as ref:
+            for k_fb in (0.0, K_KERNEL, k_p):
+                r = rs.solve_stack(geo, law, work_roll_camber=camber,
+                                   feedback_stiffness_per_width_pa=k_fb)
+                self.assertIn(r['status'], rs.CONVERGED_STATUSES)
+        run_time.check(self, 'three converged stack states', ref.record())
 
 
 if __name__ == '__main__':

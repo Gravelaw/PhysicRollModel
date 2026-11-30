@@ -7,13 +7,14 @@ from the committed artifacts' profiles (planner, SPEC19 package 7 table, in-mill
 import copy
 import json
 from pathlib import Path
-import time
 import unittest
 
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
 from physicroll import band_width as bw
 from physicroll.band_report import render_band_report
+from tests import run_time
+from tests.run_time import Reference
 from tests.test_band_lengthwise import LONG, NOZZLES, v2, width_model
 
 ART = Path(__file__).resolve().parents[1] / 'artifacts' / 'band_diagnosis'
@@ -47,11 +48,11 @@ class DemoProfiles(unittest.TestCase):
         cls.t = {}
         for name in ('battery-foil-demo', 'lengthwise-bands-demo'):
             r = json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))
-            t0 = time.perf_counter()
-            cls.sec[name] = bw.buckling_fe_section(
-                r['width']['shape'], r['width']['thermal_events'].get('events'), _sp(r),
-                'sine_mode_and_fe')
-            cls.t[name] = time.perf_counter() - t0
+            with Reference('buckling FE, ' + name) as ref:
+                cls.sec[name] = bw.buckling_fe_section(
+                    r['width']['shape'], r['width']['thermal_events'].get('events'), _sp(r),
+                    'sine_mode_and_fe')
+            cls.t[name] = ref.record()
             cls.sec[name + ':r'] = r
 
     def test_battery_foil_flat_in_the_mill_short_local_mode(self):
@@ -115,11 +116,12 @@ class DemoProfiles(unittest.TestCase):
     def test_run_time_budget(self):
         # SPEC19 0.3: at most 0.6 s per profile and state, at most 6 s per diagnose
         for name in ('battery-foil-demo', 'lengthwise-bands-demo'):
-            n = len(self.sec[name]['profiles'])
-            # budget 6 s on a development machine; x3 for slow hosts (a Windows CI runner
-            # took 6.1 s, and wall-clock time there is not a property of the code)
-            self.assertLess(self.t[name], 6.0 * 3)
-            self.assertLess(self.t[name] / (3 * n), 0.6 * 2)   # loose on a slow machine
+            # budget 6 s on a development machine (record: the limits were 3 x 6 s per diagnose
+            # and 2 x 0.6 s per profile and state; a Windows CI runner took 6.1 s, and
+            # wall-clock time there is not a property of the code); a ratio to a reference
+            # workload (tests/run_time.py). The number of profiles of each committed demo is
+            # fixed, so the per-profile budget is the same check on the same record.
+            run_time.check(self, 'buckling FE, ' + name, self.t[name])
 
     def test_disagreement_is_said_per_band(self):
         rows = [{'start_m': 0.0, 'end_m': 0.2, 'peak_i_units': 30.0,

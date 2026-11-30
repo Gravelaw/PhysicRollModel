@@ -1682,6 +1682,22 @@ def _target(id_, key, kind, wording, help_, **kw):
     return _q(id_, 'mill', SETUP_GROUP, key, kind, wording, help_, **kw)
 
 
+# where a figure was read, in plain words (the catalogue's read status and its short tag, as
+# ``setup_check.READ_TAGS`` writes it); the source ids stay in the report and in the JSON
+READ_WORDS = {'full_text': 'from the full text', 'FT': 'from the full text',
+              'excerpt': 'from an excerpt', 'EX': 'from an excerpt',
+              'abstract_or_snippet': 'from an abstract', 'AB': 'from an abstract',
+              'vendor_or_trade_page': 'from a vendor page', 'VP': 'from a vendor page',
+              'memory_unverified': 'from memory, not checked',
+              'from memory': 'from memory, not checked', 'computed': 'computed by the tool',
+              'entered': 'as entered', 'F': 'from the full text',
+              'SN': 'from a search snippet', 'LP': 'from a landing page',
+              'CIT': 'seen only as a citation in another source', 'V': 'from a cited source',
+              'D': 'worked out in this tool', 'M': 'from memory, not checked'}
+def _read_words(tag):
+    return READ_WORDS.get(tag.replace(' ', '_') if tag == 'full text' else tag, '')
+
+
 def _dist(id_, dkey, wording, help_):
     d = stg.DISTURBANCE_DEFAULTS.get(dkey)
     if d is None:
@@ -1690,7 +1706,7 @@ def _dist(id_, dkey, wording, help_):
     else:
         what = 'every product' if d['products'] == 'every' else 'foil products only'
         tail = (f' the tool uses the typical size of its sources, {_pct_words(d["value"])} '
-                f'({d["what"]}; {", ".join(d["sources"])}, read as {d["read_tag"]}; for '
+                f'({d["what"]}; {_read_words(d["read_tag"]) or "published"}; for '
                 f'{what}), and says so.')
     return _target(id_, 'setup_check.disturbances.' + dkey, 'number', wording,
                    help_ + DISTURBANCE_HELP + tail, unit='percent', lo_si=1e-9,
@@ -1924,7 +1940,7 @@ COIL_RUN_QUESTIONS = (
         choices=_choices(('last_checked', 'all'), AC_PASS_WORDS)),
     _ac('ac_thread_speed', 'thread_speed_m_s', 'number', 'Speed while threading',
         'The exit strip speed while the strip head is threaded to the rewind reel. One foil-mill '
-        'listing gives 10 to 20 m/min (TR-DHM, a vendor page).' + NOT_FILLED, unit='m_min',
+        'listing gives 10 to 20 m/min (from a vendor page).' + NOT_FILLED, unit='m_min',
         lo_si=1e-9, hi_si=5.0),
     _ac('ac_thread_length', 'thread_length_m', 'number',
         'Strip run at thread speed before the tension comes on',
@@ -2009,7 +2025,7 @@ REEL_DRIVE_QUESTIONS = tuple(_REEL) + (
     _ac('ac_compensation_error', 'inertia_compensation_error_fraction', 'number',
         'Both reels: tension error left by the inertia compensation while the speed changes',
         'As a share of the set tension. "Don\'t know": the band one foil-mill listing states, '
-        '3 % of the set tension (TR-DHM, a vendor page), shown as that listing\'s figure, not '
+        '3 % of the set tension (from a vendor page), shown as that listing\'s figure, not '
         'your mill. Used when the coil run is filled in.', unit='percent', lo_si=0.0,
         hi_si=1.0),
 )
@@ -2780,6 +2796,12 @@ def case_from_answers(answers, preset):
     _pass_estimate_mark(case, base, answers or {})
     _pass_force_rule(case, base, origin_by_key, (answers or {}).get('way_in'))
     # the person's identity of the case
+    # a set-up check without a name is named by its way in and product, never after the
+    # typical mill it started from ("default foil mill")
+    if not name and pre.get('kind') == 'mill' and (answers or {}).get('way_in') == 'setup':
+        pid = (case.get('material') or {}).get('product')
+        pname = next((p.name for p in bprod.products() if p.id == pid), None) if pid else None
+        name = 'Set-up check' + (f', {sentence_name(pname)}' if pname else '')
     case['name'] = name or base.get('name') or 'band app case'
     case['synthetic'] = not own
     counts = {o: sum(1 for v in origin_by_key.values() if v == o) for o in ORIGINS}
@@ -3300,6 +3322,8 @@ def answers_from_case(case):
         v = answer_from_si(q, _get(case, q.key), origin)
         if q.unknown == 'empty' and v == []:
             v = None
+        if q.id == 'alloy' and v == bsurvey.PLACEHOLDER_ALLOY:
+            v = None       # a default mill's stand-in: the field stays empty (kept in the case)
         values[q.id] = v
         if q.origin_tracked and v is not None:
             origins[q.id] = noted.get(q.key, 'preset')
@@ -3380,9 +3404,14 @@ def engine_message_words(text):
     return words(_KEY_RE.sub(key, str(text)))
 
 
-def plain_error(message):
+def plain_error(message, way_in=None):
     """A validation message in plain words: what happened and what to do, and the question
-    it concerns where that can be found."""
+    it concerns where that can be found (in the words of the way in, ``way_words``)."""
+    out = _plain_error(message)
+    return dict(out, text=way_words(out['text'], way_in))
+
+
+def _plain_error(message):
     qid = question_for_error(message)
     q = QUESTION_BY_ID.get(qid)
     text = str(message)
@@ -3662,8 +3691,8 @@ def route_estimate(product_id):
     name = bprod.product(product_id).name
     mpa = from_si(est['value_pa'], 'mpa')
     if est['origin'] == 'published':
-        origin = f'published, read as {est["read_tag"].replace("_", " ")}'
-        basis = f'{est["basis"][:1].upper()}{est["basis"][1:]}; sources {", ".join(est["sources"])}.'
+        origin = f'published, {_read_words(est["read_tag"]) or "from a published source"}'
+        basis = plain_sources(f'{est["basis"][:1].upper()}{est["basis"][1:]}.')
     else:
         origin = 'assumed'
         basis = ('The catalogue publishes no as-rolled strength for this product: this is the '
@@ -5176,6 +5205,53 @@ _REWRITE = (('diagnoses', 'screenings'), ('diagnosis', 'screening'),
             ('confidence', 'certainty'), ('accuracy', 'exactness'), ('the cause', 'a cause'))
 
 
+# a source id ("BF-S2", "PQF-TZZB1203", "P3 section 1.6"); inside square brackets also the
+# short ids ("S27"), which outside them could be a pass code
+_SID = r'(?:[A-Z]{1,4}\d*-[A-Z]{0,6}\d+[a-z]?|P\d+ section [\d.]+)'
+_SID_LIST = _SID + r'(?:,\s*' + _SID + r')*'
+_SID_BRACKET = r'(?:' + _SID + r'|S\d{1,3}|P\d+)'
+_TAG = r'(full_text|excerpt|abstract_or_snippet|vendor_or_trade_page|memory_unverified|' \
+       r'from memory|computed|entered|FT|EX|AB|VP|CIT|SN|LP|F|V|D|M)\b'
+_BRACKET = re.compile(r'\s*\[([^\[\]]*)\]')
+
+
+def _bracket(m):
+    """A bracketed source list: left out; a read status in it kept in words."""
+    parts = [x.strip() for x in re.split(r'[,;]', m.group(1))]
+    tag = r'(?:FT|EX|AB|VP|CIT|SN|LP|F|V|D|M)'
+    # a source id with its read tag before or after it ("[V S3, S4]", "[P3 section 1.6 VP]")
+    if not any(re.fullmatch(f'(?:{tag} )?' + _SID_BRACKET + f'(?: {tag})?', x) for x in parts):
+        return m.group(0)
+    tags = [_read_words(w) for x in parts for w in ([x] + x.split())]
+    tags = [t for t in dict.fromkeys(tags) if t]
+    return f' ({", ".join(tags)})' if tags else ''
+
+
+def plain_sources(text):
+    """App text without internal source keys ("BF-S2", "PQF-TZZB1203", "[PT-T1, PT-T2]") and
+    read tags ("read as EX"): the provenance stays, in plain words ("from an excerpt"). The
+    written report keeps the ids in its reference lists, the JSON in its fields."""
+    if not isinstance(text, str) or not text:
+        return text
+    t = _BRACKET.sub(_bracket, text)
+    t = re.sub(r'\(\s*' + _SID_LIST + r',?\s*read as ' + _TAG + r'\)',
+               lambda m: f'({_read_words(m.group(1))})' if _read_words(m.group(1)) else '', t)
+    t = re.sub(r'Sources?:\s*' + _SID_LIST + r',?\s*read as ' + _TAG,
+               lambda m: _read_words(m.group(1))[:1].upper() + _read_words(m.group(1))[1:], t)
+    t = re.sub(_SID_LIST + r',?\s*read as ' + _TAG, lambda m: _read_words(m.group(1)), t)
+    t = re.sub(r'([;,]\s*)?read as ' + _TAG,
+               lambda m: ((m.group(1) or ' ').rstrip() + ' ' if _read_words(m.group(2)) != 'as entered'
+                          else '') + ('' if _read_words(m.group(2)) == 'as entered'
+                                      else _read_words(m.group(2))), t)
+    t = re.sub(r'\.?\s*Sources?: ' + _SID_LIST + r'(?=[.;,)]|$)', '', t)
+    t = re.sub(r'[;,]\s*' + _SID_LIST + r'(?=\s*[).;]|\s*$)', '', t)
+    t = re.sub(r'\(\s*' + _SID_LIST + r'\s*\)', '', t)
+    t = re.sub(r'\s+([.;,)])', r'\1', t)
+    t = re.sub(r'\(\s*\)', '', t)
+    t = re.sub(r'[ \t]{2,}', ' ', t)
+    return t.strip() if text.strip() == text else t
+
+
 def clean(text):
     """Plain wording rules applied to text taken from the engine (words only)."""
     if not isinstance(text, str):
@@ -5183,7 +5259,7 @@ def clean(text):
     out = text
     for a, b in _REWRITE:
         out = re.sub(r'\b' + re.escape(a) + r'\b', b, out, flags=re.IGNORECASE)
-    return out
+    return plain_sources(out)
 
 
 # engine tokens -> plain words (states, laws, statuses that appear inside evidence texts)
@@ -5384,19 +5460,50 @@ def _sentence(text):
     return text[:1].upper() + text[1:] + '.' if text else ''
 
 
-def evidence_sentences(e, qids=()):
+_POS_M = re.compile(r'(?<![\w.])(' + _NUM + r')(\s?m)(?![\w/²³^·*])')
+# the engine's yes/no expectation with its reason: 'false (same place)'
+_YES_NO_EXPECT = re.compile(r'^(true|false) \((.+)\)$', re.I)
+# a spacing that matches the pitch: 'multiples [7]' (the gaps in pitches)
+_MULTIPLES = re.compile(r'; multiples \[([\d, ]+)\]')
+
+
+def _from_edge(text, edge_m):
+    """Positions on the barrel (``'0.623 m'``) as metres from the strip edge, so that a
+    sentence quotes a band in the origin the person entered it in and the drawing shows."""
+    def one(m):
+        try:
+            return f'{round(float(m.group(1)) - edge_m, 9):.9g}{m.group(2)}'
+        except ValueError:
+            return m.group(0)
+    return _POS_M.sub(one, text)
+
+
+def _multiples_words(m):
+    ks = [k.strip() for k in m.group(1).split(',') if k.strip()]
+    if len(ks) == 1:
+        return f'; the gap is {ks[0]} times the pitch'
+    return f'; the gaps are {_and_words(ks)} times the pitch'
+
+
+def evidence_sentences(e, qids=(), edge_m=None):
     """Plain sentences for one evidence item: a verdict, what the person saw, what the model
     computed (or which mill value was used) and what the cause expects. Built from the engine's
-    own fields; numbers are kept, metres are shown as millimetres."""
+    own fields; numbers are kept, metres are shown as millimetres. ``edge_m``: the strip edge
+    on the barrel (``strip_edge_m``); given, band positions are quoted from the strip edge, as
+    the person entered them and as the drawing shows them."""
     basis = e.get('basis', 'observation')
     crit, obs, exp = e['criterion'], str(e['observed']), str(e['expected'])
+    obs = _MULTIPLES.sub(_multiples_words, obs)
     seen, model = obs, None
     pos = re.match(r'observed (.+?) on (?:model|events) (.+?)(?: \((.+)\))?$', obs)
+    edge = '' if edge_m is None else ' from the strip edge'
     if '; model ' in obs:
         seen, model = obs.split('; model ', 1)
     elif pos:
-        seen = 'bands at ' + pos.group(1)
-        model = 'positions at ' + pos.group(2) + (f' ({pos.group(3)})' if pos.group(3) else '')
+        at = (lambda t: t) if edge_m is None else (lambda t: _from_edge(t, edge_m))
+        seen = 'bands at ' + at(pos.group(1)) + edge
+        model = ('positions at ' + at(pos.group(2)) + edge
+                 + (f' ({pos.group(3)})' if pos.group(3) else ''))
     if crit == MODEL_AT_POSITION or basis != 'observation':
         seen, model = None, obs
     seen_w = model_w = None
@@ -5421,14 +5528,22 @@ def evidence_sentences(e, qids=()):
                         text.strip(), text)
         text = re.sub(r'^(\d[\d.,]* mm): ', r'at \1, ', text)
         model_w = label + ': ' + _sentence(text)
-    expects = EXPECT_SENTENCES.get(crit) or 'This cause expects: ' + _sentence(words(exp, qids))
+    yn = _YES_NO_EXPECT.match(exp.strip())
+    if crit in EXPECT_SENTENCES:
+        expects = EXPECT_SENTENCES[crit]
+    elif yn:
+        # never the raw 'False (same place)': the answer this cause expects, and why
+        expects = (f'This cause expects the answer "{"Yes" if yn.group(1).lower() == "true" else "No"}"'
+                   f' ({words(yn.group(2), qids)}).')
+    else:
+        expects = 'This cause expects: ' + _sentence(words(exp, qids))
     verdict = VERDICT_WORDS.get((e['verdict'], e['weight'])) or \
         OTHER_VERDICT_WORDS.get(e['verdict'], 'Counted')
     return {'verdict_words': verdict, 'seen_words': seen_w, 'model_words': model_w,
             'expects_words': expects}
 
 
-def _evidence_item(e):
+def _evidence_item(e, edge_m=None):
     label, qids = CRITERIA.get(e['criterion'], (e['criterion'], []))
     out = {'criterion': e['criterion'], 'label': words(label),
            'observed': e['observed'], 'expected': e['expected'],
@@ -5439,11 +5554,11 @@ def _evidence_item(e):
            'basis': e.get('basis', 'observation'),
            'basis_words': BASIS_WORDS.get(e.get('basis', 'observation'), e.get('basis')),
            'questions': [q for q in qids if q in QUESTION_BY_ID]}
-    out.update(evidence_sentences(e, qids))
+    out.update(evidence_sentences(e, qids, edge_m))
     return out
 
 
-def _cause(h):
+def _cause(h, edge_m=None):
     name, desc, picto = CAUSES[h['id']]
     ev = h['evidence']
     nl = []
@@ -5463,9 +5578,11 @@ def _cause(h):
             'score': h['score'], 'standing': h['standing'],
             'standing_words': STANDING_WORDS[h['standing']],
             'leading': h['standing'] == 'CONSISTENT_LEADING',
-            'fits_because': [_evidence_item(e) for e in ev if e['verdict'] == 'SUPPORTS'],
-            'speaks_against': [_evidence_item(e) for e in ev if e['verdict'] == 'CONTRADICTS'],
-            'neutral': [_evidence_item(e) for e in ev if e['verdict'] == 'NEUTRAL'],
+            'fits_because': [_evidence_item(e, edge_m) for e in ev
+                             if e['verdict'] == 'SUPPORTS'],
+            'speaks_against': [_evidence_item(e, edge_m) for e in ev
+                               if e['verdict'] == 'CONTRADICTS'],
+            'neutral': [_evidence_item(e, edge_m) for e in ev if e['verdict'] == 'NEUTRAL'],
             'not_looked_at': nl, 'how_to_check': words(h['confirming_test']),
             'levers': [clean(x) for x in h.get('levers', [])],
             'candidate_pitch': _candidate_pitch(h)}
@@ -5762,6 +5879,7 @@ def _gauge_view(result):
         direction = band_report.gauge_direction(g)        # the report's own sentence
     except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError):
         direction = None
+    direction = _direction_in_um(direction, rows)
     return {'available': True, 'order': 'thickest to thinnest (thinnest on the right)',
             'quantities': [{'key': k, 'label': lab, 'unit': u, 'unit_label': unit_label(u),
                             'reading': rd} for k, lab, u, rd in GAUGE_QUANTITIES],
@@ -5769,14 +5887,45 @@ def _gauge_view(result):
             'engine_text': clean(g.get('text')), 'bite_free_text': clean(g.get('bite_free_text'))}
 
 
+def _direction_in_um(direction, rows):
+    """The report's direction sentence with its two end passes in one unit, µm, as the charts
+    beside it (review round 2: "0.26 → 0.135 mm to 30 → 18 µm" mixed mm and µm in one range);
+    the passes by their own gauges, found by label."""
+    if not isinstance(direction, str):
+        return direction
+    um = {r.get('label'): f'{_f3(round(r["entry_thickness_m"] * 1e6, 6))} → '
+                          f'{_f3(round(r["exit_thickness_m"] * 1e6, 6))} µm'
+          for r in rows if _isnum(r.get('entry_thickness_m')) and _isnum(r.get('exit_thickness_m'))}
+    head = 'Direction for this case (model stripe, thick to thin, '
+    for a, wa in um.items():
+        for b, wb in um.items():
+            old = f'{head}{a} to {b})'
+            if a != b and direction.startswith(old):
+                return f'{head}{wa} to {wb})' + direction[len(old):]
+    return direction
+
+
 def _temperature_view(result):
     tc = result.get('thermal_check')
     if not isinstance(tc, dict) or not tc.get('strip_exit_temperatures'):
         return {'available': False}
+    # the pass's gauges by its row index (0 the pass under study, i the schedule row i-1), so
+    # that the chart names each pass by its exit gauge in one unit
+    inp = result.get('inputs') or {}
+    srcs = [inp.get('pass') or {}] + list(inp.get('schedule') or [])
+
+    def src(r):
+        i = r.get('row_index')
+        return srcs[i] if isinstance(i, int) and 0 <= i < len(srcs) and isinstance(
+            srcs[i], dict) else {}
     rows = [{'label': r.get('label'), 'value_c': r.get('value'), 'unit': r.get('unit'),
              'published_high_c': r.get('published_high'),
              'published_low_c': r.get('published_low'), 'verdict': r.get('verdict'),
-             'is_final_pass': r.get('is_final_pass'), 'basis': clean(r.get('basis'))}
+             'is_final_pass': r.get('is_final_pass'), 'basis': clean(r.get('basis')),
+             'entry_thickness_m': src(r).get('entry_thickness_m'),
+             'exit_thickness_m': src(r).get('exit_thickness_m'),
+             'pass_name': gauge_words(src(r).get('entry_thickness_m'),
+                                      src(r).get('exit_thickness_m')) or r.get('label')}
             for r in tc['strip_exit_temperatures'] if r.get('value') is not None]
     return {'available': bool(rows), 'rows': rows, 'coil_limits_c': tc.get('coil_limits_c'),
             'battery_limits_apply': tc.get('battery_coil_limits_apply'),
@@ -6187,18 +6336,31 @@ def _route_friction_view(result):
     rf = (result.get('process') or {}).get('route_friction')
     if not _good(rf) or not isinstance(rf.get('rows'), list) or not rf['rows']:
         return {'available': False}
-    rows = rf['rows']
-    names, _ = pass_names(result.get('inputs') or {})
+    inputs = result.get('inputs') or {}
+    names, _ = pass_names(inputs)
+    # by pass identity (0: the engine's record of the pass under study), never by label: a
+    # route row may be labelled 'case pass' too
+    by_index = scheck.route_friction_rows(result)
+    sched = inputs.get('schedule') or []
+    this = gauge_words((inputs.get('pass') or {}).get('entry_thickness_m'),
+                       (inputs.get('pass') or {}).get('exit_thickness_m'))
+    this = (this + ' (this pass)') if this else 'this pass'
     # the pass under study once: the engine's own record of it; a route row that is the same
     # pass (one back-out, the same friction) is not repeated
-    has_pass = any(r.get('label') == scheck.CASE_PASS_LABEL for r in rows)
+    has_pass = 0 in by_index
     out = []
-    for r in rows:
-        if has_pass and r.get('is_case_pass') and r.get('label') != scheck.CASE_PASS_LABEL:
+    for i, r in sorted(by_index.items()):
+        if has_pass and r.get('is_case_pass') and i != 0:
             continue
         # passes named by their gauges, as every view of this path names them
-        name = (names.get(scheck.CASE_PASS_LABEL) if r.get('is_case_pass')
-                else names.get(r.get('label'), r.get('label')))
+        row = sched[i - 1] if 0 < i <= len(sched) and isinstance(sched[i - 1], dict) else {}
+        if r.get('is_case_pass'):
+            name = this
+        elif r.get('label') == scheck.CASE_PASS_LABEL:      # its own gauges, not the pass's
+            name = (gauge_words(row.get('entry_thickness_m'), row.get('exit_thickness_m'))
+                    or r['label'])
+        else:
+            name = names.get(r.get('label'), r.get('label'))
         fl = friction_lines(r, marks=False)
         ends = (r.get('flow_stress_ends') or {})
         e = [x.get('value') for x in (ends.get('lower') or {}, ends.get('higher') or {})
@@ -8486,7 +8648,9 @@ def setup_input_model(case):
                       else '')
                 classes.append({'name': c['name'], 'plus_minus': ('±' + pm) if pm else '',
                                 'gauges': where, 'sources': list(c.get('sources') or []),
-                                'read_tag': c.get('read_tag') or ''})
+                                'read_tag': c.get('read_tag') or '',
+                                # where it was read, in plain words (the ids stay in the JSON)
+                                'provenance': _read_words(c.get('read_tag') or '')})
         except (ValueError, KeyError, TypeError):
             classes = []
     out = {'product_targets': {'filled': line is not None, 'summary': line or 'not filled in: '
@@ -8545,10 +8709,14 @@ def coil_run_input_model(case):
                  f'about {ALONG_COIL_ADDED_S["detailed"]} s to a detailed one'
                  + (' per pass' if each else '') + ' (measured on the development machine; '
                  'an estimate, not a promise).')
+        # the run bar's one line (finding 9): per kind of run, the seconds it adds
+        short = {k: f'Includes "Along the coil" (about {v} s more'
+                    + (' per pass' if each else '') + ').'
+                 for k, v in ALONG_COIL_ADDED_S.items()}
     else:
         coil = {'filled': False, 'needs': [],
                 'summary': 'not filled in: "Along the coil" is not computed'}
-        ready = ''
+        ready, short = '', {}
     ml_ = case.get('mill_limits') if isinstance(case.get('mill_limits'), dict) else {}
     bits = []
     for k, name in (('entry_reel_drive', 'unwind'), ('exit_reel_drive', 'rewind')):
@@ -8571,7 +8739,7 @@ def coil_run_input_model(case):
         speed = {'filled': False, 'summary': 'not filled in: the tool\'s own two friction ends '
                                              'only'}
     return {'coil_run': coil, 'reel_drives': reels, 'speed_law': speed,
-            'along_coil_ready': ready}
+            'along_coil_ready': ready, 'along_coil_ready_short': short}
 
 
 SECTION_WORDS = {'chatter': 'Chatter (roll-stack vibration) checks',
@@ -8763,7 +8931,32 @@ SETUP_EXAMPLES = (
      'opens at once; a quick check took about 20 s and a detailed one about 43 s on the '
      'development machine.'),
 )
+# SPEC24 package 10 review (finding 9): the questions of the pass that say "where the bands show"
+# are worded for the set-up path there, in the fields and in their error texts
+SETUP_WORDINGS = {'entry_gauge': 'Entry gauge of the pass under study',
+                  'exit_gauge': 'Exit gauge of the pass under study'}
+
+
+def way_words(text, way_in):
+    """An error or notice text in the words of the way in: on the set-up path the questions of
+    ``SETUP_WORDINGS`` are named as the set-up path names them."""
+    if way_in != 'setup' or not isinstance(text, str):
+        return text
+    for qid, w in SETUP_WORDINGS.items():
+        text = text.replace(QUESTION_BY_ID[qid].wording, w)
+    return text
+
+
+# and the key mill values whose help speaks of bands' stripes, said for a set-up check
+SETUP_HELPS = {
+    'spray_htc': 'Not pinned down in the literature: 2500-4300 W/(m²·K) simulated for kerosene '
+                 'on a work roll. The roll\'s temperature differences across the width fall as it '
+                 'rises.',
+    'strip_heat_share': 'An assumption unless measured; the only measured foil-mill value is '
+                        '11-33 %. The roll\'s temperature differences across the width scale '
+                        'with the heat going into the rolls.'}
 SETUP_WORDS = {
+    'wordings': SETUP_WORDINGS, 'helps': SETUP_HELPS,
     'route_help': 'The passes in rolling order; the last one makes the product. Each pass is '
                   'checked as its own case.',
     'route_wording': 'The passes of the route, in rolling order',
@@ -9102,7 +9295,7 @@ def setup_view(result):
         fric = None
         if isinstance(fs, dict):
             fric = friction_lines(
-                fs, scheck._rf_row(rf_rows, {'label': p['label'],
+                fs, scheck._rf_row(rf_rows, {'label': p['label'], 'row_index': p.get('row_index'),
                                              'is_case_pass': bool(p.get('is_case_pass'))}),
                 preset_pass=bool(p.get('is_case_pass')) and fs.get('source') == 'entered'
                 and origins.get('pass.friction_coefficient') == 'preset')
@@ -10026,7 +10219,8 @@ def sensitivity_plan(case, result, passes='last_checked'):
             other += 4 * (len(ends) - 1)
             checks += 2 * len(ends) * (nxt if s['name'] == 'reduction' else 1)
     first = len(jobs)
-    return {'passes': [scheck.pass_name(e['label'], e['p']['src']) if e.get('p') else e['label']
+    return {'passes': [scheck.pass_name(e['label'], e['p']['src'],
+                                        e['p'].get('is_case_pass')) if e.get('p') else e['label']
                        for e in ents],
             'first': first, 'other_ends': other, 'checks_at_most': checks,
             'low': first + other, 'high': first + other + checks,
@@ -10146,7 +10340,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     case = case if case is not None else result['inputs']
     origins = value_origins_ if value_origins_ is not None else value_origins(case)
     own = (not case.get('synthetic', True)) if own_mill is None else own_mill
-    causes = [_cause(h) for h in result['hypotheses']]
+    edge = strip_edge_m(result['inputs'])
+    causes = [_cause(h, edge) for h in result['hypotheses']]
     names = {c['id']: c['name'] for c in causes}
     obs = result['inputs']['observation']
     fam = _observed_family(result)

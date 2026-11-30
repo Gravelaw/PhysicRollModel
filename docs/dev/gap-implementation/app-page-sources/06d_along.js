@@ -13,7 +13,7 @@
     var v = val(q.id);
     if (!Array.isArray(v)) { return null; }
     var name = 'f-' + q.id;
-    return '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+    return '<fieldset class="chips"><legend class="sr">' + esc(qWord(q)) + '</legend>' + q.choices.map(function (c, i) {
       return '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i + '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '">' + esc(c.label) + '</label>';
     }).join('') + '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-l" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(v)) + '" checked>The passes the case file names: ' + esc(v.join(', ')) + '</label></fieldset>';
   }
@@ -31,7 +31,9 @@
         qs.map(function (q) { return (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q); }).join('') + '</details>';
     }).join('');
   }
-  function alongReadyLine() { var t = (model().setup || {}).along_coil_ready; return t ? ' ' + t : ''; }
+  // the run bar's line: one short sentence for the kind of run chosen (the side panel keeps the
+  // whole sentence with its caveat)
+  function alongReadyLine() { var t = ((model().setup || {}).along_coil_ready_short || {})[S.profile] || ''; return t ? ' ' + t : ''; }
 
   // ------------------------------------------------------------------ the card's charts
   var AC_COL = ['var(--more)', 'var(--less)'], AC_DASH = ['', '6 3'];

@@ -104,10 +104,25 @@
 
   // ------------------------------------------------------------------ thinner or thicker
   function shortLabel(l) { return String(l || '').split(' ')[0]; }
+  // the pass code of a route label ("S1 0.260->0.135 mm" -> "S1"), or '' when it has none
+  function passCode(l) { var c = shortLabel(l); return /^[A-Z]{1,4}\d{1,2}$/.test(c) ? c : ''; }
+  // a gauge for an axis label: always µm, so that one axis never mixes mm and µm
+  function um(m) { return isNum(m) ? sig(m * 1e6, 3) : '–'; }
+  var HATCH = '<pattern id="mh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--soft)"/></pattern>';
+  var HATCH_WORDS = {not_credible: 'not credible, left out', outside_model_range: 'outside the model\'s range, left out', no_bite: 'no roll-gap result, left out'};
+  function hatchKind(p) { return p.not_credible ? 'not_credible' : p.outside_model_range ? 'outside_model_range' : p.no_bite ? 'no_bite' : null; }
   function multiples(gv) {
+    var ps = gv.passes, n = ps.length;
+    var codes = ps.some(function (p) { return passCode(p.label); });
+    var kinds = []; ps.forEach(function (p) { var k = hatchKind(p); if (k && kinds.indexOf(k) < 0) { kinds.push(k); } });
+    // the hatched passes once, under the charts (never as text inside the narrow hatched band)
+    var leg = kinds.length ? legend(kinds.map(function (k) {
+      return {icon: '<defs>' + HATCH + '</defs><rect x="8" y="1" width="14" height="14" fill="url(#mh)"/>', text: 'Hatched pass: ' + HATCH_WORDS[k]};
+    })) : '';
     return '<div class="multiples">' + gv.quantities.map(function (qt) {
       var f = qt.unit === 'um' ? 1e6 : qt.unit === 'mpa' ? 1e-6 : 1;
-      var ps = gv.passes, n = ps.length, w = 300, h = 170, l = 46, r = 12, t = 16, b = 46;
+      // text 13 units in a 300-unit drawing: at least 11 px on a 390 px phone and on desktop
+      var w = 300, h = 176 + (codes ? 15 : 0), l = 50, r = 14, t = 14, b = 44 + (codes ? 15 : 0), fs = 13;
       var vals = ps.map(function (p) { var v = p.values[qt.key]; return isNum(v) && !p.not_credible ? v * f : null; });
       var ok = vals.filter(isNum);
       var lo = Math.min.apply(null, ok.concat([0])), hi = Math.max.apply(null, ok.concat([0]));
@@ -115,51 +130,68 @@
       function X(i) { return l + (n === 1 ? (w - l - r) / 2 : i * (w - l - r) / (n - 1)); }
       function Y(v) { return t + (hi - v) / (hi - lo) * (h - t - b); }
       var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(qt.label + ' for each pass, thickest on the left, thinnest on the right') + '">';
+      s += '<defs>' + HATCH + '</defs>';
       ps.forEach(function (p, i) {
-        if (p.not_credible || p.no_bite || p.outside_model_range) {
-          s += '<rect x="' + (X(i) - 14) + '" y="' + t + '" width="28" height="' + (h - t - b) + '" fill="url(#mh)" opacity=".7"/>' +
-            '<text x="' + X(i) + '" y="' + (t + 12) + '" font-size="9" text-anchor="middle">' + (p.not_credible ? 'not credible' : p.outside_model_range ? 'outside range' : 'no result') + '</text>';
-        }
+        if (hatchKind(p)) { s += '<rect x="' + (X(i) - 12) + '" y="' + t + '" width="24" height="' + (h - t - b) + '" fill="url(#mh)" opacity=".7"/>'; }
       });
-      s += '<defs><pattern id="mh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--soft)"/></pattern></defs>';
       s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
-      s += '<text x="' + (l - 4) + '" y="' + (Y(hi) + 4) + '" font-size="10" text-anchor="end" class="softtext">' + sig(hi, 3) + '</text>';
-      s += '<text x="' + (l - 4) + '" y="' + (Y(lo) + 4) + '" font-size="10" text-anchor="end" class="softtext">' + sig(lo, 3) + '</text>';
+      s += '<text x="' + (l - 5) + '" y="' + (Y(hi) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(hi, 3) + '</text>';
+      s += '<text x="' + (l - 5) + '" y="' + (Y(lo) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(lo, 3) + '</text>';
       var pts = [];
       vals.forEach(function (v, i) { if (isNum(v)) { pts.push(X(i) + ',' + Y(v)); } });
       if (pts.length > 1) { s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--blue)" stroke-width="2"/>'; }
+      var yl = h - b + 18;
       vals.forEach(function (v, i) {
         if (isNum(v)) {
           var words = ps[i].label + ': ' + sig(v, 3) + ' ' + qt.unit_label + ' (' + ps[i].credibility_words + ')';
           s += '<g class="mark" tabindex="0" data-tip="' + esc(words) + '" aria-label="' + esc(words) + '"><circle cx="' + X(i) + '" cy="' + Y(v) + '" r="4.5" fill="var(--blue)"/></g>';
         }
-        s += '<text x="' + X(i) + '" y="' + (h - b + 16) + '" font-size="10" text-anchor="middle">' + esc(shortLabel(ps[i].label)) + '</text>';
-        s += '<text x="' + X(i) + '" y="' + (h - b + 29) + '" font-size="9" text-anchor="middle" class="softtext">' + esc(gauge(ps[i].exit_thickness_m)) + '</text>';
+        if (codes) { s += '<text x="' + X(i) + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(ps[i].label)) + '</text>'; }
+        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? 15 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
       });
-      s += '<text x="' + (w - r) + '" y="' + (h - 4) + '" font-size="9" text-anchor="end" class="softtext">thinner →</text>';
+      s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge, µm; thinner →</text>';
       return '<figure><figcaption>' + esc(qt.label) + ' (' + esc(qt.unit_label) + ')</figcaption>' + s + '</svg><p class="small soft">' + esc(qt.reading) + '</p></figure>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + leg;
   }
 
   // ------------------------------------------------------------------ temperature
+  // its own phone layout (drawn at the width it is shown, as the strip drawing): text 13 units
+  // at about one screen pixel each; passes named by code or exit gauge, always in µm; the limit
+  // and the two bar shades explained in the legend under it, value labels kept clear of the line
   function tempSvg(tv) {
-    var rows = tv.rows, n = rows.length, w = 640, h = 220, l = 46, r = 16, t = 20, b = 50;
+    // thickest to thinnest exit gauge, as the "Thinner or thicker" charts beside it; passes of
+    // the same exit gauge (or none known) keep their schedule order
+    var rows = tv.rows.map(function (x, i) { return {x: x, i: i}; }).sort(function (a, b) {
+      var ga = isNum(a.x.exit_thickness_m) ? a.x.exit_thickness_m : -1, gb = isNum(b.x.exit_thickness_m) ? b.x.exit_thickness_m : -1;
+      return gb - ga || a.i - b.i;
+    }).map(function (o) { return o.x; });
+    var n = rows.length, narrow = window.innerWidth < 600;
+    var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;
+    var codes = rows.some(function (x) { return passCode(x.label); });
+    var h = 230 + (codes ? 16 : 0), l = 12, r = 12, t = 20, b = 44 + (codes ? 16 : 0);
     var lim = tv.battery_limits_apply && tv.coil_limits_c ? tv.coil_limits_c.leaving_final_pass : null;
     var hi = Math.max.apply(null, rows.map(function (x) { return x.value_c; }).concat([lim || 0, 100]));
     function Y(v) { return t + (1 - v / hi) * (h - t - b); }
-    var bw = Math.min(60, (w - l - r) / n * 0.6);
+    var bw = Math.min(60, (w - l - r) / n * 0.7);
     var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Modelled strip exit temperature per pass' + (lim ? ' against the published coil limit of ' + lim + ' °C' : '') + '">';
     s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
+    if (lim) { s += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>'; }
     rows.forEach(function (x, i) {
-      var cx = l + (i + 0.5) * (w - l - r) / n;
-      s += '<g class="mark" tabindex="0" data-tip="' + esc(x.label + ': ' + degc(x.value_c)) + '" aria-label="' + esc(x.label + ': ' + degc(x.value_c)) + '">' +
+      var cx = l + (i + 0.5) * (w - l - r) / n, name = x.pass_name || x.label;
+      var tip = name + ': ' + degc(x.value_c) + (x.is_final_pass ? ' (final pass)' : '');
+      s += '<g class="mark" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
         '<rect x="' + (cx - bw / 2) + '" y="' + Y(x.value_c) + '" width="' + bw + '" height="' + (Y(0) - Y(x.value_c)) + '" fill="' + (x.is_final_pass ? 'var(--ink)' : 'var(--soft)') + '"/></g>';
-      s += '<text x="' + cx + '" y="' + (Y(x.value_c) - 4) + '" font-size="11" text-anchor="middle">' + degc(x.value_c) + '</text>';
-      s += '<text x="' + cx + '" y="' + (h - b + 16) + '" font-size="10" text-anchor="middle">' + esc(shortLabel(x.label)) + (x.is_final_pass ? ' (final)' : '') + '</text>';
+      // the value above its bar; inside the bar's top when the limit line runs there
+      var above = Y(x.value_c) - 5, inside = lim && Math.abs(above - 4 - Y(lim)) < fs + 2;
+      s += '<text x="' + cx + '" y="' + (inside ? Y(x.value_c) + fs + 3 : above) + '" font-size="' + fs + '" text-anchor="middle"' + (inside ? ' style="fill:var(--card)"' : '') + '>' + esc(narrow ? String(Math.round(x.value_c)) : degc(x.value_c)) + '</text>';
+      var yl = h - b + 18;
+      if (codes) { s += '<text x="' + cx + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(x.label)) + '</text>'; }
+      s += '<text x="' + cx + '" y="' + (yl + (codes ? 16 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(x.exit_thickness_m)) + '</text>';
     });
-    if (lim) {
-      s += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>' +
-        '<text x="' + (w - r) + '" y="' + (Y(lim) - 5) + '" font-size="11" text-anchor="end">published coil limit leaving the final pass: ' + lim + ' °C</text>';
-    }
-    return s + '</svg>';
+    s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge of each pass, µm; thinner →</text>';
+    if (narrow) { s += '<text x="' + l + '" y="' + (t - 6) + '" font-size="' + fs + '" class="softtext">values in °C</text>'; }
+    var items = [{icon: '<rect x="8" y="1" width="14" height="14" fill="var(--ink)"/>', text: 'Final pass of a route'},
+      {icon: '<rect x="8" y="1" width="14" height="14" fill="var(--soft)"/>', text: 'Other passes'}];
+    if (lim) { items.push({icon: '<line x1="1" x2="29" y1="8" y2="8" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>', text: 'Published coil limit leaving the final pass: ' + lim + '\u00a0°C'}); }
+    return s + '</svg>' + legend(items);
   }

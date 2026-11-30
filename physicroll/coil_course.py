@@ -350,7 +350,7 @@ def timeline(pass_row, inputs, coil):
     """The timeline of one pass. ``pass_row``: ``{'label', 'src', 'run_speed_m_s'}`` (``src``
     the route's pass with its gauges); ``inputs``: the values of ``resolve``; ``coil``:
     ``{'entry_coil_radius_m', 'entry_core_radius_m', 'exit_core_radius_m'}``."""
-    name = sc.pass_name(pass_row['label'], pass_row['src'])
+    name = sc.pass_name(pass_row['label'], pass_row['src'], pass_row.get('is_case_pass'))
     H = pass_row['src']['entry_thickness_m']
     h = pass_row['src']['exit_thickness_m']
     if not (H > 0 and h > 0):
@@ -538,7 +538,7 @@ def section(case, checked=None):
     radius = vals.get('entry_coil_radius_m')
     for lab in chain:
         p = by_label[lab]
-        name = sc.pass_name(lab, p['src'])
+        name = sc.pass_name(lab, p['src'], p.get('is_case_pass'))
         if missing:
             tl = _not('NOT_COMPUTED_NEEDS_INPUT', f'The coil timeline of {name} is not '
                       f'computed: it needs {missing_words(missing)}.', missing=list(missing))

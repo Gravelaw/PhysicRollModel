@@ -8,13 +8,14 @@ import copy
 import json
 import math
 import os
-import time
 import unittest
 
 from physicroll import band_diagnosis as bd
 from physicroll import band_report
 from physicroll import band_width as bw
 from physicroll import roll_skin as rs
+from tests import run_time
+from tests.run_time import Reference
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 K, RHO_C, R, V = 40.0, 7850 * 470.0, 0.135, 10.0
@@ -131,14 +132,16 @@ class CycleTests(unittest.TestCase):
         self.assertIsNone(u['per_unit_backup_excess'])
 
     def test_budget_nine_weights(self):
-        t0 = time.perf_counter()
-        for i in range(9):
-            arcs = _cycle_arcs(1.0)
-            arcs[2]['htc_w_m2k'] = 50 + 3000 * (0.6 + 0.07 * i) * 6
-            rs.unit_solutions(conductivity_w_mk=K, volumetric_heat_capacity_j_m3k=RHO_C,
-                              revolution_time_s=T_REV, arcs=arcs, coolant_temperature_k=313.15,
-                              tolerance_k=bw.SURFACE_CYCLE_TOLERANCE_K)
-        self.assertLess(time.perf_counter() - t0, 3.0 * 2)    # budget 3 s (x2 for slow hosts)
+        # budget 3 s (record: the limit was 2 x 3 s); a ratio to a reference workload
+        with Reference('nine roll-skin weights') as ref:
+            for i in range(9):
+                arcs = _cycle_arcs(1.0)
+                arcs[2]['htc_w_m2k'] = 50 + 3000 * (0.6 + 0.07 * i) * 6
+                rs.unit_solutions(conductivity_w_mk=K, volumetric_heat_capacity_j_m3k=RHO_C,
+                                  revolution_time_s=T_REV, arcs=arcs,
+                                  coolant_temperature_k=313.15,
+                                  tolerance_k=bw.SURFACE_CYCLE_TOLERANCE_K)
+        run_time.check(self, 'nine roll-skin weights', ref.record())
 
     def test_time_scales(self):
         s = rs.time_scales(conductivity_w_mk=K, volumetric_heat_capacity_j_m3k=RHO_C,
@@ -225,9 +228,9 @@ class EngineSectionTests(unittest.TestCase):
         cls.a = bd.diagnose(raw)
         lay = copy.deepcopy(raw)
         lay['width_model']['circumferential_layout'] = copy.deepcopy(LAYOUT)
-        t0 = time.perf_counter()
-        cls.b = bd.diagnose(lay)
-        cls.cost = time.perf_counter() - t0
+        with Reference('diagnose with the circumferential layout') as ref:
+            cls.b = bd.diagnose(lay)
+        cls.cost = ref.record()
 
     def test_not_supplied(self):
         self.assertTrue(self.a['width']['roll_surface_cycle']['not_supplied'])
@@ -292,7 +295,8 @@ class EngineSectionTests(unittest.TestCase):
         self.assertAlmostEqual(rc['worst_mean_coefficient_ratio'], 1, delta=0.01)
 
     def test_cost(self):
-        self.assertLess(self.cost, 60)
+        # record: the limit was 60 s; a ratio to a reference workload (tests/run_time.py)
+        run_time.check(self, 'diagnose with the circumferential layout', self.cost)
 
 
 if __name__ == '__main__':

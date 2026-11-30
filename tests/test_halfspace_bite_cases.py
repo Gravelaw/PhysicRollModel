@@ -12,11 +12,12 @@ value and check the brief's number against ``no_slip_zone.no_slip_zone_thickness
 """
 import json
 import math
-import time
 import unittest
 from pathlib import Path
 
 from physicroll import halfspace_bite as hb
+from tests import run_time
+from tests.run_time import Reference
 
 YS = 230e6
 Y_PUB = YS * math.sqrt(3) / 2
@@ -217,10 +218,10 @@ class ScheduleAndCapTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        start = time.perf_counter()
-        cls.battery = _schedule('battery_foil')
-        cls.lengthwise = _schedule('lengthwise_bands')
-        cls.elapsed = time.perf_counter() - start
+        with Reference('the 13 demo passes on the half-space model, cold') as ref:
+            cls.battery = _schedule('battery_foil')
+            cls.lengthwise = _schedule('lengthwise_bands')
+        cls.elapsed = ref.record()
         cls.cap003 = _solve(50e-6, 25e-6, mu=0.03, **CAP_ARGS)
 
     def test_demo_schedules(self):
@@ -233,7 +234,8 @@ class ScheduleAndCapTests(unittest.TestCase):
         for (label, r), force in zip(self.lengthwise, LENGTHWISE_FORCES):
             self.assertEqual(r['zone_structure'], 'A F')
             self.assertLess(_rel(r['force_per_width_n_m'], force), 5e-6)
-        self.assertLess(self.elapsed, 30.0)
+        # (record: the limit was 30 s); a ratio to a reference workload (tests/run_time.py)
+        run_time.check(self, 'the 13 demo passes on the half-space model, cold', self.elapsed)
 
     def test_forward_slip_is_taken_at_the_slip_reversal(self):
         """Ruling of 2026-11-20: forward slip from h_p at the E/F boundary; the no-slip zone

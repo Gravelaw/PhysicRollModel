@@ -68,6 +68,7 @@ padding:10px 16px;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .q .help{font-size:.88rem;color:var(--soft);margin:.1rem 0 .4rem}
 .q.bad{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
 .q .err{color:var(--red);font-weight:600;font-size:.9rem}
+#bp-err:empty{display:none}
 .q.flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%{background:var(--panel)}100%{background:transparent}}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;border:0;margin:0;padding:0}
@@ -89,6 +90,8 @@ border:1px solid currentColor}
 .origin{display:inline-flex;flex-wrap:wrap;gap:.2rem .6rem;font-size:.85rem;border:0;margin:.3rem 0 0;padding:0}
 .origin label{display:inline-flex;gap:.25rem;align-items:center}
 select{padding:.4rem;border:1px solid var(--line);border-radius:5px;background:var(--card);max-width:100%}
+/* the product search: as wide as its placeholder needs, never wider than the screen */
+.prodsearch{width:min(24rem,100%);padding:.4rem;border:1px solid var(--line);border-radius:5px;background:var(--card)}
 details.more{border:1px solid var(--line);border-radius:8px;padding:.4rem .8rem;margin:.8rem 0;
 background:var(--paper)}
 details.more>summary{cursor:pointer;font-weight:700;padding:.3rem 0}
@@ -149,7 +152,7 @@ svg .mark:focus{outline:none}
 svg .mark:focus>*:first-child{stroke:var(--ink);stroke-width:3}
 .legend{list-style:none;padding:0;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.88rem}
 .legend li{display:flex;align-items:center;gap:.35rem}
-.legend svg{width:30px;height:16px;flex:none}
+.legend svg,.fig .legend svg{width:30px;height:16px;flex:none}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);
 padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
 .poslist{list-style:none;padding:0;margin:.3rem 0}
@@ -410,6 +413,7 @@ padding:14px;background:var(--card);min-height:100%}
 .wayline{margin:0 0 .4rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline}
 .need{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--out);
 border:1px solid currentColor;border-radius:4px;padding:0 .35rem}
+.need.quiet{color:var(--soft);font-weight:600}
 .setup-targets{border-width:2px}
 .st,.cnt,.ws{display:inline-flex;align-items:center;gap:.3em;font-size:.8rem;line-height:1.25;
 padding:.08rem .4rem;border-radius:4px;border:1px solid currentColor;margin:0 .35rem .15rem 0;

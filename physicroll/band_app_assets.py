@@ -98,6 +98,7 @@ padding:10px 16px;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .q .help{font-size:.88rem;color:var(--soft);margin:.1rem 0 .4rem}
 .q.bad{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
 .q .err{color:var(--red);font-weight:600;font-size:.9rem}
+#bp-err:empty{display:none}
 .q.flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%{background:var(--panel)}100%{background:transparent}}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;border:0;margin:0;padding:0}
@@ -119,6 +120,8 @@ border:1px solid currentColor}
 .origin{display:inline-flex;flex-wrap:wrap;gap:.2rem .6rem;font-size:.85rem;border:0;margin:.3rem 0 0;padding:0}
 .origin label{display:inline-flex;gap:.25rem;align-items:center}
 select{padding:.4rem;border:1px solid var(--line);border-radius:5px;background:var(--card);max-width:100%}
+/* the product search: as wide as its placeholder needs, never wider than the screen */
+.prodsearch{width:min(24rem,100%);padding:.4rem;border:1px solid var(--line);border-radius:5px;background:var(--card)}
 details.more{border:1px solid var(--line);border-radius:8px;padding:.4rem .8rem;margin:.8rem 0;
 background:var(--paper)}
 details.more>summary{cursor:pointer;font-weight:700;padding:.3rem 0}
@@ -179,7 +182,7 @@ svg .mark:focus{outline:none}
 svg .mark:focus>*:first-child{stroke:var(--ink);stroke-width:3}
 .legend{list-style:none;padding:0;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.88rem}
 .legend li{display:flex;align-items:center;gap:.35rem}
-.legend svg{width:30px;height:16px;flex:none}
+.legend svg,.fig .legend svg{width:30px;height:16px;flex:none}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);
 padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
 .poslist{list-style:none;padding:0;margin:.3rem 0}
@@ -440,6 +443,7 @@ padding:14px;background:var(--card);min-height:100%}
 .wayline{margin:0 0 .4rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline}
 .need{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--out);
 border:1px solid currentColor;border-radius:4px;padding:0 .35rem}
+.need.quiet{color:var(--soft);font-weight:600}
 .setup-targets{border-width:2px}
 .st,.cnt,.ws{display:inline-flex;align-items:center;gap:.3em;font-size:.8rem;line-height:1.25;
 padding:.08rem .4rem;border-radius:4px;border:1px solid currentColor;margin:0 .35rem .15rem 0;
@@ -760,6 +764,10 @@ APP_JS = r''''use strict';
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
       }
+      // the "where this value comes from" radios of the field follow at once (they were drawn
+      // before the value changed; the side panel already counts the new origin)
+      var og = S.answers.origins[id] || 'preset';
+      app.querySelectorAll('input[data-origin="' + id + '"]').forEach(function (r) { r.checked = r.value === og; });
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }
@@ -803,6 +811,9 @@ APP_JS = r''''use strict';
   // SPEC24 package 10: the way in ("What do you want to solve?") and its steps
   function way() { return S.wayIn || 'causes'; }
   function isSetup() { return S.wayIn === 'setup'; }
+  // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
+  function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  function qWord(q) { var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording; }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
   // end of "What are you rolling?" (SPEC24 package 10 review)
@@ -959,7 +970,7 @@ APP_JS = r''''use strict';
     for (var i = 0; i < slots.length; i++) { slots[i].innerHTML = noticeHtml(slots[i].getAttribute('data-notice')); }
   }
   function staleNote() {
-    return S.modelStale ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
+    return staleShown() ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
   }
   function applyReconciled(data) {
     var notes = (data && data.reconciled) || [], patch = (data && data.answers_patch) || {};
@@ -972,11 +983,19 @@ APP_JS = r''''use strict';
     });
     return changed;
   }
+  // review round 2: the set-up path's one required answer (the product) left empty reads as a
+  // required answer, not as a mistake, until the person first tries to run; after that attempt
+  // it is marked in red as any other answer
+  function quietErr(id) { return isSetup() && id === 'product' && !val('product') && !S.runTried; }
+  function shownErr(id) { return quietErr(id) ? '' : (S.errors[id] || ''); }
+  function shownErrIds() { return Object.keys(S.errors).filter(function (k) { return !quietErr(k); }); }
+  // the drawing kept from before an answer that is not accepted: not said for a quiet one
+  function staleShown() { return S.modelStale && (!!S.generalError || shownErrIds().length > 0 || !Object.keys(S.errors).length); }
   function markErrors() {
     var nodes = app.querySelectorAll('.q');
     for (var i = 0; i < nodes.length; i++) {
       var id = nodes[i].getAttribute('data-q');
-      var bad = S.errors[id];
+      var bad = shownErr(id);
       nodes[i].classList.toggle('bad', !!bad);
       var slot = nodes[i].querySelector('.err');
       if (slot) { slot.textContent = bad || ''; }
@@ -1042,7 +1061,7 @@ APP_JS = r''''use strict';
 
   function chipGroup(q, ctx, choices, current, unknownLabel) {
     var name = ctx.prefix + '-' + q.id;
-    var h = '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>';
+    var h = '<fieldset class="chips"><legend class="sr">' + esc(qWord(q)) + '</legend>';
     choices.forEach(function (c, i) {
       h += '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i +
         '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '"' +
@@ -1176,12 +1195,12 @@ APP_JS = r''''use strict';
   function renderQ(q, ctx) {
     ctx = ctx || FORM;
     return '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
-      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : q.wording) +
+      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q)) +
       (q.ask_first ? '' : '') + '</label>' +
-      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : q.help) + '</p>' +
+      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       widget(q, ctx) + typicalLine(q, ctx) + originMark(q, ctx) +
-      '<div class="err" role="alert">' + esc(S.errors[q.id] || '') + '</div></div>';
+      '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 
   function parseNums(text) {
@@ -1435,10 +1454,10 @@ APP_JS = r''''use strict';
         '" value="' + esc(mm) + '"><span class="unit">mm</span><button type="button" class="btn" data-band-del="' + i +
         '" aria-label="Delete band ' + (i + 1) + '">Delete</button></li>';
     }).join('') + '</ol>';
-    return staleNote() + '<div class="drawing' + (S.modelStale ? ' stale' : '') + '"><div>' + svg + legend([LEG_BAND, {icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)"/>', text: 'Coolant nozzle (for orientation)'}]) +
+    return staleNote() + '<div class="drawing' + (staleShown() ? ' stale' : '') + '"><div>' + svg + legend([LEG_BAND, {icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)"/>', text: 'Coolant nozzle (for orientation)'}]) +
       '</div><div class="side">' + (pos.length ? list : '<p class="empty">No bands placed yet. Click on the strip, or add one here.</p>') +
-      '<div class="numrow"><label class="sr" for="bp-new">New band position in mm</label><input type="number" step="1" id="bp-new" placeholder="mm from edge">' +
-      '<button type="button" class="btn" data-band-add="1">Add band</button></div>' +
+      '<div class="numrow"><label class="sr" for="bp-new">New band position in mm</label><input type="number" step="1" id="bp-new" placeholder="mm from edge" aria-describedby="bp-err">' +
+      '<button type="button" class="btn" data-band-add="1">Add band</button></div><p class="err" id="bp-err" role="alert">' + esc(S.bandErr || '') + '</p>' +
       '<p class="small soft">Strip ' + mmInt(m.strip.width_m) + ' wide. ' + (pos.length ? '<button type="button" class="btn link" data-band-clear="1">Clear all ("Don\'t know")</button>' : '') + '</p></div></div>';
   }
 
@@ -1463,9 +1482,9 @@ APP_JS = r''''use strict';
     var ev = m.valve_events.length ? '<p class="small">Valve events (dotted ring on the drawing): ' + esc(m.valve_events.map(function (e) {
       return 'nozzle' + (e.numbers.length > 1 ? 's ' : ' ') + e.numbers.join(', ') + ' at flow ' + sig(e.level, 2) + ' for ' + sig(e.duration_s, 3) + ' s';
     }).join('; ')) + '.</p>' : '';
-    return staleNote() + '<div class="' + (S.modelStale ? 'stale' : '') + '">' + svg + legend([{icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>', text: 'Healthy'},
+    return staleNote() + '<div class="' + (staleShown() ? 'stale' : '') + '">' + svg + legend([{icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>', text: 'Healthy'},
       {icon: '<circle cx="15" cy="8" r="6" fill="url(#half)" stroke="var(--ink)" stroke-width="1.5"/>', text: 'Weak (flow ' + M.weak_nozzle_level + ')'},
-      {icon: '<circle cx="15" cy="8" r="6" fill="var(--ink)" stroke="var(--ink)"/>', text: 'Blocked'}, LEG_BAND].concat(m.valve_events.length ? [{icon: '<circle cx="15" cy="8" r="6" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="2 2"/>', text: 'Valve event'}] : [])) +
+      {icon: '<circle cx="15" cy="8" r="6" fill="var(--ink)" stroke="var(--ink)"/>', text: 'Blocked'}].concat(isSetup() ? [] : [LEG_BAND]).concat(m.valve_events.length ? [{icon: '<circle cx="15" cy="8" r="6" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="2 2"/>', text: 'Valve event'}] : [])) +
       '<p class="small" aria-live="polite" data-nozstatus="1">' + (known ? (h.weak + ' weak, ' + h.blocked + ' blocked of ' + h.nozzles.length +
       ' nozzles. <button type="button" class="btn link" data-noz-reset="1">Set back to "Don\'t know"</button>') :
       'Nozzle state: "Don\'t know" (nobody has checked; the model uses full flow). Click a nozzle to mark it; the others then count as healthy.') + '</p>' +
@@ -1703,10 +1722,25 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ thinner or thicker
   function shortLabel(l) { return String(l || '').split(' ')[0]; }
+  // the pass code of a route label ("S1 0.260->0.135 mm" -> "S1"), or '' when it has none
+  function passCode(l) { var c = shortLabel(l); return /^[A-Z]{1,4}\d{1,2}$/.test(c) ? c : ''; }
+  // a gauge for an axis label: always µm, so that one axis never mixes mm and µm
+  function um(m) { return isNum(m) ? sig(m * 1e6, 3) : '–'; }
+  var HATCH = '<pattern id="mh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--soft)"/></pattern>';
+  var HATCH_WORDS = {not_credible: 'not credible, left out', outside_model_range: 'outside the model\'s range, left out', no_bite: 'no roll-gap result, left out'};
+  function hatchKind(p) { return p.not_credible ? 'not_credible' : p.outside_model_range ? 'outside_model_range' : p.no_bite ? 'no_bite' : null; }
   function multiples(gv) {
+    var ps = gv.passes, n = ps.length;
+    var codes = ps.some(function (p) { return passCode(p.label); });
+    var kinds = []; ps.forEach(function (p) { var k = hatchKind(p); if (k && kinds.indexOf(k) < 0) { kinds.push(k); } });
+    // the hatched passes once, under the charts (never as text inside the narrow hatched band)
+    var leg = kinds.length ? legend(kinds.map(function (k) {
+      return {icon: '<defs>' + HATCH + '</defs><rect x="8" y="1" width="14" height="14" fill="url(#mh)"/>', text: 'Hatched pass: ' + HATCH_WORDS[k]};
+    })) : '';
     return '<div class="multiples">' + gv.quantities.map(function (qt) {
       var f = qt.unit === 'um' ? 1e6 : qt.unit === 'mpa' ? 1e-6 : 1;
-      var ps = gv.passes, n = ps.length, w = 300, h = 170, l = 46, r = 12, t = 16, b = 46;
+      // text 13 units in a 300-unit drawing: at least 11 px on a 390 px phone and on desktop
+      var w = 300, h = 176 + (codes ? 15 : 0), l = 50, r = 14, t = 14, b = 44 + (codes ? 15 : 0), fs = 13;
       var vals = ps.map(function (p) { var v = p.values[qt.key]; return isNum(v) && !p.not_credible ? v * f : null; });
       var ok = vals.filter(isNum);
       var lo = Math.min.apply(null, ok.concat([0])), hi = Math.max.apply(null, ok.concat([0]));
@@ -1714,53 +1748,70 @@ APP_JS = r''''use strict';
       function X(i) { return l + (n === 1 ? (w - l - r) / 2 : i * (w - l - r) / (n - 1)); }
       function Y(v) { return t + (hi - v) / (hi - lo) * (h - t - b); }
       var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(qt.label + ' for each pass, thickest on the left, thinnest on the right') + '">';
+      s += '<defs>' + HATCH + '</defs>';
       ps.forEach(function (p, i) {
-        if (p.not_credible || p.no_bite || p.outside_model_range) {
-          s += '<rect x="' + (X(i) - 14) + '" y="' + t + '" width="28" height="' + (h - t - b) + '" fill="url(#mh)" opacity=".7"/>' +
-            '<text x="' + X(i) + '" y="' + (t + 12) + '" font-size="9" text-anchor="middle">' + (p.not_credible ? 'not credible' : p.outside_model_range ? 'outside range' : 'no result') + '</text>';
-        }
+        if (hatchKind(p)) { s += '<rect x="' + (X(i) - 12) + '" y="' + t + '" width="24" height="' + (h - t - b) + '" fill="url(#mh)" opacity=".7"/>'; }
       });
-      s += '<defs><pattern id="mh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--soft)"/></pattern></defs>';
       s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
-      s += '<text x="' + (l - 4) + '" y="' + (Y(hi) + 4) + '" font-size="10" text-anchor="end" class="softtext">' + sig(hi, 3) + '</text>';
-      s += '<text x="' + (l - 4) + '" y="' + (Y(lo) + 4) + '" font-size="10" text-anchor="end" class="softtext">' + sig(lo, 3) + '</text>';
+      s += '<text x="' + (l - 5) + '" y="' + (Y(hi) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(hi, 3) + '</text>';
+      s += '<text x="' + (l - 5) + '" y="' + (Y(lo) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(lo, 3) + '</text>';
       var pts = [];
       vals.forEach(function (v, i) { if (isNum(v)) { pts.push(X(i) + ',' + Y(v)); } });
       if (pts.length > 1) { s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--blue)" stroke-width="2"/>'; }
+      var yl = h - b + 18;
       vals.forEach(function (v, i) {
         if (isNum(v)) {
           var words = ps[i].label + ': ' + sig(v, 3) + ' ' + qt.unit_label + ' (' + ps[i].credibility_words + ')';
           s += '<g class="mark" tabindex="0" data-tip="' + esc(words) + '" aria-label="' + esc(words) + '"><circle cx="' + X(i) + '" cy="' + Y(v) + '" r="4.5" fill="var(--blue)"/></g>';
         }
-        s += '<text x="' + X(i) + '" y="' + (h - b + 16) + '" font-size="10" text-anchor="middle">' + esc(shortLabel(ps[i].label)) + '</text>';
-        s += '<text x="' + X(i) + '" y="' + (h - b + 29) + '" font-size="9" text-anchor="middle" class="softtext">' + esc(gauge(ps[i].exit_thickness_m)) + '</text>';
+        if (codes) { s += '<text x="' + X(i) + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(ps[i].label)) + '</text>'; }
+        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? 15 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
       });
-      s += '<text x="' + (w - r) + '" y="' + (h - 4) + '" font-size="9" text-anchor="end" class="softtext">thinner →</text>';
+      s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge, µm; thinner →</text>';
       return '<figure><figcaption>' + esc(qt.label) + ' (' + esc(qt.unit_label) + ')</figcaption>' + s + '</svg><p class="small soft">' + esc(qt.reading) + '</p></figure>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + leg;
   }
 
   // ------------------------------------------------------------------ temperature
+  // its own phone layout (drawn at the width it is shown, as the strip drawing): text 13 units
+  // at about one screen pixel each; passes named by code or exit gauge, always in µm; the limit
+  // and the two bar shades explained in the legend under it, value labels kept clear of the line
   function tempSvg(tv) {
-    var rows = tv.rows, n = rows.length, w = 640, h = 220, l = 46, r = 16, t = 20, b = 50;
+    // thickest to thinnest exit gauge, as the "Thinner or thicker" charts beside it; passes of
+    // the same exit gauge (or none known) keep their schedule order
+    var rows = tv.rows.map(function (x, i) { return {x: x, i: i}; }).sort(function (a, b) {
+      var ga = isNum(a.x.exit_thickness_m) ? a.x.exit_thickness_m : -1, gb = isNum(b.x.exit_thickness_m) ? b.x.exit_thickness_m : -1;
+      return gb - ga || a.i - b.i;
+    }).map(function (o) { return o.x; });
+    var n = rows.length, narrow = window.innerWidth < 600;
+    var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;
+    var codes = rows.some(function (x) { return passCode(x.label); });
+    var h = 230 + (codes ? 16 : 0), l = 12, r = 12, t = 20, b = 44 + (codes ? 16 : 0);
     var lim = tv.battery_limits_apply && tv.coil_limits_c ? tv.coil_limits_c.leaving_final_pass : null;
     var hi = Math.max.apply(null, rows.map(function (x) { return x.value_c; }).concat([lim || 0, 100]));
     function Y(v) { return t + (1 - v / hi) * (h - t - b); }
-    var bw = Math.min(60, (w - l - r) / n * 0.6);
+    var bw = Math.min(60, (w - l - r) / n * 0.7);
     var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Modelled strip exit temperature per pass' + (lim ? ' against the published coil limit of ' + lim + ' °C' : '') + '">';
     s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
+    if (lim) { s += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>'; }
     rows.forEach(function (x, i) {
-      var cx = l + (i + 0.5) * (w - l - r) / n;
-      s += '<g class="mark" tabindex="0" data-tip="' + esc(x.label + ': ' + degc(x.value_c)) + '" aria-label="' + esc(x.label + ': ' + degc(x.value_c)) + '">' +
+      var cx = l + (i + 0.5) * (w - l - r) / n, name = x.pass_name || x.label;
+      var tip = name + ': ' + degc(x.value_c) + (x.is_final_pass ? ' (final pass)' : '');
+      s += '<g class="mark" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
         '<rect x="' + (cx - bw / 2) + '" y="' + Y(x.value_c) + '" width="' + bw + '" height="' + (Y(0) - Y(x.value_c)) + '" fill="' + (x.is_final_pass ? 'var(--ink)' : 'var(--soft)') + '"/></g>';
-      s += '<text x="' + cx + '" y="' + (Y(x.value_c) - 4) + '" font-size="11" text-anchor="middle">' + degc(x.value_c) + '</text>';
-      s += '<text x="' + cx + '" y="' + (h - b + 16) + '" font-size="10" text-anchor="middle">' + esc(shortLabel(x.label)) + (x.is_final_pass ? ' (final)' : '') + '</text>';
+      // the value above its bar; inside the bar's top when the limit line runs there
+      var above = Y(x.value_c) - 5, inside = lim && Math.abs(above - 4 - Y(lim)) < fs + 2;
+      s += '<text x="' + cx + '" y="' + (inside ? Y(x.value_c) + fs + 3 : above) + '" font-size="' + fs + '" text-anchor="middle"' + (inside ? ' style="fill:var(--card)"' : '') + '>' + esc(narrow ? String(Math.round(x.value_c)) : degc(x.value_c)) + '</text>';
+      var yl = h - b + 18;
+      if (codes) { s += '<text x="' + cx + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(x.label)) + '</text>'; }
+      s += '<text x="' + cx + '" y="' + (yl + (codes ? 16 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(x.exit_thickness_m)) + '</text>';
     });
-    if (lim) {
-      s += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>' +
-        '<text x="' + (w - r) + '" y="' + (Y(lim) - 5) + '" font-size="11" text-anchor="end">published coil limit leaving the final pass: ' + lim + ' °C</text>';
-    }
-    return s + '</svg>';
+    s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge of each pass, µm; thinner →</text>';
+    if (narrow) { s += '<text x="' + l + '" y="' + (t - 6) + '" font-size="' + fs + '" class="softtext">values in °C</text>'; }
+    var items = [{icon: '<rect x="8" y="1" width="14" height="14" fill="var(--ink)"/>', text: 'Final pass of a route'},
+      {icon: '<rect x="8" y="1" width="14" height="14" fill="var(--soft)"/>', text: 'Other passes'}];
+    if (lim) { items.push({icon: '<line x1="1" x2="29" y1="8" y2="8" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>', text: 'Published coil limit leaving the final pass: ' + lim + '\u00a0°C'}); }
+    return s + '</svg>' + legend(items);
   }
   // ------------------------------------------------------------------ front screen
   // SPEC24 package 10: "What do you want to solve?", one card per way in (band_plain.WAYS_IN)
@@ -1862,9 +1913,9 @@ APP_JS = r''''use strict';
   function productBlock() {
     var q = Q.product, v = val('product');
     var help = isSetup() ? M.setup_words.product_help : q.help;
-    var need = isSetup() && !v ? '<span class="need">needed</span>' : '';
-    var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(q.wording) + need + '</label>' +
-      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" placeholder="Type to search, for example battery" value="' +
+    var need = isSetup() && !v ? '<span class="need' + (quietErr('product') ? ' quiet' : '') + '">needed</span>' : '';
+    var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(qWord(q)) + need + '</label>' +
+      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" class="prodsearch" placeholder="Search products, for example battery" value="' +
       esc(S.prodFilter || '') + '" aria-controls="f-in-product"></div><div class="numrow" style="margin-top:.4rem"><select id="f-in-product" data-select="product"><option value="null">Not chosen</option>';
     var filt = (S.prodFilter || '').toLowerCase();
     M.products.forEach(function (g) {
@@ -1876,7 +1927,7 @@ APP_JS = r''''use strict';
     });
     h += '</select><button type="button" class="btn" data-defaults="1"' + (v ? '' : ' disabled') + '>Fill in typical values for this product</button></div>';
     if (S.productInfo) { h += '<div class="banner small" role="status">' + S.productInfo + '</div>'; }
-    return h + '<div class="err" role="alert">' + esc(S.errors.product || '') + '</div></div>';
+    return h + '<div class="err" role="alert">' + esc(shownErr('product')) + '</div></div>';
   }
 
   function stepRolling() {
@@ -1884,10 +1935,11 @@ APP_JS = r''''use strict';
     var h = '<h2>' + n + '. What are you rolling?</h2>';
     var passQs = ['entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed'].filter(function (id) { return shown(Q[id]); }).map(function (id) { return renderQ(Q[id]); }).join('');
     if (isSetup()) {
-      // SPEC24 package 10: the route on top (the passes in rolling order), the product required
-      h += '<p class="howto">The passes of the route, the product they make and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
-      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
+      // SPEC24 package 10: the route (the passes in rolling order) and the product, required;
+      // finding 9: the one required answer first, so that a phone does not hide it below the route
+      h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
       h += productBlock();
+      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
       h += '<h3>' + esc(M.setup_words.pass_heading) + '</h3><p class="howto">' + esc(M.setup_words.pass_howto) + '</p>' + passQs;
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += setupGroupArea();
@@ -1924,7 +1976,12 @@ APP_JS = r''''use strict';
     h += '<h3>The key mill values</h3>';
     h += M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); })
       .map(function (q) { return renderQ(q); }).join('');
-    h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+    // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
+    if (isSetup()) {
+      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + renderQ(Q.nozzle_levels) + '</details>';
+    } else {
+      h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+    }
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
     h += '<details class="more" data-more="mill"' + (S.openMore && S.openMore.mill ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
       groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
@@ -1973,18 +2030,18 @@ APP_JS = r''''use strict';
     var box = document.getElementById('side');
     if (!box) { return; }
     var a = askFirstUnknown();
-    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
+    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
-      Object.keys(S.errors).length ? '<p class="err" role="alert">One answer needs a look: ' + esc(Object.keys(S.errors).map(function (k) { return Q[k] ? Q[k].wording : k; }).join(', ')) + '</p>' :
+      shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
       S.check ? '<p class="small">The tool accepts these inputs.</p>' : '<p class="small soft">Checking the inputs…</p>';
-    box.innerHTML = '<h2>What the tool has so far</h2>' + (S.modelStale ? '<p class="small soft">As last accepted:</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+    box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">As last accepted:</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       askLine + st;
     var rb = document.getElementById('runmsg');
     if (rb) {
-      var bad = S.generalError || Object.keys(S.errors).length;
+      var bad = S.generalError || shownErrIds().length;
       rb.className = 'msg' + (bad ? ' err' : '');
-      rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready to check.' + alongReadyLine() + ' What moves it is offered on the result, as its own step.' : 'Choose the product before checking.') :
+      rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
   }
@@ -2048,7 +2105,7 @@ APP_JS = r''''use strict';
     var title = run.status === 'cancelled' ? 'This run was cancelled' : run.status === 'interrupted' ? 'This run was interrupted' : 'The screening could not be run';
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
-      (q ? '<p>The answer to look at: <strong>' + esc(q.wording) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
+      (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
       '<button type="button" class="btn" data-rerun="' + run.id + '" data-profile="' + run.profile + '">Run the same inputs again</button></section></div>';
   }
@@ -2130,7 +2187,7 @@ APP_JS = r''''use strict';
   function pendingBar() {
     var ids = Object.keys(S.pending);
     if (!ids.length) { return ''; }
-    return '<div class="pending noprint" role="status"><span>Changed answers: ' + esc(ids.map(function (i) { return Q[i].wording + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
+    return '<div class="pending noprint" role="status"><span>Changed answers: ' + esc(ids.map(function (i) { return qWord(Q[i]) + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
       '</span><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard the changes</button></div>';
   }
 
@@ -2146,7 +2203,7 @@ APP_JS = r''''use strict';
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
       '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
-      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations that comes with the tool (limitations.md).</p>';
+      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p>';
   }
 
   function profileLine(sum, run) {
@@ -2328,6 +2385,7 @@ APP_JS = r''''use strict';
   function renderResult(st) {
     var sum = st.summary, run = st.run;
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
+    setTopbar('causes');
     S.summary = sum;
     S.resultGeometry = sum.strip_view.available ? {nozzles: sum.strip_view.nozzles, strip_start_m: sum.strip_view.strip_start_m} : null;
     var fam = sum.family.observed;
@@ -3101,9 +3159,14 @@ APP_JS = r''''use strict';
   var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
     causes: 'Shortlist of causes from a screening model, not compared with plant data',
     setup: 'Margins from a screening model against published limits: not a verdict'};
-  function setTopbar() {
-    var sm = document.querySelector('.topbar .brand small');
-    if (sm) { sm.textContent = TOPBAR_SUB[S.view === 'front' ? 'front' : way()]; }
+  // the app's title by way in (finding 9): a set-up check is not a band screening
+  var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
+  function setTopbar(kind) {
+    var k = kind || (S.view === 'front' ? 'front' : way());
+    var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
+    if (sm) { sm.textContent = TOPBAR_SUB[k]; }
+    if (t) { t.textContent = TOPBAR_TITLE[k]; }
+    document.title = TOPBAR_TITLE[k];
   }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
@@ -3148,7 +3211,7 @@ APP_JS = r''''use strict';
     var known = cs.some(function (c) { return c.name === v; });
     return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
       cs.map(function (c) {
-        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.sources.length ? ' — ' + c.sources.join(', ') + (c.read_tag ? ', read as ' + c.read_tag : '') : '');
+        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.provenance ? ' — ' + c.provenance : '');
         return '<option value="' + esc(JSON.stringify(c.name)) + '"' + (c.name === v ? ' selected' : '') + '>' + esc(lab) + '</option>';
       }).join('') + (v && !known ? '<option value="' + esc(JSON.stringify(v)) + '" selected>' + esc(v) + ' (not a class of this product)</option>' : '') + '</select>';
   }
@@ -3295,6 +3358,14 @@ APP_JS = r''''use strict';
   function offerCard(sum, run) {
     var o = sum.sensitivity_offer;
     if (!o) { return ''; }
+    // its run already exists (newest first): computed, or being computed; linked, not offered
+    var done = (S.sensRuns || []).filter(function (r) { return r.status === 'done'; })[0];
+    var going = (S.sensRuns || []).filter(function (r) { return r.status === 'queued' || r.status === 'running'; })[0];
+    if (done || going) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">' + (done ? 'Computed: it is its own run, made from this one.' : 'Being computed now, as its own run made from this one.') + '</p>' +
+        '<p><button type="button" class="btn primary" data-open-run="' + esc((done || going).id) + '">' + (done ? 'Open "What moves it"' : 'Show its progress') + '</button></p></section>';
+    }
     return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
       '<p class="takeaway-line">Not computed yet: it is its own step, because it takes minutes.</p><p>' + esc(o.text) + '</p>' +
       '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p></section>';
@@ -3392,7 +3463,7 @@ APP_JS = r''''use strict';
     var sum = st.summary, run = st.run, v = sum.setup_view;
     S.summary = sum;
     S.resultGeometry = null;
-    setTopbar();
+    setTopbar('setup');
     resetGloss();
     var h = '<div class="wrap setup-result">';
     if (!v.available) {
@@ -3430,7 +3501,7 @@ APP_JS = r''''use strict';
     var v = val(q.id);
     if (!Array.isArray(v)) { return null; }
     var name = 'f-' + q.id;
-    return '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+    return '<fieldset class="chips"><legend class="sr">' + esc(qWord(q)) + '</legend>' + q.choices.map(function (c, i) {
       return '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i + '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '">' + esc(c.label) + '</label>';
     }).join('') + '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-l" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(v)) + '" checked>The passes the case file names: ' + esc(v.join(', ')) + '</label></fieldset>';
   }
@@ -3448,7 +3519,9 @@ APP_JS = r''''use strict';
         qs.map(function (q) { return (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q); }).join('') + '</details>';
     }).join('');
   }
-  function alongReadyLine() { var t = (model().setup || {}).along_coil_ready; return t ? ' ' + t : ''; }
+  // the run bar's line: one short sentence for the kind of run chosen (the side panel keeps the
+  // whole sentence with its caveat)
+  function alongReadyLine() { var t = ((model().setup || {}).along_coil_ready_short || {})[S.profile] || ''; return t ? ' ' + t : ''; }
 
   // ------------------------------------------------------------------ the card's charts
   var AC_COL = ['var(--more)', 'var(--less)'], AC_DASH = ['', '6 3'];
@@ -3697,6 +3770,7 @@ APP_JS = r''''use strict';
         if (nav !== S.nav) { return; }
         S.runAnswers = res[0].status === 200 ? res[0].data.answers : null;
         S.baseSummary = res[1] && res[1].status === 200 && res[1].data.summary ? res[1].data.summary : null;
+        S.sensRuns = st.sensitivity_runs || [];
         if (st.summary && st.summary.way_in === 'setup' && S.wayIn !== 'setup') { S.wayIn = 'setup'; }
         renderResult(st);
         if (first) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
@@ -3717,9 +3791,11 @@ APP_JS = r''''use strict';
     settle().then(startRunNow);
   }
   function startRunNow() {
+    S.runTried = true;       // from now on an empty product is marked as any other answer
     if (S.generalError || Object.keys(S.errors).length) {
       var first = Object.keys(S.errors)[0];
       if (first && Q[first]) { goStep(stepOf(first), first); }
+      markErrors(); updateSide();
       return;
     }
     var b = body(), rev = S.rev, nav = S.nav; b.profile = S.profile;
@@ -3759,7 +3835,7 @@ APP_JS = r''''use strict';
       Object.keys(keepVals).forEach(function (k) { S.answers.values[k] = keepVals[k]; if (keepOr[k]) { S.answers.origins[k] = keepOr[k]; } });
       var t = {}; Object.keys(keepVals).forEach(function (k) { t[k] = true; }); S.touched = t;
     }
-    S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null;
+    S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null; S.runTried = false;
     S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
     S.banner = p.kind === 'example' && p.way_in === 'setup' ? 'Loaded "' + p.label + '". Its mill values are synthetic, not your mill.' :
       p.kind === 'example' ? 'Loaded "' + p.label + '". Its observations were generated by the model, not seen on a plant.' :
@@ -3790,6 +3866,18 @@ APP_JS = r''''use strict';
     live.textContent = t;
   }
 
+  // a typed band position outside the strip is refused at the field with a plain message (it
+  // was moved to the edge without a word); clicks, drags and arrow keys stay on the strip
+  function bandInRange(mm, node) {
+    var wmm = Math.round(model().strip.width_m * 1000);
+    var bad = !(mm >= 0 && mm <= wmm);
+    S.bandErr = bad ? mm.toLocaleString('en-GB') + ' mm is not on the strip: it is ' + wmm.toLocaleString('en-GB') +
+      ' mm wide. Enter a position from 0 to ' + wmm.toLocaleString('en-GB') + ' mm from the strip edge.' : null;
+    var box = document.getElementById('bp-err');
+    if (box) { box.textContent = S.bandErr || ''; }
+    if (node) { node.setAttribute('aria-invalid', bad ? 'true' : 'false'); }
+    return !bad;
+  }
   function setBands(list, focusIndex) {
     var wmm = Math.round(model().strip.width_m * 1000);
     list = list.map(function (x) { return Math.max(0, Math.min(wmm, Math.round(x))); });
@@ -3856,7 +3944,10 @@ APP_JS = r''''use strict';
       });
     }
     else if (d.print) { window.print(); }
-    else if (d.drawer !== undefined) { S.drawer = d.drawer === '1'; refreshRuns(); }
+    else if (d.drawer !== undefined) {
+      S.drawer = d.drawer === '1'; refreshRuns();
+      if (!S.drawer) { var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+    }
     else if (d.trywhatif) { tryWhatIf(); }
     else if (d.wstep) {
       var inp = document.getElementById('wi-' + d.wstep); var v = Number(inp.value) + Number(d.d);
@@ -3900,7 +3991,7 @@ APP_JS = r''''use strict';
         setVal('route', rs); render(); checkNow();
       }
     }
-    else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
+    else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv) && bandInRange(nv, nb)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
     else if (d.bandDel !== undefined) { var bl = bandsList().slice(); bl.splice(Number(d.bandDel), 1); setBands(bl); }
     else if (d.bandClear) { setBands([]); }
     else if (d.noz !== undefined && !t.closest('svg').dataset.dragging) { cycleNozzle(Number(d.noz)); }
@@ -3956,7 +4047,11 @@ APP_JS = r''''use strict';
 
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.chip) { var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t); if (ctxOf(t) === 'f') { render(); } }
+    if (d.chip) {
+      var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t);
+      // the step is drawn again: focus goes back to the choice just made, not to the page start
+      if (ctxOf(t) === 'f') { if (t.name) { S.focusSel = 'input[name="' + t.name + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(d.v) : d.v) + '"]'; } render(); }
+    }
     else if (d.select) {
       if (d.select === 'product' && Object.keys(S.suggested).length) {
         S.productInfo = 'You chose another product. The typical values filled in before were for the previous product: fill them in again for this one, or keep and check them.';
@@ -3964,8 +4059,14 @@ APP_JS = r''''use strict';
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
     else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
-    else if (d.preset) { setPreset(d.preset); render(); }
-    else if (d.profile) { S.profile = d.profile; }
+    else if (d.preset) {
+      setPreset(d.preset); render();
+      // the "Loaded ..." notice sits at the top of the step: brought into view when it is above
+      // the screen (on a phone the starting points are far below it)
+      var bn = S.banner && app.querySelector('.banner[role=status]');
+      if (bn && bn.getBoundingClientRect().top < 0) { bn.scrollIntoView({block: 'start'}); }
+    }
+    else if (d.profile) { S.profile = d.profile; updateSide(); }
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); }
@@ -4018,7 +4119,7 @@ APP_JS = r''''use strict';
       if (q.id === 'route' && d.field === 'measured_roll_force_n') { ['measured_provenance', 'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'].forEach(function (k) { delete row[k]; }); }
       storeQuiet(q.id, cur, t);
     }
-    else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '') { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
+    else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '' && bandInRange(Number(t.value), t)) { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
   });
   function storeQuiet(id, v, node) {
     if (ctxOf(node) === 'p') { S.pending[id] = v; var pb = app.querySelectorAll('.pending'); if (!pb.length) { rerenderResult(); } else { var html = pendingBar(); for (var i = 0; i < pb.length; i++) { pb[i].outerHTML = html; } } return; }
@@ -4036,9 +4137,13 @@ APP_JS = r''''use strict';
     } else if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       cycleNozzle(Number(t.dataset.noz)); e.preventDefault();
     } else if (t.id === 'bp-new' && e.key === 'Enter') {
-      var nv = Number(t.value); if (t.value !== '' && isFinite(nv)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
+      var nv = Number(t.value); if (t.value !== '' && isFinite(nv) && bandInRange(nv, t)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
       e.preventDefault();
-    } else if (e.key === 'Escape') { hideTip(); if (S.drawer) { S.drawer = false; renderDrawer(); } }
+    } else if (e.key === 'Escape') {
+      hideTip();
+      // closing "Previous runs" puts focus back on the button that opened it
+      if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+    }
   });
   document.addEventListener('focusin', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-tip')) { showTip(e.target); } });
   document.addEventListener('focusout', hideTip);
@@ -4152,7 +4257,7 @@ APP_JS = r''''use strict';
     if (S.whatifError) { rerenderResult(); return; }
     var words = Object.keys(ch).map(function (k) {
       return k === 'nozzle_levels' ? 'nozzle ' + (Number(nozSel.value) + 1) + ' ' + document.getElementById('wi-nozstate').value :
-        Q[k].wording + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
+        qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
     api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
@@ -4179,7 +4284,7 @@ APP_JS = r''''use strict';
   }
   function newScreening() {
     S.answers = {values: {}, origins: {}, own_mill: false, name: ''}; S.touched = {}; S.presetId = 'foil_mill';
-    setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.step = 'see'; S.wayIn = null; S.setupPass = null;
+    setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.runTried = false; S.step = 'see'; S.wayIn = null; S.setupPass = null;
     stopPoll(); renderFront();
   }
   // SPEC24 package 10: a card of the front screen opens the first step of its way in; the answers

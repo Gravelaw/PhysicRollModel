@@ -3545,8 +3545,11 @@ def _route_friction_block(r):
     if _bad(rf):
         return ''.join(out) + _state_p(_bad(rf))
     rows, words = [], []
-    for x in rf.get('rows') or []:
-        name = ('the pass under study' if x.get('label') == 'case pass'
+    from .setup_check import route_friction_rows
+    # by pass identity (0: the record of the pass under study), never by label: a route row
+    # may be labelled 'case pass' too
+    for i, x in sorted(route_friction_rows(r).items()):
+        name = ('the pass under study' if i == 0 else x['label'] if x.get('label') == 'case pass'
                 else _sc_short_label(x.get('label')))
         ends = x.get('flow_stress_ends') or {}
         rc = x.get('roll_contact') or {}
@@ -7735,10 +7738,10 @@ def _key_numbers(r):
     def used_value(key, unit=''):
         text = _n(used[key], unit=unit)
         if p[key] is None:        # SPEC26: a friction left empty for a logged roll force
-            rows = [x for x in (_get(r, 'process', 'route_friction', 'rows') or [])
-                    if x.get('label') == 'case pass']
+            from .setup_check import route_friction_rows
+            row = route_friction_rows(r).get(0)       # the record of the pass under study
             from . import band_process as bproc
-            return (_e(bproc.friction_cell_words(rows[0])) if rows
+            return (_e(bproc.friction_cell_words(row)) if row is not None
                     else text + ' (none entered)')
         if used[key] != p[key]:
             text += f' (computed; supplied {_n(p[key], unit=unit)})'

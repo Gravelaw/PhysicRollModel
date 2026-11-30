@@ -4,9 +4,14 @@
   var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
     causes: 'Shortlist of causes from a screening model, not compared with plant data',
     setup: 'Margins from a screening model against published limits: not a verdict'};
-  function setTopbar() {
-    var sm = document.querySelector('.topbar .brand small');
-    if (sm) { sm.textContent = TOPBAR_SUB[S.view === 'front' ? 'front' : way()]; }
+  // the app's title by way in (finding 9): a set-up check is not a band screening
+  var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
+  function setTopbar(kind) {
+    var k = kind || (S.view === 'front' ? 'front' : way());
+    var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
+    if (sm) { sm.textContent = TOPBAR_SUB[k]; }
+    if (t) { t.textContent = TOPBAR_TITLE[k]; }
+    document.title = TOPBAR_TITLE[k];
   }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
@@ -51,7 +56,7 @@
     var known = cs.some(function (c) { return c.name === v; });
     return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
       cs.map(function (c) {
-        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.sources.length ? ' — ' + c.sources.join(', ') + (c.read_tag ? ', read as ' + c.read_tag : '') : '');
+        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.provenance ? ' — ' + c.provenance : '');
         return '<option value="' + esc(JSON.stringify(c.name)) + '"' + (c.name === v ? ' selected' : '') + '>' + esc(lab) + '</option>';
       }).join('') + (v && !known ? '<option value="' + esc(JSON.stringify(v)) + '" selected>' + esc(v) + ' (not a class of this product)</option>' : '') + '</select>';
   }
@@ -198,6 +203,14 @@
   function offerCard(sum, run) {
     var o = sum.sensitivity_offer;
     if (!o) { return ''; }
+    // its run already exists (newest first): computed, or being computed; linked, not offered
+    var done = (S.sensRuns || []).filter(function (r) { return r.status === 'done'; })[0];
+    var going = (S.sensRuns || []).filter(function (r) { return r.status === 'queued' || r.status === 'running'; })[0];
+    if (done || going) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">' + (done ? 'Computed: it is its own run, made from this one.' : 'Being computed now, as its own run made from this one.') + '</p>' +
+        '<p><button type="button" class="btn primary" data-open-run="' + esc((done || going).id) + '">' + (done ? 'Open "What moves it"' : 'Show its progress') + '</button></p></section>';
+    }
     return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
       '<p class="takeaway-line">Not computed yet: it is its own step, because it takes minutes.</p><p>' + esc(o.text) + '</p>' +
       '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p></section>';
@@ -295,7 +308,7 @@
     var sum = st.summary, run = st.run, v = sum.setup_view;
     S.summary = sum;
     S.resultGeometry = null;
-    setTopbar();
+    setTopbar('setup');
     resetGloss();
     var h = '<div class="wrap setup-result">';
     if (!v.available) {

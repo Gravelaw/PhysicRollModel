@@ -29,7 +29,6 @@ the run heat against the main result, the transient formed again from the same i
 import copy
 import json
 import re
-import time
 import unittest
 from unittest import mock
 
@@ -41,12 +40,15 @@ from physicroll import coil_crown as cr
 from physicroll import coil_states as cs
 from physicroll import coil_tail as ct
 from physicroll import setup_check as sc
+from tests import run_time
+from tests.run_time import Reference
 from tests.test_along_coil import ART, F1, F2, fixture
 
 GRID = {'axial_cell_m': 0.01, 'radial_cells': 12, 'time_step_s': 1.0}
-# measured on the development machine (4 cores, Python 3.13): the run with the crown about 22 s;
-# R11: three times that
-RUN_BUDGET_S = 70.0
+# measured on the development machine (4 cores, Python 3.13): the run with the crown about 22 s
+# (record; R11 set a budget of three times that, 70 s). The guard is a ratio
+# to a reference workload, not seconds: tests/run_time.py, GUARDS['along-coil run with the
+# roll crown'].
 RUN_END_STEADY_TOL_M = 0.15e-9   # 10 x 0.0148 nm
 HEAT_SPEED_REL = 1e-12           # measured 2.2e-16
 FORCE_APPROX_MIN_N = 1e3         # the package text's threshold
@@ -67,13 +69,13 @@ def setUpModule():
     c = fixture()
     c['width_model']['numerics'] = dict(GRID)
     c['setup_check']['along_coil'].update(thread_speed_m_s=5.0, tail_speed_m_s=5.0)
-    t = time.perf_counter()
     # the tail estimate (SPEC25 package 7) is left out of this run: its own module
     # (tests/test_coil_tail.py) runs it
     with mock.patch.object(cr, 'add_to_block', capture), \
-            mock.patch.object(ct, 'add_to_block', lambda block, *a: block):
+            mock.patch.object(ct, 'add_to_block', lambda block, *a: block), \
+            Reference('along-coil run with the roll crown') as ref:
         res = bd.diagnose(c, path='setup')
-    R['run_s'] = time.perf_counter() - t
+    R['run'] = ref.record()
     R['result'] = json.loads(bd.result_json(res))
     R['case'], R['checked'], R['ctx'] = seen[0]
     R['p'] = {p['label']: p for p in R['checked']}
@@ -122,7 +124,7 @@ def run_end(tl):
 
 class EngineCrownTests(unittest.TestCase):
     def test_run_time_and_statuses(self):
-        self.assertLess(R['run_s'], RUN_BUDGET_S)
+        run_time.check(self, 'along-coil run with the roll crown', R['run'])
         c = crown()
         self.assertEqual(c['status'], 'COMPUTED')
         self.assertEqual(c['ends'], ['friction_held', 'placeholder_law'])

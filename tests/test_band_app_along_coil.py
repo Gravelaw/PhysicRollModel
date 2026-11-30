@@ -251,7 +251,11 @@ class CausesPathTest(unittest.TestCase):
         js = assets.APP_JS
         self.assertIn('if (p.along_coil_asked && p.kind !== \'example\') {', js)
         self.assertIn('it is not computed here; it is offered on the set-up path', js)
-        self.assertIn("'Ready to check.' + alongReadyLine()", js)
+        # finding 9 of the interface review: the run bar says it in one short line
+        self.assertIn("'Ready.' + alongReadyLine()", js)
+        self.assertEqual(st['along_coil_ready_short'],
+                         {'quick': 'Includes "Along the coil" (about 13 s more).',
+                          'detailed': 'Includes "Along the coil" (about 39 s more).'})
 
 
 class CardViewTest(unittest.TestCase):

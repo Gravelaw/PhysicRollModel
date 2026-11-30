@@ -58,7 +58,7 @@
 
   function chipGroup(q, ctx, choices, current, unknownLabel) {
     var name = ctx.prefix + '-' + q.id;
-    var h = '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>';
+    var h = '<fieldset class="chips"><legend class="sr">' + esc(qWord(q)) + '</legend>';
     choices.forEach(function (c, i) {
       h += '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i +
         '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '"' +
@@ -192,12 +192,12 @@
   function renderQ(q, ctx) {
     ctx = ctx || FORM;
     return '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
-      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : q.wording) +
+      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q)) +
       (q.ask_first ? '' : '') + '</label>' +
-      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : q.help) + '</p>' +
+      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       widget(q, ctx) + typicalLine(q, ctx) + originMark(q, ctx) +
-      '<div class="err" role="alert">' + esc(S.errors[q.id] || '') + '</div></div>';
+      '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 
   function parseNums(text) {

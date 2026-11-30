@@ -7,7 +7,6 @@ import copy
 import json
 from pathlib import Path
 import re
-import time
 from types import SimpleNamespace
 import unittest
 
@@ -18,6 +17,8 @@ from physicroll import roll_stack as rs
 from physicroll.band_diagnosis import diagnose, validate_case
 from physicroll.band_plain import FLAGS, FORBIDDEN
 from physicroll.band_report import render_band_report
+from tests import run_time
+from tests.run_time import Reference
 from tests.json_close import first_difference
 from tests.test_band_lengthwise import COARSE
 
@@ -119,12 +120,12 @@ class WorkedNumbersTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        t = time.perf_counter()
-        cls.sec = _section()
-        cls.seconds = time.perf_counter() - t
-        t = time.perf_counter()
-        cls.quick = _section({'numerics': dict(QUICK)})
-        cls.quick_seconds = time.perf_counter() - t
+        with Reference('roll stack section, default numerics') as ref:
+            cls.sec = _section()
+        cls.seconds = ref.record()
+        with Reference('roll stack section, quick numerics') as ref:
+            cls.quick = _section({'numerics': dict(QUICK)})
+        cls.quick_seconds = ref.record()
 
     def test_every_key_at_both_levels(self):
         sec = self.sec
@@ -198,9 +199,10 @@ class WorkedNumbersTests(unittest.TestCase):
         self.assertEqual(self.quick['numerics']['slices'], 25)
 
     def test_budget(self):
-        # planner: 5.9 s default, 0.6 s quick; three times the development machine (R11)
-        self.assertLess(self.seconds, 30.0)
-        self.assertLess(self.quick_seconds, 6.0)
+        # planner: 5.9 s default, 0.6 s quick (record: the limits were 30 s and 6 s); the guard
+        # is a ratio to a reference workload (tests/run_time.py)
+        run_time.check(self, 'roll stack section, default numerics', self.seconds)
+        run_time.check(self, 'roll stack section, quick numerics', self.quick_seconds)
 
     def test_sentences_plain(self):
         for s in brs.sentences(self.sec):
@@ -490,9 +492,9 @@ class EngineTests(unittest.TestCase):
         raw['width_model']['roll_stack']['numerics'] = dict(QUICK)
         raw['schedule'] = []
         cls.case = raw
-        t = time.perf_counter()
-        cls.on = diagnose(raw)
-        cls.seconds = time.perf_counter() - t
+        with Reference('diagnose with the roll stack, quick numerics') as ref:
+            cls.on = diagnose(raw)
+        cls.seconds = ref.record()
         off = copy.deepcopy(raw)
         del off['width_model']['roll_stack']
         cls.off = diagnose(off)
@@ -519,7 +521,8 @@ class EngineTests(unittest.TestCase):
         self.assertIn('2 to 3.5 %', fr['roll_kiss']['transfer_sentence'])
         crown = self.on['width']['shape']['crown']
         self.assertEqual(crown['gap_crown_from_roll_stack']['status'], 'COMPUTED')
-        self.assertLess(self.seconds, 3 * 15.0)
+        # record: the limit was 3 x 15 s; a ratio to a reference workload (tests/run_time.py)
+        run_time.check(self, 'diagnose with the roll stack, quick numerics', self.seconds)
 
     def test_mill_limit_rows_per_level(self):
         mls = self.on['mill_limits']

@@ -44,12 +44,14 @@ from physicroll import coil_crown as cr
 from physicroll import coil_states as cs
 from physicroll import coil_tail as ct
 from physicroll import setup_check as sc
+from tests import run_time
+from tests.run_time import Reference
 from tests.test_along_coil import ART, F1, F2, fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 # measured on the development machine (4 cores, Python 3.13): the run about 15.5 s with the tail
-# (the tail about 4.5 s of it, two passes); R11: three times that, rounded up
-RUN_BUDGET_S = 50.0
+# (the tail about 4.5 s of it, two passes; record: R11 set three times that, 50 s). The guard is
+# a ratio to a reference workload, not seconds: tests/run_time.py, GUARDS['tail run'].
 LINEAR_AT_098_REL = 5e-3
 SQRT_SPACINGS = 4
 # section 0 item 7 of SPEC25 (prototype t01, mattress model, the case's own cells): at zero
@@ -83,15 +85,15 @@ def setUpModule():
         return out
     c = fixture()
     c['setup_check']['per_pass'] = 'all'
-    t = time.perf_counter()
     # the speed states and the roll crown (SPEC25 packages 3 and 6) are left out of this run:
     # their own modules run them, and the tail does not read them (the identity test solves the
     # one speed state it compares with)
     with mock.patch.object(ct, 'add_to_block', capture), \
             mock.patch.object(cs, 'add_to_block', lambda block, *a: block), \
-            mock.patch.object(cr, 'add_to_block', lambda block, *a: block):
+            mock.patch.object(cr, 'add_to_block', lambda block, *a: block), \
+            Reference('tail run') as ref:
         res = bd.diagnose(c, path='setup')
-    R['run_s'] = time.perf_counter() - t
+    R['run'] = ref.record()
     R['result'] = json.loads(bd.result_json(res))
     R['case'], R['checked'], R['ctx'] = seen[0]
     R['p'] = {p['label']: p for p in R['checked']}
@@ -124,7 +126,7 @@ def texts_of(t):
 
 class EngineTailTests(unittest.TestCase):
     def test_run_and_shape(self):
-        self.assertLess(R['run_s'], RUN_BUDGET_S)
+        run_time.check(self, 'tail run', R['run'])
         for lab in (F1, F2):
             t = tail(lab)
             self.assertEqual(t['status'], 'COMPUTED')
