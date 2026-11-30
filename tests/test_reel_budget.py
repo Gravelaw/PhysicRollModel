@@ -524,6 +524,71 @@ class MainDriveTests(unittest.TestCase):
         self.assertIn('if the gauge is held at the run gauge', md_['sentences'][0])
 
 
+class ZeroLimitTests(unittest.TestCase):
+    """Review: a reel drive entered with a zero lowest steady torque (``mill_limits`` accepts
+    it) forms no share of the limit: the row gives the absolute margin, ``margin_fraction``
+    stays null, and the pass's reels, the report and the app read it (before: TypeError, the
+    pass's reels FAILED)."""
+    ONLY_MIN = dict(DRIVE, min_motor_torque_n_m=0.0, max_motor_torque_n_m=None,
+                    max_motor_power_w=None, max_motor_speed_rad_s=None)
+
+    def mins(self, r):
+        return [c for p in r['reels']['unwind']['points'] for c in p['checks']
+                if c['check'] == 'min_motor_torque_n_m']
+
+    def test_zero_lowest_torque(self):
+        zero = form(demo_case(entry_reel_drive=dict(DRIVE, min_motor_torque_n_m=0.0),
+                              exit_reel_drive=dict(DRIVE)))
+        self.assertEqual(zero['status'], 'COMPUTED')
+        self.assertEqual(zero['reels']['unwind']['status'], 'COMPUTED')
+        rows = [c for c in self.mins(zero) if c['status'] != ml.REGENERATIVE]
+        self.assertTrue(rows)
+        for c in rows:
+            self.assertEqual((c['status'], c['limit'], c['margin_fraction']),
+                             (ml.WITHIN, 0.0, None))
+            self.assertEqual(c['margin'], c['value'])
+            self.assertTrue(c['sentence'].endswith(
+                f'within the limit, {sc.q(c["value"], "N m")} above it.'), c['sentence'])
+            self.assertNotIn('%', c['sentence'])
+            self.assertNotIn('of it', c['sentence'])
+        # every other row as with a positive lowest torque (that one keeps its share)
+        pos = form(demo_case(entry_reel_drive=dict(DRIVE), exit_reel_drive=dict(DRIVE)))
+        for a, b in zip(zero['reels']['unwind']['points'], pos['reels']['unwind']['points']):
+            self.assertEqual([c for c in a['checks'] if c['check'] != 'min_motor_torque_n_m'],
+                             [c for c in b['checks'] if c['check'] != 'min_motor_torque_n_m'])
+        self.assertEqual(zero['reels']['rewind'], pos['reels']['rewind'])
+        self.assertEqual(zero['gauge_error'], pos['gauge_error'])
+        p = [c for c in self.mins(pos) if c['status'] == ml.WITHIN][0]
+        self.assertIsNotNone(p['margin_fraction'])
+        self.assertIn(' of it) above it.', p['sentence'])
+        # the report part and the app view
+        pt = next(p for p in zero['reels']['unwind']['points']
+                  if self.mins({'reels': {'unwind': {'points': [p]}}})[0]['status'] == ml.WITHIN)
+        c = self.mins({'reels': {'unwind': {'points': [pt]}}})[0]
+        cell = brep._reel_limits_cell(pt['checks'])
+        self.assertIn(f'lowest steady torque: within, {sc.q(c["margin"], "N m")} left', cell)
+        self.assertNotIn('lowest steady torque: within, no value', cell)
+        html = brep._reels_block(zero)
+        self.assertIn(cell.split(';')[0] if ';' in cell else cell, html.replace('&#x27;', "'"))
+        res = copy.deepcopy(demo())
+        res['setup_check']['along_coil']['passes'][F2]['reels'] = json.loads(json.dumps(zero))
+        v = bpl.along_coil_view(res)
+        self.assertTrue(v['available'])
+        self.assertFalse(v['failed'])
+        self.assertIn('lowest steady torque: within, ', json.dumps(v))
+
+    def test_the_takeaway_of_a_zero_limit_alone(self):
+        """With only the zero lowest torque entered the closest reel-drive limit is that row: its
+        line gives the absolute margin (no share of a zero limit)."""
+        r = form(demo_case(entry_reel_drive=dict(self.ONLY_MIN), exit_reel_drive=None))
+        self.assertEqual(r['status'], 'COMPUTED')
+        kind, text = brep._ac_line_reels(r)
+        self.assertIn('lowest steady torque at the motor shaft', text)
+        self.assertRegex(text, r'\d N m left')
+        self.assertNotIn('of it left', text)
+        self.assertIsNone(re.search(r'\bNone\b|no value', text))
+
+
 class BlockTests(unittest.TestCase):
     def test_committed_demo_equals_the_block_formed_again(self):
         """L9: the reels in the committed demo against the reels formed from its own state."""

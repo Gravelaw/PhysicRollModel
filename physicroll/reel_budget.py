@@ -281,7 +281,9 @@ def _limit_row(side, check, value, unit, limit, kind, regen=None):
     within = sc.is_within(m, ref)
     row.update(margin=m, margin_fraction=f,
                status=ml.WITHIN if within else (ml.OUTSIDE if kind == 'maximum' else ml.BELOW))
-    room = (f'{sc.q(abs(m), unit)} ({sc.q(abs(f), "fraction")} of it) '
+    # a zero limit forms no share (``margin_of`` gives None): the absolute margin only
+    share = '' if f is None else f' ({sc.q(abs(f), "fraction")} of it)'
+    room = (f'{sc.q(abs(m), unit)}{share} '
             f'{"below" if kind == "maximum" else "above"} it' if within else
             f'{"above" if kind == "maximum" else "below"} it by {sc.q(abs(m), unit)}')
     row['sentence'] = (f'{sc.q(value, unit)} against {what} of {sc.q(limit, unit)} you entered '
@@ -778,8 +780,9 @@ def _main_row(check, value, unit, limit, key, what, state, regen=False, curve=No
     within = sc.is_within(m, ref)
     return dict(row, margin=m, margin_fraction=f, status=ml.WITHIN if within else ml.OUTSIDE,
                 sentence=(f'{sc.q(value, unit)} against {what} of {sc.q(limit, unit)} '
-                          f'({key}): ' + (f'within the limit, {sc.q(m, unit)} '
-                                          f'({sc.q(f, "fraction")}) below it.' if within else
+                          f'({key}): ' + (f'within the limit, {sc.q(m, unit)}'
+                                          + ('' if f is None else f' ({sc.q(f, "fraction")})')
+                                          + ' below it.' if within else
                                           f'outside the limit, above it by '
                                           f'{sc.q(-m, unit)}.')))
 
@@ -854,7 +857,8 @@ def _main_sentences(o, tmax, curve):
                     cc.speed_words(r['exit_speed_m_s']) for _, r in out_) + ': '
                       + out_[0][0]['sentence'][:1].lower() + out_[0][0]['sentence'][1:-1])
             elif ev:
-                c, r = min(ev, key=lambda cr: cr[0]['margin_fraction'])
+                c, r = min(ev, key=lambda cr: (cr[0]['margin_fraction'] if cr[0][
+                    'margin_fraction'] is not None else math.inf))
                 t += (f'; within the limits entered at every speed checked, closest at '
                       f'{cc.speed_words(r["exit_speed_m_s"])}: {c["sentence"][:1].lower()}'
                       f'{c["sentence"][1:-1]}')

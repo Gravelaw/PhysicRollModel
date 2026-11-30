@@ -5051,6 +5051,15 @@ def _ac_kind(margin, ref):
     return 'within'
 
 
+def _ac_left(c):
+    """What is left to a limit a check is within: the share of the limit, or, where the limit
+    is zero (no share can be formed: ``margin_fraction`` null), the absolute margin."""
+    from . import setup_check as sc
+    if c.get('margin_fraction') is None:
+        return f'{sc.q(abs(c["margin"]), c["unit"])} left'
+    return f'{sc.q(abs(c["margin_fraction"]), "fraction")} of it left'
+
+
 def _ac_speeds(us):
     from . import coil_course as cc
     return cc._join([_sc_g(u) for u in us]) + ' m/s'
@@ -5176,8 +5185,7 @@ def _ac_line_reels(rb):
         t = (f'closest entered reel-drive limit: the {name} reel motor\'s '
              f'{rbm.LIMIT_WORDS.get(c["check"], c["check"])}, {sc.q(c["value"], c["unit"])} '
              f'against {sc.q(c["limit"], c["unit"])} {rbm.PHASE_WORDS[pt["phase"]]}, '
-             + (f'{sc.q(abs(c["margin_fraction"]), "fraction")} of it left'
-                if c['status'] == ml.WITHIN else
+             + (_ac_left(c) if c['status'] == ml.WITHIN else
                 f'outside by {sc.q(abs(c["margin"]), c["unit"])}'))
     else:
         kind = 'not_assessed'
@@ -5366,7 +5374,7 @@ def _ac_line_main_drive(md):
         t = (f'{sc.q(c["value"], c["unit"])} against '
              f'{AC_MAIN_CHECK_WORDS.get(c["check"], c["check"])} of '
              f'{sc.q(c["limit"], c["unit"])} (entered) at {cc.speed_words(r["exit_speed_m_s"])}, '
-             + (f'{sc.q(c["margin_fraction"], "fraction")} of it left' if within else
+             + (_ac_left(c) if within else
                 f'outside by {sc.q(abs(c["margin"]), c["unit"])}'))
         groups.setdefault(t, []).append((w, refused))
     for t, ws in groups.items():
@@ -5994,7 +6002,7 @@ def _reel_limits_cell(checks):
     for c in checks:
         w = _REEL_CHECK_SHORT[c['check']]
         if c['status'] == ml.WITHIN:
-            out.append(f'{w}: within, {sc.q(abs(c["margin_fraction"]), "fraction")} of it left')
+            out.append(f'{w}: within, {_ac_left(c)}')
         elif c['status'] in (ml.OUTSIDE, ml.BELOW):
             out.append(f'{w}: outside by {sc.q(abs(c["margin"]), c["unit"])}')
         elif c['status'] == ml.REGENERATIVE:
