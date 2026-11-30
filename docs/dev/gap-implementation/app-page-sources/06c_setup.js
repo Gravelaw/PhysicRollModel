@@ -11,8 +11,11 @@
     var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
     if (sm) { sm.textContent = TOPBAR_SUB[k]; }
     if (t) { t.textContent = TOPBAR_TITLE[k]; }
-    document.title = TOPBAR_TITLE[k];
+    S.titleKind = k;
+    paintTitle();
   }
+  // interface review package 3: "Done - ..." in the tab title until a finished run is opened
+  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[S.titleKind || 'front']; }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
     within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',

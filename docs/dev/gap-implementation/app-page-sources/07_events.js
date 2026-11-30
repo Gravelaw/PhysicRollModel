@@ -4,7 +4,7 @@
     var y = window.scrollY;
     if (S.view === 'front') { renderFront(); return; }
     if (S.view === 'input') { renderInput(); S.drawnKey = drawnState(); }
-    renderDrawer();
+    renderDrawer(); positionNote();
     if (active) { var a = document.getElementById(active); if (a) { a.focus({preventScroll: true}); } }
     restoreFocus();
     markBusy();
@@ -14,6 +14,7 @@
     S.view = 'input'; S.step = step;
     stopPoll();
     renderInput(); renderDrawer(); S.drawnKey = drawnState();
+    histSet({screen: 'step', way: way(), step: S.step}); schedulePersist(); positionNote();
     if (qid) {
       var node = document.getElementById('f-q-' + qid);
       if (node) {
@@ -31,6 +32,7 @@
     S.drawer = false; renderDrawer();
     S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
     S.view = 'run';
+    histSet({screen: 'run', id: id}); positionNote();
     poll(id, true);
   }
   function poll(id, first) {
@@ -40,12 +42,16 @@
       if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'This run cannot be opened.') + '</p><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
       var st = r.data, run = st.run;
       S.run = run;
+      watchUpdate(run);
       if (run.status === 'queued' || run.status === 'running') {
         if (first || !document.getElementById('elapsed')) { renderRunning(st); }
-        else { document.getElementById('elapsed').textContent = (isNum(run.elapsed_s) ? Math.round(run.elapsed_s) : 0) + ' s'; }
+        else { updateRunning(st); }
         S.poll = setTimeout(function () { poll(id, false); }, 700);
         return;
       }
+      S.poll = null;
+      var fromWaiting = !!document.getElementById('elapsed');
+      if (S.doneRun && S.doneRun.id === run.id && !document.hidden) { clearDone(); }
       if (run.status === 'done' && run.summary_error) { renderSummaryError(st); return; }
       if (run.status !== 'done') {
         api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
@@ -61,7 +67,9 @@
         renderResult(st);
         // after "Update the result" the result opens at the shortlist, its change line on top
         if (S.afterUpdate === run.id && document.getElementById('shortlist')) { S.afterUpdate = null; window.scrollTo(0, 0); jumpTo('shortlist'); }
-        else if (first) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
+        // package 3 (finding 4): a finished second step opens at "What moves the closest limits"
+        else if ((first || fromWaiting) && run.kind === 'sensitivity' && document.getElementById('setup-moves')) { window.scrollTo(0, 0); jumpTo('setup-moves'); }
+        else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
       });
     });
   }
@@ -119,7 +127,7 @@
 
   function setPreset(id, info) {
     var keepSteps = ['see', 'rolling'];
-    S.bannerBack = null;
+    S.bannerBack = null; S.bannerSpot = null;
     touch(); S.ctx += 1;
     S.presetId = id;
     var p = preset();
@@ -203,7 +211,7 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -303,7 +311,8 @@
       var sec = document.getElementById('sec-' + d.openSection);
       if (sec) { sec.open = true; sec.scrollIntoView({block: 'start'}); sec.querySelector('summary').focus({preventScroll: true}); }
     }
-    else if (d.new) { newScreening(); }
+    else if (d.new) { newScreening(t); }
+    else if (d.example) { loadExample(d.example, t); }
     else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
   });
 
@@ -360,17 +369,15 @@
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
     else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
-    else if (d.preset) {
-      setPreset(d.preset); render();
-      // the "Loaded ..." notice sits at the top of the step: brought into view when it is above
-      // the screen (on a phone the starting points are far below it)
-      var bn = S.banner && app.querySelector('.banner[role=status]');
-      if (bn && bn.getBoundingClientRect().top < 0) { bn.scrollIntoView({block: 'start'}); }
+    else if (d.presetSelect) {
+      var pv_ = t.value; t.value = S.presetId;       // shown as chosen once it is applied
+      if (pv_ === '__file') { var cf = document.getElementById('casefile'); if (cf) { cf.click(); } }
+      else { pickPreset(pv_, t); }
     }
     else if (d.profile) { S.profile = d.profile; updateSide(); }
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
-    else if (t.id === 'casefile') { openCaseFile(t.files[0]); }
+    else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
     else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow(); } }   // drawings follow the model
     else if (d.bandpos !== undefined) { checkNow(); }
     else if (d.nozlevel !== undefined) {
@@ -501,10 +508,14 @@
         if (req !== S.openReq) { return; }                // a later file was chosen
         if (rev !== S.rev) { S.banner = 'The case file was not opened: the answers changed while it was being checked. Open it again if you still want it.'; if (S.view === 'input') { render(); } return; }
         if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file is not accepted.'); return; }
-        S.caseFile = c;
-        var info = r.data.preset; info.id = 'case_file';
-        S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
-        setPreset('case_file'); render();
+        var n = givenCount('file');
+        (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', document.getElementById('f-preset')) : Promise.resolve(true)).then(function (ok) {
+          if (!ok || rev !== S.rev) { return; }
+          S.caseFile = c;
+          var info = r.data.preset; info.id = 'case_file';
+          S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
+          setPreset('case_file'); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+        });
       });
     };
     reader.readAsText(file);
@@ -566,12 +577,15 @@
       if (nav !== S.nav) { return; }                     // another run or view opened since
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
       var id = r.data.id;
+      S.inlineRun = id;
       var sec = app.querySelector('[data-trywhatif]'); if (sec) { sec.disabled = true; sec.textContent = 'Running the what-if…'; }
       (function wait() {
         api('GET', '/api/runs/' + id).then(function (s) {
-          if (nav !== S.nav) { return; }                 // the what-if stays in "Previous runs"
+          if (nav !== S.nav) { if (S.inlineRun === id) { S.inlineRun = null; } return; }   // the what-if stays in "Previous runs"
+          watchUpdate(s.data.run, true);
           var st = s.data.run.status;
           if (st === 'queued' || st === 'running') { setTimeout(wait, 700); if (sec) { sec.textContent = 'Running the what-if… ' + Math.round(s.data.run.elapsed_s || 0) + ' s'; } return; }
+          if (S.inlineRun === id) { S.inlineRun = null; }
           if (st !== 'done') { S.whatifError = (s.data.run.error || {}).text || 'The what-if did not finish.'; rerenderResult(); return; }
           var after = s.data.summary;
           S.compare = {before: before, after: after, afterId: id, changes: words, diff: after.compared_with_base ? after.compared_with_base.text : ''};
@@ -584,11 +598,54 @@
   function refreshRuns() {
     api('GET', '/api/runs').then(function (r) { if (r.status === 200) { S.runs = r.data.runs; } renderDrawer(); var c = document.querySelector('#drawer button'); if (c && S.drawer) { c.focus(); } });
   }
-  function newScreening() {
+  // package 3 (finding 5): a starting point or worked example replaces answers only after asking
+  // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
+  function pickPreset(id, sel) {
+    var tgt = M.presets.concat(S.presetsExtra).filter(function (x) { return x.id === id; })[0];
+    if (!tgt || id === S.presetId) { return; }
+    var n = givenCount(tgt.kind);
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', sel) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      setPreset(id); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+      var s2 = document.getElementById('f-preset'); if (s2) { s2.focus({preventScroll: true}); }
+    });
+  }
+  // the "Loaded ..." notice where the person is looking: under the select, brought into view
+  // when it is off the screen (finding 5, bug 11)
+  function showLoaded() {
+    var bn = S.banner && (document.getElementById('loaded-here') || app.querySelector('.banner[role=status]'));
+    if (!bn) { return; }
+    var rb = document.querySelector('.runbar'), r = bn.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight - (rb ? rb.offsetHeight : 0)) { bn.scrollIntoView({block: 'start'}); }
+  }
+  // a link under the front cards: the example on its own way in, at its first step, ready to run
+  function loadExample(id, btn) {
+    var p = M.presets.filter(function (x) { return x.id === id; })[0];
+    if (!p) { return; }
+    var n = givenCount('example');
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', btn) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      S.wayIn = p.way_in || 'causes'; touch();
+      setPreset(id);
+      goStep(stepIds()[0]);
+      var bn = app.querySelector('.banner[role=status]');
+      if (bn) { bn.setAttribute('tabindex', '-1'); bn.focus({preventScroll: true}); }
+    });
+  }
+  function newScreening(btn) {
+    // finding 10: asked first when answers would be lost
+    var n = givenCount('example');
+    if (n) {
+      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } });
+      return;
+    }
+    newScreeningNow();
+  }
+  function newScreeningNow() {
     S.bannerBack = null;
     S.answers = {values: {}, origins: {}, own_mill: false, name: ''}; S.touched = {}; S.presetId = 'foil_mill';
     setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.runTried = false; S.step = 'see'; S.wayIn = null; S.setupPass = null;
-    stopPoll(); renderFront();
+    stopPoll(); renderFront(); ssDel(); schedulePersist();
   }
   // SPEC24 package 10: a card of the front screen opens the first step of its way in; the answers
   // given so far are kept ("Change what you want to solve" never loses them)
@@ -617,8 +674,115 @@
     var bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
-      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button>';
+      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
+      '<span class="sr" id="runmark-live" aria-live="polite"></span>';
     document.body.insertBefore(bar, app);
+    var note = document.createElement('div');
+    note.id = 'donenote'; note.className = 'donenote'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
+    note.addEventListener('click', function (e) { if (e.target.closest('[data-note-close]')) { hideNote(); var b = document.querySelector('[data-drawer="1"]'); if (b) { b.focus({preventScroll: true}); } } });
+    document.body.appendChild(note);
+  }
+
+  // ------------------------------------------------------------------ runs going on (package 3)
+  // finding 4: while any run is going, a small "running, 45 s" mark on "Previous runs" on every
+  // screen; when it ends where the person is not looking, the mark says "done", the tab title
+  // starts with "Done - " and a notice offers "Open the result", all until the result is opened.
+  // Each is announced politely; nothing takes the focus.
+  var watchT = null;
+  function watchUpdate(run, silent) {
+    if (!run || !run.id) { return; }
+    var was = S.active[run.id], going = run.status === 'queued' || run.status === 'running';
+    if (going) {
+      S.active[run.id] = {id: run.id, name: run.name || '', status: run.status, elapsed: isNum(run.elapsed_s) ? run.elapsed_s : 0, at: Date.now()};
+      if (!was) { say('A run is going: "' + (run.name || '') + '".'); }
+      if (!watchT) { watchT = setInterval(watchTick, 1000); }
+    } else if (was) {
+      delete S.active[run.id];
+      if (!silent) { finished(run); }
+    }
+    paintMark();
+  }
+  function watchTick() {
+    var ids = Object.keys(S.active);
+    if (!ids.length) { clearInterval(watchT); watchT = null; paintMark(); return; }
+    ids.forEach(function (id) {
+      var a = S.active[id];
+      // the waiting view (and a what-if waiting on its result) ask for this run themselves
+      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy) { return; }
+      a.busy = true;
+      api('GET', '/api/runs/' + id).then(function (r) {
+        if (S.active[id]) { S.active[id].busy = false; }
+        if (r.status === 200) { watchUpdate(r.data.run); } else if (r.status === 404) { delete S.active[id]; paintMark(); }
+      });
+    });
+    paintMark();
+  }
+  function finished(run) {
+    var viewing = S.view === 'run' && S.run && S.run.id === run.id;
+    if (viewing && !document.hidden) { return; }           // the result opens in front of the person
+    S.doneRun = {id: run.id, name: run.name || '', ok: run.status === 'done'};
+    paintTitle(); paintMark();
+    if (!viewing) { showNote(); } else { say('The run "' + S.doneRun.name + '" is done.'); }
+  }
+  function clearDone() { S.doneRun = null; paintTitle(); paintMark(); hideNote(); }
+  function say(t) { var l = document.getElementById('runmark-live'); if (l) { l.textContent = t; } }
+  function paintMark() {
+    var m = document.querySelector('.topbar .runmark');
+    if (!m) { return; }
+    var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
+    var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
+    if (run) { txt = 'running, ' + Math.round(run.elapsed + (Date.now() - run.at) / 1000) + ' s'; cls = 'on'; }
+    else if (list.length) { txt = 'waiting'; cls = 'on'; }
+    else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
+    if (m.textContent !== txt) { m.textContent = txt; }
+    m.className = 'runmark ' + cls; m.hidden = !txt;
+  }
+  function showNote() {
+    var n = document.getElementById('donenote'), d = S.doneRun;
+    if (!n || !d) { return; }
+    n.innerHTML = '<p><span>' + (d.ok ? 'The run "' + esc(d.name) + '" is done.' : 'The run "' + esc(d.name) + '" did not finish.') + '</span>' +
+      '<span class="nbtns"><button type="button" class="btn primary" data-open-run="' + esc(d.id) + '">' + (d.ok ? 'Open the result' : 'Open it') + '</button>' +
+      '<button type="button" class="btn" data-note-close="1">Close</button></span></p>';
+    n.classList.add('on'); positionNote();
+  }
+  function hideNote() { var n = document.getElementById('donenote'); if (n) { n.classList.remove('on'); n.innerHTML = ''; } }
+  // the notice sits above the run bar of the steps, never over it
+  function positionNote() {
+    var n = document.getElementById('donenote'); if (!n) { return; }
+    var rb = document.querySelector('.runbar');
+    n.style.bottom = ((rb ? rb.offsetHeight : 0) + 12) + 'px';
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.doneRun && S.view === 'run' && S.run && S.run.id === S.doneRun.id && S.run.status !== 'queued' && S.run.status !== 'running') { clearDone(); }
+  });
+  // runs already going when the page opens (another tab, or before a reload)
+  function watchInit() {
+    api('GET', '/api/runs').then(function (r) {
+      if (r.status !== 200) { return; }
+      (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
+    });
+  }
+  // finding 10: after a reload the screen of the address, with the answers not yet run
+  function restoreWords(info) {
+    var t = [];
+    if (info.restored) { t.push('Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
+    if (info.dropped.length) { t.push('Left out, no longer accepted by this version of the app: ' + info.dropped.join(', ') + '.'); }
+    if (info.lost_file) { t.push('The case file you had opened is not kept over a reload: open it again under "Start from".'); }
+    if (info.lost_preset) { t.push('The starting point you had is no longer offered, so your answers were not put back.'); }
+    return t.join(' ') || null;
+  }
+  function startFromStore() {
+    var st = stateFromUrl(), saved = ssGet();
+    if (st.screen === 'front' && !saved) { return false; }
+    restoreUnsent(saved).then(function (info) {
+      if (info) { S.banner = restoreWords(info); }
+      if (st.screen === 'run') { openRun(st.id); }
+      else if (st.screen === 'step' && M.ways_in.some(function (w) { return w.id === st.way; })) {
+        if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); }
+        scheduleCheck(); goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
+      } else { renderFront(); }
+    });
+    return true;
   }
   api('GET', '/api/meta').then(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
@@ -627,6 +791,8 @@
     topbar();
     setPreset('foil_mill');
     S.banner = null;
+    watchInit();
+    if (startFromStore()) { return; }
     renderFront();
   });
 })();

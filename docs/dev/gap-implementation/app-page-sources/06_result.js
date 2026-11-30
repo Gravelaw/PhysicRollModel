@@ -1,28 +1,55 @@
   // ------------------------------------------------------------------ running view
+  // interface review package 3 (finding 4): the expected time from the app's own records of
+  // earlier runs (sent by the server), a bar of the time gone against it that never fills before
+  // the run ends, no step list (the server does not know which step the engine is in), what a
+  // quick run leaves out behind one fold
   function renderRunning(st) {
     var run = st.run;
     var prof = M.profiles[run.profile] || {label: run.profile, left_out: []};
     var queued = run.status === 'queued';
-    var el_ = run.elapsed_s;
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
-    var stages = sens ? M.sensitivity_stages : setup ? M.setup_stages : M.stages;
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
-    var what = sens ? esc(run.estimate ? run.estimate.text : '') :
-      setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' :
-      'A quick run takes about 5 to 20 seconds on the demo cases, a detailed run up to a few minutes.';
+    var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
     var leftOut = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
-    app.innerHTML = '<div class="wrap"><section class="card running" aria-live="polite"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
-      '<h2>' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
+    app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+      '<h2 id="run-title">' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
       (run.changes && run.changes.length && !sens ? ' of a what-if (' + esc(run.changes.join(', ')) + ')' : '') + '.' +
-      (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</p></div></div>' +
-      '<p class="elapsed num" id="elapsed">' + (isNum(el_) ? Math.round(el_) + ' s' : '0 s') + '</p>' +
-      '<p>The tool works through these steps (one run at a time on this computer):</p><ol class="stages">' +
-      stages.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
-      (leftOut.length && !setup ? '<p class="small soft">This quick run leaves out: ' + esc(leftOut.join('; ')) + '.</p>' : '') +
-      '<p class="small soft">' + what + '</p>' +
-      (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
-      (sens && run.base_run_id ? ' <button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
-      ' <button type="button" class="btn" data-back-input="1">Back to the answers</button></section></div>';
+      '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
+      '<p class="elapsed num" id="elapsed">0 s</p>' +
+      '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
+      '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
+      (leftOut.length && !setup ? '<details class="lofold small"><summary>A quick run leaves out ' + leftOut.length + ' parts: what they are</summary><ul>' +
+        leftOut.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
+      (what ? '<p class="small soft">' + what + '</p>' : '') +
+      (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
+      '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
+      '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
+      (sens && run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
+      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+    updateRunning(st);
+  }
+  // each poll: the seconds, the bar and its line; the bar holds short of full past the estimate
+  function updateRunning(st) {
+    var run = st.run, est = st.estimate || {}, el_ = isNum(run.elapsed_s) ? run.elapsed_s : 0;
+    var e = document.getElementById('elapsed'); if (!e) { return; }
+    e.textContent = Math.round(el_) + ' s';
+    var bar = document.getElementById('waitbar'), fill = document.getElementById('wb-fill'), tx = document.getElementById('wb-text');
+    var q = document.getElementById('run-queue'), queued = run.status === 'queued';
+    if (q) { q.textContent = queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : ''; }
+    var full = isNum(est.full_s) && est.full_s > 0 ? est.full_s : null;
+    var late = !!full && !queued && el_ > full;
+    bar.hidden = !full;
+    if (full) {
+      var f = queued ? 0 : Math.min(el_ / full, 1) * 0.94;     // never full while it runs
+      fill.style.width = (f * 100).toFixed(1) + '%';
+      bar.classList.toggle('late', late);
+    }
+    var text = (est.text || '') + (late && est.late ? ' ' + est.late : '');
+    if (tx.textContent !== text) { tx.textContent = text; }
+    var live = document.getElementById('wb-live'), say = queued ? 'Waiting to start.' : late ? (est.late || '') : 'Running.';
+    if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
+    var t = document.getElementById('run-title');
+    if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
   }
 
   function renderFailed(st) {
@@ -424,10 +451,10 @@
     S.runs.forEach(function (r) { if (r.base_run_id && !ids[r.base_run_id]) { roots.push(r); } });
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
-      var when = (r.created || '').replace('T', ' ').slice(0, 16);
+      var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
       var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
-      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + '</strong><br><span class="small">' + esc(when) + ' UTC · ' + esc(kindW) +
+      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
         (r.changes && r.changes.length ? '<br>What-if: ' + esc(r.changes.join(', ')) : '') + '</span></button>';
@@ -437,6 +464,19 @@
     }
     d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
       (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>');
+  }
+  // interface review A10: the time a run was started in local time ("today 08:05")
+  function whenWords(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) { return ''; }
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    var hm = two(d.getHours()) + ':' + two(d.getMinutes()), now = new Date();
+    var day = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff === 0) { return 'today ' + hm; }
+    if (diff === 1) { return 'yesterday ' + hm; }
+    var mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    return d.getDate() + ' ' + mon + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '') + ' ' + hm;
   }
   function productName(id) {
     var n = id; M.products.forEach(function (g) { g.products.forEach(function (p) { if (p.id === id) { n = p.name; } }); }); return n;

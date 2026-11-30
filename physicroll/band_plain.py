@@ -9017,6 +9017,12 @@ SETUP_EXAMPLES = (
      'opens at once; a quick check took about 20 s and a detailed one about 43 s on the '
      'development machine.'),
 )
+# Interface review package 3 (finding 5): the line under the two cards of the front screen; each
+# link opens its worked example on its own way in (shown only when the example is available)
+FRONT_EXAMPLES_LEAD = 'or look at a worked example:'
+FRONT_EXAMPLES = (('example_battery_foil', 'bands on battery foil'),
+                  ('example_setup_check', 'checking a battery-foil route'),
+                  ('example_along_coil', 'following a pass along its coil'))
 # SPEC24 package 10 review (finding 9): the questions of the pass that say "where the bands show"
 # are worded for the set-up path there, in the fields and in their error texts
 SETUP_WORDINGS = {'entry_gauge': 'Entry gauge of the pass under study',
@@ -10335,6 +10341,55 @@ def _span_time(lo, hi):
         return f'{int(round(lo))} s to {max(2, int(round(hi / 60)))} minutes'
     a, b = max(1, int(round(lo / 60))), max(2, int(round(hi / 60)))
     return f'{a} to {max(a + 1, b)} minutes'
+
+
+# Interface review package 3 (finding 4): the expected time of a run on its waiting view, from
+# the app's own records only: the time the last finished run of the same kind and depth took,
+# or, for the second step of a set-up check with no such run yet, the estimate its offer formed
+# from the time the table took. ``full_s`` is where the page's bar is full; past it the bar
+# holds short of full and the page shows ``late``.
+def wait_estimate(seconds=None, basis=None):
+    if basis == 'last' and _isnum(seconds) and seconds > 0:
+        return {'full_s': float(seconds), 'basis': 'last',
+                'text': f'About {_seconds(seconds)} on the last run of this kind.',
+                'late': 'Taking longer than last time.'}
+    if (basis == 'plan' and isinstance(seconds, (list, tuple)) and len(seconds) == 2
+            and all(_isnum(x) and x > 0 for x in seconds)):
+        lo, hi = sorted(float(x) for x in seconds)
+        return {'full_s': hi, 'basis': 'plan',
+                'text': f'Roughly {_span_time(lo, hi)}, estimated from the time the table took.',
+                'late': 'Taking longer than estimated.'}
+    return {'full_s': None, 'basis': None, 'text': 'First run of this kind: no estimate yet.',
+            'late': None}
+
+
+def _answer_words(q, v):
+    """A short value of one answer for a run's name ("exit speed 700 m/min"); None when it has
+    no short form (a choice or yes/no, whose wording is a question; a list, a text, positions)."""
+    if q.kind == 'number' and _isnum(v) and not isinstance(v, bool):
+        return f'{v:.4g}' + (f' {unit_label(q.unit)}' if unit_label(q.unit) else '')
+    return None
+
+
+def example_change_words(example_answers, answers, at_most=2):
+    """Interface review package 3 (A10): what a run of a worked example changed, for its name in
+    "Previous runs" ("exit speed 700 m/min"): the questions whose answer differs from the
+    example's own, when there are one to ``at_most`` of them and each is a number; else None
+    (the app cannot say it in a few words, or nothing changed)."""
+    a = (example_answers or {}).get('values') or {}
+    b = (answers or {}).get('values') or {} if isinstance(answers, dict) else {}
+    # an answer left out of the set is the example's own (the case keeps its value)
+    changed = [qid for qid in sorted(b) if qid in QUESTION_BY_ID and a.get(qid) != b[qid]]
+    if not changed or len(changed) > at_most:
+        return None
+    out = []
+    for qid in changed:
+        q = QUESTION_BY_ID[qid]
+        w = _answer_words(q, b.get(qid))
+        if w is None:
+            return None
+        out.append(q.wording[:1].lower() + q.wording[1:] + ' ' + w)
+    return ', '.join(out)
 
 
 def sensitivity_offer(result, case, elapsed_s):

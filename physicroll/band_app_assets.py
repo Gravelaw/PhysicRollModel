@@ -683,6 +683,49 @@ border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoratio
 .rb-chips.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);
 mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
 .notesfold .nfh{margin:.7rem 0 .1rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+/* interface review package 3: waiting for a run (expected time, bar, folded detail), the mark on
+   "Previous runs" and the notice when a run is done, the worked examples under the front cards,
+   the starting point as one line, the question asked before answers are replaced, the red mark
+   on a step, "Next" as the main action of the run bar */
+.waitbar{height:12px;max-width:520px;margin:.2rem 0 .3rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.waitbar .wb-fill{height:100%;width:0;background:var(--orange);transition:width .7s linear}
+.waitbar.late .wb-fill{background:var(--amber)}
+.wb-text{margin:.1rem 0 .7rem;font-size:.95rem}
+.lofold{margin:.3rem 0 .6rem}.lofold>summary{cursor:pointer;color:var(--soft);font-weight:600;min-height:40px;padding:.45rem 0}
+.lofold ul{margin:.2rem 0 .4rem;padding-left:1.2rem}
+.prevbtn .runmark{margin-left:.15rem;font-size:.78rem;font-weight:600;line-height:1.2;padding:.1rem .5rem;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.prevbtn .runmark.on{color:var(--orange-text);background:var(--cl-bg)}
+.prevbtn .runmark.done{color:var(--ok);background:var(--ok-bg)}
+.donenote{display:none;position:fixed;right:16px;z-index:40;max-width:440px;background:var(--card);color:var(--ink);
+border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:.6rem .8rem;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.donenote.on{display:block}
+.donenote p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
+.donenote .nbtns{display:flex;gap:.5rem;flex-wrap:wrap}
+.front-ex{margin:.2rem 0 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:0 .2rem}
+.front-ex .exlink{min-height:40px;padding:.2rem .15rem;font-size:1rem;text-align:left}
+.front-ex .dot{color:var(--soft)}
+.startline{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;margin:.2rem 0 .6rem}
+.startline .w{font-weight:700}
+.startline select{min-height:40px;padding:.3rem .5rem;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:100%}
+dialog.ask{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:8px;
+padding:1rem 1.1rem;max-width:min(440px,calc(100% - 32px))}
+dialog.ask::backdrop{background:rgba(0,0,0,.45)}
+dialog.ask p{margin:0 0 .9rem;font-weight:600}
+dialog.ask .askbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+.progress li.bad button{border-top-color:var(--red);color:var(--ink)}
+.progress .stepbad{display:inline-flex;align-items:center;justify-content:center;margin-left:.35rem;width:1.2em;height:1.2em;
+border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-weight:700;vertical-align:.05em}
+.progress .stepbad[hidden]{display:none}
+.runbar .nx-short{display:none}
+.runbar .msg .errlink{color:var(--red);font-weight:600;padding:0;min-height:0}
+@media (max-width:860px){
+.runbar .nx-long{display:none}.runbar .nx-short{display:inline}
+.donenote{left:12px;right:12px;max-width:none}
+.runbar{gap:.4rem .4rem}.runbar .seg label{padding:.3rem .4rem}
+.runbar .nextbtn,.runbar #runbtn{padding:.45rem .55rem}
+.front-ex{font-size:.95rem}
+}
+@media print{.donenote,.prevbtn .runmark{display:none!important}}
 '''
 
 APP_JS = r''''use strict';
@@ -704,7 +747,10 @@ APP_JS = r''''use strict';
     // what is drawn comes ONLY from the server's drawing model of the built case
     model: null, modelKey: null, modelStale: false, drawnKey: null,
     focusSel: null, editChain: null, busy: false,
-    rev: 0, ctx: 0, nav: 0, appliedRev: -1, defaultsReq: 0, openReq: 0
+    rev: 0, ctx: 0, nav: 0, appliedRev: -1, defaultsReq: 0, openReq: 0,
+    // interface review package 3: runs going on (the mark on "Previous runs"), a finished run
+    // whose result is not opened yet, and the browser history of the screens
+    active: {}, doneRun: null, popping: false, restoring: false, bannerSpot: null
   };
   var app = document.getElementById('app');
 
@@ -750,6 +796,180 @@ APP_JS = r''''use strict';
         'Start it again and reload this page.'}}};
     });
   }
+  // ------------------------------------------------------------------ unsent answers (package 3)
+  // finding 10: the answers not yet run and the screen are kept in the browser's session storage
+  // (this tab only, gone when it closes) and given back after a reload. Nothing else is stored;
+  // every access may fail (storage off, private mode): the page then works the same without it.
+  var STORE_KEY = 'physicroll-band-app-unsent-v1';
+  function ssGet() {
+    try { var t = window.sessionStorage.getItem(STORE_KEY); return t ? JSON.parse(t) : null; } catch (err) { return null; }
+  }
+  function ssSet(obj) { try { window.sessionStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (err) { /* no storage */ } }
+  function ssDel() { try { window.sessionStorage.removeItem(STORE_KEY); } catch (err) { /* no storage */ } }
+  var persistTimer = null;
+  function schedulePersist() {
+    if (S.restoring || !M) { return; }
+    if (persistTimer) { clearTimeout(persistTimer); }
+    persistTimer = setTimeout(persistNow, 250);
+  }
+  function persistNow() {
+    persistTimer = null;
+    if (S.restoring || !M) { return; }
+    var own = {}, origins = {};
+    Object.keys(S.touched).forEach(function (k) {
+      if (!Q[k]) { return; }
+      own[k] = S.answers.values[k] === undefined ? null : S.answers.values[k];
+      if (S.answers.origins[k]) { origins[k] = S.answers.origins[k]; }
+    });
+    var pid = S.presetId, ref = null;
+    try { ref = preset().ref || null; } catch (err) { ref = null; }
+    ssSet({v: 1, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+      values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
+      flow_estimated: S.answers.pass_flow_stress_estimated === true});
+  }
+  // a stored answer is put back only in a shape the question takes; the server then checks the
+  // whole as it checks typing, and an answer it refuses is dropped, not applied
+  function shapeOk(q, v) {
+    if (v === null) { return true; }
+    if (q.kind === 'number') { return isNum(v); }
+    if (q.kind === 'yesno') { return typeof v === 'boolean'; }
+    if (q.kind === 'choice') { return q.choices.some(function (c) { return same(c.value, v); }); }
+    if (q.kind === 'text') { return typeof v === 'string' && v.length <= 2000; }
+    if (q.kind === 'positions' || q.kind === 'numbers' || q.kind === 'nozzles') { return Array.isArray(v) && v.every(function (x) { return isNum(x) || (Array.isArray(x) && x.every(isNum)); }); }
+    if (q.kind === 'list') { return Array.isArray(v) && v.every(function (r) { return r && typeof r === 'object' && !Array.isArray(r); }); }
+    return false;
+  }
+  // (a promise of) {restored: n, dropped: [question words], lost_file: bool}, or null
+  function restoreUnsent(saved) {
+    if (!saved || saved.v !== 1 || typeof saved.values !== 'object' || !saved.values) { return Promise.resolve(null); }
+    S.restoring = true;
+    var info = {restored: 0, dropped: [], lost_file: false};
+    var start;
+    if (saved.preset === 'case_file') { info.lost_file = true; start = Promise.resolve(false); }
+    else if (saved.preset_run && /^[0-9a-f]{32}$/.test(String(saved.preset_run))) {
+      start = api('GET', '/api/runs/' + saved.preset_run + '/reopen').then(function (r) {
+        if (r.status !== 200) { return false; }
+        var ro = r.data;
+        if (ro.preset_info) { var inf = ro.preset_info; inf.id = 'run_' + saved.preset_run; inf.ref = ro.preset; S.presetsExtra.push(inf); setPreset(inf.id); }
+        else if (M.presets.some(function (p) { return p.id === ro.preset; })) { setPreset(ro.preset); }
+        else { return false; }
+        return true;
+      });
+    } else if (M.presets.some(function (p) { return p.id === saved.preset; })) { setPreset(saved.preset); start = Promise.resolve(true); }
+    else if (saved.preset === S.presetId) { start = Promise.resolve(true); }
+    else { info.lost_preset = true; start = Promise.resolve(false); }   // never put on another mill
+    return start.then(function (ok) {
+      if (!ok) { S.restoring = false; return info.lost_file || info.lost_preset ? info : null; }
+      var ids = [];
+      Object.keys(saved.values).forEach(function (k) {
+        var q = Q[k], v = saved.values[k];
+        if (!q || !shapeOk(q, v)) { info.dropped.push(q ? qWord(q) : k); return; }
+        S.answers.values[k] = v === null && q.origin_tracked ? clone(pv(k)) : v;
+        var o = saved.origins && saved.origins[k];
+        if (q.origin_tracked) { S.answers.origins[k] = ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'; }
+        S.touched[k] = true; ids.push(k);
+      });
+      if (typeof saved.name === 'string') { S.answers.name = saved.name.slice(0, 200); }
+      S.answers.own_mill = saved.own_mill === true;
+      if (saved.flow_estimated === true) { S.answers.pass_flow_stress_estimated = true; }
+      if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
+      if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
+      touch();
+      return dropRefused(ids, info, 0);
+    }).then(function (res) { S.restoring = false; S.banner = null; S.bannerBack = null; schedulePersist(); return res; },
+      function () { S.restoring = false; return null; });
+  }
+  function dropRefused(ids, info, n) {
+    return api('POST', '/api/case/check', body()).then(function (r) {
+      var q = r.status === 400 && r.data.error ? r.data.error.question : null;
+      if (q && ids.indexOf(q) >= 0 && n < 40) {
+        // the server does not accept this stored answer: dropped, back to the starting point's
+        S.answers.values[q] = clone(pv(q));
+        if (Q[q].origin_tracked) { S.answers.origins[q] = 'preset'; }
+        delete S.touched[q]; ids.splice(ids.indexOf(q), 1); info.dropped.push(qWord(Q[q]));
+        touch();
+        return dropRefused(ids, info, n + 1);
+      }
+      info.restored = ids.length;
+      return info;
+    });
+  }
+  // a count of the answers the person gave that a change of starting point would replace: an
+  // answer they touched that differs from the starting point's own value (a typical mill keeps
+  // the answers of the first two steps)
+  function givenCount(targetKind) {
+    var p = preset(), n = 0;
+    Object.keys(S.touched).forEach(function (k) {
+      if (!Q[k]) { return; }
+      var a = S.answers.values[k], b = p.answers.values[k];
+      if (same(a === undefined ? null : a, b === undefined ? null : b)) { return; }
+      if (targetKind === 'mill' && ['see', 'rolling'].indexOf(stepOf(k)) >= 0) { return; }
+      n += 1;
+    });
+    return n;
+  }
+
+  // ------------------------------------------------------------------ history (package 3)
+  // finding 10: one history entry for the front screen, each step and each result (by run id),
+  // so Back and Forward move one screen; the address reopens that screen after a reload
+  function stateUrl(st) {
+    return st.screen === 'run' ? '?run=' + st.id : st.screen === 'step' ? '?way=' + st.way + '&step=' + st.step : location.pathname;
+  }
+  function histSet(st) {
+    if (S.popping || !window.history || !history.pushState) { return; }
+    var cur = history.state;
+    try {
+      if (S.histInit && cur && cur.screen === st.screen && cur.id === st.id && cur.way === st.way && cur.step === st.step) { return; }
+      if (!S.histInit) { history.replaceState(st, '', stateUrl(st)); S.histInit = true; } else { history.pushState(st, '', stateUrl(st)); }
+    } catch (err) { /* history not available */ }
+  }
+  function stateFromUrl() {
+    var q = {};
+    String(location.search || '').replace(/^\?/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); } });
+    if (q.run && /^[0-9a-f]{32}$/.test(q.run)) { return {screen: 'run', id: q.run}; }
+    if (q.way && q.step) { return {screen: 'step', way: q.way, step: q.step}; }
+    return {screen: 'front'};
+  }
+  function goState(st) {
+    S.popping = true;
+    try {
+      if (st && st.screen === 'run' && st.id) { openRun(st.id); }
+      else if (st && st.screen === 'step' && M.ways_in.some(function (w) { return w.id === st.way; })) {
+        if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); scheduleCheck(); }
+        goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
+      } else { stopPoll(); renderFront(); }
+    } finally { S.popping = false; }
+  }
+  window.addEventListener('popstate', function (e) { if (M) { S.drawer = false; renderDrawer(); goState(e.state || stateFromUrl()); } });
+
+  // ------------------------------------------------------------------ a question first (package 3)
+  // a real dialog that takes the focus and gives it back to the control used; Escape or
+  // "Keep" answers no. Without dialog support the browser's own confirm is used.
+  function askFirst(text, yes, no, back) {
+    var ret = back || document.activeElement;
+    return new Promise(function (resolve) {
+      var dlg = document.createElement('dialog');
+      if (!dlg.showModal) { resolve(window.confirm(text)); return; }
+      dlg.className = 'ask'; dlg.setAttribute('role', 'alertdialog'); dlg.setAttribute('aria-labelledby', 'ask-t');
+      dlg.innerHTML = '<p id="ask-t">' + esc(text) + '</p><div class="askbtns"><button type="button" class="btn" data-ask-no="1">' + esc(no) + '</button>' +
+        '<button type="button" class="btn primary" data-ask-yes="1">' + esc(yes) + '</button></div>';
+      document.body.appendChild(dlg);
+      var done = false;
+      function finish(v) {
+        if (done) { return; } done = true;
+        if (dlg.open) { dlg.close(); } dlg.remove();
+        if (ret && ret.isConnected && ret.focus) { ret.focus({preventScroll: true}); }
+        resolve(v);
+      }
+      dlg.querySelector('[data-ask-yes]').addEventListener('click', function () { finish(true); });
+      dlg.querySelector('[data-ask-no]').addEventListener('click', function () { finish(false); });
+      dlg.addEventListener('cancel', function (e) { e.preventDefault(); finish(false); });
+      dlg.showModal();
+      dlg.querySelector('[data-ask-no]').focus();
+    });
+  }
+  function answersWord(n) { return n + ' answer' + (n === 1 ? '' : 's'); }
+
   function apiBlob(path) {
     return fetch(path, {headers: {'X-Band-App-Token': TOKEN}}).then(function (r) {
       if (!r.ok) { throw new Error('not available'); }
@@ -885,7 +1105,7 @@ APP_JS = r''''use strict';
   //  - S.nav counts navigation (a run opened, back to the answers, new screening): replies that
   //    change the view or the result state are dropped once the person has moved on.
   // Nothing here depends on the debounce timer or on timing.
-  function touch() { S.rev += 1; }
+  function touch() { S.rev += 1; schedulePersist(); }
   var checkTimer = null;
   function scheduleCheck() {
     if (checkTimer) { clearTimeout(checkTimer); }
@@ -1875,10 +2095,20 @@ APP_JS = r''''use strict';
       M.ways_in.map(function (w) {
         return '<button type="button" class="way" data-way="' + esc(w.id) + '"' + (S.wayIn === w.id ? ' aria-current="true"' : '') + '>' + (WAY_ART[w.id] || '') +
           '<span class="t">' + esc(w.title) + '</span><span class="s">' + esc(w.sentence) + '</span></button>';
-      }).join('') + '</div><p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
+      }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
     renderDrawer();
+    histSet({screen: 'front'}); schedulePersist();
     var q = app.querySelector('.front-q'); if (q) { q.setAttribute('tabindex', '-1'); q.focus({preventScroll: true}); }
     window.scrollTo(0, 0);
+  }
+  // interface review package 3 (finding 5): one line of links under the two cards, each opening
+  // a worked example on its own way in (no third card)
+  function frontExamples() {
+    var ex = M.front_examples || [];
+    if (!ex.length) { return ''; }
+    return '<p class="front-ex"><span class="soft">' + esc(M.front_examples_lead) + '</span> ' + ex.map(function (x) {
+      return '<button type="button" class="btn link exlink" data-example="' + esc(x.id) + '">' + esc(x.words) + '</button>';
+    }).join('<span class="dot" aria-hidden="true"> · </span>') + '</p>';
   }
   // the presets a way in offers: the typical mills on both, the worked examples of its own way,
   // and whatever starting point is chosen now (never dropped silently)
@@ -2002,16 +2232,14 @@ APP_JS = r''''use strict';
 
   function stepMill() {
     var p = preset();
-    var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Pick a starting point, then replace the values that matter most with your own and say where each comes from.</p>';
-    h += '<fieldset style="border:0;padding:0;margin:0"><legend class="w" style="font-weight:700">Starting point</legend><div class="presets">';
-    presetsOfWay().forEach(function (x) {
-      h += '<label class="preset"><input type="radio" name="preset" data-preset="' + esc(x.id) + '"' + (x.id === S.presetId ? ' checked' : '') + '>' +
-        '<span class="t">' + esc(x.label.charAt(0).toUpperCase() + x.label.slice(1)) + '</span><span class="small soft">' + esc(x.description) + '</span></label>';
-    });
-    h += '<label class="preset" for="casefile"><span class="t">Open a case file</span><span class="small soft">A band case JSON file from this tool or the template. It is checked, not stored.</span>' +
-      '<input type="file" id="casefile" accept=".json,application/json" style="margin-top:.4rem;max-width:100%"></label></div></fieldset>';
+    var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Replace the values that matter most with your own and say where each comes from.</p>';
+    // interface review package 3 (finding 5): the starting point is one line with a select; the
+    // worked examples and "Open a case file" stay in it
+    h += '<div class="startline"><label for="f-preset" class="w">Start from:</label> ' + presetSelect() +
+      '<input type="file" id="casefile" class="hidden" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>';
+    if (S.banner && S.bannerSpot === 'mill') { h += '<p class="banner" role="status" id="loaded-here">' + esc(S.banner) + '</p>'; }
     if (!M.worked_examples_available) { h += '<p class="small soft">Worked examples are not available in this installation (they come with the source folder).</p>'; }
-    if (p.generated_by_model) { h += '<p class="banner">Worked example: its observations were generated by the model, not seen on a plant.</p>'; }
+    if (p.generated_by_model && !(S.banner && S.bannerSpot === 'mill')) { h += '<p class="banner">Worked example: its observations were generated by the model, not seen on a plant.</p>'; }
     if (p.kind === 'run') { h += '<p class="banner" role="status"><strong>Starting point: ' + esc(p.label) + '.</strong> Values you do not change stay as they were in that run.</p>'; }
     h += '<div class="q" data-q="own_mill"><label class="chip"><input type="checkbox" id="ownmill"' + (S.answers.own_mill ? ' checked' : '') +
       '> These are my mill\'s real values</label><p class="help">Tick this only when the mill values below are your mill\'s. Without it the case counts as synthetic and the trust level stays low.</p></div>';
@@ -2034,6 +2262,17 @@ APP_JS = r''''use strict';
     return h;
   }
 
+  function presetSelect() {
+    var groups = [['mill', 'Typical mills'], ['example', 'Worked examples'], ['run', 'Earlier run'], ['file', 'Case file']];
+    var list = presetsOfWay();
+    function name(x) { return x.label.charAt(0).toUpperCase() + x.label.slice(1); }
+    return '<select id="f-preset" data-preset-select="1">' + groups.map(function (g) {
+      var items = list.filter(function (x) { return x.kind === g[0]; });
+      return items.length ? '<optgroup label="' + g[1] + '">' + items.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (x.id === S.presetId ? ' selected' : '') + '>' + esc(name(x)) + '</option>';
+      }).join('') + '</optgroup>' : '';
+    }).join('') + '<option value="__file">Open a case file…</option></select>';
+  }
   // the side panel states what the tool has, from the built case (the drawing model)
   function sideText() {
     var sd = model().side, parts = [];
@@ -2076,16 +2315,30 @@ APP_JS = r''''use strict';
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
       shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
-      S.check ? '<p class="small">The tool accepts these inputs.</p>' : '<p class="small soft">Checking the inputs…</p>';
-    box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">As last accepted:</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      S.check ? '<p class="small">No problems found.</p>' : '<p class="small soft">Checking the inputs…</p>';
+    // interface review A2: the summary is from before the answer that is not accepted
+    box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">' + (shownErrIds().length ? 'Before the answer marked in red:' : 'Before the problem shown below:') + '</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       askLine + st;
     var rb = document.getElementById('runmsg');
     if (rb) {
-      var bad = S.generalError || shownErrIds().length;
+      var bad = S.generalError || shownErrIds().length, firstBad = shownErrIds().filter(function (k) { return Q[k]; })[0];
       rb.className = 'msg' + (bad ? ' err' : '');
-      rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
+      // interface review D2: the message leads to the answer marked in red
+      if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
+      else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
+    markStepErrors();
+  }
+  // interface review D2: a step with an answer marked in red carries a red mark on its button
+  function markStepErrors() {
+    var bad = {};
+    shownErrIds().forEach(function (k) { if (Q[k]) { bad[stepOf(k)] = true; } });
+    app.querySelectorAll('.progress li[data-stepid]').forEach(function (li) {
+      var on = !!bad[li.getAttribute('data-stepid')];
+      li.classList.toggle('bad', on);
+      var m = li.querySelector('.stepbad'); if (m) { m.hidden = !on; }
+    });
   }
 
   function renderInput() {
@@ -2095,15 +2348,16 @@ APP_JS = r''''use strict';
     var steps = ids.map(function (id) { return M.steps.filter(function (s) { return s.id === id; })[0]; });
     setTopbar();
     var prog = '<ol class="progress">' + steps.map(function (s, k) {
-      return '<li class="' + (k < i ? 'done' : k === i ? 'current' : '') + '"><button type="button" data-step="' + s.id + '"' +
-        (k === i ? ' aria-current="step"' : '') + '><span class="n">' + (k + 1) + '.</span><span class="lab">' + esc(s.label) + '</span><span class="short" aria-hidden="true">' + STEP_SHORT[s.id] + '</span></button></li>';
+      return '<li data-stepid="' + s.id + '" class="' + (k < i ? 'done' : k === i ? 'current' : '') + '"><button type="button" data-step="' + s.id + '"' +
+        (k === i ? ' aria-current="step"' : '') + '><span class="n">' + (k + 1) + '.</span><span class="lab">' + esc(s.label) + '</span><span class="short" aria-hidden="true">' + STEP_SHORT[s.id] + '</span>' +
+        '<span class="stepbad" hidden><span aria-hidden="true">!</span><span class="sr"> (an answer here is marked in red)</span></span></button></li>';
     }).join('') + '</ol>';
     var stepHtml = S.step === 'see' ? stepSee() : S.step === 'rolling' ? stepRolling() : stepMill();
     var nav = '<div class="numrow noprint" style="justify-content:space-between;margin-top:1rem">' +
       (i > 0 ? '<button type="button" class="btn" data-step="' + ids[i - 1] + '">Back: ' + esc(steps[i - 1].label) + '</button>' : '<span></span>') +
       (i < ids.length - 1 ? '<button type="button" class="btn" data-step="' + ids[i + 1] + '">Next: ' + esc(steps[i + 1].label) + '</button>' : '') + '</div>';
     // finding 10: the notice of a reopened run leads back to its result without running again
-    var ban = S.banner ? '<p class="banner" role="status">' + esc(S.banner) +
+    var ban = S.banner && !(S.bannerSpot === 'mill' && S.step === 'mill') ? '<p class="banner" role="status">' + esc(S.banner) +
       (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '">Back to the result</button>' : '') + '</p>' : '';
     var wayName = M.ways_in.filter(function (w) { return w.id === way(); })[0];
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
@@ -2113,34 +2367,65 @@ APP_JS = r''''use strict';
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
-      }).join('') + '</div><button type="button" class="btn primary" id="runbtn" data-run="1">' + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
+      }).join('') + '</div>' +
+      // interface review A11: until the last step "Next: ..." is the main action; running stays
+      // available as the second button
+      (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
+      '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1">' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
     updateSide();
   }
   // ------------------------------------------------------------------ running view
+  // interface review package 3 (finding 4): the expected time from the app's own records of
+  // earlier runs (sent by the server), a bar of the time gone against it that never fills before
+  // the run ends, no step list (the server does not know which step the engine is in), what a
+  // quick run leaves out behind one fold
   function renderRunning(st) {
     var run = st.run;
     var prof = M.profiles[run.profile] || {label: run.profile, left_out: []};
     var queued = run.status === 'queued';
-    var el_ = run.elapsed_s;
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
-    var stages = sens ? M.sensitivity_stages : setup ? M.setup_stages : M.stages;
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
-    var what = sens ? esc(run.estimate ? run.estimate.text : '') :
-      setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' :
-      'A quick run takes about 5 to 20 seconds on the demo cases, a detailed run up to a few minutes.';
+    var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
     var leftOut = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
-    app.innerHTML = '<div class="wrap"><section class="card running" aria-live="polite"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
-      '<h2>' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
+    app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+      '<h2 id="run-title">' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
       (run.changes && run.changes.length && !sens ? ' of a what-if (' + esc(run.changes.join(', ')) + ')' : '') + '.' +
-      (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</p></div></div>' +
-      '<p class="elapsed num" id="elapsed">' + (isNum(el_) ? Math.round(el_) + ' s' : '0 s') + '</p>' +
-      '<p>The tool works through these steps (one run at a time on this computer):</p><ol class="stages">' +
-      stages.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
-      (leftOut.length && !setup ? '<p class="small soft">This quick run leaves out: ' + esc(leftOut.join('; ')) + '.</p>' : '') +
-      '<p class="small soft">' + what + '</p>' +
-      (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
-      (sens && run.base_run_id ? ' <button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
-      ' <button type="button" class="btn" data-back-input="1">Back to the answers</button></section></div>';
+      '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
+      '<p class="elapsed num" id="elapsed">0 s</p>' +
+      '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
+      '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
+      (leftOut.length && !setup ? '<details class="lofold small"><summary>A quick run leaves out ' + leftOut.length + ' parts: what they are</summary><ul>' +
+        leftOut.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
+      (what ? '<p class="small soft">' + what + '</p>' : '') +
+      (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
+      '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
+      '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
+      (sens && run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
+      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+    updateRunning(st);
+  }
+  // each poll: the seconds, the bar and its line; the bar holds short of full past the estimate
+  function updateRunning(st) {
+    var run = st.run, est = st.estimate || {}, el_ = isNum(run.elapsed_s) ? run.elapsed_s : 0;
+    var e = document.getElementById('elapsed'); if (!e) { return; }
+    e.textContent = Math.round(el_) + ' s';
+    var bar = document.getElementById('waitbar'), fill = document.getElementById('wb-fill'), tx = document.getElementById('wb-text');
+    var q = document.getElementById('run-queue'), queued = run.status === 'queued';
+    if (q) { q.textContent = queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : ''; }
+    var full = isNum(est.full_s) && est.full_s > 0 ? est.full_s : null;
+    var late = !!full && !queued && el_ > full;
+    bar.hidden = !full;
+    if (full) {
+      var f = queued ? 0 : Math.min(el_ / full, 1) * 0.94;     // never full while it runs
+      fill.style.width = (f * 100).toFixed(1) + '%';
+      bar.classList.toggle('late', late);
+    }
+    var text = (est.text || '') + (late && est.late ? ' ' + est.late : '');
+    if (tx.textContent !== text) { tx.textContent = text; }
+    var live = document.getElementById('wb-live'), say = queued ? 'Waiting to start.' : late ? (est.late || '') : 'Running.';
+    if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
+    var t = document.getElementById('run-title');
+    if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
   }
 
   function renderFailed(st) {
@@ -2542,10 +2827,10 @@ APP_JS = r''''use strict';
     S.runs.forEach(function (r) { if (r.base_run_id && !ids[r.base_run_id]) { roots.push(r); } });
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
-      var when = (r.created || '').replace('T', ' ').slice(0, 16);
+      var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
       var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
-      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + '</strong><br><span class="small">' + esc(when) + ' UTC · ' + esc(kindW) +
+      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
         (r.changes && r.changes.length ? '<br>What-if: ' + esc(r.changes.join(', ')) : '') + '</span></button>';
@@ -2555,6 +2840,19 @@ APP_JS = r''''use strict';
     }
     d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
       (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>');
+  }
+  // interface review A10: the time a run was started in local time ("today 08:05")
+  function whenWords(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) { return ''; }
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    var hm = two(d.getHours()) + ':' + two(d.getMinutes()), now = new Date();
+    var day = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff === 0) { return 'today ' + hm; }
+    if (diff === 1) { return 'yesterday ' + hm; }
+    var mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    return d.getDate() + ' ' + mon + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '') + ' ' + hm;
   }
   function productName(id) {
     var n = id; M.products.forEach(function (g) { g.products.forEach(function (p) { if (p.id === id) { n = p.name; } }); }); return n;
@@ -3258,8 +3556,11 @@ APP_JS = r''''use strict';
     var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
     if (sm) { sm.textContent = TOPBAR_SUB[k]; }
     if (t) { t.textContent = TOPBAR_TITLE[k]; }
-    document.title = TOPBAR_TITLE[k];
+    S.titleKind = k;
+    paintTitle();
   }
+  // interface review package 3: "Done - ..." in the tab title until a finished run is opened
+  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[S.titleKind || 'front']; }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
     within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
@@ -3840,7 +4141,7 @@ APP_JS = r''''use strict';
     var y = window.scrollY;
     if (S.view === 'front') { renderFront(); return; }
     if (S.view === 'input') { renderInput(); S.drawnKey = drawnState(); }
-    renderDrawer();
+    renderDrawer(); positionNote();
     if (active) { var a = document.getElementById(active); if (a) { a.focus({preventScroll: true}); } }
     restoreFocus();
     markBusy();
@@ -3850,6 +4151,7 @@ APP_JS = r''''use strict';
     S.view = 'input'; S.step = step;
     stopPoll();
     renderInput(); renderDrawer(); S.drawnKey = drawnState();
+    histSet({screen: 'step', way: way(), step: S.step}); schedulePersist(); positionNote();
     if (qid) {
       var node = document.getElementById('f-q-' + qid);
       if (node) {
@@ -3867,6 +4169,7 @@ APP_JS = r''''use strict';
     S.drawer = false; renderDrawer();
     S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
     S.view = 'run';
+    histSet({screen: 'run', id: id}); positionNote();
     poll(id, true);
   }
   function poll(id, first) {
@@ -3876,12 +4179,16 @@ APP_JS = r''''use strict';
       if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'This run cannot be opened.') + '</p><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
       var st = r.data, run = st.run;
       S.run = run;
+      watchUpdate(run);
       if (run.status === 'queued' || run.status === 'running') {
         if (first || !document.getElementById('elapsed')) { renderRunning(st); }
-        else { document.getElementById('elapsed').textContent = (isNum(run.elapsed_s) ? Math.round(run.elapsed_s) : 0) + ' s'; }
+        else { updateRunning(st); }
         S.poll = setTimeout(function () { poll(id, false); }, 700);
         return;
       }
+      S.poll = null;
+      var fromWaiting = !!document.getElementById('elapsed');
+      if (S.doneRun && S.doneRun.id === run.id && !document.hidden) { clearDone(); }
       if (run.status === 'done' && run.summary_error) { renderSummaryError(st); return; }
       if (run.status !== 'done') {
         api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
@@ -3897,7 +4204,9 @@ APP_JS = r''''use strict';
         renderResult(st);
         // after "Update the result" the result opens at the shortlist, its change line on top
         if (S.afterUpdate === run.id && document.getElementById('shortlist')) { S.afterUpdate = null; window.scrollTo(0, 0); jumpTo('shortlist'); }
-        else if (first) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
+        // package 3 (finding 4): a finished second step opens at "What moves the closest limits"
+        else if ((first || fromWaiting) && run.kind === 'sensitivity' && document.getElementById('setup-moves')) { window.scrollTo(0, 0); jumpTo('setup-moves'); }
+        else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
       });
     });
   }
@@ -3955,7 +4264,7 @@ APP_JS = r''''use strict';
 
   function setPreset(id, info) {
     var keepSteps = ['see', 'rolling'];
-    S.bannerBack = null;
+    S.bannerBack = null; S.bannerSpot = null;
     touch(); S.ctx += 1;
     S.presetId = id;
     var p = preset();
@@ -4039,7 +4348,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -4139,7 +4448,8 @@ APP_JS = r''''use strict';
       var sec = document.getElementById('sec-' + d.openSection);
       if (sec) { sec.open = true; sec.scrollIntoView({block: 'start'}); sec.querySelector('summary').focus({preventScroll: true}); }
     }
-    else if (d.new) { newScreening(); }
+    else if (d.new) { newScreening(t); }
+    else if (d.example) { loadExample(d.example, t); }
     else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
   });
 
@@ -4196,17 +4506,15 @@ APP_JS = r''''use strict';
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
     else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
-    else if (d.preset) {
-      setPreset(d.preset); render();
-      // the "Loaded ..." notice sits at the top of the step: brought into view when it is above
-      // the screen (on a phone the starting points are far below it)
-      var bn = S.banner && app.querySelector('.banner[role=status]');
-      if (bn && bn.getBoundingClientRect().top < 0) { bn.scrollIntoView({block: 'start'}); }
+    else if (d.presetSelect) {
+      var pv_ = t.value; t.value = S.presetId;       // shown as chosen once it is applied
+      if (pv_ === '__file') { var cf = document.getElementById('casefile'); if (cf) { cf.click(); } }
+      else { pickPreset(pv_, t); }
     }
     else if (d.profile) { S.profile = d.profile; updateSide(); }
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
-    else if (t.id === 'casefile') { openCaseFile(t.files[0]); }
+    else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
     else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow(); } }   // drawings follow the model
     else if (d.bandpos !== undefined) { checkNow(); }
     else if (d.nozlevel !== undefined) {
@@ -4337,10 +4645,14 @@ APP_JS = r''''use strict';
         if (req !== S.openReq) { return; }                // a later file was chosen
         if (rev !== S.rev) { S.banner = 'The case file was not opened: the answers changed while it was being checked. Open it again if you still want it.'; if (S.view === 'input') { render(); } return; }
         if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file is not accepted.'); return; }
-        S.caseFile = c;
-        var info = r.data.preset; info.id = 'case_file';
-        S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
-        setPreset('case_file'); render();
+        var n = givenCount('file');
+        (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', document.getElementById('f-preset')) : Promise.resolve(true)).then(function (ok) {
+          if (!ok || rev !== S.rev) { return; }
+          S.caseFile = c;
+          var info = r.data.preset; info.id = 'case_file';
+          S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
+          setPreset('case_file'); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+        });
       });
     };
     reader.readAsText(file);
@@ -4402,12 +4714,15 @@ APP_JS = r''''use strict';
       if (nav !== S.nav) { return; }                     // another run or view opened since
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
       var id = r.data.id;
+      S.inlineRun = id;
       var sec = app.querySelector('[data-trywhatif]'); if (sec) { sec.disabled = true; sec.textContent = 'Running the what-if…'; }
       (function wait() {
         api('GET', '/api/runs/' + id).then(function (s) {
-          if (nav !== S.nav) { return; }                 // the what-if stays in "Previous runs"
+          if (nav !== S.nav) { if (S.inlineRun === id) { S.inlineRun = null; } return; }   // the what-if stays in "Previous runs"
+          watchUpdate(s.data.run, true);
           var st = s.data.run.status;
           if (st === 'queued' || st === 'running') { setTimeout(wait, 700); if (sec) { sec.textContent = 'Running the what-if… ' + Math.round(s.data.run.elapsed_s || 0) + ' s'; } return; }
+          if (S.inlineRun === id) { S.inlineRun = null; }
           if (st !== 'done') { S.whatifError = (s.data.run.error || {}).text || 'The what-if did not finish.'; rerenderResult(); return; }
           var after = s.data.summary;
           S.compare = {before: before, after: after, afterId: id, changes: words, diff: after.compared_with_base ? after.compared_with_base.text : ''};
@@ -4420,11 +4735,54 @@ APP_JS = r''''use strict';
   function refreshRuns() {
     api('GET', '/api/runs').then(function (r) { if (r.status === 200) { S.runs = r.data.runs; } renderDrawer(); var c = document.querySelector('#drawer button'); if (c && S.drawer) { c.focus(); } });
   }
-  function newScreening() {
+  // package 3 (finding 5): a starting point or worked example replaces answers only after asking
+  // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
+  function pickPreset(id, sel) {
+    var tgt = M.presets.concat(S.presetsExtra).filter(function (x) { return x.id === id; })[0];
+    if (!tgt || id === S.presetId) { return; }
+    var n = givenCount(tgt.kind);
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', sel) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      setPreset(id); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+      var s2 = document.getElementById('f-preset'); if (s2) { s2.focus({preventScroll: true}); }
+    });
+  }
+  // the "Loaded ..." notice where the person is looking: under the select, brought into view
+  // when it is off the screen (finding 5, bug 11)
+  function showLoaded() {
+    var bn = S.banner && (document.getElementById('loaded-here') || app.querySelector('.banner[role=status]'));
+    if (!bn) { return; }
+    var rb = document.querySelector('.runbar'), r = bn.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight - (rb ? rb.offsetHeight : 0)) { bn.scrollIntoView({block: 'start'}); }
+  }
+  // a link under the front cards: the example on its own way in, at its first step, ready to run
+  function loadExample(id, btn) {
+    var p = M.presets.filter(function (x) { return x.id === id; })[0];
+    if (!p) { return; }
+    var n = givenCount('example');
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', btn) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      S.wayIn = p.way_in || 'causes'; touch();
+      setPreset(id);
+      goStep(stepIds()[0]);
+      var bn = app.querySelector('.banner[role=status]');
+      if (bn) { bn.setAttribute('tabindex', '-1'); bn.focus({preventScroll: true}); }
+    });
+  }
+  function newScreening(btn) {
+    // finding 10: asked first when answers would be lost
+    var n = givenCount('example');
+    if (n) {
+      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } });
+      return;
+    }
+    newScreeningNow();
+  }
+  function newScreeningNow() {
     S.bannerBack = null;
     S.answers = {values: {}, origins: {}, own_mill: false, name: ''}; S.touched = {}; S.presetId = 'foil_mill';
     setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.runTried = false; S.step = 'see'; S.wayIn = null; S.setupPass = null;
-    stopPoll(); renderFront();
+    stopPoll(); renderFront(); ssDel(); schedulePersist();
   }
   // SPEC24 package 10: a card of the front screen opens the first step of its way in; the answers
   // given so far are kept ("Change what you want to solve" never loses them)
@@ -4453,8 +4811,115 @@ APP_JS = r''''use strict';
     var bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
-      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button>';
+      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
+      '<span class="sr" id="runmark-live" aria-live="polite"></span>';
     document.body.insertBefore(bar, app);
+    var note = document.createElement('div');
+    note.id = 'donenote'; note.className = 'donenote'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
+    note.addEventListener('click', function (e) { if (e.target.closest('[data-note-close]')) { hideNote(); var b = document.querySelector('[data-drawer="1"]'); if (b) { b.focus({preventScroll: true}); } } });
+    document.body.appendChild(note);
+  }
+
+  // ------------------------------------------------------------------ runs going on (package 3)
+  // finding 4: while any run is going, a small "running, 45 s" mark on "Previous runs" on every
+  // screen; when it ends where the person is not looking, the mark says "done", the tab title
+  // starts with "Done - " and a notice offers "Open the result", all until the result is opened.
+  // Each is announced politely; nothing takes the focus.
+  var watchT = null;
+  function watchUpdate(run, silent) {
+    if (!run || !run.id) { return; }
+    var was = S.active[run.id], going = run.status === 'queued' || run.status === 'running';
+    if (going) {
+      S.active[run.id] = {id: run.id, name: run.name || '', status: run.status, elapsed: isNum(run.elapsed_s) ? run.elapsed_s : 0, at: Date.now()};
+      if (!was) { say('A run is going: "' + (run.name || '') + '".'); }
+      if (!watchT) { watchT = setInterval(watchTick, 1000); }
+    } else if (was) {
+      delete S.active[run.id];
+      if (!silent) { finished(run); }
+    }
+    paintMark();
+  }
+  function watchTick() {
+    var ids = Object.keys(S.active);
+    if (!ids.length) { clearInterval(watchT); watchT = null; paintMark(); return; }
+    ids.forEach(function (id) {
+      var a = S.active[id];
+      // the waiting view (and a what-if waiting on its result) ask for this run themselves
+      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy) { return; }
+      a.busy = true;
+      api('GET', '/api/runs/' + id).then(function (r) {
+        if (S.active[id]) { S.active[id].busy = false; }
+        if (r.status === 200) { watchUpdate(r.data.run); } else if (r.status === 404) { delete S.active[id]; paintMark(); }
+      });
+    });
+    paintMark();
+  }
+  function finished(run) {
+    var viewing = S.view === 'run' && S.run && S.run.id === run.id;
+    if (viewing && !document.hidden) { return; }           // the result opens in front of the person
+    S.doneRun = {id: run.id, name: run.name || '', ok: run.status === 'done'};
+    paintTitle(); paintMark();
+    if (!viewing) { showNote(); } else { say('The run "' + S.doneRun.name + '" is done.'); }
+  }
+  function clearDone() { S.doneRun = null; paintTitle(); paintMark(); hideNote(); }
+  function say(t) { var l = document.getElementById('runmark-live'); if (l) { l.textContent = t; } }
+  function paintMark() {
+    var m = document.querySelector('.topbar .runmark');
+    if (!m) { return; }
+    var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
+    var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
+    if (run) { txt = 'running, ' + Math.round(run.elapsed + (Date.now() - run.at) / 1000) + ' s'; cls = 'on'; }
+    else if (list.length) { txt = 'waiting'; cls = 'on'; }
+    else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
+    if (m.textContent !== txt) { m.textContent = txt; }
+    m.className = 'runmark ' + cls; m.hidden = !txt;
+  }
+  function showNote() {
+    var n = document.getElementById('donenote'), d = S.doneRun;
+    if (!n || !d) { return; }
+    n.innerHTML = '<p><span>' + (d.ok ? 'The run "' + esc(d.name) + '" is done.' : 'The run "' + esc(d.name) + '" did not finish.') + '</span>' +
+      '<span class="nbtns"><button type="button" class="btn primary" data-open-run="' + esc(d.id) + '">' + (d.ok ? 'Open the result' : 'Open it') + '</button>' +
+      '<button type="button" class="btn" data-note-close="1">Close</button></span></p>';
+    n.classList.add('on'); positionNote();
+  }
+  function hideNote() { var n = document.getElementById('donenote'); if (n) { n.classList.remove('on'); n.innerHTML = ''; } }
+  // the notice sits above the run bar of the steps, never over it
+  function positionNote() {
+    var n = document.getElementById('donenote'); if (!n) { return; }
+    var rb = document.querySelector('.runbar');
+    n.style.bottom = ((rb ? rb.offsetHeight : 0) + 12) + 'px';
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.doneRun && S.view === 'run' && S.run && S.run.id === S.doneRun.id && S.run.status !== 'queued' && S.run.status !== 'running') { clearDone(); }
+  });
+  // runs already going when the page opens (another tab, or before a reload)
+  function watchInit() {
+    api('GET', '/api/runs').then(function (r) {
+      if (r.status !== 200) { return; }
+      (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
+    });
+  }
+  // finding 10: after a reload the screen of the address, with the answers not yet run
+  function restoreWords(info) {
+    var t = [];
+    if (info.restored) { t.push('Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
+    if (info.dropped.length) { t.push('Left out, no longer accepted by this version of the app: ' + info.dropped.join(', ') + '.'); }
+    if (info.lost_file) { t.push('The case file you had opened is not kept over a reload: open it again under "Start from".'); }
+    if (info.lost_preset) { t.push('The starting point you had is no longer offered, so your answers were not put back.'); }
+    return t.join(' ') || null;
+  }
+  function startFromStore() {
+    var st = stateFromUrl(), saved = ssGet();
+    if (st.screen === 'front' && !saved) { return false; }
+    restoreUnsent(saved).then(function (info) {
+      if (info) { S.banner = restoreWords(info); }
+      if (st.screen === 'run') { openRun(st.id); }
+      else if (st.screen === 'step' && M.ways_in.some(function (w) { return w.id === st.way; })) {
+        if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); }
+        scheduleCheck(); goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
+      } else { renderFront(); }
+    });
+    return true;
   }
   api('GET', '/api/meta').then(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
@@ -4463,6 +4928,8 @@ APP_JS = r''''use strict';
     topbar();
     setPreset('foil_mill');
     S.banner = null;
+    watchInit();
+    if (startFromStore()) { return; }
     renderFront();
   });
 })();

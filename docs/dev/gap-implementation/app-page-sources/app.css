@@ -653,3 +653,46 @@ border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoratio
 .rb-chips.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);
 mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
 .notesfold .nfh{margin:.7rem 0 .1rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+/* interface review package 3: waiting for a run (expected time, bar, folded detail), the mark on
+   "Previous runs" and the notice when a run is done, the worked examples under the front cards,
+   the starting point as one line, the question asked before answers are replaced, the red mark
+   on a step, "Next" as the main action of the run bar */
+.waitbar{height:12px;max-width:520px;margin:.2rem 0 .3rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.waitbar .wb-fill{height:100%;width:0;background:var(--orange);transition:width .7s linear}
+.waitbar.late .wb-fill{background:var(--amber)}
+.wb-text{margin:.1rem 0 .7rem;font-size:.95rem}
+.lofold{margin:.3rem 0 .6rem}.lofold>summary{cursor:pointer;color:var(--soft);font-weight:600;min-height:40px;padding:.45rem 0}
+.lofold ul{margin:.2rem 0 .4rem;padding-left:1.2rem}
+.prevbtn .runmark{margin-left:.15rem;font-size:.78rem;font-weight:600;line-height:1.2;padding:.1rem .5rem;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.prevbtn .runmark.on{color:var(--orange-text);background:var(--cl-bg)}
+.prevbtn .runmark.done{color:var(--ok);background:var(--ok-bg)}
+.donenote{display:none;position:fixed;right:16px;z-index:40;max-width:440px;background:var(--card);color:var(--ink);
+border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:.6rem .8rem;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.donenote.on{display:block}
+.donenote p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
+.donenote .nbtns{display:flex;gap:.5rem;flex-wrap:wrap}
+.front-ex{margin:.2rem 0 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:0 .2rem}
+.front-ex .exlink{min-height:40px;padding:.2rem .15rem;font-size:1rem;text-align:left}
+.front-ex .dot{color:var(--soft)}
+.startline{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;margin:.2rem 0 .6rem}
+.startline .w{font-weight:700}
+.startline select{min-height:40px;padding:.3rem .5rem;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:100%}
+dialog.ask{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:8px;
+padding:1rem 1.1rem;max-width:min(440px,calc(100% - 32px))}
+dialog.ask::backdrop{background:rgba(0,0,0,.45)}
+dialog.ask p{margin:0 0 .9rem;font-weight:600}
+dialog.ask .askbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+.progress li.bad button{border-top-color:var(--red);color:var(--ink)}
+.progress .stepbad{display:inline-flex;align-items:center;justify-content:center;margin-left:.35rem;width:1.2em;height:1.2em;
+border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-weight:700;vertical-align:.05em}
+.progress .stepbad[hidden]{display:none}
+.runbar .nx-short{display:none}
+.runbar .msg .errlink{color:var(--red);font-weight:600;padding:0;min-height:0}
+@media (max-width:860px){
+.runbar .nx-long{display:none}.runbar .nx-short{display:inline}
+.donenote{left:12px;right:12px;max-width:none}
+.runbar{gap:.4rem .4rem}.runbar .seg label{padding:.3rem .4rem}
+.runbar .nextbtn,.runbar #runbtn{padding:.45rem .55rem}
+.front-ex{font-size:.95rem}
+}
+@media print{.donenote,.prevbtn .runmark{display:none!important}}

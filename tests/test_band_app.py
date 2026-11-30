@@ -449,5 +449,182 @@ class ResultPagePackage2Test(unittest.TestCase):
         self.assertIn("'<p class=\"hrest\">' + esc(sum.headline.rest)", res)
 
 
+
+def slow_engine(case):
+    """The stand-in engine, slow enough for a test to see a run while it runs."""
+    time.sleep(0.8)
+    return fake_engine(case)
+
+
+class WaitingPackage3Test(ServerCase):
+    """Interface review package 3 (finding 4, A10): the expected time of a run comes from the
+    app's own records of earlier runs of the same kind and depth; a re-run of a worked example
+    carries the value it changed."""
+    engine = staticmethod(slow_engine)
+
+    def running_status(self, run_id):
+        for _ in range(400):
+            st, out = self.client.json('GET', f'/api/runs/{run_id}')
+            if out['run']['status'] in ('queued', 'running'):
+                return out
+            time.sleep(0.01)
+        self.fail('the run was never seen waiting or running')
+
+    def test_expected_time_from_the_last_run_of_the_same_kind(self):
+        body = {'preset': FAST_PRESET, 'profile': 'quick', 'answers': {'values': {}}}
+        first = self.client.json('POST', '/api/runs', body)[1]['id']
+        out = self.running_status(first)
+        self.assertEqual(out['estimate'], bpl.wait_estimate())
+        self.assertEqual(out['estimate']['text'], 'First run of this kind: no estimate yet.')
+        self.assertIsNone(out['estimate']['full_s'])
+        done, _ = self.wait(first)
+        self.assertNotIn('estimate', done)                   # only while it waits or runs
+        took = done['run']['elapsed_s']
+        second = self.client.json('POST', '/api/runs', body)[1]['id']
+        out = self.running_status(second)
+        self.assertEqual(out['estimate'], bpl.wait_estimate(took, 'last'))
+        self.assertEqual(out['estimate']['full_s'], took)
+        self.assertTrue(out['estimate']['text'].endswith(' on the last run of this kind.'))
+        self.assertEqual(out['estimate']['late'], 'Taking longer than last time.')
+        self.wait(second)
+        # another depth is another kind: no estimate from the quick runs
+        third = self.client.json('POST', '/api/runs', dict(body, profile='detailed'))[1]['id']
+        self.assertIsNone(self.running_status(third)['estimate']['full_s'])
+        self.wait(third)
+        # the second step of a set-up check with no earlier one: its offer's own estimate
+        meta = {'id': 'x' * 32, 'way_in': 'setup', 'kind': 'sensitivity', 'profile': 'quick',
+                'along_coil': False, 'estimate': {'seconds': [75.0, 240.0]}}
+        est = self.server.store.estimate(meta)
+        self.assertEqual(est['full_s'], 240.0)
+        self.assertEqual(est['text'], 'Roughly 75 s to 4 minutes, estimated from the time the '
+                                      'table took.')
+        # the key of "the same kind"
+        kind = band_app.RunStore.kind_of
+        self.assertNotEqual(kind(dict(meta, kind=None)), kind(meta))
+        self.assertNotEqual(kind(dict(meta, kind=None, along_coil=True)),
+                            kind(dict(meta, kind=None)))
+        self.assertEqual(kind({'profile': 'quick', 'along_coil': True}),
+                         kind({'profile': 'quick', 'way_in': 'causes'}))
+
+    def test_a_rerun_of_an_example_names_the_changed_value(self):
+        st, meta = self.client.json('GET', '/api/meta')
+        info = next(p for p in meta['presets'] if p['id'] == FAST_PRESET)
+        values = dict(info['answers']['values'], exit_speed=700.0)
+        body = {'preset': FAST_PRESET, 'profile': 'quick',
+                'answers': {'values': values, 'origins': {'exit_speed': 'estimated'},
+                            'name': info['label']}}
+        a = self.client.json('POST', '/api/runs', body)[1]['id']
+        b = self.client.json('POST', '/api/runs', dict(body, answers=dict(
+            body['answers'], name='coil 4711')))[1]['id']
+        c = self.client.json('POST', '/api/runs', {'preset': FAST_PRESET, 'profile': 'quick',
+                                                   'answers': {'values': {},
+                                                               'name': info['label']}})[1]['id']
+        runs = {r['id']: r for r in self.client.json('GET', '/api/runs')[1]['runs']}
+        self.assertEqual(runs[a]['name_change'], 'exit speed 700 m/min')
+        self.assertEqual(runs[a]['name'], info['label'])          # the case's name is kept
+        self.assertNotIn('name_change', runs[b])                  # a name of their own
+        self.assertNotIn('name_change', runs[c])                  # nothing changed
+        for i in (a, b, c):
+            self.wait(i)
+
+    def test_change_words(self):
+        ex = {'values': {'exit_speed': 600.0, 'strip_width': 1200.0, 'orientation': 'longitudinal'}}
+        self.assertIsNone(bpl.example_change_words(ex, {'values': dict(ex['values'])}))
+        self.assertEqual(bpl.example_change_words(ex, {'values': {'strip_width': 1100.0}}),
+                         'strip width 1100 mm')
+        self.assertEqual(bpl.example_change_words(
+            ex, {'values': {'strip_width': 1100.0, 'exit_speed': 650}}),
+            'exit speed 650 m/min, strip width 1100 mm')
+        # three changes, or a choice (its wording is a question): the app cannot say it shortly
+        self.assertIsNone(bpl.example_change_words(
+            ex, {'values': {'strip_width': 1.0, 'exit_speed': 2.0, 'entry_gauge': 3.0}}))
+        self.assertIsNone(bpl.example_change_words(ex, {'values': {'orientation': 'transverse'}}))
+
+
+class Package3PageTest(unittest.TestCase):
+    """Interface review package 3 (findings 4, 5, 10; A2, A10, A11, D2) on the built page;
+    checked in the browser at 1366 and 390 px wide (screenshots of the package)."""
+
+    def test_meta_front_examples(self):
+        store = band_app.RunStore.__new__(band_app.RunStore)
+        store.presets = {p['id']: p for p in bpl.presets(EXAMPLES)}
+        meta = band_app.page_meta(store)
+        self.assertEqual([(x['id'], x['way_in']) for x in meta['front_examples']],
+                         [('example_battery_foil', 'causes'), ('example_setup_check', 'setup'),
+                          ('example_along_coil', 'setup')])
+        self.assertEqual(meta['front_examples_lead'], 'or look at a worked example:')
+        store.presets = {p['id']: p for p in bpl.presets({})}       # a wheel: no examples
+        self.assertEqual(band_app.page_meta(store)['front_examples'], [])
+
+    def test_the_page_code(self):
+        from physicroll import band_app_assets as assets
+        js, css = assets.APP_JS, assets.APP_CSS
+        # finding 4: the expected time is the server's, never a figure written in the page
+        run = js[js.index('function renderRunning('):js.index('function renderFailed(')]
+        self.assertNotRegex(run, r'\d+ to \d+ seconds|about \d+ ?s')
+        self.assertIn('est.full_s', run)
+        self.assertIn('Math.min(el_ / full, 1) * 0.94', run)          # never full while it runs
+        self.assertIn('est.late', run)
+        self.assertNotIn('class="stages"', run)                       # no pretend step list
+        self.assertIn('<details class="lofold small"><summary>A quick run leaves out ', run)
+        self.assertNotIn('This quick run leaves out', js)
+        # the mark on "Previous runs", "Done - " in the title, the notice; announced politely
+        self.assertIn('<span class="runmark" hidden></span>', js)
+        self.assertIn("txt = 'running, ' + Math.round(", js)
+        self.assertIn("document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[", js)
+        self.assertIn("note.setAttribute('aria-live', 'polite')", js)
+        self.assertIn('id="runmark-live" aria-live="polite"', js)
+        self.assertIn("(d.ok ? 'Open the result' : 'Open it')", js)
+        note = js[js.index('function showNote('):js.index('function hideNote(')]
+        self.assertNotIn('.focus(', note)                             # never takes the focus
+        # the second step lands at "What moves the closest limits"
+        self.assertIn("run.kind === 'sensitivity' && document.getElementById('setup-moves')) "
+                      "{ window.scrollTo(0, 0); jumpTo('setup-moves'); }", js)
+        # finding 5: the line under the cards (buttons, no input), the select, asked first
+        front = js[js.index('function renderFront()'):js.index('function presetsOfWay()')]
+        self.assertIn('frontExamples()', front)
+        self.assertIn('data-example="', front)
+        mill = js[js.index('function stepMill()'):js.index('function sideText()')]
+        self.assertIn('<label for="f-preset" class="w">Start from:</label>', mill)
+        self.assertIn('<option value="__file">Open a case file…</option>', mill)
+        self.assertNotIn('class="preset"', mill)
+        self.assertIn("askFirst('This replaces ' + answersWord(n) + ' you gave.'", js)
+        self.assertEqual(js.count("(n ? askFirst('This replaces '"), 3)  # select, file, link
+        self.assertIn("showModal()", js)
+        self.assertIn("dlg.setAttribute('role', 'alertdialog')", js)
+        self.assertIn("ret.focus({preventScroll: true})", js)         # the focus goes back
+        # finding 10: history entries, the address, session storage only and always guarded
+        for st in ("histSet({screen: 'front'})", "histSet({screen: 'step', way: way(), step: "
+                   "S.step})", "histSet({screen: 'run', id: id})"):
+            self.assertIn(st, js)
+        self.assertIn("window.addEventListener('popstate'", js)
+        self.assertNotIn('localStorage', js)
+        self.assertEqual(js.count('sessionStorage'), 3)
+        for fn in ('function ssGet()', 'function ssSet(obj)', 'function ssDel()'):
+            body = js[js.index(fn):js.index('\n', js.index(fn) + len(fn) + 2) + 200]
+            self.assertIn('try {', body.split('\n')[0] + body.split('\n')[1])
+        # a restored answer goes through the server's check; one it refuses is dropped
+        self.assertIn('function dropRefused(ids, info, n)', js)
+        self.assertIn("if (!q || !shapeOk(q, v)) { info.dropped.push(", js)
+        self.assertIn("'Start a new screening? This clears '", js)
+        # A2, A11, D2, A10
+        self.assertIn('No problems found.', js)
+        self.assertIn('Before the answer marked in red:', js)
+        self.assertNotIn('The tool accepts these inputs.', js)
+        self.assertIn('class="btn primary nextbtn" data-step="', js)
+        self.assertIn("'<button type=\"button\" class=\"btn' + (i < ids.length - 1 ? '' : "
+                      "' primary') + '\" id=\"runbtn\"", js)
+        self.assertIn('data-goto="\' + esc(firstBad) + \'">Fix the answer marked in red'
+                      '</button> before running.', js)
+        self.assertIn('<span class="stepbad" hidden>', js)
+        self.assertIn("if (diff === 0) { return 'today ' + hm; }", js)
+        self.assertNotIn(" UTC · ", js)
+        self.assertIn("(r.name_change ? ' (' + esc(r.name_change) + ')' : '')", js)
+        # tap size on the phone and the dark theme come from the shared tokens
+        self.assertIn('.front-ex .exlink{min-height:40px', css)
+        self.assertIn('.startline select{min-height:40px', css)
+        self.assertIn('dialog.ask{background:var(--card);color:var(--ink)', css)
+
+
 if __name__ == '__main__':
     unittest.main()
