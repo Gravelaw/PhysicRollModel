@@ -1,9 +1,11 @@
 # PhysicRollModel
 
-A screening tool for bands and marks on thin-gauge aluminium strip and foil, including battery
-collector foil. You describe what the bands look like, the product and the mill; the tool
-returns a shortlist of causes that fit what was entered and the measurements that would
-separate them. It is meant for process and quality engineers on a cold mill or foil mill.
+A screening tool for thin-gauge aluminium strip and foil, including battery collector foil, for
+process and quality engineers on a cold mill or foil mill. It has two ways in. **Find causes**:
+you describe the bands or marks, the product and the mill; the tool returns a shortlist of
+causes that fit and the measurements that would separate them. **Check a set-up**: you enter the
+product, the passes and the mill; the tool shows, pass by pass, how close each published or
+entered limit comes, and can follow one coil run "Along the coil".
 
 **Status:** a screening tool on synthetic, uncalibrated models. Its result is a shortlist from a
 screening model, not a finding. Nothing in it has been compared with plant data.
@@ -12,22 +14,31 @@ Python package `physicroll`, standard library only.
 
 ## What it looks like
 
-![Result page of the guided app: the headline "What you entered fits best with: Blocked or weak coolant nozzle", trust level Low with the reasons, and the top of the shortlist bar chart](docs/images/band-app/result-shortlist.png)
+![Result page of the guided app: the headline "What you entered fits best with: Blocked or weak coolant nozzle", the quick-run line, the links to what you added, the trust level Low with "Why not higher?" in two columns under it, and the top three bars of the shortlist](docs/images/band-app/result-shortlist.png)
 
-The result: the cause that fits best, the trust level and why it is not higher, and the start of
-the shortlist.
+Finding causes, the result: the cause that fits best, the trust level and why it is not higher,
+and the start of the shortlist.
 
-![Input step of the guided app: the row of coolant nozzles above the work roll and the strip, with two bands placed at 473 mm and 838 mm from the strip edge](docs/images/band-app/step-bands-and-nozzles.png)
+![Input step "Where across the width are the bands?": the row of coolant nozzles above the work roll and the strip, two bands drawn at 473 mm and 838 mm from the strip edge, the same positions in typed fields, and "Add band"](docs/images/band-app/step-bands-and-nozzles.png)
 
-Placing the bands: the strip under the work roll, the coolant nozzles above it, the rolling
-direction marked.
+Placing the bands: drawn on the strip or typed in millimetres; the coolant nozzles above it, the
+rolling direction marked.
 
-![Add-on result card "Can the mill do these passes?": for each pass, force, drive power, roll speed, reel tensions and screw load against the mill's data sheet](docs/images/band-app/card-mill-limits.png)
+![Add-on result card "Can the mill do these passes?": for each pass of the route, a bar of the room left to (or past) the force, drive power, roll speed, unwind and rewind reel tension and screw load limits of the mill's data sheet; 9 of 41 checked values lie outside](docs/images/band-app/card-mill-limits.png)
 
 An add-on card: every pass checked against the limits of the mill's data sheet.
 
-The images show the app's worked examples (battery foil, and battery foil with a mill data
-sheet). They are synthetic cases, not a plant case.
+![Set-up check result for Li-ion cathode current-collector foil: the statement that it is a margin from a screening model, not a verdict; the headline "F2 (30 → 18 µm): thickness 3.76 to 6.64 % against at most 3 %: outside"; the closest limit on each checked pass S1 to F2; and the start of the table with one button per pass](docs/images/band-app/setup-check-result.png)
+
+Checking a set-up: the closest limit on each pass, then the table pass by pass.
+
+![Card "Along the coil": six rows (the coil, the roll gap at lower speed, the reels, the main drive, crown and bending, the tail), each with its status, the box on the two friction assumptions, and the exit speed against time for the whole coil with its start and end magnified](docs/images/band-app/along-the-coil.png)
+
+Along the coil: one coil run from thread to tail, row by row, with the speed against time.
+
+The images show the app's worked examples (battery foil, battery foil with a mill data sheet,
+the battery-foil route and that route followed along its coil). They are synthetic cases, not a
+plant case.
 
 ## Start the guided app
 
@@ -46,13 +57,14 @@ Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS)
   bending, the tail), a screening of one coil run, not a record of the mill.
 - The route takes per pass the roll force your mill logged in place of the friction: the tool
   works the friction out of it and says per pass which friction it used and where it came from.
-- Three steps: what you see, what you are rolling, your mill.
+- Finding causes takes three steps (what you see, what you are rolling, your mill); checking a
+  set-up takes the last two.
 - Every question starts at "Don't know". An unanswered observation never counts against a cause.
 - The result is a shortlist of causes with a trust level. The trust level stays low until your
   own mill values are entered, and it is never higher than "fair".
 - "What to check next" lists the checks that would separate the causes. Answering one updates
   the shortlist and shows what changed.
-- Step 3 has optional groups for what else the plant has (a flatness roll, a thickness gauge,
+- "Your mill" has optional groups for what else the plant has (a flatness roll, a thickness gauge,
   the mill's data sheet, roll drawings, pass records and others; fourteen groups). Each adds a
   result card.
 
