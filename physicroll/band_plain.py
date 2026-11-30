@@ -339,6 +339,8 @@ def _product_choices():
     return tuple((p.id, f'{fam.get(p.family, p.family)}: {p.name}') for p in bprod.products())
 
 
+# the help of a yes/no question whose help says nothing else (interface review A1: the three chips
+# already say it, so the sentence is not repeated under every other yes/no question)
 YESNO_HELP = ' Answer yes, no, or leave it at "Don\'t know / not checked".'
 EDGE_HELP = ('Measure across the strip, in millimetres, from the strip edge nearest the first '
              'coolant nozzle (nozzle 1). If the strip does not run in the middle of the roll, set '
@@ -358,22 +360,22 @@ OBSERVATION_QUESTIONS = (
     _obs('positions_repeat', 'positions_repeat_across_coils', 'yesno',
          'Do the bands sit at the same places on the next coils?',
          'Compare three consecutive coils. Bands that stay put point to the mill (nozzle, roll); '
-         'bands that follow the mother coil point to the incoming strip.' + YESNO_HELP,
+         'bands that follow the mother coil point to the incoming strip.',
          ask_first=True, family='lengthwise', group='The marks'),
     _obs('positions_move_after_wr_change', 'positions_change_after_work_roll_change', 'yesno',
          'Did the bands move or go away after a work-roll change?',
          'Moving or vanishing points to the roll surface; staying put points to the coolant '
-         'header.' + YESNO_HELP, ask_first=True, family='lengthwise', group='The marks'),
+         'header.', ask_first=True, family='lengthwise', group='The marks'),
     _obs('zone_switching', 'changes_with_coolant_zone_switching', 'yesno',
          'Do the bands come and go when cooling zones switch?',
          'Log the flatness-control valve states against the times the bands appear and fade. '
-         'This is the strongest single test for short-lived bands.' + YESNO_HELP,
+         'This is the strongest single test for short-lived bands.',
          ask_first=True, family='lengthwise', group='The marks'),
     _obs('only_after_release', 'visible_only_after_tension_release', 'yesno',
          'Are the bands invisible in the mill and only seen on the coil, at the slitter or on '
          'the table?',
          'A band that is flat under strip tension and buckles once tension is removed is called '
-         'latent. Compare the strip in the mill with a sample laid flat.' + YESNO_HELP,
+         'latent. Compare the strip in the mill with a sample laid flat.',
          ask_first=True, family='lengthwise', group='The marks'),
     _obs('continuity', 'lengthwise_continuity', 'choice',
          'Are the bands always there or do they come and go?',
@@ -388,15 +390,15 @@ OBSERVATION_QUESTIONS = (
     _obs('worse_at_lower_tension', 'worse_at_lower_tension', 'yesno',
          'Do the bands fade when the exit tension is raised?',
          'Step the exit tension and note at which tension the bands fade. A latent heat stripe '
-         'also behaves like this, so the answer is useful but not decisive.' + YESNO_HELP,
+         'also behaves like this, so the answer is useful but not decisive.',
          ask_first=True, family='foil', group='Foil'),
     _obs('wiper_cleaning', 'changes_after_roll_wiper_cleaning', 'yesno',
          'Did the bands change or go after the roll wipers were cleaned?',
-         'Clean the wipers and watch the bands. "No" means they stayed.' + YESNO_HELP,
+         'Clean the wipers and watch the bands. "No" means they stayed.',
          ask_first=True, family='foil', group='Foil'),
     _obs('tracks_speed', 'tracks_speed_changes', 'yesno',
          'Do the bands appear, move or fade when the mill speed changes?',
-         'Note what the bands do during a speed change. "No" means they ignore it.' + YESNO_HELP,
+         'Note what the bands do during a speed change. "No" means they ignore it.',
          ask_first=True, family='foil', group='Foil'),
     # ---- transverse, ask first (section 5.2)
     _obs('pitch_observations', 'pitch_observations', 'list',
@@ -412,13 +414,11 @@ OBSERVATION_QUESTIONS = (
          'Does the exit thickness gauge show a repeating thickness change at the mark '
          'frequency?',
          'Check the exit gauge or X-ray trace. "No" means the gauge is clean at that '
-         'frequency.' + YESNO_HELP, ask_first=True, family='transverse', group='The marks'),
+         'frequency.', ask_first=True, family='transverse', group='The marks'),
     _obs('gone_after_wr_change', 'disappears_after_work_roll_change', 'yesno',
-         'Did the marks disappear after a work-roll change?', 'From a roll-change test.'
-         + YESNO_HELP, ask_first=True, family='transverse', group='The marks'),
+         'Did the marks disappear after a work-roll change?', 'From a roll-change test.', ask_first=True, family='transverse', group='The marks'),
     _obs('gone_after_bur_change', 'disappears_after_backup_roll_change', 'yesno',
-         'Did the marks or bands disappear after a backup-roll change?', 'From a roll-change test.'
-         + YESNO_HELP, ask_first=True, group='The marks'),
+         'Did the marks or bands disappear after a backup-roll change?', 'From a roll-change test.', ask_first=True, group='The marks'),
     _obs('faces', 'faces', 'choice', 'Are the marks on both strip faces or only one?',
          'Look at the top and bottom faces of the same sample.',
          choices=_choices(FACES_VALUES, FACES_WORDS), ask_first=True, family='transverse',
@@ -435,26 +435,25 @@ OBSERVATION_QUESTIONS = (
          'fading.', unit='s', family='lengthwise'),
     _obs('worse_outer_wraps', 'worse_toward_outer_wraps', 'yesno',
          'Is the band stronger toward the outside of the wound coil?', 'Compare inner and outer '
-         'wraps.' + YESNO_HELP, family='lengthwise'),
+         'wraps.', family='lengthwise'),
     _obs('changes_with_tension', 'changes_with_tension', 'yesno',
-         'Does changing the strip tension change the bands?', 'Vary the span tension and watch.'
-         + YESNO_HELP, family='lengthwise'),
+         'Does changing the strip tension change the bands?', 'Vary the span tension and watch.', family='lengthwise'),
     _obs('follows_previous_edges', 'follows_previous_strip_edges', 'yesno',
          'Do the band edges line up with the edges of narrower strip rolled earlier on the '
-         'same rolls?', 'Check the rolling sequence since the last roll change.' + YESNO_HELP,
+         'same rolls?', 'Check the rolling sequence since the last roll change.',
          family='lengthwise'),
     _obs('worse_at_higher_speed', 'worse_at_higher_speed', 'yesno',
          'Do the bands get worse as the mill speeds up?', YESNO_HELP.strip(),
          family='lengthwise'),
     _obs('ironing_roll', 'changes_with_ironing_roll_pressure', 'yesno',
          'Do the bands change when the ironing-roll pressure is changed?',
-         'Change the pressure one side at a time.' + YESNO_HELP, family='foil'),
+         'Change the pressure one side at a time.', family='foil'),
     _obs('air_blowoff', 'changes_with_exit_air_blowoff', 'yesno',
          'Do the bands change when the exit air blow-off is reduced or redirected?',
-         'Change the blow-off alone.' + YESNO_HELP, family='foil'),
+         'Change the blow-off alone.', family='foil'),
     _obs('after_narrower_coil', 'appeared_after_narrower_coil', 'yesno',
          'Did the bands start when a wider coil followed a narrower one?',
-         'Without a backup-roll change in between.' + YESNO_HELP, family='foil'),
+         'Without a backup-roll change in between.', family='foil'),
     _obs('worse_at_thinner_gauge', 'worse_at_thinner_gauge', 'yesno',
          'Are the marks more frequent or stronger at thinner exit gauge?', YESNO_HELP.strip()),
     _obs('first_seen', 'first_seen', 'choice', 'Where do the marks first appear?',
@@ -596,7 +595,7 @@ PASS_QUESTIONS = (
        unit='um', group='Material'),
     _p('doubled', 'material.final_pass_doubled', 'yesno',
        'Is the thinnest pass rolled doubled (two sheets in one roll gap)?',
-       'Only read for foil below 100 µm. The tool models one sheet in the gap.' + YESNO_HELP,
+       'Only read for foil below 100 µm. The tool models one sheet in the gap.',
        group='Material'),
     _p('route', 'schedule', 'list', 'The other passes of the route',
        'Add the other passes of the route. The tool uses them for the "thinner or thicker" '
@@ -3404,19 +3403,86 @@ def engine_message_words(text):
     return words(_KEY_RE.sub(key, str(text)))
 
 
-def plain_error(message, way_in=None):
+def plain_error(message, way_in=None, values=None):
     """A validation message in plain words: what happened and what to do, and the question
-    it concerns where that can be found (in the words of the way in, ``way_words``)."""
-    out = _plain_error(message)
+    it concerns where that can be found (in the words of the way in, ``way_words``).
+    ``values`` ({question id: answer in the form's units}, optional) lets a comparison with
+    another answer name that answer's value ("below the entry gauge (50 µm)")."""
+    out = _plain_error(message, values)
     return dict(out, text=way_words(out['text'], way_in))
 
 
-def _plain_error(message):
+# Interface review package 4 (D1): an engine check of one value said in one short sentence that
+# names the field once: "<field> must not be negative", "... must be below the entry gauge
+# (50 µm)"; the threshold in the field's own unit. Other engine messages keep the longer form.
+_CHECK_RE = re.compile(r'^\s*(?P<key>[a-z_]+(?:\[\d+\])?(?:(?:\.|: )[a-z_0-9]+(?:\[\d+\])?)+) '
+                       r'must be (?:(?P<op>>=|<=|>|<) (?P<num>-?[0-9.eE+-]+)'
+                       r'|below (?P<other>[a-z_]+(?:\.[a-z_0-9]+)+))\s*$')
+# the other answer of a comparison, as the sentence names it
+_SHORT_NAMES = {'entry_gauge': 'the entry gauge', 'exit_gauge': 'the exit gauge'}
+
+
+def _question_of_key(key):
+    k = re.sub(r'\[\d+\]', '', key).replace(': ', '.')
+    while k:
+        if k in QUESTION_BY_KEY:
+            return QUESTION_BY_KEY[k]
+        k = k.rpartition('.')[0]
+    return None
+
+
+def _short_value(q, v):
+    if not _isnum(v) or isinstance(v, bool):
+        return None
+    unit = unit_label(q.unit)
+    return f'{v:.4g}' + (f' {unit}' if unit else '')
+
+
+def _check_sentence(q, text, values):
+    """The short sentence for an engine check of the question ``q`` (None: not a check of
+    that form)."""
+    m = _CHECK_RE.match(text)
+    if m is None or _question_of_key(m.group('key')) is not q:
+        return None
+    w = q.wording
+    head = f'The answer to "{w}"' if w.endswith('?') else w
+    if m.group('other'):
+        q2 = _question_of_key(m.group('other'))
+        if q2 is None:
+            return None
+        name = _SHORT_NAMES.get(q2.id) or f'"{q2.wording.rstrip("?")}"'
+        val = _short_value(q2, (values or {}).get(q2.id))
+        return f'{head} must be below {name}' + (f' ({val})' if val else '') + '.'
+    try:
+        x = float(m.group('num'))
+    except ValueError:
+        return None
+    if x == 0:
+        rule = {'>=': 'must not be negative', '>': 'must be more than 0',
+                '<=': 'must not be more than 0', '<': 'must be below 0'}[m.group('op')]
+        return f'{head} {rule}.'
+    if q.kind != 'number' or not q.unit:
+        return None
+    try:
+        shown = _short_value(q, answer_from_si(q, x))
+    except (ValueError, TypeError, KeyError):
+        return None
+    if shown is None:
+        return None
+    rule = {'>=': 'must be at least', '>': 'must be more than', '<=': 'must be at most',
+            '<': 'must be below'}[m.group('op')]
+    return f'{head} {rule} {shown}.'
+
+
+def _plain_error(message, values=None):
     qid = question_for_error(message)
     q = QUESTION_BY_ID.get(qid)
     text = str(message)
     if isinstance(message, AnswerError):
         return {'question': qid, 'step': q.step if q else None, 'text': text}
+    short = _check_sentence(q, text, values) if q is not None else None
+    if short:
+        return {'question': qid, 'step': q.step, 'text': short}
     if q is not None:
         return {'question': qid, 'step': q.step,
                 'text': f'The answer to "{q.wording}" is not accepted: '

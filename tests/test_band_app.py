@@ -570,7 +570,8 @@ class Package3PageTest(unittest.TestCase):
         self.assertNotIn('This quick run leaves out', js)
         # the mark on "Previous runs", "Done - " in the title, the notice; announced politely
         self.assertIn('<span class="runmark" hidden></span>', js)
-        self.assertIn("txt = 'running, ' + Math.round(", js)
+        # package 4, fix A2: the mark and the waiting view's counter read one clock
+        self.assertIn("txt = 'running, ' + runSeconds(run.id) + ' s'", js)
         self.assertIn("document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[", js)
         self.assertIn("note.setAttribute('aria-live', 'polite')", js)
         self.assertIn('id="runmark-live" aria-live="polite"', js)
@@ -624,6 +625,167 @@ class Package3PageTest(unittest.TestCase):
         self.assertIn('.front-ex .exlink{min-height:40px', css)
         self.assertIn('.startline select{min-height:40px', css)
         self.assertIn('dialog.ask{background:var(--card);color:var(--ink)', css)
+
+
+
+# sha256 of the canonical JSON of the case the server builds from the same answers, computed at
+# commit 859ca56 (before interface review package 4): the new input controls change how answers
+# are entered, never the case they build
+CASES_BEFORE_PACKAGE4 = {
+    ('example_battery_foil', 'as is'): 'cfb02a742ee12cb0e54dba937c6855a1c023b22a6bcc3eb3c82814bf27c382c3',
+    ('example_battery_foil', 'edited'): '0cb02a4e7e83da9b664eed279433c1ea3adf5c74051149401d4ed4c5c4b2222d',
+    ('example_setup_check', 'as is'): 'ad29b49769960eb71e6abc40acaeeaead081230e28051df0283fc47ca66a704d',
+    ('example_setup_check', 'edited'): '1493d448e03fee5b1c6b365819d519bb36cf8f9c534616458fb1e5e94640e036',
+    ('example_along_coil', 'as is'): '591f008c719886ddc8b8b381e4eb452233a96afec660ff5f628d3acf38eba16a',
+    ('example_along_coil', 'edited'): '4c5875ad5deb78941aaf65f6e43391ac53632422df0bc4ef38bd13c4d6537428'}
+
+
+class InputStepsPackage4Test(unittest.TestCase):
+    """Interface review package 4 (finding 6; A1, A3, A5, D1, D3, E1, E6) and the three fixes
+    to package 3; checked in the browser at 1366 and 390 px wide (screenshots of the package)."""
+
+    def test_the_same_answers_build_the_same_case(self):
+        import hashlib
+        presets = {p['id']: p for p in bpl.presets(EXAMPLES)}
+        for (pid, variant), digest in CASES_BEFORE_PACKAGE4.items():
+            with self.subTest(example=pid, variant=variant):
+                p = presets[pid]
+                a = bpl.answers_from_case(p['case'])
+                a['way_in'] = p['way_in']
+                if variant == 'edited':           # an edit, and two values marked measured
+                    a['values']['exit_speed'] = 650.0
+                    a['origins']['exit_speed'] = 'estimated'
+                    a['origins']['friction'] = 'measured'
+                    a['values']['entry_tension'] = 40.0
+                    a['origins']['entry_tension'] = 'measured'
+                case, _, _ = band_app.RunStore.build_case(a, p)
+                got = hashlib.sha256(json.dumps(case, sort_keys=True, separators=(',', ':'))
+                                     .encode()).hexdigest()
+                self.assertEqual(got, digest)
+
+    def test_short_messages_name_the_field_once(self):
+        p = next(x for x in bpl.presets(EXAMPLES) if x['id'] == 'foil_mill')
+        values = bpl.answers_from_case(p['case'])['values']
+
+        def err(changes, way=None):
+            with self.assertRaises(ValueError) as cm:
+                bpl.case_from_answers({'values': dict(changes)}, p)
+            return bpl.plain_error(cm.exception, way, dict(values, **changes))
+
+        e = err({'exit_gauge': 80.0})
+        self.assertEqual(e['question'], 'exit_gauge')
+        self.assertEqual(e['text'], 'Exit gauge of the pass where the bands show must be below '
+                                    'the entry gauge (50 µm).')
+        self.assertEqual(err({'exit_gauge': 80.0}, 'setup')['text'],
+                         'Exit gauge of the pass under study must be below the entry gauge '
+                         '(50 µm).')
+        self.assertEqual(err({'entry_tension': -5.0})['text'],
+                         'Entry tension (stress) must not be negative.')
+        self.assertEqual(err({'exit_gauge': 0.0})['text'],
+                         'Exit gauge of the pass where the bands show must be more than 0.')
+        self.assertEqual(err({'band_width': -2.0})['text'],
+                         'The answer to "How wide is one band across the strip?" must be more '
+                         'than 0.')
+        # a threshold in the field's own unit, not in the engine's
+        self.assertEqual(err({'youngs_modulus': 0.5})['text'],
+                         'Elastic modulus of the strip must be at least 1 GPa.')
+        for changes in ({'exit_gauge': 80.0}, {'entry_tension': -5.0}, {'friction': -0.1}):
+            t = err(changes)['text']
+            self.assertNotIn('>=', t)
+            self.assertEqual(t.count(bpl.QUESTION_BY_ID[next(iter(changes))].wording), 1, t)
+        # without the other answer's value the sentence leaves it out; other engine messages
+        # keep their longer form
+        with self.assertRaises(ValueError) as cm:
+            bpl.case_from_answers({'values': {'exit_gauge': 80.0}}, p)
+        self.assertTrue(bpl.plain_error(cm.exception)['text'].endswith('below the entry gauge.'))
+        self.assertIn('is not accepted', bpl.plain_error(
+            ValueError('pass.width_m must be finite in (0, 10] m'))['text'])
+
+    def test_server_check_names_the_other_value(self):
+        server = band_app.make_server(tempfile.mkdtemp(prefix='band-app-test-'), 0,
+                                      worked_examples=EXAMPLES, engine=fake_engine, quiet=True)
+        th = threading.Thread(target=server.serve_forever, daemon=True)
+        th.start()
+        try:
+            st, out = Client(server).json('POST', '/api/case/check', {
+                'preset': 'foil_mill', 'answers': {'values': {'exit_gauge': 60.0}}})
+            self.assertEqual(st, 400)
+            self.assertEqual(out['error']['question'], 'exit_gauge')
+            self.assertTrue(out['error']['text'].endswith('must be below the entry gauge '
+                                                          '(50 µm).'), out['error']['text'])
+        finally:
+            server.shutdown()
+            th.join(timeout=30)
+            server.server_close()
+            server.store.stop()
+            shutil.rmtree(server.store.root, ignore_errors=True)
+
+    def test_yes_no_help_sentence_said_once(self):
+        """A1: the sentence the three chips already say is gone from every help that says
+        something else; it stays only where it is the whole help (a help is required). The
+        question counts are those pinned in tests.test_band_app_setup."""
+        left = sorted(q.id for q in bpl.QUESTIONS if 'Answer yes, no, or leave it' in q.help)
+        self.assertEqual(left, ['hardening_use', 'incoming_once_per_turn', 'thermal_correction',
+                                'worse_at_higher_speed', 'worse_at_thinner_gauge'])
+        for qid in left:
+            self.assertEqual(bpl.QUESTION_BY_ID[qid].help, bpl.YESNO_HELP.strip())
+        self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
+
+    def test_the_page_code(self):
+        from physicroll import band_app_assets as assets
+        js, css = assets.APP_JS, assets.APP_CSS
+        # finding 6: one origin control in place of the three radios, same stored origins
+        self.assertNotIn('data-origin=', js)
+        self.assertNotIn("['preset', 'Left at the typical value']", js)
+        self.assertIn("var PROV_WORD = {preset: 'typical', estimated: 'estimated', "
+                      "measured: 'measured'};", js)
+        self.assertIn("'Where this value comes from: ' + PROV_WORD[o]", js)
+        self.assertIn('unitText(q) + provHtml(q, ctx)', js)          # at the right of the unit
+        tog = js[js.index('function toggleProv('):js.index('function resetProv(')]
+        self.assertIn("else { S.provBack[id] = o; n = 'measured'; }", tog)
+        self.assertIn('S.answers.origins[id] = n; S.touched[id] = true;', tog)
+        reset = js[js.index('function resetProv('):js.index('function alertBox(')]
+        self.assertIn("S.answers.values[id] = clone(pv(id)); S.answers.origins[id] = 'preset';",
+                      reset)
+        self.assertIn('data-prov-reset="', js)
+        self.assertEqual(js.count('class="provhelp'), 1)
+        # an origin changed without the value counts as an answer given (package 3's count)
+        given = js[js.index('function givenCount('):js.index('// ---', js.index(
+            'function givenCount('))]
+        self.assertIn('oa === ob', given)
+        self.assertIn('.prov{display:inline-flex;align-items:center;min-height:32px', css)
+        self.assertIn('.prov{min-height:40px', css)
+        # two across: pairs by entry/exit (unwind/rewind) and by the explicit table
+        self.assertIn("var m = /(^|_)entry(_|$)/.exec(id);", js)
+        self.assertIn('.qpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)',
+                      css)
+        self.assertIn('.qpair{grid-template-columns:minmax(0,1fr)}', css)
+        self.assertIn("qsHtml(qs, sub) + '</details>'", js)
+        # "More details": one closed fold per sub-group, its state in its line
+        self.assertIn("h += moreGroups('rolling', rest);", js)
+        self.assertIn("h += moreGroups('mill', rest);", js)
+        self.assertIn("' of ' + n + ' changed'", js)
+        self.assertIn("(typ ? (n === 1 ? ', typical' : ', all typical') : ', none given')", js)
+        # A3: an empty list is only its "Add" button and the hint
+        lst = js[js.index('function listEditor('):js.index('function routeEstimate(')]
+        self.assertLess(lst.index('if (!rows.length) { return add +'), lst.index('<thead>'))
+        # E1: the input drawing is one tab stop with arrow keys inside, Escape leaves
+        self.assertIn("tabindex=\"' + (k === rvOn ? '0' : '-1') + '\"", js)
+        self.assertIn('function leaveDrawing(svg)', js)
+        self.assertIn("if (e.key === 'Escape') { leaveDrawing(t.closest('svg'));", js)
+        # D3, E6, A5, and the front-screen list on a phone (fix A1)
+        self.assertIn('.typical{margin-top:.5rem', css)
+        self.assertIn('.sum .btn.link{display:inline-flex;align-items:center;min-height:40px}',
+                      css)
+        self.assertIn('.routeedit td.lname{grid-column:1/-1;min-width:0}', css)
+        self.assertIn('.front-ex{flex-direction:column;align-items:flex-start}\n.front-ex .dot'
+                      '{display:none}', css)
+        # fix A3: "Back to the run" while it runs, "Back to the result" once it is done
+        self.assertIn("(S.active[S.bannerBack.id] ? '>Back to the run</button>' : "
+                      "'>Back to the result</button>')", js)
+        self.assertIn("b.textContent = 'Back to the result';", js)
+        # fix A2: the counter of the waiting view reads the mark's clock
+        self.assertIn("var rs = runSeconds(run.id);", js)
 
 
 if __name__ == '__main__':

@@ -32,7 +32,8 @@
   function updateRunning(st) {
     var run = st.run, est = st.estimate || {}, el_ = isNum(run.elapsed_s) ? run.elapsed_s : 0;
     var e = document.getElementById('elapsed'); if (!e) { return; }
-    e.textContent = Math.round(el_) + ' s';
+    var rs = runSeconds(run.id);                       // the same clock as the mark (package 3 fix)
+    e.textContent = (rs === null ? Math.round(el_) : rs) + ' s';
     var bar = document.getElementById('waitbar'), fill = document.getElementById('wb-fill'), tx = document.getElementById('wb-text');
     var q = document.getElementById('run-queue'), queued = run.status === 'queued';
     if (q) { q.textContent = queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : ''; }

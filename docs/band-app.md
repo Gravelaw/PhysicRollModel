@@ -73,9 +73,10 @@ and sections 3 to 10 describe the cause-finding path.
 
 Under the two cards one line of links opens a worked example on its own path, ready to run: "or
 look at a worked example: bands on battery foil · checking a battery-foil route · following a
-pass along its coil". The example opens at its first step with the notice "Loaded ..." at the
+pass along its coil" (on a phone the three links stand one under the other, without the dots).
+The example opens at its first step with the notice "Loaded ..." at the
 top. If you have given answers that it would replace, the page asks first ("This replaces 3
-answers you gave", with the true count; "Keep my answers" is the default and Escape keeps them);
+answers you gave", with the true count, a value only marked "measured" included; "Keep my answers" is the default and Escape keeps them);
 with nothing to lose there is no question. In a wheel install, where the examples are not
 available, the line is not shown.
 
@@ -107,12 +108,27 @@ Every question has a "Don't know / not checked" answer, and that is where every 
 
 - For an **observation** (what you saw), "Don't know" means nobody has looked. The tool then
   scores it as "not looked at" and it never counts against a cause.
-- For a **mill, pass or material value**, "Don't know" keeps the starting point's typical value
-  and marks it as "left at the typical value".
+- For a **mill, pass or material value**, "Don't know" keeps the starting point's typical value.
+
+**Where a value comes from.** A mill, pass or material value carries one small mark at the right
+of its unit: **typical** while it is the starting point's value, **estimated** as soon as you
+change it. Press the mark to make it **measured**; press it again to take that back. When a value
+differs from the typical one, the line under the field says "Typical value: 30 µm." with **Use
+the typical value**, which sets the value (and its mark) back. The mark is a button: Tab reaches
+it, Enter or Space presses it, and a screen reader hears "Where this value comes from:
+estimated". One line before the first mark of a step says this; the side panel counts the values
+measured and estimated as before, and the trust level reads the same three states as before.
+
+On a wide screen, values that pair naturally sit two across: entry beside exit gauge, entry beside
+exit tension, the unwind reel beside the rewind reel, the largest entry gauge beside the smallest
+exit gauge of the mill limits. On a phone they stack.
 
 Each step shows a short "ask first" set: the questions that separate the causes best (the
 engineering guide `docs/band-diagnosis.md` explains how they were chosen, in its sections on what
-each observation separates and on the inputs). "More details" opens the rest.
+each observation separates and on the inputs). On steps 2 and 3 **More details** is a heading
+over one closed fold per part ("Rolls and stand", "Rolling oil", ...); each fold's line says its
+state ("7 values, all typical", "2 of 12 changed", "10 values, none given"). The yes/no questions
+no longer repeat "Answer yes, no, or leave it at ..." in their help (the three chips say it).
 
 ### 2.1 What do you see?
 
@@ -128,8 +144,10 @@ For stripes along the strip the step asks, first:
 - **where across the width the bands are**: placed on a drawing of the strip. The drawing is a
   top view of the strip at its width, with a ruler in millimetres and the coolant nozzles above
   it. Click or tap on the strip to add a band, drag a band to move it, or use the list beside the
-  drawing (type a position, delete a band). With the keyboard, the arrow keys move a selected
-  band by 1 mm (with Shift by 10 mm) and Delete removes it. Measure from the strip edge nearest
+  drawing (type a position, delete a band). With the keyboard the drawing is one Tab stop: the
+  arrow keys go from mark to mark across the strip (Home and End to the first and last), Enter on
+  a band starts moving it (the arrow keys then move it by 1 mm, with Shift by 10 mm; Enter or
+  Escape places it), Delete removes it, and Escape leaves the drawing for the band list. Measure from the strip edge nearest
   the first coolant nozzle (nozzle 1); if the strip does not run in the middle of the roll, set
   "Strip centre on the barrel" under "Your mill";
 - whether the bands sit at the same places on the next coils;
@@ -155,8 +173,9 @@ and a backup-roll change did; and whether the marks are on one face or both.
   a literature suggestion until you say they are the plant's own statement.
 - **The pass where the bands show**: entry and exit gauge (µm), strip width (mm), exit speed
   (m/min); under "More details" flow stress and tensions (MPa).
-- **The route**: the other passes, as a list you can add to and remove from (on a phone one block
-  per pass); the route pass the engine takes as the pass is marked "the pass"; "Use as the pass"
+- **The route**: the other passes, as a list you can add to and remove from (each pass's name on
+  a line of its own above its numbers; on a phone one block per pass); with no pass entered it is
+  only **Add a pass** and the line "Nothing entered: counts as "Don't know""; the route pass the engine takes as the pass is marked "the pass"; "Use as the pass"
   copies a route pass into the pass where the bands show. The route feeds the "thinner or
   thicker" pictures. A line under the route says which route pass is the pass where the bands
   show, by the engine's own test (same gauges, flow stress, friction and tensions), or that none
@@ -179,12 +198,13 @@ and a backup-roll change did; and whether the marks are on one face or both.
   notice "Loaded ..." appears right under the list.
 - **"These are my mill's real values"**: tick it only when the mill values are your mill's.
   Without it the case counts as synthetic and the trust level stays low.
-- **The key mill values**, each with a mark: measured, estimated, or left at the typical value:
+- **The key mill values**, each with its mark (typical, estimated or measured):
   work-roll diameter, friction in the roll gap, mill modulus, free strip length after the roll
   gap, barrel length, distance between nozzles, spray cooling strength and the share of the
   roll-gap heat that stays in the strip.
 - **The spray header**: the same strip drawing with the row of nozzles above it. Click a nozzle
-  (or press Enter or Space on it) to cycle healthy, weak (flow level 0.5) and blocked. The nozzle
+  (or press Enter or Space on it) to cycle healthy, weak (flow level 0.5) and blocked; as on step
+  1 the drawing is one Tab stop, the arrow keys go from nozzle to nozzle and Escape leaves it. The nozzle
   list under the drawing takes any flow level from 0 to 1. Until you mark a nozzle the state is
   "Don't know" (the model then uses full flow for every nozzle). Nozzles of a known valve event
   have a dotted ring.
@@ -310,8 +330,10 @@ and a backup-roll change did; and whether the marks are on one face or both.
 - Under "More details": every other mill input the engine takes (stand masses and stiffnesses,
   spans, bearings and gears, rolling oil, gauge control, drive, coil, grinder, model settings).
 
-If an answer is not accepted (for example an exit gauge above the entry gauge), the question is
-marked in red with a plain explanation, and pressing Run takes you there.
+If an answer is not accepted, the question is marked in red with one short sentence that names
+the field once, for example "Exit gauge of the pass where the bands show must be below the entry
+gauge (50 µm)." or "Entry tension (stress) must not be negative." (a limit is given in the field's
+own unit), and pressing Run takes you there.
 
 **What the drawings show.** Every drawing and every statement about the case on the input pages
 (the strip and band drawing with its ruler, the band list, the spray header with its nozzle
@@ -359,7 +381,8 @@ case of that run as it was run: step 3 then shows "Starting point: the earlier r
 "the case file you opened"), and every value you do not change stays as it was in that run. This
 also works after the app was restarted or the page reloaded, because the app reads the run's
 stored case from the runs folder. The notice "These are the answers of the run ..." carries
-**Back to the result**: it opens that run's result again without running anything (the same
+**Back to the result** (**Back to the run** while that run is still going, which returns to its
+waiting view): it opens that run's result again without running anything (the same
 after "Go to this question" in an "Along the coil" row). If that folder can no longer be read, the page says so ("the
 earlier run this one was built on can no longer be read") instead of using another mill.
 
@@ -378,7 +401,8 @@ list. Runs are done one at a time on this computer; a run that is still waiting 
 A run that has started cannot be stopped from the page (see section 10).
 
 You can leave the running view. While any run is going, the **Previous runs** button carries a
-small mark, "running, 45 s" (or "waiting"), on every screen. When it ends while you are elsewhere,
+small mark, "running, 45 s" (or "waiting"), on every screen; on the running view the big counter
+and the mark show the same second. When it ends while you are elsewhere,
 or in another tab, the mark reads "done", the tab title starts with "Done - " (for example "Done
 - Band screening") and a notice "The run ... is done. Open the result" appears at the bottom of
 the screen, above the run bar; all three stay until that result is opened. Screen readers hear

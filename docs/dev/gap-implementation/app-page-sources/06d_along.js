@@ -28,7 +28,7 @@
       });
       return '<details class="addons setup-targets setup-fold" data-more="fold_' + g.id + '" id="fold-' + g.id + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
         '</span> <span data-view="fold_' + g.id + '">' + foldLineHtml(g.id) + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-        qs.map(function (q) { return (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q); }).join('') + '</details>';
+        qsHtml(qs, sub) + '</details>';
     }).join('');
   }
   // the run bar's line: one short sentence for the kind of run chosen (the side panel keeps the

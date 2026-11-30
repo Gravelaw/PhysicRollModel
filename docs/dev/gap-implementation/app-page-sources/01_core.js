@@ -172,7 +172,9 @@
     Object.keys(S.touched).forEach(function (k) {
       if (!Q[k]) { return; }
       var a = S.answers.values[k], b = p.answers.values[k];
-      if (same(a === undefined ? null : a, b === undefined ? null : b)) { return; }
+      // package 4: a value marked "measured" (its origin changed, the value not) is an answer too
+      var oa = S.answers.origins[k] || 'preset', ob = (p.answers.origins || {})[k] || 'preset';
+      if (same(a === undefined ? null : a, b === undefined ? null : b) && (!Q[k].origin_tracked || oa === ob)) { return; }
       if (targetKind === 'mill' && ['see', 'rolling'].indexOf(stepOf(k)) >= 0) { return; }
       n += 1;
     });
@@ -296,10 +298,9 @@
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
       }
-      // the "where this value comes from" radios of the field follow at once (they were drawn
+      // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)
-      var og = S.answers.origins[id] || 'preset';
-      app.querySelectorAll('input[data-origin="' + id + '"]').forEach(function (r) { r.checked = r.value === og; });
+      paintProv(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }

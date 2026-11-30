@@ -211,7 +211,7 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -313,9 +313,33 @@
     }
     else if (d.new) { newScreening(t); }
     else if (d.example) { loadExample(d.example, t); }
+    else if (d.prov) { toggleProv(d.prov); }
+    else if (d.provReset) { resetProv(d.provReset); }
     else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
   });
 
+  // package 4 (finding 6): the origin control. One press marks the value "measured"; the next
+  // press gives back what it was ("typical" when the value is the starting point's, else
+  // "estimated"); "Use the typical value" sets the value and its origin back
+  function toggleProv(id) {
+    if (!Q[id]) { return; }
+    var o = provOf(id), n;
+    S.provBack = S.provBack || {};
+    if (o === 'measured') { n = S.provBack[id] && S.provBack[id] !== 'measured' ? S.provBack[id] : (same(val(id), pv(id)) ? 'preset' : 'estimated'); }
+    else { S.provBack[id] = o; n = 'measured'; }
+    S.answers.origins[id] = n; S.touched[id] = true;
+    touch(); paintProv(id); scheduleCheck();
+    announce('Where this value comes from: ' + PROV_WORD[n]);
+  }
+  function resetProv(id) {
+    if (!Q[id]) { return; }
+    if (id === 'flow_stress') { delete S.answers.pass_flow_stress_estimated; }
+    S.answers.values[id] = clone(pv(id)); S.answers.origins[id] = 'preset'; S.touched[id] = true;
+    if (S.provBack) { delete S.provBack[id]; }
+    touch(); scheduleCheck();
+    S.focusSel = '[data-prov="' + id + '"]'; render();
+    announce(qWord(Q[id]) + ': back to the typical value');
+  }
   function alertBox(t) { announce(t || ''); window.alert(t || 'Something went wrong.'); }
 
   function reopenRun(runId, gotoQ) {
@@ -340,7 +364,7 @@
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
-      S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result
+      S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
     });
@@ -368,7 +392,6 @@
       }
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
-    else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
     else if (d.presetSelect) {
       var pv_ = t.value; t.value = S.presetId;       // shown as chosen once it is applied
       if (pv_ === '__file') { var cf = document.getElementById('casefile'); if (cf) { cf.click(); } }
@@ -436,14 +459,55 @@
   }
 
   // keyboard on drawing marks
+  // interface review E1: inside an input drawing the arrow keys go from mark to mark (in their
+  // order across the strip), Home and End to the first and last; Enter on a band starts moving
+  // it (arrow keys move it, Enter or Escape ends); Escape leaves the drawing
+  function rvMove(t, how) {
+    var svg = t.closest('svg'), items = Array.prototype.slice.call(svg.querySelectorAll('.rv'));
+    items.sort(function (a, b) { return Number(a.getAttribute('data-x')) - Number(b.getAttribute('data-x')); });
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    rvFocus(items[n]);
+  }
+  function rvFocus(el) {
+    var svg = el.closest('svg');
+    svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === el ? '0' : '-1'); });
+    S.rv = S.rv || {}; S.rv[svg.id] = el.getAttribute('data-rvk');
+    el.focus({preventScroll: true});
+  }
+  function leaveDrawing(svg) {
+    S.bandMove = null; hideTip();
+    var all = Array.prototype.slice.call(app.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not(.hidden),select,textarea,summary,[tabindex="0"]'));
+    var next = all.filter(function (x) { return !svg.contains(x) && x.getClientRects().length && (svg.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); })[0];
+    if (next) { next.focus(); }
+  }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('rv'))) { S.bandMove = null; }
+    if (t.classList && t.classList.contains('rv')) { var svg = t.closest('svg'); S.rv = S.rv || {}; S.rv[svg.id] = t.getAttribute('data-rvk'); svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
   document.addEventListener('keydown', function (e) {
     var t = e.target;
-    if (t.dataset && t.dataset.band !== undefined) {
+    var isRv = t.classList && t.classList.contains('rv');
+    if (isRv && t.dataset.band !== undefined && S.bandMove === Number(t.dataset.band)) {
       var i = Number(t.dataset.band), bl = bandsList().slice(), step = e.shiftKey ? 10 : 1;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { bl[i] -= step; setBands(bl, i); e.preventDefault(); }
       else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { bl[i] += step; setBands(bl, i); e.preventDefault(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') { bl.splice(i, 1); setBands(bl); e.preventDefault(); }
-    } else if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { S.bandMove = null; t.classList.remove('moving'); announce('Band ' + (i + 1) + ' placed'); e.preventDefault(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { S.bandMove = null; bl.splice(i, 1); setBands(bl); e.preventDefault(); }
+      return;
+    }
+    if (isRv) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { rvMove(t, 1); e.preventDefault(); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { rvMove(t, -1); e.preventDefault(); return; }
+      if (e.key === 'Home' || e.key === 'End') { rvMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); return; }
+      if (e.key === 'Escape') { leaveDrawing(t.closest('svg')); e.preventDefault(); return; }
+      if (t.dataset.band !== undefined) {
+        var j = Number(t.dataset.band);
+        if (e.key === 'Enter' || e.key === ' ') { S.bandMove = j; t.classList.add('moving'); announce('Moving band ' + (j + 1) + ': the arrow keys move it by 1 mm, with Shift by 10 mm; Enter or Escape places it.'); e.preventDefault(); return; }
+        if (e.key === 'Delete' || e.key === 'Backspace') { var bl2 = bandsList().slice(); bl2.splice(j, 1); setBands(bl2); e.preventDefault(); return; }
+      }
+    }
+    if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       cycleNozzle(Number(t.dataset.noz)); e.preventDefault();
     } else if (t.id === 'bp-new' && e.key === 'Enter') {
       var nv = Number(t.value); if (t.value !== '' && isFinite(nv) && bandInRange(nv, t)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
@@ -699,8 +763,15 @@
     } else if (was) {
       delete S.active[run.id];
       if (!silent) { finished(run); }
+      // package 3 fix: "Back to the run" becomes "Back to the result" once it is done
+      app.querySelectorAll('.backres[data-open-run="' + run.id + '"]').forEach(function (b) { b.textContent = 'Back to the result'; });
     }
     paintMark();
+  }
+  // package 3 fix: the waiting view's counter and the mark read one clock with one rounding
+  function runSeconds(id) {
+    var a = S.active[id];
+    return a ? Math.round(a.status === 'running' ? a.elapsed + (Date.now() - a.at) / 1000 : 0) : null;
   }
   function watchTick() {
     var ids = Object.keys(S.active);
@@ -731,11 +802,13 @@
     if (!m) { return; }
     var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
     var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
-    if (run) { txt = 'running, ' + Math.round(run.elapsed + (Date.now() - run.at) / 1000) + ' s'; cls = 'on'; }
+    if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
     else if (list.length) { txt = 'waiting'; cls = 'on'; }
     else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
     if (m.textContent !== txt) { m.textContent = txt; }
     m.className = 'runmark ' + cls; m.hidden = !txt;
+    var e = document.getElementById('elapsed');
+    if (e && S.view === 'run' && S.run && S.active[S.run.id]) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
   }
   function showNote() {
     var n = document.getElementById('donenote'), d = S.doneRun;

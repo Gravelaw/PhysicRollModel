@@ -54,6 +54,16 @@
     s += '<rect class="workroll" x="' + X(0) + '" y="' + yRoll + '" width="' + (barrel * sx) + '" height="' + RH + '" rx="3"/>';
     s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="11" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
     var noz = o.nozzles || [];
+    // interface review E1: an input drawing is ONE tab stop (a roving tab stop over its nozzles
+    // and bands, in their order across the strip); arrow keys move inside, Escape leaves
+    var inter = !!o.interactive, rvItems = [];
+    if (inter) {
+      noz.forEach(function (n) { rvItems.push({k: 'n' + n.index, x: n.pos}); });
+      (o.bands || []).forEach(function (b, i) { rvItems.push({k: 'b' + i, x: b.x}); });
+      rvItems.sort(function (a, b) { return a.x - b.x; });
+    }
+    var rvOn = inter && rvItems.length ? (S.rv && S.rv[o.id] && rvItems.some(function (it) { return it.k === S.rv[o.id]; }) ? S.rv[o.id] : rvItems[0].k) : null;
+    function rvAttr(k, x) { return ' tabindex="' + (k === rvOn ? '0' : '-1') + '" data-rvk="' + k + '" data-x="' + x.toFixed(1) + '"'; }
     var pitch = noz.length > 1 ? (noz[1].pos - noz[0].pos) * sx : 30;
     var r = Math.max(4, Math.min(10, pitch * 0.32));
     // the spray valves of the flatness control (the engine's grouping), as brackets
@@ -72,8 +82,8 @@
       var st = n.level === null || n.level === undefined ? 'healthy' : n.level <= 0 ? 'blocked' : n.level >= 1 ? 'healthy' : 'weak';
       var words = 'Nozzle ' + n.number + ': ' + (n.unknown ? 'not checked (the model uses full flow)' : st === 'healthy' ? 'healthy' : st === 'weak' ? 'weak (flow ' + sig(n.level, 2) + ')' : 'blocked') +
         ', at ' + mmInt(n.pos - o.edge) + ' from the strip edge' + (n.events ? '; ' + n.events : '');
-      var focus = o.interactive === 'nozzles' ? ' tabindex="0" role="button" data-noz="' + n.index + '"' : ' tabindex="0" class="mark"';
-      s += '<g class="noz ' + st + (o.interactive === 'nozzles' ? '' : ' mark') + '"' + focus + ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
+      var focus = o.interactive === 'nozzles' ? rvAttr('n' + n.index, X(n.pos)) + ' role="button" data-noz="' + n.index + '"' : inter ? rvAttr('n' + n.index, X(n.pos)) : ' tabindex="0"';
+      s += '<g class="noz ' + st + (o.interactive === 'nozzles' ? '' : ' mark') + (inter ? ' rv' : '') + '"' + focus + ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
         '<circle cx="' + X(n.pos) + '" cy="' + yN + '" r="' + r + '"/>' +
         (st === 'blocked' ? '<path d="M' + (X(n.pos) - r * .6) + ' ' + (yN - r * .6) + 'L' + (X(n.pos) + r * .6) + ' ' + (yN + r * .6) +
           'M' + (X(n.pos) + r * .6) + ' ' + (yN - r * .6) + 'L' + (X(n.pos) - r * .6) + ' ' + (yN + r * .6) + '" stroke="var(--card)" stroke-width="2"/>' : '') +
@@ -132,8 +142,9 @@
     bands.forEach(function (b, i) {
       var w = Math.max(5, (b.w || 0.008) * sx);
       var words = 'Band ' + (i + 1) + ' (what you saw) at ' + mmInt(b.x - o.edge) + ' from the strip edge';
-      var inter = o.interactive === 'bands';
-      s += '<rect class="band' + (inter ? '' : ' mark') + '" tabindex="0"' + (inter ? ' role="slider" aria-valuemin="0" aria-valuemax="' +
+      var inter = o.interactive === 'bands', rv = !!o.interactive;
+      if (inter) { words += '. Enter: move it with the arrow keys'; }
+      s += '<rect class="band' + (inter ? ' rv' : rv ? ' mark rv' : ' mark') + (inter && S.bandMove === i ? ' moving' : '') + '"' + (rv ? rvAttr('b' + i, X(b.x)) : ' tabindex="0"') + (inter ? ' role="slider" aria-valuemin="0" aria-valuemax="' +
         Math.round(o.width * 1000) + '" aria-valuenow="' + Math.round((b.x - o.edge) * 1000) + '" data-band="' + i + '"' : '') +
         ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '" x="' + (X(b.x) - w / 2) + '" y="' + (yTop + 2) +
         '" width="' + w + '" height="' + (yBot - yTop - 4) + '"/>';
@@ -235,7 +246,7 @@
     var m = model();
     var pos = m.bands.from_edge_mm;
     var a = stripArgs(m);
-    var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it; with the keyboard use the arrow keys on a band, Delete removes it.',
+    var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it. With the keyboard the drawing is one stop: the arrow keys go from mark to mark, Enter on a band moves it with the arrow keys, Delete removes it, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, true), interactive: 'bands', zones: zonesOf(m), rows: rowCount(m)});
     var list = '<ol class="poslist" aria-label="Band positions">' + pos.map(function (mm, i) {
@@ -257,7 +268,7 @@
       return '<p class="empty">This starting point has no spray header model, so nozzles cannot be marked here.</p>';
     }
     var a = stripArgs(m);
-    var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked; with the keyboard press Enter or Space on a nozzle.',
+    var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
       valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});

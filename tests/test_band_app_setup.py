@@ -724,8 +724,11 @@ class ReviewPageFixesTest(unittest.TestCase):
 
     def test_the_page_code(self):
         js, css = assets.APP_JS, assets.APP_CSS
-        # bug 1: the origin radios follow a typed value at once
-        self.assertIn('querySelectorAll(\'input[data-origin="\' + id + \'"]\')', js)
+        # bug 1: the origin control follows a typed value at once (interface review package 4:
+        # one control in place of the three radios, repainted from setVal)
+        self.assertIn('app.querySelectorAll(\'[data-prov="\' + id + \'"]\')', js)
+        set_val = js[js.index('function setVal('):js.index('function family(')]
+        self.assertIn('paintProv(id);', set_val)
         # bug 3: a typed band outside the strip is refused at the field, never moved
         self.assertIn('function bandInRange(mm, node)', js)
         self.assertIn('mm is not on the strip: it is', js)

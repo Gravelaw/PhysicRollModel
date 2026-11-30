@@ -318,7 +318,8 @@ class RunStore:
             return bpl.case_from_answers(fixed, preset), notices, patch
         except (ValueError, TypeError, KeyError) as exc:
             err = bpl.plain_error(exc, (answers or {}).get('way_in')
-                                  if isinstance(answers, dict) else None)
+                                  if isinstance(answers, dict) else None,
+                                  _form_values(fixed, preset))
             raise RequestError(400, err['text'], err['question'], err['step'],
                                extra={'reconciled': notices, 'answers_patch': patch})
 
@@ -559,6 +560,19 @@ def _drawing(case, preset):
     model = bpl.drawing_model(case, preset.get('label'))
     canon = json.dumps(model, sort_keys=True, separators=(',', ':'), allow_nan=False)
     return model, hashlib.sha256(canon.encode()).hexdigest()[:20]
+
+
+def _form_values(answers, preset):
+    """The answers the form holds ({question id: value in its units}): the starting point's
+    with the given ones over them, for a message that names another answer's value (D1)."""
+    try:
+        out = dict(bpl.answers_from_case(preset['case'])['values'])
+    except (ValueError, TypeError, KeyError, AttributeError):
+        out = {}
+    vals = (answers or {}).get('values') if isinstance(answers, dict) else None
+    if isinstance(vals, dict):
+        out.update({k: v for k, v in vals.items() if v is not None})
+    return out
 
 
 def _answers_patch(before, after):

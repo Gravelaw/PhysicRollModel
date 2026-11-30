@@ -50,7 +50,7 @@
     var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qs.map(function (q) { return renderQ(q); }).join('') + '</details>';
+      qsHtml(qs) + '</details>';
   }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');

@@ -726,6 +726,44 @@ border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-w
 .front-ex{font-size:.95rem}
 }
 @media print{.donenote,.prevbtn .runmark{display:none!important}}
+/* interface review package 4: the input steps. Where a value comes from as one small control at
+   the right of the unit; fields that pair two across on a wide screen; "More details" as one
+   closed fold per sub-group; an empty list as its "Add" button only; the drawing as one tab
+   stop (a band being moved is outlined); the hint under a field spaced on a phone */
+.prov{display:inline-flex;align-items:center;min-height:32px;padding:.1rem .65rem;border-radius:999px;border:1px solid var(--line);
+background:var(--paper);color:var(--soft);font-size:.82rem;font-weight:600;line-height:1.2;white-space:nowrap}
+.prov:hover{border-color:var(--soft)}
+.prov.p-estimated{color:var(--cl);background:var(--cl-bg);border-color:currentColor}
+.prov.p-measured{color:var(--ok);background:var(--ok-bg);border-color:currentColor}
+.provrow{margin:.35rem 0 0}
+.provhelp{margin:.4rem 0 .2rem;padding:.3rem .6rem;border-left:3px solid var(--line)}
+.typical{margin-top:.3rem}
+.typical .provreset{font-size:inherit;padding:0 .1rem;min-height:0}
+.qpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+.qpair.qhead .subhead{margin-bottom:0}
+.morehead{margin:1.2rem 0 .2rem}
+.moregrp{margin:.45rem 0}
+.moregrp>summary{min-height:40px}
+svg .band.moving{stroke:var(--orange);stroke-width:4;stroke-dasharray:5 3;opacity:1}
+@media (max-width:860px){
+.qpair{grid-template-columns:minmax(0,1fr)}
+.qpair.qhead{display:none}
+.prov{min-height:40px;padding:.2rem .8rem}
+.typical{margin-top:.5rem;line-height:1.45}
+.typical .provreset{min-height:40px}
+.front-ex{flex-direction:column;align-items:flex-start}
+.front-ex .dot{display:none}
+.sum .btn.link{display:inline-flex;align-items:center;min-height:40px}
+}
+@media (min-width:861px){
+.routeedit thead tr,.routeedit tbody tr{display:grid;grid-template-columns:repeat(var(--nf),minmax(0,1fr)) minmax(7rem,auto) 2.8rem;gap:.25rem;align-items:end}
+.routeedit tbody tr{border-top:1px solid var(--line);padding:.35rem 0 .15rem;align-items:center}
+.routeedit th:first-child{display:none}
+.routeedit td.lname{grid-column:1/-1;min-width:0}
+.routeedit td.lname input{width:100%;min-width:0;font-weight:700}
+.routeedit th,.routeedit td{padding:0}
+.routeedit td.lact{grid-column:auto}
+}
 '''
 
 APP_JS = r''''use strict';
@@ -902,7 +940,9 @@ APP_JS = r''''use strict';
     Object.keys(S.touched).forEach(function (k) {
       if (!Q[k]) { return; }
       var a = S.answers.values[k], b = p.answers.values[k];
-      if (same(a === undefined ? null : a, b === undefined ? null : b)) { return; }
+      // package 4: a value marked "measured" (its origin changed, the value not) is an answer too
+      var oa = S.answers.origins[k] || 'preset', ob = (p.answers.origins || {})[k] || 'preset';
+      if (same(a === undefined ? null : a, b === undefined ? null : b) && (!Q[k].origin_tracked || oa === ob)) { return; }
       if (targetKind === 'mill' && ['see', 'rolling'].indexOf(stepOf(k)) >= 0) { return; }
       n += 1;
     });
@@ -1026,10 +1066,9 @@ APP_JS = r''''use strict';
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
       }
-      // the "where this value comes from" radios of the field follow at once (they were drawn
+      // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)
-      var og = S.answers.origins[id] || 'preset';
-      app.querySelectorAll('input[data-origin="' + id + '"]').forEach(function (r) { r.checked = r.value === og; });
+      paintProv(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }
@@ -1282,15 +1321,87 @@ APP_JS = r''''use strict';
     return String(v);
   }
 
-  function originMark(q, ctx) {
+  // interface review package 4 (finding 6): where a value comes from is one small control at
+  // the right of the unit, in place of three radios. It reads "typical" while the value is the
+  // starting point's, "estimated" once it is edited; one press marks it "measured", the next
+  // press takes that back. The stored origins are the same three ('preset', 'estimated',
+  // 'measured'); "Use the typical value" (on the typical-value line) sets a value back.
+  var PROV_WORD = {preset: 'typical', estimated: 'estimated', measured: 'measured'};
+  function provOf(id) { var o = S.answers.origins[id]; return PROV_WORD[o] ? o : 'preset'; }
+  function provLabel(o) { return 'Where this value comes from: ' + PROV_WORD[o] + (o === 'measured' ? '. Press to take back "measured".' : '. Press to mark it as measured.'); }
+  function provHtml(q, ctx) {
     if (!q.origin_tracked || !ctx.origin) { return ''; }
-    var o = S.answers.origins[q.id] || 'preset';
-    var opts = [['measured', 'Measured'], ['estimated', 'Estimated'], ['preset', 'Left at the typical value']];
-    return '<fieldset class="origin"><legend class="sr">Where this value comes from</legend>' +
-      opts.map(function (x) {
-        return '<label><input type="radio" name="' + ctx.prefix + '-o-' + q.id + '" value="' + x[0] +
-          '" data-origin="' + q.id + '"' + (o === x[0] ? ' checked' : '') + '>' + x[1] + '</label>';
-      }).join('') + '</fieldset>';
+    var o = provOf(q.id);
+    return '<button type="button" class="prov p-' + o + '" data-prov="' + q.id + '" aria-label="' + esc(provLabel(o)) + '" title="' + esc(provLabel(o)) + '">' + PROV_WORD[o] + '</button>';
+  }
+  // the control follows a typed value at once (package 1, bug 1: never a stale state)
+  function paintProv(id) {
+    var o = provOf(id);
+    app.querySelectorAll('[data-prov="' + id + '"]').forEach(function (b) {
+      b.className = 'prov p-' + o; b.textContent = PROV_WORD[o];
+      b.setAttribute('aria-label', provLabel(o)); b.setAttribute('title', provLabel(o));
+    });
+  }
+  // one line per step says what the control is, before the first one
+  function provHelp(q, ctx) {
+    ctx = ctx || FORM;
+    if (!q.origin_tracked || !ctx.origin || ctx.prefix !== 'f' || S.provSaid) { return ''; }
+    S.provSaid = true;
+    return '<p class="provhelp small soft">The small mark at the right of a value says where it comes from: "typical" until you change the value, then "estimated". Press it to mark a value as measured; press again to take that back.</p>';
+  }
+  // finding 6: fields that pair naturally sit two across on a wide screen (entry beside exit,
+  // unwind beside rewind, the smallest beside the largest); one across on a phone
+  var PAIRS = {ml_max_entry_gauge: 'ml_min_exit_gauge', valve_min_on: 'valve_min_off'};
+  function partnerOf(id) {
+    if (PAIRS[id]) { return PAIRS[id]; }
+    var m = /(^|_)entry(_|$)/.exec(id);
+    return m ? id.slice(0, m.index) + m[1] + 'exit' + m[2] + id.slice(m.index + m[0].length) : null;
+  }
+  // the questions of a list rendered, pairs side by side; sub = {question id: sub-heading}
+  function qsHtml(qs, sub, ctx) {
+    sub = sub || {};
+    var ids = qs.map(function (q) { return q.id; }), used = {}, h = '';
+    qs.forEach(function (q) {
+      if (used[q.id]) { return; }
+      var pid = partnerOf(q.id), k = pid ? ids.indexOf(pid) : -1, p = k >= 0 ? qs[k] : null;
+      if (p && !used[p.id] && q.kind === 'number' && p.kind === 'number') {
+        used[q.id] = used[p.id] = true;
+        if (sub[q.id] && sub[p.id]) { h += '<div class="qpair qhead"><p class="subhead">' + esc(sub[q.id]) + '</p><p class="subhead">' + esc(sub[p.id]) + '</p></div>'; }
+        else if (sub[q.id]) { h += '<p class="subhead">' + esc(sub[q.id]) + '</p>'; }
+        h += (provHelp(q, ctx) || provHelp(p, ctx)) + '<div class="qpair">' + renderQ(q, ctx) + renderQ(p, ctx) + '</div>';
+        return;
+      }
+      used[q.id] = true;
+      h += (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q, ctx);
+    });
+    return h;
+  }
+  // "More details": one closed fold per sub-group, its line saying its state
+  function changedQ(q) {
+    var v = val(q.id);
+    if (q.unknown === 'preset') { return !same(v, pv(q.id)); }
+    return !(v === null || v === undefined || (Array.isArray(v) && !v.length));
+  }
+  function groupStateHtml(ids) {
+    var qs = ids.map(function (id) { return Q[id]; }).filter(Boolean), n = qs.length;
+    var c = qs.filter(changedQ).length, typ = qs.every(function (q) { return q.unknown === 'preset'; });
+    var t = c ? c + ' of ' + n + ' changed' : n + ' value' + (n === 1 ? '' : 's') + (typ ? (n === 1 ? ', typical' : ', all typical') : ', none given');
+    return '<span class="g-state ' + (c ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (c ? '●' : '○') + '</span> ' + t + '</span>';
+  }
+  function moreGroups(key, rest) {
+    S.grpQs = S.grpQs || {};
+    return '<h3 class="morehead">More details <span class="small soft">(' + rest.length + ' more values)</span></h3>' + groupBy(rest).map(function (g) {
+      var k = key + ':' + g.group, open = S.openMore && S.openMore[k];
+      S.grpQs[k] = g.qs.map(function (q) { return q.id; });
+      return '<details class="addons setup-fold moregrp" data-more="' + esc(k) + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.group === 'More details' ? 'Other values' : g.group) +
+        '</span> <span data-grpstate="' + esc(k) + '">' + groupStateHtml(S.grpQs[k]) + '</span></summary>' + qsHtml(g.qs) + '</details>';
+    }).join('');
+  }
+  function paintGroupStates() {
+    app.querySelectorAll('[data-grpstate]').forEach(function (n) {
+      var ids = (S.grpQs || {})[n.getAttribute('data-grpstate')];
+      if (ids) { var h = groupStateHtml(ids); if (n.innerHTML !== h) { n.innerHTML = h; } }
+    });
   }
 
   // SPEC26 3.2: the pass's friction is backed out of its route pass's logged force
@@ -1306,7 +1417,9 @@ APP_JS = r''''use strict';
     var p = pv(q.id), out = '';
     var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
     if (pe && passEstHtml()) { return pe; }
-    if (p !== null && !same(p, ctx.get(q.id))) { out = 'Typical value: ' + esc(fmtVal(q, p)) + '. '; }
+    if (p !== null && !same(p, ctx.get(q.id))) {
+      out = 'Typical value: ' + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">Use the typical value</button> ' : '');
+    }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
@@ -1364,7 +1477,7 @@ APP_JS = r''''use strict';
       return '<div class="numrow"><input type="number" step="any" inputmode="decimal" id="' + id +
         '" data-num="' + q.id + '" value="' + (isNum(v) ? esc(v) : '') + '" placeholder="' +
         (q.unknown === 'preset' ? 'typical value' : "Don't know") + '" aria-describedby="' + ctx.prefix +
-        '-h-' + q.id + '">' + unitText(q) + '</div>';
+        '-h-' + q.id + '">' + unitText(q) + provHtml(q, ctx) + '</div>';
     }
     if (q.kind === 'text') {
       return '<div class="numrow"><input type="text" class="wide" id="' + id + '" data-text="' + q.id +
@@ -1392,7 +1505,11 @@ APP_JS = r''''use strict';
   function listEditor(q, ctx) {
     var rows = Array.isArray(ctx.get(q.id)) ? ctx.get(q.id) : [];
     var route = q.id === 'route' && ctx.prefix === 'f', est = route ? routeEstimate() : null;
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"><thead><tr>';
+    // interface review A3: an empty list is only "Add ..." and its one-line hint
+    var add = '<button type="button" class="btn" data-list-add="' + q.id + '">Add ' + (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
+    if (!rows.length) { return add + ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
@@ -1427,9 +1544,7 @@ APP_JS = r''''use strict';
       }
       h += '<td class="ldel"><button type="button" class="btn" data-list-del="' + q.id + '" data-row="' + i + '" aria-label="Remove entry ' + (i + 1) + '" title="Remove"><span aria-hidden="true">✕</span><span class="rmw" aria-hidden="true"> Remove</span></button></td></tr>';
     });
-    h += '</tbody></table></div><button type="button" class="btn" data-list-add="' + q.id + '">Add ' +
-      (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
-    if (!rows.length) { h += ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    h += '</tbody></table></div>' + add;
     if (route) { h += '<div data-view="routeest">' + routeEstimateHtml() + '</div>' + routeHints(q); }
     return h;
   }
@@ -1456,12 +1571,13 @@ APP_JS = r''''use strict';
 
   function renderQ(q, ctx) {
     ctx = ctx || FORM;
-    return '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
+    return provHelp(q, ctx) + '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
       '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q)) +
       (q.ask_first ? '' : '') + '</label>' +
       '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
-      widget(q, ctx) + typicalLine(q, ctx) + originMark(q, ctx) +
+      (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
+      widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + typicalLine(q, ctx) +
       '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 
@@ -1527,6 +1643,16 @@ APP_JS = r''''use strict';
     s += '<rect class="workroll" x="' + X(0) + '" y="' + yRoll + '" width="' + (barrel * sx) + '" height="' + RH + '" rx="3"/>';
     s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="11" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
     var noz = o.nozzles || [];
+    // interface review E1: an input drawing is ONE tab stop (a roving tab stop over its nozzles
+    // and bands, in their order across the strip); arrow keys move inside, Escape leaves
+    var inter = !!o.interactive, rvItems = [];
+    if (inter) {
+      noz.forEach(function (n) { rvItems.push({k: 'n' + n.index, x: n.pos}); });
+      (o.bands || []).forEach(function (b, i) { rvItems.push({k: 'b' + i, x: b.x}); });
+      rvItems.sort(function (a, b) { return a.x - b.x; });
+    }
+    var rvOn = inter && rvItems.length ? (S.rv && S.rv[o.id] && rvItems.some(function (it) { return it.k === S.rv[o.id]; }) ? S.rv[o.id] : rvItems[0].k) : null;
+    function rvAttr(k, x) { return ' tabindex="' + (k === rvOn ? '0' : '-1') + '" data-rvk="' + k + '" data-x="' + x.toFixed(1) + '"'; }
     var pitch = noz.length > 1 ? (noz[1].pos - noz[0].pos) * sx : 30;
     var r = Math.max(4, Math.min(10, pitch * 0.32));
     // the spray valves of the flatness control (the engine's grouping), as brackets
@@ -1545,8 +1671,8 @@ APP_JS = r''''use strict';
       var st = n.level === null || n.level === undefined ? 'healthy' : n.level <= 0 ? 'blocked' : n.level >= 1 ? 'healthy' : 'weak';
       var words = 'Nozzle ' + n.number + ': ' + (n.unknown ? 'not checked (the model uses full flow)' : st === 'healthy' ? 'healthy' : st === 'weak' ? 'weak (flow ' + sig(n.level, 2) + ')' : 'blocked') +
         ', at ' + mmInt(n.pos - o.edge) + ' from the strip edge' + (n.events ? '; ' + n.events : '');
-      var focus = o.interactive === 'nozzles' ? ' tabindex="0" role="button" data-noz="' + n.index + '"' : ' tabindex="0" class="mark"';
-      s += '<g class="noz ' + st + (o.interactive === 'nozzles' ? '' : ' mark') + '"' + focus + ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
+      var focus = o.interactive === 'nozzles' ? rvAttr('n' + n.index, X(n.pos)) + ' role="button" data-noz="' + n.index + '"' : inter ? rvAttr('n' + n.index, X(n.pos)) : ' tabindex="0"';
+      s += '<g class="noz ' + st + (o.interactive === 'nozzles' ? '' : ' mark') + (inter ? ' rv' : '') + '"' + focus + ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
         '<circle cx="' + X(n.pos) + '" cy="' + yN + '" r="' + r + '"/>' +
         (st === 'blocked' ? '<path d="M' + (X(n.pos) - r * .6) + ' ' + (yN - r * .6) + 'L' + (X(n.pos) + r * .6) + ' ' + (yN + r * .6) +
           'M' + (X(n.pos) + r * .6) + ' ' + (yN - r * .6) + 'L' + (X(n.pos) - r * .6) + ' ' + (yN + r * .6) + '" stroke="var(--card)" stroke-width="2"/>' : '') +
@@ -1605,8 +1731,9 @@ APP_JS = r''''use strict';
     bands.forEach(function (b, i) {
       var w = Math.max(5, (b.w || 0.008) * sx);
       var words = 'Band ' + (i + 1) + ' (what you saw) at ' + mmInt(b.x - o.edge) + ' from the strip edge';
-      var inter = o.interactive === 'bands';
-      s += '<rect class="band' + (inter ? '' : ' mark') + '" tabindex="0"' + (inter ? ' role="slider" aria-valuemin="0" aria-valuemax="' +
+      var inter = o.interactive === 'bands', rv = !!o.interactive;
+      if (inter) { words += '. Enter: move it with the arrow keys'; }
+      s += '<rect class="band' + (inter ? ' rv' : rv ? ' mark rv' : ' mark') + (inter && S.bandMove === i ? ' moving' : '') + '"' + (rv ? rvAttr('b' + i, X(b.x)) : ' tabindex="0"') + (inter ? ' role="slider" aria-valuemin="0" aria-valuemax="' +
         Math.round(o.width * 1000) + '" aria-valuenow="' + Math.round((b.x - o.edge) * 1000) + '" data-band="' + i + '"' : '') +
         ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '" x="' + (X(b.x) - w / 2) + '" y="' + (yTop + 2) +
         '" width="' + w + '" height="' + (yBot - yTop - 4) + '"/>';
@@ -1708,7 +1835,7 @@ APP_JS = r''''use strict';
     var m = model();
     var pos = m.bands.from_edge_mm;
     var a = stripArgs(m);
-    var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it; with the keyboard use the arrow keys on a band, Delete removes it.',
+    var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it. With the keyboard the drawing is one stop: the arrow keys go from mark to mark, Enter on a band moves it with the arrow keys, Delete removes it, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, true), interactive: 'bands', zones: zonesOf(m), rows: rowCount(m)});
     var list = '<ol class="poslist" aria-label="Band positions">' + pos.map(function (mm, i) {
@@ -1730,7 +1857,7 @@ APP_JS = r''''use strict';
       return '<p class="empty">This starting point has no spray header model, so nozzles cannot be marked here.</p>';
     }
     var a = stripArgs(m);
-    var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked; with the keyboard press Enter or Space on a nozzle.',
+    var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
       valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});
@@ -2205,7 +2332,7 @@ APP_JS = r''''use strict';
   function stepRolling() {
     var n = stepIds().indexOf('rolling') + 1;
     var h = '<h2>' + n + '. What are you rolling?</h2>';
-    var passQs = ['entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed'].filter(function (id) { return shown(Q[id]); }).map(function (id) { return renderQ(Q[id]); }).join('');
+    var passQs = qsHtml(['entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed'].filter(function (id) { return shown(Q[id]); }).map(function (id) { return Q[id]; }));
     if (isSetup()) {
       // SPEC24 package 10: the route (the passes in rolling order) and the product, required;
       // finding 9: the one required answer first, so that a phone does not hide it below the route
@@ -2225,8 +2352,7 @@ APP_JS = r''''use strict';
     var rest = M.questions.filter(function (q) {
       return q.step === 'rolling' && !q.ask_first && !q.addon_group && ['product', 'alloy', 'temper', 'route'].indexOf(q.id) < 0 && visible(q);
     });
-    h += '<details class="more" data-more="rolling"' + (S.openMore && S.openMore.rolling ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
-      groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
+    h += moreGroups('rolling', rest);       // package 4: each sub-group its own fold
     return h;
   }
 
@@ -2244,8 +2370,7 @@ APP_JS = r''''use strict';
     h += '<div class="q" data-q="own_mill"><label class="chip"><input type="checkbox" id="ownmill"' + (S.answers.own_mill ? ' checked' : '') +
       '> These are my mill\'s real values</label><p class="help">Tick this only when the mill values below are your mill\'s. Without it the case counts as synthetic and the trust level stays low.</p></div>';
     h += '<h3>The key mill values</h3>';
-    h += M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); })
-      .map(function (q) { return renderQ(q); }).join('');
+    h += qsHtml(M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); }));
     // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
     if (isSetup()) {
       h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + renderQ(Q.nozzle_levels) + '</details>';
@@ -2253,8 +2378,7 @@ APP_JS = r''''use strict';
       h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
     }
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
-    h += '<details class="more" data-more="mill"' + (S.openMore && S.openMore.mill ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
-      groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
+    h += moreGroups('mill', rest);          // package 4: each sub-group its own fold
     if (isSetup()) { h += setupMillFolds(); }       // SPEC25 package 9: own folds, set-up path only
     h += addonArea();
     h += '<div class="q"><label class="w" for="casename">Name for this case</label><input type="text" class="wide" id="casename" value="' + esc(S.answers.name || '') +
@@ -2328,7 +2452,7 @@ APP_JS = r''''use strict';
       else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
-    markStepErrors();
+    markStepErrors(); paintGroupStates();
   }
   // interface review D2: a step with an answer marked in red carries a red mark on its button
   function markStepErrors() {
@@ -2352,13 +2476,15 @@ APP_JS = r''''use strict';
         (k === i ? ' aria-current="step"' : '') + '><span class="n">' + (k + 1) + '.</span><span class="lab">' + esc(s.label) + '</span><span class="short" aria-hidden="true">' + STEP_SHORT[s.id] + '</span>' +
         '<span class="stepbad" hidden><span aria-hidden="true">!</span><span class="sr"> (an answer here is marked in red)</span></span></button></li>';
     }).join('') + '</ol>';
+    S.provSaid = false; S.grpQs = {};
     var stepHtml = S.step === 'see' ? stepSee() : S.step === 'rolling' ? stepRolling() : stepMill();
     var nav = '<div class="numrow noprint" style="justify-content:space-between;margin-top:1rem">' +
       (i > 0 ? '<button type="button" class="btn" data-step="' + ids[i - 1] + '">Back: ' + esc(steps[i - 1].label) + '</button>' : '<span></span>') +
       (i < ids.length - 1 ? '<button type="button" class="btn" data-step="' + ids[i + 1] + '">Next: ' + esc(steps[i + 1].label) + '</button>' : '') + '</div>';
     // finding 10: the notice of a reopened run leads back to its result without running again
     var ban = S.banner && !(S.bannerSpot === 'mill' && S.step === 'mill') ? '<p class="banner" role="status">' + esc(S.banner) +
-      (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '">Back to the result</button>' : '') + '</p>' : '';
+      // package 3 fix: while that run is still going the button leads back to the run
+      (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '"' + (S.active[S.bannerBack.id] ? '>Back to the run</button>' : '>Back to the result</button>') : '') + '</p>' : '';
     var wayName = M.ways_in.filter(function (w) { return w.id === way(); })[0];
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + stepHtml + nav +
@@ -2408,7 +2534,8 @@ APP_JS = r''''use strict';
   function updateRunning(st) {
     var run = st.run, est = st.estimate || {}, el_ = isNum(run.elapsed_s) ? run.elapsed_s : 0;
     var e = document.getElementById('elapsed'); if (!e) { return; }
-    e.textContent = Math.round(el_) + ' s';
+    var rs = runSeconds(run.id);                       // the same clock as the mark (package 3 fix)
+    e.textContent = (rs === null ? Math.round(el_) : rs) + ' s';
     var bar = document.getElementById('waitbar'), fill = document.getElementById('wb-fill'), tx = document.getElementById('wb-text');
     var q = document.getElementById('run-queue'), queued = run.status === 'queued';
     if (q) { q.textContent = queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : ''; }
@@ -3595,7 +3722,7 @@ APP_JS = r''''use strict';
     var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qs.map(function (q) { return renderQ(q); }).join('') + '</details>';
+      qsHtml(qs) + '</details>';
   }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
@@ -3933,7 +4060,7 @@ APP_JS = r''''use strict';
       });
       return '<details class="addons setup-targets setup-fold" data-more="fold_' + g.id + '" id="fold-' + g.id + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
         '</span> <span data-view="fold_' + g.id + '">' + foldLineHtml(g.id) + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-        qs.map(function (q) { return (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q); }).join('') + '</details>';
+        qsHtml(qs, sub) + '</details>';
     }).join('');
   }
   // the run bar's line: one short sentence for the kind of run chosen (the side panel keeps the
@@ -4348,7 +4475,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -4450,9 +4577,33 @@ APP_JS = r''''use strict';
     }
     else if (d.new) { newScreening(t); }
     else if (d.example) { loadExample(d.example, t); }
+    else if (d.prov) { toggleProv(d.prov); }
+    else if (d.provReset) { resetProv(d.provReset); }
     else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
   });
 
+  // package 4 (finding 6): the origin control. One press marks the value "measured"; the next
+  // press gives back what it was ("typical" when the value is the starting point's, else
+  // "estimated"); "Use the typical value" sets the value and its origin back
+  function toggleProv(id) {
+    if (!Q[id]) { return; }
+    var o = provOf(id), n;
+    S.provBack = S.provBack || {};
+    if (o === 'measured') { n = S.provBack[id] && S.provBack[id] !== 'measured' ? S.provBack[id] : (same(val(id), pv(id)) ? 'preset' : 'estimated'); }
+    else { S.provBack[id] = o; n = 'measured'; }
+    S.answers.origins[id] = n; S.touched[id] = true;
+    touch(); paintProv(id); scheduleCheck();
+    announce('Where this value comes from: ' + PROV_WORD[n]);
+  }
+  function resetProv(id) {
+    if (!Q[id]) { return; }
+    if (id === 'flow_stress') { delete S.answers.pass_flow_stress_estimated; }
+    S.answers.values[id] = clone(pv(id)); S.answers.origins[id] = 'preset'; S.touched[id] = true;
+    if (S.provBack) { delete S.provBack[id]; }
+    touch(); scheduleCheck();
+    S.focusSel = '[data-prov="' + id + '"]'; render();
+    announce(qWord(Q[id]) + ': back to the typical value');
+  }
   function alertBox(t) { announce(t || ''); window.alert(t || 'Something went wrong.'); }
 
   function reopenRun(runId, gotoQ) {
@@ -4477,7 +4628,7 @@ APP_JS = r''''use strict';
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
-      S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result
+      S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
     });
@@ -4505,7 +4656,6 @@ APP_JS = r''''use strict';
       }
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
-    else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
     else if (d.presetSelect) {
       var pv_ = t.value; t.value = S.presetId;       // shown as chosen once it is applied
       if (pv_ === '__file') { var cf = document.getElementById('casefile'); if (cf) { cf.click(); } }
@@ -4573,14 +4723,55 @@ APP_JS = r''''use strict';
   }
 
   // keyboard on drawing marks
+  // interface review E1: inside an input drawing the arrow keys go from mark to mark (in their
+  // order across the strip), Home and End to the first and last; Enter on a band starts moving
+  // it (arrow keys move it, Enter or Escape ends); Escape leaves the drawing
+  function rvMove(t, how) {
+    var svg = t.closest('svg'), items = Array.prototype.slice.call(svg.querySelectorAll('.rv'));
+    items.sort(function (a, b) { return Number(a.getAttribute('data-x')) - Number(b.getAttribute('data-x')); });
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    rvFocus(items[n]);
+  }
+  function rvFocus(el) {
+    var svg = el.closest('svg');
+    svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === el ? '0' : '-1'); });
+    S.rv = S.rv || {}; S.rv[svg.id] = el.getAttribute('data-rvk');
+    el.focus({preventScroll: true});
+  }
+  function leaveDrawing(svg) {
+    S.bandMove = null; hideTip();
+    var all = Array.prototype.slice.call(app.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not(.hidden),select,textarea,summary,[tabindex="0"]'));
+    var next = all.filter(function (x) { return !svg.contains(x) && x.getClientRects().length && (svg.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); })[0];
+    if (next) { next.focus(); }
+  }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('rv'))) { S.bandMove = null; }
+    if (t.classList && t.classList.contains('rv')) { var svg = t.closest('svg'); S.rv = S.rv || {}; S.rv[svg.id] = t.getAttribute('data-rvk'); svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
   document.addEventListener('keydown', function (e) {
     var t = e.target;
-    if (t.dataset && t.dataset.band !== undefined) {
+    var isRv = t.classList && t.classList.contains('rv');
+    if (isRv && t.dataset.band !== undefined && S.bandMove === Number(t.dataset.band)) {
       var i = Number(t.dataset.band), bl = bandsList().slice(), step = e.shiftKey ? 10 : 1;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { bl[i] -= step; setBands(bl, i); e.preventDefault(); }
       else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { bl[i] += step; setBands(bl, i); e.preventDefault(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') { bl.splice(i, 1); setBands(bl); e.preventDefault(); }
-    } else if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { S.bandMove = null; t.classList.remove('moving'); announce('Band ' + (i + 1) + ' placed'); e.preventDefault(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { S.bandMove = null; bl.splice(i, 1); setBands(bl); e.preventDefault(); }
+      return;
+    }
+    if (isRv) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { rvMove(t, 1); e.preventDefault(); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { rvMove(t, -1); e.preventDefault(); return; }
+      if (e.key === 'Home' || e.key === 'End') { rvMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); return; }
+      if (e.key === 'Escape') { leaveDrawing(t.closest('svg')); e.preventDefault(); return; }
+      if (t.dataset.band !== undefined) {
+        var j = Number(t.dataset.band);
+        if (e.key === 'Enter' || e.key === ' ') { S.bandMove = j; t.classList.add('moving'); announce('Moving band ' + (j + 1) + ': the arrow keys move it by 1 mm, with Shift by 10 mm; Enter or Escape places it.'); e.preventDefault(); return; }
+        if (e.key === 'Delete' || e.key === 'Backspace') { var bl2 = bandsList().slice(); bl2.splice(j, 1); setBands(bl2); e.preventDefault(); return; }
+      }
+    }
+    if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       cycleNozzle(Number(t.dataset.noz)); e.preventDefault();
     } else if (t.id === 'bp-new' && e.key === 'Enter') {
       var nv = Number(t.value); if (t.value !== '' && isFinite(nv) && bandInRange(nv, t)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
@@ -4836,8 +5027,15 @@ APP_JS = r''''use strict';
     } else if (was) {
       delete S.active[run.id];
       if (!silent) { finished(run); }
+      // package 3 fix: "Back to the run" becomes "Back to the result" once it is done
+      app.querySelectorAll('.backres[data-open-run="' + run.id + '"]').forEach(function (b) { b.textContent = 'Back to the result'; });
     }
     paintMark();
+  }
+  // package 3 fix: the waiting view's counter and the mark read one clock with one rounding
+  function runSeconds(id) {
+    var a = S.active[id];
+    return a ? Math.round(a.status === 'running' ? a.elapsed + (Date.now() - a.at) / 1000 : 0) : null;
   }
   function watchTick() {
     var ids = Object.keys(S.active);
@@ -4868,11 +5066,13 @@ APP_JS = r''''use strict';
     if (!m) { return; }
     var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
     var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
-    if (run) { txt = 'running, ' + Math.round(run.elapsed + (Date.now() - run.at) / 1000) + ' s'; cls = 'on'; }
+    if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
     else if (list.length) { txt = 'waiting'; cls = 'on'; }
     else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
     if (m.textContent !== txt) { m.textContent = txt; }
     m.className = 'runmark ' + cls; m.hidden = !txt;
+    var e = document.getElementById('elapsed');
+    if (e && S.view === 'run' && S.run && S.active[S.run.id]) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
   }
   function showNote() {
     var n = document.getElementById('donenote'), d = S.doneRun;

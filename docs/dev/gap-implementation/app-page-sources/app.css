@@ -696,3 +696,41 @@ border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-w
 .front-ex{font-size:.95rem}
 }
 @media print{.donenote,.prevbtn .runmark{display:none!important}}
+/* interface review package 4: the input steps. Where a value comes from as one small control at
+   the right of the unit; fields that pair two across on a wide screen; "More details" as one
+   closed fold per sub-group; an empty list as its "Add" button only; the drawing as one tab
+   stop (a band being moved is outlined); the hint under a field spaced on a phone */
+.prov{display:inline-flex;align-items:center;min-height:32px;padding:.1rem .65rem;border-radius:999px;border:1px solid var(--line);
+background:var(--paper);color:var(--soft);font-size:.82rem;font-weight:600;line-height:1.2;white-space:nowrap}
+.prov:hover{border-color:var(--soft)}
+.prov.p-estimated{color:var(--cl);background:var(--cl-bg);border-color:currentColor}
+.prov.p-measured{color:var(--ok);background:var(--ok-bg);border-color:currentColor}
+.provrow{margin:.35rem 0 0}
+.provhelp{margin:.4rem 0 .2rem;padding:.3rem .6rem;border-left:3px solid var(--line)}
+.typical{margin-top:.3rem}
+.typical .provreset{font-size:inherit;padding:0 .1rem;min-height:0}
+.qpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+.qpair.qhead .subhead{margin-bottom:0}
+.morehead{margin:1.2rem 0 .2rem}
+.moregrp{margin:.45rem 0}
+.moregrp>summary{min-height:40px}
+svg .band.moving{stroke:var(--orange);stroke-width:4;stroke-dasharray:5 3;opacity:1}
+@media (max-width:860px){
+.qpair{grid-template-columns:minmax(0,1fr)}
+.qpair.qhead{display:none}
+.prov{min-height:40px;padding:.2rem .8rem}
+.typical{margin-top:.5rem;line-height:1.45}
+.typical .provreset{min-height:40px}
+.front-ex{flex-direction:column;align-items:flex-start}
+.front-ex .dot{display:none}
+.sum .btn.link{display:inline-flex;align-items:center;min-height:40px}
+}
+@media (min-width:861px){
+.routeedit thead tr,.routeedit tbody tr{display:grid;grid-template-columns:repeat(var(--nf),minmax(0,1fr)) minmax(7rem,auto) 2.8rem;gap:.25rem;align-items:end}
+.routeedit tbody tr{border-top:1px solid var(--line);padding:.35rem 0 .15rem;align-items:center}
+.routeedit th:first-child{display:none}
+.routeedit td.lname{grid-column:1/-1;min-width:0}
+.routeedit td.lname input{width:100%;min-width:0;font-weight:700}
+.routeedit th,.routeedit td{padding:0}
+.routeedit td.lact{grid-column:auto}
+}
