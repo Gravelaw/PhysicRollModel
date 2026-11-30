@@ -170,6 +170,57 @@ These hold over the packages below.
   it bites. Where the work rolls touch, a logged screw load backs out 0.0334 on F2 (+11.4 %)
   and 0.0309 on F1; the interval is package 2. The report's input table has not been checked
   for null frictions.
+- **A5, package 2 as built (the set-up check).** New: `tests/test_setup_check_forces.py` (23
+  tests, 26 to 31 s), `scenarios/band_diagnosis_setup_check_forces.json` and the pair
+  `artifacts/band_diagnosis/setup-check-forces-demo.*` (about 56 s alone). The set-up and
+  along-coil demos gain `setup_check.passes[].friction_source` (five added keys each) and one
+  report line per pass ("Friction 0.03 as you entered it."); nothing else changes. As built:
+  (a) per checked pass `friction_source`: the friction used, where it came from (`entered`,
+  `backed_out_of_logged_force`, `computed_closure`), the sentences of package 1, and for a
+  backed-out friction the roll contact;
+  (b) roll contact: where the pass's own state has roll contact on the screws
+  (`ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT`), the friction is a range: the upper end backed
+  out of the whole logged force, the lower end backed out of the force less the larger roll
+  contact of the two levels; other statuses `ROLL_CONTACT_NOT_IN_FORCE`,
+  `ROLL_CONTACT_NOT_ESTABLISHED`, `NOT_COMPUTED_FOR_THIS_PASS`; a rounding guard
+  (`OTHER_FORCE_ROUNDING_SPACINGS = 4`) keeps one spacing of rounding from reading as contact;
+  (c) **a row's status is stated only where it holds over the friction range** (review
+  decision; the package text computed the pass at the upper end only, which made F2's bending
+  row read outside although it is within at the true friction). A touching pass gets one more
+  lean state at the lower-end friction (`setup_check.lower_end_states`, through the pool);
+  `merge_friction_ends` forms every row at both ends: the same kind of status at both ends
+  keeps it and shows the value over the range and the margin at each end; different kinds give
+  the new status `DEPENDS_ON_THE_FRICTION_RANGE` ("depends on the friction within the range
+  your force allows", registered in `reject_register`, ordered in the headline like a
+  depends-on-the-estimate row and never named as outside); a lower-end state that fails, or a
+  level that does not converge there, makes the state-derived rows "not established over the
+  friction range"; rows that use neither friction nor flow stress keep their status. The
+  condition line says the rows were computed at both ends and names what was computed at the
+  upper end only (the route rows, the sections outside the set-up check, the gauge variation a
+  pass carries into the next; where present the along-coil parts and the sensitivity run);
+  (d) the two uncertainties stay apart in the words: the flow-stress ends first, then "from the
+  roll contact alone, the friction lies between ..." and "the change with the flow stress is a
+  separate uncertainty and is not added to it";
+  (e) per pass, when the friction was backed out: one sentence that the logged force holds
+  only the roll force against the mill's maximum, and a tag "rests on the flow stress" on the
+  rows that do (from `FORCE_HELD_RESULTS`); with an estimated flow stress the words "with an
+  estimated flow stress" and the estimate's weakness;
+  (f) demo (forces = the screw loads of the set-up demo's states at friction 0.03, rounded):
+  S1 to S3 back to 0.0300 to 0.0301 (the whole force on the strip); F1 0.0297 to 0.0309; F2
+  0.0283 to 0.0334; on F2 one row depends on the friction range (bending for a flat strip:
+  within at 0.0283 with 137 to 140 kN per chock of room, outside by an amount not known at
+  0.0334); the route headline is unchanged;
+  (g) report: every place that prints a pass's friction names its source when the entered
+  friction is null (key model numbers, the friction per pass and its chart legend, the
+  pass-schedule sweep, the fixed-friction row of the speed-consistent critical speed) and a
+  table "Friction of the route passes" in the process section;
+  (h) a package 1 gap fixed: `sub_case` no longer copies the logged-force keys into the
+  per-pass sub-states (each re-ran a back-out nobody read).
+  Register L-FORCE-04 new.
+  **For package 3:** the pass text above a table is two long paragraphs and the margin cell of
+  a two-end row is wordy in the report; the app shows the friction, its source and its range as
+  one short line per pass with the rest behind details, and a row that depends on the friction
+  range with both ends as two short lines.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

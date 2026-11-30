@@ -84,7 +84,7 @@ def row(status, **kw):
 class RowStatusTests(unittest.TestCase):
     KIND = {'WITHIN_LIMIT': 'within', 'WITHIN_FOR_EVERY_ESTIMATE': 'within',
             'OUTSIDE_LIMIT': 'outside', 'OUTSIDE_FOR_EVERY_ESTIMATE': 'outside',
-            'DEPENDS_ON_THE_ESTIMATE': 'depends'}
+            'DEPENDS_ON_THE_ESTIMATE': 'depends', 'DEPENDS_ON_THE_FRICTION_RANGE': 'depends'}
 
     def test_every_status_renders_its_words_and_colour_from_the_same_status(self):
         for st in rr.ROW_STATUSES:

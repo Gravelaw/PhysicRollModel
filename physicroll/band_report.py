@@ -3172,7 +3172,30 @@ def _gauge_section(r):
 
 
 # ------------------------------------------------------------------------------ process
-def _friction_chart(fc, used=None):
+def _logged_friction_row(r, label):
+    """SPEC26: the ``process.route_friction`` row of a pass whose friction was left empty for
+    a logged roll force (``label``: 'case pass' or a route row's label), else None. A pass
+    with an entered friction gives None, so its cells render as before."""
+    inputs = r.get('inputs') or {}
+    src = (inputs.get('pass') if label == 'case pass' else
+           next((x for x in inputs.get('schedule') or [] if x.get('label') == label), None))
+    if not isinstance(src, dict) or src.get('friction_coefficient') is not None:
+        return None
+    return next((x for x in _get(r, 'process', 'route_friction', 'rows') or []
+                 if x.get('label') == label), None)
+
+
+def _fric_cell(r, label, text):
+    """A cell that prints a pass's friction: as before, or for a friction left empty the
+    friction used with where it came from (never a blank or a null)."""
+    row = _logged_friction_row(r, label)
+    if row is None:
+        return text
+    from . import band_process as bproc
+    return _e(bproc.friction_cell_words(row))
+
+
+def _friction_chart(fc, used=None, sup_words=None):
     pts = [(q['exit_speed_m_s'], q['friction_coefficient']) for q in fc.get('points') or []
            if _ok(q.get('exit_speed_m_s')) and _ok(q.get('friction_coefficient'))]
     if len(pts) < 2:
@@ -3184,7 +3207,7 @@ def _friction_chart(fc, used=None):
         key.append((f'closure at the operating speed {_f(u_op)} m/s: {_f(mu_op)}', C_ACT, '',
                     'dot'))
     if _ok(sup):
-        key.append((f'supplied friction {_f(sup)}', C_THR, '7 4', 'line'))
+        key.append((sup_words or f'supplied friction {_f(sup)}', C_THR, '7 4', 'line'))
     if _ok(used) and _ok(u_op):
         key.append((f'used in the model at the operating speed: {_f(used)}', C_THR, '',
                     'square'))
@@ -3209,6 +3232,16 @@ def _friction_chart(fc, used=None):
         c.inner.append(f'<circle cx="{c.x(u_op):.1f}" cy="{c.y(mu_op):.1f}" r="5.5" '
                        f'fill="{C_ACT}" stroke="#111" stroke-width="0.8"/>')
     return _wide(c.render('fric'))
+
+
+def _friction_chart_words(r):
+    """The chart's label for the pass under study's friction when it was left empty for a
+    logged roll force (None: the label as before)."""
+    row = _logged_friction_row(r, 'case pass')
+    if row is None:
+        return None
+    from . import band_process as bproc
+    return 'friction of the pass ' + bproc.friction_cell_words(row)
 
 
 def _sub_bad(sec, name):
@@ -3247,7 +3280,8 @@ def _process_section(r):
                            + (f' between {_f(sp[0])} and {_f(sp[-1])} m/s' if len(sp) == 2
                               else '') + '.</p>'
                            + _friction_chart(fc, _get(fr, 'operating',
-                                                      'used_friction_coefficient')))
+                                                      'used_friction_coefficient'),
+                                             _friction_chart_words(r)))
             else:
                 out.append(_sub_bad(fc, 'Friction-speed curve'))
             if isinstance(fr, dict) and not _bad(fr):
@@ -3256,7 +3290,8 @@ def _process_section(r):
                     if not isinstance(x, dict):
                         continue
                     rows.append([_e(x.get('label', '')), _f(x.get('exit_speed_m_s'), unit='m/s'),
-                                 _f(x.get('supplied_friction_coefficient')),
+                                 _fric_cell(r, x.get('label'),
+                                            _f(x.get('supplied_friction_coefficient'))),
                                  _f(x.get('computed_friction_coefficient')),
                                  f'<strong>{_f(x.get("used_friction_coefficient"))}</strong>',
                                  _txt(x.get('regime')), _f(x.get('film_ratio'), digits=3),
@@ -3328,6 +3363,7 @@ def _process_section(r):
             out.append(_heat_share_lines(he))
     out.append(_speed_consistent_block(r))
     out.append(_friction_identification_block(r))
+    out.append(_route_friction_block(r))
     out.append(_mill_limits_block(r))
     return head + ''.join(out) + '</section>'
 
@@ -3474,6 +3510,74 @@ def _rate_temperature_block(fs):
     return ''.join(out)
 
 
+RF_MODEL_SHORT = {'hitchcock': 'sheet (Hitchcock flattening)',
+                  'experimental_mattress': 'experimental foil',
+                  'reduced_half_space': 'reduced half-space foil'}
+RF_SOURCE_WORDS = {'entered': 'entered', 'backed_out_of_logged_force': 'backed out of your '
+                   'logged roll force', 'computed_closure': 'the tool\'s friction law (not fitted)'}
+RF_FLOW_STRESS_WORDS = {'entered': 'as entered', 'estimated': 'estimated',
+                        'hardening_law': 'from your hardening law'}
+
+
+def _rf_end(ends, side):
+    e = (ends or {}).get(side)
+    if not isinstance(e, dict):
+        return 'not computed'
+    if e.get('status') == 'FOUND':
+        return _sc_g(e['value'])
+    return {'ABOVE_MODEL_REACH': 'above the model\'s reach',
+            'BELOW_MODEL_REACH': 'below the model\'s reach'}.get(e.get('status'),
+                                                                  'refused by the model')
+
+
+def _route_friction_block(r):
+    """SPEC26 package 2: "Friction of the route passes", only when a pass carries a logged roll
+    force (``process.route_friction``): per pass the friction used and where it came from, the
+    roll-gap model, the flow stress it rests on and the friction at a 5 % different flow
+    stress; under the table each pass's own sentence (which carries the roll-contact condition
+    where the rolls touch)."""
+    from . import band_process as bproc
+    from .setup_check import q as _sc_q
+    rf = (r.get('process') or {}).get('route_friction')
+    if not isinstance(rf, dict) or rf.get('not_supplied'):
+        return ''
+    out = ['<h3>Friction of the route passes</h3>']
+    if _bad(rf):
+        return ''.join(out) + _state_p(_bad(rf))
+    rows, words = [], []
+    for x in rf.get('rows') or []:
+        name = ('the pass under study' if x.get('label') == 'case pass'
+                else _sc_short_label(x.get('label')))
+        ends = x.get('flow_stress_ends') or {}
+        rc = x.get('roll_contact') or {}
+        used = _sc_g(x['friction_used']) if x.get('friction_used') is not None else 'no friction'
+        if (x.get('friction_source') == 'backed_out_of_logged_force'
+                and rc.get('status') == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT'):
+            used += (' (the upper end; from the roll contact alone '
+                     + (f'{_sc_g(rc["lower_friction"])} to {used})'
+                        if rc.get('lower_friction') is not None else f'at or below {used})'))
+        rows.append([_e(name), _e(used),
+                     _e(RF_SOURCE_WORDS.get(x.get('friction_source'), '')),
+                     _e(RF_MODEL_SHORT.get(x.get('model'), 'the roll-gap model')),
+                     _e(f'{_sc_q(x.get("flow_stress_used_pa"), "Pa")}, '
+                        f'{RF_FLOW_STRESS_WORDS.get(x.get("flow_stress_source"), "")}'),
+                     _e(f'{_rf_end(ends, "lower")} / {_rf_end(ends, "higher")}'),
+                     _e(_sc_q((x.get('measured') or {}).get('measured_roll_force_n'), 'N'))])
+        words.append(f'<b>{_e(name)}</b>: {_e(x.get("words") or "")}')
+    out.append('<p>The friction of a pass with a logged roll force and no friction of its own '
+               'is backed out of that force in the pass\'s own roll-gap model (a screening '
+               'model) and then used where an entered friction would be; an entered friction is '
+               'kept and the value from the force shown beside it. It rests on the flow stress '
+               'of the pass: the last but one column gives it at a 5 % lower and higher flow '
+               'stress.</p>')
+    out.append(_table(('pass', 'friction used', 'where it came from', 'roll-gap model',
+                       'flow stress', 'at 5 % lower / higher flow stress', 'logged roll force'),
+                      rows, 'num'))
+    out.append(_ul(words))
+    out.append(_ul([_e(t) for t in rf.get('limitations') or []]))
+    return ''.join(out)
+
+
 def _friction_identification_block(r):
     """SPEC18 package 7: friction from the entered pass records (nothing without records)."""
     fid = (r.get('process') or {}).get('friction_identification')
@@ -3556,7 +3660,8 @@ def _speed_consistent_block(r):
     elif _bad(sc):
         out.append(_state_p(_bad(sc)))
     else:
-        rows = [[f'fixed friction {_f(sc.get("fixed_friction_coefficient"))}',
+        rows = [[f'fixed friction '
+                 + _fric_cell(r, 'case pass', _f(sc.get("fixed_friction_coefficient"))),
                  _f(sc.get('fixed_friction_critical_exit_speed_m_s'), digits=4, unit='m/s'),
                  _f(sc.get('fixed_friction_critical_exit_speed_without_bite_damping_m_s'),
                     digits=4, unit='m/s'), ''],
@@ -4173,7 +4278,9 @@ SETUP_STATUS_WORDS = {
     'LIMIT_NOT_ENTERED': 'no limit entered', 'CASE_PASS_ONLY': 'pass under study only',
     'NOT_ASSESSABLE': 'not assessable',
     'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'limit in another unit or condition: not compared',
-    'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'not assessed: needs your value'}
+    'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'not assessed: needs your value',
+    'DEPENDS_ON_THE_FRICTION_RANGE': 'depends on the friction within the range your force '
+                                     'allows'}
 SC_NOT_ASSESSED = ('NOT_ASSESSABLE', 'LIMIT_NOT_ENTERED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE',
                    'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED')
 SC_CLOSE_FRACTION = 0.10   # SPEC24 package 9: amber "within 10 %" (as band_plain.ML_CLOSE_FRACTION)
@@ -4248,7 +4355,7 @@ def sc_status_kind(row):
     st = row.get('status')
     if st in ('OUTSIDE_LIMIT', 'OUTSIDE_FOR_EVERY_ESTIMATE'):
         return 'outside'
-    if st == 'DEPENDS_ON_THE_ESTIMATE':
+    if st in ('DEPENDS_ON_THE_ESTIMATE', 'DEPENDS_ON_THE_FRICTION_RANGE'):
         return 'depends'
     if st in ('WITHIN_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE'):
         f = _sc_low_fraction(row)
@@ -4560,14 +4667,23 @@ def _sc_row_details(row, sc, label, names):
         src = ('<p class="src">Limit: ' + _e(sc_plain(lim, names))
                + (f'. Sources: {_e(ids)}' if ids else '')
                + (f', read as {_e(s["read_tag"])}' if s.get('read_tag') else '') + '.</p>')
-    body = (f'<p>{_e(sc_plain(row.get("sentence") or "", names))}</p>'
+    ends = ''
+    fr = _sc_fr(row)
+    if fr:
+        ends = ''.join(
+            f'<p>At friction {_e(_sc_g(e["friction"]))}, the '
+            f'{"lower" if e["end"] == "lower" else "upper"} end of the range your force allows: '
+            f'{_e(sc_plain(e["row"].get("sentence") or "", names))}</p>'
+            for e in fr['ends'] if e.get('row'))
+    body = (f'<p>{_e(sc_plain(row.get("sentence") or "", names))}</p>' + ends
             + _sc_estimates(row, names) + _sc_budget(sc, row, label) + src
             + _sc_prov(row, names))
     return f'<details class="more"><summary>details</summary>{body}</details>'
 
 
 SC_MARGIN_STATUSES = ('WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE',
-                      'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE')
+                      'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE',
+                      'DEPENDS_ON_THE_FRICTION_RANGE')
 # a check with a status and no number: what kind of check it is (value when within, outside)
 SC_NO_NUMBER = {'model_domain': ('inside its range', 'outside its range')}
 SC_NO_VALUE_WORDS = {'NO_MODEL': 'no model', 'LIMIT_ONLY_NO_MODEL': 'no model',
@@ -4589,23 +4705,65 @@ def _sc_value_cell(row):
     return f'<span class="mute">{_e(SC_NO_VALUE_WORDS.get(st, "no value"))}</span>'
 
 
-def _sc_row_html(row, sc, label, names, weakest=None):
+SC_RESTS_TAG = 'rests on the flow stress'
+
+
+def _sc_fr(row):
+    """The friction range of a row of a pass on a logged force where the rolls touch (SPEC26
+    package 2 review), or None: its value, limit and margin cells then show both ends."""
+    fr = row.get('friction_range')
+    if not isinstance(fr, dict) or fr.get('status') not in (
+            'SAME_STATUS_AT_BOTH_ENDS', 'STATUS_DIFFERS_BETWEEN_THE_ENDS'):
+        return None
+    return fr
+
+
+def _sc_value_text(row):
+    fr = _sc_fr(row)
+    if fr and fr.get('value_words'):
+        return _e(fr['value_words'])
+    if fr and fr.get('status') == 'STATUS_DIFFERS_BETWEEN_THE_ENDS':
+        return '<span class="mute">see the margin at each end</span>'
+    return _sc_value_cell(row)
+
+
+def _sc_limit_text(row):
+    fr = _sc_fr(row)
+    if fr:
+        lims = [(e['friction'], _sc_limit(e['row'])) for e in fr['ends'] if e.get('row')]
+        if len(lims) == 2 and lims[0][1] != lims[1][1] and all(x for _, x in lims):
+            return _e('; '.join(f'{lim} at {_sc_g(mu)}' for mu, lim in lims))
+    return _sc_limit_cell(row)
+
+
+def _sc_margin_text(row):
+    fr = _sc_fr(row)
+    if fr and fr.get('margin_words'):
+        return fr['margin_words']
+    return _sc_margin(row)
+
+
+def _sc_row_html(row, sc, label, names, weakest=None, rests=()):
     """One class: a row of the five columns and, under it across the whole width, its details
-    (closed)."""
+    (closed). ``rests``: the classes of a pass whose friction was backed out of its logged
+    force that rest on the flow stress (SPEC26 package 2), marked; nothing else changes."""
     kind, words = sc_status_words(row)
     cond = _sc_condition(row, sc, label)
     is_w = bool(weakest and weakest.get('class_id') == row.get('class_id'))
     tag = ' <span class="tag">closest on this pass</span>' if is_w else ''
+    if row.get('class_id') in rests:
+        tag += f' <span class="tag">{SC_RESTS_TAG}</span>'
     name = f'<span class="nm">{_e(row.get("plain_name") or row.get("name") or "")}</span>{tag}'
     status = _sc_chip(kind, words) + (f'<span class="cond">{_e(sc_plain(cond, names))}</span>'
                                       if cond else '')
     return (f'<tr class="r-{kind} rm"><td>{name}</td>'
-            f'<td>{_sc_value_cell(row)}</td>'
-            f'<td>{_sc_limit_cell(row)}</td><td>{_e(_sc_margin(row))}</td><td>{status}</td></tr>'
+            f'<td>{_sc_value_text(row)}</td>'
+            f'<td>{_sc_limit_text(row)}</td><td>{_e(_sc_margin_text(row))}</td><td>{status}</td>'
+            '</tr>'
             f'<tr class="det"><td colspan="5">{_sc_row_details(row, sc, label, names)}</td></tr>')
 
 
-def _sc_table(rows, sc, label, names, weakest=None, grouped=True):
+def _sc_table(rows, sc, label, names, weakest=None, grouped=True, rests=()):
     head = ''.join(f'<th scope="col">{_e(h)}</th>' for h in SC_COLUMNS)
     body = []
     groups = SC_GROUPS if grouped else ((None, None),)
@@ -4615,9 +4773,9 @@ def _sc_table(rows, sc, label, names, weakest=None, grouped=True):
             continue
         if title:
             body.append(f'<tr class="grp"><th colspan="5" scope="rowgroup">{_e(title)}</th></tr>')
-        body += [_sc_row_html(x, sc, label, names, weakest) for x in rs]
+        body += [_sc_row_html(x, sc, label, names, weakest, rests) for x in rs]
     left = [x for x in rows if grouped and x.get('group') not in dict(SC_GROUPS)]
-    body += [_sc_row_html(x, sc, label, names, weakest) for x in left]
+    body += [_sc_row_html(x, sc, label, names, weakest, rests) for x in left]
     return (f'<div class="scroll"><table class="sct"><colgroup><col class="c1"><col class="c2">'
             f'<col class="c3"><col class="c4"><col class="c5"></colgroup><thead><tr>{head}</tr>'
             f'</thead><tbody>{"".join(body)}</tbody></table></div>')
@@ -4648,6 +4806,9 @@ def _sc_takeaway(row, sc, label, names):
               f': {val} against {lim}') + (f' ({og})' if og else '')
     t += f'; {words}'
     m = _sc_margin(row)
+    if _sc_fr(row) and _sc_fr(row).get('margin_words'):
+        m = ''
+        t += f' ({_sc_fr(row)["margin_words"]})'
     if m.startswith('outside by '):
         t += ', by ' + m[len('outside by '):]
     elif m.startswith('room ') or m.endswith(' short'):
@@ -4701,8 +4862,13 @@ def _sc_route(sc):
     return f'<p class="route">{t}</p>'
 
 
-def _sc_legend():
-    marks = ' '.join(_sc_chip(k, w, 'lg') for k, w in SC_KIND_LEGEND.items())
+def _sc_legend(sc=None):
+    legend = dict(SC_KIND_LEGEND)
+    if any(x.get('status') == 'DEPENDS_ON_THE_FRICTION_RANGE'
+           for p in (sc or {}).get('passes') or [] for x in p.get('rows') or []):
+        legend['depends'] += (', or on the friction within the range your logged roll force '
+                              'allows')
+    marks = ' '.join(_sc_chip(k, w, 'lg') for k, w in legend.items())
     return (f'<p class="legend">{marks}<br>The limit says where it comes from: '
             '<span class="og og-entered">entered</span> <span class="og og-published">'
             'published</span> <span class="og og-computed">computed by the tool</span> '
@@ -4758,8 +4924,12 @@ def _sc_pass(p, sc, r, is_open):
             + (' <span class="tag">pass under study</span>' if p.get('is_case_pass') else '')
             + (' <span class="tag t-doubt">doubtful</span>' if doubt else '')
             + f'<span class="cnts">{_sc_counts(rows)}</span></summary>')
-    return (f'<details class="pass"{" open" if is_open else ""}>{summ}{doubt}'
-            + _sc_table(rows, sc, p['label'], names, p.get('weakest')) + '</details>')
+    fs = p.get('friction_source') or {}
+    fric = ''.join(f'<p class="note">{_e(sc_plain(fs[k], names))}</p>'
+                   for k in ('words', 'held_words') if fs.get(k))
+    return (f'<details class="pass"{" open" if is_open else ""}>{summ}{doubt}{fric}'
+            + _sc_table(rows, sc, p['label'], names, p.get('weakest'),
+                        rests=fs.get('rests_on_flow_stress') or ()) + '</details>')
 
 
 def _setup_check_block(r):
@@ -4783,7 +4953,7 @@ def _setup_check_block(r):
     out.append(_sc_route(sc))
     out.append(_sc_summary(sc, r))
     out.append(f'<p class="stmt">{_e(SC_STATEMENT)}</p>')
-    out.append(_sc_legend())
+    out.append(_sc_legend(sc))
     out.append('</div>')
     out.append(_sc_how_to_read(sc, r))
     out.append(_sc_computed(sc, r))
@@ -7556,6 +7726,12 @@ def _key_numbers(r):
 
     def used_value(key, unit=''):
         text = _n(used[key], unit=unit)
+        if p[key] is None:        # SPEC26: a friction left empty for a logged roll force
+            rows = [x for x in (_get(r, 'process', 'route_friction', 'rows') or [])
+                    if x.get('label') == 'case pass']
+            from . import band_process as bproc
+            return (_e(bproc.friction_cell_words(rows[0])) if rows
+                    else text + ' (none entered)')
         if used[key] != p[key]:
             text += f' (computed; supplied {_n(p[key], unit=unit)})'
         return text
@@ -7635,12 +7811,13 @@ def _schedule_section(r):
         if 'rejected' in x:
             rows.append([_e(x['label']), _mm(x['entry_thickness_m']),
                          _mm(x['exit_thickness_m']), _n(x['exit_speed_m_s']),
-                         _n(x['friction_coefficient']),
+                         _fric_cell(r, x['label'], _n(x['friction_coefficient'])),
                          f'<em>rejected: {_e(x["rejected"])}</em>', '', '', '', '', '', '',
                          '', ''])
             continue
         rows.append([_e(x['label']), _mm(x['entry_thickness_m']), _mm(x['exit_thickness_m']),
-                     _n(x['exit_speed_m_s']), _n(x['friction_coefficient']),
+                     _n(x['exit_speed_m_s']),
+                     _fric_cell(r, x['label'], _n(x['friction_coefficient'])),
                      _n(x['contact_radius_ratio'], 3), _n(x['strip_to_mill_modulus_ratio'], 3),
                      _n(x['critical_exit_speed_m_s'], 4),
                      _n(x['critical_exit_speed_without_bite_damping_m_s'], 4),
@@ -7651,8 +7828,8 @@ def _schedule_section(r):
     rows2 = []
     for x in sw['rows']:
         same = x['at_case_friction']
-        rows2.append([_e(x['label']), _n(x['friction_coefficient']),
-                      _n(same['friction_coefficient']),
+        rows2.append([_e(x['label']), _fric_cell(r, x['label'], _n(x['friction_coefficient'])),
+                      _fric_cell(r, 'case pass', _n(same['friction_coefficient'])),
                       _n(same.get('critical_exit_speed_m_s'), 4) if 'rejected' not in same
                       else f'<em>rejected: {_e(same["rejected"])}</em>',
                       _n(same.get('critical_exit_speed_without_bite_damping_m_s'), 4),

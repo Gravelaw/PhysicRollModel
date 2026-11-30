@@ -21615,6 +21615,11 @@
           "kernel": "if strip tension acts weakly on the gauge",
           "pointwise": "if strip tension acts strongly on the gauge"
         },
+        "friction_source": {
+          "friction_used": 0.03,
+          "source": "entered",
+          "words": "Friction 0.03 as you entered it."
+        },
         "is_case_pass": false,
         "label": "S1 0.260->0.135 mm (assumed stock route)",
         "model_range": {
@@ -22811,6 +22816,11 @@
         "estimate_names": {
           "kernel": "if strip tension acts weakly on the gauge",
           "pointwise": "if strip tension acts strongly on the gauge"
+        },
+        "friction_source": {
+          "friction_used": 0.03,
+          "source": "entered",
+          "words": "Friction 0.03 as you entered it."
         },
         "is_case_pass": false,
         "label": "S2 0.135->0.085 mm (assumed stock route)",
@@ -24032,6 +24042,11 @@
           "kernel": "if strip tension acts weakly on the gauge",
           "pointwise": "if strip tension acts strongly on the gauge"
         },
+        "friction_source": {
+          "friction_used": 0.03,
+          "source": "entered",
+          "words": "Friction 0.03 as you entered it."
+        },
         "is_case_pass": false,
         "label": "S3 0.085->0.050 mm (assumed stock route)",
         "model_range": {
@@ -25229,6 +25244,11 @@
           "kernel": "if strip tension acts weakly on the gauge",
           "pointwise": "if strip tension acts strongly on the gauge"
         },
+        "friction_source": {
+          "friction_used": 0.03,
+          "source": "entered",
+          "words": "Friction 0.03 as you entered it."
+        },
         "is_case_pass": false,
         "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
         "model_range": {
@@ -26403,6 +26423,11 @@
         "estimate_names": {
           "kernel": "if strip tension acts weakly on the gauge",
           "pointwise": "if strip tension acts strongly on the gauge"
+        },
+        "friction_source": {
+          "friction_used": 0.03,
+          "source": "entered",
+          "words": "Friction 0.03 as you entered it."
         },
         "is_case_pass": true,
         "label": "F2 0.030->0.018 mm (plant pass 2, final)",

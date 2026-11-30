@@ -372,8 +372,10 @@ class InputTest(unittest.TestCase):
             self.assertIn(part, str(cm.exception))
 
     def test_committed_inputs_are_unchanged(self):
-        """A case without the keys gives the inputs of the committed result (R5)."""
+        """A case gives the inputs of its committed result (R5: the new keys only where the
+        case enters them, as in the forces demo)."""
         for name, art in (('setup_check', 'setup-check-demo'),
+                          ('setup_check_forces', 'setup-check-forces-demo'),
                           ('battery_foil', 'battery-foil-demo'), ('mill_data', 'mill-data-demo')):
             with open(os.path.join(ROOT, 'artifacts', 'band_diagnosis', f'{art}.result.json'),
                       encoding='utf-8') as fh:

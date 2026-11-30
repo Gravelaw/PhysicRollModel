@@ -1864,7 +1864,10 @@ IDENT_LIMITATIONS = [
     'Forward slip of the reduced half-space bite is defined to elastic order only (the no-slip '
     'zone creeps by up to 0.6 %, which is 1 to 2.5 % of the slip; SPEC18 package 2, item 4).',
     'Simple forward-slip formulas are reported as unreliable [BT-S37 SN]; none is used.',
-    'No closed-gap load share.',
+    'No closed-gap load share: the logged force is compared with the roll-gap force only, so '
+    'where the work rolls touch outside the strip the friction from force is too high (on the '
+    'demo route\'s final foil pass, with 21.5 % of the screw load through the roll contact, '
+    'by about 11 %).',       # SPEC26 section 0 item 5 [computed, s42/p26/a04_kiss.py]
     'The entered numbers are not verified: calibrated stays false.']
 
 
@@ -2470,6 +2473,27 @@ MODEL_WORDS = {'hitchcock': 'the sheet roll-gap model (Hitchcock flattening; a s
 ROLL_CONTACT_SENTENCE = ('If the work rolls touch outside the strip in this pass, the friction '
                          'is lower than this.')
 ESTIMATE_WORDS = 'with an estimated flow stress'
+# SPEC26 package 2 (section 0 item 5): where the pass's own roll-stack state carries a force
+# other than the strip's on the screws (roll contact outside the strip, or a bender share), the
+# friction backed out of the whole logged force is the upper end of what the force allows and
+# the friction backed out of the force less that other force is the lower end; stated, not
+# refined (O4). Statuses of ``roll_contact``:
+ROLL_CONTACT_STATUSES = ('ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT', 'ROLL_CONTACT_NOT_IN_FORCE',
+                         'ROLL_CONTACT_NOT_ESTABLISHED', 'NOT_COMPUTED_FOR_THIS_PASS')
+ROLL_CONTACT_CONDITION = 'Computed at the upper end of the friction your force allows'
+ROLL_CONTACT_BASIS = (
+    'A logged force is the screw load (L25): strip force plus the roll contact outside the '
+    'strip plus the bender share the roll stack books on the screws. The pass\'s own state is '
+    'computed at the friction backed out of the whole force, the upper end: the roll-gap force '
+    'at that friction equals the whole force, which is at least the strip\'s share. The lower '
+    'end is the friction backed out of the force less the largest other-than-strip force '
+    '(screw load less strip force) of the converged levels of that same state, on the same '
+    'roll-gap model; it is a lower end only because the other force grows with friction at a '
+    'held gauge, which was measured on the demo route\'s two foil passes only (F1: 0.47 MN per '
+    'unit ln(friction) against 1.92 MN for the strip; F2: 1.95 against 4.72 MN) [computed, '
+    's42/p26/a04_kiss.py]. A level that did not converge is not read (L15). The interval is '
+    'stated, not refined (about three more roll-stack states per pass would refine it) '
+    '[derived in SPEC26].')
 ROUTE_FRICTION_LIMITATIONS = [
     'One logged force gives one unknown: the friction is backed out with the flow stress held '
     'as given; force alone cannot give flow stress and friction together.',
@@ -2922,8 +2946,8 @@ def route_friction_words(row):
     fs = _flow_stress_words(row)
     src = row['friction_source']
     tail = []
-    if (row.get('roll_contact') or {}).get('status') == 'NOT_COMPUTED_FOR_THIS_PASS':
-        tail.append(ROLL_CONTACT_SENTENCE)
+    if row.get('roll_contact'):
+        tail.append(roll_contact_words(row['roll_contact']))
     if row['flow_stress_source'] == 'estimated':
         tail.append(ESTIMATE_SENTENCE)
     if bo['status'] == 'FOUND':
@@ -2958,6 +2982,81 @@ def route_friction_words(row):
             text = (f'{lead}; no friction was backed out of your logged roll force of {force} '
                     f'{fs}: {_status_words(bo)}.')
     return ' '.join([text] + tail)
+
+
+def roll_contact_words(rc):
+    """The roll contact of a backed-out friction in plain words, one sentence per status of
+    ``ROLL_CONTACT_STATUSES`` (L2). Where the rolls touch it is the condition line of SPEC26
+    2.2: the pass was computed at the upper end, the interval the force allows from the roll
+    contact alone, kept apart from the flow-stress dependence (two different uncertainties,
+    never added into one figure)."""
+    from .setup_check import _g
+    st = (rc or {}).get('status', 'NOT_COMPUTED_FOR_THIS_PASS')
+    if st == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT':
+        hi = _g(rc['upper_friction'])
+        why = ('the work rolls touch outside the strip, so part of your force went through the '
+               'roll contact' if rc.get('cause') == 'roll_contact' else
+               'part of the bending force is carried on the screws, so not all of your force '
+               'went through the strip')
+        if rc.get('lower_friction') is not None:
+            rng = (f'from the roll contact alone, the friction lies between '
+                   f'{_g(rc["lower_friction"])} and {hi}')
+        else:
+            rng = (f'from the roll contact alone, the friction lies at or below {hi}; no lower '
+                   f'end was found ({_status_words(rc["lower_back_out"])})')
+        lo = rc.get('lower_friction')
+        state = rc.get('lower_state') or {}
+        parts = rc.get('one_end_parts') or []
+        if rc.get('rows_at_both_ends'):
+            rows = (f'The rows of this pass were computed at both ends of the range, at '
+                    f'{_g(lo)} and at {hi}; a row whose status differs between the two says so '
+                    'and is not called within or outside.')
+            if parts:
+                rows += (f' Computed at {hi} only and not repeated at {_g(lo)}: '
+                         + _join_and(parts) + '.')
+        elif state.get('status') == 'NOT_ESTABLISHED':
+            rows = (f'The pass was computed at {hi}; {state.get("reason")}, so its rows read '
+                    'not established over the friction range.')
+        else:
+            rows = f'The rows of this pass were computed at {hi}.'
+        return (f'{ROLL_CONTACT_CONDITION}: {why}; {rng}. {rows} This range is at the flow '
+                'stress used; the change with the flow stress is a separate uncertainty and is '
+                'not added to it.')
+    if st == 'ROLL_CONTACT_NOT_IN_FORCE':
+        return ('In this pass\'s own state the work rolls do not touch outside the strip and no '
+                'bending force is carried on the screws, so the whole logged force is taken as '
+                'the strip\'s.')
+    if st == 'ROLL_CONTACT_NOT_ESTABLISHED':
+        return (f'Whether part of your force went through roll contact is not established for '
+                f'this pass ({rc.get("reason") or "the roll stack gave no usable state"}). '
+                + ROLL_CONTACT_SENTENCE)
+    return ROLL_CONTACT_SENTENCE
+
+
+def _join_and(parts):
+    return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+
+def friction_cell_words(row):
+    """The friction of one pass in a table cell: the value and where it came from, with the
+    roll-contact condition in a few words where it applies (the full sentences are the row's
+    ``words``)."""
+    from .setup_check import _g
+    used, src = row.get('friction_used'), row.get('friction_source')
+    if used is None:
+        return 'no friction'
+    if src == 'backed_out_of_logged_force':
+        rc = row.get('roll_contact') or {}
+        text = f'{_g(used)}, backed out of your logged roll force'
+        if rc.get('status') == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT':
+            text += (f' (computed at the upper end: from the roll contact alone '
+                     + (f'{_g(rc["lower_friction"])} to {_g(used)}'
+                        if rc.get('lower_friction') is not None else f'at or below {_g(used)}')
+                     + ')')
+        return text
+    if src == 'computed_closure':
+        return f'{_g(used)}, from the tool\'s friction law (not fitted)'
+    return f'{_g(used)}, as entered'
 
 
 ESTIMATE_SENTENCE = (

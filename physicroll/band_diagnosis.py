@@ -2852,15 +2852,20 @@ def _recipe_checks(eff, result):
         return bp.failed('recipe_checks', exc)
 
 
-def _setup_check(eff, result, gauge_forces=None):
+def _setup_check(eff, result, gauge_forces=None, back_out=None):
     """SPEC24 package 4: the reject table per pass from the results above (after the
     credibility marks; reads result sections only; evidence-neutral). An error is the section's
     FAILED status, never an aborted diagnosis (L6). ``gauge_forces`` (package 6): a callable
-    giving the force derivatives of the pass under study (``_gauge_forces``)."""
+    giving the force derivatives of the pass under study (``_gauge_forces``); ``back_out``
+    (SPEC26 package 2): the back-out of a logged force on this run's bite cache."""
     if eff.get('setup_check') is None:
         return bp.not_supplied('setup_check is null or absent')
     try:
-        return setup_check.section(eff, result, gauge_forces=gauge_forces)
+        # the back-out only where a pass carries a logged force (the call is otherwise as
+        # before SPEC26)
+        kw = ({'back_out': back_out} if back_out is not None
+              and (result.get('process') or {}).get('route_friction') is not None else {})
+        return setup_check.section(eff, result, gauge_forces=gauge_forces, **kw)
     except bp.SECTION_ERRORS as exc:
         out = bp.failed('setup_check', exc)
         if eff['setup_check'].get('along_coil') is not None:
@@ -2868,6 +2873,41 @@ def _setup_check(eff, result, gauge_forces=None):
             # of the table does not take it down (L6, both ways)
             out['along_coil'] = setup_check.along_coil_block(eff)
         return out
+
+
+def _route_friction_roll_contact(eff, result, back_out):
+    """SPEC26 package 2: the roll contact of every backed-out friction in
+    ``process.route_friction``, so that each text naming a pass's friction carries the same
+    condition. With the set-up check computed: each checked pass's ``friction_source`` (from
+    its own state) is copied to the rows of that pass (its label; for the pass under study also
+    the row of the pass under study). A row of the pass under study left without one (the
+    causes path, a set-up check that failed or a route without the pass under study) reads the
+    main result's roll stack (section 0 item 5:
+    the causes path computes the roll stack for the pass under study only); every other row
+    keeps ``NOT_COMPUTED_FOR_THIS_PASS`` and L25's sentence. The words are rebuilt."""
+    rf = (result.get('process') or {}).get('route_friction')
+    if not isinstance(rf, dict) or not rf.get('rows'):
+        return
+    sc = result.get('setup_check') or {}
+    done = {}
+    for p in sc.get('passes') if isinstance(sc.get('passes'), list) else []:
+        fs = p.get('friction_source') or {}
+        if 'roll_contact' in fs:
+            done[p['label']] = fs['roll_contact']
+            if p.get('is_case_pass'):
+                done.setdefault(setup_check.CASE_PASS_LABEL, fs['roll_contact'])
+    for r in rf['rows']:
+        if r['friction_source'] != 'backed_out_of_logged_force':
+            continue
+        if r['label'] not in done and r['is_case_pass']:
+            src = eff['pass'] if r['label'] == setup_check.CASE_PASS_LABEL else next(
+                (x for x in eff['schedule'] if x['label'] == r['label']), eff['pass'])
+            done[r['label']] = setup_check.roll_contact(
+                result, '', r['friction_used'], r['measured']['measured_roll_force_n'],
+                lambda f, src=src, m=r['back_out'].get('state_model'): back_out(src, f, m))
+        if r['label'] in done:
+            r['roll_contact'] = copy.deepcopy(done[r['label']])
+            r['words'] = bp.route_friction_words(r)
 
 
 GAUGE_FORCES_STATUSES = ('COMPUTED', 'NOT_ASSESSABLE', 'FAILED')
@@ -4425,7 +4465,10 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
         return forces_memo[0]
     if setup_forces:
         result['setup_gauge_forces'] = gauge_forces()
-    result['setup_check'] = _setup_check(eff, result, gauge_forces)
+    def back_out(src, force_n, state_model):     # SPEC26 package 2: on this run's cache
+        return bp.route_back_out(cache, eff, src, force_n, state_model=state_model)
+    result['setup_check'] = _setup_check(eff, result, gauge_forces, back_out)
+    _route_friction_roll_contact(eff, result, back_out)
     flags.extend(f for f in (result['setup_check'].get('flags') or [])
                  if f in setup_check.TOP_FLAGS and f not in flags)
     result['flags'] = sorted(set(flags))

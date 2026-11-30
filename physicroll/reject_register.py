@@ -61,8 +61,14 @@ ROW_STATUSES = (
     'DEPENDS_ON_THE_ESTIMATE', 'NO_PUBLISHED_LIMIT', 'LIMIT_ONLY_NO_MODEL', 'INFORMATION_ONLY',
     'NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING', 'ARISES_IN_DOUBLED_PASS_NOT_MODELLED',
     'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED', 'LIMIT_NOT_ENTERED', 'CASE_PASS_ONLY',
-    'NOT_ASSESSABLE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE')
+    'NOT_ASSESSABLE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE',
+    'DEPENDS_ON_THE_FRICTION_RANGE')
 STATUS_SENTENCES = {
+    'DEPENDS_ON_THE_FRICTION_RANGE': 'The friction of this pass was backed out of the roll '
+                                     'force you logged, and the work rolls touch outside the '
+                                     'strip, so the force allows a range of friction; at one '
+                                     'end of that range the value is within the limit and at '
+                                     'the other it is not, so the tool cannot say which holds.',
     'WITHIN_LIMIT': 'The computed value is within the limit; the margin is the distance to it.',
     'OUTSIDE_LIMIT': 'The computed value is outside the limit; the margin says by how much.',
     'WITHIN_FOR_EVERY_ESTIMATE': 'The tool has more than one estimate of the value and each is '
@@ -556,6 +562,8 @@ def statuses_allowed(cls, treatment, doubled):
             out.append('NOT_ASSESSED_NEEDS_YOUR_VALUE')
     if doubled == 'not_known' and treatment in _PER_PASS + ('RULE_LIMIT', 'DOUBLED'):
         out.append('NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED')
+    if 'WITHIN_LIMIT' in out and treatment in _PER_PASS:
+        out.append('DEPENDS_ON_THE_FRICTION_RANGE')   # SPEC26: a pass on a logged force
     return tuple(s for s in ROW_STATUSES if s in out)
 
 

@@ -81,7 +81,11 @@ CASE_PASS_LABEL = 'case pass'
 SCOPE_WORDS = ('SINGLE_STAND_SCREEN',) + bpr.SCOPE_STATUSES
 MODEL_RANGE = ('INSIDE_MODEL_RANGE', 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL')
 MARGIN_STATUSES = ('WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE',
-                   'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE')
+                   'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE',
+                   # SPEC26 package 2 review: a row whose status differs between the two ends
+                   # of the friction a logged force allows (ordered as a row that depends on
+                   # an estimate: by its smaller room; never named "outside")
+                   'DEPENDS_ON_THE_FRICTION_RANGE')
 OUTSIDE_STATUSES = ('OUTSIDE_LIMIT', 'OUTSIDE_FOR_EVERY_ESTIMATE')
 NO_CRITICAL_SPEED = 'NO_CRITICAL_SPEED_IN_SCAN'
 SPEED_SCAN_M_S = (0.05, 60.0)     # the chatter scan of band_diagnosis (SPEED_SCAN_M_S)
@@ -2485,6 +2489,11 @@ def sub_case(case, p):
     is not the pass under study. Everything else is the case's, unchanged."""
     sub = copy.deepcopy(case)
     sub['pass'] = dict(sub['pass'], **{k: p['src'][k] for k in SUB_PASS_KEYS})
+    # SPEC26 package 2: the friction of the effective case is the one used (entered, backed
+    # out of a logged force, or from the friction law); the logged force of the pass under
+    # study does not describe this pass, and the back-out is not repeated in a sub-state
+    for k in bproc.LOGGED_FORCE_KEYS:
+        sub['pass'].pop(k, None)
     sub['schedule'] = []
     sub['setup_check'] = None
     if not p['is_case_pass']:
@@ -2634,8 +2643,420 @@ def per_pass_states(case, checked, sc):
     return out
 
 
+# ===================================================== friction source per pass (SPEC26 package 2)
+FRICTION_SOURCE_KEYS = ('friction_used', 'source', 'words')
+# a force other than the strip's on the screws within four floating-point spacings of the
+# screw load is rounding, not roll contact: the screw load and the strip force are summed in
+# another order; measured on the forces demo: one spacing on S1 (1.2e-10 N at 852 kN, no roll
+# contact, no bending), exactly zero on S2 and S3
+OTHER_FORCE_ROUNDING_SPACINGS = 4.0     # [D, SPEC26: analyst choice] (see above)
+
+
+def route_friction_rows(result):
+    """``{label: row}`` of ``process.route_friction`` (empty without a logged force)."""
+    rf = _get(result, 'process', 'route_friction')
+    if not isinstance(rf, dict) or not isinstance(rf.get('rows'), list):
+        return {}
+    out = {}
+    for r in rf['rows']:
+        out.setdefault(r['label'], r)
+    return out
+
+
+def _rf_row(rows, p):
+    """The ``process.route_friction`` row of checked pass ``p``: its own label, and for the
+    pass under study the row of the pass under study when its route row has none."""
+    row = rows.get(p['label'])
+    if row is None and p['is_case_pass']:
+        row = rows.get(CASE_PASS_LABEL)
+    return row
+
+
+def roll_contact(state, reason, upper_friction, force_n, lower_back_out):
+    """SPEC26 2.2: the roll contact of a pass whose friction was backed out of ``force_n``,
+    read from the pass's own state (``state``: the main result or its sub-state; None with
+    ``reason`` when there is none). Per converged level (L15: a level that did not converge is
+    not read) the force on the screws other than the strip's, ``other_force_n = screw_load_n -
+    strip_force_n``. Above zero at any level: ``ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT`` with
+    the upper end (the friction used) and the lower end ``lower_back_out(force_n - largest
+    other force)`` (a back-out record on the same model); at or below zero, or within
+    ``OTHER_FORCE_ROUNDING_SPACINGS`` floating-point spacings of the screw load, at every level:
+    ``ROLL_CONTACT_NOT_IN_FORCE``; no level read: ``ROLL_CONTACT_NOT_ESTABLISHED``; no roll
+    stack: ``NOT_COMPUTED_FOR_THIS_PASS``. Stated, not refined (O4)."""
+    if state is None:
+        return {'status': 'NOT_COMPUTED_FOR_THIS_PASS',
+                'reason': ('this pass was not computed on its own' if reason == 'NOT_SELECTED'
+                           else reason or 'no state of this pass'),
+                'sentence': bproc.ROLL_CONTACT_SENTENCE}
+    lv, bad, why = _stack_levels(state)
+    if lv is None:
+        return {'status': 'NOT_COMPUTED_FOR_THIS_PASS', 'reason': why,
+                'sentence': bproc.ROLL_CONTACT_SENTENCE}
+    levels, bad = {}, dict(bad)
+    for k, v in lv.items():
+        b = v.get('base') or {}
+        p, s = b.get('screw_load_n'), b.get('strip_force_n')
+        if not (isinstance(p, (int, float)) and isinstance(s, (int, float))):
+            bad[k] = 'no screw load or strip force at this level'
+            continue
+        other = p - s
+        levels[k] = {'screw_load_n': p, 'strip_force_n': s, 'kiss_force_n': b.get('kiss_force_n'),
+                     'other_force_n': other,
+                     'other_force_is_rounding': (abs(other) <= OTHER_FORCE_ROUNDING_SPACINGS
+                                                 * math.ulp(abs(p)))}
+    out = {'levels': levels, 'levels_not_read': bad, 'basis': bproc.ROLL_CONTACT_BASIS}
+    if not levels:
+        return dict(out, status='ROLL_CONTACT_NOT_ESTABLISHED',
+                    reason='; '.join(f'{_LEVEL_NAMES.get(k, k)}: {v}'
+                                     for k, v in sorted(bad.items()))
+                    or 'the roll stack gave no level for this pass')
+    level = max(sorted(levels), key=lambda k: levels[k]['other_force_n'])
+    other = levels[level]['other_force_n']
+    if all(v['other_force_n'] <= 0 or v['other_force_is_rounding'] for v in levels.values()):
+        return dict(out, status='ROLL_CONTACT_NOT_IN_FORCE', other_force_n=other)
+    touch = any((v['kiss_force_n'] or 0) > 0 for v in levels.values())
+    lo_force = force_n - other
+    if lo_force > 0:
+        bo = lower_back_out(lo_force)
+        bo = {k: bo.get(k) for k in ('status', 'value', 'solves', 'reach', 'residual_ln',
+                                     'bracket', 'model', 'reason') if k in bo}
+    else:
+        bo = {'status': 'BELOW_MODEL_REACH', 'value': None, 'solves': 0,
+              'reach': {'force_at_edge_n': None, 'edge_friction': None,
+                        'edge_reason': 'the other force is the whole logged force'}}
+    return dict(out, status='ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT',
+                cause='roll_contact' if touch else 'bending_on_the_screws',
+                upper_friction=upper_friction, upper_force_n=force_n,
+                lower_friction=bo['value'] if bo['status'] == 'FOUND' else None,
+                lower_force_n=lo_force, lower_back_out=bo, other_force_n=other,
+                other_force_level=level, refined=False)
+
+
+def _held_words(rf, rests):
+    """Decision 1 of package 2: once per pass whose friction was backed out, what the logged
+    force holds and which rows rest on the split between flow stress and friction (from
+    ``band_process.FORCE_HELD_RESULTS``)."""
+    fs = q(rf['flow_stress_used_pa'], 'Pa')
+    # the held results that use the roll gap at all (the others use neither friction nor
+    # flow stress: their measured move is exactly zero)
+    held = [v['plain'][:1].lower() + v['plain'][1:] for v in bproc.FORCE_HELD_RESULTS.values()
+            if v['held'] is True and v.get('flow_stress_10pct')]
+    which = {'estimated': f'{bproc.ESTIMATE_WORDS} of {fs}',
+             'hardening_law': f'with the flow stress your hardening law gives, {fs}'}.get(
+                 rf['flow_stress_source'], f'with your flow stress of {fs}')
+    return (f'On this pass your logged roll force holds only the {held[0]}; the '
+            f'{len(rests)} rows marked "rests on the flow stress" rest on the split between '
+            f'flow stress and friction: the friction was backed out {which}, and a different '
+            'flow stress moves them although the force is the same.')
+
+
+def friction_source(ctx, p, rows):
+    """``setup_check.passes[].friction_source`` (SPEC26 2.1): the friction used on checked pass
+    ``p``, where it came from (``band_process.FRICTION_SOURCES``) and its words; for a backed-out
+    friction its roll contact (2.2) from the pass's own state, the rows of the pass that rest on
+    the flow stress and the line that says so. ``rows``: the pass's table rows."""
+    rf = _rf_row(ctx.route_friction, p)
+    if rf is None:
+        used = p['src']['friction_coefficient']
+        closure = bool((ctx.case.get('tribology') or {}).get('use_computed_friction'))
+        return {'friction_used': used,
+                'source': 'computed_closure' if closure else 'entered',
+                'words': (f'Friction {_g(used)} from the tool\'s friction law, as the case asks '
+                          '(the law is not fitted).' if closure else
+                          f'Friction {_g(used)} as you entered it.')}
+    row = copy.deepcopy(rf)
+    out = {'friction_used': rf['friction_used'], 'source': rf['friction_source'],
+           'logged_roll_force_n': rf['measured']['measured_roll_force_n'],
+           'model': rf['model'], 'flow_stress_used_pa': rf['flow_stress_used_pa'],
+           'flow_stress_source': rf['flow_stress_source']}
+    if rf['friction_source'] == 'backed_out_of_logged_force':
+        state, reason = _state_of(ctx, p)
+        model = rf['back_out'].get('state_model')
+        row['roll_contact'] = roll_contact(
+            state, reason, rf['friction_used'], out['logged_roll_force_n'],
+            lambda f: ctx.back_out(p['src'], f, model))
+        out['roll_contact'] = row['roll_contact']
+        tab = bproc.FORCE_HELD_RESULTS
+        ids = [r['class_id'] for r in rows]
+        out['rests_on_flow_stress'] = [c for c in ids if (tab.get(c) or {}).get('held') is False]
+        out['held_by_logged_force'] = [c for c in ids if (tab.get(c) or {}).get('held') is True]
+        out['held_words'] = _held_words(rf, out['rests_on_flow_stress'])
+    out['words'] = bproc.route_friction_words(row)
+    fs_rows = getattr(ctx, 'fs_rows', None)
+    if fs_rows is not None:
+        fs_rows[p['label']] = row
+    return out
+
+
+# ------------------------------------------- rows over the friction range (SPEC26 package 2 review)
+# Where the work rolls touch, the logged force allows a range of friction (``roll_contact``); a
+# row's status is stated only where it holds over that range: the pass is computed once more at
+# the lower end (a lean sub-state, through the pool) and every row of its table is formed at
+# both ends.
+RANGE_STATUS = 'DEPENDS_ON_THE_FRICTION_RANGE'
+FRICTION_RANGE_STATUSES = ('SAME_STATUS_AT_BOTH_ENDS', 'STATUS_DIFFERS_BETWEEN_THE_ENDS',
+                           'NOT_ESTABLISHED_OVER_THE_FRICTION_RANGE',
+                           'DOES_NOT_DEPEND_ON_FRICTION')
+_SIDE = {'WITHIN_LIMIT': 'within', 'WITHIN_FOR_EVERY_ESTIMATE': 'within',
+         'OUTSIDE_LIMIT': 'outside', 'OUTSIDE_FOR_EVERY_ESTIMATE': 'outside',
+         'DEPENDS_ON_THE_ESTIMATE': 'depends'}
+RANGE_END_WORDS = {'WITHIN_LIMIT': 'within the limit',
+                    'WITHIN_FOR_EVERY_ESTIMATE': 'within the limit for both estimates',
+                    'OUTSIDE_LIMIT': 'outside the limit',
+                    'OUTSIDE_FOR_EVERY_ESTIMATE': 'outside the limit for both estimates',
+                    'DEPENDS_ON_THE_ESTIMATE': 'within the limit for one estimate and outside '
+                                               'for the other'}
+# statuses that do not come from a comparison in the pass's state: kept as they are when the
+# lower end is not established
+_STATELESS = ('NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING', 'ARISES_IN_DOUBLED_PASS_NOT_MODELLED',
+              'LIMIT_ONLY_NO_MODEL', 'CASE_PASS_ONLY', 'NOT_ASSESSABLE',
+              'NOT_ASSESSED_NEEDS_YOUR_VALUE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED',
+              'LIMIT_NOT_ENTERED')
+_END_KEYS = ('status', 'value', 'value_unit', 'value_range', 'limit', 'limit_unit', 'limit_kind',
+             'limit_range', 'margin', 'margin_range', 'margin_fraction', 'margin_fraction_range',
+             'margin_fraction_status', 'margin_outside_amount_not_known', 'estimates', 'reason',
+             'sentence', 'class_id')
+
+
+def lower_end_states(subs, workers):
+    """The lower-end states (one lean sub-state per touching pass), as Part B solves and reduces
+    its states (``setup_sensitivity.state``: every path a row of the table reads, the mill
+    limits included), through the spawn pool; module level so that a test can replace it."""
+    from . import setup_sensitivity as ssens   # here: setup_sensitivity imports this module
+    return ssens.run_states([{'sub': s} for s in subs], workers)
+
+
+def _span(a, b, unit):
+    qa, qb = q(a, unit), q(b, unit)
+    if qa == qb:
+        return qa
+    na, ua = (qa.split(' ', 1) + [''])[:2]
+    ub = (qb.split(' ', 1) + [''])[1]
+    return f'{na} to {qb}' if ua == ub else f'{qa} to {qb}'
+
+
+def _end_numbers(row, kind):
+    r = row.get(f'{kind}_range')
+    if r:
+        return [x for x in r[:2] if isinstance(x, (int, float))]
+    v = row.get(kind)
+    return [v] if isinstance(v, (int, float)) else []
+
+
+def _status_sentence(row):
+    return _lc_first(rr.STATUS_SENTENCES.get(row['status'], '').rstrip('.'))
+
+
+def _end_words(row):
+    """One end of the range in a few words: 'within the limit, 97 kN per chock of room'."""
+    w = RANGE_END_WORDS.get(row['status']) or _status_sentence(row)
+    room = _room(row).strip().rstrip('.')
+    if room.startswith('Outside the limit by ') and row['status'] in RANGE_END_WORDS:
+        room = room[len('Outside the limit '):]
+    elif room.startswith('Room to the limit: '):
+        room = room[len('Room to the limit: '):]
+        amount, _, share = room.partition(', ')
+        room = f'{amount} of room' + (f' ({share})' if share else '')
+    else:
+        room = _lc_first(room)
+    return f'{w}, {room}' if room else w
+
+
+def _with_doubt(row, s):
+    return s[:-1] + DOUBTFUL_SUFFIX + '.' if row.get('doubtful') else s
+
+
+def _value_words(fr, low, up, lo, hi):
+    """The value over the range in a short form: '303 to 345 kN per chock over the friction
+    range'; with a number at one end only, that end's number and friction."""
+    unit = up.get('value_unit') or low.get('value_unit')
+    a, b = _end_numbers(low, 'value'), _end_numbers(up, 'value')
+    if not unit or not (a or b):
+        return
+    if a and b:
+        fr['value_words'] = f'{_span(min(a + b), max(a + b), unit)} over the friction range'
+    else:
+        xs, mu = (a, lo) if a else (b, hi)
+        fr['value_words'] = f'{_span(min(xs), max(xs), unit)} at {_g(mu)}'
+
+
+def _union(out, low, up):
+    """Margins over both ends: the smallest room is the row's margin and fraction, the two ends
+    its range (so the headline orders the row by its smaller room)."""
+    for kind in ('margin', 'margin_fraction'):
+        xs = _end_numbers(low, kind) + _end_numbers(up, kind)
+        if xs:
+            out[kind] = min(xs)
+            out[f'{kind}_range'] = [min(xs), max(xs)] if min(xs) != max(xs) else None
+
+
+def merge_friction_ends(up, low, lo, hi, reason=None):
+    """One row of a pass whose friction range comes from the roll contact, from the row at the
+    upper end ``up`` (the pass's table as computed) and at the lower end ``low`` (None, with
+    ``reason``, when the lower end is not established). The same kind of status at both ends
+    (within, outside, or depends on the estimate): the row keeps its status and carries its
+    values and margins at both ends, its margin the smaller room. Two different kinds:
+    ``DEPENDS_ON_THE_FRICTION_RANGE`` with both ends in words (never "outside" or "within" on
+    account of one end; ordered as a row that depends on an estimate: by its smaller room).
+    Anything else, or no lower end: not established over the friction range, with the reason
+    (never the upper end's status alone); a row that does not depend on friction (the measured
+    table: its value moves by exactly zero) keeps its status, and so does a row whose status
+    does not come from a comparison in the state. The roll model's two levels stay inside each
+    end (``estimates`` of the end rows)."""
+    out = copy.deepcopy(up)
+    ends = [{'end': 'lower', 'friction': lo,
+             'row': None if low is None else {k: low.get(k) for k in _END_KEYS}},
+            {'end': 'upper', 'friction': hi, 'row': {k: up.get(k) for k in _END_KEYS}}]
+    fr = {'lower_friction': lo, 'upper_friction': hi, 'ends': ends}
+    out['friction_range'] = fr
+    su = up['status']
+    held = bproc.FORCE_HELD_RESULTS.get(up['class_id']) or {}
+    if held.get('held') is True and held.get('flow_stress_10pct') == 0:
+        fr['status'] = 'DOES_NOT_DEPEND_ON_FRICTION'
+        return out
+    pn = up.get('pass_name') or ''
+    on = f' on {pn}' if pn else ''
+    name = up['plain_name']
+    rng = f'range your logged force allows ({_g(lo)} to {_g(hi)})'
+    if low is None or reason is not None:
+        if su in _STATELESS:
+            fr.update(status='NOT_ESTABLISHED_OVER_THE_FRICTION_RANGE', kept=True,
+                      reason=reason)
+            return out
+        why = f'not established over the friction range your force allows: {reason}'
+    else:
+        sl = low['status']
+        side_u, side_l = _SIDE.get(su), _SIDE.get(sl)
+        if su == sl or (side_u is not None and side_u == side_l):
+            fr['status'] = 'SAME_STATUS_AT_BOTH_ENDS'
+            if su not in _SIDE:
+                return out
+            _union(out, low, up)
+            _value_words(fr, low, up, lo, hi)
+            fr['margin_words'] = f'at {_g(lo)}: {_end_words(low)}; at {_g(hi)}: {_end_words(up)}'
+            out['sentence'] = _with_doubt(out, (
+                f'{name}{on}: {RANGE_END_WORDS[su]} at both ends of the friction {rng}: at '
+                f'{_g(lo)}, {_end_words(low)}; at {_g(hi)}, {_end_words(up)}.'))
+            out.pop('sentence_short', None)
+            return out
+        if side_u is not None and side_l is not None:
+            fr['status'] = 'STATUS_DIFFERS_BETWEEN_THE_ENDS'
+            _union(out, low, up)
+            out['status'] = RANGE_STATUS
+            _value_words(fr, low, up, lo, hi)
+            out['margin_outside_amount_not_known'] = bool(
+                low.get('margin_outside_amount_not_known')
+                or up.get('margin_outside_amount_not_known'))
+            fr['margin_words'] = f'at {_g(lo)}: {_end_words(low)}; at {_g(hi)}: {_end_words(up)}'
+            out['sentence'] = _with_doubt(out, (
+                f'{name}{on}: depends on the friction within the {rng}: at {_g(lo)}, '
+                f'{_end_words(low)}; at {_g(hi)}, {_end_words(up)}.'))
+            out.pop('sentence_short', None)
+            return out
+        why = (f'not established over the friction range your force allows: at {_g(lo)} '
+               f'{_status_sentence(low)}; at {_g(hi)} {_status_sentence(up)}')
+    fr['status'] = 'NOT_ESTABLISHED_OVER_THE_FRICTION_RANGE'
+    fr['reason'] = why
+    out.update(status='NOT_ASSESSABLE', reason=why)
+    out['sentence'] = _with_doubt(out, f'{name}{on}: {why}.')
+    out.pop('sentence_short', None)
+    return out
+
+
+def _one_end_parts(ctx, p, along_coil, sensitivity):
+    """What reads this pass at one friction only (the upper end) and is not repeated at the
+    lower end, in plain words."""
+    parts = []
+    if p['is_case_pass']:
+        parts.append('the route rows')
+    if isinstance(along_coil, dict) and p['label'] in (along_coil.get('passes') or {}):
+        parts.append('the along-coil parts')
+    sp = sensitivity.get('passes') if isinstance(sensitivity, dict) else None
+    if isinstance(sp, list) and any(isinstance(x, dict) and x.get('label') == p['label']
+                                    for x in sp):
+        parts.append('the sensitivity run')
+    if p['label'] != ctx.last_label:
+        parts.append('the gauge variation this pass carries into the later passes')
+    if p['is_case_pass']:
+        parts.append('the sections of the result outside the set-up check')
+    return parts
+
+
+def friction_range_rows(ctx, out_passes, sc, along_coil=None, sensitivity=None):
+    """Every checked pass whose friction range comes from the roll contact: one more lean state
+    at the lower end (through the pool), every row formed at both ends
+    (``merge_friction_ends``; the lower end's rows by the fillers of the table, with the pass
+    as the pass under study of its own state, as Part B forms them), the pass's headline
+    again, and the roll contact's record and words updated."""
+    todo = []
+    for op, p in zip(out_passes, ctx.checked):
+        rc = (op.get('friction_source') or {}).get('roll_contact') or {}
+        if rc.get('status') == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT':
+            todo.append((op, p, rc))
+    if not todo:
+        return
+    jobs = [(op, p, rc) for op, p, rc in todo if rc.get('lower_friction') is not None]
+    subs = []
+    for _, p, rc in jobs:
+        sub = sub_case(ctx.case, p)
+        sub['pass']['friction_coefficient'] = rc['lower_friction']
+        subs.append(sub)
+    states = lower_end_states(subs, workers_to_use(sc, len(subs))) if subs else []
+    got = {p['label']: (sub, st) for (_, p, _), sub, st in zip(jobs, subs, states)}
+    for op, p, rc in todo:
+        lo, hi = rc['lower_friction'], rc['upper_friction']
+        sub, st = got.get(p['label'], (None, None))
+        reason = None
+        if st is None:
+            reason = 'no lower end of the friction range was found'
+        elif st['status'] != 'COMPUTED':
+            reason = (f'the pass could not be computed at friction {_g(lo)} '
+                      f'({st.get("reason") or "no reason given"})')
+        else:
+            upper, _ = _state_of(ctx, p)
+            up_lv = _stack_levels(upper)[0] or {}
+            lo_lv = _stack_levels(st['state'])[0] or {}
+            lost = [k for k in up_lv if k not in lo_lv]
+            if lost:
+                reason = (f'the roll stack did not converge at friction {_g(lo)} at the '
+                          + ' and the '.join(_LEVEL_NAMES.get(k, k) for k in sorted(lost)))
+        lower = {}
+        if reason is None:
+            src = dict(p['src'], friction_coefficient=lo)
+            lower = rows_from_states(ctx, [(p, sub, st['state'], src)])[0][p['label']]
+        op['rows'] = [merge_friction_ends(r, lower.get(r['class_id']), lo, hi,
+                                          reason if reason is not None or r['class_id'] in lower
+                                          else 'the row was not formed at the lower end')
+                      for r in op['rows']]
+        op['weakest'] = _weakest(op['rows'])
+        counts = {}
+        for r in op['rows']:
+            k = r['friction_range']['status']
+            counts[k] = counts.get(k, 0) + 1
+        rc.update(rows_at_both_ends=reason is None,
+                  lower_state={'status': 'COMPUTED' if reason is None else 'NOT_ESTABLISHED',
+                               'reason': reason or '', 'friction': lo,
+                               'force_n': rc.get('lower_force_n')},
+                  row_counts={k: counts[k] for k in FRICTION_RANGE_STATUSES if k in counts},
+                  one_end_parts=_one_end_parts(ctx, p, along_coil, sensitivity))
+        row = (getattr(ctx, 'fs_rows', None) or {}).get(p['label'])
+        if row is not None:
+            row['roll_contact'] = rc
+            op['friction_source']['words'] = bproc.route_friction_words(row)
+
+
+def _back_out_here(case):
+    """A back-out on the case's own bite cache, for ``section`` called without one."""
+    from . import band_diagnosis as bd      # here: band_diagnosis imports this module
+    cache = bd._BiteCache(case)
+
+    def back_out(src, force_n, state_model):
+        return bproc.route_back_out(cache, case, src, force_n, state_model=state_model)
+    return back_out
+
+
 # ============================================================================== sentences
-_KIND_WORDS = {'maximum': 'at most', 'minimum': 'at least', 'window': 'between',
+_KIND_WORDS ={'maximum': 'at most', 'minimum': 'at least', 'window': 'between',
                'none': 'the limit'}
 # what the tool's own limit rests on, in plain words (register rows of each class)
 MODEL_CAVEATS = {
@@ -2862,6 +3283,11 @@ def sentence(row):
     elif st == 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED':
         s = (f'{name}{on}: the limit is given in another unit or condition than the tool '
              'computes, so the two are not compared.')
+    elif st == 'DEPENDS_ON_THE_FRICTION_RANGE':
+        # SPEC26 package 2 review: formed by merge_friction_ends with both ends; this is the
+        # one-line form for a row given that status by hand
+        s = (f'{name}{on}: depends on the friction within the range your logged force allows: '
+             'within the limit at one end and outside at the other.')
     else:
         raise ValueError(f'row status {st!r} has no sentence')
     s += note
@@ -3083,10 +3509,12 @@ def _closest_temperature(rows):
                          + _short(r))}
 
 
-def section(case, result, gauge_forces=None):
+def section(case, result, gauge_forces=None, back_out=None):
     """The ``setup_check`` result section (``case``: the effective case of ``diagnose``;
     ``gauge_forces``: a callable giving the force derivatives of the pass under study for the
-    gauge budget, SPEC24 package 6; without it the pass under study has no gauge budget)."""
+    gauge budget, SPEC24 package 6; without it the pass under study has no gauge budget;
+    ``back_out(src, force_n, state_model)``: the back-out of SPEC26 on the run's bite cache,
+    for the lower end of a friction where the rolls touch; without it a cache of its own)."""
     sc = case.get('setup_check')
     if sc is None:
         return bproc.not_supplied('setup_check is null or absent')
@@ -3104,6 +3532,11 @@ def section(case, result, gauge_forces=None):
     ctx.model_ranges = {p['label']: model_range(ctx, p) for p in passes}
     ctx.per_pass = sc['per_pass']
     ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
+    # SPEC26 package 2: the friction of each checked pass and where it came from
+    ctx.route_friction = route_friction_rows(result)
+    ctx.fs_rows = {}
+    ctx.back_out = (back_out if back_out is not None or not ctx.route_friction
+                    else _back_out_here(case))
     ctx.case_scope = ('this_pass' if all(e['status'] in ('CASE_PASS', 'COMPUTED', 'FAILED')
                                          for e in ctx.states.values()) else 'case_pass_only')
     # SPEC24 package 6: the gauge budget over the route (each pass from its own state)
@@ -3124,7 +3557,10 @@ def section(case, result, gauge_forces=None):
                            'rows': rows, 'weakest': _weakest(rows),
                            # SPEC24 package 9 (added key): the plain names of the roll
                            # model's two estimates on this pass, from its own state (A7)
-                           'estimate_names': _level_words(ctx, p)})
+                           'estimate_names': _level_words(ctx, p),
+                           # SPEC26 package 2 (added key): the friction used on this pass and
+                           # where it came from; for a backed-out one its roll contact
+                           'friction_source': friction_source(ctx, p, rows)})
     route_rows = [_route_row(ctx, r, doubled) for r in route_reg]
     for e in ctx.gauge['passes']:
         e.pop('_src', None)
@@ -3136,6 +3572,10 @@ def section(case, result, gauge_forces=None):
     _apply_speed_terms(ctx, sensitivity, out_passes, per_pass_reg, doubled)
     # SPEC25 package 2: along the coil, last and inside its own guard (L6)
     along_coil = along_coil_block(case, checked, ctx)
+    # SPEC26 package 2 review: a pass whose friction range comes from the roll contact gets its
+    # rows at both ends of the range (Part B and the along-coil block above read the pass as
+    # computed, at the upper end)
+    friction_range_rows(ctx, out_passes, sc, along_coil, sensitivity)
     every = [r for p in out_passes for r in p['rows']] + route_rows
     sentences = []
     flags = [CHECKED_FLAG]
@@ -3393,6 +3833,8 @@ def all_sentences(sec):
         out += p['model_range']['reasons']
         out += [r['sentence'] for r in p['rows']]
         out.append(p['weakest']['sentence'])
+        fs = p.get('friction_source') or {}
+        out += [fs[k] for k in ('words', 'held_words') if fs.get(k)]
     out += [r['sentence'] for r in sec.get('route_rows') or []]
     out += [x['sentence'] for x in sec.get('closest_to_computed_limits') or []]
     return out

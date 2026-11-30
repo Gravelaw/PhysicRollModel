@@ -1770,6 +1770,71 @@ Part B of the demo (`setup_check.sensitivity: {passes: "last_checked"}`, every s
 
 With package 8 the demo's Part B runs 86 states: the 68 above (the cells and windows with friction held are those of package 7, unchanged) and 18 at the placeholder law's end (four stencil states for each of the exit speed, the oil inlet temperature and the roll roughness, and six window checks); Part B took about 4.1 min instead of 3.3 min with four processes on the development machine (the whole demo about 5.1 min). On F2 the placeholder law falls by 0.00204 per m/s at the pass. With friction held the exit speed uses up no margin in its range either way, and the oil temperature and the roughness have no link; with friction from the placeholder law the exit speed uses up none when raised, but lowered by about 1.61 m/s (16.1 %) the bending for a flat strip goes beyond the 400 kN per chock top of the data sheet's range at both levels, by an amount not known (used up between 0.5 and 1.61 m/s); a rise of the oil inlet temperature of about 11.6 K and of the roughness of about 48 % do the same, and their falls use up no margin in the range. The roll force changes by -271 kN per m/s at the law's end (a force elasticity to speed of -1.47), which gives a speed elasticity of the gauge of -0.496 with the gap open and -0.34 with the rolls touching, against the budget's own -0.451 and -0.308 from the mean slope (the 0.045 of section 8.6); the speed-change rows still read "needs your value". On the coarse F1 test fixture the force elasticity to speed at the placeholder end is -1.14, the research's figure (P4R 3.4).
 
+**Roll force in place of friction.** A plant knows per pass the roll force its load cells
+show, not the friction. A route row and the pass under study may carry that force
+(`measured_roll_force_n`) with the friction left empty (section 8.5.1): the friction is backed
+out of the force in the pass's own roll-gap model and every checked pass is computed with it.
+Each checked pass then carries its friction and where it came from
+(`setup_check.passes[].friction_source`: `entered`, `backed_out_of_logged_force`,
+`computed_closure`, with its words). A logged force is the screw load: where the pass's own
+roll-stack state (the main result for the pass under study, its own sub-state for the others; a
+level that did not converge is not read) carries a force on the screws other than the strip's
+(roll contact outside the strip, or a bender share), the friction backed out of the whole force
+is the upper end of what the force allows, and the pass's own state is computed there; the lower
+end is the friction backed out of the force less the largest such force of that state, on the
+same model (`roll_contact`: `ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT`; `ROLL_CONTACT_NOT_IN_FORCE`
+when the whole force is on the strip; `ROLL_CONTACT_NOT_ESTABLISHED`; `NOT_COMPUTED_FOR_THIS_PASS`
+without a roll stack, with the sentence that the friction is lower if the rolls touch). The
+interval is stated, not refined; it is a lower end only because the roll contact grows with
+friction at a held gauge, measured on the demo's two foil passes only. It is named wherever the
+pass's friction is named and kept apart from the flow-stress dependence: one uncertainty comes
+from the roll contact, the other from the flow stress, and they are not added. The logged force
+holds only the roll force against the mill's maximum; the rows that rest on the split between
+flow stress and friction are marked (from `band_process.FORCE_HELD_RESULTS`).
+
+**A row's status over the friction range.** The range is all the logged force tells, so a row's
+status is stated only where it holds over the whole range. A pass whose range comes from the roll
+contact is computed once more at the lower end (one more lean state per touching pass, solved as
+Part B solves its states, through the same pool of processes), and every row of its table is
+formed at both ends (`setup_check.merge_friction_ends`; the roll model's two levels stay inside
+each end). The same kind of status at both ends (within, outside, or depends on the estimate):
+the row keeps it, its value cell shows the value over the range ("1.63 to 2.35 MN over the
+friction range") and its margin cell both ends ("at 0.0283: within the limit, 4.34 MN of room
+...; at 0.0334: ..."); its margin is the smaller room. Different kinds: the status
+`DEPENDS_ON_THE_FRICTION_RANGE` ("depends on the friction within the range your force allows",
+the mark of a row that depends on an estimate; register `reject_register`), with both ends in
+words; such a row is never named "outside" or "within", and the headline orders it as a row that
+depends on an estimate: by its smaller room (an end outside by a known amount first, an end
+outside by an amount not known after those, then by room), and names it in its own words. A
+lower-end state that fails, or one in which a level of the roll stack that converged at the upper
+end does not converge, makes every row that comes from the state read "not established over the
+friction range" with that end's reason, never the upper end's status alone; a row that uses
+neither friction nor flow stress (the reel tensions, the herringbone screen) keeps its status.
+The route rows, the gauge variation a pass carries into the later passes, the along-coil parts,
+the sensitivity run and, for the pass under study, every section of the result outside the
+set-up check read the pass at the upper end only and are not repeated at the lower end; the
+condition line names those of the pass.
+
+The demo `scenarios/band_diagnosis_setup_check_forces.json`
+is the set-up demo with the sensitivity run off and every route friction left empty, the logged
+forces being the screw loads the tool computes for the set-up demo at friction 0.03, rounded to
+three figures (synthetic, not a mill): S1 852 kN, S2 736 kN, S3 885 kN, F1 1.21 MN, F2 2.35 MN.
+`artifacts/band_diagnosis/setup-check-forces-demo.result.json` (56 s on the development machine,
+4 cores, of which about 9 s are the two lower-end states of F1 and F2): S1, S2 and S3 back out 0.03, 0.0301 and 0.03 in the sheet model (the whole force on the
+strip; within the rounding of the force); F1 0.0309 and F2 0.0334 in the experimental foil model,
+F2 11.3 % above the 0.03 the forces were made with, because part of the force goes through the
+roll contact (in F2's own state at that friction 723 kN, the larger of the two levels); the
+intervals the forces allow are 0.0297 to 0.0309 on F1 and 0.0283 to 0.0334
+on F2, both around 0.03. Every row of F1 has the same kind of status at both ends. On F2 one row
+does not: the bending for a flat strip is within the bending range at the lower end (137 to 140
+kN per chock of room) and above its 400 kN per chock top by an amount not known at the upper
+end, so it reads "depends on the friction within the range your force allows" (at 0.03, in the
+set-up demo, it is within: 303 to 306 kN per chock). Computed at the upper end alone it read
+outside: the reason the rows are formed at both ends. On F2 the route rows and the sections of
+the result outside the set-up check are at 0.0334 only. The headline of the route (the rewind
+tension on S1) is unchanged; F2's own closest row is the thickness, outside the limit for both
+estimates at both ends. Register L-FORCE-04; `tests/test_setup_check_forces.py`.
+
 ### 3.14.1 Along the coil
 
 The table above is for one steady speed per pass. A coil is not rolled at one speed: it is
@@ -2084,6 +2149,7 @@ python -m physicroll.band_cli scenarios/band_diagnosis_mill_data.json --out arti
 python -m physicroll.band_cli scenarios/band_diagnosis_realistic_header.json --out artifacts/band_diagnosis   # section 7.1
 python -m physicroll.band_cli scenarios/band_diagnosis_setup_check.json --out artifacts/band_diagnosis   # section 3.14
 python -m physicroll.band_cli scenarios/band_diagnosis_along_coil.json --out artifacts/band_diagnosis   # section 3.14.1
+python -m physicroll.band_cli scenarios/band_diagnosis_setup_check_forces.json --out artifacts/band_diagnosis   # section 3.14
 python -m physicroll.band_cli my_case.json --out my_output_dir
 python -m physicroll.band_cli --product-survey --out artifacts/band_diagnosis   # section 3.10
 python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json        # section 7.1
@@ -2134,6 +2200,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_realistic_header.json` | v2 | the battery-foil demo with a spray header chosen to match nozzle makers' overlap practice (footprint 1.3 nozzle pitches, a parabolic stand-in fan profile); it shows how much a wide-overlap header smooths a blocked nozzle (section 7.1) |
 | `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status, the gauge budget and flatness of every pass against the product's limits on F2; coil temperature and foil gauge control assumed; every pass computed on its own (four in a pool of four processes); about 65 s (about 110 s in one process) |
 | `scenarios/band_diagnosis_along_coil.json` | v2 | the set-up check demo with the coil timeline (section 3.14.1): F2 followed through threading, tension coming on, the ramps, the run, the slow-down, the tail and the heel, with the slow-down trigger radius; thread, ramp, tail, heel and coil values assumed; the sensitivity run switched off; with the speed states, reels and the roll crown and bending along the coil (SPEC25 packages 3 to 6); about 85 s |
+| `scenarios/band_diagnosis_setup_check_forces.json` | v2 | the set-up check with logged roll forces in place of friction (section 3.14): the set-up demo with every route friction left empty and the screw loads the tool computes for it at friction 0.03 logged instead; per pass the friction backed out and where it came from, and on F1 and F2, where the work rolls touch outside the strip, the interval the force allows; the sensitivity run switched off; about 47 s |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -5835,7 +5902,10 @@ rolls touch outside the strip, part of it does not go through the strip: taken w
 load of the demo's F2 (21.5 % roll contact) backs out 0.0334 against the true 0.03 (+11.4 %;
 F1 +2.9 %), and the roll-force row then reads 27.5 % high on F2, the roll contact 43 % and
 flatness 27 %. Every sentence says "if the work rolls touch outside the strip in this pass, the
-friction is lower than this"; the interval the force allows is the set-up check's (package 2).
+friction is lower than this", unless the pass's own roll-stack state was read: the set-up check
+reads it for every checked pass, the causes path for the pass under study only, and either
+states the interval the force allows (section 3.14, "Roll force in place of friction"; on the
+forces demo F2 0.0283 to 0.0334) or that the whole force is on the strip.
 
 **Reported only.** With forward slip logged, the pair friction and flow stress that reproduce
 force and slip, with its spread for a 1 % force and a 10 % slip error (on the demo route a 10 %
@@ -6862,7 +6932,7 @@ case". Sections of the lengthwise demo report
 | How the result changes with gauge | a generated direction sentence, then the gauge-trend text, two charts and the table of 7.3 |
 | Hypotheses | every hypothesis grouped by family (observed family first) with standing, score, evidence items and confirming test |
 | Transverse-band (chatter) screening: supporting detail | Key model numbers, What the model predicts on the strip, Chatter stability, Pass-schedule sweep, Frequency-speed map, Forced response and time trace, Levers (with coolant spray coverage and other screens) |
-| Process: friction, flow stress, pass heating | section 8: friction against speed, flow stress per pass (supplied, computed, used), pass heating, speed-consistent critical speed; with pass records, the block "Friction from your pass records" (section 8.5: one row per record with the friction from force, slip and torque and their first-order intervals, the joint value, the agreement, the load and slip exponents; the summary sentence; the implied contact friction; a warning that nothing is applied); with `mill_limits`, the block "Mill limits" (section 3.13: one table with the passes as columns, the roll-gap model, force, torque, slip, roll speed, roll and motor power and reel tensions, then every check as a word (within, above the limit, below the minimum, no limit entered, ...) and the pass status; a table of the roll, strip and coil checks with their reasons; the flags and limitations of the section) |
+| Process: friction, flow stress, pass heating | section 8: friction against speed, flow stress per pass (supplied, computed, used), pass heating, speed-consistent critical speed; with pass records, the block "Friction from your pass records" (section 8.5: one row per record with the friction from force, slip and torque and their first-order intervals, the joint value, the agreement, the load and slip exponents; the summary sentence; the implied contact friction; a warning that nothing is applied); with a logged roll force on any pass (`process.route_friction`), the table "Friction of the route passes" (section 8.5.1: per pass the friction used and where it came from, the roll-gap model, the flow stress used and its source, the friction at a 5 % lower and higher flow stress, the logged force; under it each pass's sentence, with the roll-contact line, and the block's limitations); a friction left empty in the case is printed in every table that shows it (the key numbers, the pass-schedule sweep, the friction per pass and its chart, the speed-consistent critical speed) as the friction used with its source, for example "0.0334, backed out of your logged roll force (computed at the upper end: from the roll contact alone 0.0283 to 0.0334)"; with `mill_limits`, the block "Mill limits" (section 3.13: one table with the passes as columns, the roll-gap model, force, torque, slip, roll speed, roll and motor power and reel tensions, then every check as a word (within, above the limit, below the minimum, no limit entered, ...) and the pass status; a table of the roll, strip and coil checks with their reasons; the flags and limitations of the section) |
 | Recipe rules: softening of the coil, pinhole limit by gauge | with `recipe_checks` (sections 3.1 and 3.12): the coil temperature and where it comes from; a table of the battery 90 C row, the alloy's softening-onset status and each published onset row (status in words and the plain sentence); the pinhole limits at the final gauge per standard and grade (gauge band, maximum per m², status, source and read tag, sentence); what the sources do not give; flags and limitations. Nothing without the section |
 | Set-up check: what the product is rejected on | with `setup_check` (section 3.14); laid out block by block under "The set-up check part" below: the answer first (product, route, the margin closest to an entered or published limit per checked pass, the statement that it is not a verdict), one table per checked pass (the last open), the route rows, then Part B with `setup_check.sensitivity`. Nothing without the section |
 | Gauge control, drive and incoming variation | section 9 |
@@ -7057,7 +7127,16 @@ collapsed headings visible. Block by block:
    long sentence, the estimates, for a thickness row what the gauge variation is made of and
    the disturbances, the limit's source line and a provenance line (where the values come
    from, the engine paths and the internal names of the roll model's estimates; the only
-   place those appear).
+   place those appear). Directly under the pass heading, above the table (SPEC26 package 2):
+   the friction of the pass and where it came from, in the words of section 8.5.1 ("Friction
+   0.03 as you entered it."; for a friction backed out of the logged roll force: the force,
+   the roll-gap model, the flow stress and the friction at a 5 % different flow stress, then
+   the roll-contact line: the whole force is on the strip, or "Computed at the upper end of
+   the friction your force allows: ..." with the interval, or the sentence that the friction is
+   lower if the work rolls touch); for a backed-out friction a second line says that the
+   logged force holds only the roll force against the mill's maximum and how many rows are
+   marked "rests on the flow stress"; those rows carry that mark beside their name. No value,
+   margin or status changes.
 5. **The route and the final gauge**: the classes judged once for the route in the same
    table; the classes with no model, set before or after rolling or of the doubled pass
    collapsed with their sentences.
@@ -7280,6 +7359,7 @@ raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (set
 | roll crown and bending along the coil (SPEC25 package 6) / `tests/test_coil_crown.py`, `tests/test_coil_crown_refinement.py` | on the along-coil fixture (F1 and F2, quick roll-stack slices, the 10 mm / 12-cell thermal grid, thread and tail at 5 m/s so that the placeholder law has a state at every speed of F2): the roll stack on the pass's steady growth at run heat gives the width section's kiss force and bending for a flat strip exactly, the steady growth and the run heat are the main result's exactly; a run of 66 min ends at the steady crown; the heat with friction held is proportional to speed to rounding and at a law end the heat of each ramp part is the state solved at its speed (a straight line between grid speeds would be off by up to 0.85 %); at a law end the bite is derived at each stack time (the package text's approximation measured 8.2 / -8.6 kN per chock off at F2's thread speed); the time step halved, the ramps in twice the parts and stack times at each sixteenth of the crown's range; cold against steady start; a kiss that ends as the roll warms reported between two stack times; an end refused at low speed not formed with its speeds named; without the thermal camber or with an entered bite heat not assessable; the row and summary rules against the bender range; the words, the report part (every chart mark from a computed value) and a fault that stays in the part; the committed demo's trajectory and the feedback stiffness of every sub-state | exact for the identity; ten times the measured difference otherwise (crown 16 / 12 nm, bending 100 / 75 N per chock, sampling 500 N, cold and steady 0.15 nm) |
 | tail estimate (SPEC25 package 7) / `tests/test_coil_tail.py` | on the along-coil fixture (F1 and F2, both computed on their own, thread and tail at 0.3 m/s): SPEC25 section 0 item 7 on the fixture's own passes (with friction held at no entry tension, force +11.4 % and +13.6 %, gauge at the run screw position with the gap open +3.71 % and +5.32 %, at 10 % of the tension +3.38 % and +4.86 %; the fixture's values pinned); at the full entry tension the run state and the speed state at the same speed exactly; the force beside each held-screw gauge is the force at that gauge and satisfies its gauge equation; the gauge budget's linear estimate at 0.98 of the tension, and its difference falling by four when the step halves (the curvature); the trough threshold's share of its run value against the square root of the fraction and its run value against the width section's; the tolerance interval per end and gauge response with its condition, not compared on the earlier pass; a refused end at every tension and a refusal at one tension alone; the interval and trough rules without the engine; the words, the report part and a fault that stays in the part; the committed demo's tail and register row L-COIL-16 | exact for the identities; the prototype's printed figures (plus 0.1 to 0.2 points for the cells); 0.5 % relative for the linear estimate at 0.98 (measured 0.36 %); four floating-point spacings for the square root (measured one) |
 | friction from a logged roll force (SPEC26 package 1) / `tests/test_route_friction.py` | on the demo route S1..F2 (each pass its own sub-case): identity at 0.0237 and 0.0371 within 1.2e-5 relative on every pass whose model accepts them; the reach statuses (S3 at 1.10 times its force on the sheet model: above the reach, the flattening limit named; F2 at 0.15 times: below); the two flow-stress ends against section 8.5.1 within 0.5 percentage points; the 'auto' rule on F1 and a model switch on stated values; the validation messages of every new key and the two changed rules; inputs of committed results unchanged; an entered friction kept bit for bit; a row equal to the pass gets the same friction and stays the case pass; a failed back-out stops with the plain message; the pass-records fallback; the words for every status (three parts, no internal token); the estimated figure for all 27 products against the survey; the held table against the measurement (a08); one coarse set-up run with three passes on forces (about 10 s) |
+| the set-up check with logged roll forces (SPEC26 package 2) / `tests/test_setup_check_forces.py` | a coarse two-pass foil fixture (F1, F2) logging the screw loads of its own states at friction 0.0315: on both passes the interval the force allows brackets 0.0315, the lower end backed out of the force less the largest roll contact on the same model; the rows of that run equal a run with the backed-out frictions entered; the roll-contact condition in every text that names the friction of a touching pass and nowhere else, under each pass heading of the report and in the process table, worded apart from the flow-stress dependence; the other roll-contact statuses, rounding and a level that did not converge (not read) on stated values; a pass with an estimated flow stress; the committed forces demo: S1 to S3 within 1 % of 0.03 with the whole force on the strip, F1 and F2 intervals around 0.03, the rows marked as resting on the flow stress against the measured table, the report lines; the set-up and along-coil demos read "entered"; the guide's figures read from the artifact |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
 case. Run, for example, `python -m unittest tests.test_band_lengthwise -v` or
