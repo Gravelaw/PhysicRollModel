@@ -15,7 +15,7 @@ python -m unittest tests.test_band_foil tests.test_band_plain tests.test_band_pl
   tests.test_band_thermal_check tests.test_band_process_temperatures \
   tests.test_band_robustness_v2_sweep tests.test_band_diagnosis_reports \
    tests.test_mill_limits tests.test_roll_stack tests.test_roll_stack_refinement tests.test_band_roll_stack \
-  tests.test_band_coil_winding_section tests.test_coil_crown_refinement > "$S/b.txt" 2>&1 &
+  tests.test_band_coil_winding_section tests.test_coil_crown_refinement tests.test_route_friction > "$S/b.txt" 2>&1 &
 python -m unittest tests.test_band_lengthwise tests.test_band_diagnosis \
   tests.test_package_resources tests.test_band_products tests.test_band_extended_domain \
   tests.test_band_robustness tests.test_band_local tests.test_band_flatness_loop \

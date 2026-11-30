@@ -1083,8 +1083,22 @@ def is_case_pass(case, src):
     if src is None:
         return True
     p = case['pass']
-    return all(abs(src[k] - p[k]) <= CASE_PASS_REL_TOL * max(abs(src[k]), abs(p[k]))
-               for k in CASE_PASS_KEYS)
+    if src['friction_coefficient'] is None or p['friction_coefficient'] is None:
+        # SPEC26 1.4: before the fill (the built case read by the app's route model) a
+        # friction may be null with a logged force: equal only when both are null and the
+        # logged forces are equal; after the fill both sides carry the one back-out's value
+        fa, fb = src.get('measured_roll_force_n'), p.get('measured_roll_force_n')
+        if not (src['friction_coefficient'] is None and p['friction_coefficient'] is None
+                and fa is not None and fb is not None
+                and abs(fa - fb) <= CASE_PASS_REL_TOL * max(abs(fa), abs(fb))):
+            return False
+    keys = [k for k in CASE_PASS_KEYS if k != 'friction_coefficient'
+            or src[k] is not None]
+    if any((src[k] is None) != (p[k] is None) for k in keys):
+        return False       # a flow stress the hardening law fills later (SPEC26 1.1)
+    return all(src[k] is None or abs(src[k] - p[k]) <= CASE_PASS_REL_TOL * max(abs(src[k]),
+                                                                               abs(p[k]))
+               for k in keys)
 
 
 def shape_params_or_none(case, bite, w, src=None):

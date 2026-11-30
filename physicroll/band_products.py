@@ -8507,3 +8507,37 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
+
+# --------------------------------------------------- estimated flow stress (SPEC26 A3 (a))
+ESTIMATE_ORIGINS = ('published', 'assumed')
+ESTIMATE_WEAKNESS = (
+    'This is the finished strip\'s strength (the product\'s as-rolled tensile strength where '
+    'the catalogue publishes one), not a rolling flow stress, and no figure exists for an '
+    'intermediate pass: earlier passes are softer than the finished strip, so for them the '
+    'estimate is too high and the friction worked out of a logged force too low.')
+
+
+def estimated_flow_stress(product_id):
+    """The one estimated figure offered for the flow stress of every pass of a route (SPEC26
+    A3 (a)): the figure the product survey uses for the final pass, i.e. the median of the
+    product's published as-rolled (H1x) tensile-strength numbers with its weakest read tag
+    (``origin`` 'published'), else the survey's assumed figure (``origin`` 'assumed', no read
+    tag). ``product_id`` None (no product named) gives the assumed figure. It is taken from
+    ``band_survey.survey_flow_stress`` itself, so the two cannot differ (the survey's battery
+    rule that takes a grade-table proposal at the survey pass's own gauge is not used: a route
+    has no single gauge; for the three battery products with a grade table the two agree, a
+    test checks it). Nothing is scaled by pass."""
+    from . import band_survey        # local: band_survey imports this module
+    if product_id is None:
+        return {'product_id': None, 'value_pa': band_survey.ASSUMED_AS_ROLLED_FLOW_STRESS_PA,
+                'origin': 'assumed', 'read_tag': None, 'sources': [],
+                'basis': 'no product named: the survey\'s assumed as-rolled figure',
+                'weakness': ESTIMATE_WEAKNESS}
+    sigma, _, used, assumed = band_survey.survey_flow_stress(product(product_id))
+    if used:
+        return {'product_id': product_id, 'value_pa': sigma, 'origin': 'published',
+                'read_tag': used[0]['read_status'], 'sources': list(used[0]['sources']),
+                'basis': used[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}
+    return {'product_id': product_id, 'value_pa': sigma, 'origin': 'assumed', 'read_tag': None,
+            'sources': [], 'basis': assumed[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}

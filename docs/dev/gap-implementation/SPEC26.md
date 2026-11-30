@@ -119,6 +119,57 @@ These hold over the packages below.
   used and where it came from, and which results rest on the estimate. An estimated value never
   counts as a value of the user's own mill for the trust rule.
   (e) Unchanged: the pass under study keeps its own typical-values button (O6 as written).
+- **A4, package 1 as built (the engine).** New: `tests/test_route_friction.py` (28 tests,
+  23 to 28 s), the measurement `prototypes/route-friction/a08_flow_stress_split.py` with its
+  output. No committed artifact changes (the keys appear only when entered; all 18 artifact
+  files regenerate byte-identically). As built:
+  (a) keys on the pass and on a route row, kept only when entered: `measured_roll_force_n`,
+  `measured_provenance` (required with a force), `measured_forward_slip_fraction`,
+  `measured_torque_per_work_roll_n_m`; on a route row only, `mean_flow_stress_estimated: true`
+  marks a value that came from the estimate action. Friction may be null only with a force. A
+  route row's flow stress may be null only with a hardening law in use and a reference gauge at
+  or above the row's entry gauge; otherwise the message names the three ways out;
+  (b) `band_process.friction_from_force`: a bracketed search on the pass's own model, always
+  with an explicit model (the bite cache's 'auto' is the sheet model without a fallback);
+  statuses for found, above and below reach, and `MODEL_SWITCH_AT_THIS_FRICTION` when the
+  engine's own bite derivation would take another model at the root; 13 to 20 solves per
+  back-out. `process.route_friction` exists only when a force is entered and carries per pass
+  the friction, its model, its status, the friction at 5 % lower and higher flow stress, where
+  the flow stress came from (`entered`, `estimated`, a hardening law) and where the friction
+  came from; an entered friction is kept and the backed-out value shown beside it; with
+  `use_computed_friction` nothing is filled from the force; a pass left without a friction
+  stops the run with a message naming it; flags `FRICTION_FROM_LOGGED_ROLL_FORCE` and
+  `FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS`;
+  (c) `band_products.estimated_flow_stress(product_id)` returns the survey's own final-pass
+  figure with its origin (demo product: 180 MPa, published, vendor page; a product without a
+  published figure: 180 MPa, assumed);
+  (d) **the measurement of A3 (c) does not bear out what the owner was told to expect.** With
+  each pass's own force logged and the flow stress 10 % off, the logged force holds **only the
+  roll force against the mill's maximum** (8.3e-7 against a tolerance of 6.65e-4, ten times the
+  largest move of a resolution case) and the rows that use neither friction nor flow stress
+  (reel tensions, the herringbone screen, the coil timeline). Everything else rests on the
+  split between flow stress and friction; largest moves for ±10 %: screw load 0.23 %, exit
+  temperature 0.18 %, torque 1.9 %, roll speed 2.3 %, bending for a flat strip 0.1 to 2.4 %
+  (five-fold on S1, whose bending need is near zero), drive power 4.1 %, roll contact outside
+  the strip 4.5 %, coil-locked marks 6.3 %, thickness budget 48 %, skidding 59 %, chatter limit
+  72 % (S3 changes status), edge tension 73 %, flatness up to seven-fold; along the coil on F2:
+  crown 10 %, reels 9.7 %, tail 15 %, speed states 31 %. Backed-out frictions for flow stress
+  -10 % / +10 %: 0.0375 / 0.0240 on S1 to 0.0342 / 0.0266 on F2 (true 0.03). With the flat
+  estimate (180 MPa on every pass against the demo's 150 to 180): 0.0193, 0.0222, 0.0269,
+  0.0289, 0.03; S1 lands on the lower edge of the sheet model's window, its gauge sensitivities
+  cannot be formed, and the thickness row of every pass becomes not assessable. The table is
+  `band_process.FORCE_HELD_RESULTS` with `FORCE_HELD_TOLERANCE`; register L-FORCE-02; a test
+  ties the table to the measurement's output;
+  (e) identity within 1.2e-5 off the scan points; the reach cases and the flow-stress ends of
+  section 0 reproduced; the pass-records search falls back to the bracketed search when its
+  secant reports not found (records that worked are unchanged).
+  **For packages 2 and 3:** the user text must not suggest that an estimated flow stress leaves
+  most results intact: only the roll-force margin is held. A too-high estimate on an early
+  sheet pass can push the backed-out friction to the edge of the model's window and take the
+  thickness budget of the whole route with it: say so where the estimate is offered and where
+  it bites. Where the work rolls touch, a logged screw load backs out 0.0334 on F2 (+11.4 %)
+  and 0.0309 on F1; the interval is package 2. The report's input table has not been checked
+  for null frictions.
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 

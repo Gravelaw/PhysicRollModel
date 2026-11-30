@@ -379,6 +379,9 @@ OBS_KEYS = ('orientation', 'pitch_observations', 'faces', 'gauge_variation_detec
             'worse_at_thinner_gauge', 'band_positions_across_width_m', 'measured_vibration_hz')
 SCHEDULE_KEYS = ('label', 'entry_thickness_m', 'exit_thickness_m', 'mean_flow_stress_pa',
                  'friction_coefficient', 'entry_tension_pa', 'exit_tension_pa', 'exit_speed_m_s')
+# SPEC26: optional on a route row, kept only when entered (the logged roll force and what
+# comes with it; the marker that the flow stress came from the estimate action, A3 (b))
+SCHEDULE_OPTIONAL = bp.LOGGED_FORCE_KEYS + (bp.ESTIMATE_MARKER,)
 OVERRIDE_KEYS = tuple(k for k in BiteResponse.__dataclass_fields__ if k not in ('source', 'flags'))
 TOP_REQUIRED = ('case_schema', 'name', 'synthetic', 'provenance', 'pass', 'material', 'stand',
                 'spans', 'kinematics', 'lubrication', 'coolant', 'model_options', 'observation')
@@ -426,12 +429,19 @@ def validate_case(case):
     out['notes'] = list(notes)
 
     p = case['pass']
-    _keys('pass', p, PASS_KEYS)
-    out['pass'] = {k: _num(f'pass.{k}', p[k], nonnegative=True) for k in PASS_KEYS}
+    _keys('pass', p, PASS_KEYS, bp.LOGGED_FORCE_KEYS)
+    if p['friction_coefficient'] is None and p.get('measured_roll_force_n') is None:
+        raise ValueError('pass needs friction_coefficient or measured_roll_force_n (the roll '
+                         'force the mill logged for this pass, from which the friction is '
+                         'backed out)')
+    out['pass'] = {k: (None if k == 'friction_coefficient' and p[k] is None else
+                       _num(f'pass.{k}', p[k], nonnegative=True)) for k in PASS_KEYS}
     _speed_value('pass.exit_speed_m_s', p['exit_speed_m_s'])
     for k in ('width_m', 'work_roll_radius_m', 'mean_flow_stress_pa', 'friction_coefficient',
               'exit_thickness_m'):
-        _num(f'pass.{k}', p[k], positive=True)
+        if p[k] is not None or k != 'friction_coefficient':
+            _num(f'pass.{k}', p[k], positive=True)
+    out['pass'].update(_logged_force('pass', p))    # SPEC26: keys only when entered
     if not out['pass']['exit_thickness_m'] < out['pass']['entry_thickness_m']:
         raise ValueError('pass.exit_thickness_m must be below pass.entry_thickness_m')
 
@@ -609,18 +619,99 @@ def validate_case(case):
     labels = set()
     out['schedule'] = []
     for i, row in enumerate(_list('schedule', sched)):
-        _keys(f'schedule[{i}]', row, SCHEDULE_KEYS)
+        _keys(f'schedule[{i}]', row, SCHEDULE_KEYS, SCHEDULE_OPTIONAL)
         label = _text(f'schedule[{i}].label', row['label'])
         if label in labels:
             raise ValueError(f'schedule label {label!r} is duplicated')
         labels.add(label)
         entry = {'label': label}
         for k2 in SCHEDULE_KEYS[1:]:
+            if k2 in ('friction_coefficient', 'mean_flow_stress_pa') and row[k2] is None:
+                entry[k2] = None          # SPEC26: allowed with a logged force / a law in use
+                continue
             entry[k2] = _num(f'schedule[{i}].{k2}', row[k2], nonnegative=True)
+        if entry['friction_coefficient'] is None and row.get('measured_roll_force_n') is None:
+            raise ValueError(f'schedule[{i}] needs friction_coefficient or '
+                             'measured_roll_force_n (the roll force the mill logged for this '
+                             'pass, from which the friction is backed out)')
         _speed_value(f'schedule[{i}].exit_speed_m_s', row['exit_speed_m_s'])
+        entry.update(_logged_force(f'schedule[{i}]', row))    # SPEC26: keys only when entered
+        if bp.ESTIMATE_MARKER in row:                         # SPEC26 A3 (b): only when entered
+            if row[bp.ESTIMATE_MARKER] is not True:
+                raise ValueError(f'schedule[{i}].{bp.ESTIMATE_MARKER} must be true: it records '
+                                 'that the value in mean_flow_stress_pa came from the estimate '
+                                 'action; leave it out when the value is your own')
+            if entry['mean_flow_stress_pa'] is None:
+                raise ValueError(f'schedule[{i}].{bp.ESTIMATE_MARKER} needs the estimated '
+                                 f'value in schedule[{i}].mean_flow_stress_pa')
+            _num(f'schedule[{i}].mean_flow_stress_pa', row['mean_flow_stress_pa'], positive=True)
+            entry[bp.ESTIMATE_MARKER] = True
         out['schedule'].append(entry)
     out.update(_validate_v2_sections(case if v2 else {}, out))
+    _check_route_flow_stress(out)
+    if (out['pass'].get('measured_roll_force_n') is not None
+            and out['model_options']['bite_response_override'] is not None):
+        raise ValueError('pass.measured_roll_force_n cannot be used with '
+                         'model_options.bite_response_override: the supplied roll-gap response '
+                         'already fixes the force of the pass under study')
     return out
+
+
+def _logged_force(where, src):
+    """SPEC26 1.1: the logged roll force of a pass and what comes with it, validated; only the
+    keys the case enters are returned (kept only when entered, R5)."""
+    out = {}
+    force = src.get('measured_roll_force_n')
+    if 'measured_roll_force_n' in src:
+        out['measured_roll_force_n'] = (None if force is None else _num(
+            f'{where}.measured_roll_force_n', force, positive=True))
+    for key in ('measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'):
+        if key not in src:
+            continue
+        v = src[key]
+        if v is not None and force is None:
+            raise ValueError(f'{where}.{key} needs {where}.measured_roll_force_n: it is read '
+                             'with the logged roll force of the same pass')
+        if v is None:
+            out[key] = None
+        elif key == 'measured_forward_slip_fraction':
+            out[key] = _num(f'{where}.{key}', v, lo=-0.2, hi=1.0)
+            if not -0.2 < out[key] < 1.0:
+                raise ValueError(f'{where}.{key} must be in (-0.2, 1): the forward slip as a '
+                                 'fraction of the roll speed')
+        else:
+            out[key] = _num(f'{where}.{key}', v, positive=True)
+    prov = src.get('measured_provenance')
+    if force is not None:
+        out['measured_provenance'] = _text(f'{where}.measured_provenance (required with '
+                                           'measured_roll_force_n: where the force was read)',
+                                           prov)
+    elif 'measured_provenance' in src:
+        if prov is not None:
+            raise ValueError(f'{where}.measured_provenance needs {where}.measured_roll_force_n')
+        out['measured_provenance'] = None
+    return out
+
+
+def _check_route_flow_stress(out):
+    """SPEC26 1.1 and A3 (b): a route row without a flow stress is allowed only when the
+    case's own hardening law fills every pass (use_computed_flow_stress true and its reference
+    gauge at or above the row's entry gauge); otherwise the message names the three ways out."""
+    h = out.get('hardening')
+    for i, row in enumerate(out['schedule']):
+        if row['mean_flow_stress_pa'] is not None:
+            continue
+        if h is None or not h['use_computed_flow_stress']:
+            raise ValueError(
+                f'schedule[{i}] needs mean_flow_stress_pa, or a hardening law with '
+                'use_computed_flow_stress true. Three ways: enter the flow stress of this pass; '
+                f'or take the estimated figure (the value with schedule[{i}].'
+                f'{bp.ESTIMATE_MARKER} true); or enter a work-hardening law (hardening) and use '
+                'it for every pass')
+        if row['entry_thickness_m'] > h['reference_thickness_m'] * (1 + 1e-9):
+            raise ValueError(f'schedule[{i}] needs mean_flow_stress_pa: the hardening law fills '
+                             'it only from hardening.reference_thickness_m down, and that is '
+                             f'below schedule[{i}].entry_thickness_m')
 
 
 def _validate_v2_sections(case, out):
@@ -2600,6 +2691,15 @@ def _process_inputs(eff, cache, flags, supplied=None):
             out['flow_stress'] = fs
         except ValueError as exc:
             out['flow_stress'] = bp.failed('process.flow_stress', exc)
+    for label, src in bp.pass_rows(eff):          # SPEC26: a row the law was to fill
+        if src['mean_flow_stress_pa'] is None:
+            raise ValueError(f'route pass "{label}" has no flow stress: the hardening law did '
+                             'not fill it (see process.flow_stress); enter the flow stress of '
+                             'this pass')
+    law = eff['hardening'] is not None and eff['hardening']['use_computed_flow_stress']
+    if not law and any(r.get(bp.ESTIMATE_MARKER) for r in eff['schedule']):
+        flags.append(bp.ROUTE_FLOW_STRESS_ESTIMATED_FLAG)   # SPEC26 A3 (b): only when entered
+    route = bp.route_friction(eff, cache, flags)  # SPEC26: before the friction section
     if eff['tribology'] is not None:
         try:
             fr = bp.friction_section(eff, eff['tribology'], cache, supplied)
@@ -2612,6 +2712,8 @@ def _process_inputs(eff, cache, flags, supplied=None):
             out['friction'] = fr
         except ValueError as exc:
             out['friction'] = bp.failed('process.friction', exc)
+    if route is not None:                         # key only with a logged force (R5)
+        out['route_friction'] = bp.route_friction_finish(route, eff)
     return out
 
 
@@ -3685,6 +3787,7 @@ def case_pass_heat_row(case):
     flags = []
     supplied = _supplied_bite(eff)
     process = _process_inputs(eff, cache, flags, supplied)
+    process.pop('route_friction', None)
     bite, bite_error = _section_bite(eff, cache, flags, supplied)
     if bite is None:
         return eff, None, bite_error
@@ -3758,6 +3861,7 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     cache = _BiteCache(eff)
     supplied = _supplied_bite(eff)
     process = _process_inputs(eff, cache, flags, supplied)
+    route_friction = process.pop('route_friction', None)
     p, obs = eff['pass'], eff['observation']
     beta = eff['model_options']['bite_damping_transit_fraction']
     u_op = p['exit_speed_m_s']
@@ -3997,6 +4101,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     else:
         fid = bp.not_supplied('measurement.pass_records is null or absent')
     result['process']['friction_identification'] = fid
+    if route_friction is not None:     # SPEC26: only with a logged roll force (R5)
+        result['process']['route_friction'] = route_friction
     # SPEC18 package 8 (D): the rate share of the heuristic bite damping, reported only
     if bite is not None:
         rt = (eff['hardening'] or {}).get('rate_temperature')

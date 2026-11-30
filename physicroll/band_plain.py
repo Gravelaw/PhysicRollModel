@@ -4233,6 +4233,16 @@ FLAGS = {
         'A friction value was worked out from the roll force (and slip or torque where '
         'entered) of your pass records; it is shown only and used nowhere.',
         'To use it, enter it as the pass friction yourself.'),
+    'FRICTION_FROM_LOGGED_ROLL_FORCE': (
+        'The friction of at least one pass was worked out from the roll force you logged for '
+        'it, in a screening roll-gap model; it depends on the flow stress you gave.',
+        'Read that friction with its flow-stress dependence (shown per pass); where the work '
+        'rolls touch outside the strip it is too high.'),
+    'FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS': (
+        'The flow stress of at least one route pass is the estimated figure (the finished '
+        'strip\'s strength), not a value of your mill.',
+        'Earlier passes are softer than the finished strip: enter their flow stress where you '
+        'have it.'),
     'FORWARD_SLIP_INSENSITIVE_TO_FRICTION_IN_THIS_REGIME': (
         'With a no-slip zone the forward slip hardly depends on friction; the force is the '
         'better indicator here.', 'Trust the friction from force more than the one from slip.'),
