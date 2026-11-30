@@ -80,6 +80,45 @@ These hold over the packages below.
   `docs/dev/gap-implementation/prototypes/route-friction/` (the planner's `s42/p26/`), without
   `setup_demo_HEAD.json` (a copy of the committed set-up demo result at 9d1f7e4; regenerate it
   with `git show 9d1f7e4:artifacts/band_diagnosis/setup-check-demo.result.json`).
+- **A3, the owner's decision on O2 (30 November): the alternative.** A route row whose flow
+  stress is not known may take an estimated figure through an explicit action of the user,
+  recorded as estimated. What that means for the packages:
+  (a) **The figure.** One public function in `band_products` gives it (the figure the product
+  survey already uses for the final pass: the product's published as-rolled tensile strength
+  where the catalogue has one, with its read tag; else the survey's assumed figure, labelled
+  assumed). It is the finished strip's strength. Nothing exists for an intermediate pass, so
+  the same figure is offered for every pass of the route, and the hint, the result and the
+  report say that earlier passes are softer than the finished strip, so for them the estimate
+  is too high and the friction worked out of the force too low, with the measured size of that
+  (item (c)). No scaling by pass is invented.
+  (b) **The engine (package 1).** The value stays in `mean_flow_stress_pa`; a marker key,
+  present only when the value came from the estimate action, records it on the route row (the
+  coder names it; absent equals today's case, so committed inputs stay byte-identical).
+  `process.route_friction` carries per pass where the flow stress came from (entered,
+  estimated, a hardening law) beside where the friction came from, and every sentence that
+  shows a friction backed out with an estimated flow stress says "with an estimated flow
+  stress" in those words. The estimate never reaches a row through a default: without the
+  marker and without a value the row is refused as today, with the message naming the three
+  ways out (enter it; the estimate action; a hardening law used for every pass).
+  (c) **The measurement comes first (A1), inside package 1, before the result block is
+  designed.** On the demo route, with each pass's force "logged" from the demo's own solution:
+  the flow stress 10 % lower and higher, and the flat-estimate case (the product's one figure on
+  every pass against the demo's own 150 to 180 MPa); for each, the friction backed out, and how
+  far every row of the set-up table and every along-coil part moves. From that, a table in the
+  code (with the measured numbers in the docstring and the register) says which results are
+  held by the logged force and which rest on the split between flow stress and friction; the
+  result block lists, per pass, the rows that rest on the estimate, and the tolerance that
+  decides "held" comes from the measurement, not from a guess. If the measurement shows that
+  results I expected to be held by the force are not (my reasoning to the owner was that the
+  force-driven rows would be), say so plainly in the hand-back and in the user text: the owner
+  was told this would be measured before it is relied on.
+  (d) **The app (package 3).** Per route row an action "Use an estimated figure" and one action
+  for "every pass without a flow stress"; a filled field shows "estimated" until the user types
+  a value of their own (then the marker goes); "What the tool has so far" counts the estimated
+  passes; the result names per pass the flow stress used and where it came from, the friction
+  used and where it came from, and which results rest on the estimate. An estimated value never
+  counts as a value of the user's own mill for the trust rule.
+  (e) Unchanged: the pass under study keeps its own typical-values button (O6 as written).
 
 ## Prototypes (planner's scratch; copy, do not import; where they differ from this text, this text holds)
 
