@@ -24,7 +24,8 @@ from physicroll import roll_thermal as rt
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts' / 'band_diagnosis'
 DIAGNOSIS_ARTIFACTS = ('battery-foil-demo', 'bearing-order-demo', 'lengthwise-bands-demo',
-                       'thin-gauge-chatter-demo', 'realistic-header-demo', 'mill-data-demo')
+                       'thin-gauge-chatter-demo', 'realistic-header-demo', 'mill-data-demo',
+                       'setup-check-demo', 'along-coil-demo', 'setup-check-forces-demo')
 
 # The two plant dry-run results (SPEC15, kept outside the repository) are reproduced here by
 # the features the plain layer reads: their flag lists, their tied leaders and scores, their
@@ -218,8 +219,9 @@ def section_53_keys():
              + ('conductivity_w_mk', 'name')]
     keys += [f'tribology.surface_finish.{k}' for k in t['tribology']['surface_finish']]
     keys += [f'tribology.friction_closure.{k}' for k in ('mu_b', 'mu_v', 'lambda0')]
+    # tribology.speed_law (SPEC25 package 1) gets its app question in SPEC25 package 9
     keys += [f'tribology.{k}' for k in bproc.TRIBOLOGY_KEYS + bproc.TRIBOLOGY_OPTIONAL
-             if k not in ('lubricant', 'surface_finish', 'friction_closure')]
+             if k not in ('lubricant', 'surface_finish', 'friction_closure', 'speed_law')]
     keys += [f'hardening.{k}' for k in bproc.HARDENING_COMMON]
     keys += [f'hardening.{k}' for ks in bproc.HARDENING_LAW_KEYS.values() for k in ks]
     return keys

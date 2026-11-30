@@ -82,6 +82,10 @@ from . import band_roll_stack as brs
 from . import spray_rows as bsr
 from . import recipe_rules as rrules
 from . import roll_thermal as rt
+from . import band_report as breport
+from . import setup_check as scheck
+from . import setup_sensitivity as ssens
+from . import setup_targets as stg
 
 SCHEMA = 'physicroll.band_plain.v1'
 STATUS = bd.STATUS
@@ -129,6 +133,12 @@ UNITS = {
     'n': ('N', 1.0, 1.0, 0.0), 'kn_per_chock': ('kN per chock', 1e3, 1.0, 0.0),
     'kw': ('kW', 1e3, 1.0, 0.0), 'h': ('h', 3600.0, 1.0, 0.0),
     'mm_from_centre': ('mm from the strip centre', 1.0, 1e3, 0.0),
+    # SPEC24 package 10: a share of the gauge (a thickness tolerance, plus or minus)
+    'pct_of_gauge': ('% of gauge', 1.0, 100.0, 0.0),
+    # SPEC25 package 9: the coil run, the reel drives and the speed law
+    'm_s': ('m/s', 1.0, 1.0, 0.0), 'nm': ('N·m', 1.0, 1.0, 0.0),
+    'rpm_rad': ('r/min', 2.0 * math.pi, 60.0, 0.0),           # shown in r/min, stored in rad/s
+    'nm_per_rpm': ('N·m per r/min', 60.0, 2.0 * math.pi, 0.0),  # stored per rad/s
 }
 INTEGER_UNITS = ('count', 'nozzle_no')
 
@@ -171,6 +181,7 @@ class Field:
     unit: str | None = None
     choices: tuple = ()
     optional: bool = False              # a number that may stay empty ("Don't know")
+    hint: str = ''                      # SPEC26 package 3: what it is, where a plant gets it
 
     def validate(self):
         if self.kind not in ('number', 'text', 'choice', 'yesno', 'numbers'):
@@ -184,7 +195,7 @@ class Field:
         return {'name': self.name, 'label': self.label, 'kind': self.kind, 'unit': self.unit,
                 'unit_label': unit_label(self.unit),
                 'choices': [{'value': v, 'label': lab} for v, lab in self.choices],
-                'optional': self.optional}
+                'optional': self.optional, 'hint': self.hint}
 
 
 @dataclass(frozen=True)
@@ -471,6 +482,77 @@ def _p(id_, key, kind, wording, help_, **kw):
     return _q(id_, 'rolling', kw.pop('group'), key, kind, wording, help_, **kw)
 
 
+# SPEC26 package 3: the route's fields with a hint each (what it is, where a plant gets it; a
+# typical figure is shown and never filled). The catalogue's published as-rolled tensile
+# strengths, read from the product survey at import (the figure the estimate action offers).
+def _published_strength_range():
+    vals, tags = [], []
+    for prod in bprod.products():
+        est = bprod.estimated_flow_stress(prod.id)
+        if est['origin'] == 'published':
+            vals.append(est['value_pa'])
+            tags.append(est['read_tag'])
+    return min(vals), max(vals), tuple(dict.fromkeys(sorted(tags, key=ROUTE_TAG_ORDER.index)))
+
+
+ROUTE_TAG_ORDER = ('vendor_or_trade_page', 'excerpt', 'abstract_or_snippet')
+ROUTE_TAG_WORDS = {'vendor_or_trade_page': 'vendor pages', 'excerpt': 'excerpts',
+                   'abstract_or_snippet': 'abstracts'}
+STRENGTH_LO_PA, STRENGTH_HI_PA, STRENGTH_TAGS = _published_strength_range()
+
+
+def _and_words(parts):
+    parts = list(parts)
+    return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+
+ROUTE_HINTS = {
+    'label': 'Your name for the pass, for example F2.',
+    'entry_thickness_m': 'From the pass schedule or the gauge readings before and after the '
+                         'stand.',
+    'exit_thickness_m': 'From the pass schedule or the gauge readings before and after the '
+                        'stand.',
+    'mean_flow_stress_pa': (
+        'The strip\'s resistance to rolling in this pass, as your set-up model (level 2) uses it; '
+        'not the roll force. Leave it empty if a work-hardening law is entered and used for '
+        'every pass. For orientation: the product list\'s as-rolled tensile strengths, where '
+        f'published, are {STRENGTH_LO_PA / 1e6:g} to {STRENGTH_HI_PA / 1e6:g} MPa '
+        f'({_and_words(ROUTE_TAG_WORDS[t] for t in STRENGTH_TAGS)}); tensile strength is an '
+        'indicator, not the flow stress.'),
+    'friction_coefficient': (
+        'The friction coefficient in the roll gap. No catalogue value exists; the demos use 0.03 '
+        '(assumed, not measured). Leave it empty if you enter the roll force you logged: the '
+        'tool then backs the friction out of it.'),
+    'measured_roll_force_n': (
+        'The total roll force the mill displays for this pass (load cells), from the mill log. '
+        'With it the friction may be left empty.'),
+    'entry_tension_pa': 'The reel or bridle tension divided by width and gauge; the mill\'s '
+                        'tension display.',
+    'exit_tension_pa': 'The reel or bridle tension divided by width and gauge; the mill\'s '
+                       'tension display.',
+    'exit_speed_m_s': 'The strip speed at the exit of the stand; the mill\'s speed display.'}
+ROUTE_FIELDS = (
+    Field('label', 'Pass name', kind='text', hint=ROUTE_HINTS['label']),
+    Field('entry_thickness_m', 'Entry gauge', unit='um', hint=ROUTE_HINTS['entry_thickness_m']),
+    Field('exit_thickness_m', 'Exit gauge', unit='um', hint=ROUTE_HINTS['exit_thickness_m']),
+    Field('mean_flow_stress_pa', 'Flow stress', unit='mpa', optional=True,
+          hint=ROUTE_HINTS['mean_flow_stress_pa']),
+    Field('friction_coefficient', 'Friction', unit='ratio', optional=True,
+          hint=ROUTE_HINTS['friction_coefficient']),
+    Field('measured_roll_force_n', 'Roll force (measured)', unit='kn', optional=True,
+          hint=ROUTE_HINTS['measured_roll_force_n']),
+    Field('entry_tension_pa', 'Entry tension', unit='mpa', hint=ROUTE_HINTS['entry_tension_pa']),
+    Field('exit_tension_pa', 'Exit tension', unit='mpa', hint=ROUTE_HINTS['exit_tension_pa']),
+    Field('exit_speed_m_s', 'Exit speed', unit='m_min', hint=ROUTE_HINTS['exit_speed_m_s']))
+# keys a route row carries beside its fields, kept as they are (SI) through the answers: the
+# marker of the estimate action (SPEC26 A3 (b)) and the logged reading's other keys, which only
+# a case file enters (O7)
+ROUTE_ROW_EXTRAS = (bproc.ESTIMATE_MARKER, 'measured_provenance',
+                    'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m')
+ROUTE_EXTRA_WORDS = {'measured_forward_slip_fraction': 'logged forward slip',
+                     'measured_torque_per_work_roll_n_m': 'logged torque'}
+
+
 PASS_QUESTIONS = (
     _p('product', 'material.product', 'choice', 'Which product is it?',
        'The thin-gauge catalogue. With a product the tool checks the pass against the published '
@@ -517,16 +599,9 @@ PASS_QUESTIONS = (
        'Only read for foil below 100 µm. The tool models one sheet in the gap.' + YESNO_HELP,
        group='Material'),
     _p('route', 'schedule', 'list', 'The other passes of the route',
-       'Add the passes before and after the one where the bands show. The tool uses them for '
-       'the "thinner or thicker" pictures.',
-       fields=(Field('label', 'Pass name', kind='text'),
-               Field('entry_thickness_m', 'Entry gauge', unit='um'),
-               Field('exit_thickness_m', 'Exit gauge', unit='um'),
-               Field('mean_flow_stress_pa', 'Flow stress', unit='mpa'),
-               Field('friction_coefficient', 'Friction', unit='ratio'),
-               Field('entry_tension_pa', 'Entry tension', unit='mpa'),
-               Field('exit_tension_pa', 'Exit tension', unit='mpa'),
-               Field('exit_speed_m_s', 'Exit speed', unit='m_min')), group='The route'),
+       'Add the other passes of the route. The tool uses them for the "thinner or thicker" '
+       'pictures and the per-pass checks.',
+       fields=ROUTE_FIELDS, group='The route'),
     _p('hardening_law', 'hardening.law', 'choice', 'Work-hardening law',
        'Only if you have a fitted hardening law for this alloy.',
        choices=_choices(tuple(bproc.HARDENING_LAW_KEYS), HARDENING_WORDS), group='Hardening'),
@@ -1590,6 +1665,87 @@ PHASE3A_QUESTIONS = (
 )
 
 
+# SPEC24 package 10: the set-up path. One add-on group "What the product must meet" (shown on
+# the set-up path only; the cause-finding path does not ask it). Every answer is optional and
+# stays "Don't know" (null): the tool then uses the catalogue's classes of the product and the
+# typical disturbance sizes of its sources, or says that it needs your value.
+SETUP_GROUP = 'What the product must meet'
+MEASURED_AS_WORDS = {'in_mill': 'In the mill (the flatness roll under tension)',
+                     'on_line_under_tension': 'On line, under tension',
+                     'off_line_unlevelled': 'Off line, free on a table, not levelled',
+                     'off_line_levelled': 'Off line, after tension levelling'}
+DISTURBANCE_HELP = ' In per cent of the value, plus or minus. "Don\'t know":'
+
+
+def _target(id_, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    return _q(id_, 'mill', SETUP_GROUP, key, kind, wording, help_, **kw)
+
+
+def _dist(id_, dkey, wording, help_):
+    d = stg.DISTURBANCE_DEFAULTS.get(dkey)
+    if d is None:
+        tail = ' the tool says that it needs your value (no typical size is published in its ' \
+               'sources).'
+    else:
+        what = 'every product' if d['products'] == 'every' else 'foil products only'
+        tail = (f' the tool uses the typical size of its sources, {_pct_words(d["value"])} '
+                f'({d["what"]}; {", ".join(d["sources"])}, read as {d["read_tag"]}; for '
+                f'{what}), and says so.')
+    return _target(id_, 'setup_check.disturbances.' + dkey, 'number', wording,
+                   help_ + DISTURBANCE_HELP + tail, unit='percent', lo_si=1e-9,
+                   hi_si=stg.DISTURBANCE_MAX)
+
+
+def _pct_words(f):
+    return f'{f * 100:g} %'
+
+
+SETUP_QUESTIONS = (
+    _target('thickness_class', 'setup_check.targets.thickness_class', 'text',
+            'Thickness tolerance class on the order',
+            'The tolerance classes the catalogue gives for the product you chose, each with its '
+            'standard and how the source was read. "Don\'t know": the tool compares with the '
+            'tightest class that applies at the final gauge and names it.'),
+    _target('thickness_tolerance', 'setup_check.targets.thickness_tolerance.plus_minus',
+            'number', 'Your own thickness tolerance (plus or minus)',
+            'Only if the order gives its own number instead of a class above: plus or minus, as '
+            'a share of the gauge. The tool reads it as a local limit and adds the roll model\'s '
+            'edge drop, and says so.', unit='pct_of_gauge', lo_si=1e-9,
+            hi_si=stg.RELATIVE_MAX),
+    _target('flatness_limit', 'setup_check.targets.flatness_limit.value_i_units', 'number',
+            'Flatness limit on the order',
+            'The largest flatness the order allows, in I-units. "Don\'t know": the catalogue\'s '
+            'flatness classes of the product are used where they are in I-units.',
+            unit='i_units', lo_si=1e-9, hi_si=1.0e4),
+    _target('flatness_measured_as', 'setup_check.targets.flatness_limit.measured_as', 'choice',
+            'How that flatness limit is measured',
+            'Needed with the flatness limit: the tool compares its in-mill flatness only with a '
+            'limit measured in the mill, on line or free on a table; a limit after levelling is '
+            'listed, not compared.',
+            choices=_choices(stg.MEASURED_AS, MEASURED_AS_WORDS)),
+    _target('weighed_piece_length', 'setup_check.targets.weighed_piece_length_m', 'number',
+            'Length of the piece that is weighed',
+            'Only for a tolerance judged by weight: the length of strip the weighing covers. The '
+            'tool then compares the mean gauge over that length.', unit='m', lo_si=1e-9,
+            hi_si=stg.PIECE_LENGTH_MAX_M),
+    _dist('disturbance_hardness', 'flow_stress_fraction', 'Hardness variation of the strip',
+          'How much the flow stress (hardness) of the incoming coil varies, once per turn of '
+          'the entry coil.'),
+    _dist('disturbance_friction', 'friction_fraction', 'Friction variation in the roll gap',
+          'How much the friction in the roll gap varies along the coil.'),
+    _dist('disturbance_entry_tension', 'entry_tension_fraction', 'Entry tension variation',
+          'How much the entry (back) tension varies along the coil.'),
+    _dist('disturbance_exit_tension', 'exit_tension_fraction', 'Exit tension variation',
+          'How much the exit (front) tension varies along the coil.'),
+    _dist('disturbance_speed', 'exit_speed_fraction', 'Speed change at the head and tail',
+          'How much the rolling speed changes, as at the head and tail of the coil.'),
+    _dist('disturbance_stock_gauge', 'stock_thickness_fraction', 'Stock gauge variation',
+          'How much the gauge of the stock varies along its length at the entry of the first '
+          'pass.'),
+)
+
+
 ADDON_GROUPS = (
     ('flatness_roll', 'A flatness roll (shapemeter)',
      'Zone width and count of your flatness roll: the result then shows what each zone would '
@@ -1707,10 +1863,215 @@ ADDON_SUBHEADINGS = {
 # a group whose data needs another group says so in its line (instead of failing later)
 GROUP_NEEDS = {'flatness_control': ('flatness_roll',)}
 ADDON_BY_QUESTION = {q: g[0] for g in ADDON_GROUPS for q in g[3]}
+# SPEC24 package 10: the one add-on group of the set-up path. The pinhole standard and grade are
+# the coil group's own questions (same keys), shown in this group on the set-up path only, so
+# each question stays in exactly one group of ``ADDON_GROUPS`` and the cause-finding path is
+# unchanged.
+SETUP_ADDON_GROUPS = (
+    ('product_targets', SETUP_GROUP,
+     'What the order asks of the product: the thickness class or your own tolerance, the '
+     'flatness limit, the pinhole standard and grade, and how large the disturbances along the '
+     'coil are. Without them the tool uses the catalogue\'s classes of the product and says '
+     'which.',
+     ('thickness_class', 'thickness_tolerance', 'flatness_limit', 'flatness_measured_as',
+      'pinhole_standard', 'pinhole_grade', 'weighed_piece_length', 'disturbance_hardness',
+      'disturbance_friction', 'disturbance_entry_tension', 'disturbance_exit_tension',
+      'disturbance_speed', 'disturbance_stock_gauge')),
+)
+for _q_ in SETUP_ADDON_GROUPS[0][3]:
+    ADDON_BY_QUESTION.setdefault(_q_, 'product_targets')
+
+# SPEC25 package 9: the inputs of a coil run, on the set-up path only, in three folds of their
+# own outside the add-on group list (as "What the product must meet", SPEC24 A12 (c)), so the
+# cause-finding path keeps its steps and question counts. Every answer is optional and stays
+# "Don't know" (null); a typical figure from a listing may be named in the help, never filled in.
+COIL_RUN_GROUP = 'How a coil is run'
+REEL_DRIVE_GROUP = 'The reel drives'
+SPEED_LAW_GROUP = 'How friction changes with speed'
+NOT_FILLED = ' It is not filled in for you.'
+ROLL_START_WORDS = {'cold': 'Rolls cold (the first coil after a roll change)',
+                    'steady': 'Rolls already warm (coils rolled back to back)'}
+AC_PASS_WORDS = {'last_checked': 'The last pass of the route', 'all': 'Every checked pass'}
+COMPENSATION_WORDS = {'on': 'On', 'off': 'Off'}
+SPEED_LAW_WORDS = {'plateau_exponential': 'Falls with speed and levels off (plateau plus '
+                                          'exponential)',
+                   'power': 'A power of the speed'}
+
+
+def _ac(id_, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    return _q(id_, 'mill', COIL_RUN_GROUP, 'setup_check.along_coil.' + key, kind, wording, help_,
+              **kw)
+
+
+def _rd(id_, side, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    reel = 'Unwind reel' if side == 'entry' else 'Rewind reel'
+    return _q(id_, 'mill', REEL_DRIVE_GROUP, f'mill_limits.{side}_reel_drive.{key}', kind,
+              f'{reel}: {wording}', help_, **kw)
+
+
+def _sl(id_, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    return _q(id_, 'mill', SPEED_LAW_GROUP, 'tribology.speed_law.' + key, kind, wording, help_,
+              **kw)
+
+
+COIL_RUN_QUESTIONS = (
+    _ac('ac_passes', 'passes', 'choice', 'Which passes to follow along the coil',
+        'The last pass of the route (the final pass), or every checked pass: each pass then '
+        'takes its own run, and the check takes longer. "Don\'t know": the last pass.',
+        choices=_choices(('last_checked', 'all'), AC_PASS_WORDS)),
+    _ac('ac_thread_speed', 'thread_speed_m_s', 'number', 'Speed while threading',
+        'The exit strip speed while the strip head is threaded to the rewind reel. One foil-mill '
+        'listing gives 10 to 20 m/min (TR-DHM, a vendor page).' + NOT_FILLED, unit='m_min',
+        lo_si=1e-9, hi_si=5.0),
+    _ac('ac_thread_length', 'thread_length_m', 'number',
+        'Strip run at thread speed before the tension comes on',
+        'The gap from the roll gap to the rewind reel plus the first wraps.',
+        unit='m', lo_si=1e-9, hi_si=1000.0),
+    _ac('ac_tension_on_time', 'tension_on_time_s', 'number',
+        'Time at thread speed while the tension builds',
+        'From the head on the reel to the set tension, still at thread speed.',
+        unit='s', lo_si=0.0, hi_si=600.0),
+    _ac('ac_ramp_up_rate', 'ramp_up_m_s2', 'number', 'How fast the mill speeds up (a rate)',
+        'The acceleration of the exit strip from thread speed to the run speed. Enter the rate '
+        'or the time below, not both.', unit='m_s2', lo_si=1e-9, hi_si=10.0),
+    _ac('ac_ramp_up_time', 'ramp_up_time_s', 'number', 'How long the mill takes to speed up',
+        'The time from thread speed to the run speed, instead of the rate above.',
+        unit='s', lo_si=1e-9, hi_si=1000.0),
+    _ac('ac_ramp_down_rate', 'ramp_down_m_s2', 'number', 'How fast the mill slows down (a rate)',
+        'The deceleration of the exit strip from the run speed to the tail speed. Enter the rate '
+        'or the time below, not both.', unit='m_s2', lo_si=1e-9, hi_si=10.0),
+    _ac('ac_ramp_down_time', 'ramp_down_time_s', 'number', 'How long the mill takes to slow down',
+        'The time from the run speed to the tail speed, instead of the rate above.',
+        unit='s', lo_si=1e-9, hi_si=1000.0),
+    _ac('ac_tail_speed', 'tail_speed_m_s', 'number', 'Speed at the tail',
+        'The exit strip speed after the slow-down, while the end of the coil runs out.',
+        unit='m_min', lo_si=1e-9, hi_si=5.0),
+    _ac('ac_tail_length', 'tail_length_m', 'number', 'Strip run at tail speed',
+        'The exit strip rolled at the tail speed.', unit='m', lo_si=0.0,
+        hi_si=5000.0),
+    _ac('ac_heel_wraps', 'heel_wraps', 'number', 'Wraps left on the spool at the tail',
+        'The wraps of the entry coil left on its spool, not rolled.',
+        unit='count', lo_si=0, hi_si=1000),
+    _ac('ac_entry_coil', 'entry_coil_radius_m', 'number', 'Entry coil diameter',
+        'The full entry coil of the first pass followed. "Don\'t know": the entry coil diameter '
+        'of the pass under study, when that pass is the first one followed, and the result '
+        'says so.', unit='mm_dia', lo_si=1e-9),
+    _ac('ac_entry_core', 'entry_core_radius_m', 'number', 'Entry spool core diameter',
+        '"Don\'t know": the core of the entry reel under gauge control, if you entered it, and '
+        'the result says so; else the coil run is not computed.', unit='mm_dia', lo_si=1e-9),
+    _ac('ac_exit_core', 'exit_core_radius_m', 'number', 'Exit spool core diameter',
+        '"Don\'t know": the core of the exit reel under gauge control, if one is entered; else '
+        'the coil run is not computed.', unit='mm_dia', lo_si=1e-9),
+    _ac('ac_roll_start', 'roll_start', 'choice', 'How warm the rolls are at the start',
+        'Sets where the roll temperature starts for crown and bending along the coil. "Don\'t '
+        'know": rolls cold.', choices=_choices(('cold', 'steady'), ROLL_START_WORDS)),
+)
+_REEL = []
+for _s in ('entry', 'exit'):
+    _REEL += [
+        _rd(f'rd_{_s}_gear_ratio', _s, 'gear_ratio', 'number', 'gear ratio (motor over reel speed)',
+            'From the drive\'s data sheet; 1 for a motor on the reel shaft. Without it the reel '
+            'reads "not computed": the tool never takes a gear ratio for you.', unit='ratio',
+            lo_si=1e-9),
+        _rd(f'rd_{_s}_motor_inertia', _s, 'motor_inertia_kg_m2', 'number', 'motor inertia',
+            'At the motor shaft, from the motor data sheet. "Don\'t know": the motor inertia of '
+            'the reels under gauge control, if entered.', unit='kg_m2', lo_si=0.0),
+        _rd(f'rd_{_s}_max_torque', _s, 'max_motor_torque_n_m', 'number', 'largest motor torque',
+            'At the motor shaft, from the drive\'s data sheet. "Don\'t know": not checked.',
+            unit='nm', lo_si=1e-9),
+        _rd(f'rd_{_s}_min_torque', _s, 'min_motor_torque_n_m', 'number',
+            'lowest torque the drive holds steadily',
+            'At the motor shaft, from the drive\'s data sheet. "Don\'t know": not checked.',
+            unit='nm', lo_si=0.0),
+        _rd(f'rd_{_s}_max_power', _s, 'max_motor_power_w', 'number', 'largest motor power',
+            'From the drive\'s data sheet. "Don\'t know": not checked.', unit='kw', lo_si=1e-9),
+        _rd(f'rd_{_s}_max_speed', _s, 'max_motor_speed_rad_s', 'number', 'largest motor speed',
+            'At the motor shaft, from the drive\'s data sheet. "Don\'t know": not checked.',
+            unit='rpm_rad', lo_si=1e-9),
+        _rd(f'rd_{_s}_loss_static', _s, 'loss_torque_static_n_m', 'number',
+            'loss torque at standstill',
+            'At the motor shaft. The loss torque is counted only with both loss values; '
+            '"Don\'t know": not included, and the result says so.', unit='nm', lo_si=0.0),
+        _rd(f'rd_{_s}_loss_per_speed', _s, 'loss_torque_per_rad_s', 'number',
+            'loss torque per motor speed',
+            'How much the loss torque grows with the motor speed, at the motor shaft.',
+            unit='nm_per_rpm', lo_si=0.0),
+        _rd(f'rd_{_s}_compensation', _s, 'inertia_compensation', 'choice',
+            'inertia compensation',
+            'Whether the drive adds the torque that speeds the coil up or slows it down. Off: '
+            'only the tension error without compensation is shown.',
+            choices=_choices(('on', 'off'), COMPENSATION_WORDS)),
+    ]
+REEL_DRIVE_QUESTIONS = tuple(_REEL) + (
+    _ac('ac_compensation_error', 'inertia_compensation_error_fraction', 'number',
+        'Both reels: tension error left by the inertia compensation while the speed changes',
+        'As a share of the set tension. "Don\'t know": the band one foil-mill listing states, '
+        '3 % of the set tension (TR-DHM, a vendor page), shown as that listing\'s figure, not '
+        'your mill. Used when the coil run is filled in.', unit='percent', lo_si=0.0,
+        hi_si=1.0),
+)
+SPEED_LAW_QUESTIONS = (
+    _sl('sl_form', 'form', 'choice', 'How friction changes with speed',
+        'A law you state for your mill: the set-up check then shows one more friction end, '
+        '"friction from the law you entered", beside the tool\'s own two.',
+        choices=_choices(bt.SPEED_LAW_FORMS, SPEED_LAW_WORDS)),
+    _sl('sl_e_folding', 'e_folding_speed_m_s', 'number', 'Speed over which the excess fades',
+        'The speed (strip exit speed) over which the friction above its plateau falls to about a '
+        'third.', unit='m_s', lo_si=1e-9, hi_si=100.0,
+        show_if=('sl_form', ('plateau_exponential',))),
+    _sl('sl_standstill_excess', 'standstill_excess', 'number',
+        'Friction at standstill above the plateau',
+        'The friction coefficient at standstill minus the one at high speed, from 0 to 0.3.',
+        unit='ratio', lo_si=0.0, hi_si=0.3, show_if=('sl_form', ('plateau_exponential',))),
+    _sl('sl_exponent', 'exponent', 'number', 'Exponent of the speed',
+        'Friction falls as the speed to minus this power, from 0 to 2.', unit='ratio',
+        lo_si=0.0, hi_si=2.0, show_if=('sl_form', ('power',))),
+    _sl('sl_valid_from', 'valid_from_m_s', 'number', 'Lowest speed the law holds at',
+        'Below it the law is not used (strip exit speed). "Don\'t know": every speed.',
+        unit='m_s', lo_si=1e-9, show_if=('sl_form', ('power',))),
+    _sl('sl_provenance', 'provenance', 'text', 'Where the coefficients come from',
+        'For example a test on your mill or a paper; it is shown beside every value of this '
+        'end.'),
+)
+SETUP_MILL_QUESTIONS = COIL_RUN_QUESTIONS + REEL_DRIVE_QUESTIONS + SPEED_LAW_QUESTIONS
+SETUP_MILL_FOLDS = (
+    ('coil_run', COIL_RUN_GROUP,
+     'How a coil runs through this mill: threading, the ramps, the run, the slow-down and the '
+     'tail. With it the set-up result shows "Along the coil": the timeline, the roll gap at '
+     'lower speed, the reels, crown and bending, and the tail. No value is filled in for you: '
+     '"Don\'t know" leaves what needs it not computed, and the result says what it needs. The '
+     'bearing oil film is not asked here: a case file can enter it.',
+     tuple(q.id for q in COIL_RUN_QUESTIONS)),
+    ('reel_drives', REEL_DRIVE_GROUP,
+     'The unwind and rewind reel drives, for the reel torque and tension through the ramps. The '
+     'gear ratio comes first: without it a reel reads "not computed". Each limit is optional; '
+     'a limit left at "Don\'t know" is not checked.',
+     tuple(q.id for q in REEL_DRIVE_QUESTIONS)),
+    ('speed_law', SPEED_LAW_GROUP,
+     'Friction against speed is not known for a mill: the tool shows its own two assumptions. '
+     'Here you can state a law for your mill, the form and its coefficients. '
+     + bbench.steel_law_sentence().replace(' You can enter a law of this form under Tribology; '
+                                           'it takes the strip exit speed.',
+                                           ' The law you enter takes the strip exit speed.'),
+     tuple(q.id for q in SPEED_LAW_QUESTIONS)),
+)
+SETUP_MILL_SUBHEADINGS = {
+    'reel_drives': (('Unwind reel (entry strip)', tuple(q.id for q in REEL_DRIVE_QUESTIONS[:9])),
+                    ('Rewind reel (exit strip)', tuple(q.id for q in REEL_DRIVE_QUESTIONS[9:18])),
+                    ('Both reels', (REEL_DRIVE_QUESTIONS[18].id,)))}
+for _g_ in SETUP_MILL_FOLDS:
+    for _q_ in _g_[3]:
+        ADDON_BY_QUESTION.setdefault(_q_, _g_[0])
+# the questions the cause-finding path never shows (the pinhole order is the coil group's own)
+SETUP_ONLY_IDS = tuple(q.id for q in SETUP_QUESTIONS) + tuple(q.id for q in SETUP_MILL_QUESTIONS)
 
 QUESTIONS = tuple(q.validate() for q in OBSERVATION_QUESTIONS + PASS_QUESTIONS + FAULT_QUESTIONS
                   + MILL_QUESTIONS + MEASUREMENT_QUESTIONS + PHASE1_QUESTIONS
-                  + PHASE2_QUESTIONS + PHASE3A_QUESTIONS)
+                  + PHASE2_QUESTIONS + PHASE3A_QUESTIONS + SETUP_QUESTIONS
+                  + SETUP_MILL_QUESTIONS)
 QUESTION_BY_ID = {q.id: q for q in QUESTIONS}
 if len(QUESTION_BY_ID) != len(QUESTIONS):
     raise RuntimeError('duplicate question id')
@@ -1802,7 +2163,20 @@ SECTIONS = {
     'width_model.spray_rows': ('the rows of the spray bar', ('rows',), APP_PROV),
     'width_model.lateral_flow': ('the sideways metal flow', ('beta',), APP_PROV),
     'recipe_checks': ('the product rules', (), APP_PROV),
-
+    # SPEC24 package 10: the set-up check and what the product must meet
+    'setup_check': ('the set-up check', (), dict(APP_PROV, per_pass='all')),
+    'setup_check.targets': ('what the product must meet', (), dict(APP_PROV, confirmed=False)),
+    'setup_check.targets.thickness_tolerance': ('your own thickness tolerance', ('plus_minus',),
+                                                dict(APP_PROV, kind='relative',
+                                                     judged_by='not_stated')),
+    'setup_check.targets.flatness_limit': ('the flatness limit on the order',
+                                           ('value_i_units', 'measured_as'), APP_PROV),
+    'setup_check.disturbances': ('the disturbance sizes', (), APP_PROV),
+    # SPEC25 package 9: how a coil is run, the reel drives, the speed law
+    'setup_check.along_coil': ('how a coil is run', (), APP_PROV),
+    'mill_limits.entry_reel_drive': ('the unwind reel drive', (), APP_PROV),
+    'mill_limits.exit_reel_drive': ('the rewind reel drive', (), APP_PROV),
+    'tribology.speed_law': ('the law of friction against speed', ('form', 'provenance'), {}),
 }
 SECTION_NAMES = {'width_model': 'a roll thermal model (width model)',
                  'tribology': 'rolling-oil data (tribology)', 'lubrication': 'a simple oil film '
@@ -2034,6 +2408,8 @@ def answer_to_si(q, value, origin_m=0.0):
             rec[f.name] = _field_si(q, f, item.get(f.name), origin_m)
         if q.key == 'schedule' and not rec.get('label'):
             rec['label'] = f'pass {len(out) + 1}'
+        if q.key == 'schedule':
+            _route_row_extras(q, rec, item)
         if q.key == 'width_model.events' and rec.get('label') is None:
             rec.pop('label')
         if q.key == 'measurement.pass_records':
@@ -2074,10 +2450,36 @@ def answer_from_si(q, value, origin_m=0.0):
         return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields},
                      stays_on_when_zone_closes=ROW_STAYS_ON_FROM_CASE[
                          item.get('stays_on_when_zone_closes')]) for item in value]
+    if q.kind == 'list' and q.key == 'schedule':
+        # the logged force only where a row has one (a route without forces reads as before)
+        return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields
+                      if f.name != 'measured_roll_force_n'
+                      or item.get('measured_roll_force_n') is not None},
+                     **{k: item[k] for k in ROUTE_ROW_EXTRAS if k in item}) for item in value]
     if q.kind == 'list':
         return [{f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields}
                 for item in value]
     return value
+
+
+def _route_row_extras(q, rec, item):
+    """SPEC26 package 3: a route row's keys beside its fields. The logged force and its other
+    keys are written only when a force is entered (R5: a row without one is as before); a force
+    entered here reads "entered in the band app" unless the row carries its own provenance (a
+    case file's). The estimate marker stays only with a flow stress (it records that the value
+    came from the estimate action; the page drops it when the person types a value)."""
+    if rec.get('measured_roll_force_n') is None:
+        rec.pop('measured_roll_force_n', None)
+    else:
+        prov = item.get('measured_provenance')
+        rec['measured_provenance'] = (prov.strip() if isinstance(prov, str) and prov.strip()
+                                      else APP_PROV['provenance'])
+        for k in ('measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'):
+            v = item.get(k)
+            if v is not None:
+                rec[k] = _num_si(q, f'{q.wording}: {ROUTE_EXTRA_WORDS[k]}', v, 'ratio', 0.0)
+    if item.get(bproc.ESTIMATE_MARKER) is True and rec.get('mean_flow_stress_pa') is not None:
+        rec[bproc.ESTIMATE_MARKER] = True
 
 
 ROW_STAYS_ON_FROM_CASE = {None: 'by_role', True: 'yes', False: 'no'}
@@ -2164,7 +2566,14 @@ def presets(worked_examples=None):
         if worked_examples and pid in worked_examples:
             out.append({'id': pid, 'label': label, 'description': desc, 'kind': 'example',
                         'source_file': filename, 'generated_by_model': True,
-                        'case': as_v2(worked_examples[pid])})
+                        'case': as_v2(worked_examples[pid]), 'way_in': 'causes'})
+    # SPEC24 package 10: the worked example of the set-up path (its observations are the
+    # mill-data example's; the set-up path does not read them)
+    for pid, filename, label, desc in SETUP_EXAMPLES:
+        if worked_examples and pid in worked_examples:
+            out.append({'id': pid, 'label': label, 'description': desc, 'kind': 'example',
+                        'source_file': filename, 'generated_by_model': True,
+                        'case': as_v2(worked_examples[pid]), 'way_in': 'setup'})
     return out
 
 
@@ -2345,6 +2754,15 @@ def case_from_answers(answers, preset):
     _tidy_optional(case, values)
     _phase2_tidy(case)
     _phase3a_tidy(case)
+    _speed_law_tidy(case)
+    if (answers or {}).get('way_in') == 'setup':
+        _setup_tidy(case, values)
+        _coil_run_tidy(case)
+    if (answers or {}).get('way_in') != 'setup' and sensitivity_asked(case):
+        # SPEC24 package 10 review: a starting point (an opened case file, the set-up example)
+        # that asks for the sensitivity run never runs it unannounced on the causes path either;
+        # the page says that it is offered on the set-up path
+        case['setup_check']['sensitivity'] = None
     if case.get('hardening') is not None:
         law = case['hardening'].get('law')
         if law not in bproc.HARDENING_LAW_KEYS:
@@ -2356,6 +2774,11 @@ def case_from_answers(answers, preset):
             case['hardening'].pop(k, None)
         for k in ('provenance',) + bproc.HARDENING_LAW_KEYS[law]:
             case['hardening'].setdefault(k, None)
+    # SPEC26 package 3: every route row checked as built (3.1), then the pass under study's
+    # friction from its route row's logged force (3.2)
+    _check_route_rows(case, (answers or {}).get('way_in'))
+    _pass_estimate_mark(case, base, answers or {})
+    _pass_force_rule(case, base, origin_by_key, (answers or {}).get('way_in'))
     # the person's identity of the case
     case['name'] = name or base.get('name') or 'band app case'
     case['synthetic'] = not own
@@ -2401,6 +2824,293 @@ def case_from_answers(answers, preset):
     canonical_nozzles(case)                      # one set of nozzle marks, as the engine reads
     bd.validate_case(case)
     return case
+
+
+ROUTE_NEEDS_FRICTION = 'needs a friction, or the roll force you logged (kN)'
+HARDENING_PLACE = 'What are you rolling?, More details, Hardening'
+ESTIMATE_ACTION = 'Use an estimated figure'
+
+
+def _route_flow_stress_need(case):
+    """The words of a route row without a flow stress: the three ways out of SPEC26 A3 (b)."""
+    est = (f'press "{ESTIMATE_ACTION}" in the route' if (case.get('material') or {}).get(
+        'product') else f'choose the product, then press "{ESTIMATE_ACTION}" in the route')
+    return (f'needs a flow stress (MPa): type it, {est}, or use a work-hardening law for every '
+            f'pass ({HARDENING_PLACE})')
+
+
+def _law_covers(case, row):
+    """A route row may leave its flow stress empty only with a hardening law in use whose
+    reference gauge is at or above the row's entry gauge (the engine's rule, SPEC26 A4 (a))."""
+    h = case.get('hardening') or {}
+    ref = h.get('reference_thickness_m')
+    return bool(h.get('use_computed_flow_stress')) and isinstance(ref, (int, float)) and \
+        row.get('entry_thickness_m') is not None and ref >= row['entry_thickness_m']
+
+
+def _check_route_rows(case, way_in=None):
+    """SPEC26 3.1: a route row with neither friction nor logged force, or without flow stress
+    and no hardening law that covers it, is refused for the route question, naming each pass
+    and what it needs (and the ways out)."""
+    needs = {}
+    for r in case.get('schedule') or []:
+        n = []
+        if r.get('friction_coefficient') is None and r.get('measured_roll_force_n') is None:
+            n.append(ROUTE_NEEDS_FRICTION)
+        if r.get('mean_flow_stress_pa') is None and not _law_covers(case, r):
+            n.append(_route_flow_stress_need(case))
+        if n:
+            needs.setdefault(tuple(n), []).append(r.get('label') or 'unnamed')
+    if not needs:
+        return
+    head = (SETUP_WORDS['route_wording'] if way_in == 'setup'
+            else QUESTION_BY_ID['route'].wording)
+    parts = []
+    for k, (n, labels) in enumerate(needs.items()):
+        who = ('pass ' if len(labels) == 1 else 'passes ') + ', '.join(f'"{x}"' for x in labels)
+        parts.append((f'{head}, {who}' if k == 0 else who[:1].upper() + who[1:]) + ': '
+                     + '; '.join(n) + '.')
+    raise AnswerError(' '.join(parts), 'route')
+
+
+PASS_ESTIMATE_ANSWER = 'pass_flow_stress_estimated'
+PASS_ESTIMATE_WORDS = ('The estimated figure taken from the route (the finished strip\'s '
+                       'strength), not your mill\'s value. Type your own to replace it.')
+
+
+def _pass_estimate_mark(case, base, answers):
+    """SPEC26 package 3 review: the pass under study's flow stress carries the estimate's marker
+    (``mean_flow_stress_estimated``, as on a route row) when "Study this pass" took it from a
+    route row whose flow stress is the estimated figure; the page sets
+    ``answers['pass_flow_stress_estimated']`` true then and false when the person types a flow
+    stress on the pass question. Without the key the pass is marked when it is the same pass as
+    a route row whose flow stress is estimated (its route row), or when the starting point's
+    pass was marked and its flow stress is unchanged."""
+    p = case['pass']
+    flag = answers.get(PASS_ESTIMATE_ANSWER)
+    if flag not in (None, True, False):
+        raise ValueError(f'{PASS_ESTIMATE_ANSWER} must be true or false')
+    if flag is None:
+        # not set by the page: the pass is an estimated route row (the same bite-defining
+        # values), or the starting point's marked pass unchanged
+        bp_ = base['pass']
+        flag = any(r.get(bproc.ESTIMATE_MARKER) and _same_bite(p, r)
+                   for r in case.get('schedule') or []) or (
+            bool(bp_.get(bproc.ESTIMATE_MARKER))
+            and p.get('mean_flow_stress_pa') == bp_.get('mean_flow_stress_pa'))
+    if flag is True and p.get('mean_flow_stress_pa') is not None:
+        p[bproc.ESTIMATE_MARKER] = True
+    else:
+        p.pop(bproc.ESTIMATE_MARKER, None)
+
+
+PASS_FORCE_KEYS = ('entry_thickness_m', 'exit_thickness_m', 'mean_flow_stress_pa',
+                   'entry_tension_pa', 'exit_tension_pa')
+PASS_FRICTION_FROM_ROW = 'Backed out of the roll force you logged for route pass {name} (see the ' \
+                         'result).'
+
+
+def _same_bite(a, b):
+    """The pass under study and a route row agree on the bite-defining values other than the
+    friction (``band_width.is_case_pass``'s keys and tolerance, SPEC26 1.4)."""
+    for k in PASS_FORCE_KEYS:
+        x, y = a.get(k), b.get(k)
+        if x is None or y is None:
+            if x is not y:
+                return False
+            continue
+        if abs(x - y) > bw.CASE_PASS_REL_TOL * max(abs(x), abs(y)):
+            return False
+    return True
+
+
+def pass_force_row(case):
+    """The route row whose logged force the pass under study takes (SPEC26 3.2), or None: the
+    first row with the pass's bite-defining values, a logged force and no friction."""
+    for r in case.get('schedule') or []:
+        if r.get('measured_roll_force_n') is not None and r.get('friction_coefficient') is None \
+                and _same_bite(case['pass'], r):
+            return r
+    return None
+
+
+def _pass_force_rule(case, base, origin_by_key, way_in=None):
+    """SPEC26 3.2. The app has no force question for the pass under study (O6): its force comes
+    from its route row. When the matching route row has a force and no friction and the
+    friction question is left at the typical value, the pass takes the row's force (and the
+    row's provenance, "entered in the band app" for a force typed here) and its friction is
+    left empty, to be backed out of that force; an entered friction (measured or estimated) is
+    kept and the force is taken beside it, so the result compares the two (L24). Without such
+    a row a force the starting point's pass carried stays only while the pass is the starting
+    point's own (the same bite-defining values); a pass left with neither is refused."""
+    p, bp_ = case['pass'], base['pass']
+    row = pass_force_row(case)
+    for k in bproc.LOGGED_FORCE_KEYS:
+        p.pop(k, None)
+    if row is not None:
+        p['measured_roll_force_n'] = row['measured_roll_force_n']
+        p['measured_provenance'] = row.get('measured_provenance') or APP_PROV['provenance']
+        if origin_by_key.get('pass.friction_coefficient', 'preset') == 'preset':
+            p['friction_coefficient'] = None
+        return
+    if bp_.get('measured_roll_force_n') is not None and _same_bite(p, bp_):
+        for k in bproc.LOGGED_FORCE_KEYS:
+            if k in bp_:
+                p[k] = copy.deepcopy(bp_[k])
+    if p.get('friction_coefficient') is None and p.get('measured_roll_force_n') is None:
+        who = 'the pass under study' if way_in == 'setup' else 'the pass where the bands show'
+        raise AnswerError(f'Friction coefficient in the roll gap: {who} takes its '
+                          'friction from the roll force logged for its route pass, and no route '
+                          'pass with a logged force and no friction has its gauges, flow stress '
+                          'and tensions now. Enter a friction, or use "Study this pass" on that '
+                          'route pass.', 'friction')
+
+
+SETUP_SECTION_DEFAULTS = {'product': None, 'route_labels': None, 'targets': None,
+                          'disturbances': None, 'per_pass': 'all', 'per_pass_workers': None,
+                          'sensitivity': None, 'provenance': APP_PROV['provenance']}
+PRODUCT_REQUIRED_TEXT = 'Choose the product: the limits come from it.'
+
+
+def _product_name(pid):
+    try:
+        return bprod.product(pid).name
+    except (KeyError, ValueError, AttributeError):
+        return next((p.name for p in bprod.products() if p.id == pid), str(pid))
+
+
+def setup_product_notice(answers, preset):
+    """The set-up path's one product (SPEC24 package 10 review): a starting point whose set-up
+    check names another product than its material's is told once, under the product question,
+    which product the check uses now (the one chosen there). [] off the set-up path or when
+    the starting point's set-up product is not set or is the material's."""
+    if (answers or {}).get('way_in') != 'setup':
+        return []
+    try:
+        base = _preset_of(preset)['case']
+    except (ValueError, TypeError, KeyError):
+        return []
+    sc_ = base.get('setup_check')
+    own = sc_.get('product') if isinstance(sc_, dict) else None
+    mat = (base.get('material') or {}).get('product')
+    if own is None or own == mat:
+        return []
+    chosen = ((answers or {}).get('values') or {}).get('product')
+    now = (f'The check here uses the product chosen below: {_product_name(chosen)}.' if chosen
+           else 'Choose the product below: the check here uses the product chosen there.')
+    return [{'question': 'product', 'kind': 'check',
+             'text': f'This case file checked the set-up against {_product_name(own)}, not '
+                     'against the product of its material ('
+                     + (_product_name(mat) if mat else 'none chosen') + '). ' + now}]
+
+
+def _setup_tidy(case, values):
+    """SPEC24 package 10: the case of the set-up path. The product is required (the limits come
+    from it); the set-up check is described (``SETUP_SECTION_DEFAULTS`` when the starting point
+    has none); the sensitivity run is left out (it is its own, announced step:
+    ``with_sensitivity``); an own tolerance or flatness limit left at "Don't know" is not
+    described; the pinhole standard and grade of the coil group are the targets' too; route
+    labels of the starting point that the route no longer has are dropped (the route then
+    follows the chain rule of the set-up check, and its result says which rule it used)."""
+    sc_ = case.get('setup_check')
+    if not isinstance(sc_, dict):
+        sc_ = case['setup_check'] = dict(SETUP_SECTION_DEFAULTS)
+    # one product on the app's set-up path: the one the product question shows
+    # (material.product); a case file's own set-up product is not carried (the check then
+    # follows the material, and the page says so where the product is chosen:
+    # ``setup_product_notice``); a case file run from the command line keeps it
+    sc_['product'] = None
+    if case['material'].get('product') is None:
+        raise AnswerError(PRODUCT_REQUIRED_TEXT, 'product')
+    sc_['sensitivity'] = None
+    t = sc_.get('targets')
+    if isinstance(t, dict):
+        tt = t.get('thickness_tolerance')
+        if isinstance(tt, dict) and tt.get('plus_minus') is None:
+            t['thickness_tolerance'] = None
+        fl = t.get('flatness_limit')
+        if isinstance(fl, dict) and fl.get('value_i_units') is None:
+            if fl.get('measured_as') is not None and not _empty(values.get('flatness_measured_as')):
+                raise AnswerError('To use the flatness limit on the order, also answer: '
+                                  + QUESTION_BY_ID['flatness_limit'].wording + '.',
+                                  'flatness_limit')
+            t['flatness_limit'] = None
+    rc = case.get('recipe_checks')
+    if isinstance(rc, dict) and (rc.get('pinhole_standard') or rc.get('pinhole_grade')):
+        if not isinstance(sc_.get('targets'), dict):
+            sc_['targets'] = copy.deepcopy(SECTIONS['setup_check.targets'][2])
+        sc_['targets']['pinhole_standard'] = rc.get('pinhole_standard')
+        sc_['targets']['pinhole_grade'] = rc.get('pinhole_grade')
+    labels = sc_.get('route_labels')
+    have = {r.get('label') for r in case.get('schedule') or []}
+    if isinstance(labels, list) and not set(labels) <= have:
+        sc_['route_labels'] = None
+
+
+AC_TIMELINE_KEYS = ('thread_speed_m_s', 'thread_length_m', 'tension_on_time_s', 'ramp_up_m_s2',
+                    'ramp_down_m_s2', 'ramp_up_time_s', 'ramp_down_time_s', 'tail_speed_m_s',
+                    'tail_length_m', 'heel_wraps', 'entry_coil_radius_m', 'entry_core_radius_m',
+                    'exit_core_radius_m')
+
+
+def along_coil_asked(case):
+    """Whether a case asks for the block "Along the coil" (SPEC25 package 9)."""
+    sc_ = case.get('setup_check') if isinstance(case, dict) else None
+    return isinstance(sc_, dict) and sc_.get('along_coil') is not None
+
+
+def _coil_run_tidy(case):
+    """SPEC25 package 9, the set-up path: "How a coil is run" with no value of the coil run
+    entered is not described (the block is not computed), and a reel drive with nothing entered
+    is null; the bearing oil film of a case file is kept as it is."""
+    ac = (case.get('setup_check') or {}).get('along_coil')
+    if isinstance(ac, dict) and all(ac.get(k) is None for k in AC_TIMELINE_KEYS) and \
+            ac.get('bearing_oil_film') is None and \
+            ac.get('inertia_compensation_error_fraction') is None:
+        case['setup_check']['along_coil'] = None
+    ml_ = case.get('mill_limits')
+    if isinstance(ml_, dict):
+        for k in mlim.REEL_DRIVE_KEYS:
+            d = ml_.get(k)
+            if isinstance(d, dict) and all(d.get(x) is None for x in mlim.DRIVE_KEYS
+                                           if x != 'provenance'):
+                ml_[k] = None
+
+
+def _speed_law_tidy(case):
+    """SPEC25 package 9: the keys of the other form of an entered speed law are left out (the
+    page hides them); a law with no form and no coefficient is not described."""
+    t = case.get('tribology')
+    law = t.get('speed_law') if isinstance(t, dict) else None
+    if not isinstance(law, dict):
+        return
+    coeffs = ('e_folding_speed_m_s', 'standstill_excess', 'exponent', 'valid_from_m_s')
+    if law.get('form') is None and all(law.get(k) is None for k in coeffs):
+        t.pop('speed_law')
+        return
+    keep = {'plateau_exponential': ('e_folding_speed_m_s', 'standstill_excess'),
+            'power': ('exponent', 'valid_from_m_s')}.get(law.get('form'), coeffs)
+    for k in coeffs:
+        if k not in keep:
+            law[k] = None
+
+
+def sensitivity_asked(case):
+    """Whether a case asks for the sensitivity run of a set-up check (the app never runs it with
+    the first run: on the set-up path it is offered on the result, SPEC24 package 10)."""
+    sc_ = case.get('setup_check') if isinstance(case, dict) else None
+    return isinstance(sc_, dict) and sc_.get('sensitivity') is not None
+
+
+def with_sensitivity(case, passes='last_checked'):
+    """A copy of a set-up case with the sensitivity run asked for (SPEC24 packages 7 and 8): the
+    passes of open point O9 (the last checked pass by default), every setting, the default
+    number of processes."""
+    out = copy.deepcopy(case)
+    if not isinstance(out.get('setup_check'), dict):
+        raise ValueError('the case has no set-up check')
+    out['setup_check']['sensitivity'] = {'passes': passes, 'settings': None, 'workers': None}
+    return out
 
 
 def _section_questions(path):
@@ -2595,8 +3305,11 @@ def answers_from_case(case):
             origins[q.id] = noted.get(q.key, 'preset')
     _fold_nozzle_answers(case, values, origin)
     values['control_zone_size'] = _control_zone_size(case)
-    return {'name': case.get('name'), 'own_mill': not case.get('synthetic', True),
-            'values': values, 'origins': origins}
+    out = {'name': case.get('name'), 'own_mill': not case.get('synthetic', True),
+           'values': values, 'origins': origins}
+    if case['pass'].get(bproc.ESTIMATE_MARKER):           # SPEC26 review: only when set
+        out[PASS_ESTIMATE_ANSWER] = True
+    return out
 
 
 def _fold_nozzle_answers(case, values, origin):
@@ -2833,8 +3546,10 @@ def reconcile_answers(answers, preset):
     the barrel length and the nozzle pitch) are reset to "Don't know" — never re-mapped — with a
     notice of kind 'reset'. Values that are still accepted by the engine but now lie outside the
     strip or the roll (band positions, band width, incoming ridges, strip centre) are left as
-    entered with a notice of kind 'check'. Nothing is changed silently: the caller shows every
-    notice, and a run is not started while a 'reset' notice is pending."""
+    entered with a notice of kind 'check'; so is, on the set-up path, a starting point whose
+    set-up product differs from its material's (``setup_product_notice``). Nothing is changed
+    silently: the caller shows every notice, and a run is not started while a 'reset' notice
+    is pending."""
     _norm_answers(answers)                         # the same checks as case_from_answers
     answers = answers or {}
     notices = []
@@ -2845,14 +3560,15 @@ def reconcile_answers(answers, preset):
     try:
         case = case_from_answers(probe, preset)
     except (ValueError, TypeError, KeyError):
-        return answers, []                         # validation reports the real problem
+        # validation reports the real problem
+        return answers, setup_product_notice(answers, preset)
     out = copy.deepcopy(answers)
     vals = out.setdefault('values', {})
     try:
         n_header = len(nozzle_layout(case)) if case.get('width_model') else None
         n_cover = _coverage_nozzle_count(case)
     except ValueError:
-        return answers, []
+        return answers, setup_product_notice(answers, preset)
     levels = vals.get('nozzle_levels')
     if n_header is not None and isinstance(levels, list) and len(levels) != n_header:
         vals['nozzle_levels'] = None
@@ -2913,7 +3629,7 @@ def reconcile_answers(answers, preset):
                             'text': f'The strip ({width_mm:.0f} mm) does not fit on the roll '
                                     f'barrel ({barrel * 1000:.0f} mm) where it is placed. Check '
                                     'the strip width, the barrel length or the strip centre.'})
-    return out, notices
+    return out, notices + setup_product_notice(out, preset)
 
 
 # ============================================================================= drawing model
@@ -2921,19 +3637,92 @@ def _nozzle_state(level):
     return 'blocked' if level <= 0 else 'healthy' if level >= 1 else 'weak'
 
 
+# SPEC26 package 3 (A3 (d), A4 (d)): the estimate action of the route and what it costs, in two
+# sentences, where it is offered (the figures are the measurement's, band_process
+# ESTIMATE_SENTENCE: the first demo pass gave 0.0193 instead of 0.03; a test ties them)
+ESTIMATE_COST = (
+    'It is the finished strip\'s strength, the same figure for every pass. Earlier passes are '
+    'softer, so for them it is too high and the friction worked out of the force comes out too '
+    'low (on the example route 0.019 on the first pass against a true 0.030), and that can take '
+    'the thickness check of the whole route with it.')
+ESTIMATE_NO_PRODUCT = ('An estimated flow stress comes from the product: choose it under "Which '
+                       'product is it?" to be offered one.')
+ESTIMATE_ALL_ACTION = 'Use it for every pass without a flow stress'
+# section 0 item 7: one back-out with its two flow-stress ends takes about 90 s per pass on the
+# reduced half-space model (27 to 31 s a back-out) [D, SPEC26: analyst choice, measured once]
+HALF_SPACE_BACKOUT_S = 90
+
+
+def route_estimate(product_id):
+    """The estimated flow stress the route offers for a product (``band_products.
+    estimated_flow_stress``), with its origin in words; None without a product."""
+    if not product_id:
+        return None
+    est = bprod.estimated_flow_stress(product_id)
+    name = bprod.product(product_id).name
+    mpa = from_si(est['value_pa'], 'mpa')
+    if est['origin'] == 'published':
+        origin = f'published, read as {est["read_tag"].replace("_", " ")}'
+        basis = f'{est["basis"][:1].upper()}{est["basis"][1:]}; sources {", ".join(est["sources"])}.'
+    else:
+        origin = 'assumed'
+        basis = ('The catalogue publishes no as-rolled strength for this product: this is the '
+                 'product survey\'s assumed figure.')
+    return {'value_mpa': mpa, 'origin': est['origin'], 'basis': basis,
+            'words': f'Estimated figure for {sentence_name(name)}: {mpa:g} MPa, {origin}.',
+            'cost': ESTIMATE_COST, 'action': ESTIMATE_ACTION, 'all_action': ESTIMATE_ALL_ACTION}
+
+
+def sentence_name(name):
+    """A product name inside a sentence (as the page's ``sentenceName``)."""
+    return re.sub(r'^([A-Z])([a-z]+)(?=[\s,]|$)', lambda m: m.group(1).lower() + m.group(2), name)
+
+
 def _route_model(case):
     """Which route passes ARE the pass where the bands show (``band_width.is_case_pass``, the
-    engine's own test), as entered."""
+    engine's own test), as entered; per row whether it is on a logged force and whether its
+    flow stress is the estimated figure; the estimate the route offers (SPEC26 A3 (d)); the
+    route pass whose force the pass under study takes (3.2); the time a back-out adds on the
+    half-space model (section 0 item 7)."""
     rows = []
     for r in case.get('schedule') or []:
         try:
             same = bool(bw.is_case_pass(case, r))
         except (TypeError, KeyError):
             same = None
-        rows.append({'label': r.get('label'), 'is_pass': same})
+        rows.append({'label': r.get('label'), 'is_pass': same,
+                     'logged_force': r.get('measured_roll_force_n') is not None,
+                     'friction_from_force': r.get('measured_roll_force_n') is not None
+                     and r.get('friction_coefficient') is None,
+                     'estimated': bool(r.get(bproc.ESTIMATE_MARKER)),
+                     'flow_stress_empty': r.get('mean_flow_stress_pa') is None})
     hard, trib = case.get('hardening') or {}, case.get('tribology') or {}
+    p = case['pass']
+    src = pass_force_row(dict(case, **{'pass': dict(p, friction_coefficient=None)}))
+    from_row = (src.get('label') if src is not None and p.get('friction_coefficient') is None
+                and p.get('measured_roll_force_n') is not None else None)
+    n_back = sum(1 for r in rows if r['friction_from_force']) + (
+        1 if from_row is None and p.get('friction_coefficient') is None
+        and p.get('measured_roll_force_n') is not None else 0)
+    bm = (case.get('model_options') or {}).get('bite_model')
+    extra = ''
+    if n_back and bm in ('half_space', 'auto_half_space') and not trib.get('use_computed_friction'):
+        extra = (f'{n_back} pass{"es" if n_back > 1 else ""} take{"" if n_back > 1 else "s"} '
+                 'the friction from a logged force on the half-space roll-gap model: about '
+                 f'{n_back * HALF_SPACE_BACKOUT_S / 60:.0f} min more before the result (about '
+                 f'{HALF_SPACE_BACKOUT_S} s a pass'
+                 + (', where the standard model stops' if bm == 'auto_half_space' else '') + ').')
     return {'rows': rows, 'computed_replaces': bool(hard.get('use_computed_flow_stress'))
-            or bool(trib.get('use_computed_friction'))}
+            or bool(trib.get('use_computed_friction')),
+            'estimated': sum(1 for r in rows if r['estimated']),
+            'logged_force': sum(1 for r in rows if r['logged_force']),
+            'flow_stress_empty': sum(1 for r in rows if r['flow_stress_empty']),
+            'estimate': route_estimate((case.get('material') or {}).get('product')),
+            'estimate_no_product': ESTIMATE_NO_PRODUCT,
+            'pass_estimated': bool(p.get(bproc.ESTIMATE_MARKER)),
+            'pass_friction_from_row': (PASS_FRICTION_FROM_ROW.format(name=f'"{from_row}"')
+                                       if from_row is not None else ''),
+            'extra_time': extra}
 
 
 SIDE_QUESTIONS = ('orientation', 'continuity', 'exit_gauge', 'exit_speed', 'product')
@@ -3027,6 +3816,7 @@ def drawing_model(case, starting_point=None):
     out['side'] = _side_model(case, edge, starting_point)
     out['shapemeter'] = _shapemeter_layout(case)
     out['addons'] = addon_status(case)
+    out['setup'] = setup_input_model(case)
     out['control_zones'] = _control_zone_layout(case)
     out['spray_rows'] = _spray_rows_layout(case)
     out['roll_outline'] = _roll_outline(case)
@@ -3121,7 +3911,10 @@ PROFILES = {
                            'them',
                            'the fine roll-model slices: 40 mm across the strip body and 20 mm '
                            'at the strip edges and beyond them, instead of 20 and 10 mm (only '
-                           'when the case does not set its own)']},
+                           'when the case does not set its own)',
+                           'the sensitivity run of the set-up check on the other checked '
+                           'passes: the quick run computes it for the last checked pass only '
+                           '(when the case asks for more)']},
     'detailed': {'label': 'Detailed', 'description': 'The case as entered, with the engine\'s '
                  'own settings (slower: up to a few minutes).', 'left_out': []},
 }
@@ -3166,6 +3959,13 @@ def apply_profile(case, profile):
                 out['pass']['width_m'] > 2 * QUICK_STACK_NUMERICS['edge_zone_m']:
             rs_['numerics'] = dict(QUICK_STACK_NUMERICS)
             changed.append(PROFILES['quick']['left_out'][6])
+        # SPEC24 package 10: the sensitivity run of the set-up check on the last checked pass
+        # (open point O9); its states use the roll-model slices above, as every sub-state does
+        scs = out.get('setup_check')
+        sens = scs.get('sensitivity') if isinstance(scs, dict) else None
+        if isinstance(sens, dict) and sens.get('passes') not in (None, 'last_checked'):
+            sens['passes'] = 'last_checked'
+            changed.append(PROFILES['quick']['left_out'][7])
     return out, changed
 
 
@@ -3787,6 +4587,16 @@ FLAGS = {
         'A friction value was worked out from the roll force (and slip or torque where '
         'entered) of your pass records; it is shown only and used nowhere.',
         'To use it, enter it as the pass friction yourself.'),
+    'FRICTION_FROM_LOGGED_ROLL_FORCE': (
+        'The friction of at least one pass was worked out from the roll force you logged for '
+        'it, in a screening roll-gap model; it depends on the flow stress you gave.',
+        'Read that friction with its flow-stress dependence (shown per pass); where the work '
+        'rolls touch outside the strip it is too high.'),
+    'FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS': (
+        'The flow stress of at least one route pass is the estimated figure (the finished '
+        'strip\'s strength), not a value of your mill.',
+        'Earlier passes are softer than the finished strip: enter their flow stress where you '
+        'have it.'),
     'FORWARD_SLIP_INSENSITIVE_TO_FRICTION_IN_THIS_REGIME': (
         'With a no-slip zone the forward slip hardly depends on friction; the force is the '
         'better indicator here.', 'Trust the friction from force more than the one from slip.'),
@@ -4175,6 +4985,11 @@ FLAGS = {
         'At the strip edge the model\'s tension falls below zero; the edge would be slack, which '
         'this model cannot describe.',
         'Read the edge as loose; no edge tension is given.'),
+    'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL': (
+        'At the strip edge the model\'s tension reaches the flow stress of the pass; the edge '
+        'would yield, which this model cannot describe.',
+        'Read the edge as very tight; no edge tension is given. Check the roll shape and the '
+        'edge drop at the strip edges.'),
     # SPEC23 package 9
     'SPRAY_ROWS_MODELLED': (
         'The spray header was entered with several rows per roll; each row cools with its own '
@@ -4202,10 +5017,70 @@ FLAGS = {
     'FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE': (
         'No published pinhole limit was found for this final gauge in at least one standard.',
         'Agree the pinhole limit with the customer; no limit is assumed.'),
+    # SPEC24 package 4: the set-up check (a table of margins, not a verdict)
+    'SET_UP_CHECKED': (
+        'The set-up was checked against the product\'s published limits, pass by pass.',
+        'Read the set-up table; each row is a screening margin, not a prediction.'),
+    'SET_UP_OUTSIDE_A_LIMIT': (
+        'On at least one pass a value is outside a published or entered limit.',
+        'Look at the rows outside the limit first; check the value and the limit behind each.'),
+    'SET_UP_DEPENDS_ON_UNKNOWN_ESTIMATE': (
+        'On at least one pass the tool has two estimates and the limit lies between them.',
+        'Which estimate holds has not been measured for this case; treat that row as open.'),
+    'PASS_OUTSIDE_MODEL_RANGE_DOUBTFUL': (
+        'On at least one pass the roll-gap model is outside its range, so that pass\'s values '
+        'are doubtful.',
+        'The rows of that pass are kept; read them as rough guides only.'),
+    'PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE': (
+        'This product is usually rolled on another kind of mill than one stand, or is a layered '
+        'strip, which the tool does not model.',
+        'The table is for the passes as entered; it does not cover the coupled or clad mill.'),
+    'LAST_PASS_DOUBLED_NOT_CHECKED': (
+        'The last pass is doubled; the tool checks the route up to the pass before it.',
+        'The doubled pass and its marks are outside the tool.'),
+    # SPEC25 package 2: along the coil (the coil timeline)
+    'ALONG_COIL_CHECKED': (
+        'The passes were followed along the coil: thread, ramps, run, slow-down and tail.',
+        'Read the times and lengths as what follows from the speeds, ramps and coil sizes '
+        'entered; nothing of the strip or the rolls is solved along them.'),
+    # SPEC24 package 10: the flags of the set-up check's sensitivity run (its own block)
+    'SENSITIVITY_STATE_FAILED': (
+        'At least one re-solved state of the sensitivity run did not finish; the settings that '
+        'needed it say so and give no number.',
+        'Read the settings marked "a state did not finish" as open; the other settings stand.'),
+    'LINK_TABLE_CONTRADICTED': (
+        'A setting the tool lists as having no link to a value changed that value in the '
+        're-solved states; that cell is shown with its number.',
+        'Read that setting\'s numbers as the model gives them; the list of links needs a '
+        'look by the tool\'s maintainers.'),
+    'HEATERS_NOT_IN_HEAT_SHARE': (
+        'Edge heaters are entered, and their heat is not in the computed heat share that the '
+        'friction-law end of the sensitivity run uses.',
+        'Read the strip temperature at that end without the heaters\' part.'),
+    'FRICTION_LAW_END_NOT_FORMED': (
+        'The second friction assumption of the sensitivity run could not be formed for this '
+        'pass; speed, oil temperature and roughness are shown at the case\'s own friction only.',
+        'Read those settings at the one end shown; the other end is missing, not zero.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 
 GLOSSARY = {
+    # SPEC26 package 3: the sheet roll-gap model named in the friction sentences
+    'Hitchcock': 'The classic rule for how much the work roll flattens under the roll force; '
+                 'the sheet roll-gap model uses it.',
+    # SPEC25 package 9: along the coil
+    'threading': 'Leading the strip head through the roll gap to the rewind reel, at a low speed.',
+    'ramp': 'The change of the rolling speed from thread speed to the run speed, or back.',
+    'tail-out': 'The end of the coil leaving the entry reel at the tail speed.',
+    'heel': 'The wraps left on the entry spool at the end, not rolled.',
+    'inertia compensation': 'The extra reel torque a drive adds to speed the coil up or slow it '
+                            'down, so that the strip tension stays at its set value.',
+    'bearing oil film': 'The oil film in the backup-roll bearings; it thickens with speed and '
+                        'closes the roll gap a little.',
+    'gear ratio': 'The motor speed over the reel speed; 1 for a motor on the reel shaft.',
+    'friction end': 'One assumption on how friction changes with speed; the tool shows each one '
+                    'separately, never as a range.',
+    'bender range': 'The lowest and highest roll bending the mill can apply.',
     'control zone': 'The nozzles one spray valve switches together.',
     'dwell time': 'The shortest time a spray valve stays on or off once switched.',
     'valve dead band': 'A flatness error small enough that the control leaves the valves alone.',
@@ -4229,11 +5104,8 @@ GLOSSARY = {
     'span': 'The free length of strip between the roll gap and the next roll.',
     'flatness roll zone': 'One measuring section of a flatness (shapemeter) roll across the '
                           'strip; it shows the average flatness over its width.',
-    'I-unit': 'The unit of flatness: a length difference of 1 in 100 000 between strip fibres.',
     'film ratio': 'Oil film thickness divided by the combined roughness of roll and strip: below '
                   'about 1 the surfaces touch through the oil.',
-    'forward slip': 'How much faster the strip leaves the roll gap than the roll surface moves '
-                    '(strip speed over roll speed, minus 1).',
     'heat share': 'The part of the heat made in the roll gap that stays in the strip; the rest '
                   'goes into the rolls.',
     'half-space model': 'A more detailed foil roll-gap model that treats roll and strip surfaces '
@@ -4283,6 +5155,17 @@ GLOSSARY = {
     'data sheet': 'The mill maker\'s list of what the mill can do (largest force, speeds, reel '
                   'tensions, roll and strip sizes).',
     'forward slip': 'How much faster the strip leaves the roll gap than the roll surface turns.',
+    # SPEC24 package 10: the set-up check
+    'margin': 'The room left between a value and its limit (or how far the value is past it), '
+              'in the limit\'s unit or as a share of the limit.',
+    'tolerance class': 'One line of a product standard\'s thickness tolerances, for a range of '
+                       'gauges or widths (for example "ultra-high precision").',
+    'judged by weight': 'A thickness tolerance checked by weighing a piece of known size, so '
+                        'it applies to the mean gauge over the piece, not to every spot.',
+    'doubled pass': 'A last pass rolled with two sheets in one roll gap; the tool models one '
+                    'sheet and does not check it.',
+    'screening model': 'A simplified model that ranks and compares quickly; its numbers are '
+                       'not plant measurements and are not a verdict.',
 }
 
 
@@ -4664,8 +5547,17 @@ def _trust(result, causes, origins, own_mill, asked, answered):
         caps.append((level, reason))
     if 'SYNTHETIC_INPUTS' in flags:
         cap('LOW', 'The inputs are synthetic or typical values, not measured on your mill.')
+    # SPEC26 3.2 and A3 (d): a friction backed out of a logged force counts as neither measured
+    # nor left at the typical value; an estimated flow stress behind it is not the mill's own
+    case_rows = [r for r in ((result.get('process') or {}).get('route_friction') or {}).get(
+        'rows') or [] if isinstance(r, dict) and r.get('is_case_pass')]
+    backed = any(r.get('friction_source') == 'backed_out_of_logged_force' for r in case_rows)
+    if any(r.get('flow_stress_source') == 'estimated' for r in case_rows):
+        cap('LOW', 'The flow stress behind the friction of the pass where the bands show is the '
+                   'estimated figure (the finished strip\'s strength), not a value of your mill.')
     mill_first = [q for q in QUESTIONS if q.step == 'mill' and q.ask_first and q.origin_tracked
-                  and q.key in origins]
+                  and q.key in origins
+                  and not (backed and q.key == 'pass.friction_coefficient')]
     preset_mill = [q.wording for q in mill_first if origins.get(q.key) == 'preset']
     if preset_mill:
         cap('LOW', f'{len(preset_mill)} of the {len(mill_first)} key mill values are left at '
@@ -5285,6 +6177,55 @@ def _friction_records_view(result):
             'what_words': ('An identified friction absorbs every error of the roll-gap model, '
                            'of the entered flow stress and of the records themselves; the tool '
                            'cannot check the entered numbers.')}
+
+
+def _route_friction_view(result):
+    """SPEC26 3.3, the causes path: "Friction of the route passes", only when
+    ``process.route_friction`` is supplied. Per pass with a logged force one short line (the
+    friction used and where it came from), the held line, the full sentences; the pass under
+    study once (its route row when one is the pass, named as the pass where the bands show)."""
+    rf = (result.get('process') or {}).get('route_friction')
+    if not _good(rf) or not isinstance(rf.get('rows'), list) or not rf['rows']:
+        return {'available': False}
+    rows = rf['rows']
+    names, _ = pass_names(result.get('inputs') or {})
+    # the pass under study once: the engine's own record of it; a route row that is the same
+    # pass (one back-out, the same friction) is not repeated
+    has_pass = any(r.get('label') == scheck.CASE_PASS_LABEL for r in rows)
+    out = []
+    for r in rows:
+        if has_pass and r.get('is_case_pass') and r.get('label') != scheck.CASE_PASS_LABEL:
+            continue
+        # passes named by their gauges, as every view of this path names them
+        name = (names.get(scheck.CASE_PASS_LABEL) if r.get('is_case_pass')
+                else names.get(r.get('label'), r.get('label')))
+        fl = friction_lines(r, marks=False)
+        ends = (r.get('flow_stress_ends') or {})
+        e = [x.get('value') for x in (ends.get('lower') or {}, ends.get('higher') or {})
+             if isinstance(x, dict) and x.get('status') == 'FOUND']
+        used = r.get('friction_used')
+        out.append({'label': name, 'line': fl['line'], 'held': fl['held'],
+                    'details': fl['details'], 'used': used, 'source': fl['source'],
+                    'ends': ([min(e + [used]), max(e + [used])] if e and _isnum(used) else None),
+                    'contact': fl['range'], 'estimated': fl['estimated']})
+    n = sum(1 for x in out if x['source'] == 'backed_out_of_logged_force')
+    k = sum(1 for x in out if x['source'] == 'backed_out_of_logged_force' and x['estimated'])
+    law = sum(1 for x in out if x['source'] == 'computed_closure')
+    take = (f'The friction of {n} of the {len(out)} passes with a logged roll force was worked out '
+            'of that force in a screening roll-gap model; each moves with the flow stress it '
+            'rests on' + (f', and {k} of them {"rests" if k == 1 else "rest"} on the estimated flow '
+                                'stress' if k else '')
+            + '.') if n else ('No friction was worked out of a logged roll force: every pass '
+                              'with one keeps the friction it has, and the force is compared '
+                              'beside it.') if not law else (
+        'No friction was worked out of a logged roll force: '
+        + ('every pass with one' if law == len(out) else f'{law} of the {len(out)} passes with one')
+        + ' takes its friction from the tool\'s friction law, as the case asks, and the friction '
+          'the force would give is shown beside it.')
+    return {'available': True, 'rows': out, 'takeaway': take,
+            'held': (f'Only the {_held_item()} is held by a logged force; every other result of '
+                     'a pass that uses the roll gap moves with its flow stress.'),
+            'limitations': [clean(x) for x in rf.get('limitations') or []]}
 
 
 def _heat_share_view(result):
@@ -6113,6 +7054,7 @@ STACK_CAVEAT = ('Both estimates are shown because the tool does not know which h
 EDGE_STATUS_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT':
                      'tight, above the limit you entered', 'EDGE_AT_MEAN_TENSION':
                      'at the mean tension', 'LOOSE_EDGE': 'loose'}
+# (the two outside-the-model words are worded in the edge sentence itself)
 HELD_RESULT_WORDS = {'screw_load': 'the screw load', 'screw_position': 'the screw position',
                      'centre_gauge': 'the centre gauge'}
 
@@ -6371,6 +7313,9 @@ def _roll_stack_view(result):
         if sides and all(s.get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL' for s in sides):
             edge = ('The model\'s strip edge comes out slack: outside what this linear model can '
                     'say, so no edge tension is given.')
+        elif sides and all(s.get('status') == 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL' for s in sides):
+            edge = ('The model\'s strip edge comes out so tight that it would yield: outside what '
+                    'this linear model can say, so no edge tension is given.')
         elif sides and all(s.get('tension_deviation_pa') is not None for s in sides):
             edge = ('The strip edge pulls '
                     + _span([s['tension_deviation_pa'] / 1e6 for s in sides],
@@ -6379,7 +7324,9 @@ def _roll_stack_view(result):
                     + ', '.join(dict.fromkeys(EDGE_STATUS_WORDS.get(s.get('status'), 'reported')
                                               for s in sides)) + ').')
         elif sides:
-            edge = ('The strip edge comes out slack in one estimate (outside what this linear '
+            how = ('slack' if any(s.get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL'
+                                  for s in sides) else 'tight enough to yield')
+            edge = (f'The strip edge comes out {how} in one estimate (outside what this linear '
                     'model can say) and is reported in the other.')
     if edge:
         meaning.append(edge)
@@ -6576,6 +7523,10 @@ CARD_SPECS = (
      'the bands your measured roll profile would make'),
     ('records', 'friction_records_view', 'pass_records', 'Friction from your pass records',
      'which friction your logged force and slip correspond to'),
+    # SPEC26 package 3: beside it, from the roll forces of the route (no quiet line: its input
+    # is the route, not this group)
+    ('routefriction', 'route_friction_view', 'pass_records', 'Friction of the route passes',
+     None),
     ('friction', 'friction_view', 'oil_data', 'A friction or oil-film stripe',
      'the band a local friction difference could make'),
     ('rollsurface', 'roll_surface_view', 'sprays', 'The roll surface within one turn',
@@ -6778,6 +7729,34 @@ def _cards_from_views(views, result):
                   [_ref('case', 'friction of the case')]),
             [r['text'] for r in v['rows'][1:]] + [v['what_words']],
             [r['text'] for r in v['rows']], caveat=v['caveat']))
+    v = views.get('route_friction_view') or {}
+    if v.get('available'):
+        cards.append(_card(
+            'routefriction', 'Friction of the route passes', 'pass_records', v['takeaway'],
+            'Dot: friction used; line: a 5 % lower and higher flow stress; open bar: the '
+            'roll-contact range; never added together.',
+            _spec({'type': 'route_friction',
+                   'rows': [{'label': r['label'], 'used': r['used'], 'ends': r['ends'],
+                             'contact': r['contact'], 'line': r['line']} for r in v['rows']]},
+                  {'title': 'friction coefficient', 'unit': None, 'dimensionless': True},
+                  {'title': 'pass', 'unit': None, 'categories': True},
+                  [m for m in (_mk('used', 'friction used', 'circle', 'solid', 'blue'),
+                               _mk('ends', 'at a 5 % lower and higher flow stress', 'line',
+                                   'solid', 'purple'),
+                               _mk('contact', 'range from the roll contact', 'bar', 'open',
+                                   'orange'))
+                   if m['id'] == 'used' or any(r.get(m['id']) for r in v['rows'])]),
+            ['The dot is the friction used. The line: the friction at a 5 % lower and a 5 % '
+             'higher flow stress with the same force. The open bar, where the work rolls touch: '
+             'the range the force allows from the roll contact alone. The two are separate '
+             'uncertainties and are not added.']
+            + [d for r in v['rows'] for d in [f'{r["label"]}: ' + ' '.join(r['details'])]]
+            + v['limitations'],
+            [f'{r["label"]}: {r["line"]}' for r in v['rows']], caveat=v['held'],
+            lines=[{'label': r['label'], 'line': r['line'], 'held': r['held']}
+                   for r in v['rows']],
+            source_words='From the roll forces you logged in the route (step "What are you '
+                         'rolling?").'))
     v = views['friction_view']
     if v.get('left_out'):
         cards.append(_card(
@@ -7463,6 +8442,138 @@ def addon_status(case):
     return out
 
 
+def _setup_line(vals):
+    """The one-line state of "What the product must meet" (None: nothing filled in)."""
+    bits = []
+    if not _empty(vals.get('thickness_class')):
+        bits.append('a tolerance class')
+    if not _empty(vals.get('thickness_tolerance')):
+        bits.append(f'your tolerance ±{_f3(vals["thickness_tolerance"])} %')
+    if not _empty(vals.get('flatness_limit')):
+        bits.append(f'flatness at most {_f3(vals["flatness_limit"])} I-units')
+    if not _empty(vals.get('pinhole_standard')) or not _empty(vals.get('pinhole_grade')):
+        bits.append('the pinhole order')
+    if not _empty(vals.get('weighed_piece_length')):
+        bits.append('the weighed piece')
+    n = sum(1 for q in SETUP_ADDON_GROUPS[0][3] if q.startswith('disturbance_')
+            and not _empty(vals.get(q)))
+    if n:
+        bits.append(f'{n} disturbance size{"s" if n > 1 else ""}')
+    return ', '.join(bits) or None
+
+
+def setup_input_model(case):
+    """What the set-up path's inputs show, from the BUILT case: the line of the new group and
+    the thickness tolerance classes of the chosen product (the choice of ``thickness_class``),
+    each with its standard, the gauges it applies to and how its source was read."""
+    answers = answers_from_case(case)
+    line = _setup_line(answers['values'])
+    pid = ((case.get('setup_check') or {}).get('product') if isinstance(
+        case.get('setup_check'), dict) else None) or case['material'].get('product')
+    classes = []
+    if pid:
+        try:
+            for c in stg.thickness_classes(pid):
+                band = c.get('gauge_band')
+                where = ''
+                if band:
+                    lo, hi = band.get('low_m'), band.get('high_m')
+                    where = (f'{scheck.q(lo, "m")} to {scheck.q(hi, "m")}' if lo and hi else
+                             f'up to {scheck.q(hi, "m")}' if hi else
+                             f'above {scheck.q(lo, "m")}' if lo else '')
+                pm = (scheck.q(c['plus_minus'], 'fraction') if c.get('kind') == 'relative'
+                      else scheck.q(c['plus_minus'], 'm') if c.get('kind') == 'absolute'
+                      else '')
+                classes.append({'name': c['name'], 'plus_minus': ('±' + pm) if pm else '',
+                                'gauges': where, 'sources': list(c.get('sources') or []),
+                                'read_tag': c.get('read_tag') or ''})
+        except (ValueError, KeyError, TypeError):
+            classes = []
+    out = {'product_targets': {'filled': line is not None, 'summary': line or 'not filled in: '
+                               'the catalogue\'s classes of the product are used'},
+           'product': pid, 'thickness_classes': classes}
+    out.update(coil_run_input_model(case))
+    return out
+
+
+# SPEC25 package 9: what "Along the coil" adds to the table run, measured through the engine's
+# set-up path on the along-coil worked example (development machine, 4 cores, F2 followed):
+# quick 18.5 s -> 31.2 s, detailed 43.5 s -> 82.7 s; said as an estimate per pass followed
+ALONG_COIL_ADDED_S = {'quick': 13, 'detailed': 39}   # [D, SPEC25: analyst choice] measured once
+
+
+def _missing_coil_inputs(case, ac):
+    """The coil-run questions still needed for a timeline (their wording), with the brief's two
+    fallbacks (the entry coil of the pass under study, the cores of the gauge-control reels)."""
+    miss = []
+    for k in ('thread_speed_m_s', 'thread_length_m', 'tension_on_time_s', 'tail_speed_m_s',
+              'tail_length_m', 'heel_wraps'):
+        if ac.get(k) is None:
+            miss.append(QUESTION_BY_KEY['setup_check.along_coil.' + k].wording)
+    for side, w in (('up', 'How fast the mill speeds up (a rate or a time)'),
+                    ('down', 'How fast the mill slows down (a rate or a time)')):
+        if ac.get(f'ramp_{side}_m_s2') is None and ac.get(f'ramp_{side}_time_s') is None:
+            miss.append(w)
+    reels = (case.get('foil_gauge_control') or {}).get('reels') or {}
+    for k, side in (('entry_core_radius_m', 'entry'), ('exit_core_radius_m', 'exit')):
+        if ac.get(k) is None and (reels.get(side) or {}).get('core_radius_m') is None:
+            miss.append(QUESTION_BY_KEY['setup_check.along_coil.' + k].wording)
+    if ac.get('entry_coil_radius_m') is None and \
+            (case.get('kinematics') or {}).get('entry_coil_diameter_m') is None:
+        miss.append(QUESTION_BY_KEY['setup_check.along_coil.entry_coil_radius_m'].wording)
+    return miss
+
+
+def coil_run_input_model(case):
+    """The one-line state of the three folds of "Your mill" on the set-up path (from the BUILT
+    case) and the ready line's words about "Along the coil"."""
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    ac = sc_.get('along_coil')
+    if isinstance(ac, dict):
+        n = sum(1 for k in AC_TIMELINE_KEYS if ac.get(k) is not None)
+        miss = _missing_coil_inputs(case, ac)
+        coil = {'filled': True, 'needs': miss,
+                'summary': (f'{n} value{"s" if n != 1 else ""} entered; ' + (
+                    'still needed for the timeline: ' + '; '.join(m.lower() for m in miss)
+                    if miss else 'enough for the timeline'))}
+        each = ac.get('passes') == 'all' or (isinstance(ac.get('passes'), list)
+                                             and len(ac['passes']) > 1)
+        which = ('each pass followed' if each else _short(ac['passes'][0])
+                 if isinstance(ac.get('passes'), list) else 'the last pass')
+        ready = ('It includes "Along the coil" for ' + which + ': on the worked '
+                 f'example that adds about {ALONG_COIL_ADDED_S["quick"]} s to a quick run and '
+                 f'about {ALONG_COIL_ADDED_S["detailed"]} s to a detailed one'
+                 + (' per pass' if each else '') + ' (measured on the development machine; '
+                 'an estimate, not a promise).')
+    else:
+        coil = {'filled': False, 'needs': [],
+                'summary': 'not filled in: "Along the coil" is not computed'}
+        ready = ''
+    ml_ = case.get('mill_limits') if isinstance(case.get('mill_limits'), dict) else {}
+    bits = []
+    for k, name in (('entry_reel_drive', 'unwind'), ('exit_reel_drive', 'rewind')):
+        d = ml_.get(k)
+        if not isinstance(d, dict):
+            continue
+        lims = sum(1 for x in ('max_motor_torque_n_m', 'min_motor_torque_n_m',
+                               'max_motor_power_w', 'max_motor_speed_rad_s')
+                   if d.get(x) is not None)
+        bits.append(f'{name}: ' + ('gear ratio entered' if d.get('gear_ratio') is not None
+                                   else 'no gear ratio, so "not computed"')
+                    + (f', {lims} limit{"s" if lims != 1 else ""}' if lims else ''))
+    reels = {'filled': bool(bits), 'summary': '; '.join(bits) if bits else
+             'not filled in: without a gear ratio the reels read "not computed"'}
+    law = ((case.get('tribology') or {}).get('speed_law'))
+    if isinstance(law, dict) and law.get('form'):
+        speed = {'filled': True, 'summary': f'{SPEED_LAW_WORDS[law["form"]].lower()}; from: '
+                                            f'{law.get("provenance") or ""}'}
+    else:
+        speed = {'filled': False, 'summary': 'not filled in: the tool\'s own two friction ends '
+                                             'only'}
+    return {'coil_run': coil, 'reel_drives': reels, 'speed_law': speed,
+            'along_coil_ready': ready}
+
+
 SECTION_WORDS = {'chatter': 'Chatter (roll-stack vibration) checks',
                  'levers': 'What-would-change table for chatter',
                  'gauge_control': 'Gauge control', 'drive': 'Drive train',
@@ -7613,6 +8724,1416 @@ def _rename_passes(obj, names, codes):
     return obj
 
 
+# ============================================================================= the set-up path
+# SPEC24 package 10. The views of a set-up check for the page. Words, order and status marks are
+# those of the report's set-up part (package 9): its text helpers are called here, so the app and
+# the report say the same thing; the page receives words and numbers, never HTML. Every number is
+# read from the result; nothing is recomputed. No verdict: a margin from a screening model against
+# a literature or entered limit.
+WAYS_IN = (
+    ('causes', 'Find causes of bands or marks on the strip',
+     'Tell us what you see; the tool shortlists the causes that fit and what to check next.',
+     'see'),
+    ('setup', 'Check a set-up',
+     'Enter the product, the passes and the mill; the tool shows, pass by pass, how close each '
+     'published limit is, from a screening model. It is not a verdict.', 'rolling'),
+)
+WAY_IDS = tuple(w[0] for w in WAYS_IN)
+SETUP_STEPS = ('rolling', 'mill')
+SETUP_EXAMPLES = (
+    ('example_setup_check', 'band_diagnosis_setup_check.json',
+     'Worked example: checking the battery-foil route',
+     'The mill-data example\'s route S1 to F2 (stock route assumed), checked pass by pass '
+     'against the published limits of Li-ion collector foil and the mill data sheet. Running it '
+     'computes the table; what moves it is offered afterwards as its own step. The mill values '
+     'are synthetic.'),
+    # SPEC25 package 9
+    ('example_along_coil', 'band_diagnosis_along_coil.json',
+     'Worked example: following the battery-foil pass along its coil',
+     'The checked battery-foil route with the final pass F2 followed along its coil: threading, '
+     'the ramps, the run, the slow-down and the tail, with a direct drive assumed for both '
+     'reels. Running it computes the table and "Along the coil". Every mill and coil value is '
+     'synthetic, not a mill.'),
+    # SPEC26 package 3
+    ('example_setup_forces', 'band_diagnosis_setup_check_forces.json',
+     'Worked example: the battery-foil route from logged roll forces',
+     'The battery-foil route S1 to F2 with a roll force logged for every pass and no friction '
+     'entered: the tool works each pass\'s friction out of its force. The forces are synthetic '
+     '(what the tool computes for the set-up example at friction 0.03, rounded), not a mill. It '
+     'opens at once; a quick check took about 20 s and a detailed one about 43 s on the '
+     'development machine.'),
+)
+SETUP_WORDS = {
+    'route_help': 'The passes in rolling order; the last one makes the product. Each pass is '
+                  'checked as its own case.',
+    'route_wording': 'The passes of the route, in rolling order',
+    'product_help': PRODUCT_REQUIRED_TEXT + ' The tool compares every pass with the published '
+                    'limits of this product, and the last pass with what the product must meet.',
+    'pass_heading': 'The pass under study',
+    'pass_howto': 'One pass of the route that the tool computes in full (its roll stack, shape '
+                  'and coil); "Study this pass" in the route copies a pass here. Every other '
+                  'pass of the route is computed as its own case.',
+    'side_note': 'The result will be margins from a screening model against published or '
+                 'entered limits, pass by pass: not a verdict on the product.',
+    'run_label': 'Check the set-up',
+}
+SETUP_STAGES = ('Checking the inputs', 'The pass under study',
+                'Every other pass of the route, each as its own case',
+                'Each pass against the limits of the product and the mill')
+SENSITIVITY_STAGES = SETUP_STAGES + (
+    'The pass re-solved with each setting moved, two steps each way',
+    'Each window checked by one more re-solved state')
+SETUP_STATEMENT = breport.SC_STATEMENT
+SETUP_KIND_ORDER = tuple(breport.SC_KINDS)
+CANNOT_SAY = (       # status -> the collapsed line's words, one check / several checks
+    ('SET_BEFORE_OR_AFTER_ROLLING', 'is set before or after rolling; the tool cannot say',
+     'are set before or after rolling; the tool cannot say'),
+    ('NO_MODEL', 'has no model in the tool', 'have no model in the tool'),
+    ('LIMIT_ONLY_NO_MODEL', 'has a published limit and no model in the tool',
+     'have a published limit and no model in the tool'),
+    ('NO_PUBLISHED_LIMIT', 'has no published limit', 'have no published limit'),
+    ('INFORMATION_ONLY', 'has a published window, for information only',
+     'have a published window, for information only'),
+    ('LIMIT_NOT_ENTERED', 'has no limit entered (the mill\'s data sheet or the oil data)',
+     'have no limit entered (the mill\'s data sheet or the oil data)'),
+    ('NOT_ASSESSED_NEEDS_YOUR_VALUE', 'needs your value', 'need your value'),
+    ('LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'has its limit in another unit or condition: not '
+     'compared', 'have their limit in another unit or condition: not compared'),
+    ('NOT_ASSESSABLE', 'cannot be assessed on this pass', 'cannot be assessed on this pass'),
+    ('CASE_PASS_ONLY', 'is computed for the pass under study only',
+     'are computed for the pass under study only'),
+    ('ARISES_IN_DOUBLED_PASS_NOT_MODELLED', 'arises in the doubled pass: not modelled',
+     'arise in the doubled pass: not modelled'),
+    ('NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED', 'depends on whether the last pass is doubled, '
+     'which is not entered', 'depend on whether the last pass is doubled, which is not '
+     'entered'),
+)
+SETUP_HOW_TO_READ = (
+    'Each line compares one model value of the pass with one limit. The bar is the margin as a '
+    'share of the limit: to the right of the middle line the room left, to the left how far the '
+    'value is past it (a "›" marks more than the whole limit). Two estimates are drawn together '
+    'as one bar from the one to the other. Hover, tap or tab to a bar for the value, the limit '
+    'and where it comes from.')
+SETUP_LEGEND_ORIGINS = ('entered', 'published', 'computed', 'tool_threshold')
+
+
+_NOT_VALIDATED = re.compile(r'\bnot validated\b')
+
+
+def _no_verdict_words(obj):
+    """The set-up views say "not checked" where an engine source note says "not validated" (no
+    verdict word reaches the page, SPEC24 package 10); every other word unchanged."""
+    if isinstance(obj, str):
+        return _NOT_VALIDATED.sub('not checked', obj)
+    if isinstance(obj, list):
+        return [_no_verdict_words(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _no_verdict_words(v) for k, v in obj.items()}
+    return obj
+
+
+def _sv_kind_words(row):
+    kind, w = breport.sc_status_words(row)
+    return kind, clean(w)
+
+
+def _short(label):
+    return breport._sc_short_label(label)
+
+
+def _bar(row):
+    """The margin bar of a row: the margin as a share of its limit, clipped at the whole limit
+    each way (``beyond_*`` marks the clip); None for a row without a share (a temperature, the
+    touching rolls, a check without a number). Drawn from the same numbers as the label (L17)."""
+    if row.get('class_id') in breport.SC_KISS:
+        return None
+    fr = row.get('margin_fraction_range')
+    if fr and len(fr) >= 2 and all(_isnum(x) for x in fr[:2]):
+        a, b = sorted(fr[:2])
+    elif _isnum(row.get('margin_fraction')):
+        a = b = row['margin_fraction']
+    else:
+        return None
+    return {'lo': max(-1.0, min(1.0, a)), 'hi': max(-1.0, min(1.0, b)),
+            'beyond_lo': a < -1.0, 'beyond_hi': b > 1.0}
+
+
+def _isnum(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _limit_words(row):
+    lim = breport._sc_limit(row)
+    if lim:
+        return lim
+    st = row.get('status')
+    if st in breport.SC_MARGIN_STATUSES:
+        return 'a check without a number'
+    if st in ('NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING') and \
+            (row.get('limit_source') or {}).get('sources'):
+        return 'published (see details)'
+    return breport.SC_NO_LIMIT.get(st, 'not compared')
+
+
+def _value_words(row):
+    v = breport._sc_value(row)
+    if v:
+        return v
+    st = row.get('status')
+    if st in breport.SC_MARGIN_STATUSES:
+        within, outside = breport.SC_NO_NUMBER.get(row.get('class_id'), ('within', 'outside'))
+        return outside if breport.sc_status_kind(row) == 'outside' else within
+    return breport.SC_NO_VALUE_WORDS.get(st, 'no value')
+
+
+def _row_view(row, sc_, label, names, weakest=None):
+    kind, words_ = _sv_kind_words(row)
+    cond = breport._sc_condition(row, sc_, label)
+    origin = row.get('limit_origin') if breport._sc_has_limit(row) else None
+    src = row.get('limit_source') or {}
+    source = breport._sc_title(row)
+    details = [breport.sc_plain(row.get('sentence') or '', names)]
+    for e in row.get('estimates') or []:
+        if e.get('value') is not None and len(row.get('estimates') or []) > 1:
+            details.append(breport.sc_plain(e.get('name') or '', names) + ': '
+                           + scheck.q(e['value'], row.get('value_unit') or ''))
+    if src.get('standard') or src.get('sources'):
+        details.append('Limit: ' + breport.sc_plain(src.get('standard') or '', names)
+                       + (f'; {src["note"]}' if src.get('note') else '')
+                       + (f'. Sources: {", ".join(src["sources"])}' if src.get('sources') else '')
+                       + (f', read as {src["read_tag"]}' if src.get('read_tag') else '') + '.')
+    name = row.get('plain_name') or row.get('name') or ''
+    margin = breport._sc_margin(row)
+    value, limit = _value_words(row), _limit_words(row)
+    og = breport.SC_ORIGIN_WORDS.get(origin or '', '')
+    tip = (f'{name}: {value}; limit {limit}' + (f' ({og}' + (f': {source}' if source else '')
+                                                 + ')' if og else '')
+           + (f'; {margin}' if margin else '') + f'; {words_}' + (f', {cond}' if cond else ''))
+    return {'class_id': row.get('class_id'), 'group': row.get('group'), 'name': clean(name),
+            'status': row.get('status'), 'kind': kind, 'status_words': words_,
+            'condition': clean(plain_reason(breport.sc_plain(cond, names))),
+            'value': clean(value),
+            'limit': clean(limit), 'origin': origin, 'origin_words': og,
+            'source': clean(source), 'margin': clean(margin), 'bar': _bar(row),
+            'closest': bool(weakest and weakest.get('class_id') == row.get('class_id')),
+            'tip': clean(breport.sc_plain(tip, names)),
+            'reason': clean(plain_reason(breport._sc_reason(row)))
+            if row.get('status') == 'NOT_ASSESSABLE' else '',
+            'details': [clean(d) for d in details if d]}
+
+
+# SPEC26 package 3: the friction of a pass in a short line, with the rest behind details
+FRICTION_MODEL_SHORT = {'hitchcock': 'sheet model', 'experimental_mattress':
+                        'foil model, experimental', 'reduced_half_space': 'half-space foil model'}
+FLOW_STRESS_MOVES = {'entered': 'the flow stress you gave', 'estimated': 'the estimated flow stress',
+                     'hardening_law': 'the flow stress of your hardening law'}
+RESTS_TAG = breport.SC_RESTS_TAG
+_INTERNAL_PAREN = re.compile(r'\s*\((?:[^()]|\([^()]*\))*?\b[a-z]+_[a-z0-9_]+\b(?:[^()]|\([^()]*\))*\)')
+
+
+def plain_reason(text):
+    """A reason as the page shows it: a parenthesis that carries an engine key (for example
+    "(gauge forces: dforce_... must be negative ...)") is left out; the engine's own words
+    before it stay. Nothing is added."""
+    return _INTERNAL_PAREN.sub('', text or '').strip()
+
+
+def _fric(x):
+    return f'{x:#.3g}' if _isnum(x) else 'not known'
+
+
+def _fs_short(src, y_pa):
+    y = f'{from_si(y_pa, "mpa"):g} MPa' if _isnum(y_pa) else 'not known'
+    return {'estimated': f'{bproc.ESTIMATE_WORDS} of {y}',
+            'hardening_law': f'with the flow stress of your hardening law, {y}'}.get(
+                src, f'with your flow stress of {y}')
+
+
+def _held_item():
+    """The result the logged force holds among those that use the roll gap (the measured table,
+    ``band_process.FORCE_HELD_RESULTS``): the roll force against the mill's maximum."""
+    held = [v['plain'] for v in bproc.FORCE_HELD_RESULTS.values()
+            if v['held'] is True and v.get('flow_stress_10pct')]
+    return _and_words(h[:1].lower() + h[1:] for h in held)
+
+
+def friction_lines(fs, rf_row=None, preset_pass=False, marks=True):
+    """The friction of one pass for the page (SPEC26 3.3, A4 (d), A5): ``line`` (one short line:
+    the friction used and where it came from; where the work rolls touch, the range the force
+    allows), ``held`` (for a friction backed out of a force: only the roll force against the
+    mill's maximum is held by it; the rest moves with the flow stress), ``compact`` (a few words
+    for the first screen) and ``details`` (the full sentences). ``fs``: a set-up check pass's
+    ``friction_source`` or a ``process.route_friction`` row; ``rf_row``: that pass's
+    ``process.route_friction`` row (the backed-out value beside an entered friction, L24)."""
+    src = fs.get('source') or fs.get('friction_source')
+    used = fs.get('friction_used')
+    rf_row = rf_row or (fs if 'back_out' in fs else None)
+    model = FRICTION_MODEL_SHORT.get(fs.get('model'), 'roll-gap model')
+    fsw = _fs_short(fs.get('flow_stress_source'), fs.get('flow_stress_used_pa'))
+    held, rng = '', None
+    if src == 'backed_out_of_logged_force':
+        rc = fs.get('roll_contact') or {}
+        st = rc.get('status', 'NOT_COMPUTED_FOR_THIS_PASS')
+        if st == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT':
+            why = ('part of your force went through the roll contact'
+                   if rc.get('cause') == 'roll_contact' else
+                   'part of the bending force is carried on the screws')
+            hi, lo = rc.get('upper_friction', used), rc.get('lower_friction')
+            if lo is not None:
+                rng = [lo, hi]
+                line = (f'Friction between {_fric(lo)} and {_fric(hi)} from your logged roll '
+                        f'force ({model}), {fsw}: {why}')
+                compact = f'{_fric(lo)} to {_fric(hi)}, from your logged roll force'
+            else:
+                line = (f'Friction at or below {_fric(hi)} from your logged roll force ({model}), '
+                        f'{fsw}: {why}')
+                compact = f'at or below {_fric(hi)}, from your logged roll force'
+        else:
+            line = f'Friction {_fric(used)} from your logged roll force ({model}), {fsw}'
+            if st != 'ROLL_CONTACT_NOT_IN_FORCE':
+                line += '; if the work rolls touch outside the strip in this pass, it is lower'
+            compact = f'{_fric(used)}, from your logged roll force'
+        rest = ('the rows marked "' + RESTS_TAG + '"' if marks else
+                'every other result of this pass that uses the roll gap')
+        if fs.get('flow_stress_source') == 'estimated':
+            compact += ' (estimated flow stress)'
+        held = (f'Only the {_held_item()} is held by your logged force; {rest} move with '
+                f'{FLOW_STRESS_MOVES.get(fs.get("flow_stress_source"), "the flow stress")}.')
+    elif src == 'computed_closure':
+        line = f'Friction {_fric(used)} from the tool\'s friction law (not fitted)'
+        compact = f'{_fric(used)}, from the tool\'s friction law'
+        rf = rf_row or {}
+        if rf.get('entered_friction') is not None:
+            line += f'; the friction you entered, {_fric(rf["entered_friction"])}, is not used'
+        bo = rf.get('back_out') or {}
+        if bo.get('status') == 'FOUND':
+            line += (f'; your logged roll force would give {_fric(bo["value"])} ({model}, '
+                     f'{fsw}), ' + ('used only as the friction law\'s starting value'
+                                    if rf.get('closure_start_friction') is not None
+                                    else 'not used'))
+    else:
+        line = (f'Friction {_fric(used)}: the typical value of the starting point, which you left'
+                if preset_pass else f'Friction {_fric(used)}, as entered')
+        compact = (f'{_fric(used)}, the typical value' if preset_pass else
+                   f'{_fric(used)}, as entered')
+        bo = (rf_row or {}).get('back_out') or {}
+        if bo.get('status') == 'FOUND':
+            line += (f'; your logged roll force corresponds to {_fric(bo["value"])} ({model}, '
+                     f'{fsw}), not used')
+    details = [fs.get('words') or ''] + ([fs['held_words']] if fs.get('held_words') else [])
+    return {'source': src, 'line': clean(line) + '.', 'held': clean(held), 'compact': compact,
+            'range': rng, 'estimated': fs.get('flow_stress_source') == 'estimated',
+            'details': [clean(d) for d in details if d]}
+
+
+def _ends_lines(row):
+    """A row whose status differs between the two ends of the friction range (SPEC26 A5 (c)):
+    one short line per end, the friction, the status and the margin there."""
+    fr = row.get('friction_range') or {}
+    if row.get('status') != scheck.RANGE_STATUS or not fr.get('ends'):
+        return []
+    out = []
+    for e in fr['ends']:
+        er = dict(e.get('row') or {}, class_id=row.get('class_id'))
+        kind, w = _sv_kind_words(er)
+        m = breport._sc_margin(er) or ('by an amount not known'
+                                       if er.get('margin_outside_amount_not_known') else '')
+        out.append({'kind': kind, 'friction': _fric(e.get('friction')),
+                    'text': clean(f'At friction {_fric(e.get("friction"))}: {w}'
+                                  + (f', {m}' if m else ''))})
+    return out
+
+
+def _cannot_say(rows):
+    out = []
+    for st, one, many in CANNOT_SAY:
+        rs = [r for r in rows if r['status'] == st]
+        if rs:
+            n = len(rs)
+            out.append({'status': st, 'count': n, 'kind': rs[0]['kind'],
+                        'text': f'1 check {one}' if n == 1 else f'{n} checks {many}',
+                        'items': [r['name'] + (f': {r["reason"]}' if r['reason'] else '')
+                                  for r in rs]})
+    return out
+
+
+def _counts(rows):
+    n = {}
+    for r in rows:
+        n[r['kind']] = n.get(r['kind'], 0) + 1
+    return [{'kind': k, 'count': n[k], 'words': breport.SC_KINDS[k]} for k in SETUP_KIND_ORDER
+            if n.get(k)]
+
+
+def _takeaway(row, sc_, label, names):
+    kind, t = breport._sc_takeaway(row, sc_, label, names)
+    return kind, clean(t)
+
+
+def setup_view(result):
+    """The set-up check for the page (``setup_check`` of a result): product, scope, route, per
+    checked pass the closest margin and the rows (margin rows with their bar; the others as one
+    collapsed line per kind), the route rows, the rows against limits the tool computes itself,
+    the sentences and limitations."""
+    sc_ = result.get('setup_check')
+    if not isinstance(sc_, dict) or sc_.get('not_supplied'):
+        return {'available': False, 'reason': 'no set-up check in this result'}
+    bad = breport._bad(sc_)
+    if bad:
+        return {'available': False, 'reason': clean(words(bad))}
+    rt = sc_.get('route') or {}
+    names_case = breport._sc_names(sc_, rt.get('case_pass_label'), result)
+    passes = []
+    last = (rt.get('checked_labels') or [None])[-1]
+    route_w = (sc_.get('weakest') or {}).get('label')
+    # origins only for a case the band app built (its origin note); a case file's values are
+    # its own entries
+    notes = (result.get('inputs') or {}).get('notes') or []
+    origins = (value_origins(result['inputs'])
+               if any(isinstance(n, str) and n.startswith(ORIGIN_NOTE) for n in notes) else {})
+    rf_rows = scheck.route_friction_rows(result)
+    for p in sc_.get('passes') or []:
+        names = breport._sc_names(sc_, p['label'], result)
+        w = p.get('weakest') or {}
+        rows = [_row_view(r, sc_, p['label'], names, w) for r in p.get('rows') or []]
+        # SPEC26 package 3: the friction of the pass, the rows that rest on the flow stress,
+        # and a row that depends on the friction range with its two ends
+        fs = p.get('friction_source')
+        fric = None
+        if isinstance(fs, dict):
+            fric = friction_lines(
+                fs, scheck._rf_row(rf_rows, {'label': p['label'],
+                                             'is_case_pass': bool(p.get('is_case_pass'))}),
+                preset_pass=bool(p.get('is_case_pass')) and fs.get('source') == 'entered'
+                and origins.get('pass.friction_coefficient') == 'preset')
+            fric['details'] = [clean(breport.sc_plain(d, names)) for d in fric['details']]
+        rests = set((fs or {}).get('rests_on_flow_stress') or ())
+        for rv, r in zip(rows, p.get('rows') or []):
+            rv['rests'] = r.get('class_id') in rests
+            rv['ends'] = _ends_lines(r)
+            if rv['ends']:
+                rv.update(bar=None, margin='', value='')
+        wrow = next((r for r in p.get('rows') or [] if r.get('class_id') == w.get('class_id')),
+                    None)
+        closest = None
+        if wrow is not None:
+            k, t = _takeaway(wrow, sc_, p['label'], names)
+            closest = {'kind': k, 'words': breport.SC_KINDS[k], 'text': t,
+                       'name': clean(wrow.get('plain_name') or ''),
+                       'margin': clean(breport._sc_margin(wrow))}
+        mr = p.get('model_range') or {}
+        doubt = ('Doubtful: ' + '; '.join(mr.get('reasons') or []) + '.'
+                 if mr.get('status') == 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL' else '')
+        shown = [r for r in rows if r['status'] in breport.SC_MARGIN_STATUSES]
+        groups = []
+        for gid, title in breport.SC_GROUPS:
+            rs = [r for r in shown if r['group'] == gid]
+            if rs:
+                groups.append({'id': gid, 'title': title, 'rows': rs})
+        rest = [r for r in shown if r['group'] not in dict(breport.SC_GROUPS)]
+        if rest:
+            groups.append({'id': 'other', 'title': 'Other', 'rows': rest})
+        passes.append({'label': p['label'], 'short': _short(p['label']),
+                       'pass_name': p.get('pass_name') or p['label'],
+                       'is_case_pass': bool(p.get('is_case_pass')),
+                       'is_last': p['label'] == last, 'closest_of_route': p['label'] == route_w,
+                       'doubtful': clean(words(doubt)), 'counts': _counts(rows),
+                       'closest': closest, 'groups': groups,
+                       'cannot_say': _cannot_say([r for r in rows if r not in shown]),
+                       'estimate_names': names, 'friction': fric,
+                       'rests_tag': RESTS_TAG if rests else ''})
+    rr_ = [_row_view(r, sc_, None, names_case) for r in sc_.get('route_rows') or []]
+    route_shown = [r for r in rr_ if r['status'] in breport.SC_MARGIN_STATUSES]
+    near = []
+    rows_by = {(p['label'], r.get('class_id')): r for p in sc_.get('passes') or []
+               for r in p.get('rows') or []}
+    for x in sc_.get('closest_to_computed_limits') or []:
+        row = rows_by.get((x.get('label'), x.get('class_id')))
+        kind, w_ = _sv_kind_words(row) if row else ('no_comparison', '')
+        near.append({'kind': kind, 'status_words': w_, 'short': _short(x.get('label')),
+                     'text': clean(breport.sc_plain(x.get('sentence') or '',
+                                                    breport._sc_names(sc_, x.get('label'),
+                                                                      result)))})
+    pr = sc_.get('product') or {}
+    scope = (sc_.get('product_scope') or {}).get('sentence') or ''
+    dbl = breport.SC_DOUBLED_WORDS.get(rt.get('last_pass_doubled'))
+    doubled_first = ('Whether the last pass is doubled is not entered; set it under What are '
+                     'you rolling (More details, Material).'
+                     if rt.get('last_pass_doubled') in ('either', 'inferred_yes') else
+                     'The last pass is doubled and is not checked; the check stops at the pass '
+                     'before it.' if rt.get('last_pass_doubled') == 'yes' else '')
+    final = next((p for p in passes if p['is_last']), passes[-1] if passes else None)
+    head = ''
+    if final and final['closest']:
+        head = (f'On {final["pass_name"]}, the last checked pass, the margin closest to an '
+                f'entered or published limit: {final["closest"]["text"]}')
+    elif final:
+        head = (f'On {final["pass_name"]} no row has a margin against an entered or published '
+                'limit.')
+    else:
+        head = 'No pass of the route is checked. ' + (doubled_first or
+                                                    'The route has no checked pass.')
+    route_note = ''
+    rw = next((p for p in passes if p['closest_of_route']), None)
+    if rw is not None and final is not None and rw is not final and rw['closest']:
+        route_note = (f'Closest over the whole route: on {rw["pass_name"]}, '
+                      f'{rw["closest"]["name"][:1].lower()}{rw["closest"]["name"][1:]}, '
+                      f'{rw["closest"]["margin"]}.')
+    left = rt.get('left_out') or []
+    return _no_verdict_words({
+        'available': True, 'statement': SETUP_STATEMENT,
+        'product': {'id': pr.get('id'), 'name': pr.get('name') or ''},
+        'scope_sentence': clean(scope), 'doubled_sentence': doubled_first,
+        'route': {'shorts': [_short(x) for x in rt.get('labels') or []],
+                  'checked': [_short(x) for x in rt.get('checked_labels') or []],
+                  'case_pass': _short(rt.get('case_pass_label')) if rt.get('case_pass_label')
+                  else None, 'left_out': [_short(x) for x in left],
+                  'rule': ('the route as entered' if 'route_labels' in (rt.get('rule') or '')
+                           else clean(rt.get('rule') or '')),
+                  'doubled_words': (dbl[:1].upper() + dbl[1:] + '.') if dbl else ''},
+        'headline': {'text': head, 'route_note': route_note,
+                     'kind': final['closest']['kind'] if final and final['closest']
+                     else 'no_comparison'},
+        'passes': passes, 'default_pass': final['label'] if final else None,
+        'route_rows': route_shown,
+        'route_cannot_say': _cannot_say([r for r in rr_ if r not in route_shown]),
+        'computed_limits': near,
+        'legend': [{'kind': k, 'words': breport.SC_KIND_LEGEND[k] + (
+            ', or on the friction within the range your logged roll force allows'
+            if k == 'depends' and any(r.get('status') == scheck.RANGE_STATUS
+                                      for p in sc_.get('passes') or []
+                                      for r in p.get('rows') or []) else '')}
+                   for k in SETUP_KIND_ORDER],
+        'origins': [{'origin': o, 'words': breport.SC_ORIGIN_WORDS[o]}
+                    for o in SETUP_LEGEND_ORIGINS],
+        'how_to_read': SETUP_HOW_TO_READ,
+        'estimates': [{'name': names_case.get(k, ''), 'what': breport.SC_LEVEL_WHAT[k]}
+                      for k in breport.SC_LEVEL_INTERNAL],
+        'notes': [clean(breport.sc_plain(t, names_case)) for t in sc_.get('sentences') or []],
+        'limitations': [clean(breport.sc_plain(t, names_case))
+                        for t in sc_.get('limitations') or []],
+        'gauge_note': ('The gauge variation of a thickness row is what the model expects at a '
+                       'held screw position from the stated disturbances, not a prediction of '
+                       'the mill\'s gauge performance.'),
+        'estimate_note': _estimate_note(sc_, passes),
+    })
+
+
+def _estimate_note(sc_, passes):
+    """SPEC26 A4 (d): where checked passes use the estimated flow stress, what the user is told
+    at the top: which passes, that the figure is the finished strip's strength, and, where the
+    thickness rows cannot be assessed, on which pass and why, in the result's own words (the
+    reason of each row, an engine key left out)."""
+    est = [p for p in passes if p.get('friction') and p['friction']['estimated']]
+    if not est:
+        return None
+    by = {p['label']: p for p in sc_.get('passes') or []}
+    y = {(by[p['label']].get('friction_source') or {}).get('flow_stress_used_pa') for p in est}
+    figure = (f', {from_si(next(iter(y)), "mpa"):g} MPa' if len(y) == 1 and _isnum(next(iter(y)))
+              else '')
+    text = (f'The flow stress of {_and_words(p["short"] for p in est)} is the estimated figure '
+            f'(the finished strip\'s strength{figure}), not a value of your mill. For an earlier '
+            'pass it is too high and the friction worked out of its force too low; every result '
+            'that uses the roll gap, except the roll force against the mill\'s maximum, moves '
+            'with it.')
+    reasons = {}
+    for p in passes:
+        row = next((r for g in [by[p['label']].get('rows') or []] for r in g
+                    if r.get('class_id') == 'thickness'), None)
+        if row is not None and row.get('status') == 'NOT_ASSESSABLE':
+            reasons.setdefault(clean(plain_reason(breport._sc_reason(row))), []).append(p['short'])
+    thick = [f'on {_and_words(v)}: {k}' for k, v in reasons.items() if k]
+    return {'text': text,
+            'thickness': ('Thickness against the tolerance cannot be assessed '
+                          + '; '.join(thick) + '.') if thick else '',
+            'passes': [p['short'] for p in est]}
+
+
+# ----------------------------------------------------------------------------- Part B
+MOVES_HOW_TO_READ = (
+    'For each margin at risk, the settings that move it most, each for the smaller step of the '
+    'run with the other settings held. The arrow and the bar say what raising the setting by '
+    'that step does: up and to the right more room to the limit, down and to the left less; '
+    'bars compare the settings of one margin.')
+WINDOWS_HOW_TO_READ = (
+    'One setting at a time, the others held. The grey track is the range searched, the black '
+    'tick the setting now. Solid to where a margin is used up (end mark), solid to the end of '
+    'the range when none is used up there, light where it is used up by an amount not known; '
+    'nothing is drawn where there is no window.')
+
+
+def _arrow(c):
+    """The arrow of a margin change per step of raising the setting (L17: from the sign)."""
+    if not _isnum(c) or c == 0:
+        return {'arrow': 'none', 'words': 'no change'}
+    return ({'arrow': 'up', 'words': 'more room'} if c > 0 else
+            {'arrow': 'down', 'words': 'less room'})
+
+
+def _moves_view(sv, sc_, result):
+    rows_by = {p['label']: {r['class_id']: r for r in p.get('rows') or []}
+               for p in sc_.get('passes') or []}
+    settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
+                   for p in sv.get('passes') or []}
+    groups = []
+    for gid, title in (('entered_or_published', 'Against entered or published limits'),
+                       ('computed_by_the_tool', 'Beside, against a limit the tool computes '
+                                                'itself')):
+        items = []
+        for m in [x for x in sv.get('moves') or [] if x.get('group') == gid]:
+            names = breport._sc_names(sc_, m.get('label'), result)
+            row = rows_by.get(m.get('label'), {}).get(m.get('class_id'))
+            kind, w_ = _sv_kind_words(row) if row else ('no_comparison', '')
+            settings = settings_by.get(m.get('label'), {})
+            mm = m.get('moved_most_by') or []
+            cmax = max([abs(x['change_per_step']) for x in mm
+                        if _isnum(x.get('change_per_step'))] or [0])
+            u = breport._sc_cell_unit(sv, m) or breport._sc_diff_unit((row or {}).get(
+                'value_unit'))
+            by = []
+            for x in mm:
+                s = settings.get(x.get('setting')) or {}
+                c = x.get('change_per_step')
+                sub = [breport.sc_plain(x['estimate'], names)] if x.get('estimate') else []
+                sub.append(breport.SENS_CELL_WORDS.get(x.get('status'), ''))
+                a = _arrow(c)
+                by.append(dict(a, setting=clean(s.get('words') or x.get('setting') or ''),
+                               step=breport._sc_step(s),
+                               amount=(scheck.q(abs(c), u) if _isnum(c) else ''),
+                               share=(abs(c) / cmax if _isnum(c) and cmax > 0 else 0.0),
+                               change=c, end=x.get('end'),
+                               end_words=breport.SC_END_WORDS.get(x.get('end'), '')
+                               if x.get('end') else '',
+                               note=clean('; '.join(t for t in sub if t))))
+            gaps = []
+            for key, what in (('not_linked_in_the_model', 'no link in the model (a gap of the '
+                               'model that says nothing about the mill)'),
+                              ('no_effect_at_this_point', 'no effect at this point (below what '
+                               'the model resolves)')):
+                ks = m.get(key) or []
+                if ks:
+                    gaps.append(f'{what}: ' + ', '.join(settings.get(k, {}).get('words', k)
+                                                        for k in ks))
+            items.append({'name': clean(m.get('plain_name') or ''), 'pass_name':
+                          m.get('pass_name') or '', 'short': _short(m.get('label')),
+                          'kind': kind, 'status_words': w_,
+                          'margin': clean(breport._sc_margin(row)) if row else '',
+                          'moved_by': by, 'apart': [clean(g) for g in gaps],
+                          'sentence': clean(breport.sc_plain(m.get('sentence') or '', names))})
+        if items:
+            groups.append({'id': gid, 'title': title, 'items': items})
+    return groups
+
+
+def _statements_view(sv, sc_, result):
+    rows_by = {p['label']: {r['class_id']: r for r in p.get('rows') or []}
+               for p in sc_.get('passes') or []}
+    settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
+                   for p in sv.get('passes') or []}
+    out = []
+    for ps in sv.get('pass_statements') or []:
+        lab = ps.get('label')
+        names = breport._sc_names(sc_, lab, result)
+        settings = settings_by.get(lab, {})
+        outside = []
+        for a in ps.get('already_outside') or []:
+            row = rows_by.get(lab, {}).get(a.get('class_id'))
+            kind, w_ = _sv_kind_words(row) if row else ('outside', 'outside the limit')
+            bb = a.get('brought_back_by') or []
+            how = ('; '.join(breport._sc_bring_back(b, settings, names) for b in bb) if bb else
+                   'no setting of the list brings it back within its limit inside the range '
+                   'searched (linear estimates)')
+            outside.append({'kind': kind, 'status_words': w_,
+                            'name': clean(a.get('plain_name') or ''), 'how': clean(how) + '.'})
+        fe = ps.get('friction_ends') or {}
+        out.append({'label': lab, 'pass_name': next(
+            (p.get('pass_name') for p in sv.get('passes') or [] if p.get('label') == lab), lab),
+            'already_outside': outside,
+            'not_counted': [clean(f'{x["plain_name"]}: {breport.sc_plain(x["reason"], names)}')
+                            for x in ps.get('not_counted') or []],
+            'friction_ends': clean(breport.sc_plain(fe.get('sentence') or '', names)),
+            'friction_ends_heading': ends_heading(fe.get('ends') or []),
+            'friction_settings': list(fe.get('settings') or []),
+            'sentence': clean(breport.sc_plain(ps.get('sentence') or '', names))})
+    return out
+
+
+_COUNT_WORDS = {2: 'Two', 3: 'Three', 4: 'Four'}
+
+
+def ends_heading(ends):
+    """The heading of the friction-ends box (SPEC25 package 1: with the law you entered, one
+    of the ends is yours, not the tool's)."""
+    n = len(ends)
+    if n < 2:
+        return ''
+    head = _COUNT_WORDS.get(n, str(n))
+    if 'entered_law' in ends:
+        tool = _COUNT_WORDS.get(n - 1, str(n - 1)).lower()
+        return f'{head} ends: {tool} assumptions of the tool and the law you entered.'
+    return f'{head} ends, each an assumption of the tool.'
+
+
+def ends_note(ends):
+    """The note above the rows of a setting with several friction ends."""
+    n = len(ends)
+    if n == 2 and 'entered_law' not in ends:
+        return ('Two ends, one row each: the tool\'s two assumptions on friction (see the box '
+                'above). Read them together.')
+    what = ('the tool\'s assumptions on friction and the law you entered'
+            if 'entered_law' in ends else 'the tool\'s assumptions on friction')
+    return (f'{_COUNT_WORDS.get(n, str(n))} ends, one row each: {what} (see the box above). '
+            'Read them together.')
+
+
+def _unit_words(t):
+    """A setting unit of the engine in plant words (the heat-transfer coefficient)."""
+    return t.replace('W/m2K', 'W/(m²·K)') if isinstance(t, str) else t
+
+
+def _window_end_view(ws, s, names, end):
+    """One row of a setting (one friction end, or the setting without ends): the bar and the
+    words of each direction, only what the windows hold (``band_report.sc_window_extent``)."""
+    dn = next((w for w in ws if w.get('direction') == 'lower'), None)
+    up = next((w for w in ws if w.get('direction') == 'raise'), None)
+    dirs = []
+    for d, w in (('down', dn), ('up', up)):
+        if w is None:
+            continue
+        kind, near, far = breport.sc_window_extent(w, s)
+        wk, wwords, _ = breport.SC_WINDOW.get(w.get('window_status'),
+                                              ('w-none', 'not established', ''))
+        dirs.append({'dir': d, 'status': w.get('window_status'), 'mark': wk,
+                     'status_words': wwords,
+                     'amount': _unit_words(clean(breport._sc_amount(w, s, names))),
+                     'ends_it': clean(breport._sc_ends_it(w, names)),
+                     'only_no_effect': bool(w.get('only_no_effect')),
+                     'segment': ({'kind': kind, 'near': near, 'far': far}
+                                 if kind is not None else None)})
+    v, rng = s.get('value'), s.get('range') or []
+    bar = None
+    if _isnum(v) and len(rng) == 2 and all(_isnum(x) for x in rng):
+        bar = {'value': v, 'low': rng[0], 'high': rng[1],
+               'value_words': _unit_words(scheck.q(v, s.get('unit'))),
+               'low_words': _unit_words(scheck.q(rng[0], s.get('unit'))),
+               'high_words': _unit_words(scheck.q(rng[1], s.get('unit')))}
+    return {'end': end, 'end_words': breport.SC_END_WORDS.get(end, '') if end else '',
+            'bar': bar, 'directions': dirs}
+
+
+def _windows_view(sv, sc_, result):
+    out = []
+    wins = sv.get('windows') or []
+    for p in sv.get('passes') or []:
+        lab = p['label']
+        names = breport._sc_names(sc_, lab, result)
+        ws_p = [w for w in wins if w.get('label') == lab]
+        if not ws_p:
+            continue
+        outside = []
+        for w in ws_p:
+            for a in w.get('already_outside') or []:
+                if clean(a['plain_name']) not in outside:
+                    outside.append(clean(a['plain_name']))
+        settings = []
+        for s in p.get('settings') or []:
+            if s.get('status') != 'COMPUTED':
+                settings.append({'id': s['name'], 'words': clean(s.get('words') or ''),
+                                 'not_available': clean(s.get('reason') or ''), 'rows': []})
+                continue
+            short, qual = breport._sc_setting_name(s)
+            ends = s.get('ends') or [None]
+            rows = []
+            for end in ends:
+                ws = [w for w in ws_p if w.get('setting') == s['name']
+                      and (end is None or w.get('end') == end)]
+                if ws:
+                    rows.append(_window_end_view(ws, s, names, end))
+                    if end == 'entered_law':          # SPEC25 package 9: with its provenance
+                        rows[-1]['end_note'] = _ac_entered_law(result) or ''
+            settings.append({'id': s['name'], 'words': clean(short), 'qualifier': clean(qual),
+                             'now': _unit_words(scheck.q(s.get('value'), s.get('unit')))
+                             if s.get('value') is not None else '',
+                             'range_from': clean(s.get('range_from') or ''),
+                             'two_ends': len(ends) > 1, 'rows': rows,
+                             'ends_note': ends_note(ends) if len(ends) > 1 else '',
+                             'not_available': ''})
+        sentences = [clean(breport.sc_plain(w['sentence'], names))
+                     for w in sv.get('setting_windows') or [] if w.get('label') == lab]
+        out.append({'label': lab, 'pass_name': p.get('pass_name') or lab,
+                    'already_outside': outside, 'settings': settings,
+                    'sentences': sentences})
+    return out
+
+
+def setup_sensitivity_view(result):
+    """Part B for the page: per pass the statement (what is already outside, with what would
+    bring it back), the friction-ends sentence, "what moves the closest limits" (with the arrow
+    of each change from its sign) and "how far each setting can go" (one block per setting, two
+    named rows for a setting with two friction ends)."""
+    sc_ = result.get('setup_check') or {}
+    sv = sc_.get('sensitivity') if isinstance(sc_, dict) else None
+    if not isinstance(sv, dict) or sv.get('not_supplied'):
+        return {'available': False, 'reason': 'not run'}
+    bad = breport._bad(sv)
+    if bad:
+        return {'available': False, 'reason': clean(words(bad))}
+    names = breport._sc_names(sc_, (sc_.get('route') or {}).get('case_pass_label'), result)
+    pn = ', '.join(p.get('pass_name') or p['label'] for p in sv.get('passes') or [])
+    return _no_verdict_words({'available': True,
+            'intro': (f'From {sv.get("state_count", "")} re-solved states of {pn}, one setting at '
+                      'a time with the others held; a window is a linear estimate checked by '
+                      'one re-solved state.'),
+            'statements': _statements_view(sv, sc_, result),
+            'moves': _moves_view(sv, sc_, result), 'moves_how_to_read': MOVES_HOW_TO_READ,
+            'windows': _windows_view(sv, sc_, result),
+            'windows_how_to_read': WINDOWS_HOW_TO_READ,
+            'window_legend': [{'mark': v[0], 'words': v[1], 'meaning': v[2]}
+                              for v in breport.SC_WINDOW.values()],
+            'end_words': dict(breport.SC_END_WORDS),
+            'speed_terms': [clean(breport.sc_plain(t['sentence'], names))
+                            for t in (sv.get('speed_terms') or {}).values()],
+            'limitations': [clean(breport.sc_plain(t, names)) for t in sv.get('limitations')
+                            or []],
+            'flags': list(sv.get('flags') or [])})
+
+
+# ----------------------------------------------------------------------------- along the coil
+# SPEC25 package 9: the card "Along the coil" of the set-up result. The six lines are the
+# report's (``band_report.ac_takeaways``: words, kinds, order); the details and the three charts
+# are read from the result rows (a chart point is a row value, L17); a case key in a sentence
+# becomes the question that asks it ("needs" lines offer to go there). Nothing is recomputed.
+AC_CHART_HOW = {
+    'timeline': ('The exit strip speed against the time from the start of threading. Points are '
+                 'the phase boundaries of the table; between them the speed is a straight line '
+                 '(constant acceleration). The start and the end are drawn again, magnified, each '
+                 'with its own time axis.'),
+    'crown': ('One line per estimate of the roll model: the bending that keeps the strip flat, at '
+              'each time the roll stack was re-solved. The dashed line is the end of the bender '
+              'range you entered, where it is in sight; the small panel below is the roll crown. '
+              'Each friction end has its own chart; an end that is not formed is named, not '
+              'drawn.'),
+    'tail': ('The exit gauge change at a held screw position as the entry tension falls from its '
+             'run value (right) to zero (left), one line per gauge response; dotted: the gauge '
+             'budget\'s linear estimate; the dashed line: the product\'s thickness tolerance.'),
+}
+AC_CHART_TITLES = {'timeline': 'The coil: speed against time',
+                   'crown': 'Bending for a flat strip and roll crown against time',
+                   'tail': 'The tail: exit gauge against the entry tension'}
+AC_KEY_PREFIXES = ('setup_check.', 'mill_limits.', 'foil_gauge_control.', 'kinematics.',
+                   'tribology.', 'width_model.', 'material.', 'pass.')
+_AC_KEY = re.compile(r'\b(?:' + '|'.join(re.escape(p.rstrip('.')) for p in AC_KEY_PREFIXES)
+                     + r')(?:\.[a-z_0-9]+)+')
+_AC_PAREN = re.compile(r'\(([^()]*\b(?:' + '|'.join(re.escape(p.rstrip('.'))
+                                                    for p in AC_KEY_PREFIXES)
+                       + r')\.[^()]*)\)')
+AC_NEED_WORDS = ('need', 'not computed', 'not checked', 'not included', 'not shown')
+AC_STEEL_WHERE = ('You can enter a law of this form under Tribology; it takes the strip exit '
+                  'speed.', 'You can enter a law of this form under "How friction changes with '
+                  'speed" in Your mill; it takes the strip exit speed.')
+
+
+def _ac_question(key):
+    k = key
+    while k:
+        if k in QUESTION_BY_KEY:
+            return QUESTION_BY_KEY[k]
+        k = k.rpartition('.')[0]
+    return None
+
+
+def ac_plain(text):
+    """(text, needs) of an along-coil sentence for the page: every case key replaced by the
+    question that asks it ("the question "..."") or dropped where the app has none; ``needs``
+    the questions named in a clause that says what is missing, each once."""
+    if not isinstance(text, str):
+        return text, []
+    needs = []
+
+    def note(q, clause):
+        if q is not None and any(w in clause for w in AC_NEED_WORDS) and \
+                q.id not in [n['question'] for n in needs]:
+            needs.append({'question': q.id, 'wording': q.wording, 'step': q.step})
+
+    def paren(m):
+        inner = m.group(1)
+        keys = _AC_KEY.findall(inner)
+        rest = _AC_KEY.sub('', inner).replace(' or ', ' ').replace(' and ', ' ')
+        if rest.strip(' ,;'):                     # a parenthesis with words of its own
+            return '(' + _AC_KEY.sub(lambda mm: _ac_key_words(mm.group(0)), inner) + ')'
+        qs = []
+        for k in keys:
+            q = _ac_question(k)
+            if q is not None and q.key == k and q not in qs:
+                qs.append(q)
+        if not qs:
+            return ''
+        return '(' + ' or '.join(f'the question "{q.wording}"' for q in qs) + ')'
+
+    out = _AC_PAREN.sub(paren, text)
+    out = _AC_KEY.sub(lambda m: _ac_key_words(m.group(0)), out)
+    out = re.sub(r'\s+([,;.:)])', r'\1', re.sub(r' {2,}', ' ', out)).strip()
+    for clause in re.split(r'(?<=[;.])\s', text):
+        for k in _AC_KEY.findall(clause):
+            q = _ac_question(k)
+            note(q if q is not None and q.key == k else None, clause.lower())
+    out = out.replace(*AC_STEEL_WHERE)
+    return clean(_NOT_VALIDATED.sub('not checked', out)), needs
+
+
+def _ac_key_words(key):
+    q = _ac_question(key)
+    if q is not None and q.key == key:
+        return f'the question "{q.wording}"'
+    return 'the case file'
+
+
+def _ac_texts(items):
+    out, needs = [], []
+    for t in items or []:
+        x, n = ac_plain(t)
+        if x:
+            out.append(x)
+        needs += [y for y in n if y['question'] not in [z['question'] for z in needs]]
+    return out, needs
+
+
+def _ac_rows(head, rows):
+    """A small table as stacked blocks: the column names and the rows of cells (plain text)."""
+    return {'head': list(head), 'rows': [[clean(c) for c in r] for r in rows]}
+
+
+def _ac_timeline_details(tl):
+    from . import coil_course as cc
+    rows = []
+    for ph in tl.get('phases') or []:
+        if ph['rolled']:
+            sp = (cc.speed_words(ph['start_exit_speed_m_s'])
+                  if ph['start_exit_speed_m_s'] == ph['end_exit_speed_m_s'] else
+                  f'{cc.speed_words(ph["start_exit_speed_m_s"])} to '
+                  f'{cc.speed_words(ph["end_exit_speed_m_s"])}')
+            rows.append([breport._cap(ph['words']), cc.time_words(ph['start_time_s']),
+                         cc.time_words(ph['duration_s']), cc.length_words(ph['exit_length_m']),
+                         f'{scheck._g(100 * ph["exit_length_share"])} %', sp])
+        else:
+            rows.append([breport._cap(ph['words']), 'not rolled', 'stays on the spool',
+                         cc.length_words(ph['exit_length_m']),
+                         f'{scheck._g(100 * ph["exit_length_share"])} %', 'not rolled'])
+    return [{'title': 'Phases of the coil', 'table': _ac_rows(
+        ('Phase', 'Starts at', 'Duration', 'Exit strip', 'Share of the coil', 'Exit speed'),
+        rows)}]
+
+
+def _ac_states_details(st):
+    from . import coil_course as cc
+    from . import coil_states as cs
+    if st.get('status') != 'COMPUTED':
+        return []
+    names = st.get('estimate_names') or {}
+    h_run = st['run_state']['exit_thickness_m']
+    screw = st.get('held_screw_words') or cs.HELD_SCREW_WORDS['position']
+    g_rows, s_rows = [], []
+    for end in st.get('ends') or []:
+        w = st['end_words'][end]
+        for x in (st.get('states') or {}).get(end) or []:
+            sp = cc.speed_words(x['exit_speed_m_s'])
+            if not breport._ac_ok(x):
+                why = 'not computed: ' + breport.AC_STATE_WORDS.get(breport._ac_why(x),
+                                                                    'not computed')
+                g_rows.append([sp, w, why, ''])
+                s_rows.append([sp, w, why, ''])
+                continue
+            hg = x['held_gauge']
+            g_rows.append([sp, w, scheck.q(hg['force_n'], 'N'),
+                           cs.move_words(hg['screw_move_m']['gap_open'], h_run)])
+            s_rows.append([sp, w] + [cs.screw_cell(x['held_screw'].get(e) or {})
+                                     for e in cs.ESTIMATES])
+    est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in cs.ESTIMATES]
+    return [{'title': breport._cap(cs.HELD_GAUGE_WORDS), 'table': _ac_rows(
+                ('Exit speed', 'Friction end', 'Roll force', 'Screw move'), g_rows)},
+            {'title': breport._cap(screw), 'table': _ac_rows(
+                ['Exit speed', 'Friction end'] + [f'Exit gauge {e} (roll force there)'
+                                                  for e in est], s_rows)}]
+
+
+def _ac_reels_details(rb):
+    from . import reel_budget as rbm
+    if rb.get('status') != 'COMPUTED':
+        return []
+    out = []
+    for name in ('unwind', 'rewind'):
+        r = rb['reels'][name]
+        title = f'{name[:1].upper()}{name[1:]} reel ({r["strip"]})'
+        sents, needs = _ac_texts(r.get('sentences'))
+        if r['status'] != 'COMPUTED':
+            rows = [[f'{rbm.PHASE_WORDS[p["phase"]]}, {p["point"]}',
+                     scheck.q(p['coil_radius_m'], 'm'),
+                     f'{scheck._g(p["speed_reel_shaft_rad_s"])} rad/s',
+                     scheck.q(p['tension_torque_reel_shaft_n_m'], 'N m'),
+                     rbm._signed(p['coil_inertia_torque_reel_shaft_n_m'], 'N m')]
+                    for p in r.get('points_without_drive') or []]
+            out.append({'title': title, 'not_computed': True, 'sentences': sents,
+                        'needs': needs, 'table': _ac_rows(
+                            ('Phase', 'Coil radius', 'Reel speed at the reel shaft',
+                             'Tension torque at the reel shaft',
+                             'The coil\'s own inertia torque at the reel shaft'), rows)})
+            continue
+        rows = []
+        for pt in r['points']:
+            t, i, loss = rbm.parts(pt, r['side'])
+            rows.append([f'{breport.AC_PHASE_SHORT.get(pt["phase"], pt["phase"])}, '
+                         f'{pt["point"]}', scheck.q(pt['coil_radius_m'], 'm'),
+                         scheck.q(pt['torque_motor_shaft_n_m'], 'N m'),
+                         f'{scheck.q(t, "N m")} / {rbm._signed(i, "N m")}'
+                         + (f' / {rbm._signed(loss, "N m")}' if loss is not None else ''),
+                         breport._reel_limits_cell(pt['checks']),
+                         breport._reel_error_cell(pt, 'without_compensation'),
+                         breport._reel_error_cell(pt, 'with_compensation')])
+        out.append({'title': title, 'not_computed': False, 'sentences': sents, 'needs': needs,
+                    'table': _ac_rows(
+                        ('Phase', 'Coil radius', 'Motor torque at the motor shaft',
+                         'At the reel shaft: tension / inertia (/ loss)',
+                         'Against the drive\'s limits',
+                         'Tension error without inertia compensation (computed by the tool); '
+                         'the gauge it leaves',
+                         'With compensation; the gauge it leaves'), rows)})
+    ge, gn = _ac_texts((rb.get('gauge_error') or {}).get('sentences'))
+    if ge:
+        out.append({'title': 'Both reels: the gauge error the tension errors leave',
+                    'sentences': ge, 'needs': gn})
+    return out
+
+
+def _ac_main_details(rb):
+    md = rb.get('main_drive') or {}
+    s, n = _ac_texts(md.get('sentences'))
+    return [{'title': 'The main drive at each speed', 'sentences': s, 'needs': n}] if s else []
+
+
+def _ac_crown_details(cr):
+    from . import coil_course as cc
+    from . import coil_crown as ccr
+    if cr.get('status') != 'COMPUTED':
+        return []
+    names = cr.get('estimate_names') or {}
+    out = []
+    for end, e in (cr.get('by_end') or {}).items():
+        w = (cr.get('end_words') or {}).get(end, end)
+        if e.get('status') != 'COMPUTED':
+            out.append({'title': breport._cap(w), 'sentences': [clean(
+                f'Not formed, not drawn: {e.get("reason") or ""}.')]})
+            continue
+        for lvl in [k for k in ccr.LEVELS if k in e['levels']] + [
+                k for k in e['levels'] if k not in ccr.LEVELS]:
+            lv = e['levels'][lvl]
+            nm = names.get(lvl, lvl)
+            if lv.get('status') != 'COMPUTED':
+                out.append({'title': breport._cap(f'{w}, {nm}'), 'sentences': [clean(
+                    f'Not assessed along the coil: {lv.get("reason") or ""}.')]})
+                continue
+            rows = []
+            for r in lv['rows']:
+                room = (f'{scheck.q(r["margin_to_range_n_per_chock"], "N")} per chock to the '
+                        f'{r["nearer_end"]} end' if r['bending_status'] == 'WITHIN_RANGE' else
+                        breport._CROWN_ROOM.get(r['bending_status']) or 'not assessed')
+                point = {'start': 'start of', 'end': 'end of', 'inside': 'during'}[r['point']]
+                rows.append([cc.time_words(r['time_s']), f'{point} {cc.PHASE_WORDS[r["phase"]]}',
+                             cc.speed_words(r['exit_speed_m_s']), ccr.um(r['crown_m']),
+                             ccr._bending_words(r), room])
+            out.append({'title': breport._cap(f'{w}, {nm}'), 'table': _ac_rows(
+                ('Time', 'Phase', 'Exit speed', 'Roll crown', 'Bending for a flat strip',
+                 'Room to the bender range'), rows)})
+    return out
+
+
+def _ac_tail_details(tl):
+    from . import coil_states as cs
+    from . import coil_tail as ct
+    if tl.get('status') != 'COMPUTED':
+        return []
+    names = tl.get('estimate_names') or {}
+    h_run = (tl.get('run_state') or {}).get('exit_thickness_m') or 1.0
+    g_rows, s_rows = [], []
+    for end in tl['ends']:
+        w = tl['end_words'][end]
+        for x in tl['states'][end]:
+            share = ct.share_words(x['entry_tension_fraction'])
+            if x['status'] != 'COMPUTED':
+                why = ('not computed: refused by the roll-gap model' if x['status'] ==
+                       'BITE_REFUSED' else 'not computed: no friction from the law here')
+                g_rows.append([share, w, why, ''])
+                s_rows.append([share, w, why, ''])
+                continue
+            hg = x['held_gauge']
+            g_rows.append([share, w, scheck.q(hg['force_n'], 'N'),
+                           cs.move_words(hg.get('screw_move_m'), h_run)])
+            s_rows.append([share, w] + [breport._tail_screw_cell(x['held_screw'].get(e) or {})
+                                        for e in ct.ESTIMATES])
+    est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in ct.ESTIMATES]
+    return [{'title': breport._cap(tl.get('held_gauge_words') or cs.HELD_GAUGE_WORDS),
+             'table': _ac_rows(('Entry tension', 'Friction end', 'Roll force', 'Screw move'),
+                               g_rows)},
+            {'title': breport._cap(tl.get('held_screw_words') or ''),
+             'table': _ac_rows(['Entry tension', 'Friction end'] + [f'Exit gauge {e} (roll '
+                                                                     'force there)'
+                                                                     for e in est], s_rows)}]
+
+
+def ac_timeline_chart(tl):
+    """The timeline chart's data: the rolled phases and the vertices (time, exit speed) of the
+    table's rows, the magnified windows (``band_report.ac_windows``)."""
+    from . import coil_course as cc
+    if tl.get('status') not in cc.TIMELINE_STATUSES:
+        return None
+    rolled, pts = breport.ac_profile(tl)
+    win = breport.ac_windows(tl)
+    return {'id': 'timeline', 'title': AC_CHART_TITLES['timeline'],
+            'how_to_read': AC_CHART_HOW['timeline'],
+            'points': [{'t': t, 'v': v, 'tip': f'{cc.time_words(t)}: {cc.speed_words(v)}'}
+                       for t, v in pts],
+            'phases': [{'name': breport.AC_PHASE_SHORT.get(ph['phase'], ph['phase']),
+                        'start': ph['start_time_s'], 'end': ph['end_time_s']} for ph in rolled],
+            'total_s': pts[-1][0] if pts else 0.0,
+            'windows': [list(w) for w in win] if win else None,
+            'window_words': ([f'the first {breport._ac_t(win[0][1] - win[0][0])} s',
+                              f'the last {breport._ac_t(win[1][1] - win[1][0])} s']
+                             if win else None),
+            'total_words': cc.time_words(pts[-1][0]) if pts else ''}
+
+
+def ac_crown_charts(cr, tl=None):
+    """One crown-and-bending chart per friction end formed (points: the level rows), an end not
+    formed named with its reason; the bender range ends drawn in sight or stated with their
+    distance (``band_report.ac_range_view``)."""
+    from . import coil_course as cc
+    from . import coil_crown as ccr
+    if cr.get('status') != 'COMPUTED':
+        return []
+    names = cr.get('estimate_names') or {}
+    rng = cr.get('range_n_per_chock')
+    phases = [{'name': breport.AC_PHASE_SHORT.get(ph['phase'], ph['phase']),
+               'start': ph['start_time_s'], 'end': ph['end_time_s']}
+              for ph in (tl or {}).get('phases') or [] if ph['rolled']]
+    out = []
+    for end, e in (cr.get('by_end') or {}).items():
+        w = (cr.get('end_words') or {}).get(end, end)
+        if e.get('status') != 'COMPUTED':
+            out.append({'end': end, 'end_words': w, 'formed': False,
+                        'reason': clean(e.get('reason') or '')})
+            continue
+        levels = []
+        for lvl in [k for k in ccr.LEVELS if k in e['levels']] + [
+                k for k in e['levels'] if k not in ccr.LEVELS]:
+            lv = e['levels'][lvl]
+            if not lv.get('rows'):
+                continue
+            levels.append({'id': lvl, 'name': names.get(lvl, lvl), 'points': [
+                {'t': r['time_s'], 'v': r['bending_for_flat_n_per_chock'],
+                 'tip': (f'{cc.time_words(r["time_s"])}, {names.get(lvl, lvl)}: '
+                         + ccr._bending_words(r))} for r in lv['rows']]})
+        vals = [p['v'] / 1e3 for lv in levels for p in lv['points'] if p['v'] is not None]
+        rng_k = [None if x is None else x / 1e3 for x in (rng or [None, None])]
+        if vals:
+            span, drawn, stated = breport.ac_range_view(min(vals), max(vals), rng_k)
+        else:
+            span, drawn, stated = (0.0, 1.0), [], []
+        rec = e.get('records') or {}
+        first = levels[0]['points'] if levels else []
+        rows0 = e['levels'][levels[0]['id']]['rows'] if levels else []
+        out.append({'end': end, 'end_words': w, 'formed': True, 'levels': levels,
+                    'span_kn': list(span),
+                    'range_drawn': [{'which': a, 'kn': b} for a, b in drawn],
+                    'range_stated': [clean(
+                        f'{breport._cap(a)} end of the bender range, {scheck._g(b)} kN per '
+                        f'chock: {scheck._g(d)} kN '
+                        f'{"below the lowest" if a == "lower" else "above the highest"} point, '
+                        'off the chart.') for a, b, d in stated]
+                    + ([] if rng else ['No bender range entered: none drawn.']),
+                    'crown_line': [{'t': t, 'v': v} for t, v in zip(rec.get('times_s') or [],
+                                                                     rec.get('crowns_m') or [])
+                                   if v is not None],
+                    'crown_points': [{'t': r['time_s'], 'v': r['crown_m'],
+                                      'tip': f'{cc.time_words(r["time_s"])}: roll crown '
+                                             f'{ccr.um(r["crown_m"])}'}
+                                     for r in rows0 if r.get('crown_m') is not None],
+                    'phases': phases,
+                    't_end': (rec.get('times_s') or [0.0])[-1] or max(
+                        [p['t'] for p in first] or [1.0])})
+    return out
+
+
+def ac_tail_charts(tl):
+    """One tail chart per friction end with states (points: the state rows, per gauge response),
+    the linear estimate (friction held) and the tolerance line when it is compared."""
+    from . import coil_tail as ct
+    if tl.get('status') != 'COMPUTED':
+        return []
+    names = tl.get('estimate_names') or {}
+    tol = tl.get('tolerance') or {}
+    lim = tol.get('limit_fraction') if tol.get('status') in ct.COMPARE_STATUSES[:5] else None
+    out = []
+    for end in tl.get('ends') or []:
+        w = tl['end_words'][end]
+        xs = [x for x in tl['states'][end] if x['status'] == 'COMPUTED']
+        if not xs:
+            allr = all(x['status'] == 'BITE_REFUSED' for x in tl['states'][end])
+            out.append({'end': end, 'end_words': w, 'formed': False, 'reason': (
+                'refused by the roll-gap model at every tension of the tail' if allr else
+                'no state from the law at any tension of the tail')})
+            continue
+        lin = (tl.get('linear') or {}).get('rows') or [] if end == 'friction_held' else []
+        resp = []
+        for r in ct.ESTIMATES:
+            pts = sorted((x['entry_tension_fraction'], x['held_screw'][r]['change_fraction'])
+                         for x in xs if x['held_screw'].get(r, {}).get('status') == 'COMPUTED')
+            lp = sorted((x['entry_tension_fraction'], x['change_fraction'][r]) for x in lin
+                        if x['change_fraction'].get(r) is not None)
+            resp.append({'id': r, 'name': names.get(r, r),
+                         'points': [{'f': f, 'v': v, 'tip': f'{ct.share_words(f)}: '
+                                     f'{ct.change_words(v)}, {names.get(r, r)}'}
+                                    for f, v in pts],
+                         'linear': [{'f': f, 'v': v} for f, v in lp]})
+        out.append({'end': end, 'end_words': w, 'formed': True, 'responses': resp,
+                    'tolerance_fraction': lim,
+                    'tolerance_words': (f'thickness tolerance, +{scheck.q(lim, "fraction")}'
+                                        if lim else '')})
+    return out
+
+
+AC_LINE_DETAILS = {'timeline': lambda p: _ac_timeline_details(p.get('timeline') or {}),
+                   'speed_states': lambda p: _ac_states_details(p.get('speed_states') or {}),
+                   'reels': lambda p: _ac_reels_details(p.get('reels') or {}),
+                   'main_drive': lambda p: _ac_main_details(p.get('reels') or {}),
+                   'crown': lambda p: _ac_crown_details(p.get('crown') or {}),
+                   'tail': lambda p: _ac_tail_details(p.get('tail') or {})}
+AC_LINE_SENTENCES = {'timeline': 'timeline', 'speed_states': 'speed_states', 'crown': 'crown',
+                     'tail': 'tail', 'reels': None, 'main_drive': None}
+
+
+def _ac_entered_law(result):
+    t = (result.get('inputs') or {}).get('tribology') or {}
+    law = t.get('speed_law')
+    if not isinstance(law, dict) or not law.get('form'):
+        return None
+    if law['form'] == 'plateau_exponential':
+        coeff = (f'the excess over the plateau fades over {scheck._g(law["e_folding_speed_m_s"])} '
+                 f'm/s, {scheck._g(law["standstill_excess"])} above the plateau at standstill')
+    else:
+        coeff = (f'exponent {scheck._g(law["exponent"])}' + (
+            f', from {scheck._g(law["valid_from_m_s"])} m/s' if law.get('valid_from_m_s')
+            else ''))
+    return clean(f'Friction from the law you entered: {SPEED_LAW_WORDS[law["form"]].lower()}, '
+                 f'{coeff}; where it comes from: {law.get("provenance") or ""}. It is your '
+                 'statement about the mill, not checked by the tool; a mill can lie outside '
+                 'every end, this one included.')
+
+
+def along_coil_view(result):
+    """The card "Along the coil" (SPEC25 package 9) of a set-up result: the statement, per pass
+    the six lines of the report (word, mark and colour from one kind; each with its details),
+    the three charts from the result rows, the friction-ends box with the steel sentence, the
+    out-of-scope statement. ``available`` False when the result has no block."""
+    sc_ = result.get('setup_check') if isinstance(result, dict) else None
+    ac = sc_.get('along_coil') if isinstance(sc_, dict) else None
+    if not isinstance(ac, dict) or ac.get('not_supplied'):
+        return {'available': False, 'reason': 'not asked'}
+    bad = breport._bad(ac)
+    if bad:
+        return {'available': True, 'failed': True, 'statement': breport.AC_STATEMENT,
+                'reason': ac_plain(words(bad))[0], 'passes': [],
+                'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
+    passes, kinds, ends_shown, end_ids = [], set(), False, []
+    for lab, p in (ac.get('passes') or {}).items():
+        lines = []
+        for key, kind, text in breport.ac_takeaways(p):
+            kinds.add(kind)
+            t, needs = ac_plain(text)
+            part = p.get(AC_LINE_SENTENCES[key]) if AC_LINE_SENTENCES.get(key) else None
+            sents, n2 = _ac_texts((part or {}).get('sentences') if isinstance(part, dict)
+                                  else [])
+            needs += [x for x in n2 if x['question'] not in [y['question'] for y in needs]]
+            lines.append({'id': key, 'title': breport.AC_TITLES[key], 'kind': kind,
+                          'words': breport.AC_KINDS[kind], 'text': breport._cap(t),
+                          'needs': needs, 'sentences': sents,
+                          'blocks': AC_LINE_DETAILS[key](p)})
+        st = p.get('speed_states') or {}
+        if st.get('status') == 'COMPUTED':
+            ends_shown = True
+            end_ids += [e for e in st.get('ends') or [] if e not in end_ids]
+        tl = p.get('timeline') or {}
+        passes.append({'label': lab, 'pass_name': p.get('pass_name') or lab,
+                       'short': _short(lab), 'lines': lines,
+                       'charts': {'timeline': ac_timeline_chart(tl),
+                                  'crown': ac_crown_charts(p.get('crown') or {}, tl)
+                                  if isinstance(p.get('crown'), dict) else [],
+                                  'tail': ac_tail_charts(p.get('tail') or {})
+                                  if isinstance(p.get('tail'), dict) else []}})
+    ends = ''
+    if ends_shown:
+        ends = ac_plain(f'{breport.AC_ENDS_NOTE} {bbench.steel_law_sentence()}')[0]
+    inputs = []
+    for x in ac.get('inputs_used') or []:
+        v = x.get('value')
+        val = (f'{scheck._g(v)} {x.get("unit") or ""}'.strip()
+               if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v))
+        src = x.get('source') or ''
+        src = 'entered' if src == 'entered' else ac_plain(f'from {src}')[0]
+        inputs.append(clean(f'{breport._cap(x.get("name") or "")}: {val} ({src})'))
+    lims, _ = _ac_texts(ac.get('limitations'))
+    out = {'available': True, 'failed': False, 'statement': breport.AC_STATEMENT,
+           'ramp_sentence': clean(ac.get('ramp_sentence') or ''),
+           'passes': passes, 'ends_note': ends, 'entered_law': _ac_entered_law(result),
+           'ends_heading': ends_heading(end_ids),
+           'legend': [{'kind': k, 'words': breport.AC_KIND_LEGEND[k]}
+                      for k in breport.AC_KIND_LEGEND if k in kinds],
+           'chart_titles': dict(AC_CHART_TITLES), 'how_to_read': dict(AC_CHART_HOW),
+           'inputs': inputs, 'limitations': lims,
+           'film': ac_plain(ac.get('bearing_film_sentence') or '')[0],
+           'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
+    json.dumps(out, allow_nan=False)
+    return out
+
+
+# ----------------------------------------------------------------------------- the offer
+def _checked_passes(case, result):
+    sc_in = bd.validate_case(copy.deepcopy(case))['setup_check']
+    labels = (result.get('setup_check') or {}).get('route', {}).get('checked_labels') or []
+    passes, _, _ = scheck.route(bd.validate_case(copy.deepcopy(case)), sc_in)
+    return [p for p in passes if p['label'] in labels], sc_in
+
+
+def sensitivity_plan(case, result, passes='last_checked'):
+    """How many re-solved states the sensitivity run of this case takes, from the run's own plan
+    (``setup_sensitivity.plan``): the first round exactly (base, the state the solver
+    tolerances tightened tenfold and four states per setting and end, with the next pass for the
+    exit gauge), the stencils at the other friction ends, and at most one check state per
+    setting, end and direction (fewer when a window has nothing to check). Returns
+    {'passes', 'first', 'other_ends', 'checks_at_most', 'low', 'high', 'workers'}."""
+    checked, _ = _checked_passes(case, result)
+    v = bd.validate_case(copy.deepcopy(case))
+    ctx = types.SimpleNamespace(case=v, checked=checked)
+    sv = {'passes': passes, 'settings': None, 'workers': None}
+    ents, jobs = ssens.plan(ctx, sv)
+    other, checks = 0, 0
+    for ent in ents:
+        if ent.get('status') != 'COMPUTED':
+            continue
+        nxt = 2 if ent.get('next') is not None else 1
+        for s in ent['settings']:
+            if s['status'] != 'COMPUTED':
+                continue
+            ends = s.get('ends') or [None]
+            other += 4 * (len(ends) - 1)
+            checks += 2 * len(ends) * (nxt if s['name'] == 'reduction' else 1)
+    first = len(jobs)
+    return {'passes': [scheck.pass_name(e['label'], e['p']['src']) if e.get('p') else e['label']
+                       for e in ents],
+            'first': first, 'other_ends': other, 'checks_at_most': checks,
+            'low': first + other, 'high': first + other + checks,
+            'workers': ssens.workers_to_use(sv)}
+
+
+def _seconds(s):
+    return f'{int(round(s))} s' if s < 90 else f'{s / 60:.1f} min'.replace('.0 min', ' min')
+
+
+def _span_time(lo, hi):
+    """'40 s to 2 minutes', 'about 2 to 7 minutes' (an estimate: whole minutes above 90 s)."""
+    if hi < 90:
+        return f'{int(round(lo))} to {int(round(hi))} s'
+    if lo < 90:
+        return f'{int(round(lo))} s to {max(2, int(round(hi / 60)))} minutes'
+    a, b = max(1, int(round(lo / 60))), max(2, int(round(hi / 60)))
+    return f'{a} to {max(a + 1, b)} minutes'
+
+
+def sensitivity_offer(result, case, elapsed_s):
+    """The announced step "What moves it, and how far each setting can go" for a set-up result
+    without it: its cost from the plan of the run (``sensitivity_plan``) and a time estimate from
+    the measured time of the table run that just finished (its pace per computed pass, shared
+    over the processes of the run). An estimate, said as one; None when there is nothing to
+    offer (no set-up check, or the run is already in the result)."""
+    sc_ = result.get('setup_check')
+    if not isinstance(sc_, dict) or sc_.get('not_supplied') or breport._bad(sc_):
+        return None
+    sv = sc_.get('sensitivity')
+    if isinstance(sv, dict) and not sv.get('not_supplied'):
+        return None
+    try:
+        plan = sensitivity_plan(case, result)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+    if not plan['passes'] or not _isnum(elapsed_s) or elapsed_s <= 0:
+        return None
+    n_table = max(1, len((sc_.get('route') or {}).get('checked_labels') or []))
+    w = max(1, plan['workers'])
+    # two readings of the measured table time [D, SPEC24 package 10: analyst choice]: as if
+    # each of its passes took an equal share of it (the fewest states, shared over the
+    # processes), and as if each of its rounds (the pass under study, then the other passes up
+    # to w at a time) took as long as the whole round (the most states, round by round)
+    rounds = 1 + -(-(n_table - 1) // w)
+    lo_s = plan['low'] * elapsed_s / n_table / w
+    hi_s = -(-plan['high'] // w) * elapsed_s / rounds
+    what = ', '.join(plan['passes'])
+    # SPEC25 package 9: with a law entered the exit speed has one more end, counted in the plan
+    law_words = (' and the exit speed again at the law you entered' if isinstance(
+        ((case or {}).get('tribology') or {}).get('speed_law'), dict) else '')
+    total = _span_time(elapsed_s + lo_s, elapsed_s + hi_s)      # what the user waits, once
+    text = (f'It re-solves {what}, {plan["low"]} to {plan["high"]} times, up to {w} at a time: '
+            f'every setting of the list moved by two steps each way ({plan["first"]} states, with '
+            'the operating point), the settings that act through the oil film again at the '
+            f'tool\'s other friction assumption{law_words} ({plan["other_ends"]}), and at most '
+            'one check per '
+            f'window (up to {plan["checks_at_most"]}). The table is computed again first; it just '
+            f'took {_seconds(elapsed_s)} for its {n_table} {"pass" if n_table == 1 else "passes"}. '
+            f'At that pace the whole step takes roughly {total}, the table again included: an '
+            'estimate from this run, not a promise. You can leave the page; the run stays under '
+            'Previous runs.')
+    return {'passes': plan['passes'], 'states_low': plan['low'], 'states_high': plan['high'],
+            'first': plan['first'], 'other_ends': plan['other_ends'],
+            'checks_at_most': plan['checks_at_most'], 'workers': w,
+            'table_s': elapsed_s, 'table_passes': n_table,
+            'estimate_s': [elapsed_s + lo_s, elapsed_s + hi_s],
+            'extra_s': [lo_s, hi_s], 'text': text,
+            'total': total, 'button': f'Compute what moves it (roughly {total})'}
+
+
+SETUP_FLAGS = scheck.TOP_FLAGS + (ssens.STATE_FAILED_FLAG, ssens.LINK_FLAG, ssens.HEATERS_FLAG,
+                                  ssens.LAW_FAILED_FLAG)
+SETUP_STANDING = (
+    'The set-up check compares model values with published or entered limits; neither is a '
+    'plant measurement, and nothing here has been compared with a mill.',
+    'It models one stand of a four-high mill; a product usually rolled on a tandem mill is '
+    'marked, not hidden.',
+    'No verdict: no row says whether a product is rejected; read the margins and their '
+    'statuses.',
+)
+
+
+def setup_summary(result, case=None):
+    """The plain summary of a set-up run (the set-up path, ``result['path'] == 'setup'``): the
+    set-up views, the flags in plain words and the standing statements; no shortlist (the
+    set-up path does not score causes)."""
+    case = case if case is not None else result['inputs']
+    sv = setup_view(result)
+    out = {'schema': SCHEMA, 'status': result['status'], 'way_in': 'setup',
+           'status_words': SETUP_STATEMENT, 'case_name': result.get('case_name'),
+           'synthetic': result.get('synthetic'),
+           'headline': {'text': sv.get('headline', {}).get('text') or
+                        ('The set-up check could not be shown: ' + sv.get('reason', '') + '.')},
+           'setup_view': sv, 'setup_sensitivity_view': setup_sensitivity_view(result),
+           'along_coil_view': along_coil_view(result),
+           'flags_plain': _flags_plain(result),
+           'limitations': list(SETUP_STANDING),
+           'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
+                                                             'exit_thickness_m', 'width_m',
+                                                             'exit_speed_m_s')},
+           'product': result['inputs']['material'].get('product'),
+           'roll_gap_failed': bool(result.get('bite_error'))}
+    json.dumps(out, allow_nan=False)
+    return out
+
+
 def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     """JSON-ready plain summary of an engine result. ``case``: the case as entered (default:
     the result's inputs); ``value_origins_``: {dotted key: origin} (default: from the case's
@@ -7620,6 +10141,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     if not isinstance(result, dict) or not isinstance(result.get('hypotheses'), list):
         raise ValueError('not a band screening result (no hypotheses): the product survey and '
                          'other results have no plain summary')
+    if result.get('path') == 'setup':                 # SPEC24 package 10: the set-up path
+        return setup_summary(result, case)
     case = case if case is not None else result['inputs']
     origins = value_origins_ if value_origins_ is not None else value_origins(case)
     own = (not case.get('synthetic', True)) if own_mill is None else own_mill
@@ -7681,6 +10204,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'gauge_sensor_view': _gauge_sensor_view(result),
         'roll_gap_model_view': _roll_gap_model_view(result),
         'friction_records_view': _friction_records_view(result),
+        'route_friction_view': _route_friction_view(result),
         'heat_share_view': _heat_share_view(result),
         'roll_surface_view': _roll_surface_view(result),
         'flow_stress_view': _flow_stress_view(result),

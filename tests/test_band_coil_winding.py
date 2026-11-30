@@ -1,6 +1,8 @@
 """SPEC19 package 10: winding by lanes (``wound_roll.allocate_tension``, ``wind_lanes``,
-``band_width.coil_winding_section``), beside the present linear coil criterion."""
-import copy
+``band_width.coil_winding_section``), beside the present linear coil criterion. The engine
+tests of the section (``Section``, ``IroningRollWithoutWebTension``) are in
+``tests/test_band_coil_winding_section.py`` (split for the 50 s limit per module); the case
+helpers here serve both modules."""
 import json
 import unittest
 
@@ -161,69 +163,6 @@ def _case(**cw):
     return c
 
 
-class Section(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.off = bd.diagnose(_case())
-        cls.on = bd.diagnose(_case(layers=40))
-
-    def test_section_filled_beside_the_linear_criterion(self):
-        cw = self.on['width']['coil_winding']
-        self.assertEqual(cw['status'], bw.CW_STATUS)
-        self.assertIn('linear coil criterion', cw['used_by_the_evidence'])
-        self.assertIn('no measured value for oily aluminium foil', cw['stack_sentence'])
-        srcs = [b['source'] for b in cw['beside_linear_criterion']]
-        self.assertIn('incoming ridge', srcs)
-        for b in cw['beside_linear_criterion']:
-            self.assertIn('linear_status', b)
-            self.assertIn('effective_compaction_factor', b)
-        self.assertIn(bw.CW_FLAG_STACK, self.on['flags'])
-        self.assertGreaterEqual(len(cw['lanes']), 4)
-        self.assertLessEqual(len(cw['radius_m']), bw.CW_MAX_RADII)
-        self.assertIn('with_mechanical_profile', cw['after_unwinding'])
-
-    def test_absent_key_changes_nothing_and_ridge_evidence_is_identical(self):
-        self.assertTrue(self.off['width']['coil_winding']['not_supplied'])
-        a, b = copy.deepcopy(self.on), copy.deepcopy(self.off)
-        for r in (a, b):
-            r['width'].pop('coil_winding')
-            r['flags'] = [f for f in r['flags'] if f not in bw.CW_TOP_FLAGS]
-            r['inputs']['width_model'].pop('coil_winding')
-        self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
-
-    def test_report_renders(self):
-        html = render_band_report(self.on)
-        self.assertIn('Winding the coil lane by lane', html)
-        self.assertNotIn('Winding the coil lane by lane', render_band_report(self.off))
-
-    def test_validation(self):
-        for cw, msg in (({'provenance': 'x'}, 'press test'),
-                        ({'radial_law': LAWS['isotropic']}, 'provenance'),
-                        ({'radial_law': LAWS['isotropic'], 'provenance': 'x', 'layers': 10},
-                         'layers'),
-                        ({'radial_law': LAWS['isotropic'], 'provenance': 'x', 'bogus': 1},
-                         'unknown keys')):
-            c = _case()
-            c['width_model']['coil_winding'] = cw
-            with self.assertRaises(ValueError) as cm:
-                bd.validate_case(c)
-            self.assertIn(msg, str(cm.exception))
-        c = _case()
-        c['width_model']['coil'] = None
-        c['width_model']['coil_winding'] = {'radial_law': LAWS['isotropic'], 'provenance': 'x'}
-        with self.assertRaises(ValueError) as cm:
-            bd.validate_case(c)
-        self.assertIn('needs width_model.coil', str(cm.exception))
-
-    def test_flags_have_plain_sentences(self):
-        for f in bw.CW_TOP_FLAGS:
-            self.assertIn(f, bpl.FLAGS)
-
-
-if __name__ == '__main__':
-    unittest.main()
-
-
 class ThinCoil(unittest.TestCase):
     """A coil of 20 laps (0.42 mm strip, 0.3 -> 0.3084 m) with 40 requested layers: 20 layers
     of one lap are wound, not 40 (which built the coil to 0.3168 m before the fix)."""
@@ -287,32 +226,6 @@ class LaneReference(unittest.TestCase):
         self.assertAlmostEqual(a[0]['effective_compaction_factor'],
                                b[0]['effective_compaction_factor'], places=9)
 
-class IroningRollWithoutWebTension(unittest.TestCase):
-    def test_film_estimate_does_not_discard_the_winding(self):
-        # before: the air-film estimate raised on the zero baseline tension and the completed
-        # winding result became FAILED
-        c = _case(layers=20, thickness_profile={'positions_m': [0.0, 0.75, 1.5],
-                                                'thickness_deviation_m': [0.0, 0.0, 0.0]},
-                  ironing_roll={'load_per_width_n_m': 500.0, 'traction_coefficient': 0.1})
-        c['width_model']['coil']['winding_tension_pa'] = 0.0
-        r = bd.diagnose(c)
-        cw = r['width']['coil_winding']
-        self.assertEqual(cw['status'], bw.CW_STATUS)
-        self.assertGreater(cw['nip']['wound_in_tension_pa'], 0)
-        self.assertTrue(cw['per_lane'])
-        ae = cw['air_entrainment']
-        self.assertEqual(ae['status'], 'NOT_ASSESSABLE')
-        self.assertIn('no web tension at the wrap', ae['reason'])
-        render_band_report(r)
-        bpl.plain_summary(r)
-
-    def test_film_uses_the_web_tension(self):
-        r = bd.diagnose(_case(layers=20, ironing_roll={'load_per_width_n_m': 500.0,
-                                                       'traction_coefficient': 0.1}))
-        ae = r['width']['coil_winding']['air_entrainment']
-        self.assertEqual(ae['tension_used_pa'], 20e6)          # the baseline, not the nip's
-        self.assertIn('web tension at the wrap', ae['tension_basis'])
-
 class AllocationSensitivity(unittest.TestCase):
     """Decision after package 10: the other allocation point beside the chosen one; a verdict
     that flips, or a peak within 5 % of yield, is not reported as a plain yes or no."""
@@ -362,3 +275,7 @@ class AllocationSensitivity(unittest.TestCase):
         self.assertEqual(bw._cw_lane_verdict('DOES_NOT_YIELD', 'YIELDS'),
                          'NOT_DECIDED_DEPENDS_ON_ALLOCATION_POINT')
         self.assertIn(bw.CW_FLAG_ALLOCATION, bpl.FLAGS)
+
+
+if __name__ == '__main__':
+    unittest.main()

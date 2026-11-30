@@ -4,16 +4,24 @@
     var prof = M.profiles[run.profile] || {label: run.profile, left_out: []};
     var queued = run.status === 'queued';
     var el_ = run.elapsed_s;
+    var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
+    var stages = sens ? M.sensitivity_stages : setup ? M.setup_stages : M.stages;
+    var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
+    var what = sens ? esc(run.estimate ? run.estimate.text : '') :
+      setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' :
+      'A quick run takes about 5 to 20 seconds on the demo cases, a detailed run up to a few minutes.';
+    var leftOut = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
     app.innerHTML = '<div class="wrap"><section class="card running" aria-live="polite"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
-      '<h2>' + (queued ? 'Waiting to start' : 'Running the screening') + '</h2><p class="soft">' + esc(prof.label) + ' run' +
-      (run.changes && run.changes.length ? ' of a what-if (' + esc(run.changes.join(', ')) + ')' : '') + '.' +
+      '<h2>' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
+      (run.changes && run.changes.length && !sens ? ' of a what-if (' + esc(run.changes.join(', ')) + ')' : '') + '.' +
       (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</p></div></div>' +
       '<p class="elapsed num" id="elapsed">' + (isNum(el_) ? Math.round(el_) + ' s' : '0 s') + '</p>' +
       '<p>The tool works through these steps (one run at a time on this computer):</p><ol class="stages">' +
-      M.stages.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
-      (prof.left_out && prof.left_out.length ? '<p class="small soft">This quick run leaves out: ' + esc(prof.left_out.join('; ')) + '.</p>' : '') +
-      '<p class="small soft">A quick run takes about 5 to 20 seconds on the demo cases, a detailed run up to a few minutes.</p>' +
+      stages.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+      (leftOut.length && !setup ? '<p class="small soft">This quick run leaves out: ' + esc(leftOut.join('; ')) + '.</p>' : '') +
+      '<p class="small soft">' + what + '</p>' +
       (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
+      (sens && run.base_run_id ? ' <button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
       ' <button type="button" class="btn" data-back-input="1">Back to the answers</button></section></div>';
   }
 
@@ -302,6 +310,7 @@
 
   function renderResult(st) {
     var sum = st.summary, run = st.run;
+    if (sum.way_in === 'setup') { renderSetupResult(st); return; }
     S.summary = sum;
     S.resultGeometry = sum.strip_view.available ? {nozzles: sum.strip_view.nozzles, strip_start_m: sum.strip_view.strip_start_m} : null;
     var fam = sum.family.observed;
@@ -373,7 +382,8 @@
     function item(r) {
       var when = (r.created || '').replace('T', ' ').slice(0, 16);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
-      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + '</strong><br><span class="small">' + esc(when) + ' UTC · ' +
+      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
+      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + '</strong><br><span class="small">' + esc(when) + ' UTC · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
         (r.changes && r.changes.length ? '<br>What-if: ' + esc(r.changes.join(', ')) : '') + '</span></button>';

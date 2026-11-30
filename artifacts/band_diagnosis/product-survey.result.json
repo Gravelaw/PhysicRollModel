@@ -8585,8 +8585,9 @@
           "item": "flow stress",
           "read_status": "vendor_or_trade_page",
           "sources": [
-            "HX-S38",
-            "HX-S39"
+            "HX-S39",
+            "PQS-YS91",
+            "PQS-GB40319"
           ],
           "unit": "Pa",
           "value": 147500000.0
@@ -8707,8 +8708,9 @@
           "item": "alloy",
           "read_status": "vendor_or_trade_page",
           "sources": [
-            "HX-S38",
-            "HX-S39"
+            "HX-S39",
+            "PQS-YS91",
+            "PQS-GB40319"
           ],
           "verdict": "WITHIN_PUBLISHED_RANGE"
         },
@@ -8725,8 +8727,9 @@
           "item": "mean_flow_stress_indicator",
           "read_status": "vendor_or_trade_page",
           "sources": [
-            "HX-S38",
-            "HX-S39"
+            "HX-S39",
+            "PQS-YS91",
+            "PQS-GB40319"
           ],
           "verdict": "WITHIN_PUBLISHED_RANGE"
         }
@@ -9065,7 +9068,9 @@
     "PK-S32",
     "PK-S33",
     "PK-S8",
-    "PK-S9"
+    "PK-S9",
+    "PQS-GB40319",
+    "PQS-YS91"
   ],
   "status": "SYNTHETIC_SURVEY_LITERATURE_INPUTS_UNVALIDATED",
   "summary": "27 catalogue products, one synthetic final pass each: 22 with a roll bite, 5 doubled (bite not modelled), 1 with a bite marked not credible, 19 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 6 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 6 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 12 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates.",

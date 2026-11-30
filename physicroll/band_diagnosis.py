@@ -79,6 +79,7 @@ from . import band_sensors
 from . import foil_gauge
 from . import mill_limits
 from . import recipe_rules
+from . import setup_check
 from . import band_roll_stack
 from . import closed_gap_wording as cgw
 from .chatter import (BitePass, BiteResponse, StandModel, StripSpans, critical_speed,
@@ -106,6 +107,20 @@ HALF_SPACE_LIMITATION = (
     'depending on an unstated end length [computed, SPEC18].')
 HALF_SPACE_WARM_START_DISTANCE = 0.25   # SPEC18 package 4: warm start below this distance
 STATUS = 'SCREENING_RESULT_NOT_PLANT_VALIDATED'
+# SPEC24 package 3: the set-up path of diagnose(); what it leaves out (result paths), each
+# reading band_process.not_computed_setup() (the hypotheses: empty lists with a status)
+PATHS = ('diagnosis', 'setup')
+SETUP_HYPOTHESES_STATUS = 'NOT_COMPUTED_SETUP_PATH'
+SETUP_PATH_SKIPPED = (
+    'signatures', 'hypotheses', 'leading_hypotheses', 'family_summary', 'strip_map',
+    'recommended_next_measurements', 'time_simulation', 'forced_response', 'width.gauge_trend',
+    'width.flatness_control', 'width.zone_step_test', 'width.thermal_sensitivity.per_pass',
+    'measurement.thickness_gauge.not_detected_note',
+    'measurement.thickness_gauge.hypotheses_using_the_observation')
+SETUP_PATH_LEAN_SKIPPED = (
+    'levers', 'chatter.speed_consistent',
+    'width.roll_stack.levels.<level>.kiss_onset.added_camber',
+    'width.roll_stack.levels.<level>.kiss_onset.strip_width')
 REALISTIC_MAX_EXIT_SPEED_M_S = 35.0     # analyst choice: resonant speeds above are dropped
 SPEED_SCAN_M_S = (0.05, 60.0)
 GROWTH_CURVE_POINTS = 60
@@ -364,13 +379,16 @@ OBS_KEYS = ('orientation', 'pitch_observations', 'faces', 'gauge_variation_detec
             'worse_at_thinner_gauge', 'band_positions_across_width_m', 'measured_vibration_hz')
 SCHEDULE_KEYS = ('label', 'entry_thickness_m', 'exit_thickness_m', 'mean_flow_stress_pa',
                  'friction_coefficient', 'entry_tension_pa', 'exit_tension_pa', 'exit_speed_m_s')
+# SPEC26: optional on a route row, kept only when entered (the logged roll force and what
+# comes with it; the marker that the flow stress came from the estimate action, A3 (b))
+SCHEDULE_OPTIONAL = bp.LOGGED_FORCE_KEYS + (bp.ESTIMATE_MARKER,)
 OVERRIDE_KEYS = tuple(k for k in BiteResponse.__dataclass_fields__ if k not in ('source', 'flags'))
 TOP_REQUIRED = ('case_schema', 'name', 'synthetic', 'provenance', 'pass', 'material', 'stand',
                 'spans', 'kinematics', 'lubrication', 'coolant', 'model_options', 'observation')
 TOP_OPTIONAL = ('notes', 'schedule')
 V2_SECTIONS = ('width_model', 'tribology', 'hardening', 'gauge_control', 'drive',
                'incoming_variation', 'measurement', 'foil_gauge_control', 'mill_limits',
-               'recipe_checks')
+               'recipe_checks', 'setup_check')
 
 
 def _speed_value(where, value):
@@ -411,12 +429,25 @@ def validate_case(case):
     out['notes'] = list(notes)
 
     p = case['pass']
-    _keys('pass', p, PASS_KEYS)
-    out['pass'] = {k: _num(f'pass.{k}', p[k], nonnegative=True) for k in PASS_KEYS}
+    _keys('pass', p, PASS_KEYS, bp.LOGGED_FORCE_KEYS + (bp.ESTIMATE_MARKER,))
+    if p['friction_coefficient'] is None and p.get('measured_roll_force_n') is None:
+        raise ValueError('pass needs friction_coefficient or measured_roll_force_n (the roll '
+                         'force the mill logged for this pass, from which the friction is '
+                         'backed out)')
+    out['pass'] = {k: (None if k == 'friction_coefficient' and p[k] is None else
+                       _num(f'pass.{k}', p[k], nonnegative=True)) for k in PASS_KEYS}
     _speed_value('pass.exit_speed_m_s', p['exit_speed_m_s'])
     for k in ('width_m', 'work_roll_radius_m', 'mean_flow_stress_pa', 'friction_coefficient',
               'exit_thickness_m'):
-        _num(f'pass.{k}', p[k], positive=True)
+        if p[k] is not None or k != 'friction_coefficient':
+            _num(f'pass.{k}', p[k], positive=True)
+    out['pass'].update(_logged_force('pass', p))    # SPEC26: keys only when entered
+    if bp.ESTIMATE_MARKER in p:                     # SPEC26 review: as on a route row
+        if p[bp.ESTIMATE_MARKER] is not True:
+            raise ValueError(f'pass.{bp.ESTIMATE_MARKER} must be true: it records that the '
+                             'value in mean_flow_stress_pa came from the estimate action; leave '
+                             'it out when the value is your own')
+        out['pass'][bp.ESTIMATE_MARKER] = True
     if not out['pass']['exit_thickness_m'] < out['pass']['entry_thickness_m']:
         raise ValueError('pass.exit_thickness_m must be below pass.entry_thickness_m')
 
@@ -594,18 +625,99 @@ def validate_case(case):
     labels = set()
     out['schedule'] = []
     for i, row in enumerate(_list('schedule', sched)):
-        _keys(f'schedule[{i}]', row, SCHEDULE_KEYS)
+        _keys(f'schedule[{i}]', row, SCHEDULE_KEYS, SCHEDULE_OPTIONAL)
         label = _text(f'schedule[{i}].label', row['label'])
         if label in labels:
             raise ValueError(f'schedule label {label!r} is duplicated')
         labels.add(label)
         entry = {'label': label}
         for k2 in SCHEDULE_KEYS[1:]:
+            if k2 in ('friction_coefficient', 'mean_flow_stress_pa') and row[k2] is None:
+                entry[k2] = None          # SPEC26: allowed with a logged force / a law in use
+                continue
             entry[k2] = _num(f'schedule[{i}].{k2}', row[k2], nonnegative=True)
+        if entry['friction_coefficient'] is None and row.get('measured_roll_force_n') is None:
+            raise ValueError(f'schedule[{i}] needs friction_coefficient or '
+                             'measured_roll_force_n (the roll force the mill logged for this '
+                             'pass, from which the friction is backed out)')
         _speed_value(f'schedule[{i}].exit_speed_m_s', row['exit_speed_m_s'])
+        entry.update(_logged_force(f'schedule[{i}]', row))    # SPEC26: keys only when entered
+        if bp.ESTIMATE_MARKER in row:                         # SPEC26 A3 (b): only when entered
+            if row[bp.ESTIMATE_MARKER] is not True:
+                raise ValueError(f'schedule[{i}].{bp.ESTIMATE_MARKER} must be true: it records '
+                                 'that the value in mean_flow_stress_pa came from the estimate '
+                                 'action; leave it out when the value is your own')
+            if entry['mean_flow_stress_pa'] is None:
+                raise ValueError(f'schedule[{i}].{bp.ESTIMATE_MARKER} needs the estimated '
+                                 f'value in schedule[{i}].mean_flow_stress_pa')
+            _num(f'schedule[{i}].mean_flow_stress_pa', row['mean_flow_stress_pa'], positive=True)
+            entry[bp.ESTIMATE_MARKER] = True
         out['schedule'].append(entry)
     out.update(_validate_v2_sections(case if v2 else {}, out))
+    _check_route_flow_stress(out)
+    if (out['pass'].get('measured_roll_force_n') is not None
+            and out['model_options']['bite_response_override'] is not None):
+        raise ValueError('pass.measured_roll_force_n cannot be used with '
+                         'model_options.bite_response_override: the supplied roll-gap response '
+                         'already fixes the force of the pass under study')
     return out
+
+
+def _logged_force(where, src):
+    """SPEC26 1.1: the logged roll force of a pass and what comes with it, validated; only the
+    keys the case enters are returned (kept only when entered, R5)."""
+    out = {}
+    force = src.get('measured_roll_force_n')
+    if 'measured_roll_force_n' in src:
+        out['measured_roll_force_n'] = (None if force is None else _num(
+            f'{where}.measured_roll_force_n', force, positive=True))
+    for key in ('measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'):
+        if key not in src:
+            continue
+        v = src[key]
+        if v is not None and force is None:
+            raise ValueError(f'{where}.{key} needs {where}.measured_roll_force_n: it is read '
+                             'with the logged roll force of the same pass')
+        if v is None:
+            out[key] = None
+        elif key == 'measured_forward_slip_fraction':
+            out[key] = _num(f'{where}.{key}', v, lo=-0.2, hi=1.0)
+            if not -0.2 < out[key] < 1.0:
+                raise ValueError(f'{where}.{key} must be in (-0.2, 1): the forward slip as a '
+                                 'fraction of the roll speed')
+        else:
+            out[key] = _num(f'{where}.{key}', v, positive=True)
+    prov = src.get('measured_provenance')
+    if force is not None:
+        out['measured_provenance'] = _text(f'{where}.measured_provenance (required with '
+                                           'measured_roll_force_n: where the force was read)',
+                                           prov)
+    elif 'measured_provenance' in src:
+        if prov is not None:
+            raise ValueError(f'{where}.measured_provenance needs {where}.measured_roll_force_n')
+        out['measured_provenance'] = None
+    return out
+
+
+def _check_route_flow_stress(out):
+    """SPEC26 1.1 and A3 (b): a route row without a flow stress is allowed only when the
+    case's own hardening law fills every pass (use_computed_flow_stress true and its reference
+    gauge at or above the row's entry gauge); otherwise the message names the three ways out."""
+    h = out.get('hardening')
+    for i, row in enumerate(out['schedule']):
+        if row['mean_flow_stress_pa'] is not None:
+            continue
+        if h is None or not h['use_computed_flow_stress']:
+            raise ValueError(
+                f'schedule[{i}] needs mean_flow_stress_pa, or a hardening law with '
+                'use_computed_flow_stress true. Three ways: enter the flow stress of this pass; '
+                f'or take the estimated figure (the value with schedule[{i}].'
+                f'{bp.ESTIMATE_MARKER} true); or enter a work-hardening law (hardening) and use '
+                'it for every pass')
+        if row['entry_thickness_m'] > h['reference_thickness_m'] * (1 + 1e-9):
+            raise ValueError(f'schedule[{i}] needs mean_flow_stress_pa: the hardening law fills '
+                             'it only from hardening.reference_thickness_m down, and that is '
+                             f'below schedule[{i}].entry_thickness_m')
 
 
 def _validate_v2_sections(case, out):
@@ -633,8 +745,13 @@ def _validate_v2_sections(case, out):
     res['foil_gauge_control'] = foil_gauge.validate(sec['foil_gauge_control'], tg)
     res['mill_limits'] = (None if sec['mill_limits'] is None      # SPEC23 package 1
                           else mill_limits.validate(sec['mill_limits']))
+    if res['mill_limits'] is not None:            # SPEC25 package 5: one source per value
+        from . import reel_budget
+        reel_budget.check_sources(res['foil_gauge_control'], res['mill_limits'])
     res['recipe_checks'] = (None if sec['recipe_checks'] is None    # SPEC23 package 10
                             else recipe_rules.validate(sec['recipe_checks']))
+    res['setup_check'] = (None if sec['setup_check'] is None        # SPEC24 package 4
+                          else setup_check.validate(sec['setup_check'], out))
     for i, rec in enumerate((res['measurement'] or {}).get('pass_records') or []):
         h0 = rec['entry_thickness_m'] or out['pass']['entry_thickness_m']
         h1 = rec['exit_thickness_m'] or out['pass']['exit_thickness_m']
@@ -745,6 +862,7 @@ BITE_FLOOR_REASON = ('not derivable (exit gauge {:.3g} um below the 8 um floor o
 EXTENDED_BITE_FLAGS = (REDUCTION_EXTENDED_FLAG, EXTENDED_GAUGE_FLAG)
 PRODUCT_CLUE_GAUGE_M = 2e-5          # collector-foil final gauges (product clue only)
 _span_wave_limit_hz = bp.span_wave_limit_hz   # (bp is shadowed inside _schedule_rows)
+_chatter_reliability = bp.chatter_reliability
 
 
 class _BiteCache:
@@ -1558,6 +1676,10 @@ def _schedule_rows(case, cache, stand, spans, beta, op_bite=None):
                 bite_flags=list(b.flags),
                 critical_exit_speed_m_s=uc, critical_status=cr['status'],
                 critical_exit_speed_without_bite_damping_m_s=uc0,
+                # SPEC24 package 4: the scan's status without the heuristic (one null, one
+                # meaning: stable over the scan or unstable already at its lowest speed)
+                critical_status_without_bite_damping=cr0['status'],
+                onset_frequency_without_bite_damping_hz=cr0['onset_frequency_hz'],
                 speed_ratio=(u / uc) if uc else None,
                 speed_ratio_without_bite_damping=(u / uc0) if uc0 else None,
                 onset_frequency_hz=cr['onset_frequency_hz'],
@@ -1582,9 +1704,7 @@ def _schedule_rows(case, cache, stand, spans, beta, op_bite=None):
                 limit = _span_wave_limit_hz(case)
                 onsets = [f for f in (cr['onset_frequency_hz'], cr0['onset_frequency_hz'])
                           if f]
-                out['chatter_reliability'] = ('NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT'
-                                              if onsets and max(onsets) > limit else
-                                              'WITHIN_SPAN_WAVE_LIMIT')
+                out['chatter_reliability'] = _chatter_reliability(onsets, limit)
                 out['extended_domain_note'] = (
                     'roll bite from the extended domain (' + ', '.join(ext) + '): the critical '
                     'speeds of this row are open-gap screening numbers, not predictions')
@@ -2577,6 +2697,15 @@ def _process_inputs(eff, cache, flags, supplied=None):
             out['flow_stress'] = fs
         except ValueError as exc:
             out['flow_stress'] = bp.failed('process.flow_stress', exc)
+    for label, src in bp.pass_rows(eff):          # SPEC26: a row the law was to fill
+        if src['mean_flow_stress_pa'] is None:
+            raise ValueError(f'route pass "{label}" has no flow stress: the hardening law did '
+                             'not fill it (see process.flow_stress); enter the flow stress of '
+                             'this pass')
+    law = eff['hardening'] is not None and eff['hardening']['use_computed_flow_stress']
+    if not law and any(r.get(bp.ESTIMATE_MARKER) for r in eff['schedule']):
+        flags.append(bp.ROUTE_FLOW_STRESS_ESTIMATED_FLAG)   # SPEC26 A3 (b): only when entered
+    route = bp.route_friction(eff, cache, flags)  # SPEC26: before the friction section
     if eff['tribology'] is not None:
         try:
             fr = bp.friction_section(eff, eff['tribology'], cache, supplied)
@@ -2589,6 +2718,8 @@ def _process_inputs(eff, cache, flags, supplied=None):
             out['friction'] = fr
         except ValueError as exc:
             out['friction'] = bp.failed('process.friction', exc)
+    if route is not None:                         # key only with a logged force (R5)
+        out['route_friction'] = bp.route_friction_finish(route, eff, out['friction'])
     return out
 
 
@@ -2725,6 +2856,101 @@ def _recipe_checks(eff, result):
         return recipe_rules.section(eff, result)
     except bp.SECTION_ERRORS as exc:
         return bp.failed('recipe_checks', exc)
+
+
+def _setup_check(eff, result, gauge_forces=None, back_out=None):
+    """SPEC24 package 4: the reject table per pass from the results above (after the
+    credibility marks; reads result sections only; evidence-neutral). An error is the section's
+    FAILED status, never an aborted diagnosis (L6). ``gauge_forces`` (package 6): a callable
+    giving the force derivatives of the pass under study (``_gauge_forces``); ``back_out``
+    (SPEC26 package 2): the back-out of a logged force on this run's bite cache."""
+    if eff.get('setup_check') is None:
+        return bp.not_supplied('setup_check is null or absent')
+    try:
+        # the back-out only where a pass carries a logged force (the call is otherwise as
+        # before SPEC26)
+        kw = ({'back_out': back_out} if back_out is not None
+              and (result.get('process') or {}).get('route_friction') is not None else {})
+        return setup_check.section(eff, result, gauge_forces=gauge_forces, **kw)
+    except bp.SECTION_ERRORS as exc:
+        out = bp.failed('setup_check', exc)
+        if eff['setup_check'].get('along_coil') is not None:
+            # SPEC25 package 2: the coil timeline needs only the case and the route; a fault
+            # of the table does not take it down (L6, both ways)
+            out['along_coil'] = setup_check.along_coil_block(eff)
+        return out
+
+
+def _route_friction_roll_contact(eff, result, back_out):
+    """SPEC26 package 2: the roll contact of every backed-out friction in
+    ``process.route_friction``, so that each text naming a pass's friction carries the same
+    condition. With the set-up check computed: each checked pass's ``friction_source`` (from
+    its own state) is copied to the rows of that pass (its label; for the pass under study also
+    the row of the pass under study). A row of the pass under study left without one (the
+    causes path, a set-up check that failed or a route without the pass under study) reads the
+    main result's roll stack (section 0 item 5:
+    the causes path computes the roll stack for the pass under study only); every other row
+    keeps ``NOT_COMPUTED_FOR_THIS_PASS`` and L25's sentence. The words are rebuilt."""
+    rf = (result.get('process') or {}).get('route_friction')
+    if not isinstance(rf, dict) or not rf.get('rows'):
+        return
+    sc = result.get('setup_check') or {}
+    done = {}
+    for p in sc.get('passes') if isinstance(sc.get('passes'), list) else []:
+        fs = p.get('friction_source') or {}
+        if 'roll_contact' in fs:
+            done[p['label']] = fs['roll_contact']
+            if p.get('is_case_pass'):
+                done.setdefault(setup_check.CASE_PASS_LABEL, fs['roll_contact'])
+    for r in rf['rows']:
+        if r['friction_source'] != 'backed_out_of_logged_force':
+            continue
+        if r['label'] not in done and r['is_case_pass']:
+            src = eff['pass'] if r['label'] == setup_check.CASE_PASS_LABEL else next(
+                (x for x in eff['schedule'] if x['label'] == r['label']), eff['pass'])
+            done[r['label']] = setup_check.roll_contact(
+                result, '', r['friction_used'], r['measured']['measured_roll_force_n'],
+                lambda f, src=src, m=r['back_out'].get('state_model'): back_out(src, f, m))
+        if r['label'] in done:
+            r['roll_contact'] = copy.deepcopy(done[r['label']])
+            r['words'] = bp.route_friction_words(r)
+
+
+GAUGE_FORCES_STATUSES = ('COMPUTED', 'NOT_ASSESSABLE', 'FAILED')
+
+
+def _gauge_forces(eff, result, bite, bite_error, stand, local_sens, trib):
+    """SPEC24 package 6: the force derivatives of the pass under study for the set-up check's
+    gauge budget, formed as ``_foil_gauge_control`` forms them (the bite's own thickness and
+    tension derivatives; friction and flow stress by ``local_sens``, in the friction screen's
+    own cache, so no other section and no derivation count changes), with the stand's mill
+    modulus, the friction closure's mean speed slope and the strain-rate sensitivity (for the
+    speed elasticity). Computed after every other section; read only by ``setup_check``."""
+    if bite is None:
+        return {'status': 'NOT_ASSESSABLE', 'reason': f'no roll-gap result for the pass '
+                                                      f'({bite_error})'}
+    try:
+        ls = local_sens()
+        width = eff['pass']['width_m']
+        forces = {'h': bite.dforce_dexit_thickness_n_m, 'h_in': bite.dforce_dentry_thickness_n_m,
+                  's_e': bite.dforce_dentry_tension_m2, 's_x': bite.dforce_dexit_tension_m2,
+                  'mu': ls['dforce_per_width_dfriction_n_m'] * width,
+                  'Y': ls['dforce_per_width_dflow_stress_m'] * width}
+        proc = result.get('process') if isinstance(result.get('process'), dict) else {}
+        curve = proc.get('friction_speed_curve')
+        slope = None
+        if trib is not None and isinstance(curve, dict) and curve.get('status') != 'FAILED':
+            slope = curve.get('mean_slope_per_m_s')
+        closure = None if trib is None else ('load_sharing_curve' if bp.is_load_sharing(trib)
+                                             else 'placeholder')
+        rt = (eff.get('hardening') or {}).get('rate_temperature')
+        return {'status': 'COMPUTED', 'forces': forces,
+                'stand_mill_modulus_n_m': stand.mill_modulus_n_m,
+                'friction_slope_per_m_s': slope, 'friction_closure': closure,
+                'rate_sensitivity': None if rt is None else rt['rate_sensitivity'],
+                'bite_model': ls['bite_model'], 'basis': ls['basis']}
+    except bp.SECTION_ERRORS as exc:
+        return {'status': 'FAILED', 'reason': bp.failed('gauge forces', exc)['error']}
 
 
 def _foil_gauge_control(eff, result, bite, bite_error, stand, local_sens, trib, roll_freqs,
@@ -3577,6 +3803,9 @@ def _family_summary(obs, hyps, leading):
 POSITION_MERGE_TOLERANCE_M = 1e-3   # band positions closer than 1 mm are one band
 DUPLICATE_POSITIONS_FLAG = 'DUPLICATE_BAND_POSITIONS_MERGED'
 HYPOTHESIS_FAILED_FLAG = 'HYPOTHESIS_EVALUATION_FAILED'
+# SPEC24 package 3: flags only the hypothesis step raises (absent on the set-up path, as are
+# its 'Hypothesis ... could not be evaluated' limitation sentences)
+SETUP_PATH_HYPOTHESIS_FLAGS = (GRINDER_CHATTER_FLAG, HYPOTHESIS_FAILED_FLAG)
 
 
 def merge_band_positions(positions, tol=POSITION_MERGE_TOLERANCE_M):
@@ -3604,6 +3833,7 @@ def case_pass_heat_row(case):
     flags = []
     supplied = _supplied_bite(eff)
     process = _process_inputs(eff, cache, flags, supplied)
+    process.pop('route_friction', None)
     bite, bite_error = _section_bite(eff, cache, flags, supplied)
     if bite is None:
         return eff, None, bite_error
@@ -3617,8 +3847,40 @@ def case_pass_heat_row(case):
     return eff, row, None
 
 
-def diagnose(case):
-    """Run the band screening on a case dict (validated here). Returns a JSON-safe dict."""
+def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_share_anchor=None):
+    """Run the band screening on a case dict (validated here). Returns a JSON-safe dict.
+
+    ``path`` (SPEC24 package 3): ``'diagnosis'`` (default, the full result) or ``'setup'``, the
+    set-up path: the diagnosis-only sections (``SETUP_PATH_SKIPPED``) are not computed and
+    each reads ``band_process.not_computed_setup()`` (for the hypotheses: empty lists with
+    ``hypotheses_status: 'NOT_COMPUTED_SETUP_PATH'``); every other value is the one the full
+    path gives (the same arithmetic in the same order; ``tests/test_band_setup_path.py``).
+    ``lean=True`` (set-up path only; for the per-pass sub-states) also leaves out
+    ``SETUP_PATH_LEAN_SKIPPED``. ``result['path']`` is ``'setup'`` or ``'setup_lean'`` (key
+    only then). Nothing is cached between calls. ``setup_forces=True`` (set-up path only; for
+    the set-up check's per-pass sub-states, SPEC24 package 6) adds ``setup_gauge_forces``, the
+    force derivatives of the pass under study, computed after every other section.
+    ``heat_share_anchor`` (set-up path only; for the set-up check's sensitivity states at a
+    friction-law end, SPEC24 package 8): the computed strip share of the bite heat partition at
+    the operating point; the case pass's strip share then follows the computed share by the
+    offset form (``band_process.heating_row``)."""
+    if path not in PATHS:
+        raise ValueError("path must be 'diagnosis' or 'setup'")
+    if heat_share_anchor is not None:
+        if path != 'setup':
+            raise ValueError("heat_share_anchor needs path='setup' (it is a set-up-path option)")
+        if not bp._is_num(heat_share_anchor):
+            raise ValueError('heat_share_anchor must be a number or None')
+    if not isinstance(lean, bool):
+        raise ValueError('lean must be true or false')
+    if not isinstance(setup_forces, bool):
+        raise ValueError('setup_forces must be true or false')
+    if setup_forces and path != 'setup':
+        raise ValueError("setup_forces=True needs path='setup' (it is a set-up-path option)")
+    if lean and path != 'setup':
+        raise ValueError("lean=True needs path='setup' (it is a set-up-path option)")
+    setup = path == 'setup'
+    setup_path = ('setup_lean' if lean else 'setup') if setup else None
     case = validate_case(case)
     flags = []
     # review fix: repeated band positions (closer than 1 mm) are one band, merged before any
@@ -3645,6 +3907,7 @@ def diagnose(case):
     cache = _BiteCache(eff)
     supplied = _supplied_bite(eff)
     process = _process_inputs(eff, cache, flags, supplied)
+    route_friction = process.pop('route_friction', None)
     p, obs = eff['pass'], eff['observation']
     beta = eff['model_options']['bite_damping_transit_fraction']
     u_op = p['exit_speed_m_s']
@@ -3728,9 +3991,8 @@ def diagnose(case):
         chat['span_wave_limit_hz'] = limit
         chat['span_wave_limit_basis'] = (f'c/(2L) of the shorter span, c = sqrt(E/rho), rho = '
                                          f'{bp.STRIP_DENSITY_KG_M3:g} kg/m3')
-        chat['reliability'] = 'WITHIN_SPAN_WAVE_LIMIT'
-        if onset and max(onset) > limit:
-            chat['reliability'] = 'NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT'
+        chat['reliability'] = bp.chatter_reliability(onset, limit)
+        if chat['reliability'] == bp.CHATTER_NOT_RELIABLE:
             flags.append('CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT')
             ctx.chatter_unreliable = True
         result['chatter'] = chat
@@ -3746,7 +4008,9 @@ def diagnose(case):
             flags.append('OPERATING_POINT_LINEARLY_UNSTABLE')
         if 'operating_speed_outside_scanned_range' in chat:
             flags.append('OPERATING_SPEED_OUTSIDE_SCANNED_RANGE')
-        if trib is not None and override is None:
+        if lean:
+            chat['speed_consistent'] = bp.not_computed_setup()
+        elif trib is not None and override is None:
             try:
                 # review fix: the perturbed bites use the operating bite's model
                 sc = bp.speed_consistent_critical_speed(
@@ -3765,21 +4029,29 @@ def diagnose(case):
         else:
             chat['speed_consistent'] = bp.not_supplied(
                 'needs tribology and a derived (not supplied) bite')
-        try:
-            result['time_simulation'] = (_section_time(stand, bite, spans, u_op, beta,
-                                                       ctx.dominant_hz)
-                                         if ctx.dominant_hz else None)
-        except ValueError as exc:
-            # e.g. an extended-domain foil bite whose stiff stack gives a trace longer than
-            # chatter.simulate accepts: the section fails, the diagnosis does not
-            result['time_simulation'] = bp.failed('time_simulation', exc)
-        result['forced_response'] = _section_forced(eff, stand, bite, spans, u_op, beta,
-                                                    unstable)
-        levers = _lever_rows(eff, cache, stand, spans, bite, beta, override)
-        if perturbed_bite_model(eff, bite) == 'half_space':           # key only then
-            levers['perturbed_bite_model'] = 'reduced_half_space'
-        result['levers'] = levers
-        ctx.lever_directions = levers['directions']
+        if setup:
+            result['time_simulation'] = bp.not_computed_setup()
+            result['forced_response'] = bp.not_computed_setup()
+        else:
+            try:
+                result['time_simulation'] = (_section_time(stand, bite, spans, u_op, beta,
+                                                           ctx.dominant_hz)
+                                             if ctx.dominant_hz else None)
+            except ValueError as exc:
+                # e.g. an extended-domain foil bite whose stiff stack gives a trace longer
+                # than chatter.simulate accepts: the section fails, the diagnosis does not
+                result['time_simulation'] = bp.failed('time_simulation', exc)
+            result['forced_response'] = _section_forced(eff, stand, bite, spans, u_op, beta,
+                                                        unstable)
+        if lean:
+            result['levers'] = bp.not_computed_setup()
+            ctx.lever_directions = None
+        else:
+            levers = _lever_rows(eff, cache, stand, spans, bite, beta, override)
+            if perturbed_bite_model(eff, bite) == 'half_space':       # key only then
+                levers['perturbed_bite_model'] = 'reduced_half_space'
+            result['levers'] = levers
+            ctx.lever_directions = levers['directions']
     else:
         na = {'status': 'NOT_ASSESSABLE', 'reason': bite_error}
         result['chatter'] = result['time_simulation'] = result['forced_response'] = na
@@ -3788,15 +4060,21 @@ def diagnose(case):
         ctx.ucrit = ctx.ucrit0 = ctx.onset_hz = ctx.dominant_hz = ctx.speed_ratio = None
         ctx.lever_directions = None
 
-    try:
-        sig = _section_signatures(eff, modes, ctx.kin_slip, u_op, h0 / h1, obs, flags)
-    except ValueError as exc:
-        sig = _failed_signatures(exc, ctx.kin_slip, flags)
-    result['signatures'] = sig
-    ctx.signatures = sig
-    ctx.catalogue = sig['catalogue']
-    ctx.law = sig['law']
-    ctx.slope = sig['pitch_speed_exponent']['slope'] if sig['pitch_speed_exponent'] else None
+    if setup:
+        # the hypotheses, which alone read the signatures, are not evaluated either
+        result['signatures'] = bp.not_computed_setup()
+        ctx.signatures, ctx.catalogue, ctx.law, ctx.slope = None, [], None, None
+    else:
+        try:
+            sig = _section_signatures(eff, modes, ctx.kin_slip, u_op, h0 / h1, obs, flags)
+        except ValueError as exc:
+            sig = _failed_signatures(exc, ctx.kin_slip, flags)
+        result['signatures'] = sig
+        ctx.signatures = sig
+        ctx.catalogue = sig['catalogue']
+        ctx.law = sig['law']
+        ctx.slope = (sig['pitch_speed_exponent']['slope'] if sig['pitch_speed_exponent']
+                     else None)
     ctx.pitches = obs['pitch_observations']
     ctx.freqs = [(f'u/p at {q["exit_speed_m_s"]:.4g} m/s', q['exit_speed_m_s'] / q['pitch_m'])
                  for q in ctx.pitches]
@@ -3825,7 +4103,9 @@ def diagnose(case):
             process['heating'] = bp.heating_section(
                 eff, trib, cache, bite, eff['model_options']['cells'],
                 s_['roll_youngs_modulus_pa'], s_['roll_poisson_ratio'],
-                friction=process.get('friction'))
+                friction=process.get('friction'),
+                **({'heat_share_anchor': heat_share_anchor}
+                   if heat_share_anchor is not None else {}))
             op = process['heating']['operating']
             if bite is None:
                 op['rejected'] = f'no roll bite for the case pass: {bite_error}'
@@ -3867,6 +4147,8 @@ def diagnose(case):
     else:
         fid = bp.not_supplied('measurement.pass_records is null or absent')
     result['process']['friction_identification'] = fid
+    if route_friction is not None:     # SPEC26: only with a logged roll force (R5)
+        result['process']['route_friction'] = route_friction
     # SPEC18 package 8 (D): the rate share of the heuristic bite damping, reported only
     if bite is not None:
         rt = (eff['hardening'] or {}).get('rate_temperature')
@@ -3986,7 +4268,8 @@ def diagnose(case):
                                            bite_error, friction_sensitivity=friction_sens,
                                            friction_row=fr_row, friction_get_bite=fs_get_bite,
                                            local_sensitivity=(local_sens if bite is not None
-                                                              else None))
+                                                              else None),
+                                           setup_path=setup_path)
     except bp.SECTION_ERRORS as exc:
         result['width'] = bp.failed('width', exc)
     ctx.width = result['width']
@@ -4011,20 +4294,28 @@ def diagnose(case):
             if bp.use_computed_heat_partition(trib):
                 new['strip_heat_fraction_used_by_pass_heating'] = old[
                     'strip_heat_fraction_computed']
+            # SPEC24 package 8: the share pass heating saw (the anchor of the offset form)
+            new['strip_heat_fraction_computed_before_surface_cycle'] = old[
+                'strip_heat_fraction_computed']
             op_heat['heat_partition'] = new
             if 'supplied_minus_computed_strip_heat_fraction' in op_heat:
                 op_heat['supplied_minus_computed_strip_heat_fraction'] = (
                     trib['strip_heat_fraction'] - new['strip_heat_fraction_computed'])
         except (ValueError, KeyError, IndexError) as exc:
             op_heat['heat_partition_surface_cycle_error'] = str(exc)
-    try:
-        band_thermal.attach_per_pass(result)
-    except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+    if setup:
         ts = (result.get('width') or {}).get('thermal_sensitivity')
-        if isinstance(ts, dict):
-            ts['per_pass'] = None
-            ts['per_pass_note'] = f'per-pass extension failed: {exc}'
-        flags.append('THERMAL_SENSITIVITY_PER_PASS_FAILED')
+        if isinstance(ts, dict) and ts.get('status') == 'EVALUATED':
+            ts['per_pass'] = bp.not_computed_setup()      # as attach_per_pass's guard
+    else:
+        try:
+            band_thermal.attach_per_pass(result)
+        except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+            ts = (result.get('width') or {}).get('thermal_sensitivity')
+            if isinstance(ts, dict):
+                ts['per_pass'] = None
+                ts['per_pass_note'] = f'per-pass extension failed: {exc}'
+            flags.append('THERMAL_SENSITIVITY_PER_PASS_FAILED')
     # SPEC17 package 4: what a shapemeter would show (evidence-neutral, read by no hypothesis)
     try:
         result['measurement'] = band_sensors.measurement_section(eff, result)
@@ -4050,16 +4341,33 @@ def diagnose(case):
         if _bite_credibility(bite.flags, fpw_case)[0] == CREDIBILITY_OUTSIDE:
             ctx.credibility_gate_note = _credibility_gate_note(fpw_case)
     ctx.grinder_chatter_not_excluded = False
-    hyps, leading = _hypotheses(ctx)
-    if ctx.grinder_chatter_not_excluded:          # SPEC20 part 2
-        flags.append(GRINDER_CHATTER_FLAG)
-    result['hypotheses'] = hyps
-    result['leading_hypotheses'] = leading
-    band_sensors.name_gauge_hypotheses(result)      # text only; the tally is unchanged
-    if ctx.hypothesis_failures:          # keys only then
-        result['hypothesis_evaluation_failures'] = ctx.hypothesis_failures
-        flags.append(HYPOTHESIS_FAILED_FLAG)
-    result['family_summary'] = _family_summary(obs, hyps, leading)
+    if setup:
+        # SPEC24 package 3: no hypothesis is evaluated; the lists are empty with a status
+        hyps, leading = [], []
+        ctx.hypothesis_failures = []
+        result['hypotheses'] = hyps
+        result['leading_hypotheses'] = leading
+        result['hypotheses_status'] = SETUP_HYPOTHESES_STATUS
+        result['hypotheses_reason'] = bp.SETUP_PATH_REASON
+        # the full path completes the not-detected note from the hypotheses
+        # (band_sensors.name_gauge_hypotheses): here the whole note and its companion key are
+        # not computed, never a shorter sentence
+        tg = (result.get('measurement') or {}).get('thickness_gauge')
+        if isinstance(tg, dict) and 'not_detected_note' in tg:
+            tg['not_detected_note'] = bp.not_computed_setup()
+            tg['hypotheses_using_the_observation'] = bp.not_computed_setup()
+        result['family_summary'] = bp.not_computed_setup()
+    else:
+        hyps, leading = _hypotheses(ctx)
+        if ctx.grinder_chatter_not_excluded:          # SPEC20 part 2
+            flags.append(GRINDER_CHATTER_FLAG)
+        result['hypotheses'] = hyps
+        result['leading_hypotheses'] = leading
+        band_sensors.name_gauge_hypotheses(result)      # text only; the tally is unchanged
+        if ctx.hypothesis_failures:          # keys only then
+            result['hypothesis_evaluation_failures'] = ctx.hypothesis_failures
+            flags.append(HYPOTHESIS_FAILED_FLAG)
+        result['family_summary'] = _family_summary(obs, hyps, leading)
     result['foil_regime'] = _foil_regime(eff, bite, bite_error, result, flags)
     pc = _product_check(eff, flags)
     if pc is not None:
@@ -4105,20 +4413,27 @@ def diagnose(case):
             if (isinstance(sec, dict) and not sec.get('not_supplied')
                     and sec.get('status') not in ('NOT_ASSESSABLE', 'FAILED')):
                 sec['foil_regime_note'] = note
-    try:
-        result['recommended_next_measurements'] = _next_measurements(hyps, obs, ctx.law, h1)
-        for line in band_thermal.thermal_measurements(eff):
-            if line not in result['recommended_next_measurements']:
-                result['recommended_next_measurements'].append(line)
-    except ValueError as exc:
-        result['recommended_next_measurements'] = [f'not available: {exc}']
-        flags.append('NEXT_MEASUREMENTS_FAILED')
-    try:
-        result['strip_map'] = _strip_map(hyps, ctx)
-    except ValueError as exc:
-        result['strip_map'] = {'status': 'FAILED', 'error': f'strip_map: {exc}',
-                               'hypothesis_id': None}
-        flags.append('STRIP_MAP_FAILED')
+    if setup:
+        result['recommended_next_measurements'] = bp.not_computed_setup()
+        result['strip_map'] = bp.not_computed_setup()
+    else:
+        try:
+            result['recommended_next_measurements'] = _next_measurements(hyps, obs, ctx.law,
+                                                                         h1)
+            for line in band_thermal.thermal_measurements(eff):
+                if line not in result['recommended_next_measurements']:
+                    result['recommended_next_measurements'].append(line)
+        except ValueError as exc:
+            result['recommended_next_measurements'] = [f'not available: {exc}']
+            flags.append('NEXT_MEASUREMENTS_FAILED')
+        try:
+            result['strip_map'] = _strip_map(hyps, ctx)
+        except ValueError as exc:
+            result['strip_map'] = {'status': 'FAILED', 'error': f'strip_map: {exc}',
+                                   'hypothesis_id': None}
+            flags.append('STRIP_MAP_FAILED')
+    if setup:                              # key only then (SPEC24 package 3)
+        result['path'] = setup_path
     result['bite_derivations'] = cache.derivations
     if bite is not None:
         flags.extend(bite.flags)
@@ -4143,6 +4458,25 @@ def diagnose(case):
     if HALF_SPACE_USED_FLAG in ext_flags or (bite is not None and bp.is_half_space(bite)):
         result['limitations'].append(HALF_SPACE_LIMITATION)
     _apply_credibility(result, eff, bite, flags)
+    # SPEC24 package 4: the set-up check reads the sections above, the credibility marks
+    # included; nothing it computes feeds a hypothesis or a score
+    # SPEC24 package 6: the force derivatives of the pass under study, once, for the set-up
+    # check of this case and (``setup_forces``) for a set-up check's own sub-state
+    forces_memo = []
+
+    def gauge_forces():
+        if not forces_memo:
+            forces_memo.append(_gauge_forces(eff, result, bite, bite_error, stand, local_sens,
+                                             trib))
+        return forces_memo[0]
+    if setup_forces:
+        result['setup_gauge_forces'] = gauge_forces()
+    def back_out(src, force_n, state_model):     # SPEC26 package 2: on this run's cache
+        return bp.route_back_out(cache, eff, src, force_n, state_model=state_model)
+    result['setup_check'] = _setup_check(eff, result, gauge_forces, back_out)
+    _route_friction_roll_contact(eff, result, back_out)
+    flags.extend(f for f in (result['setup_check'].get('flags') or [])
+                 if f in setup_check.TOP_FLAGS and f not in flags)
     result['flags'] = sorted(set(flags))
     result['sources'] = list(SOURCES)
     result['source_disagreements'] = list(DISAGREEMENTS)

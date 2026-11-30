@@ -1,0 +1,22 @@
+S1: 260->135 um, entry tension 30 MPa, mill modulus 2.31e+09 N/m
+  hitchcock  entry tension 100.0 %: force    851.1 kN (  +0.0 %), gauge at run screw  +0.00 %, entry-span trough onset -0.2413 MPa
+  hitchcock  entry tension  50.0 %: force    962.0 kN ( +13.0 %), gauge at run screw +12.60 %, entry-span trough onset -0.1706 MPa
+  hitchcock  entry tension  25.0 %: force   1013.5 kN ( +19.1 %), gauge at run screw +17.01 %, entry-span trough onset -0.1207 MPa
+  hitchcock  entry tension  10.0 %: force   1043.3 kN ( +22.6 %), gauge at run screw +19.28 %, entry-span trough onset -0.0763 MPa
+  hitchcock  entry tension   2.0 %: force   1058.9 kN ( +24.4 %), gauge at run screw +20.40 %, entry-span trough onset -0.0341 MPa
+  hitchcock  entry tension   0.0 %: force   1062.8 kN ( +24.9 %), gauge at run screw +20.67 %, entry span: no trough threshold (no tension)
+  hitchcock: 1.9 s
+  mattress   entry tension 100.0 %: force    902.3 kN (  +0.0 %), gauge at run screw  +0.00 %, entry-span trough onset -0.2413 MPa
+  mattress   entry tension  50.0 %: force   1010.6 kN ( +12.0 %), gauge at run screw +11.48 %, entry-span trough onset -0.1706 MPa
+  mattress   entry tension  25.0 %: force   1060.2 kN ( +17.5 %), gauge at run screw +15.53 %, entry-span trough onset -0.1207 MPa
+  mattress   entry tension  10.0 %: force   1088.7 kN ( +20.7 %), gauge at run screw +17.62 %, entry-span trough onset -0.0763 MPa
+  mattress   entry tension   2.0 %: force   1103.6 kN ( +22.3 %), gauge at run screw +18.66 %, entry-span trough onset -0.0341 MPa
+  mattress   entry tension   0.0 %: force   1107.3 kN ( +22.7 %), gauge at run screw +18.91 %, entry span: no trough threshold (no tension)
+  mattress: 1.0 s
+  half_space entry tension 100.0 %: force    898.7 kN (  +0.0 %), gauge at run screw  +0.00 %, entry-span trough onset -0.2413 MPa
+  half_space entry tension  50.0 %: force   1011.1 kN ( +12.5 %), gauge at run screw +12.27 %, entry-span trough onset -0.1706 MPa
+  half_space entry tension  25.0 %: force   1062.7 kN ( +18.2 %), gauge at run screw +16.51 %, entry-span trough onset -0.1207 MPa
+  half_space entry tension  10.0 %: force   1092.3 kN ( +21.5 %), gauge at run screw +18.69 %, entry-span trough onset -0.0763 MPa
+  half_space entry tension   2.0 %: force   1107.8 kN ( +23.3 %), gauge at run screw +19.76 %, entry-span trough onset -0.0341 MPa
+  half_space entry tension   0.0 %: force   1111.6 kN ( +23.7 %), gauge at run screw +20.02 %, entry span: no trough threshold (no tension)
+  half_space: 2.5 s

@@ -38,6 +38,14 @@ python -m physicroll.band_app --runs-dir band-app-runs
 Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS) or
 `start-band-app.sh` (Linux). The page opens in your browser and runs on this computer only.
 
+- The first screen asks "What do you want to solve?": find causes of bands or marks, or check
+  a set-up (the product, the passes and the mill, pass by pass against the product's published
+  limits, as margins from a screening model, not a verdict). On that path "Your mill" can also
+  say how a coil is run, the reel drives and a law of friction against speed; the result then
+  shows "Along the coil" (the coil timeline, the roll gap at lower speed, the reels, crown and
+  bending, the tail), a screening of one coil run, not a record of the mill.
+- The route takes per pass the roll force your mill logged in place of the friction: the tool
+  works the friction out of it and says per pass which friction it used and where it came from.
 - Three steps: what you see, what you are rolling, your mill.
 - Every question starts at "Don't know". An unanswered observation never counts against a cause.
 - The result is a shortlist of causes with a trust level. The trust level stays low until your
@@ -59,7 +67,11 @@ python -m physicroll.band_cli scenarios/band_diagnosis_battery_foil.json --out m
 
 This runs the synthetic battery-foil demo (about a minute) and prints the ranked standings. It
 writes `battery-foil-demo.result.json` and `battery-foil-demo.report.html` into `my_demo/`. The
-committed outputs of all six demos are in [`artifacts/band_diagnosis/`](artifacts/band_diagnosis/).
+committed outputs of all nine demos (`setup-check-demo` is the set-up check: the product's
+reject classes per pass with value, limit, margin and status; `along-coil-demo` adds the coil
+timeline: thread, ramps, run, slow-down and tail; the newest, `setup-check-forces-demo`, takes the
+logged roll force of every pass in place of its friction) are in
+[`artifacts/band_diagnosis/`](artifacts/band_diagnosis/).
 
 Your own case: copy `scenarios/band_diagnosis_template.json`, enter your observations (leave
 `null` what nobody has looked at), the pass and your mill values in SI units, then run

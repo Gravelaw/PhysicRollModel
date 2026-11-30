@@ -4682,10 +4682,12 @@
         400000.0
       ],
       "drive_efficiency": null,
+      "entry_reel_drive": null,
       "entry_reel_tension_range_n": [
         1125.0,
         4355.0
       ],
+      "exit_reel_drive": null,
       "exit_reel_tension_range_n": [
         1875.0,
         2485.0
@@ -4869,6 +4871,7 @@
         "mean_flow_stress_pa": 185000000.0
       }
     ],
+    "setup_check": null,
     "spans": {
       "entry_span_length_m": 3.0,
       "exit_span_length_m": 3.0,
@@ -12186,6 +12189,7 @@
         "critical_exit_speed_m_s": 3.4477434362367054,
         "critical_exit_speed_without_bite_damping_m_s": 0.5616359470682686,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 30000000.0,
         "entry_thickness_m": 0.00026,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 1.2202902636692443e-07,
@@ -12198,6 +12202,7 @@
         "mean_flow_stress_pa": 150000000.0,
         "note": "operating point linearly unstable: forced ripple is formal only",
         "onset_frequency_hz": 166.25637190774248,
+        "onset_frequency_without_bite_damping_hz": 165.42570382848965,
         "onset_strip_pitch_m": 0.0207375115712852,
         "pitch_at_operating_speed_m": 0.05714066709738894,
         "reduction_fraction": 0.4807692307692307,
@@ -12229,6 +12234,7 @@
         "critical_exit_speed_m_s": 6.620048311974946,
         "critical_exit_speed_without_bite_damping_m_s": 1.9959343689719904,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 32000000.0,
         "entry_thickness_m": 0.000135,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 8.347615381291165e-08,
@@ -12241,6 +12247,7 @@
         "mean_flow_stress_pa": 160000000.0,
         "note": "operating point linearly unstable: forced ripple is formal only",
         "onset_frequency_hz": 208.80068429245716,
+        "onset_frequency_without_bite_damping_hz": 208.5328500699067,
         "onset_strip_pitch_m": 0.031705108316132526,
         "pitch_at_operating_speed_m": 0.05028719151750073,
         "reduction_fraction": 0.37037037037037035,
@@ -12272,6 +12279,7 @@
         "critical_exit_speed_m_s": 9.826271637541828,
         "critical_exit_speed_without_bite_damping_m_s": 5.10240155679407,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 34000000.0,
         "entry_thickness_m": 8.5e-05,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 3.6883486315801944e-08,
@@ -12284,6 +12292,7 @@
         "mean_flow_stress_pa": 168000000.0,
         "note": "operating point linearly unstable: forced ripple is formal only",
         "onset_frequency_hz": 239.71995486999796,
+        "onset_frequency_without_bite_damping_hz": 239.6478093726664,
         "onset_strip_pitch_m": 0.04099062859773477,
         "pitch_at_operating_speed_m": 0.04797264377192354,
         "reduction_fraction": 0.411764705882353,
@@ -12321,6 +12330,7 @@
         "critical_exit_speed_m_s": null,
         "critical_exit_speed_without_bite_damping_m_s": 6.363055272576105,
         "critical_status": "STABLE_OVER_SCANNED_RANGE",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 35000000.0,
         "entry_thickness_m": 5e-05,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 1.1744127869988369e-08,
@@ -12332,6 +12342,7 @@
         "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
         "mean_flow_stress_pa": 175000000.0,
         "onset_frequency_hz": null,
+        "onset_frequency_without_bite_damping_hz": 2132.933647946519,
         "onset_strip_pitch_m": null,
         "pitch_at_operating_speed_m": null,
         "reduction_fraction": 0.4,
@@ -12373,6 +12384,7 @@
         "critical_exit_speed_m_s": null,
         "critical_exit_speed_without_bite_damping_m_s": 4.671672512445534,
         "critical_status": "STABLE_OVER_SCANNED_RANGE",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 38000000.0,
         "entry_thickness_m": 3e-05,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 3.0798956426186657e-09,
@@ -12385,6 +12397,7 @@
         "label": "F2 0.030->0.018 mm (plant pass 2, final)",
         "mean_flow_stress_pa": 180000000.0,
         "onset_frequency_hz": null,
+        "onset_frequency_without_bite_damping_hz": 3784.6394198140333,
         "onset_strip_pitch_m": null,
         "pitch_at_operating_speed_m": null,
         "reduction_fraction": 0.4,
@@ -12422,6 +12435,7 @@
         "critical_exit_speed_m_s": null,
         "critical_exit_speed_without_bite_damping_m_s": 5.094937440301095,
         "critical_status": "STABLE_OVER_SCANNED_RANGE",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 35000000.0,
         "entry_thickness_m": 5e-05,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 5.6723848936642495e-09,
@@ -12433,6 +12447,7 @@
         "label": "ALT1 0.050->0.025 mm (thinnest product, alternative first pass; 25 um assumed)",
         "mean_flow_stress_pa": 178000000.0,
         "onset_frequency_hz": null,
+        "onset_frequency_without_bite_damping_hz": 2733.534208068796,
         "onset_strip_pitch_m": null,
         "pitch_at_operating_speed_m": null,
         "reduction_fraction": 0.5,
@@ -12475,6 +12490,7 @@
         "critical_exit_speed_m_s": null,
         "critical_exit_speed_without_bite_damping_m_s": null,
         "critical_status": "STABLE_OVER_SCANNED_RANGE",
+        "critical_status_without_bite_damping": "STABLE_OVER_SCANNED_RANGE",
         "entry_tension_pa": 38000000.0,
         "entry_thickness_m": 2.5e-05,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 4.6131266483888684e-10,
@@ -12487,6 +12503,7 @@
         "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",
         "mean_flow_stress_pa": 185000000.0,
         "onset_frequency_hz": null,
+        "onset_frequency_without_bite_damping_hz": null,
         "onset_strip_pitch_m": null,
         "pitch_at_operating_speed_m": null,
         "reduction_fraction": 0.52,
@@ -13246,6 +13263,11 @@
       "status": "LOCAL_GAP_EFFECT_NOT_NEGLIGIBLE",
       "threshold_basis": "ANALYST_CHOICE (1e-3); even smaller local gap differences can show as flatness defects."
     }
+  },
+  "setup_check": {
+    "not_supplied": true,
+    "reason": "setup_check is null or absent",
+    "status": "NOT_SUPPLIED"
   },
   "signatures": {
     "catalogue": [
@@ -27829,7 +27851,8 @@
                 -8.597567102697212e-13,
                 2873.5990987830364
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 1309.8063949027696
             },
             "mean_gauge_m": 2.981316561771194e-05,
             "profile": {
@@ -28379,7 +28402,8 @@
                 5.46229728115577e-14,
                 -0.003379869302067462
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 0.0015405678638622372
             },
             "order2_at_maximum_i_units": -6758.962250425561,
             "order2_at_minimum_i_units": 3994.205822218699,
@@ -28473,7 +28497,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 679842.3829255424,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -28779,7 +28804,8 @@
                   -8.331113576787175e-13,
                   2851.555804710527
                 ],
-                "order": 2
+                "order": 2,
+                "peak_abs_i_units": 1299.7589086152348
               },
               "mean_gauge_m": 2.9617951391179286e-05,
               "profile": {
@@ -29413,7 +29439,8 @@
                 -9.037215420448774e-14,
                 304.7252096341898
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 138.89586353085232
             },
             "mean_gauge_m": 2.99801511964189e-05,
             "profile": {
@@ -29963,7 +29990,8 @@
                 1.1712852909795402e-14,
                 -0.0012200774359570343
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 0.0005561197553680644
             },
             "order2_at_maximum_i_units": -730.6517009365239,
             "order2_at_minimum_i_units": 428.0156312285461,
@@ -30057,7 +30085,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 667933.1748988288,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -30363,7 +30392,8 @@
                   -7.66053886991358e-14,
                   302.4854109971207
                 ],
-                "order": 2
+                "order": 2,
+                "peak_abs_i_units": 137.87494778120234
               },
               "mean_gauge_m": 2.9781887132838037e-05,
               "profile": {
@@ -30997,7 +31027,8 @@
                 -6.017408793468348e-14,
                 185.73919912261115
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 84.6612148848267
             },
             "mean_gauge_m": 2.9987900457050618e-05,
             "profile": {
@@ -31547,7 +31578,8 @@
                 7.13318293321663e-15,
                 -0.0007739338373276561
               ],
-              "order": 2
+              "order": 2,
+              "peak_abs_i_units": 0.0003527644095375767
             },
             "order2_at_maximum_i_units": -445.76210752978557,
             "order2_at_minimum_i_units": 261.0272571166131,
@@ -31641,7 +31673,8 @@
           "edge_tension": {
             "basis": [
               "Edge indicator [SPEC23 package 8]: width-weighted mean over the last 25 mm of the strip [D, SPEC23: analyst choice; a point value at the edge does not converge with the slice width (169.7 / 178.8 / 157.1 I-units 5 mm from the edge at 10 / 5 / 2.5 mm edge slices, p3a/edge.py), the 25 mm mean does].",
-              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12]."
+              "Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the edge is reported as slack, outside the linear model, when the deviation reaches minus the mean exit tension (the edge would carry no tension) [L12].",
+              "The edge is reported as tight beyond the linear model when the mean exit tension plus the deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the elastic strip law cannot describe) [L12; SPEC24 package 5 review]."
             ],
             "centre_line_load_n_m": 667385.6983071432,
             "context": "Context, never a default: one patent reports edge zones of a cold mill tight by \"in excess of 1000 psi\" (6.9 MPa) above the body, and \"approximately 500 psi or less\" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 EX]; no other published edge tension or edge-heater power was found.",
@@ -31947,7 +31980,8 @@
                   -5.495603971894525e-14,
                   184.37795057453354
                 ],
-                "order": 2
+                "order": 2,
+                "peak_abs_i_units": 84.04074835764855
               },
               "mean_gauge_m": 2.9789495458872608e-05,
               "profile": {

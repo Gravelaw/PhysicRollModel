@@ -1,0 +1,30 @@
+tension 100 MPa test 5B Y 785 MPa
+  v   22.5 F  10713 slip  8.69 | mu_slip none F_pred 0 ratio 0.000 R'/R 0.000 | mu_force 0.0606 slip_pred 4.95 ratio 0.569
+  v   47.6 F   9836 slip  7.75 | mu_slip none F_pred 0 ratio 0.000 R'/R 0.000 | mu_force 0.0545 slip_pred 4.67 ratio 0.603
+  v   98.0 F   8801 slip  6.69 | mu_slip none F_pred 0 ratio 0.000 R'/R 0.000 | mu_force 0.0458 slip_pred 4.17 ratio 0.623
+  v  197.5 F   7655 slip  5.31 | mu_slip 0.0705 F_pred 12564 ratio 1.641 R'/R 2.612 | mu_force 0.0338 slip_pred 3.15 ratio 0.593
+  v  297.8 F   7372 slip  4.56 | mu_slip 0.0523 F_pred 9555 ratio 1.296 R'/R 2.226 | mu_force 0.0305 slip_pred 2.76 ratio 0.605
+  v  398.8 F   7172 slip  3.97 | mu_slip 0.0429 F_pred 8504 ratio 1.186 R'/R 2.091 | mu_force 0.0280 slip_pred 2.44 ratio 0.614
+  v  498.2 F   7061 slip  3.59 | mu_slip 0.0383 F_pred 8054 ratio 1.141 R'/R 2.033 | mu_force 0.0267 slip_pred 2.24 ratio 0.623
+tension 100 MPa test 10B Y 785 MPa
+  v   22.4 F   8768 slip  7.84 | mu_slip none F_pred 0 ratio 0.000 R'/R 0.000 | mu_force 0.0455 slip_pred 4.15 ratio 0.529
+  v   47.5 F   7885 slip  6.59 | mu_slip none F_pred 0 ratio 0.000 R'/R 0.000 | mu_force 0.0364 slip_pred 3.42 ratio 0.519
+  v   97.4 F   7034 slip  4.93 | mu_slip 0.0601 F_pred 10642 ratio 1.513 R'/R 2.366 | mu_force 0.0263 slip_pred 2.19 ratio 0.444
+  v  197.8 F   6587 slip  3.18 | mu_slip 0.0341 F_pred 7679 ratio 1.166 R'/R 1.985 | mu_force 0.0207 slip_pred 1.23 ratio 0.388
+  v  297.8 F   6555 slip  2.62 | mu_slip 0.0294 F_pred 7282 ratio 1.111 R'/R 1.934 | mu_force 0.0203 slip_pred 1.16 ratio 0.443
+  v  397.9 F   6679 slip  2.65 | mu_slip 0.0296 F_pred 7301 ratio 1.093 R'/R 1.937 | mu_force 0.0218 slip_pred 1.45 ratio 0.546
+  v  498.7 F   6756 slip  2.69 | mu_slip 0.0299 F_pred 7326 ratio 1.084 R'/R 1.940 | mu_force 0.0228 slip_pred 1.62 ratio 0.602
+tension 100 MPa test 6 Y 425 MPa
+  v   22.7 F   6138 slip  4.29 | mu_slip 0.1346 F_pred 6528 ratio 1.064 R'/R 1.225 | mu_force 0.1171 slip_pred 3.89 ratio 0.907
+  v   47.5 F   6361 slip  4.24 | mu_slip 0.1322 F_pred 6472 ratio 1.017 R'/R 1.223 | mu_force 0.1273 slip_pred 4.13 ratio 0.975
+  v   97.7 F   6566 slip  3.73 | mu_slip 0.1111 F_pred 6010 ratio 0.915 R'/R 1.207 | mu_force 0.1362 slip_pred 4.32 ratio 1.159
+  v  197.8 F   6767 slip  3.59 | mu_slip 0.1064 F_pred 5910 ratio 0.873 R'/R 1.204 | mu_force 0.1447 slip_pred 4.48 ratio 1.248
+  v  298.3 F   6816 slip  3.39 | mu_slip 0.1001 F_pred 5782 ratio 0.848 R'/R 1.199 | mu_force 0.1467 slip_pred 4.52 ratio 1.332
+  v  398.6 F   6885 slip  3.39 | mu_slip 0.1001 F_pred 5782 ratio 0.840 R'/R 1.199 | mu_force 0.1494 slip_pred 4.56 ratio 1.346
+tension 100 MPa test 11 Y 425 MPa
+  v   22.2 F   5977 slip  3.52 | mu_slip 0.1041 F_pred 5864 ratio 0.981 R'/R 1.202 | mu_force 0.1096 slip_pred 3.68 ratio 1.047
+  v   47.4 F   6170 slip  3.32 | mu_slip 0.0980 F_pred 5740 ratio 0.930 R'/R 1.198 | mu_force 0.1186 slip_pred 3.93 ratio 1.183
+  v   97.2 F   6380 slip  2.84 | mu_slip 0.0855 F_pred 5493 ratio 0.861 R'/R 1.189 | mu_force 0.1281 slip_pred 4.15 ratio 1.462
+  v  197.7 F   6555 slip  2.46 | mu_slip 0.0771 F_pred 5331 ratio 0.813 R'/R 1.184 | mu_force 0.1358 slip_pred 4.31 ratio 1.753
+  v  298.4 F   6636 slip  2.47 | mu_slip 0.0773 F_pred 5335 ratio 0.804 R'/R 1.184 | mu_force 0.1392 slip_pred 4.38 ratio 1.773
+wall 92.3

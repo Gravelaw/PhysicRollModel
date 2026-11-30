@@ -1,0 +1,331 @@
+[
+ {
+  "pass": "S1",
+  "model": "hitchcock",
+  "force_kn": 851.1497983244208,
+  "slip": 0.04525542471139632,
+  "J": [
+   [
+    0.6373791712314159,
+    1.4359059549765636
+   ],
+   [
+    0.121179276475538,
+    0.028765432363683664
+   ]
+  ],
+  "cond_relative": 2.5230601339301293,
+  "force_+1%": {
+   "dln_mu": -0.0018478758752297376,
+   "dln_Y": 0.007784491425188706
+  },
+  "slip_+10%rel": {
+   "dln_mu": 0.041744429589142026,
+   "dln_Y": -0.018529785911703258
+  },
+  "slip_-10%rel": {
+   "dln_mu": -0.041744429589142026,
+   "dln_Y": 0.018529785911703258
+  },
+  "newton_identity": {
+   "status": "FOUND",
+   "friction_coefficient": 0.029999744781329468,
+   "flow_stress_scale": 0.9999796288338505,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.38,
+   "dln_mu": -8.507325204878053e-06,
+   "dln_Y": -2.0371373644525166e-05
+  },
+  "newton_force_+1%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.029944735456200442,
+   "flow_stress_scale": 1.0077599849126782,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.316,
+   "dln_mu": -0.0018438503076630773,
+   "dln_Y": 0.007730031090764608
+  },
+  "newton_slip_+10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.031279636371363516,
+   "flow_stress_scale": 0.9814223877259779,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.377,
+   "dln_mu": 0.04176990899097533,
+   "dln_Y": -0.018752343556793533
+  },
+  "newton_slip_-10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.028771778574049837,
+   "flow_stress_scale": 1.0185073803084579,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.37,
+   "dln_mu": -0.04180238556981501,
+   "dln_Y": 0.018338202911250927
+  }
+ },
+ {
+  "pass": "S2",
+  "model": "hitchcock",
+  "force_kn": 734.7297673856566,
+  "slip": 0.06637141023640614,
+  "J": [
+   [
+    0.6661681486669849,
+    1.5129134893109701
+   ],
+   [
+    0.06524891095146486,
+    0.016983086526274557
+   ]
+  ],
+  "cond_relative": 2.4507288413464816,
+  "force_+1%": {
+   "dln_mu": -0.001943092304995424,
+   "dln_Y": 0.007465348338358537
+  },
+  "slip_+10%rel": {
+   "dln_mu": 0.11488728072341971,
+   "dln_Y": -0.050587325478709866
+  },
+  "slip_-10%rel": {
+   "dln_mu": -0.11488728072341971,
+   "dln_Y": 0.050587325478709866
+  },
+  "newton_identity": {
+   "status": "FOUND",
+   "friction_coefficient": 0.029999776802739606,
+   "flow_stress_scale": 0.9999811052574696,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.359,
+   "dln_mu": -7.4399363560539025e-06,
+   "dln_Y": -1.8894921038258274e-05
+  },
+  "newton_force_+1%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.029941822933334264,
+   "flow_stress_scale": 1.0074401346561612,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.375,
+   "dln_mu": -0.0019411183072542838,
+   "dln_Y": 0.007412593377163025
+  },
+  "newton_slip_+10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.03383307829796905,
+   "flow_stress_scale": 0.9457619052962489,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.366,
+   "dln_mu": 0.12024159013210348,
+   "dln_Y": -0.055764427341780456
+  },
+  "newton_slip_-10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.02686043110985654,
+   "flow_stress_scale": 1.0476129817442872,
+   "iterations": 3,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.502,
+   "dln_mu": -0.11054314044059817,
+   "dln_Y": 0.04651422546494944
+  }
+ },
+ {
+  "pass": "S3",
+  "model": "hitchcock",
+  "force_kn": 883.7336616793189,
+  "slip": 0.0934011474400549,
+  "J": [
+   [
+    1.1935794882752984,
+    1.7881688744803905
+   ],
+   [
+    0.06705963750872375,
+    0.022078286005500613
+   ]
+  ],
+  "cond_relative": 4.983984806745381,
+  "force_+1%": {
+   "dln_mu": -0.0023597551289151167,
+   "dln_Y": 0.007167418861906863
+  },
+  "slip_+10%rel": {
+   "dln_mu": 0.17850990812303075,
+   "dln_Y": -0.1191530441169717
+  },
+  "slip_-10%rel": {
+   "dln_mu": -0.17850990812303075,
+   "dln_Y": 0.1191530441169717
+  },
+  "newton_identity": {
+   "status": "NOT_FOUND",
+   "value": null,
+   "reason": "the bite model rejected the pass at friction 0.036, flow-stress scale 1",
+   "wall_s": 0.095
+  },
+  "newton_force_+1%": {
+   "status": "NOT_FOUND",
+   "value": null,
+   "reason": "the bite model rejected the pass at friction 0.036, flow-stress scale 1",
+   "wall_s": 0.088
+  },
+  "newton_slip_+10%": {
+   "status": "NOT_FOUND",
+   "value": null,
+   "reason": "the bite model rejected the pass at friction 0.036, flow-stress scale 1",
+   "wall_s": 0.075
+  },
+  "newton_slip_-10%": {
+   "status": "NOT_FOUND",
+   "value": null,
+   "reason": "the bite model rejected the pass at friction 0.036, flow-stress scale 1",
+   "wall_s": 0.093
+  }
+ },
+ {
+  "pass": "F1",
+  "model": "mattress",
+  "force_kn": 1150.3255991277372,
+  "slip": 0.1896489804627004,
+  "J": [
+   [
+    1.6085597357449593,
+    2.0381837191656644
+   ],
+   [
+    0.3014279778538406,
+    0.15958656195687565
+   ]
+  ],
+  "cond_relative": 5.093388273593968,
+  "force_+1%": {
+   "dln_mu": -0.004461949351279102,
+   "dln_Y": 0.008427754528641059
+  },
+  "slip_+10%rel": {
+   "dln_mu": 0.108074232002151,
+   "dln_Y": -0.08529351718174985
+  },
+  "slip_-10%rel": {
+   "dln_mu": -0.108074232002151,
+   "dln_Y": 0.08529351718174985
+  },
+  "newton_identity": {
+   "status": "FOUND",
+   "friction_coefficient": 0.030000448353523126,
+   "flow_stress_scale": 1.0000263578647963,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.195,
+   "dln_mu": 1.49450057604487e-05,
+   "dln_Y": 2.6357517433908012e-05
+  },
+  "newton_force_+1%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.029867896587123976,
+   "flow_stress_scale": 1.0084351689018398,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.17,
+   "dln_mu": -0.004413170824814005,
+   "dln_Y": 0.008399791667387082
+  },
+  "newton_slip_+10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.03346720980299675,
+   "flow_stress_scale": 0.9155203384469063,
+   "iterations": 2,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.197,
+   "dln_mu": 0.10936876596888191,
+   "dln_Y": -0.08826269944322047
+  },
+  "newton_slip_-10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.026952424900565403,
+   "flow_stress_scale": 1.086110733592274,
+   "iterations": 3,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.318,
+   "dln_mu": -0.1071241105973759,
+   "dln_Y": 0.08260318094747351
+  }
+ },
+ {
+  "pass": "F2",
+  "model": "mattress",
+  "force_kn": 1843.2568799036414,
+  "slip": 0.3078665799118516,
+  "J": [
+   [
+    2.1578054318431152,
+    2.7160064356546014
+   ],
+   [
+    0.3330522914550644,
+    0.16197210517365052
+   ]
+  ],
+  "cond_relative": 7.340357694149571,
+  "force_+1%": {
+   "dln_mu": -0.002918059419460273,
+   "dln_Y": 0.006000208339647988
+  },
+  "slip_+10%rel": {
+   "dln_mu": 0.15064240690637323,
+   "dln_Y": -0.1196819711548839
+  },
+  "slip_-10%rel": {
+   "dln_mu": -0.15064240690637323,
+   "dln_Y": 0.1196819711548839
+  },
+  "newton_identity": {
+   "status": "FOUND",
+   "friction_coefficient": 0.029999648673223973,
+   "flow_stress_scale": 1.0000128655896605,
+   "iterations": 3,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.28,
+   "dln_mu": -1.1710961107193145e-05,
+   "dln_Y": 1.2865506899526842e-05
+  },
+  "newton_force_+1%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.02991345138495599,
+   "flow_stress_scale": 1.0059719512805134,
+   "iterations": 3,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.273,
+   "dln_mu": -0.0028891233352564966,
+   "dln_Y": 0.005954189857951973
+  },
+  "newton_slip_+10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.03508147085813568,
+   "flow_stress_scale": 0.8826845298008806,
+   "iterations": 3,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.268,
+   "dln_mu": 0.1564757136440211,
+   "dln_Y": -0.12478741310830775
+  },
+  "newton_slip_-10%": {
+   "status": "FOUND",
+   "friction_coefficient": 0.02593664200246527,
+   "flow_stress_scale": 1.121863791052335,
+   "iterations": 3,
+   "note": "two unknowns from two numbers: there is no redundancy to check them",
+   "wall_s": 0.269,
+   "dln_mu": -0.1455406636414002,
+   "dln_Y": 0.11499140138205105
+  }
+ }
+]

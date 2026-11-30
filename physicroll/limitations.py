@@ -16,7 +16,7 @@ import re
 import sys
 
 INFORMATIONAL = 'informational'
-BLOCKS = ('discrepancies', 'flag-index')
+BLOCKS = ('discrepancies', 'flag-index', 'reject-classes')
 _BEGIN = '<!-- BEGIN GENERATED BLOCK: {} (python -m physicroll.limitations --write docs/limitations.md; do not edit by hand) -->'
 _END = '<!-- END GENERATED BLOCK: {} -->'
 
@@ -103,6 +103,8 @@ FLAG_REGISTER = {
     'CIRCUMFERENTIAL_MEAN_COEFFICIENT_BIASED': ('L-HEAT-07',),
     'ROLL_ENTRY_TEMPERATURE_FROM_SURFACE_CYCLE': INFORMATIONAL,
     'FRICTION_IDENTIFIED_FROM_ENTERED_RECORDS': ('L-FRIC-04',),
+    'FRICTION_FROM_LOGGED_ROLL_FORCE': ('L-FORCE-01', 'L-FORCE-02', 'L-FORCE-03'),
+    'FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS': ('L-FORCE-02',),
     'FORWARD_SLIP_INSENSITIVE_TO_FRICTION_IN_THIS_REGIME': ('L-FRIC-04',),
     'MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE': ('L-FRIC-03',),
     'IDENTIFIED_FRICTION_DIFFERS_FROM_CASE_FRICTION': ('L-FRIC-04',),
@@ -239,6 +241,18 @@ FLAG_REGISTER = {
     'COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE': ('L-MAT-11', 'L-MAT-10'),
     'COIL_ABOVE_PUBLISHED_SOFTENING_ONSET': ('L-MAT-11',),
     'FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE': ('L-DATA-13',),
+    'SET_UP_CHECKED': ('L-SET-02', 'L-SET-03'),
+    'SET_UP_OUTSIDE_A_LIMIT': ('L-SET-02',),
+    'SET_UP_DEPENDS_ON_UNKNOWN_ESTIMATE': ('L-SET-02',),
+    'PASS_OUTSIDE_MODEL_RANGE_DOUBTFUL': ('L-SET-02', 'L-BITE-13'),
+    'PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE': ('L-SET-04',),
+    'LAST_PASS_DOUBLED_NOT_CHECKED': ('L-SET-04',),
+    'ALONG_COIL_CHECKED': ('L-COIL-RUN-02',),           # SPEC25 package 2
+    # SPEC24 package 10: the block flags of the sensitivity run, now with plain sentences
+    'SENSITIVITY_STATE_FAILED': ('L-SET-09',),
+    'LINK_TABLE_CONTRADICTED': ('L-SET-10',),
+    'HEATERS_NOT_IN_HEAT_SHARE': ('L-SET-11',),
+    'FRICTION_LAW_END_NOT_FORMED': ('L-SET-11',),
     'ROLL_STACK_COMPUTED': INFORMATIONAL,
     'ROLL_KISS_IN_STACK_MODEL': ('L-SHAPE-24', 'L-SHAPE-21'),
     'BENDING_FOR_FLAT_STRIP_OUTSIDE_BENDING_RANGE': ('L-SHAPE-23',),
@@ -263,11 +277,13 @@ FLAG_REGISTER = {
     'KISS_ON_ONE_SIDE_ONLY': ('L-SHAPE-26', 'L-SHAPE-24'),
     'STRIP_EDGE_TIGHT_ABOVE_LIMIT': ('L-SHAPE-27',),
     'STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL': ('L-SHAPE-27',),
+    'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL': ('L-SHAPE-27',),
     'SPRAY_ROWS_MODELLED': INFORMATIONAL,
     'OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON': ('L-FRIC-10', 'L-HEAT-16'),
 }
 
-REGISTER_ID = re.compile(r'^\| (L-[A-Z]+-\d{2}) \|', re.MULTILINE)
+# SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
+REGISTER_ID = re.compile(r'^\| (L-[A-Z]+(?:-[A-Z]+)?-\d{2}) \|', re.MULTILINE)
 
 
 def _repo_root():
@@ -344,7 +360,9 @@ def render_flag_index():
 
 
 def render_blocks(result=None):
-    return {'discrepancies': render_discrepancies(result), 'flag-index': render_flag_index()}
+    from .reject_register import render_limitations_block
+    return {'discrepancies': render_discrepancies(result), 'flag-index': render_flag_index(),
+            'reject-classes': render_limitations_block()}
 
 
 def block_text(text, name):

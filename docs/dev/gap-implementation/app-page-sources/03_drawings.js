@@ -306,13 +306,23 @@
       ' of ' + c.count + ' nozzles (barrel ' + mmInt(c.barrel_length_m) + ', pitch ' + mmSmall(c.pitch_m) + ')' + (m.header ? ', not the header drawn above, so its blocked nozzles are entered here.' : '. Its blocked nozzles are entered here.') +
       ' Now: ' + (c.blocked_numbers.length ? esc(c.blocked_numbers.join(', ')) : 'none') + '.</p>';
   }
+  // the route row's control (SPEC24 package 10 review): a mark on the pass the model takes as
+  // the pass (from the drawing model of the built case), a short button on every other row
+  function routePassHtml(i) {
+    var r = model().route, row = r && r.rows ? r.rows[i] : null;
+    if (row && row.is_pass) { return '<span class="ispass"><span aria-hidden="true">✓ </span>' + (isSetup() ? 'pass under study' : 'the pass') + '</span>'; }
+    return '<button type="button" class="btn link nowrap" data-route-use="' + i + '">' + (isSetup() ? 'Study this pass' : 'Use as the pass') + '</button>';
+  }
   function routeView() {
     var r = model().route;
-    if (!r.rows.length) { return '<p class="small soft">No other passes entered.</p>'; }
+    if (!r.rows.length) { return '<p class="small soft">' + (isSetup() ? 'No passes entered: the route is the pass under study alone.' : 'No other passes entered.') + '</p>'; }
     var hits = r.rows.filter(function (x) { return x.is_pass; }).map(function (x) { return '"' + (x.label || 'unnamed') + '"'; });
-    return '<p class="small" role="status">' + (hits.length ? 'The pass where the bands show is the same as route pass ' + esc(hits.join(', ')) + '.' :
+    var who = isSetup() ? 'The pass under study' : 'The pass where the bands show';
+    return '<p class="small" role="status">' + (hits.length ? who + ' is the same as route pass ' + esc(hits.join(', ')) + '.' :
+      isSetup() ? 'The pass under study is not one of the route passes: the route is checked pass by pass, each pass as its own case.' :
       'The pass where the bands show is not one of the route passes: the tool treats it as one more pass.') +
-      (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>';
+      (r.computed_replaces ? ' The run replaces flow stress or friction with computed values and compares the passes again.' : '') + '</p>' +
+      (r.extra_time ? '<p class="small banner" role="status">' + esc(r.extra_time) + '</p>' : '');
   }
   // the rows of the spray bar (SPEC23 package 11), each from the engine's own row layout: one
   // line of nozzles per row on the barrel scale of the header drawing
@@ -370,7 +380,8 @@
 
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
     coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
-    rows: rowsView, rolloutline: rollOutlineView};
+    rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml,
+    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;

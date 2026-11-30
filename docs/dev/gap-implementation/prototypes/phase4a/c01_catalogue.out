@@ -1,0 +1,76 @@
+== capacitor_anode_foil_low_voltage battery_electronics rolled not_published schedules []
+   final_gauge (6e-05, 0.00011, 'm', ('BF-S37',), '')
+   tempers ['soft', 'hard'] alloys ['99.9–99.99 % Al']
+   strength []
+    disagreements | GB/T 3615 low-voltage anode gauge: 0.015–0.080 mm in one summary, 0.050–0.150 mm in another. | ('BF-S36',)
+== capacitor_cathode_foil battery_electronics rolled not_published schedules []
+   final_gauge (1.5e-05, 8e-05, 'm', ('BF-S36', 'BF-S37'), '15–60 µm [BF-S37]; GB/T 3615 15–80 µm [BF-S36]')
+   tempers ['soft', 'hard', 'O', 'H18', 'H22'] alloys ['99.4–99.8 % Al', 'Cu-bearing alloy', '1A90', '1070A', '3003']
+   strength []
+    thickness_tolerance | GB/T 3615: ±5 % up to 50 µm, ±3 % above. | ('BF-S36',)
+== container_foil_wrinkle_wall packaging_household rolled single_sheet schedules []
+   final_gauge (3.3e-05, 0.00016, 'm', ('PK-S17', 'PK-S9', 'PK-S8'), 'EN single-rolled container foil 35–200 µm')
+   tempers ['H21', 'H22', 'H24'] alloys ['8006', '3104', '8079', '8011', '3003']
+   strength [(('8011A',), 'H22', (90000000.0, 150000000.0), ('PK-S9',)), (('8011A',), 'H24', (110000000.0, 165000000.0), ('PK-S9',))]
+    other_requirements | Erichsen test for container foil (EN 546-4). | ('PK-S11',)
+== household_foil packaging_household rolled doubled schedules ['PK-S2 household 450 µm → 2×10.5 µm']
+   final_gauge (1e-05, 1.6e-05, 'm', ('PK-S8', 'PK-S9', 'PK-S18', 'PK-S30'), 'EN "consumer" foil 10–24 µm; budget 9 µm')
+   tempers ['O'] alloys ['8011', '8006', '1235', '8079']
+   strength [(('8011A',), 'O', (55000000.0, 115000000.0), ('PK-S9',)), (('8006',), 'O', (85000000.0, 140000000.0), ('PK-S9',))]
+== pharma_strip_pack_foil packaging_household rolled not_published schedules []
+   final_gauge (2e-05, 5e-05, 'm', ('PK-S20', 'PK-S22'), 'nominals 25, 30, 40 µm, laminated with LDPE about 37.5 µm')
+   tempers ['O'] alloys ['8011', '1200']
+   strength []
+    thickness_tolerance | ±8 %. | ('PK-S20', 'PK-S22')
+    pinholes | Pinholes nil. | ('PK-S20', 'PK-S22')
+    disagreements | Strip-foil burst strength: two converters quote different minimums for the same gauge. | ('PK-S20', 'PK-S22')
+    other_requirements | Burst minimum 1.5 / 1.9–2.3 / 2.5–2.8 kg/cm² at 25 / 30 / 40 µm. | ('PK-S20', 'PK-S22')
+== battery_tab_foil battery_electronics rolled not_published schedules []
+   final_gauge (3e-05, 0.0001, 'm', ('BG-G34',), '')
+   tempers ['O'] alloys ['1070', '1235']
+   strength [(('1070', '1235'), 'O (implied by the values)', (85000000.0, 110000000.0), ('BG-G34',))]
+== closure_sheet other_strip rolled not_published schedules []
+   final_gauge (0.00015, 0.0003, 'm', ('HX-S38', 'HX-S39'), '')
+   tempers ['H14', 'H16', 'H19', 'H25'] alloys ['8011', '3105', '5352']
+   strength [(('8011',), 'H14/H16', (130000000.0, 165000000.0), ('HX-S38', 'HX-S39')), (('3105',), 'H19', (234000000.0, 259000000.0), ('HX-S38', 'HX-S39'))]
+    other_requirements | Earing ≤3–4 %. | ('HX-S38', 'HX-S39')
+== hvac_fin_stock heat_exchanger rolled not_published schedules ['HX-S21 TRC 6.2 mm → 0.080–0.085 mm', 'HX-S22 Novelis belt-cast 1.7 → 0.10 mm in 3 passes', 'HX-S23 8014-H22 6.4–7.4 → 0.17–0.24 mm in 8 passes']
+   final_gauge (8e-05, 0.0002, 'm', ('HX-S20',), 'nominals 0.095 / 0.105 / 0.115 / 0.125 mm')
+   tempers ['O', 'H22', 'H24', 'H26'] alloys ['8011', '1100', '1200', '3102', '8006', '1030B']
+   strength [(('8011',), 'H22', (100000000.0, 135000000.0), ('HX-S20',)), (('alloy not stated',), 'not stated', (133000000.0, 136000000.0), ('HX-S21',)), (('alloy not stated',), 'not stated', (119000000.0, 126000000.0), ('HX-S22',)), (('3003',), 'H14', (145000000.0, 185000000.0), ('HX-S17',)), (('3003',), 'H16', (165000000.0, 205000000.0), ('HX-S17',)), (('3003',), 'H18', (190000000.0, None), ('HX-S17',))]
+    thickness_tolerance | Vendors ±3 % or ±5 %. | ('HX-S20',)
+    thickness_tolerance | EN 683-3 ±6 % single reading. | ('HX-S17',)
+    disagreements | HVAC fin tolerance: ±3 % vs ±5 % (vendors) vs ±6 % single reading (EN 683-3). | ('HX-S20', 'HX-S17')
+== can_end_stock other_strip rolled not_published schedules []
+   final_gauge (0.000198, 0.00038, 'm', ('HX-S38',), 'end; tab 0.22–0.56 mm')
+   tempers ['H19', 'H39', 'H48'] alloys ['5182', '5042', '5052']
+   strength [(('5182',), 'H48', (365000000.0, None), ('HX-S38',))]
+    thickness_tolerance | ±5 µm. | ('HX-S38',)
+    flatness_requirement | Edge wave ≤3.2 mm. | ('HX-S38',)
+== can_body_stock other_strip rolled not_published schedules []
+   final_gauge (0.000254, 0.00033, 'm', ('HX-S38',), 'tolerance band; market 0.245–0.285 mm')
+   tempers ['H19'] alloys ['3104', '3004']
+   strength [(('3104', '3004'), 'H19', None, ('HX-S38',))]
+    thickness_tolerance | ±5 µm. | ('HX-S38',)
+    other_requirements | Earing ≤4 %. | ('HX-S38',)
+== pharma_blister_lidding packaging_household rolled doubled schedules []
+   final_gauge (1.8e-05, 4e-05, 'm', ('PK-S9', 'PK-S18', 'PK-S20', 'PK-S15'), 'common nominals 20, 25, 30 µm')
+   tempers ['H18', 'H19'] alloys ['8011', '8011A', '1200', '8079', '8006']
+   strength [(('8011A',), 'H18', (160000000.0, None), ('PK-S9',)), (('8079',), 'H18', (150000000.0, None), ('PK-S9',)), (('1200',), 'H18', (140000000.0, None), ('PK-S9',))]
+    thickness_tolerance | ±8 %. | ('PK-S9', 'PK-S18', 'PK-S20', 'PK-S15')
+    pinholes | 0 per m² at 25–30 µm; ≤10 per m² at 20 µm. | ('PK-S9', 'PK-S18', 'PK-S20', 'PK-S15')
+    pinholes | YBB00152002-2015: no pinholes >0.3 mm; ≤1 per m² at 0.1–0.3 mm. | ('PK-S15',)
+    disagreements | Blister lidding alloy: 8011-H18 (Asian vendors) versus 1200 / 8079-H18 (Impol). | ('PK-S20', 'PK-S18')
+    other_requirements | Burst ≥98 kPa; heat seal ≥7.0 N/15 mm to PVC (YBB00152002-2015). | ('PK-S15',)
+== litho_sheet litho rolled single_sheet schedules ['HX-S25 Hydro 2.8 mm, 3 passes', 'HX-S25 Hydro 2.3 mm, 3 passes', 'HX-S25 Hydro 3.0 mm, 3 passes', 'HX-S26 interanneal at 0.9–1.2 mm → 0.28 mm', 'HX-S26 interanneal at 2.0–2.4 mm → 0.29 mm', 'HX-S27 interanneal at 2.2 mm → 0.30 mm', 'HX-S28 TRC 4.5 → 1.5 → 0.28 mm']
+   final_gauge (0.0001, 0.0005, 'm', ('HX-S25', 'HX-S35'), 'common 0.15 / 0.20 / 0.24 / 0.27–0.30 / 0.40 mm')
+   tempers ['H18', 'H19'] alloys ['1050', '1050A', '1052', '1060', '1070', '1200']
+   strength [(('1050',), 'H18', (135000000.0, None), ('HX-S26', 'HX-S36')), (('Al-Fe-Mg 0.1–1.0 % grades',), 'not stated', (177000000.0, 218000000.0), ('HX-S26', 'HX-S36')), (('Al-Fe-Mg 0.1–1.0 % grades',), 'not stated', (145000000.0, None), ('HX-S26', 'HX-S36')), (('alloy not stated',), 'not stated', (177000000.0, 177000000.0), ('HX-S28',))]
+    thickness_tolerance | ISO 12635 plate thickness ±0.010 mm. | ('HX-S35b',)
+    thickness_tolerance | Vendor strip tolerances ±0.005 mm (≤0.20 mm) and ±0.007 mm (>0.20 mm). | ('HX-S36b',)
+    thickness_tolerance | EN 485-4: ±0.02 mm for 0.2–0.4 mm at ≤1000 mm width (soft-alloy group). | ('HX-S18',)
+    flatness_requirement | CtP edge wave ≤3.0 mm (1.5 mm recommended). | ('HX-S35b',)
+    flatness_requirement | Pure-stretch levelling line for 0.12–0.48 mm at up to 500 m/min; the strip must be oil-free first. | ('HX-S35',)
+    flatness_requirement | Mill-exit targets 5–6 I-units for 1–3 mm strip, and ≤2 (down to 1) after stretch-bend levelling of thin strip (a copper/thin-strip paper). | ('HX-S41',)
+    disagreements | Litho pass limit: ≤50 % traditional vs 57–60 % (Hydro). Interanneal gauge ranges from 0.9 to 2.4 mm, or is omitted. | ('HX-S25', 'HX-S26', 'HX-S27')
+    disagreements | Litho thickness tolerance: ±5–7 µm vs ±10 µm. | ('HX-S36b', 'HX-S35b')

@@ -1042,6 +1042,35 @@ def friction_at_speed(lubricant, finish, closure, *, roll_surface_speed_m_s,
         'sources': film['sources'] + [s for s in fric['sources'] if s not in film['sources']]})
 
 
+# ------------------------------------------------------------- entered speed law (SPEC25)
+SPEED_LAW_FORMS = ('plateau_exponential', 'power')
+SPEED_LAW_STATUSES = ('COMPUTED', 'OUTSIDE_LAW_RANGE')
+
+
+def speed_law_friction(law, mu_op, u_op, u):
+    """Friction at strip exit speed ``u`` [m/s] from a law entered under
+    ``tribology.speed_law`` (validated by ``band_process.validate_speed_law``), anchored at the
+    friction ``mu_op`` the pass uses at its operating exit speed ``u_op`` [derived in SPEC25]:
+
+        plateau_exponential:  mu(u) = mu_op + A [exp(-u/u0) - exp(-u_op/u0)]
+        power:                mu(u) = mu_op (u/u_op)^(-n),     u >= valid_from_m_s
+
+    [form: TR 1.2 a (i), (ii)]. ``u`` is the strip exit speed (a law printed against the roll
+    speed differs by the forward slip). Returns ``(mu, status)``: ``status`` ``'COMPUTED'``, or
+    ``'OUTSIDE_LAW_RANGE'`` with ``mu`` None where the law is not used: below its
+    ``valid_from_m_s``, or at a speed that is not positive (L1, L10: no clamp). ``u == u_op``
+    gives ``mu_op`` exactly (the change is formed first and is exactly zero, L8). The value is
+    not limited: a friction the roll gap refuses is the caller's to report."""
+    lo = law.get('valid_from_m_s')
+    if not u > 0 or not u_op > 0 or (lo is not None and (u < lo or u_op < lo)):
+        return None, 'OUTSIDE_LAW_RANGE'
+    if law['form'] == 'plateau_exponential':
+        u0 = law['e_folding_speed_m_s']
+        return mu_op + law['standstill_excess'] * (math.exp(-u / u0) - math.exp(-u_op / u0)), \
+            'COMPUTED'
+    return mu_op * (u / u_op) ** (-law['exponent']), 'COMPUTED'
+
+
 def friction_speed_curve(lubricant, finish, closure, *, exit_speeds_m_s, entry_thickness_m,
                          exit_thickness_m, contact_radius_m, plane_strain_yield_pa,
                          back_tension_pa, inlet_temperature_k, forward_slip_fraction=0.0,

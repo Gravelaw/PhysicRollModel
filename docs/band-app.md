@@ -22,6 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
+11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces))
 
 ## 1. Starting it
 
@@ -60,6 +61,15 @@ The worked examples (section 2.3) are then not offered: they are read from the `
 folder of a source checkout, which a wheel does not contain. Everything else works the same.
 
 ## 2. The three steps
+
+**What do you want to solve?** The first screen asks one question, with two cards and nothing
+else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see; the tool
+shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
+a set-up** opens the set-up path of section 11. The cards come from one list in the plain layer
+(`band_plain.WAYS_IN`). A small "Change what you want to solve" link above the steps returns to
+this screen; the answers given so far are kept. A stored run or a worked example opens on its own
+path (a run stored before this screen existed opens on the cause-finding path). This section
+and sections 3 to 10 describe the cause-finding path.
 
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
@@ -119,7 +129,8 @@ and a backup-roll change did; and whether the marks are on one face or both.
   a literature suggestion until you say they are the plant's own statement.
 - **The pass where the bands show**: entry and exit gauge (µm), strip width (mm), exit speed
   (m/min); under "More details" flow stress and tensions (MPa).
-- **The route**: the other passes, as a list you can add to and remove from; "Use as the pass"
+- **The route**: the other passes, as a list you can add to and remove from (on a phone one block
+  per pass); the route pass the engine takes as the pass is marked "the pass"; "Use as the pass"
   copies a route pass into the pass where the bands show. The route feeds the "thinner or
   thicker" pictures. A line under the route says which route pass is the pass where the bands
   show, by the engine's own test (same gauges, flow stress, friction and tensions), or that none
@@ -580,9 +591,9 @@ supply to the film's need at the worst lane.
 
 ## 5. Quick and detailed runs
 
-**Quick** is the default. It leaves out up to seven things; most of them apply only when the case
+**Quick** is the default. It leaves out up to eight things; most of them apply only when the case
 carries the input they need, so a result lists only those that applied to this run ("What the
-quick run left out (5)" means five of the seven applied):
+quick run left out (5)" means five of the eight applied):
 
 - the heat-share and spray-coefficient sensitivity table;
 - the fine roll-temperature grid: it uses 20 mm cells, 6 radial cells and a 5 s step instead of
@@ -600,7 +611,9 @@ quick run left out (5)" means five of the seven applied):
 - the fine roll-model slices: 40 mm across the strip body and 20 mm at the strip edges and
   beyond them instead of 20 and 10 mm (only with the roll drawings, and when the case does not set
   its own slices); on the mill-data example the crown moves by under 1 % and the kiss force by
-  about 8 %, so read the detailed run for those digits.
+  about 8 %, so read the detailed run for those digits;
+- the sensitivity run of a set-up check on passes other than the last checked pass (only when a
+  case file asks for every pass; the app itself offers the last checked pass, section 11.4).
 The flatness loop and the zone step test run on the quick grid. Quick runs, measured one at a
 time on the development machine (seconds; each case measured twice, the two values given):
 typical foil mill 5.8 / 6.3, sheet mill 10.8 / 11.3, battery-foil example (with its loop and step
@@ -716,3 +729,277 @@ by deleting its folder while the app is stopped.
 - **No worked examples are offered.** The app was started from an installed wheel; the examples
   come with the source folder (`scenarios/`).
 - **A run takes long.** Detailed runs can take a few minutes; use the quick run first.
+
+## 11. Checking a set-up
+
+The second card of the first screen. The question it answers: for this product, these passes
+and this mill, how close does each published or entered limit come, pass by pass, in a screening
+model? The answer is a margin per limit with a status in words, never a verdict: every result
+page says "A margin from a screening model compared with a literature limit; not a verdict on
+the product." where it can be read without opening anything. The engine part is described in
+`docs/band-diagnosis.md`, section 3.14; the report shows the same part with the same words.
+
+### 11.1 The two steps
+
+The set-up path has two steps, the existing ones with the same questions:
+
+- **What are you rolling?** The route comes first ("The passes of the route, in rolling order";
+  the last one makes the product; each pass is checked as its own case), then the product, now
+  required ("Choose the product: the limits come from it"), then the pass under study (the pass
+  the tool computes in full; "Study this pass" in its route row copies a pass there, and the row
+  the model takes as the pass under study is marked), alloy and temper, "More details" as on the
+  other path (whether the last pass is doubled stays there, under Material, where the check's own
+  sentence points), and at the end one more group: **What the product must meet**, folded, one
+  line saying whether it is filled in. Its questions, each "Don't know"
+  until answered: the thickness tolerance class on the order (a list of the classes the
+  catalogue gives for the chosen product, with the tolerance, the gauges it applies to, the
+  source and how it was read; "Don't know" compares with the tightest class that applies), your
+  own thickness tolerance (plus or minus, % of gauge; read as a local limit, the roll model's
+  edge drop added), the flatness limit on the order (I-units) and how it is measured, the pinhole
+  standard and grade (the coil group's own two questions, shown here on this path only), the
+  length of a weighed piece, and six disturbance sizes along the coil (hardness, friction, entry
+  and exit tension, the speed change at the head and tail, the stock gauge; the help of the
+  hardness and the stock gauge names the published typical size the tool uses without your
+  value, 2 % and 5 %, the others say the tool needs your value).
+- **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
+  group on this path), with three folds of its own before "Add what else you have" (section
+  11.6).
+
+On a phone the route (and every other list question, on both paths) is one block per entry: the
+pass name on top with its "Study this pass" (or "Use as the pass") control and "Remove", the
+numbers as labelled fields in two columns.
+
+The starting points on this path are the two typical mills, a case file and the worked examples
+**following the battery-foil pass along its coil** (section 11.6) and
+**checking the battery-foil route** (the mill-data example's route S1 to F2, scenario
+`band_diagnosis_setup_check.json`). The example opens by running: the table takes about 18 s
+quick on the development machine (measured through the app; about 37 s in detail, measured on
+the engine).
+
+**Check the set-up** runs the engine's set-up path (`diagnose(case, path='setup')`) on the case;
+the sensitivity run is left out of this run whatever the case says (section 11.4). A case file or
+starting point that asks for the sensitivity run says so in one line when it is opened; on the
+cause-finding path the run is left out as well, and the line says that it is offered on the
+set-up path.
+
+### 11.2 The result: the top of the page
+
+The product, a product-scope sentence and a doubled-pass sentence when they apply, the statement
+above, then one sentence: the margin closest to an entered or published limit on the last
+checked pass (on the worked example: thickness against the tolerance, 3.76 to 6.64 % against at
+most 3 %, published; outside the limit for each estimate, at a held screw position, no gauge
+control credited), the closest over the whole route when it lies on another pass, the route
+(checked passes, passes left out, whether the last pass is doubled, the rule the route follows),
+one line per checked pass with its closest margin (a link to that pass's table), the legend of
+the six status marks, and the kind of run with "Run in detail".
+
+### 11.3 How close each limit is, pass by pass
+
+One pass at a time, on desktop and phone alike: a row of buttons, one per checked pass in rolling
+order, each with the number of its rows within, close to and outside a limit (the last checked
+pass is open first). For the pass: its closest margin in one sentence, then one line per check
+that has a margin, grouped "What the product must meet", "The pass and the mill" and "Marks and
+defects on the strip": the status (word, mark and colour from the same status, the words of the
+report), the name, a bar and the value against the limit with where the limit comes from
+(entered, published, computed by the tool, a threshold set by the tool), the margin and, where it
+applies, its condition (a thickness row: "at a held screw position, no gauge control credited").
+The bar is the margin as a share of the limit: the middle line is the limit, to the right the
+room left, to the left how far the value is past it, clipped at the whole limit with "‹" or "›";
+two estimates are one bar, solid where both are and light where only one reaches. A row without a
+share (a temperature margin in kelvin, the bending at which the work rolls stop touching) has no
+bar and says why. Hover, tap or tab to a bar for the value, the limit, its source and the status;
+"details" under each line gives the full sentence, the two estimates and the sources. The checks
+the tool cannot assess are one folded line per kind ("2 checks have no published limit", "5
+checks cannot be assessed on this pass", "6 checks have no model in the tool", "1 check is set
+before or after rolling; the tool cannot say"), each opening to the checks and their reasons;
+the last checked pass also lists the route's own rows (pinholes, strength). Beside: the checks
+closest to a limit the tool computes itself (read apart), and how the two estimates of the roll
+model are named ("if strip tension acts strongly on the gauge", "if it acts weakly").
+
+What it can say: how far each modelled value lies from a published or entered limit in this
+screening model, for each estimate. What it cannot say: whether a product is rejected; anything
+about the checks it lists as having no model, no limit or set before or after rolling; the gauge
+of a real mill (the thickness row is the model's gauge variation at a held setting).
+
+### 11.4 What moves it, and how far each setting can go
+
+These two cards come from the sensitivity run, which costs minutes, so it is never run by
+default: the result page offers it as its own step, with its cost from the plan of the run (the
+number of re-solved states of the last checked pass, a range because the check states depend on
+the windows) and a time range formed from the time the table run just took. On the worked
+example (quick): "It re-solves F2, 30 → 18 µm, 62 to 92 times, up to 4 at a time ... The table is
+computed again first; it just took 18 s for its 5 passes. At that pace the whole step takes
+roughly 74 s to 4 minutes, the table again included: an estimate from this run, not a promise."
+The button carries the same figure. The step ran 86 states and
+took 91 s in all on the development machine. It is a run of its own, kept under "Previous runs"
+beside the table it came from; the page can be left meanwhile, and "Back to the table" returns.
+
+- **What moves the closest limits**: per pass what is already outside at the operating point
+  and what would bring it back (a linear estimate, not checked), the note on the friction ends,
+  then for each margin at risk the three settings that move it most: an arrow (up: more room,
+  down: less room) and a bar for raising the setting by the run's smaller step, the change in the
+  margin's unit, and the settings not linked in the model or below what it resolves, folded.
+- **How far each setting can go**: one block per setting, stacked: a range bar (the range
+  searched as a grey track, the setting now as a tick, each way only what the run holds: solid to
+  where a margin is used up with an end mark, solid to the range end when none is used up, light
+  where it is used up by an amount not known, nothing where there is no window), and for each way
+  the status in the report's words ("ends here (checked)", "none used up in range", "amount not
+  known", "not established", "no link in the model", which reads "no window: a gap of the
+  model") with how far and what ends it. Speed, the oil inlet temperature and the roll roughness
+  have two named rows, "friction held" and "friction from the tool's unfitted placeholder law",
+  never one without the other, and the box above them says that the ends are the tool's two
+  assumptions, not bounds of a mill.
+
+What they can say: how the model's margins move when one setting moves, the others held, and
+where a linear estimate checked by one re-solved state uses a margin up. What they cannot say:
+what two settings moved together do, what a mill does between or beyond the two friction ends,
+anything the model has no link for.
+
+### 11.5 Runs, report and print
+
+A set-up run is stored like any other run, with its way in (`way_in` in `answers.json` and
+`meta.json`), and reopens on the set-up path. "Open the full engineering report" opens the
+report of the set-up run: the set-up part first, then the process, temperature, roll-model and
+dynamics sections the set-up path computes; one line at its top says that the cause shortlist,
+the strip spans and the frequency checks were not computed and are not in it. The set-up page has
+no one-page print layout of its own.
+
+### 11.6 Along the coil
+
+**The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
+with one line saying whether it is filled in. They are not in the add-on group list and the
+cause-finding path never shows them, so its steps and question counts are as before (31, 44
+and 223 questions; 29 asked first; 14 groups with 139 questions).
+
+- **How a coil is run**: which passes to follow (the last pass of the route, or every checked
+  pass; a case file that names passes keeps its list as one more choice), the speed while
+  threading (m/min; the help names one foil-mill listing's 10 to 20 m/min and says it is not
+  filled in), the strip run at thread speed before the tension comes on, the time while the
+  tension builds, how fast the mill speeds up and slows down (a rate in m/s² or a time in s,
+  one of the two), the speed and the strip run at the tail, the wraps left on the spool, the
+  entry coil diameter and the two spool core diameters, and how warm the rolls are at the start
+  (cold after a roll change, or already warm). "Don't know" stays empty; the line says what the
+  timeline still needs (the cores fall back to the gauge-control reels and the entry coil to the
+  pass under study, as the engine does, and the result says so). The bearing oil film is not
+  asked: a case file can enter it, and the fold's help says so.
+- **The reel drives**: per reel (unwind, then rewind) the gear ratio first (without it the reel
+  reads "not computed": the tool never takes one for you), the motor inertia, the largest and the
+  lowest steady motor torque, the largest power, the largest motor speed (r/min), the loss torque
+  at standstill and per motor speed, inertia compensation on or off; then, for both reels, the
+  tension error the compensation leaves (without it, the band one listing states, shown as that
+  listing's figure). Each limit is optional; one left at "Don't know" is not checked.
+- **How friction changes with speed**: the form (falls with speed and levels off, or a power of
+  the speed), its coefficients (only those of the chosen form are shown) and where they come
+  from (required). The help carries the steel sentence with its clause: on a steel pilot mill
+  the friction backed out from slip has this form; this shows the form of the law, not its size
+  for aluminium foil. It sits in "Your mill" beside the coil run because the rolling-oil and
+  friction questions of the app are there.
+
+**When it runs.** With "How a coil is run" filled in, "Along the coil" is computed with the
+table (the decision of SPEC25 package 9, measured on the worked example through the engine's
+set-up path on the development machine: quick 18.5 s without it and 31.2 s with it, detailed
+43.5 s and 82.7 s), and the line beside the run button says so: "It includes "Along the coil"
+for F2: on the worked example that adds about 13 s to a quick run and about 39 s to a detailed
+one (measured on the development machine; an estimate, not a promise)." A case file that asks
+for it runs it the same way on this path; on the cause-finding path it is left out and a line
+says that it is offered on the set-up path. The sensitivity run stays its own step; with a law
+entered its cost statement counts the extra end.
+
+**The card.** After the other cards of the set-up result, only when the result carries the
+block: the statement "A screening of one coil run from the values entered: not a record of the
+mill and not a verdict.", the ramp sentence, then the six lines of the report's top box (the
+coil; the roll gap at lower speed; the reels; the main drive; crown and bending; the tail), each
+a row with its status as word, mark and colour from one kind ("computed, no limit" for a line
+with nothing to compare with). A row opens to its details: the part's sentences, small tables
+(on a phone stacked blocks, the longer ones behind "The table, row by row"), the two readings
+(gauge held at the run gauge, screw held at its run position) always in separate tables, and a
+"Needs" line naming the question with "Go to this question" wherever a value is missing (no case
+key is shown). On a phone a closed row shows its first three lines.
+
+Then the friction-ends box (each end an assumption of the tool, or your own law, with the steel
+sentence and its clause; an entered law is named "friction from the law you entered" with where
+it comes from) and three charts, each with a "how to read this" line, drawn from the result rows
+(each point carries its row's value, with the exact value on hover, tap or keyboard focus): the
+speed against time for the whole coil with the start and the end magnified on their own time
+axes; the bending for a flat strip of both roll-model estimates against time with the bender
+range end drawn where it is in sight (the other end stated with its distance) and the roll crown
+on its own panel; the tail's exit gauge change against the entry tension per gauge response with
+the linear estimate dotted and the tolerance line. One chart per friction end; an end that is
+not formed is named with its reason, never drawn, and no band is drawn over ends. At the end,
+visible, the out-of-scope statement (the head gauge at thread speed and tail pinching are not
+buildable without plant data; a span time simulation and a speed-dependent gauge loop are
+planned later).
+
+What it can say: how a coil run with the values you entered moves the model's roll gap, reels,
+crown and bending and tail, at each speed as if steady, against the limits you entered. What it
+cannot say: what a real mill does through a thread, a ramp or a tail (no time series of a mill
+was compared), the gauge of the strip head at thread speed, pinching and fold-over, anything
+between or beyond the friction ends; nothing here is a verdict or a set-up value.
+
+### 11.7 The route with roll forces
+
+A plant knows per pass the gauges, the tensions, the speed and the roll force the mill displays;
+it seldom knows the flow stress or the friction. The route (on both paths: one list question, the
+same on desktop and phone) therefore has a field **Roll force (measured)** (kN, the load-cell
+force from the mill log) after the friction, and flow stress and friction may be left empty:
+
+- **A row with a logged force and no friction**: the tool backs the friction out of the force on
+  the pass's own roll-gap model (guide `docs/band-diagnosis.md`, section 8.5.1). One force gives
+  one unknown: the flow stress is still needed.
+- **A row without a flow stress**: type it, use a work-hardening law for every pass (What are you
+  rolling?, More details, Hardening), or press **Use an estimated figure** in the row (or **Use it
+  for every pass without a flow stress** under the table). The figure is the product's one
+  as-rolled strength from the catalogue (`band_products.estimated_flow_stress`), shown with its
+  origin at the point of use: published with its read tag, or assumed. It is offered only once a
+  product is chosen; without one a line says why. A filled field shows **estimated** until you
+  type a value of your own. Where it is offered the page says what it costs, in two sentences:
+  it is the finished strip's strength, the same figure for every pass; earlier passes are softer,
+  so for them it is too high and the friction worked out of the force comes out too low (on the
+  example route 0.019 on the first pass against a true 0.030), and that can take the thickness
+  check of the whole route with it. "What the tool has so far" counts the passes on a logged force
+  and those with an estimated flow stress; an estimated value never counts as your mill's own.
+- **A row with neither**: the check names the pass and what it needs, for example "The passes of
+  the route, in rolling order, pass "S3": needs a friction, or the roll force you logged (kN)".
+- Each column has a hint (what it is, where a plant gets it, a typical figure shown, never
+  filled): the first sentence is the tooltip of the column's label, all of them are in the fold
+  **What each column means** under the table.
+- **The pass under study** has no force question of its own: when its route row (same gauges,
+  flow stress and tensions) has a logged force and no friction and its friction is left at the
+  typical value, it takes that row's force and its friction question says "Backed out of the roll
+  force you logged for route pass ... (see the result)". A friction you enter is kept and the
+  force is compared beside it. "Study this pass" copies the force with the other values; a flow
+  stress it takes from an estimated route row (or the pass being that row) is marked
+  "estimated" on the pass question too and reads "with an estimated flow stress" in the result,
+  until you type your own. A friction
+  backed out this way counts as neither measured nor typical in the trust rule (section 6); an
+  estimated flow stress behind it keeps the trust low (register L-APP-14).
+- On the half-space roll-gap model each back-out takes about 90 s; the page says how long before
+  the run.
+
+**What the result says.** On the set-up path, under each pass's heading, one short line: the
+friction used and where it came from, for example "Friction 0.0301 from your logged roll force
+(sheet model), with your flow stress of 160 MPa" (or "with an estimated flow stress of 180 MPa");
+then one line: only the roll force against the mill's maximum is held by your logged force; the
+rows marked **rests on the flow stress** move with the flow stress. That is what the measurement
+of SPEC26 found: with the same force and a 10 % different flow stress every other result that
+uses the roll gap moves (the thickness budget by up to 48 %). Where the work rolls touch outside
+the strip, part of the force went through the roll contact and the line gives the friction as a
+range ("between 0.0283 and 0.0334"); a row whose status differs between the two ends reads
+"depends on the friction within the range your force allows" and shows each end on its own short
+line. The flow-stress dependence (the 5 % ends) and the roll-contact range are two separate
+uncertainties, kept apart; the full sentences are under "how this friction was found". The top of
+the page lists the friction per pass under each pass's closest margin. With an estimated flow
+stress a box at the top names the passes and, when the thickness rows cannot be assessed, on which
+pass and why, in the result's own words (on the example route with the estimate on every pass:
+S1's friction falls to 0.0193, its gauge sensitivities cannot be formed, and every later pass has
+no entry-gauge variation to start from).
+
+On the cause-finding path the card **Friction of the route passes** (beside "Friction from your
+pass records", only when a pass has a logged force) shows the same lines and a chart: the
+friction used, the 5 % flow-stress ends as a line and the roll-contact range as an open bar, never added together.
+
+The worked example **the battery-foil route from logged roll forces** (set-up path, scenario
+`band_diagnosis_setup_check_forces.json`) has a force on every pass and no friction; the forces
+are synthetic (the screw loads the tool computes for the set-up example at friction 0.03,
+rounded), not a mill. It opens at once; a quick check took about 20 s through the app and a
+detailed one about 43 s on the engine (development machine).

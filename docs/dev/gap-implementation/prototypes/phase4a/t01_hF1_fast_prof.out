@@ -1,0 +1,56 @@
+         77404713 function calls (77393660 primitive calls) in 29.808 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1232 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001   29.818   29.818 /home/user/PhysicRollModel/physicroll/band_diagnosis.py:3620(diagnose)
+        1    0.000    0.000   17.769   17.769 /home/user/PhysicRollModel/physicroll/band_width.py:6557(width_section)
+        1    0.000    0.000   14.277   14.277 /home/user/PhysicRollModel/physicroll/band_width.py:6548(roll_stack_section)
+        1    0.000    0.000   14.277   14.277 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:1150(section)
+      111    0.018    0.000   14.209    0.128 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:505(solve)
+      111    0.593    0.005   14.191    0.128 /home/user/PhysicRollModel/physicroll/roll_stack.py:589(solve_stack)
+        3    0.000    0.000   13.264    4.421 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:1280(_level)
+       12    0.001    0.000   10.631    0.886 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:738(_illinois)
+       40    0.000    0.000   10.361    0.259 /home/user/PhysicRollModel/physicroll/band_diagnosis.py:897(get)
+      515    0.010    0.000    9.986    0.019 /home/user/PhysicRollModel/physicroll/foil_bite.py:550(_converged)
+     2729    0.051    0.000    9.976    0.004 /home/user/PhysicRollModel/physicroll/foil_bite.py:558(g)
+     2729    0.941    0.000    9.924    0.004 /home/user/PhysicRollModel/physicroll/foil_bite.py:340(_solve_core)
+       31    0.000    0.000    9.770    0.315 /home/user/PhysicRollModel/physicroll/band_diagnosis.py:771(_mattress)
+       31    0.001    0.000    9.769    0.315 /home/user/PhysicRollModel/physicroll/foil_bite.py:724(derive_bite_response_mattress)
+      507    0.001    0.000    9.761    0.019 /home/user/PhysicRollModel/physicroll/foil_bite.py:749(evaluate)
+       56    0.003    0.000    8.376    0.150 /home/user/PhysicRollModel/physicroll/foil_bite.py:762(sensitivities)
+      621    5.802    0.009    8.144    0.013 /home/user/PhysicRollModel/physicroll/roll_stack.py:457(_solve_dense)
+        3    0.000    0.000    7.453    2.484 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:851(kiss_onset)
+  1379723    3.417    0.000    7.288    0.000 /home/user/PhysicRollModel/physicroll/foil_bite.py:180(_rk4)
+        9    0.000    0.000    7.166    0.796 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:903(_onset_search)
+        1    0.000    0.000    5.019    5.019 /home/user/PhysicRollModel/physicroll/band_process.py:1283(speed_consistent_critical_speed)
+       21    0.000    0.000    5.019    0.239 /home/user/PhysicRollModel/physicroll/band_process.py:1318(g)
+       21    0.000    0.000    5.019    0.239 /home/user/PhysicRollModel/physicroll/band_process.py:1298(at)
+       15    0.000    0.000    4.193    0.280 /home/user/PhysicRollModel/physicroll/band_diagnosis.py:961(get)
+  5518892    2.731    0.000    3.871    0.000 /home/user/PhysicRollModel/physicroll/foil_bite.py:356(f)
+    13921    0.308    0.000    3.706    0.000 /home/user/PhysicRollModel/physicroll/roll_stack.py:539(_column)
+        2    0.000    0.000    3.702    1.851 /home/user/PhysicRollModel/physicroll/band_process.py:1383(_illinois)
+        9    0.000    0.000    3.702    0.411 /home/user/PhysicRollModel/physicroll/band_process.py:1341(<lambda>)
+        1    0.000    0.000    3.679    3.679 /home/user/PhysicRollModel/physicroll/band_diagnosis.py:1387(_lever_rows)
+        3    0.000    0.000    3.470    1.157 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:785(bending_for_flat)
+       18    0.000    0.000    3.466    0.193 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:795(f)
+  1348542    1.039    0.000    3.398    0.000 /home/user/PhysicRollModel/physicroll/roll_stack.py:320(patch_kernel)
+      732    0.010    0.000    2.752    0.004 /home/user/PhysicRollModel/physicroll/roll_stack.py:547(kiss_columns)
+       27    0.000    0.000    2.441    0.090 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:880(g_width)
+       27    0.000    0.000    2.396    0.089 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:876(g_bend)
+       24    0.000    0.000    2.328    0.097 /home/user/PhysicRollModel/physicroll/band_roll_stack.py:871(g_camber)
+  2697084    1.301    0.000    2.072    0.000 /home/user/PhysicRollModel/physicroll/roll_stack.py:312(_f_patch)
+        5    0.000    0.000    2.063    0.413 /home/user/PhysicRollModel/physicroll/band_process.py:570(bite_sensitivity)
+       30    0.001    0.000    2.046    0.068 /home/user/PhysicRollModel/physicroll/chatter.py:822(critical_speed)
+       60    0.008    0.000    2.043    0.034 /home/user/PhysicRollModel/physicroll/chatter.py:790(_critical)
+     5644    0.012    0.000    1.988    0.000 /home/user/PhysicRollModel/physicroll/chatter.py:684(_system_eigenvalues)
+    10733    0.156    0.000    1.976    0.000 /home/user/PhysicRollModel/physicroll/foil_bite.py:189(_bisect)
+410288/410176    0.631    0.000    1.885    0.000 {built-in method builtins.max}
+   169347    1.006    0.000    1.833    0.000 {built-in method math.fsum}
+     6022    0.068    0.000    1.819    0.000 /home/user/PhysicRollModel/physicroll/chatter.py:659(eigenvalues)
+
+
+
+healthy_F1 fast wall s 29.82 error None
+skipped: ['physicroll.band_diagnosis._section_signatures', 'band_diagnosis._hypotheses', 'physicroll.band_diagnosis._section_time', 'physicroll.band_diagnosis._section_forced', 'physicroll.band_diagnosis._strip_map', 'physicroll.band_diagnosis._next_measurements', 'physicroll.band_width._gauge_trend', 'physicroll.band_width._events_section', 'physicroll.band_thermal.attach_per_pass', 'physicroll.band_thermal.thermal_measurements', 'physicroll.band_sensors.name_gauge_hypotheses']

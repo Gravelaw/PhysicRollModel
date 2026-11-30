@@ -77,7 +77,8 @@ from . import band_roll_stack
 from . import roll_thermal as rt
 from . import spray_rows as srw
 from . import strip_shape as ss
-from .band_process import (SECTION_ERRORS, failed, int_list, keys, not_supplied, num, num_list,
+from .band_process import (SECTION_ERRORS, failed, int_list, keys, not_computed_setup,
+                           not_supplied, num, num_list,
                            use_computed_heat_partition,
                            opt_num)
 
@@ -1082,8 +1083,22 @@ def is_case_pass(case, src):
     if src is None:
         return True
     p = case['pass']
-    return all(abs(src[k] - p[k]) <= CASE_PASS_REL_TOL * max(abs(src[k]), abs(p[k]))
-               for k in CASE_PASS_KEYS)
+    if src['friction_coefficient'] is None or p['friction_coefficient'] is None:
+        # SPEC26 1.4: before the fill (the built case read by the app's route model) a
+        # friction may be null with a logged force: equal only when both are null and the
+        # logged forces are equal; after the fill both sides carry the one back-out's value
+        fa, fb = src.get('measured_roll_force_n'), p.get('measured_roll_force_n')
+        if not (src['friction_coefficient'] is None and p['friction_coefficient'] is None
+                and fa is not None and fb is not None
+                and abs(fa - fb) <= CASE_PASS_REL_TOL * max(abs(fa), abs(fb))):
+            return False
+    keys = [k for k in CASE_PASS_KEYS if k != 'friction_coefficient'
+            or src[k] is not None]
+    if any((src[k] is None) != (p[k] is None) for k in keys):
+        return False       # a flow stress the hardening law fills later (SPEC26 1.1)
+    return all(src[k] is None or abs(src[k] - p[k]) <= CASE_PASS_REL_TOL * max(abs(src[k]),
+                                                                               abs(p[k]))
+               for k in keys)
 
 
 def shape_params_or_none(case, bite, w, src=None):
@@ -6097,6 +6112,10 @@ def lateral_flow_section(case, w, lv, sp, wc):
             strip_youngs_modulus_pa=sp['strip_youngs_modulus_pa'], xi=sp['xi'])
         linear = _lf_level(_lf_flatness(zs, tr, sp), lv.get('linear_feedback_peak_i_units'))
         linear['level'] = 'linear feedback (pointwise) with the filter'
+        if linear['peak_ratio_to_unfiltered'] is None:      # SPEC24 package 5: key only then
+            linear['peak_ratio_reason'] = (
+                LF_FLAT_REASON if lv.get('linear_feedback_peak_i_units') is not None else
+                'the linear feedback level without the filter has no peak to compare with')
     except (ValueError, ArithmeticError) as exc:
         return failed('shape.lateral_flow', exc)
     kernel, k_of_f = _lf_kernel(zs, lv, sp, lf, wc, common)
@@ -6130,6 +6149,8 @@ def lateral_flow_section(case, w, lv, sp, wc):
     if kernel.get('peak_ratio_to_unfiltered') is not None:
         finding += (f' At the kernel level it reads {kernel["peak_i_units"]:.4g} I-units, '
                     f'{kernel["peak_ratio_to_unfiltered"]:.4g} of the unfiltered value.')
+    elif kernel.get('flatness_status') is not None:
+        finding += ' At the kernel level there is no ratio: ' + kernel['reason'] + '.'
     else:
         finding += ' At the kernel level it is not formed: ' + kernel['reason'] + '.'
     r50 = [r for r in rows if r['wavelength_m'] == 0.05]
@@ -6161,6 +6182,7 @@ class _KernelUndefined(ValueError):
     """The kernel called with ``xi*F`` has no linear steady state (``Q + K <= 0``)."""
 
 
+LF_FLAT_REASON = 'the steady profile is flat at this level, so there is no band to filter'
 LF_KERNEL_F_FLOOR = 1e-9                 # the bisection's lower end (xi*F must be > 0)
 
 
@@ -6190,6 +6212,13 @@ def _lf_kernel(zs, lv, sp, lf, wc, common):
                                         lateral_flow=lf, feedback_stiffness_per_width_pa=k_of_f)
         out = _lf_level(_lf_flatness(zs, tr, sp), unf)
         out['level'] = 'kernel level with the filter (kernel called with xi*F)'
+        if out['peak_ratio_to_unfiltered'] is None:
+            # SPEC24 package 5 (section 0 item 6): no ratio without an unfiltered peak; the
+            # status and reason say which null it is (L2); keys only then
+            out['flatness_status'] = out['status']
+            out['status'] = 'NOT_DEFINED'
+            out['reason'] = (LF_FLAT_REASON if unf is not None else
+                             'the kernel level without the filter has no peak to compare with')
         return out, k_of_f
     except _KernelUndefined:
         if not defined(1.0):
@@ -6531,6 +6560,11 @@ def thermal_heat_inputs(w, trib, heat_row):
         fraction = (1 - min(1.0, max(0.0, f_c))) / 2
         fbasis = ('computed: (1 - strip share of the bite heat partition of the case pass)/2 '
                   '(tribology.use_computed_heat_partition)')
+    elif (heat_row or {}).get('strip_heat_fraction_offset_status') == 'APPLIED':
+        # SPEC24 package 8: a set-up sensitivity state whose strip share follows the computed
+        # one by the offset form (band_process.heating_row, heat_share_anchor)
+        fraction = (1 - heat_row['strip_heat_fraction']) / 2
+        fbasis = '(1 - strip share by the offset form of the computed share)/2'
     else:
         fraction = (1 - trib['strip_heat_fraction']) / 2
         fbasis = '(1 - tribology.strip_heat_fraction)/2'
@@ -6545,18 +6579,18 @@ def thermal_heat_inputs(w, trib, heat_row):
     return fraction, fbasis, heat, hbasis, f_c
 
 
-def roll_stack_section(case, w, sp, steady, wc, bite):
+def roll_stack_section(case, w, sp, steady, wc, bite, onset_kinds=band_roll_stack.ONSET_KINDS):
     """SPEC23 package 3: ``width.roll_stack`` (``band_roll_stack.section``); an error is this
     section's own FAILED status (L6), never an abort of ``diagnose``."""
     try:
-        return band_roll_stack.section(case, w, sp, steady, wc, bite)
+        return band_roll_stack.section(case, w, sp, steady, wc, bite, onset_kinds)
     except SECTION_ERRORS as exc:
         return failed('roll_stack', exc)
 
 
 def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
                   friction_sensitivity=None, friction_row=None, friction_get_bite=None,
-                  local_sensitivity=None):
+                  local_sensitivity=None, setup_path=None):
     """The ``width`` result section (SPEC6 6.2). ``get_bite(src)`` returns the bite of a
     schedule pass (effective values) or raises ValueError.
 
@@ -6570,7 +6604,18 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
     as the reason (``shape_chain``).
 
     ``local_sensitivity()`` (SPEC19 package 2) returns the case-pass bite's force sensitivities
-    for ``width.local_sources``; called only with ``width_model.local_coupling``."""
+    for ``width.local_sources``; called only with ``width_model.local_coupling``.
+
+    ``setup_path`` (SPEC24 package 3): None (the diagnosis, default), ``'setup'`` or
+    ``'setup_lean'``. On the set-up path ``gauge_trend``, ``flatness_control`` and
+    ``zone_step_test`` are not computed (``band_process.not_computed_setup()``; none of them
+    feeds another part of this section's values); ``'setup_lean'`` also leaves out the
+    kiss-onset searches by added camber and by strip width (the onset by bending stays).
+    ``thermal_events`` is computed on every path: the shapemeter profiles, the local sources,
+    the predicted positions, the thermal sensitivity, the thermal check and the foil-regime
+    wrinkle comparison read it."""
+    if setup_path not in (None, 'setup', 'setup_lean'):
+        raise ValueError("setup_path must be None, 'setup' or 'setup_lean'")
     w = case.get('width_model')
     if w is None:
         return not_supplied('width_model is null or absent')
@@ -6688,8 +6733,13 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         flags += [f for f in (shape['width_coupling'].get('flags') or [])
                   if f in WC_TOP_FLAGS and f not in flags]
         # SPEC23 package 6: the lateral-flow filter (option; NOT_SUPPLIED without the key)
-        shape['lateral_flow'] = lateral_flow_section(case, w, shape.get('steady'), sp,
-                                                     shape.get('width_coupling'))
+        # SPEC24 package 5 (L6): an error here is this entry's FAILED, never the width section's
+        try:
+            shape['lateral_flow'] = lateral_flow_section(case, w, shape.get('steady'), sp,
+                                                         shape.get('width_coupling'))
+        except SECTION_ERRORS as exc:
+            shape['lateral_flow'] = failed('shape.lateral_flow', exc)
+            out['failures'].append(shape['lateral_flow']['error'])
         flags += [f for f in (shape['lateral_flow'].get('flags') or [])
                   if f in LF_TOP_FLAGS and f not in flags]
         try:
@@ -6723,8 +6773,9 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
         shape['crown'] = failed('shape.crown', exc)
         out['failures'].append(shape['crown']['error'])
     # SPEC23 package 3: the roll stack at both feedback levels (beside; never evidence)
-    out['roll_stack'] = roll_stack_section(case, w, sp, steady, shape.get('width_coupling'),
-                                           bite)
+    out['roll_stack'] = roll_stack_section(
+        case, w, sp, steady, shape.get('width_coupling'), bite,
+        ('bending',) if setup_path == 'setup_lean' else band_roll_stack.ONSET_KINDS)
     if out['roll_stack'].get('status') == 'FAILED':
         out['failures'].append(out['roll_stack']['error'])
     flags += [f for f in (out['roll_stack'].get('flags') or [])
@@ -6770,28 +6821,34 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
     else:
         out['thermal_events'] = not_supplied('no width_model.events')
     # SPEC19 package 4: a closed spray loop with the tool's own control law (never evidence)
-    try:
-        lp = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
-               'supply_of': local_ctx.get('supply_of')}
-              if local_ctx and local_sens is not None else None)
-        out['flatness_control'] = flatness_control_section(
-            case, w, th, sp, healthy, actual, lp, roll_stack=out['roll_stack'],
-            bending_resolve=lambda dj: band_roll_stack.resolve_bending(
-                case, w, sp, steady, shape.get('width_coupling'), bite, dj))
-    except SECTION_ERRORS as exc:
-        out['flatness_control'] = failed('flatness_control', exc)
-        out['failures'].append(out['flatness_control']['error'])
+    if setup_path is not None:
+        out['flatness_control'] = not_computed_setup()
+    else:
+        try:
+            lp = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
+                   'supply_of': local_ctx.get('supply_of')}
+                  if local_ctx and local_sens is not None else None)
+            out['flatness_control'] = flatness_control_section(
+                case, w, th, sp, healthy, actual, lp, roll_stack=out['roll_stack'],
+                bending_resolve=lambda dj: band_roll_stack.resolve_bending(
+                    case, w, sp, steady, shape.get('width_coupling'), bite, dj))
+        except SECTION_ERRORS as exc:
+            out['flatness_control'] = failed('flatness_control', exc)
+            out['failures'].append(out['flatness_control']['error'])
     flags += [f for f in (out['flatness_control'].get('flags') or [])
               if f in FC_TOP_FLAGS and f not in flags]
     # SPEC19 package 5: zone step test emulation (never evidence)
-    try:
-        lz = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
-               'supply_of': local_ctx.get('supply_of'), 'd0': local_ctx.get('d0')}
-              if local_ctx and local_sens is not None else None)
-        out['zone_step_test'] = zone_step_test_section(case, w, th, sp, actual, lz, bite)
-    except SECTION_ERRORS as exc:
-        out['zone_step_test'] = failed('zone_step_test', exc)
-        out['failures'].append(out['zone_step_test']['error'])
+    if setup_path is not None:
+        out['zone_step_test'] = not_computed_setup()
+    else:
+        try:
+            lz = ({'params': local_ctx['params'], 'sens': local_sens, 'idx': local_ctx['idx'],
+                   'supply_of': local_ctx.get('supply_of'), 'd0': local_ctx.get('d0')}
+                  if local_ctx and local_sens is not None else None)
+            out['zone_step_test'] = zone_step_test_section(case, w, th, sp, actual, lz, bite)
+        except SECTION_ERRORS as exc:
+            out['zone_step_test'] = failed('zone_step_test', exc)
+            out['failures'].append(out['zone_step_test']['error'])
     if ZT_FLAG in (out['zone_step_test'].get('flags') or []) and ZT_FLAG not in flags:
         flags.append(ZT_FLAG)
     try:
@@ -6874,16 +6931,19 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
     except SECTION_ERRORS as exc:
         out['positions'] = failed('positions', exc)
         out['failures'].append(out['positions']['error'])
-    try:
-        from . import band_thermal
-        t_shape = (band_thermal.thermal_shape_off_case_share(case, th, steady,
-                                                              sys.modules[__name__])
-                   if steady and not steady['stripes'] else None)
-        out['gauge_trend'] = _gauge_trend(case, w, get_bite, steady, th.centre, w['coil'], z,
-                                          bite, shape_reason, t_shape)
-    except SECTION_ERRORS as exc:
-        out['gauge_trend'] = failed('gauge_trend', exc)
-        out['failures'].append(out['gauge_trend']['error'])
+    if setup_path is not None:
+        out['gauge_trend'] = not_computed_setup()
+    else:
+        try:
+            from . import band_thermal
+            t_shape = (band_thermal.thermal_shape_off_case_share(case, th, steady,
+                                                                  sys.modules[__name__])
+                       if steady and not steady['stripes'] else None)
+            out['gauge_trend'] = _gauge_trend(case, w, get_bite, steady, th.centre, w['coil'],
+                                              z, bite, shape_reason, t_shape)
+        except SECTION_ERRORS as exc:
+            out['gauge_trend'] = failed('gauge_trend', exc)
+            out['failures'].append(out['gauge_trend']['error'])
     # SPEC14 Part 3: heat partition and spray coefficient sensitivity of the stripe result
     try:
         from . import band_thermal

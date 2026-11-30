@@ -26,7 +26,7 @@ SCEN = ROOT / 'scenarios'
 BAD_TOKENS = re.compile(r'\bNone\b|\bnull\b|n/a|\bnan\b|\binf\b')
 K = bpr.C_TO_K
 UM = 1e-6
-GBT3198, GBT33143, TZZB = bpr.PINHOLE_LIMITS
+GBT3198, GBT33143, TZZB, IS16011, TZZB1203 = bpr.PINHOLE_LIMITS
 RC_EMPTY = {'coil_temperature_k': None, 'hold_time_s': None, 'pinhole_standard': None,
             'pinhole_grade': None, 'final_gauge_m': None, 'provenance': 'unit test'}
 
@@ -70,7 +70,15 @@ class TableTests(unittest.TestCase):
                                                 ((13.0, 15.0), (3, 5, 10)),
                                                 ((15.0, 20.0), (0, 3, None))]),
             'T/ZZB 2638-2022': ('BG-G3', 'FT', [((8.0, 10.0), (20,)), ((10.0, 13.0), (10,)),
-                                                ((13.0, 15.0), (5,)), ((15.0, 20.0), (0,))])}
+                                                ((13.0, 15.0), (5,)), ((15.0, 20.0), (0,))]),
+            # product-requirements-foil.md: IS 16011 guideline 25 / 20 / 10 / 5 per m² at 20 /
+            # 25 / 30 / above 40 µm [PQF-IS16011 FT]; T/ZZB 1203 none at 15 µm and above, at
+            # most 5 per m² below, scope 10 to 16 µm [PQF-TZZB1203 FT]
+            'IS 16011:2012': ('PQF-IS16011', 'FT', [((20.0, 20.0), (25,)), ((25.0, 25.0), (20,)),
+                                                    ((30.0, 30.0), (10,)),
+                                                    ((40.0, 60.0), (5,))]),
+            'T/ZZB 1203-2019': ('PQF-TZZB1203', 'FT', [((10.0, 15.0), (5,)),
+                                                       ((15.0, 16.0), (0,))])}
         self.assertEqual(bpr.PINHOLE_STANDARDS, tuple(want))
         for t in bpr.PINHOLE_LIMITS:
             src, tag, bands = want[t['standard']]

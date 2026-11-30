@@ -35,6 +35,7 @@ Couplings made here (integration choices, documented in the result):
 NOT modelled here: anything the wrapped modules do not model (see their docstrings).
 """
 from dataclasses import asdict, replace
+import copy
 import math
 
 from . import bite_tribology as bt
@@ -68,6 +69,16 @@ NOT_SUPPLIED = 'NOT_SUPPLIED'
 def not_supplied(reason):
     """Uniform marker for an optional section whose inputs are absent."""
     return {'status': NOT_SUPPLIED, 'not_supplied': True, 'reason': reason}
+
+
+# SPEC24 package 3: the one reason every section skipped on the set-up path carries
+# (band_diagnosis.diagnose(case, path='setup')); a skipped section is never FAILED or empty
+SETUP_PATH_REASON = 'not computed on the set-up path'
+
+
+def not_computed_setup():
+    """The marker of a section the set-up path skips (``not_supplied`` with its one reason)."""
+    return not_supplied(SETUP_PATH_REASON)
 
 
 # What an optional section's handler turns into that section's FAILED status (the rest of the
@@ -277,7 +288,8 @@ TRIBOLOGY_KEYS = ('lubricant', 'surface_finish', 'inlet_temperature_k',
                   'use_computed_friction')
 TRIBOLOGY_OPTIONAL = ('friction_closure', 'temperature_limit_k', 'oil_flash_point_k',
                       'oil_supply_temperature_cap_k',   # SPEC17 A10: user limits, no default
-                      'interface_conductance_w_m2k', 'use_computed_heat_partition')   # SPEC18 p9
+                      'interface_conductance_w_m2k', 'use_computed_heat_partition',   # SPEC18 p9
+                      'speed_law')                  # SPEC25 package 1: kept only when entered
 INTERFACE_CONDUCTANCE_RANGE_W_M2K = (1e3, 1e9)
 HARDENING_COMMON = ('law', 'provenance', 'prior_equivalent_strain', 'reference_thickness_m',
                     'use_computed_flow_stress')
@@ -302,6 +314,69 @@ def _fire_limit(t, key):
     if not 250.0 <= v <= 700.0:
         raise ValueError(f'tribology.{key} must be in [250, 700] K')
     return v
+
+
+SPEED_LAW_KEYS = ('form', 'e_folding_speed_m_s', 'standstill_excess', 'exponent',
+                  'valid_from_m_s', 'provenance')
+SPEED_LAW_REQUIRED = {'plateau_exponential': ('e_folding_speed_m_s', 'standstill_excess'),
+                      'power': ('exponent',)}
+
+
+def validate_speed_law(v):
+    """``tribology.speed_law`` (SPEC25 package 1): a friction-against-speed law the user enters
+    [form: TR 1.2 a (i), (ii)], used only as one more friction end of the set-up check's
+    sensitivity run (``setup_sensitivity``; not by the chatter scan, the foil gauge speed
+    sensitivity or the schedule sweep, SPEC25 O12). Strict keys; messages
+    "tribology.speed_law.<key> must be ...". ``form`` ``'plateau_exponential'`` (needs
+    ``e_folding_speed_m_s`` in (0, 100] m/s and ``standstill_excess`` in [0, 0.3]) or ``'power'``
+    (needs ``exponent`` in [0, 2]; ``valid_from_m_s`` > 0 or null); every speed is the STRIP
+    EXIT speed (a law fitted against roll speed differs by the forward slip, a few per cent on
+    the TR-BOE20 steel tests); the keys of the other form
+    must be null; ``provenance`` nonempty text. Returns the six keys (null where not used)."""
+    if not isinstance(v, dict):
+        raise ValueError('tribology.speed_law must be null or an object')
+    unknown = sorted(set(v) - set(SPEED_LAW_KEYS))
+    if unknown:
+        raise ValueError(f'tribology.speed_law: unknown keys {unknown}; the keys are '
+                         f'{list(SPEED_LAW_KEYS)}')
+    form = v.get('form')
+    if form not in bt.SPEED_LAW_FORMS:
+        raise ValueError("tribology.speed_law.form must be 'plateau_exponential' or 'power'")
+    prov = v.get('provenance')
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError('tribology.speed_law.provenance must be a nonempty text: where the '
+                         'coefficients come from')
+    out = {k: None for k in SPEED_LAW_KEYS}
+    out.update(form=form, provenance=prov)
+    for k in SPEED_LAW_KEYS[1:5]:
+        if v.get(k) is not None and k not in SPEED_LAW_REQUIRED[form] and not (
+                form == 'power' and k == 'valid_from_m_s'):
+            raise ValueError(f'tribology.speed_law.{k} must be null for the {form} form '
+                             '(it belongs to the other form)')
+    for k in SPEED_LAW_REQUIRED[form]:
+        if v.get(k) is None:
+            raise ValueError(f'tribology.speed_law.{k} must be given for the {form} form')
+    if form == 'plateau_exponential':
+        u0 = v['e_folding_speed_m_s']
+        if not _is_num(u0) or not 0 < u0 <= 100:
+            raise ValueError('tribology.speed_law.e_folding_speed_m_s must be in (0, 100] m/s '
+                             '(a zero e-folding speed has no law)')
+        a = v['standstill_excess']
+        if not _is_num(a) or not 0 <= a <= 0.3:
+            raise ValueError('tribology.speed_law.standstill_excess must be in [0, 0.3] (the '
+                             'friction at standstill minus the plateau)')
+        out.update(e_folding_speed_m_s=float(u0), standstill_excess=float(a))
+    else:
+        n = v['exponent']
+        if not _is_num(n) or not 0 <= n <= 2:
+            raise ValueError('tribology.speed_law.exponent must be in [0, 2]')
+        out['exponent'] = float(n)
+        lo = v.get('valid_from_m_s')
+        if lo is not None:
+            if not _is_num(lo) or not lo > 0:
+                raise ValueError('tribology.speed_law.valid_from_m_s must be > 0 m/s or null')
+            out['valid_from_m_s'] = float(lo)
+    return out
 
 
 def validate_tribology(t):
@@ -353,6 +428,9 @@ def validate_tribology(t):
     uc = t.get('use_computed_heat_partition')
     out['use_computed_heat_partition'] = (None if uc is None else boolean(
         'tribology.use_computed_heat_partition', uc))
+    # SPEC25 package 1: kept only when entered, so that every committed result is unchanged
+    if t.get('speed_law') is not None:
+        out['speed_law'] = validate_speed_law(t['speed_law'])
     lubricant, finish, closure = tribology_objects(out)
     try:
         lubricant.validate()
@@ -1198,7 +1276,20 @@ def pass_heat_partition(case, src, bite, trib, plastic_power, friction_power, fr
     return out
 
 
-def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, friction_row=None):
+HEAT_SHARE_OFFSET_BASIS = (
+    'offset form of the friction law [derived in SPEC24]: share = entered share + [computed '
+    'share at this state - computed share at the operating point] (heat_share_anchor), clipped '
+    'to [0, 1]; the computed share is the bite heat partition, which counts the bite heat only')
+
+
+def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, friction_row=None,
+                heat_share_anchor=None):
+    """One pass's heating. ``heat_share_anchor`` (SPEC24 package 8, the set-up check's
+    sensitivity states only): the computed strip share at the operating point; the strip share
+    then follows the computed one by the offset form (``HEAT_SHARE_OFFSET_BASIS``) unless the
+    computed share already drives the heating (``use_computed_heat_partition``). Exact only
+    when the bite is the only heat source (L14): roll-end heaters are not in the computed
+    share, and the caller says so."""
     power, basis = friction_power_per_width(case, src, bite, cells, roll_e, roll_nu, state)
     fs = trib['strip_heat_fraction'] if trib else 0.0
     t_in = trib['strip_entry_temperature_k'] if trib else 293.15
@@ -1221,8 +1312,20 @@ def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, frict
             part = failed('heat_partition', exc)
     f_c = (part or {}).get('strip_heat_fraction_computed')
     computed_used = use_computed_heat_partition(trib) and f_c is not None
+    offset = {}
     if computed_used:
         res = heating(min(1.0, max(0.0, f_c)))
+    elif heat_share_anchor is not None:
+        if f_c is None:
+            offset = {'strip_heat_fraction_offset_status': 'NOT_AVAILABLE_SHARE_HELD'}
+        else:
+            d = f_c - heat_share_anchor
+            share = fs + d
+            res = heating(min(1.0, max(0.0, share)))
+            offset = {'strip_heat_fraction_offset_status': 'APPLIED',
+                      'strip_heat_fraction_offset': d,
+                      'strip_heat_fraction_offset_clipped': not 0.0 <= share <= 1.0,
+                      'strip_heat_fraction_basis': HEAT_SHARE_OFFSET_BASIS}
     flags = list(res['flags'])
     if computed_used:
         flags = [COMPUTED_HEAT_FLAG if f == SUPPLIED_HEAT_FLAG else f for f in flags]
@@ -1236,6 +1339,7 @@ def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, frict
         if computed_used:
             extra['strip_heat_fraction_basis'] = ('computed: bite heat partition '
                                                   '(heat_partition, clipped to [0, 1])')
+    extra.update(offset)
     return {**_heating_keys(res, power, basis, flags), **extra}
 
 
@@ -1252,9 +1356,11 @@ def _heating_keys(res, power, basis, flags):
             'temperature_limit_k': res['temperature_limit_k'], 'flags': flags}
 
 
-def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction=None):
+def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction=None,
+                    heat_share_anchor=None):
     """``friction``: the friction section (its rows give each pass's film thickness, matched
-    by position) for the computed heat partition (SPEC18 package 9)."""
+    by position) for the computed heat partition (SPEC18 package 9). ``heat_share_anchor``
+    (SPEC24 package 8): for the operating row only (``heating_row``)."""
     fr_rows = ([friction.get('operating')] + list(friction.get('schedule') or [])
                if isinstance(friction, dict) and 'operating' in friction else [])
     rows = []
@@ -1269,7 +1375,9 @@ def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction
             state_for = getattr(cache, 'state_for', None)
             state = state_for(bite) if state_for is not None and is_half_space(bite) else None
             row.update(heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state,
-                                   fr_rows[i] if i < len(fr_rows) else None))
+                                   fr_rows[i] if i < len(fr_rows) else None,
+                                   **({'heat_share_anchor': heat_share_anchor}
+                                      if i == 0 and heat_share_anchor is not None else {})))
         except ValueError as exc:
             row['rejected'] = str(exc)
         rows.append(row)
@@ -1280,14 +1388,34 @@ def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction
 
 
 # ============================================================================= speed-consistent
-def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bite, scan_range):
-    """Exit speed u with u = u_crit(mu(u)) (friction falls with speed), both beta and 0."""
+OFFSET_FRICTION_LAW = ('mu(x) = mu_used + [mu_closure(x) - mu_closure(x_op)], floored at the '
+                       'closure\'s valley friction at the operating point: the closure supplies '
+                       'the change, the friction used at the operating point the level; the '
+                       'inlet-angle radius, the forward slip and the mean bite pressure are held '
+                       'at the operating bite')
+
+
+def offset_friction_law(trib, case, bite):
+    """The offset friction law of the speed-consistent chatter scan (SPEC24 package 8: the ONE
+    helper the scan and the set-up check's sensitivity run share). ``trib``: the validated
+    tribology whose closure supplies the change; ``case['pass']``: the operating pass (its
+    friction is the level, ``mu_used``); ``bite``: the operating bite (any object with
+    ``flags``, ``forward_slip_fraction``, ``contact_radius_ratio``, ``separating_force_n`` and
+    ``contact_length_m``), whose inlet-angle radius, forward slip and mean pressure are held.
+
+    Returns ``(law, held)``: ``law(u, trib_at=None, grouped=False) -> (mu, mu_closure)`` with
+    ``mu = max(floor, mu_used + mu_closure(u) - mu_closure(u_op))``, the closure evaluated at
+    exit speed ``u`` with ``trib_at`` (default ``trib``: a moved oil temperature or roughness
+    enters here) and at the operating speed with ``trib``; ``held`` the held values, the
+    anchor and the floor (the placeholder's ``mu_v``; the load-sharing closure's valley
+    friction at the operating point). With ``grouped=True`` the operating point with
+    ``trib_at`` None gives exactly ``mu_used`` (the change is formed first and is exactly zero,
+    L8)."""
     p = case['pass']
     radius = p['work_roll_radius_m']
-    ratio, slip = film_radius_ratio(op_bite), op_bite.forward_slip_fraction
-    memo = {}
+    ratio, slip = film_radius_ratio(bite), bite.forward_slip_fraction
     _, _, closure = tribology_objects(trib)
-    p_mean = bite_mean_pressure_pa(case, op_bite)
+    p_mean = bite_mean_pressure_pa(case, bite)
     anchor_res = friction_at(trib, p, radius, ratio, slip, p['exit_speed_m_s'], p_mean)
     anchor = anchor_res['friction_coefficient']
     # floor: the closure's valley friction (the placeholder's mu_v; the load-sharing closure's
@@ -1295,11 +1423,36 @@ def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bi
     floor = anchor_res.get('valley_friction', closure.mu_v)
     mu_used = p['friction_coefficient']
 
+    def law(u, trib_at=None, grouped=False):
+        raw = friction_at(trib if trib_at is None else trib_at, p, radius, ratio, slip, u,
+                          p_mean)['friction_coefficient']
+        # the closure's SLOPE is used, anchored at the friction used at the operating point;
+        # ``grouped`` (the set-up check) forms the change first, so that no change gives
+        # exactly mu_used (L8); the scan keeps its own order (its results stay bit-identical)
+        if grouped:
+            return max(floor, mu_used + (raw - anchor)), raw
+        return max(floor, mu_used + raw - anchor), raw
+    return law, {'contact_radius_ratio_held': ratio, 'forward_slip_fraction_held': slip,
+                 'mean_pressure_held_pa': p_mean, 'closure_friction_at_operating_speed': anchor,
+                 'friction_used': mu_used, 'floor': floor, 'law': OFFSET_FRICTION_LAW}
+
+
+def offset_friction(trib, case, bite, u, trib_at=None, grouped=False):
+    """The friction of the offset law at exit speed ``u`` (``offset_friction_law``)."""
+    return offset_friction_law(trib, case, bite)[0](u, trib_at, grouped)[0]
+
+
+def speed_consistent_critical_speed(case, trib, cache, stand, spans, beta, op_bite, scan_range):
+    """Exit speed u with u = u_crit(mu(u)) (friction falls with speed), both beta and 0."""
+    p = case['pass']
+    law, held = offset_friction_law(trib, case, op_bite)
+    ratio, slip = held['contact_radius_ratio_held'], held['forward_slip_fraction_held']
+    anchor, mu_used = held['closure_friction_at_operating_speed'], held['friction_used']
+    memo = {}
+
     def at(u):
         if u not in memo:
-            raw = friction_at(trib, p, radius, ratio, slip, u, p_mean)['friction_coefficient']
-            # the closure's SLOPE is used, anchored at the friction used at the operating point
-            mu = max(floor, mu_used + raw - anchor)
+            mu, raw = law(u)
             row = {'exit_speed_m_s': u, 'friction_coefficient': mu,
                    'placeholder_closure_friction_coefficient': raw}
             try:
@@ -1421,6 +1574,17 @@ def _crit(c, scan_range):
     if c['status'] == 'UNSTABLE_AT_LOWEST_SCANNED_SPEED':
         return scan_range[0]
     return c['critical_exit_speed_m_s']
+
+
+CHATTER_NOT_RELIABLE = 'NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT'
+CHATTER_RELIABLE = 'WITHIN_SPAN_WAVE_LIMIT'
+
+
+def chatter_reliability(onsets_hz, limit_hz):
+    """The one rule of the chatter reliability (SPEC12 A3): not reliable when any chatter
+    onset frequency lies above the span-wave limit (the lumped spans hold below it)."""
+    onsets = [f for f in onsets_hz if f]
+    return CHATTER_NOT_RELIABLE if onsets and max(onsets) > limit_hz else CHATTER_RELIABLE
 
 
 def span_wave_limit_hz(case):
@@ -1660,6 +1824,7 @@ IDENT_BRACKET = (0.003, 0.3)
 IDENT_REL_TOL = 1e-4               # relative, in the matched quantity
 IDENT_MAX_SOLVES = 12              # secant of mu_F
 IDENT_REFINE_SOLVES = 8            # refinement of a scan root (slip, torque) [D]
+IDENT_EDGE_HALVINGS = 6            # halvings of a refused stretch's edge [D, as the route's]
 IDENT_SCAN = (0.4, 2.5, 9)         # geometric scan around mu_F
 IDENT_EXPONENT_STEP = 0.01         # mu_F*(1 +- 0.01)
 IDENT_CONSISTENT_LIMIT = 2.0       # |normalised residual|
@@ -1700,7 +1865,10 @@ IDENT_LIMITATIONS = [
     'Forward slip of the reduced half-space bite is defined to elastic order only (the no-slip '
     'zone creeps by up to 0.6 %, which is 1 to 2.5 % of the slip; SPEC18 package 2, item 4).',
     'Simple forward-slip formulas are reported as unreliable [BT-S37 SN]; none is used.',
-    'No closed-gap load share.',
+    'No closed-gap load share: the logged force is compared with the roll-gap force only, so '
+    'where the work rolls touch outside the strip the friction from force is too high (on the '
+    'demo route\'s final foil pass, with 21.5 % of the screw load through the roll contact, '
+    'by about 11 %).',       # SPEC26 section 0 item 5 [computed, s42/p26/a04_kiss.py]
     'The entered numbers are not verified: calibrated stays false.']
 
 
@@ -1795,6 +1963,23 @@ def _secant_force(solver, mu0, meas):
     return _not_found(f'secant not converged in {IDENT_MAX_SOLVES} solves', solves=used)
 
 
+def _bracketed_force(solver, meas, secant):
+    """The fallback of the pass-records identification (SPEC26 fault 8 (a)): when the secant
+    returns ``NOT_FOUND``, ``friction_from_force`` on the same solver; ``search`` records
+    which search gave the value, ``secant_reason`` why the secant stopped."""
+    def solve(mu):
+        st = solver(mu)
+        if st is None:
+            raise ValueError(solver.errors[(mu, 1.0)])
+        return st['force_n']
+    r = friction_from_force(solve, meas)
+    if r['status'] == 'FOUND':
+        return {'status': 'FOUND', 'value': r['value'], 'solves': r['solves'],
+                'search': 'bracketed', 'secant_reason': secant['reason']}
+    return dict(secant, search='bracketed', bracketed_status=r['status'],
+                bracketed_reach=r['reach'])
+
+
 def _scan(solver, center):
     lo_f, hi_f, n = IDENT_SCAN
     mus = [center * lo_f * (hi_f / lo_f) ** (i / (n - 1)) for i in range(n)]
@@ -1805,53 +1990,117 @@ def _scan(solver, center):
 
 def _scan_root(solver, scan, name, meas, unc, center):
     """Step 2: the root of quantity ``name`` on the scan nearest ``center``, refined by
-    Illinois regula falsi in ln mu."""
-    pts = []
+    Illinois regula falsi in ln mu. In order: the centre when it already meets the test; the
+    sign change between neighbouring accepted scan points nearest the centre (a refused point,
+    or a force or torque not above zero, is not accepted), refined; where such a bracket spans
+    refused points and its refinement meets a refusal, both edges of the refused stretch are
+    searched by ``IDENT_EDGE_HALVINGS`` halvings each; else an accepted scan point that meets
+    the test, whatever its neighbours (nearest the centre); else not found with a plain reason
+    (a refused stretch where the value passes the measured one is named)."""
+    vals = []
     for m, st in scan:
         v = None if st is None else _quantity_of(st, name)
-        if v is not None and (name == 'slip' or v > 0):
-            pts.append((m, _match_error(name, v, meas, unc)))
-    if not pts:
+        vals.append(None if v is None or (name != 'slip' and v <= 0) else
+                    _match_error(name, v, meas, unc))
+    acc = [i for i, gv in enumerate(vals) if gv is not None]
+    if not acc:
         return _not_found('the model returns no value of this quantity on the scan')
-    for m, (g, ok) in pts:
-        if ok and m == center:
-            return {'status': 'FOUND', 'value': m, 'multiple_roots': False, 'roots_on_scan': 1}
-    brackets = [(a, ga, b, gb) for (a, (ga, _)), (b, (gb, _)) in zip(pts, pts[1:])
-                if ga == 0 or ga * gb < 0]
-    if not brackets:
-        vals = [_quantity_of(st, name) for _, st in scan if st is not None]
-        return _not_found(f'no friction between {scan[0][0]:.4g} and {scan[-1][0]:.4g} reproduces '
-                          f'the measured value {meas:.4g} (model range {min(vals):.4g} to '
-                          f'{max(vals):.4g})')
-    a, ga, b, gb = min(brackets, key=lambda t: abs(math.log(math.sqrt(t[0] * t[2]) / center)))
-    la, lb, side = math.log(a), math.log(b), 0
-    value = None
-    for _ in range(IDENT_REFINE_SOLVES):
-        lc = (la * gb - lb * ga) / (gb - ga) if gb != ga else 0.5 * (la + lb)
-        mc = math.exp(lc)
-        st = solver(mc)
+    for i in acc:
+        if vals[i][1] and scan[i][0] == center:
+            return {'status': 'FOUND', 'value': center, 'multiple_roots': False,
+                    'roots_on_scan': 1}
+
+    def g(m):
+        st = solver(m)
         v = None if st is None else _quantity_of(st, name)
-        if v is None or (name != 'slip' and v <= 0):
-            return _not_found(f'the bite model rejected the pass at friction {mc:.4g}')
-        gc, ok = _match_error(name, v, meas, unc)
-        if ok:
-            value = mc
-            break
-        if (gc > 0) == (gb > 0):
-            lb, gb = lc, gc
-            if side == 1:
-                ga /= 2
-            side = 1
-        else:
-            la, ga = lc, gc
-            if side == -1:
-                gb /= 2
-            side = -1
-    if value is None:
-        return _not_found(f'refinement not converged in {IDENT_REFINE_SOLVES} solves '
-                          f'(between {math.exp(la):.5g} and {math.exp(lb):.5g})')
-    return {'status': 'FOUND', 'value': value, 'multiple_roots': len(brackets) > 1,
-            'roots_on_scan': len(brackets)}
+        return None if v is None or (name != 'slip' and v <= 0) else \
+            _match_error(name, v, meas, unc)
+
+    def refine(a, ga, b, gb):
+        """(value, None) or (None, (refused, reason))."""
+        la, lb, side = math.log(a), math.log(b), 0
+        for _ in range(IDENT_REFINE_SOLVES):
+            lc = (la * gb - lb * ga) / (gb - ga) if gb != ga else 0.5 * (la + lb)
+            mc = math.exp(lc)
+            r = g(mc)
+            if r is None:
+                return None, (True, f'the bite model rejected the pass at friction {mc:.4g}')
+            gc, ok = r
+            if ok:
+                return mc, None
+            if (gc > 0) == (gb > 0):
+                lb, gb = lc, gc
+                if side == 1:
+                    ga /= 2
+                side = 1
+            else:
+                la, ga = lc, gc
+                if side == -1:
+                    gb /= 2
+                side = -1
+        return None, (False, f'refinement not converged in {IDENT_REFINE_SOLVES} solves '
+                             f'(between {math.exp(la):.5g} and {math.exp(lb):.5g})')
+
+    def halve(i, j):
+        """From accepted scan point i toward refused neighbour j: a point that meets the test,
+        or an accepted point of the other sign refined against the last accepted one."""
+        a, b, ga = scan[i][0], scan[j][0], vals[i][0]
+        for _ in range(IDENT_EDGE_HALVINGS):
+            m = math.sqrt(a * b)
+            r = g(m)
+            if r is None:
+                b = m
+                continue
+            gm, ok = r
+            if ok:
+                return m
+            if gm * ga < 0:
+                return (refine(a, ga, m, gm) if a < m else refine(m, gm, a, ga))[0]
+            a, ga = m, gm
+        return None
+
+    def across(i, k):
+        """A sign change between accepted scan points i < k with refused points between."""
+        for e, toward in ((i, i + 1), (k, k - 1)):
+            v = halve(e, toward)
+            if v is not None:
+                return v
+        return None
+
+    def near(m):
+        return abs(math.log(m / center))
+
+    brackets = [(i, k) for i, k in zip(acc, acc[1:])
+                if vals[i][0] == 0 or vals[i][0] * vals[k][0] < 0]
+    hits = [i for i in acc if vals[i][1]]
+    why = None
+    if brackets:
+        i, k = min(brackets, key=lambda t: near(math.sqrt(scan[t[0]][0] * scan[t[1]][0])))
+        value, why = refine(scan[i][0], vals[i][0], scan[k][0], vals[k][0])
+        if value is None and why[0] and k > i + 1:
+            value = across(i, k)
+            if value is None:
+                why = (True, _refused_stretch(scan[i][0], scan[k][0], meas))
+        if value is not None:
+            return {'status': 'FOUND', 'value': value, 'multiple_roots': len(brackets) > 1,
+                    'roots_on_scan': len(brackets)}
+    if hits:
+        i = min(hits, key=lambda t: near(scan[t][0]))
+        n = len(hits) + sum(1 for a, b in brackets if not (vals[a][1] or vals[b][1]))
+        return {'status': 'FOUND', 'value': scan[i][0], 'multiple_roots': n > 1,
+                'roots_on_scan': n}
+    if why is not None:
+        return _not_found(why[1])
+    measured = [_quantity_of(st, name) for _, st in scan if st is not None]
+    measured = [v for v in measured if v is not None]
+    return _not_found(f'no friction between {scan[0][0]:.4g} and {scan[-1][0]:.4g} reproduces '
+                      f'the measured value {meas:.4g} (model range {min(measured):.4g} to '
+                      f'{max(measured):.4g})')
+
+
+def _refused_stretch(lo, hi, meas):
+    return (f'the bite model refuses the pass between friction {lo:.4g} and {hi:.4g}, where '
+            f'its value passes the measured value {meas:.4g}')
 
 
 def _objective(st, meas, unc):
@@ -1993,6 +2242,12 @@ def identify_record(solve, mu0, meas, unc):
     solver = _Solver(solve)
     measured = {k: v for k, v in meas.items() if v is not None}
     row = {'friction_from_force': _secant_force(solver, mu0, meas['force'])}
+    if row['friction_from_force']['status'] == 'NOT_FOUND':
+        # SPEC26 fault 8 (a): the secant stops when its start or a step is refused although a
+        # root exists; the bracketed search of route friction then decides (records where the
+        # secant found a root are unchanged)
+        row['friction_from_force'] = _bracketed_force(solver, meas['force'],
+                                                      row['friction_from_force'])
     mu_f = row['friction_from_force']['value']
     center = mu_f if mu_f is not None else mu0
     ex = friction_exponents(solver, center)
@@ -2244,3 +2499,917 @@ def _ident_sentence(summary, rows):
         text += (f'; slope with exit speed {summary["slope_per_ln_exit_speed"]:.3g} per unit '
                  'ln(u)')
     return text + '. Reported only: nothing is applied.'
+
+
+# ============================================================ friction from a logged roll force
+# SPEC26 package 1: a route pass (schedule[i]) or the pass under study may carry the roll force
+# the mill logged (measured_roll_force_n); with no friction entered, the friction is backed out
+# of that force by a bracketed root search on the pass's own roll-gap model and then used
+# exactly where an entered friction would be. An entered friction is never replaced (L24).
+FORCE_SCAN_POINTS = 13          # geometric scan over IDENT_BRACKET [D, SPEC26: analyst choice]
+FORCE_TOL_LN = 1e-6             # |ln(F_model/F_logged)| at the root [D, SPEC26: analyst choice]
+FORCE_EDGE_HALVINGS = 6         # halvings of the accepted run's edge [D, SPEC26: analyst choice]
+FORCE_MAX_ILLINOIS = 30         # Illinois steps in ln(mu) [D, SPEC26: analyst choice]
+FORCE_FLOW_STRESS_STEP = 0.05   # the two flow-stress ends, +-5 % [D, SPEC26: analyst choice]
+PAIR_FORCE_STEP = 0.01          # force step of the pair's spread [D, SPEC26: analyst choice]
+PAIR_SLIP_STEP = 0.10           # relative slip step of the spread [D, SPEC26: analyst choice]
+# Identity measured on the demo route (SPEC26 section 0 item 4 (a), s42/p26/a07): at frictions
+# 0.0237 and 0.0371 (not scan points) the largest relative error of the backed-out friction is
+# 1.16e-6 at FORCE_TOL_LN and 2.1e-8 at a tenth of it; ten times the first (L13).
+FORCE_IDENTITY_REL_TOL = 1.2e-5
+FORCE_STATUSES = ('FOUND', 'ABOVE_MODEL_REACH', 'BELOW_MODEL_REACH', 'MODEL_REJECTS_THE_PASS',
+                  'NOT_CONVERGED', 'MODEL_SWITCH_AT_THIS_FRICTION')
+ROUTE_FRICTION_STATUS = 'FRICTION_FROM_LOGGED_FORCE_SCREENING_MODEL'
+ROUTE_FRICTION_FLAG = 'FRICTION_FROM_LOGGED_ROLL_FORCE'
+ROUTE_FLOW_STRESS_ESTIMATED_FLAG = 'FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS'
+FRICTION_SOURCES = ('entered', 'backed_out_of_logged_force', 'computed_closure')
+FLOW_STRESS_SOURCES = ('entered', 'estimated', 'hardening_law')
+LOGGED_FORCE_KEYS = ('measured_roll_force_n', 'measured_forward_slip_fraction',
+                     'measured_torque_per_work_roll_n_m', 'measured_provenance')
+ESTIMATE_MARKER = 'mean_flow_stress_estimated'
+# the state model of cache.state -> the engine's plain model name (band_width.bite_model_name)
+STATE_MODEL_NAME = {'hitchcock': 'hitchcock', 'mattress': 'experimental_mattress',
+                    'half_space': 'reduced_half_space'}
+MODEL_WORDS = {'hitchcock': 'the sheet roll-gap model (Hitchcock flattening; a screening model)',
+               'experimental_mattress': 'the experimental foil roll-gap model (a screening '
+                                        'model)',
+               'reduced_half_space': 'the reduced half-space foil roll-gap model (a screening '
+                                     'model)'}
+ROLL_CONTACT_SENTENCE = ('If the work rolls touch outside the strip in this pass, the friction '
+                         'is lower than this.')
+ESTIMATE_WORDS = 'with an estimated flow stress'
+# SPEC26 package 2 (section 0 item 5): where the pass's own roll-stack state carries a force
+# other than the strip's on the screws (roll contact outside the strip, or a bender share), the
+# friction backed out of the whole logged force is the upper end of what the force allows and
+# the friction backed out of the force less that other force is the lower end; stated, not
+# refined (O4). Statuses of ``roll_contact``:
+ROLL_CONTACT_STATUSES = ('ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT', 'ROLL_CONTACT_NOT_IN_FORCE',
+                         'ROLL_CONTACT_NOT_ESTABLISHED', 'NOT_COMPUTED_FOR_THIS_PASS')
+ROLL_CONTACT_CONDITION = 'Computed at the upper end of the friction your force allows'
+ROLL_CONTACT_BASIS = (
+    'A logged force is the screw load (L25): strip force plus the roll contact outside the '
+    'strip plus the bender share the roll stack books on the screws. The pass\'s own state is '
+    'computed at the friction backed out of the whole force, the upper end: the roll-gap force '
+    'at that friction equals the whole force, which is at least the strip\'s share. The lower '
+    'end is the friction backed out of the force less the largest other-than-strip force '
+    '(screw load less strip force) of the converged levels of that same state, on the same '
+    'roll-gap model; it is a lower end only because the other force grows with friction at a '
+    'held gauge, which was measured on the demo route\'s two foil passes only (F1: 0.47 MN per '
+    'unit ln(friction) against 1.92 MN for the strip; F2: 1.95 against 4.72 MN) [computed, '
+    's42/p26/a04_kiss.py]. A level that did not converge is not read (L15). The interval is '
+    'stated, not refined (about three more roll-stack states per pass would refine it) '
+    '[derived in SPEC26].')
+ROUTE_FRICTION_LIMITATIONS = [
+    'One logged force gives one unknown: the friction is backed out with the flow stress held '
+    'as given; force alone cannot give flow stress and friction together.',
+    'The backed-out friction absorbs every error of the roll-gap model, of the flow stress and '
+    'of the logged force; it is a property of the model it came from, not a measured friction.',
+    'A logged force is the screw load (load cells): where the work rolls touch outside the '
+    'strip or a bender share reaches the screws, part of it does not go through the strip and '
+    'the friction backed out of the whole force is too high.',
+    'The same force through another roll-gap model gives another friction (on the demo route '
+    'the foil model gives a lower friction than the sheet model on the sheet passes).']
+
+
+# the search of ``friction_from_force`` as a result states it (a plain sentence, as the model
+# rule below)
+ROUTE_SEARCH_RULE = (
+    f'The model force is computed at {FORCE_SCAN_POINTS} frictions spaced evenly in '
+    f'ln(friction) from {IDENT_BRACKET[0]:g} to {IDENT_BRACKET[1]:g}. A scan friction whose '
+    f'force already matches the logged force (|ln(F/F_logged)| at most {FORCE_TOL_LN:g}) is '
+    'the answer, the closest one where several do. Otherwise the first pair of neighbouring '
+    'accepted frictions whose forces lie on either side of the logged force is narrowed down '
+    'by regula falsi in ln(friction) to that tolerance. Where the force passes the logged '
+    'force only across frictions the model refuses, each edge of that refused stretch is '
+    f'halved {FORCE_EDGE_HALVINGS} times to look for an accepted friction on the other side, '
+    'and without one the search stops there. Where the force stays on one side, the edge of '
+    f'the accepted range on the side the force points to is halved {FORCE_EDGE_HALVINGS} times '
+    'in the same way, and without a root the furthest force the model reaches is reported.')
+# the model rule of ``route_back_out`` as a result states it (its own sentence: a result never
+# carries a docstring, whose text depends on the Python version)
+ROUTE_MODEL_RULE = (
+    'The friction is backed out on the pass\'s own roll-gap model. With the sheet, the foil or '
+    'the half-space model chosen in the model options, that model only; with the automatic '
+    'choice, the sheet model first, and when it finds the friction that is the pass\'s model; '
+    'otherwise the foil model (the half-space model for the automatic half-space choice), and '
+    'where the sheet model also accepts the friction found there, or the engine\'s own bite at '
+    'that friction takes another model, the status says the model switches at this friction '
+    '(the engine would derive another bite there, whose force differs). The two flow-stress '
+    'ends use the pass\'s model only.')
+
+
+def _plain_model_reason(message):
+    """The roll-gap model's own refusal message in plain words (the raw message is kept beside
+    it in the result)."""
+    m = (message or '').lower()
+    if 'radius ratio' in m or 'flattening' in m:
+        return ('the roll flattening is beyond what the circular-arc model covers (its limit on '
+                'the flattened roll radius, model_options.max_radius_ratio)')
+    if 'shear' in m:
+        return ('the friction would reach the shear strength of the strip, so the strip would '
+                'stick to the roll, which this model does not cover')
+    if 'neutral point' in m or 'no-slip' in m or 'no slip' in m:
+        return ('the model finds no point in the roll gap where strip and roll move together, '
+                'which this model does not cover')
+    if 'exit thickness' in m or 'floor' in m or 'um' in m:
+        return 'the model does not cover an exit gauge this thin'
+    return 'the roll-gap model refuses the pass there'
+
+
+def friction_from_force(solve, force_n):
+    """Friction whose model force equals ``force_n`` (SPEC26 1.2, section 0 item 2).
+
+    ``solve(mu)`` returns the model force [N] or raises ``ValueError`` (the model refuses).
+    The search: ``FORCE_SCAN_POINTS`` frictions geometric over ``IDENT_BRACKET``; an accepted
+    scan point whose |ln(F/F_logged)| is within ``FORCE_TOL_LN`` (the Illinois step's own
+    acceptance) is returned as it is, the smallest residual of several, with ``bracket`` that
+    point twice; else Illinois in ln(mu) on the first sign change of ln(F/F_logged) between
+    adjacent accepted points, to ``FORCE_TOL_LN``; with no sign change, ``FORCE_EDGE_HALVINGS``
+    halvings of the accepted run's edge on the side the force points to (force rises with
+    friction), then the reach is reported; where the sign changes only across refused scan
+    points, both edges of that refused stretch are halved and, with no accepted root there,
+    ``NOT_CONVERGED`` with those two scan points as ``bracket``. L3: the bracket is two
+    evaluated points of opposite sign (or the one evaluated point that meets the acceptance);
+    the residual at the returned friction is evaluated and decides. Returns ``{status, value,
+    solves, reach, residual_ln, bracket}``; ``status`` one of ``FOUND``, ``ABOVE_MODEL_REACH``,
+    ``BELOW_MODEL_REACH`` (``reach`` then carries ``force_at_edge_n``, ``edge_friction``,
+    ``edge_reason`` in plain words and the model's own ``edge_model_message``),
+    ``MODEL_REJECTS_THE_PASS``, ``NOT_CONVERGED``."""
+    if not _is_num(force_n) or force_n <= 0:
+        raise ValueError('the logged roll force must be a number above zero')
+    seen = {}
+
+    def ev(x):
+        mu = math.exp(x)
+        if mu not in seen:
+            try:
+                f = solve(mu)
+                if not _is_num(f) or f <= 0:
+                    raise ValueError(f'no force above zero at friction {mu:.4g}')
+                seen[mu] = (math.log(f / force_n), f, None)
+            except ValueError as exc:
+                seen[mu] = (None, None, str(exc))
+        return seen[mu]
+
+    def g(x):
+        return ev(x)[0]
+
+    lo, hi = (math.log(v) for v in IDENT_BRACKET)
+    xs = [lo + (hi - lo) * i / (FORCE_SCAN_POINTS - 1) for i in range(FORCE_SCAN_POINTS)]
+    pts = [(x, g(x)) for x in xs]
+    ok = [(x, v) for x, v in pts if v is not None]
+    reach = {'accepted_friction_on_scan': None, 'force_on_scan_n': None}
+    if not ok:
+        first = next(iter(seen.values()))[2]
+        reach.update(edge_reason=_plain_model_reason(first), edge_model_message=first)
+        return {'status': 'MODEL_REJECTS_THE_PASS', 'value': None, 'solves': len(seen),
+                'reach': reach, 'residual_ln': None, 'bracket': None}
+    reach['accepted_friction_on_scan'] = [math.exp(ok[0][0]), math.exp(ok[-1][0])]
+    reach['force_on_scan_n'] = [force_n * math.exp(min(v for _, v in ok)),
+                                force_n * math.exp(max(v for _, v in ok))]
+
+    def found(x, fx, a, b):
+        return {'status': 'FOUND', 'value': math.exp(x), 'solves': len(seen), 'reach': reach,
+                'residual_ln': fx, 'bracket': [math.exp(min(a, b)), math.exp(max(a, b))]}
+
+    def hit(v):                     # the acceptance of the Illinois step, exact zero included
+        return abs(v) <= FORCE_TOL_LN
+
+    def illinois(a, fa, b, fb):
+        if hit(fa):
+            return found(a, fa, a, b)
+        if hit(fb):
+            return found(b, fb, a, b)
+        a0, b0, side = a, b, 0
+        for _ in range(FORCE_MAX_ILLINOIS):
+            c = (a * fb - b * fa) / (fb - fa)
+            fc = g(c)
+            if fc is None:
+                return {'status': 'NOT_CONVERGED', 'value': None, 'solves': len(seen),
+                        'reach': reach, 'residual_ln': None,
+                        'bracket': [math.exp(min(a0, b0)), math.exp(max(a0, b0))],
+                        'reason': f'the model refused the pass at friction {math.exp(c):.4g} '
+                                  'inside the bracket'}
+            if abs(fc) <= FORCE_TOL_LN:
+                return found(c, fc, a0, b0)
+            if (fc > 0) == (fb > 0):
+                b, fb = c, fc
+                if side == 1:
+                    fa /= 2
+                side = 1
+            else:
+                a, fa = c, fc
+                if side == -1:
+                    fb /= 2
+                side = -1
+        return {'status': 'NOT_CONVERGED', 'value': None, 'solves': len(seen), 'reach': reach,
+                'residual_ln': None, 'bracket': [math.exp(min(a, b)), math.exp(max(a, b))],
+                'reason': f'not settled in {FORCE_MAX_ILLINOIS} steps'}
+
+    # an accepted scan point that already meets the acceptance is the answer, whatever its
+    # neighbours are (a root on the last accepted point before a refusal has no accepted pair
+    # to bracket it); of several, the smallest residual; ``bracket`` is that point itself
+    hits = [(abs(v), x, v) for x, v in ok if hit(v)]
+    if hits:
+        _, x, v = min(hits)
+        return found(x, v, x, x)
+    for (a, fa), (b, fb) in zip(pts, pts[1:]):
+        if fa is not None and fb is not None and fa * fb < 0:
+            return illinois(a, fa, b, fb)
+
+    def halve(i, j):
+        """Halvings from accepted scan point ``i`` toward refused neighbour ``j`` for an
+        accepted friction of the other sign; returns (result or None, last accepted x,
+        x refused beyond it)."""
+        a, b = pts[i][0], pts[j][0]
+        fa = pts[i][1]
+        for _ in range(FORCE_EDGE_HALVINGS):
+            m = 0.5 * (a + b)
+            gm = g(m)
+            if gm is None:
+                b = m
+                continue
+            if hit(gm):
+                return found(m, gm, m, m), a, b
+            if gm * fa < 0:         # the lower friction first, as the scan pairs
+                return (illinois(a, fa, m, gm) if a < m else illinois(m, gm, a, fa)), a, b
+            a, fa = m, gm
+        return None, a, b
+
+    idx = [i for i, (_, v) in enumerate(pts) if v is not None]
+    if not (all(v < 0 for _, v in ok) or all(v > 0 for _, v in ok)):
+        # signs differ only across refused scan points: the force passes the logged force
+        # where the model refuses; search both edges of that refused stretch
+        i = next(i for i, k in zip(idx, idx[1:]) if pts[i][1] * pts[k][1] < 0)
+        k = idx[idx.index(i) + 1]
+        for e, toward in ((i, i + 1), (k, k - 1)):
+            out, _, _ = halve(e, toward)
+            if out is not None:
+                return out
+        return {'status': 'NOT_CONVERGED', 'value': None, 'solves': len(seen), 'reach': reach,
+                'residual_ln': None,
+                'bracket': [math.exp(pts[i][0]), math.exp(pts[k][0])],
+                'reason': f'the model refuses the pass between friction '
+                          f'{math.exp(pts[i][0]):.4g} and {math.exp(pts[k][0]):.4g}, where '
+                          'its force passes the logged force'}
+    want_up = all(v < 0 for _, v in ok)
+    i_edge = max(idx) if want_up else min(idx)
+    j = i_edge + (1 if want_up else -1)
+    edge_x, beyond = pts[i_edge][0], None
+    if 0 <= j < len(pts):
+        out, edge_x, b = halve(i_edge, j)
+        if out is not None:
+            return out
+        beyond = ev(b)[2]
+    reach.update(force_at_edge_n=ev(edge_x)[1], edge_friction=math.exp(edge_x),
+                 edge_is_bracket_end=not 0 <= j < len(pts),
+                 edge_model_message=beyond,
+                 edge_reason=(_plain_model_reason(beyond) if beyond is not None else
+                              f'the search range of friction ends at '
+                              f'{IDENT_BRACKET[1 if want_up else 0]:g}'))
+    return {'status': 'ABOVE_MODEL_REACH' if want_up else 'BELOW_MODEL_REACH', 'value': None,
+            'solves': len(seen), 'reach': reach, 'residual_ln': None, 'bracket': None}
+
+
+def _force_solver(cache, case, src, state_model, y_scale=1.0):
+    base = bite_pass(case, dict(src, friction_coefficient=IDENT_BRACKET[0]))
+    y = base.mean_flow_stress_pa * y_scale
+
+    def solve(mu):
+        return cache.state(replace(base, friction_coefficient=mu, mean_flow_stress_pa=y),
+                           model=state_model)['force_n']
+    return solve, base
+
+
+def route_back_out(cache, case, src, force_n, y_scale=1.0, state_model=None):
+    """The back-out of 1.2 on the pass's own model. ``state_model`` given (the flow-stress
+    ends): that model only. Else by ``model_options.bite_model``: 'hitchcock', 'mattress',
+    'half_space': that model; 'auto' ('auto_half_space'): Hitchcock first and, when it gives
+    ``FOUND``, that is the pass's model; else the mattress (half-space) model, and Hitchcock is
+    solved once at its root: if Hitchcock accepts it the status is
+    ``MODEL_SWITCH_AT_THIS_FRICTION`` (the engine would derive the Hitchcock bite there, whose
+    force differs). For the 'auto' options a ``FOUND`` root is also derived through the
+    engine's own bite cache, and a derivation that takes another model reads
+    ``MODEL_SWITCH_AT_THIS_FRICTION`` too (L15). ``model`` is the plain model name."""
+    if state_model is not None:
+        solve, _ = _force_solver(cache, case, src, state_model, y_scale)
+        out = friction_from_force(solve, force_n)
+        out.update(model=STATE_MODEL_NAME[state_model], state_model=state_model, tried=[])
+        return out
+    option = case['model_options']['bite_model']
+    if option in STATE_MODEL_NAME:
+        out = route_back_out(cache, case, src, force_n, y_scale, option)
+        return out
+    fallback = 'mattress' if option == 'auto' else 'half_space'
+    first = route_back_out(cache, case, src, force_n, y_scale, 'hitchcock')
+    if first['status'] == 'FOUND':
+        out = first
+    else:
+        out = route_back_out(cache, case, src, force_n, y_scale, fallback)
+        out['tried'] = [{'model': 'hitchcock', 'status': first['status'],
+                         'reach': first['reach'], 'solves': first['solves']}]
+        if out['status'] == 'FOUND':
+            solve, _ = _force_solver(cache, case, src, 'hitchcock', y_scale)
+            try:
+                solve(out['value'])
+                accepts = True
+            except ValueError:
+                accepts = False
+            if accepts:
+                out.update(status='MODEL_SWITCH_AT_THIS_FRICTION',
+                           value_in_this_model=out['value'], value=None,
+                           engine_model='hitchcock')
+                return out
+    if out['status'] == 'FOUND':
+        from .band_width import bite_model_name     # local: band_width imports this module
+        _, base = _force_solver(cache, case, src, out['state_model'], y_scale)
+        try:
+            name = bite_model_name(cache.get(replace(
+                base, friction_coefficient=out['value'],
+                mean_flow_stress_pa=base.mean_flow_stress_pa * y_scale)))
+        except ValueError:
+            name = None
+        if name is not None and name != out['model']:
+            out.update(status='MODEL_SWITCH_AT_THIS_FRICTION', value_in_this_model=out['value'],
+                       value=None, engine_model=name)
+    return out
+
+
+def _logged_sources(case):
+    """[(label, src, is_pass)] for the pass under study and every route row with a logged
+    force, the pass under study first, then route order."""
+    out = [('case pass', case['pass'], True)] + [(r['label'], r, False) for r in case['schedule']]
+    return [x for x in out if x[1].get('measured_roll_force_n') is not None]
+
+
+def _back_out_key(src):
+    return (src['entry_thickness_m'], src['exit_thickness_m'], src['mean_flow_stress_pa'],
+            src['entry_tension_pa'], src['exit_tension_pa'], src['measured_roll_force_n'])
+
+
+def _end(cache, case, src, main, scale):
+    y = src['mean_flow_stress_pa'] * scale
+    r = route_back_out(cache, case, src, src['measured_roll_force_n'], scale,
+                       state_model=main['state_model'])
+    out = {'flow_stress_pa': y, 'status': r['status'], 'value': r['value'],
+           'change_fraction': None if r['value'] is None else r['value'] / main['value'] - 1,
+           'solves': r['solves']}
+    if r['status'] != 'FOUND':
+        out['reach'] = r['reach']
+    return out
+
+
+def _pair(cache, case, src, main):
+    """Force and forward slip together (SPEC26 1.3 step 5, O3): reported only, never used."""
+    s_meas, f_meas = src['measured_forward_slip_fraction'], src['measured_roll_force_n']
+    base = bite_pass(case, dict(src, friction_coefficient=main['value']))
+    unc = {'slip': PASS_RECORD_UNCERTAINTY_DEFAULTS['slip_uncertainty_absolute']}
+
+    def run(ff, fs):
+        solver = _Solver(lambda mu, ys: cache.state(replace(
+            base, friction_coefficient=mu, mean_flow_stress_pa=base.mean_flow_stress_pa * ys),
+            model=main['state_model']))
+        return _friction_and_flow_stress(solver, main['value'],
+                                         {'force': f_meas * ff, 'slip': s_meas * fs}, unc, None)
+    at = run(1.0, 1.0)
+    out = {'status': at['status'], 'reported_only': True,
+           'friction_coefficient': at.get('friction_coefficient'),
+           'flow_stress_scale': at.get('flow_stress_scale'),
+           'flow_stress_pa': (None if at.get('flow_stress_scale') is None
+                              else at['flow_stress_scale'] * src['mean_flow_stress_pa']),
+           'note': IDENT_TWO_UNKNOWNS_NOTE, 'reason': at.get('reason')}
+    if at['status'] != 'FOUND':
+        return out
+    moves_mu, moves_y, failed_steps = [], [], []
+    for name, ff, fs in (('force -1 %', 1 - PAIR_FORCE_STEP, 1.0),
+                         ('force +1 %', 1 + PAIR_FORCE_STEP, 1.0),
+                         ('slip -10 %', 1.0, 1 - PAIR_SLIP_STEP),
+                         ('slip +10 %', 1.0, 1 + PAIR_SLIP_STEP)):
+        r = run(ff, fs)
+        if r['status'] != 'FOUND':
+            failed_steps.append({'step': name, 'reason': r.get('reason')})
+            continue
+        moves_mu.append((name, r['friction_coefficient'] / at['friction_coefficient'] - 1))
+        moves_y.append((name, r['flow_stress_scale'] / at['flow_stress_scale'] - 1))
+    out['spread'] = {
+        'force_step_fraction': PAIR_FORCE_STEP, 'slip_step_fraction': PAIR_SLIP_STEP,
+        'friction_largest_change_fraction': (max((abs(v) for _, v in moves_mu), default=None)),
+        'flow_stress_largest_change_fraction': (max((abs(v) for _, v in moves_y),
+                                                    default=None)),
+        'by_step': [{'step': n, 'friction_change_fraction': a, 'flow_stress_change_fraction': b}
+                    for (n, a), (_, b) in zip(moves_mu, moves_y)],
+        'steps_without_a_pair': failed_steps}
+    return out
+
+
+def _torque(cache, case, src, main):
+    """The friction from the logged torque (as the pass records): reported only."""
+    base = bite_pass(case, dict(src, friction_coefficient=main['value']))
+    solver = _Solver(lambda mu, ys: cache.state(replace(base, friction_coefficient=mu),
+                                                model=main['state_model']))
+    st = solver(main['value'])
+    if st is None or _quantity_of(st, 'torque') is None:
+        return {'status': 'NOT_RETURNED_BY_MODEL', 'value': None, 'reported_only': True}
+    r = _scan_root(solver, _scan(solver, main['value']), 'torque',
+                   src['measured_torque_per_work_roll_n_m'],
+                   PASS_RECORD_UNCERTAINTY_DEFAULTS['torque_uncertainty_fraction'], main['value'])
+    return dict(r, reported_only=True)
+
+
+def route_friction(case, cache, flags):
+    """The fill of SPEC26 1.3, called after the flow stress and before the friction section:
+    for the pass under study and every route row with a logged force, the friction backed out
+    of that force (one back-out per distinct key, so a row equal to the pass gets the identical
+    friction and stays the case pass). With ``use_computed_friction`` the friction law gives
+    the friction the pass is computed with (``computed_closure``, finished after the friction
+    section; an entered friction is kept as ``entered_friction`` for comparison); where the law
+    needs a starting friction (``closure_needs_start``) and none was entered, the backed-out
+    friction is that start (``closure_start_friction``), and without one the run stops with a
+    plain message. Otherwise an entered friction is kept (L24), or the backed-out value is
+    written into the effective case, and a pass left without one stops the run with a plain
+    message (O5). Returns the unfinished block (``route_friction_finish``
+    completes it after the friction section), or None without a logged force."""
+    logged = _logged_sources(case)
+    if not logged:
+        return None
+    trib = case['tribology']
+    closure = trib is not None and trib['use_computed_friction']
+    h = case['hardening']
+    law = h is not None and h['use_computed_flow_stress']
+    memo, rows = {}, []
+    for label, src, is_pass in logged:
+        key = _back_out_key(src)
+        if key not in memo:
+            main = route_back_out(cache, case, src, src['measured_roll_force_n'])
+            ends = None
+            if main['status'] == 'FOUND':
+                ends = {'step_fraction': FORCE_FLOW_STRESS_STEP,
+                        'lower': _end(cache, case, src, main, 1 - FORCE_FLOW_STRESS_STEP),
+                        'higher': _end(cache, case, src, main, 1 + FORCE_FLOW_STRESS_STEP)}
+            memo[key] = (main, ends)
+        main, ends = copy.deepcopy(memo[key])
+        entered = src['friction_coefficient']
+        row = {'label': label, 'is_case_pass': is_pass,
+               'measured': {k: src.get(k) for k in LOGGED_FORCE_KEYS},
+               'flow_stress_used_pa': src['mean_flow_stress_pa'],
+               'flow_stress_source': ('hardening_law' if law else 'estimated'
+                                      if src.get(ESTIMATE_MARKER) else 'entered'),
+               'model': main['model'], 'back_out': main}
+        if row['flow_stress_source'] == 'estimated':
+            from .band_products import estimated_flow_stress
+            est = estimated_flow_stress(case['material'].get('product'))
+            row['flow_stress_estimate'] = dict(est, value_equals_estimate=abs(
+                est['value_pa'] - src['mean_flow_stress_pa'])
+                <= 1e-9 * est['value_pa'])
+        if closure:
+            # the friction law gives the friction the pass is computed with (finalised in
+            # ``route_friction_finish``); an entered friction is kept for comparison only
+            row.update(friction_source='computed_closure', friction_used=None)
+            if entered is not None:
+                row['entered_friction'] = entered
+            elif closure_needs_start(trib):
+                # the law's pressure-dependent valley needs a bite at a starting friction
+                if main['status'] != 'FOUND':
+                    raise ValueError(failed_closure_start_message(label, src, main))
+                src['friction_coefficient'] = main['value']
+                row['closure_start_friction'] = main['value']
+        elif entered is not None:
+            row.update(friction_source='entered', friction_used=entered,
+                       entered_friction=entered)
+            if main['status'] == 'FOUND':
+                row['difference_fraction'] = (None if entered == 0 else
+                                              main['value'] / entered - 1)
+                if entered == 0:
+                    row['difference_fraction_status'] = 'ENTERED_FRICTION_IS_ZERO'
+        elif main['status'] == 'FOUND':
+            src['friction_coefficient'] = main['value']
+            row.update(friction_source='backed_out_of_logged_force', friction_used=main['value'])
+        else:
+            raise ValueError(failed_back_out_message(label, src, main))
+        row['flow_stress_ends'] = ends if ends is not None else {
+            'status': 'NOT_COMPUTED', 'reason': 'no friction was backed out at the flow '
+                                                'stress used'}
+        if src.get('measured_forward_slip_fraction') is not None:
+            row['pair'] = (_pair(cache, case, src, main) if main['status'] == 'FOUND' else
+                           {'status': 'NOT_COMPUTED', 'reported_only': True,
+                            'reason': 'no friction was backed out of the force'})
+        if src.get('measured_torque_per_work_roll_n_m') is not None:
+            row['friction_from_torque'] = (
+                _torque(cache, case, src, main) if main['status'] == 'FOUND' else
+                {'status': 'NOT_COMPUTED', 'reported_only': True,
+                 'reason': 'no friction was backed out of the force'})
+        row['roll_contact'] = {'status': 'NOT_COMPUTED_FOR_THIS_PASS',
+                               'sentence': ROLL_CONTACT_SENTENCE}
+        rows.append((row, src))
+    if any(r['friction_source'] == 'backed_out_of_logged_force' for r, _ in rows):
+        _add(flags, ROUTE_FRICTION_FLAG)
+    return {'_rows': rows}
+
+
+def closure_needs_start(trib):
+    """Whether the friction law needs a starting friction: the load-sharing law with a
+    pressure-dependent valley model takes its first bite pressure from a bite at the pass's
+    friction (``friction_fixed_point``)."""
+    return is_load_sharing(trib) and trib['friction_closure'].get('valley_model') not in (
+        None, 'constant')
+
+
+def failed_closure_start_message(label, src, main):
+    """The plain message that stops the run when the friction law needs a starting friction
+    and the pass has none (no entered friction, no friction backed out of its force)."""
+    from .setup_check import q          # local: setup_check imports band_width -> this module
+    name = 'the pass under study' if label == 'case pass' else f'route pass "{label}"'
+    return (f'Friction for {name}: the friction law of this case needs a friction to start '
+            'from, and this pass has none: no friction was entered and none was backed out of '
+            f'the logged roll force of {q(src["measured_roll_force_n"], "N")} '
+            f'({_status_words(main)}). Enter a friction for this pass, or log a roll force the '
+            'model can reach.')
+
+
+def failed_back_out_message(label, src, main):
+    """O5: the plain message that stops the run for a pass left without a friction."""
+    from .setup_check import q          # local: setup_check imports band_width -> this module
+    name = 'the pass under study' if label == 'case pass' else f'route pass "{label}"'
+    return (f'Friction for {name}: none was backed out of the logged roll force of '
+            f'{q(src["measured_roll_force_n"], "N")}: {_status_words(main)}. Enter a friction '
+            'for this pass, or check the logged force and the flow stress '
+            f'({q(src["mean_flow_stress_pa"], "Pa")}).')
+
+
+def _status_words(bo):
+    """One status of the back-out in plain words (L2: each status worded on its own)."""
+    from .setup_check import q, _g
+    model = MODEL_WORDS.get(bo.get('model'), 'the roll-gap model')
+    reach = bo.get('reach') or {}
+    st = bo['status']
+    if st == 'FOUND':
+        return f'friction {_g(bo["value"])} in {model}'
+    if st == 'ABOVE_MODEL_REACH':
+        return (f'the force is above what {model} gives at any friction it accepts (at most '
+                f'{q(reach.get("force_at_edge_n"), "N")}, at friction '
+                f'{_g(reach.get("edge_friction"))}; above that friction '
+                f'{reach.get("edge_reason")})')
+    if st == 'BELOW_MODEL_REACH':
+        return (f'the force is below what {model} gives at any friction it accepts (at least '
+                f'{q(reach.get("force_at_edge_n"), "N")}, at friction '
+                f'{_g(reach.get("edge_friction"))}; below that friction '
+                f'{reach.get("edge_reason")})')
+    if st == 'MODEL_REJECTS_THE_PASS':
+        return (f'{model} solves this pass at no friction between {_g(IDENT_BRACKET[0])} and '
+                f'{_g(IDENT_BRACKET[1])} ({reach.get("edge_reason")})')
+    if st == 'NOT_CONVERGED':
+        lo, hi = bo.get('bracket') or (None, None)
+        return (f'the search in {model} did not settle between friction {_g(lo)} and '
+                f'{_g(hi)}' if lo is not None else f'the search in {model} did not settle')
+    if st == 'MODEL_SWITCH_AT_THIS_FRICTION':
+        other = MODEL_WORDS.get(bo.get('engine_model'), 'another roll-gap model')
+        return (f'the friction that gives this force in {model} '
+                f'({_g(bo.get("value_in_this_model"))}) is one where the tool would compute '
+                f'the pass in {other}, which gives another force')
+    raise ValueError(f'unknown back-out status {st!r}')
+
+
+def _flow_stress_words(row):
+    from .setup_check import q
+    y = q(row['flow_stress_used_pa'], 'Pa')
+    src = row['flow_stress_source']
+    if src == 'estimated':
+        return f'{ESTIMATE_WORDS} of {y} (the finished strip\'s strength; see below)'
+    if src == 'hardening_law':
+        return f'with the flow stress your hardening law gives for this pass, {y}'
+    return f'with your flow stress of {y}'
+
+
+def _ends_words(row):
+    from .setup_check import _g
+    ends = row.get('flow_stress_ends') or {}
+    if 'lower' not in ends:
+        return 'the change with the flow stress was not computed'
+    parts = []
+    for side, word in (('lower', 'lower'), ('higher', 'higher')):
+        e = ends[side]
+        if e['status'] == 'FOUND':
+            parts.append(f'a {_g(100 * ends["step_fraction"])} % {word} flow stress gives '
+                         f'{_g(e["value"])}')
+        else:
+            why = {'ABOVE_MODEL_REACH': 'the force is above its reach',
+                   'BELOW_MODEL_REACH': 'the force is below its reach'}.get(
+                       e['status'], 'the model refuses the pass')
+            parts.append(f'at a {_g(100 * ends["step_fraction"])} % {word} flow stress no '
+                         f'friction in the model gives this force ({why})')
+    return ', '.join(parts)
+
+
+def route_friction_words(row):
+    """The one sentence per pass of L23: a backed-out friction names (a) that it was backed out
+    of the logged roll force, (b) the roll-gap model by its plain name and that it is a
+    screening model, (c) the flow stress it rests on and what a 5 % different flow stress
+    gives; L25's sentence where the roll contact is not computed; A3 (b): "with an estimated
+    flow stress" where the flow stress came from the estimate action."""
+    from .setup_check import q, _g
+    bo = row['back_out']
+    force = q(row['measured']['measured_roll_force_n'], 'N')
+    model = MODEL_WORDS.get(row['model'], 'the roll-gap model')
+    fs = _flow_stress_words(row)
+    src = row['friction_source']
+    tail = []
+    if row.get('roll_contact'):
+        tail.append(roll_contact_words(row['roll_contact']))
+    if row['flow_stress_source'] == 'estimated':
+        tail.append(ESTIMATE_SENTENCE)
+    if bo['status'] == 'FOUND':
+        found = (f'backed out of your logged roll force of {force} in {model}, {fs}: '
+                 f'{_ends_words(row)}')
+    else:
+        found = None
+    if src == 'backed_out_of_logged_force':
+        text = f'Friction {_g(row["friction_used"])}, {found}.'
+    elif src == 'entered':
+        if found is not None:
+            diff = row.get('difference_fraction')
+            rel = ('' if diff is None else
+                   f' ({_g(abs(100 * diff))} % {"higher" if diff > 0 else "lower"})'
+                   if diff != 0 else ' (the same)')
+            text = (f'Friction {_g(row["friction_used"])} as you entered it; your logged roll '
+                    f'force of {force} corresponds to {_g(bo["value"])}{rel} in {model}, {fs} '
+                    f'(that value is backed out of the force and not used): {_ends_words(row)}.')
+        else:
+            text = (f'Friction {_g(row["friction_used"])} as you entered it; no friction was '
+                    f'backed out of your logged roll force of {force} {fs}: '
+                    f'{_status_words(bo)}.')
+        if row.get('friction_law_gave_no_value'):
+            text += (' The tool\'s friction law, which the case asks for, gave no value for '
+                     'this pass, so the friction you entered is used.')
+    else:
+        used = row.get('friction_used')
+        lead = (f'Friction {_g(used)} from the tool\'s friction law, as the case asks (the law '
+                'is not fitted)' if used is not None else
+                'Friction from the tool\'s friction law, as the case asks (the law is not '
+                'fitted)')
+        if row.get('entered_friction') is not None:
+            lead += f'; the friction you entered, {_g(row["entered_friction"])}, is not used'
+        if found is not None:
+            text = (f'{lead}; your logged roll force of {force} would give {_g(bo["value"])} in '
+                    f'{model}, {fs} ({_ends_words(row)}); that value is not used'
+                    + (' except as the friction law\'s starting value'
+                       if row.get('closure_start_friction') is not None else '') + '.')
+        else:
+            text = (f'{lead}; no friction was backed out of your logged roll force of {force} '
+                    f'{fs}: {_status_words(bo)}.')
+    return ' '.join([text] + tail)
+
+
+def roll_contact_words(rc):
+    """The roll contact of a backed-out friction in plain words, one sentence per status of
+    ``ROLL_CONTACT_STATUSES`` (L2). Where the rolls touch it is the condition line of SPEC26
+    2.2: the pass was computed at the upper end, the interval the force allows from the roll
+    contact alone, kept apart from the flow-stress dependence (two different uncertainties,
+    never added into one figure)."""
+    from .setup_check import _g
+    st = (rc or {}).get('status', 'NOT_COMPUTED_FOR_THIS_PASS')
+    if st == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT':
+        hi = _g(rc['upper_friction'])
+        why = ('the work rolls touch outside the strip, so part of your force went through the '
+               'roll contact' if rc.get('cause') == 'roll_contact' else
+               'part of the bending force is carried on the screws, so not all of your force '
+               'went through the strip')
+        if rc.get('lower_friction') is not None:
+            rng = (f'from the roll contact alone, the friction lies between '
+                   f'{_g(rc["lower_friction"])} and {hi}')
+        else:
+            rng = (f'from the roll contact alone, the friction lies at or below {hi}; no lower '
+                   f'end was found ({_status_words(rc["lower_back_out"])})')
+        lo = rc.get('lower_friction')
+        state = rc.get('lower_state') or {}
+        parts = rc.get('one_end_parts') or []
+        if rc.get('rows_at_both_ends'):
+            rows = (f'The rows of this pass were computed at both ends of the range, at '
+                    f'{_g(lo)} and at {hi}; a row whose status differs between the two says so '
+                    'and is not called within or outside.')
+            if parts:
+                rows += (f' Computed at {hi} only and not repeated at {_g(lo)}: '
+                         + _join_and(parts) + '.')
+        elif state.get('status') == 'NOT_ESTABLISHED':
+            rows = (f'The pass was computed at {hi}; {state.get("reason")}, so its rows read '
+                    'not established over the friction range.')
+        else:
+            rows = f'The rows of this pass were computed at {hi}.'
+        return (f'{ROLL_CONTACT_CONDITION}: {why}; {rng}. {rows} This range is at the flow '
+                'stress used; the change with the flow stress is a separate uncertainty and is '
+                'not added to it.')
+    if st == 'ROLL_CONTACT_NOT_IN_FORCE':
+        return ('In this pass\'s own state the work rolls do not touch outside the strip and no '
+                'bending force is carried on the screws, so the whole logged force is taken as '
+                'the strip\'s.')
+    if st == 'ROLL_CONTACT_NOT_ESTABLISHED':
+        return (f'Whether part of your force went through roll contact is not established for '
+                f'this pass ({rc.get("reason") or "the roll stack gave no usable state"}). '
+                + ROLL_CONTACT_SENTENCE)
+    return ROLL_CONTACT_SENTENCE
+
+
+def _join_and(parts):
+    return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+
+def friction_cell_words(row):
+    """The friction of one pass in a table cell: the value and where it came from, with the
+    roll-contact condition in a few words where it applies (the full sentences are the row's
+    ``words``)."""
+    from .setup_check import _g
+    used, src = row.get('friction_used'), row.get('friction_source')
+    if used is None:
+        return 'no friction'
+    if src == 'backed_out_of_logged_force':
+        rc = row.get('roll_contact') or {}
+        text = f'{_g(used)}, backed out of your logged roll force'
+        if rc.get('status') == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT':
+            text += (f' (computed at the upper end: from the roll contact alone '
+                     + (f'{_g(rc["lower_friction"])} to {_g(used)}'
+                        if rc.get('lower_friction') is not None else f'at or below {_g(used)}')
+                     + ')')
+        return text
+    if src == 'computed_closure':
+        return f'{_g(used)}, from the tool\'s friction law (not fitted)'
+    return f'{_g(used)}, as entered'
+
+
+ESTIMATE_SENTENCE = (
+    'The flow stress of this pass is the estimated figure (the finished strip\'s strength), not '
+    'a value of your mill; earlier passes are softer than the finished strip, so for them the '
+    'estimate is too high and the friction worked out of the force too low (on the demo route '
+    'the first pass, 20 % softer, gave 0.0193 instead of 0.03). Your logged force holds the roll '
+    'force against the mill\'s maximum; every other result of this pass that uses the roll gap '
+    'rests on the estimate (on the demo route a 10 % different flow stress moved the roll-stack '
+    'results by up to 4.5 % and the thickness budget by up to 48 %).')
+
+
+def _closure_values(case, friction):
+    """{id(src): the friction the law gave for that pass, or None} from the friction section
+    (``process.friction``); None when the section is not given (a caller of its own)."""
+    if friction is None:
+        return None
+    rows = ([friction['operating']] + list(friction['schedule'])
+            if isinstance(friction, dict) and 'operating' in friction else [])
+    out = {id(src): None for _, src in pass_rows(case)}
+    for (_, src), r in zip(pass_rows(case), rows):
+        out[id(src)] = r.get('computed_friction_coefficient')
+    return out
+
+
+def route_friction_finish(block, case, friction=None):
+    """Completes ``process.route_friction`` after the friction section: the friction the
+    closure gave (``computed_closure``), whether each row is the case pass on the effective
+    case, the results that rest on the flow stress, and the words (L23). ``friction``: the
+    friction section; where the law gave no value for a pass with an entered friction, the
+    pass was computed at the entered friction and its row says so."""
+    from .band_width import is_case_pass
+    law = _closure_values(case, friction)
+    rows = []
+    for row, src in block['_rows']:
+        if (row['friction_source'] == 'computed_closure' and law is not None
+                and law.get(id(src)) is None and row.get('entered_friction') is not None):
+            entered = row['entered_friction']
+            row.update(friction_source='entered', friction_used=entered,
+                       friction_law_gave_no_value=True)
+            bo = row['back_out']
+            if bo['status'] == 'FOUND':
+                row['difference_fraction'] = None if entered == 0 else bo['value'] / entered - 1
+                if entered == 0:
+                    row['difference_fraction_status'] = 'ENTERED_FRICTION_IS_ZERO'
+        if row['friction_source'] == 'computed_closure':
+            row['friction_used'] = src['friction_coefficient']
+            if law is not None and law.get(id(src)) is None:
+                row['friction_used'] = None
+            if row['friction_used'] is None:
+                name = ('the pass under study' if row['label'] == 'case pass'
+                        else f'route pass "{row["label"]}"')
+                raise ValueError(f'Friction for {name}: the friction law gave no value (see '
+                                 'process.friction); enter a friction for this pass')
+        if not row['is_case_pass']:
+            row['is_case_pass'] = is_case_pass(case, src)
+        if row['friction_source'] == 'backed_out_of_logged_force':
+            row['rests_on_flow_stress'] = rests_on_flow_stress(row)
+        row['words'] = route_friction_words(row)
+        rows.append(row)
+    return {'status': ROUTE_FRICTION_STATUS, 'rows': rows,
+            'basis': {'search': ROUTE_SEARCH_RULE,
+                      'identity_tolerance': FORCE_IDENTITY_REL_TOL,
+                      'identity_measurement': 'relative error of the backed-out friction '
+                                              '1.16e-6 at the tolerance and 2.1e-8 at a tenth '
+                                              'of it on the demo route (SPEC26 section 0 item '
+                                              '4 (a)); ten times the first (L13)',
+                      'model_rule': ROUTE_MODEL_RULE,
+                      'flow_stress_ends': f'the back-out repeated at {1 - FORCE_FLOW_STRESS_STEP:g}'
+                                          f' and {1 + FORCE_FLOW_STRESS_STEP:g} times the flow '
+                                          'stress used, on the pass\'s model, re-solved',
+                      'tags': '[derived in SPEC26]; constants [D, SPEC26: analyst choice]'},
+            'held_by_logged_force': {'table': FORCE_HELD_RESULTS,
+                                     'tolerance': FORCE_HELD_TOLERANCE, 'basis': HELD_BASIS},
+            'flags': ([ROUTE_FRICTION_FLAG] if any(
+                r['friction_source'] == 'backed_out_of_logged_force' for r in rows) else [])
+            + ([ROUTE_FLOW_STRESS_ESTIMATED_FLAG] if any(
+                r['flow_stress_source'] == 'estimated' for r in rows) else []),
+            'limitations': list(ROUTE_FRICTION_LIMITATIONS)}
+
+
+# ------------------------------------------- what a logged force holds (SPEC26 A3 (c), measured)
+# Measured on the demo route (docs/dev/gap-implementation/prototypes/route-friction/
+# a08_flow_stress_split.py, .out, .json): every pass of S1..F2 logs the strip force of the
+# demo's own solution, the friction is backed out per pass and the whole set-up check and the
+# along-coil block are recomputed, with the flow stress of every pass 10 % lower and 10 %
+# higher, and with the product's one estimated figure (180 MPa) on every pass against the
+# demo's 150 to 180 MPa. A row's move is the largest relative change of its value, limit,
+# margin and estimates over the five passes. The resolution case (every force times
+# exp(FORCE_TOL_LN), what the back-out itself resolves) moves no number by more than 6.65e-5
+# (S1, the bending of a near-zero bending need); ten times that is FORCE_HELD_TOLERANCE (L13).
+# A result is held by the logged force when it moves within that tolerance under both +-10 %
+# flow stresses and keeps its status. Measured: only the roll force against the mill's
+# maximum (at most 8.3e-7) is held among the results that depend on the roll gap; the reel
+# tensions, the herringbone screen and the coil timeline do not depend on friction or flow
+# stress at all. Everything else moves, the roll-stack rows included: the work rolls' contact
+# outside the strip by up to 4.5 %, the bending for a flat strip by 0.1 to 2.4 % (and by a
+# factor of five on S1, whose bending need is near zero), the screw load (strip force plus roll
+# contact) by up to 0.23 %; drive power 4.1 %, torque 1.9 %, roll speed 2.3 %, the thickness
+# budget 48 %, flatness up to seven-fold, the chatter limit 72 %, skidding 59 %, the edge
+# tension 73 %, the strip exit temperature 0.18 % (about 0.6 K); along the coil (F2) the
+# crown 10 %, the reels 9.7 %, the speed states 31 %, the tail 15 %. With the flat estimate the
+# first sheet pass (S1, 150 MPa in the demo, 20 % low against 180) backs out 0.0193 instead of
+# 0.03, at the lower edge of the sheet model's window: its gauge sensitivities cannot be formed,
+# so the thickness budget of every later pass is not assessable, and its skidding row reads
+# outside the threshold (slip 0.42 %). Results with no value on the demo route are not
+# classified (held None).
+FORCE_HELD_TOLERANCE = 6.65e-4      # ten times the resolution case's largest move (measured)
+FORCE_HELD_RESULTS = {
+    # class_id: held, the measured largest move under a 10 % flow-stress error and under the
+    # flat estimate (fractions; None: no value on the demo route)
+    'mill_force': {'plain': "Roll force against the mill's maximum", 'held': True,
+                   'flow_stress_10pct': 8.33e-07, 'flat_estimate': 4.58e-07},
+    'reel_tension_entry': {'plain': 'Unwind reel tension against its range', 'held': True,
+                           'flow_stress_10pct': 0.0, 'flat_estimate': 0.0},
+    'reel_tension_exit': {'plain': 'Rewind reel tension against its range', 'held': True,
+                          'flow_stress_10pct': 0.0, 'flat_estimate': 0.0},
+    'herringbone': {'plain': 'Herringbone (pass reduction against the published bands)',
+                    'held': True, 'flow_stress_10pct': 0.0, 'flat_estimate': 0.0},
+    'roll_kiss': {'plain': 'Work rolls touching outside the strip', 'held': False,
+                  'flow_stress_10pct': 0.0452, 'flat_estimate': 0.0246},
+    'bending_range': {'plain': 'Bending for a flat strip against the bending range',
+                      'held': False, 'flow_stress_10pct': 5.38, 'flat_estimate': 8.3},
+    'mill_power': {'plain': "Drive power against the mill's maximum", 'held': False,
+                   'flow_stress_10pct': 0.0406, 'flat_estimate': 0.0841},
+    'mill_torque': {'plain': "Torque per work roll against the mill's maximum", 'held': False,
+                    'flow_stress_10pct': 0.0188, 'flat_estimate': 0.0415},
+    'mill_speed': {'plain': "Roll and strip speed against the mill's maximum", 'held': False,
+                   'flow_stress_10pct': 0.0231, 'flat_estimate': 0.0408},
+    'thickness': {'plain': 'Thickness against the tolerance', 'held': False,
+                  'flow_stress_10pct': 0.483, 'flat_estimate': None},
+    'flatness': {'plain': 'Flatness', 'held': False, 'flow_stress_10pct': 7.12,
+                 'flat_estimate': 36.0},
+    'chatter_marks': {'plain': 'Chatter marks (operating speed against the critical speed)',
+                      'held': False, 'flow_stress_10pct': 0.721, 'flat_estimate': 0.845},
+    'skidding': {'plain': "Skidding (forward slip against the screen's threshold)",
+                 'held': False, 'flow_stress_10pct': 0.589, 'flat_estimate': 1.02},
+    'edge_tension': {'plain': 'Tension at the strip edge (tight or slack edge)', 'held': False,
+                     'flow_stress_10pct': 0.727, 'flat_estimate': 1.02},
+    'fire': {'plain': "Strip exit temperature against the oil's flash point", 'held': False,
+             'flow_stress_10pct': 0.00177, 'flat_estimate': 0.00367},
+    'coil_locked_gauge_marks': {'plain': 'Gauge marks locked to the coil or mandrel',
+                                'held': False, 'flow_stress_10pct': 0.063,
+                                'flat_estimate': 0.0635},
+    'coil_ridges': {'plain': 'Ridges in the coil (critical ridge height)', 'held': None},
+    'troughs_creases': {'plain': 'Troughs and creases in the spans', 'held': None},
+    'heat_stripes': {'plain': 'Heat stripes (stripe height against the onset height)',
+                     'held': None},
+    'model_domain': {'plain': 'Roll-gap model inside its range', 'held': None},
+    'off_gauge_speed_change': {'plain': 'Thickness change at a speed change', 'held': None},
+    'profile_flatness_mismatch': {'plain': 'Edge waves or centre buckle from a profile '
+                                           'mismatch', 'held': None},
+    'screw_load': {'plain': 'Screw load (strip force plus roll contact outside the strip)',
+                   'held': False, 'flow_stress_10pct': 0.00228, 'flat_estimate': 0.000608},
+    'along_coil.timeline': {'plain': 'Along the coil: the coil timeline', 'held': True,
+                            'flow_stress_10pct': 0.0},
+    'along_coil.crown': {'plain': 'Along the coil: the roll crown', 'held': False,
+                         'flow_stress_10pct': 0.101},
+    'along_coil.reels': {'plain': 'Along the coil: the reel budget', 'held': False,
+                         'flow_stress_10pct': 0.0973},
+    'along_coil.speed_states': {'plain': 'Along the coil: the roll gap at each speed',
+                                'held': False, 'flow_stress_10pct': 0.306},
+    'along_coil.tail': {'plain': 'Along the coil: the tail estimate', 'held': False,
+                        'flow_stress_10pct': 0.153}}
+HELD_BASIS = ('measured on the demo route S1..F2 with each pass logging its own strip force: '
+              'a result is held by the logged force when a 10 % lower and a 10 % higher flow '
+              'stress (friction backed out again) move it within FORCE_HELD_TOLERANCE, ten '
+              'times what the back-out itself resolves (L13); the moves are the demo\'s, not a '
+              'bound for another route [derived in SPEC26, a08]')
+
+
+def rests_on_flow_stress(row):
+    """Per pass (A3 (c)): the results the logged force holds, those that rest on the split
+    between flow stress and friction (the estimate, where the flow stress is estimated), and
+    those not classified, by the measured table."""
+    held = [v['plain'] for v in FORCE_HELD_RESULTS.values() if v['held'] is True]
+    rest = [v['plain'] for v in FORCE_HELD_RESULTS.values() if v['held'] is False]
+    other = [v['plain'] for v in FORCE_HELD_RESULTS.values() if v['held'] is None]
+    return {'held_by_logged_force': held, 'rest_on_flow_stress': rest, 'not_classified': other,
+            'rest_on_the_estimate': row['flow_stress_source'] == 'estimated',
+            'tolerance': FORCE_HELD_TOLERANCE, 'basis': HELD_BASIS}

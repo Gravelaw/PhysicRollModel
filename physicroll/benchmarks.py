@@ -69,10 +69,12 @@ reports' own run notes and the research note phase1-equations.md is added; the m
 not tuned towards any reference; no chatter mill parameter is invented.
 """
 import argparse
+import functools
 import json
 import math
 import sys
 
+from . import boe20_data as boe20
 from . import chatter
 from .foil_bite import solve_mattress_bite
 from .strip_shape import narrow_band_buckling_stress_pa
@@ -92,7 +94,8 @@ CASE_IDS = ('BT-V1', 'BT-V2-R89', 'BT-V2-R135', 'BT-V3-FIG1-140UM', 'BT-V3-EQ29'
             'BT-G3-CRUSHING-LAWS', 'BT-V2-FRICTION-HS', 'TM-LA19-HEAT-SPLIT',
             'TM-LA8-SPRAY-FIT', 'SS-V8-LOOP', 'A6-ZONE-TIME-CONSTANT',
             'SS-V2-LOCAL-PLATE', 'SS-V2-WIDE-STRIP', 'SS-V3-WIDE-STRIP', 'SS-V14',
-            'BT-G13-SPEED-EFFECT', 'P3-JIA11-T2-KISS', 'P3-MAS83-F17-KISS')
+            'BT-G13-SPEED-EFFECT', 'P3-JIA11-T2-KISS', 'P3-MAS83-F17-KISS',
+            'TR-BOE20-5B', 'TR-BOE20-10B', 'TR-BOE20-6', 'TR-BOE20-11')
 RECORDED_ON = '2026-11-19, commit 8f10cbe'
 RECORDED_ON_SPEC18_P1 = '2026-11-20, on commit dc1145a (SPEC18 package 1)'
 RECORDED_ON_SPEC18_P4 = '2026-11-20, on commit ec2d7b4 (SPEC18 package 4)'
@@ -104,7 +107,10 @@ RECORDED_ON_SPEC19_P4 = '2026-11-20, on commit b4248c6 (SPEC19 package 4)'
 RECORDED_ON_SPEC19_P5 = '2026-11-20, on commit c73b7f5 (SPEC19 package 5)'
 RECORDED_ON_SPEC19_P6 = '2026-11-20, on commit 4eddda0 (SPEC19 package 6)'
 RECORDED_ON_SPEC23_P5 = '2026-11-22, on commit 4d0ba4e (SPEC23 package 5)'
+RECORDED_ON_SPEC25_P1 = '2026-11-26, on commit f211be1 (SPEC25 package 1)'
 REL_TOL = 1e-6                # software pin, relative
+# SPEC25 L21: with every sentence that uses the steel pilot-mill cases TR-BOE20-*
+OTHER_METAL_CLAUSE = 'this shows the form of the law, not its size for aluminium foil'
 
 # ---------------------------------------------------------------- published inputs
 # BT-S1 FT (Fleck et al. 1992, p.128, Fig. 9; Figs 1, 4, eq. 29): R 89 mm, Y_s 230 MPa
@@ -313,6 +319,67 @@ RECORDED = {
                            'kiss_length_per_side_m_plus_20_tf': 0.18461666666666665,
                            'centre_gauge_m_plus_20_tf': 1.741135629284714e-05,
                            'centre_minus_edge_25_mm_plus_20_tf': -3.2000151988518036e-08},
+    # SPEC25 package 1, at RECORDED_ON_SPEC25_P1 (TR-BOE20, printed inputs of every row)
+    'TR-BOE20-5B': {
+        'friction_from_slip_slowest_found': 0.06307205300069113,
+        'force_per_width_at_slip_friction_slowest_found': 9709033.619665539,
+        'torque_per_roll_per_width_at_slip_friction_slowest_found': 16439.07887157471,
+        'friction_from_slip_fastest_found': 0.02844831216628112,
+        'force_per_width_at_slip_friction_fastest_found': 6733802.928889801,
+        'torque_per_roll_per_width_at_slip_friction_fastest_found': 11957.414191108319,
+        'forward_slip_at_force_friction_slowest_found': 0.058542189215357476,
+        'forward_slip_at_force_friction_fastest_found': 0.04087594956170659,
+        'force_rms_ratio_error_at_slip_friction': 0.13759493189639518,
+        'force_change_slowest_to_fastest_found_at_slip_friction': -0.3064394261391208,
+        'friction_law_plateau_exponential_rms': 0.009873638627150731,
+        'friction_law_e_folding_speed_m_s': 1.9808255803998285,
+        'friction_law_power_rms': 0.029508294546856446,
+    },
+    'TR-BOE20-10B': {
+        'friction_from_slip_slowest_found': 0.05231219362760409,
+        'force_per_width_at_slip_friction_slowest_found': 8554550.546113027,
+        'torque_per_roll_per_width_at_slip_friction_slowest_found': 14720.182850897821,
+        'friction_from_slip_fastest_found': 0.022380241053898606,
+        'force_per_width_at_slip_friction_fastest_found': 6348100.091369446,
+        'torque_per_roll_per_width_at_slip_friction_fastest_found': 11474.59165947346,
+        'forward_slip_at_force_friction_slowest_found': 0.05394758963628865,
+        'forward_slip_at_force_friction_fastest_found': 0.03585167378714993,
+        'force_rms_ratio_error_at_slip_friction': 0.10464253141262446,
+        'force_change_slowest_to_fastest_found_at_slip_friction': -0.2579271047438181,
+        'friction_law_plateau_exponential_rms': 0.003264250288223904,
+        'friction_law_e_folding_speed_m_s': 0.8970969195168143,
+        'friction_law_power_rms': 0.1205179802086815,
+    },
+    'TR-BOE20-6': {
+        'friction_from_slip_slowest_found': 0.057111271561339896,
+        'force_per_width_at_slip_friction_slowest_found': 5516741.658362344,
+        'torque_per_roll_per_width_at_slip_friction_slowest_found': 16548.92567598834,
+        'friction_from_slip_fastest_found': 0.03359027340115664,
+        'force_per_width_at_slip_friction_fastest_found': 5170667.18486475,
+        'torque_per_roll_per_width_at_slip_friction_fastest_found': 12300.9495249741,
+        'forward_slip_at_force_friction_slowest_found': 0.053585875187063925,
+        'forward_slip_at_force_friction_fastest_found': 0.06182251483441603,
+        'force_rms_ratio_error_at_slip_friction': 0.18720624319858054,
+        'force_change_slowest_to_fastest_found_at_slip_friction': -0.06273168020710373,
+        'friction_law_plateau_exponential_rms': 0.0179631686288427,
+        'friction_law_e_folding_speed_m_s': 0.879506783840014,
+        'friction_law_power_rms': 0.03245705369966099,
+    },
+    'TR-BOE20-11': {
+        'friction_from_slip_slowest_found': 0.04323604761660214,
+        'force_per_width_at_slip_friction_slowest_found': 5264415.896377756,
+        'torque_per_roll_per_width_at_slip_friction_slowest_found': 15110.38424351513,
+        'friction_from_slip_fastest_found': 0.026343216539878634,
+        'force_per_width_at_slip_friction_fastest_found': 5084629.828531203,
+        'torque_per_roll_per_width_at_slip_friction_fastest_found': 12034.531770608266,
+        'forward_slip_at_force_friction_slowest_found': 0.052275421686315715,
+        'forward_slip_at_force_friction_fastest_found': 0.060796516006313306,
+        'force_rms_ratio_error_at_slip_friction': 0.18761403916445393,
+        'force_change_slowest_to_fastest_found_at_slip_friction': -0.034151190062748915,
+        'friction_law_plateau_exponential_rms': 0.022543237903644084,
+        'friction_law_e_folding_speed_m_s': 0.7359319327488574,
+        'friction_law_power_rms': 0.0322477755078013,
+    },
 }
 
 NOT_ENCODED = (
@@ -369,6 +436,14 @@ LIMITATIONS = [
     'P3-JIA11-T2-KISS and P3-MAS83-F17-KISS (roll stack with the roll kiss) are not reproduced: '
     'the strip law, and for P3-MAS83 the roll cambers and the bite length, are assumed because '
     'the sources do not print them; every assumed input is listed in the case\'s inputs.',
+    'TR-BOE20-5B, TR-BOE20-10B, TR-BOE20-6 and TR-BOE20-11 (steel strip on a pilot mill, '
+    'measured roll force, forward slip and torque at 22 to 499 m/min) run on the printed '
+    'tensions and exit gauges of every row; the roll\'s elastic constants are assumed (as in '
+    'the thesis), the flow stress has no strain-rate term and the forward slip has no stated '
+    'uncertainty. The sheet roll gap does not give the measured force and forward slip with one '
+    'friction; what the cases check is the form of the friction-against-speed law backed out '
+    'from the measured slip, on steel, on a pilot mill, and ' + OTHER_METAL_CLAUSE + '; they '
+    'are not a check of the tool\'s speed results.',
 ]
 
 
@@ -1990,6 +2065,535 @@ def _p3_mas83_f17_kiss():
                  notes, q, 'INDICATIVE_ASSUMED_INPUTS', note, sorted(flags))
 
 
+# ------------------------------------------- TR-BOE20, steel speed effect (SPEC25 package 1)
+# The four speed series of TR-BOE20 appendix E [TR-BOE20 FT] through the sheet roll gap
+# (``chatter.converged_bite_state``: slab + Hitchcock fixed point) on the printed inputs of every
+# row (``boe20_data``): per row, friction backed out from the measured forward slip (then the
+# force and torque at it) and from the measured force (then the slip at it); law forms fitted
+# to the friction from slip. Steel on a pilot mill: OTHER_METAL_CLAUSE goes with every sentence
+# that uses these cases (SPEC25 L21).
+BOE20_CASES = (('TR-BOE20-5B', '5B'), ('TR-BOE20-10B', '10B'), ('TR-BOE20-6', '6'),
+               ('TR-BOE20-11', '11'))
+BOE20_CELLS = 128                 # L4: SPEC25 section 0 item 2; checked against 256 in the tests
+BOE20_MAX_RADIUS_RATIO = 3.0      # the largest derive_bite_response allows; the S2 states need it
+BOE20_FRICTION_SEARCH = (0.005, 0.29)   # the brief's search range of the friction
+BOE20_START_FRICTION = 0.04       # [D, SPEC25: analyst choice] first state of a search
+BOE20_MARCH_STEP = 0.01           # [D, SPEC25: analyst choice] step towards a sign change
+BOE20_EDGE_TOLERANCE = 1e-5       # the brief's tolerance on the friction the model accepts
+BOE20_ROOT_TOLERANCE = 1e-7       # the brief's root tolerance in friction (Illinois)
+BOE20_ROOT_ITERATIONS = 100
+# residual after a root (L3): 1 % of the printed rounding of the signal (forward slip to
+# 0.01 %-point, force to 1 N/mm) [derived in SPEC25]
+BOE20_RESIDUAL = {'forward_slip_fraction': 1e-6, 'force_per_width_n_m': 10.0}
+BOE20_FIT_MIN_POINTS = 4          # the brief's smallest number of points for a law fit
+BOE20_E_FOLDING_GRID_M_MIN = (5.0, 3000.0, 1.02)   # tr_checks.fit_exp: from, to, factor
+BOE20_ENVELOPE_RATIO = 1.5        # the reviewed Hitchcock envelope (derive_bite_response)
+ROOT_STATUSES = ('FOUND', 'NOT_REACHABLE_ABOVE_MODEL_LIMIT', 'NOT_REACHABLE_BELOW_MODEL_LIMIT',
+                 'NOT_FOUND_IN_SEARCH_RANGE', 'NO_ACCEPTED_START', 'RESIDUAL_NOT_MET',
+                 'NOT_CONVERGED')
+FIT_STATUSES = ('FITTED', 'TOO_FEW_POINTS', 'E_FOLDING_AT_THE_END_OF_THE_GRID')
+
+
+def steel_law_sentence():
+    """The sentence on the steel benchmark's law form for the guide (and the app, SPEC25
+    package 9), from the pinned e-folding speeds of the four cases (no run)."""
+    v = [RECORDED[cid]['friction_law_e_folding_speed_m_s'] for cid, _ in BOE20_CASES]
+    return ('On a steel pilot mill the friction backed out from the measured forward slip falls '
+            'with speed and levels off (plateau plus exponential, e-folding speed '
+            f'{min(v):.3g} to {max(v):.3g} m/s over four tests, fitted against roll speed; the '
+            'difference to the strip exit speed is the forward slip, a few per cent here); '
+            + OTHER_METAL_CLAUSE + '. You can enter a law of this form under Tribology; it '
+            'takes the strip exit speed.')
+
+
+def boe20_flow_stress_pa(strip, entry_m, exit_m):
+    """Mean of the printed Ludwik law over the pass, ``A + B e1^n/(n+1)`` with
+    ``e1 = (2/sqrt(3)) ln(H/h)`` and zero prior strain, read as uniaxial [derived in SPEC25]."""
+    s = boe20.STRIPS[strip]
+    e1 = 2.0 / math.sqrt(3.0) * math.log(entry_m / exit_m)
+    n = s['ludwik_n']
+    return s['ludwik_a_pa'] + s['ludwik_b_pa'] * e1 ** n / (n + 1.0)
+
+
+def boe20_rows(test):
+    """The printed rows of one test as dicts (``boe20_data.ROW_FIELDS``), fastest first."""
+    return [dict(zip(boe20.ROW_FIELDS, r)) for r in boe20.ROWS[test]]
+
+
+class _Boe20Bite:
+    """The slab + Hitchcock state of one row as a function of friction (warm started at the
+    last converged contact radius; the fixed point is the same)."""
+
+    def __init__(self, test, row, cells):
+        t = boe20.TESTS[test]
+        self.strip = boe20.STRIPS[t['strip']]
+        self.row = row
+        self.cells = cells
+        h0, h1 = self.strip['entry_thickness_m'], row['exit_thickness_m']
+        self.flow_stress_pa = boe20_flow_stress_pa(t['strip'], h0, h1)
+        self.width = self.strip['width_m']
+        self.ratio = None
+        self.solves = 0
+        self.memo = {}
+
+    def __call__(self, mu):
+        """``{'forward_slip_fraction', 'force_per_width_n_m', 'torque_per_roll_per_width_n',
+        'contact_radius_ratio'}`` or ``{'refused': reason}``."""
+        if mu in self.memo:
+            return self.memo[mu]
+        s, r = self.strip, self.row
+        p = chatter.BitePass(s['entry_thickness_m'], r['exit_thickness_m'], self.width,
+                             boe20.WORK_ROLL_RADIUS_M, self.flow_stress_pa, mu,
+                             r['entry_tension_pa'], r['exit_tension_pa'])
+        self.solves += 1
+        try:
+            st = chatter.converged_bite_state(
+                p, cells=self.cells, max_radius_ratio=BOE20_MAX_RADIUS_RATIO,
+                roll_youngs_modulus_pa=boe20.ROLL_YOUNGS_MODULUS_PA,
+                roll_poisson_ratio=boe20.ROLL_POISSON_RATIO, start_radius_ratio=self.ratio)
+        except ValueError as exc:
+            out = {'refused': str(exc)}
+        else:
+            slab = st['slab']
+            self.ratio = st['contact_radius_ratio']
+            out = {'forward_slip_fraction': slab['forward_slip_fraction'],
+                   'force_per_width_n_m': slab['separating_force_n'] / self.width,
+                   'torque_per_roll_per_width_n': slab['torque_per_work_roll_nm'] / self.width,
+                   'contact_radius_ratio': st['contact_radius_ratio']}
+        self.memo[mu] = out
+        return out
+
+
+def _accept_edge(bite, ok, bad):
+    """The friction at the edge of what the model accepts, between an accepted ``ok`` and a
+    refused ``bad``, by bisection to ``BOE20_EDGE_TOLERANCE``; (edge, state there, refusal)."""
+    why = bite(bad)['refused']
+    while abs(bad - ok) > BOE20_EDGE_TOLERANCE:
+        mid = 0.5 * (ok + bad)
+        st = bite(mid)
+        if 'refused' in st:
+            bad, why = mid, st['refused']
+        else:
+            ok = mid
+    return ok, bite(ok), why
+
+
+def _pct(x):
+    return f'{100.0 * x:.3g} %'
+
+
+def _unreachable(status, key, target, edge, st, why):
+    above = status == 'NOT_REACHABLE_ABOVE_MODEL_LIMIT'
+    if key == 'forward_slip_fraction':
+        what, val, at = 'forward slip', _pct(target), _pct(st[key])
+    else:
+        what, val, at = 'roll force', f'{target / 1e6:.4g} MN/m', f'{st[key] / 1e6:.4g} MN/m'
+    reach = ('reaches before it refuses the pass' if above
+             else 'gives at the lowest friction it accepts')
+    sentence = (f'the measured {what} of {val} is {"above" if above else "below"} the {at} the '
+                f'model {reach} (friction {edge:.4g}, R\'/R {st["contact_radius_ratio"]:.3g})')
+    return {'status': status, 'friction_coefficient': None, 'model_limit': {
+        'friction_coefficient': edge, 'value': st[key], 'contact_radius_ratio':
+        st['contact_radius_ratio'], 'refusal_beyond': why}, 'sentence': sentence}
+
+
+def boe20_root(bite, key, target, start):
+    """Friction at which ``bite(mu)[key]`` equals ``target`` (L3): from ``start`` the search
+    steps by ``BOE20_MARCH_STEP`` towards a sign change inside ``BOE20_FRICTION_SEARCH``; a
+    refused state ends the march at the model's edge (bisection to ``BOE20_EDGE_TOLERANCE``),
+    where the target out of reach is its own status with the side named and the edge's value;
+    the bracket's two signs are verified before the Illinois iteration to
+    ``BOE20_ROOT_TOLERANCE``, and the residual is checked after (``BOE20_RESIDUAL``)."""
+    lo_s, hi_s = BOE20_FRICTION_SEARCH
+    a = start
+    sa = bite(a)
+    if 'refused' in sa:                       # a start the model refuses: the first accepted
+        k, n = 0, int(round((hi_s - lo_s) / BOE20_MARCH_STEP))
+        while 'refused' in sa and k <= n:
+            a = lo_s + k * BOE20_MARCH_STEP
+            sa = bite(a)
+            k += 1
+        if 'refused' in sa:
+            return {'status': 'NO_ACCEPTED_START', 'friction_coefficient': None,
+                    'sentence': 'the model refuses this pass at every friction of the search',
+                    'refusal': sa['refused']}
+    ga = sa[key] - target
+    step = BOE20_MARCH_STEP if ga < 0 else -BOE20_MARCH_STEP
+    while ga != 0:
+        b = min(hi_s, max(lo_s, a + step))
+        if b == a:
+            return {'status': 'NOT_FOUND_IN_SEARCH_RANGE', 'friction_coefficient': None,
+                    'side': 'above' if step > 0 else 'below',
+                    'sentence': 'no friction of the search range gives the measured value'}
+        sb = bite(b)
+        if 'refused' in sb:
+            edge, se, why = _accept_edge(bite, a, b)
+            ge = se[key] - target
+            if (ge < 0) == (ga < 0) and ge != 0:
+                return _unreachable('NOT_REACHABLE_ABOVE_MODEL_LIMIT' if step > 0 else
+                                    'NOT_REACHABLE_BELOW_MODEL_LIMIT', key, target, edge, se, why)
+            b, sb = edge, se
+        gb = sb[key] - target
+        if gb == 0 or (gb < 0) != (ga < 0):
+            break
+        a, ga = b, gb
+    else:
+        b, gb = a, 0.0
+    if gb == 0 or ga == 0:
+        x = b if gb == 0 else a
+        return _root_out(bite, key, target, x, 0)
+    lo, glo, hi, ghi = a, ga, b, gb
+    # the bracket [lo, hi] has opposite signs here: verified above (L3)
+    side, x = 0, a
+    for it in range(1, BOE20_ROOT_ITERATIONS + 1):
+        x = (lo * ghi - hi * glo) / (ghi - glo)
+        sx = bite(x)
+        if 'refused' in sx:
+            return {'status': 'NOT_CONVERGED', 'friction_coefficient': None,
+                    'sentence': 'the model refuses a state inside the bracket',
+                    'refusal': sx['refused']}
+        gx = sx[key] - target
+        if gx == 0:
+            break
+        if (gx < 0) == (ghi < 0):
+            hi, ghi = x, gx
+            if side == -1:
+                glo *= 0.5
+            side = -1
+        else:
+            lo, glo = x, gx
+            if side == 1:
+                ghi *= 0.5
+            side = 1
+        if abs(hi - lo) <= BOE20_ROOT_TOLERANCE:
+            break
+    else:
+        return {'status': 'NOT_CONVERGED', 'friction_coefficient': None,
+                'sentence': 'the root search did not converge'}
+    return _root_out(bite, key, target, x, it)
+
+
+def _root_out(bite, key, target, x, iterations):
+    st = bite(x)
+    res = st[key] - target
+    ok = abs(res) <= BOE20_RESIDUAL[key]
+    return {'status': 'FOUND' if ok else 'RESIDUAL_NOT_MET', 'friction_coefficient': x,
+            'residual': res, 'residual_tolerance': BOE20_RESIDUAL[key],
+            'iterations': iterations, **{k: v for k, v in st.items()}}
+
+
+def _linfit(xs, ys):
+    n = len(xs)
+    mx, my = math.fsum(xs) / n, math.fsum(ys) / n
+    sxx = math.fsum((x - mx) ** 2 for x in xs)
+    b = math.fsum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+    return my - b * mx, b
+
+
+def _rms_rel(ys, fs):
+    return math.sqrt(math.fsum(((f - y) / y) ** 2 for y, f in zip(ys, fs)) / len(ys))
+
+
+def boe20_fit(speeds_m_s, frictions):
+    """Plateau plus exponential ``mu = c + a exp(-v/v0)`` (``v0`` on the grid of
+    ``tr_checks.fit_exp``, linear least squares in (c, a)) and power ``mu = k v^-n`` (log-log),
+    each with its relative rms; ``v`` the printed roll speed [TR-BOE20 FT]."""
+    if len(speeds_m_s) < BOE20_FIT_MIN_POINTS:
+        return {'status': 'TOO_FEW_POINTS', 'points': len(speeds_m_s),
+                'minimum': BOE20_FIT_MIN_POINTS}
+    vs = [v * 60.0 for v in speeds_m_s]       # the grid is in m/min (tr_checks.fit_exp)
+    lo, hi, f = BOE20_E_FOLDING_GRID_M_MIN
+    best, v0, k = None, lo, 0
+    while v0 < hi:
+        xs = [math.exp(-v / v0) for v in vs]
+        c, a = _linfit(xs, frictions)
+        e = _rms_rel(frictions, [c + a * x for x in xs])
+        if best is None or e < best[0]:
+            best = (e, v0, c, a, k)
+        v0 *= f
+        k += 1
+    e, v0, c, a, kbest = best
+    c2, b2 = _linfit([math.log(v) for v in speeds_m_s], [math.log(m) for m in frictions])
+    pw = [math.exp(c2 + b2 * math.log(v)) for v in speeds_m_s]
+    return {'status': ('E_FOLDING_AT_THE_END_OF_THE_GRID' if kbest in (0, k - 1)
+                       else 'FITTED'), 'points': len(vs),
+            'plateau_exponential': {'plateau_friction': c, 'standstill_excess': a,
+                                    'e_folding_speed_m_s': v0 / 60.0, 'rms_relative': e},
+            'power': {'coefficient_at_1_m_s': math.exp(c2), 'exponent': -b2,
+                      'rms_relative': _rms_rel(frictions, pw)}}
+
+
+def _boe20_backout_uncached(test, cells):
+    rows = boe20_rows(test)
+    points, start_s, start_f = [], BOE20_START_FRICTION, BOE20_START_FRICTION
+    solves = 0
+    for row in rows:
+        bite = _Boe20Bite(test, row, cells)
+        fs = boe20_root(bite, 'forward_slip_fraction', row['forward_slip'], start_s)
+        ff = boe20_root(bite, 'force_per_width_n_m', row['force_per_width_n_m'], start_f)
+        if fs['status'] == 'FOUND':
+            start_s = fs['friction_coefficient']
+        if ff['status'] == 'FOUND':
+            start_f = ff['friction_coefficient']
+        solves += bite.solves
+        points.append({'roll_speed_m_s': row['roll_speed_m_s'],
+                       'roll_speed_m_min_as_printed': row['roll_speed_m_min'],
+                       'steady_flag_as_printed': row['steady_flag_as_printed'],
+                       'used': row['steady_flag_as_printed'] == 'Yes',
+                       'data_file': row['data_file'],
+                       'exit_thickness_m': row['exit_thickness_m'],
+                       'entry_tension_pa': row['entry_tension_pa'],
+                       'exit_tension_pa': row['exit_tension_pa'],
+                       'mean_flow_stress_pa': bite.flow_stress_pa,
+                       'measured': {k: row[k] for k in ('force_per_width_n_m', 'forward_slip',
+                                                        'torque_per_roll_per_width_n')},
+                       'friction_from_slip': fs, 'friction_from_force': ff})
+    used = [p for p in points if p['used'] and p['friction_from_slip']['status'] == 'FOUND']
+    fit = boe20_fit([p['roll_speed_m_s'] for p in used],
+                    [p['friction_from_slip']['friction_coefficient'] for p in used])
+    if fit['status'] != 'TOO_FEW_POINTS':
+        pe = fit['plateau_exponential']
+        for p, row in zip(points, rows):
+            mu = pe['plateau_friction'] + pe['standstill_excess'] * math.exp(
+                -p['roll_speed_m_s'] / pe['e_folding_speed_m_s'])
+            bite = _Boe20Bite(test, row, cells)
+            st = bite(mu)
+            solves += bite.solves
+            p['through_the_fitted_law'] = (
+                {'status': 'REFUSED', 'friction_coefficient': mu, 'refusal': st['refused']}
+                if 'refused' in st else dict(st, status='COMPUTED', friction_coefficient=mu))
+    return {'test': test, 'cells': cells, 'points': points, 'fit': fit, 'solves': solves}
+
+
+@functools.lru_cache(maxsize=None)
+def _boe20_backout_cached(test, cells):
+    return json.dumps(_boe20_backout_uncached(test, cells), allow_nan=False)
+
+
+def boe20_backout(test, cells=BOE20_CELLS):
+    """The back-out of one TR-BOE20 test (JSON-safe; computed once per (test, cells) in a
+    process and copied out, so ``run_all`` and ``table_rows`` do not recompute it)."""
+    if test not in boe20.ROWS:
+        raise ValueError(f'unknown TR-BOE20 test {test!r}; known: {", ".join(boe20.ROWS)}')
+    return json.loads(_boe20_backout_cached(test, cells))
+
+
+def _slowest_fastest(pts, which):
+    """(slowest, fastest) of the used points whose root ``which`` is FOUND (ties by the order
+    printed; the repeat rows near 22 m/min are both used)."""
+    found = [p for p in pts if p['used'] and p[which]['status'] == 'FOUND']
+    if not found:
+        return None, None
+    slow = min(found, key=lambda p: p['roll_speed_m_s'])
+    fast = max(found, key=lambda p: p['roll_speed_m_s'])
+    return slow, fast
+
+
+def _speed_words(p):
+    return f'{p["roll_speed_m_min_as_printed"]:g} m/min'
+
+
+def _boe20_case(case_id, test):
+    bo = boe20_backout(test)
+    t = boe20.TESTS[test]
+    strip = boe20.STRIPS[t['strip']]
+    rec = RECORDED.get(case_id, {})
+    pts = bo['points']
+    used = [p for p in pts if p['used']]
+    q, flags = [], {'OTHER_METAL_STEEL', 'PILOT_MILL', 'NO_STRAIN_RATE_TERM',
+                    'CONSTANT_MEAN_FLOW_STRESS', 'ROLL_ELASTIC_CONSTANTS_ASSUMED'}
+    band_rows = []
+
+    def row(name, unit, project, reference, label, verdict=None):
+        verdict = (NO_REFERENCE_VALUE if reference is None else verdict
+                   or (_band_verdict(project / reference) if project is not None else
+                       'RECORDED_DISCREPANCY'))
+        qq = _quantity(name, unit, project, rec.get(name) if project is not None else None,
+                       reference, label, row_verdict=verdict, recorded_on=RECORDED_ON_SPEC25_P1)
+        q.append(qq)
+        if reference is not None:
+            band_rows.append(qq)
+        return qq
+
+    s_slow, s_fast = _slowest_fastest(pts, 'friction_from_slip')
+    f_slow, f_fast = _slowest_fastest(pts, 'friction_from_force')
+    for tag, p in (('slowest_found', s_slow), ('fastest_found', s_fast)):
+        if p is None:
+            continue
+        fs = p['friction_from_slip']
+        row(f'friction_from_slip_{tag}', '1', fs['friction_coefficient'], None,
+            f'friction backed out from the measured forward slip at {_speed_words(p)}; R\'/R '
+            f'{fs["contact_radius_ratio"]:.3g}')
+        row(f'force_per_width_at_slip_friction_{tag}', 'N/m', fs['force_per_width_n_m'],
+            p['measured']['force_per_width_n_m'],
+            f'measured roll force per width at {_speed_words(p)} (MEASUREMENT, TR-BOE20 FT); '
+            'project: at the friction backed out from the measured forward slip')
+        row(f'torque_per_roll_per_width_at_slip_friction_{tag}', 'N',
+            fs['torque_per_roll_per_width_n'], p['measured']['torque_per_roll_per_width_n'],
+            f'measured torque per work roll per metre of strip width at {_speed_words(p)} '
+            '(MEASUREMENT, TR-BOE20 FT: the mean of the two rolls; where it is sensed is not '
+            'printed); project: at the friction backed out from the measured forward slip')
+    for tag, p in (('slowest_found', f_slow), ('fastest_found', f_fast)):
+        if p is None:
+            continue
+        ff = p['friction_from_force']
+        row(f'forward_slip_at_force_friction_{tag}', '1', ff['forward_slip_fraction'],
+            p['measured']['forward_slip'],
+            f'measured forward slip at {_speed_words(p)} (MEASUREMENT, TR-BOE20 FT; method and '
+            'uncertainty not printed); project: at the friction backed out from the measured '
+            f'roll force ({ff["friction_coefficient"]:.4g})')
+    ratios = [p['friction_from_slip']['force_per_width_n_m'] / p['measured'][
+        'force_per_width_n_m'] for p in used if p['friction_from_slip']['status'] == 'FOUND']
+    if ratios:
+        row('force_rms_ratio_error_at_slip_friction', '1',
+            math.sqrt(math.fsum((r - 1.0) ** 2 for r in ratios) / len(ratios)), None,
+            f'rms of (model force / measured force - 1) over the {len(ratios)} steady rows '
+            'where the measured forward slip is reached; no published value')
+    trend = None
+    if s_slow is not None and s_fast is not s_slow:
+        model = (s_fast['friction_from_slip']['force_per_width_n_m']
+                 / s_slow['friction_from_slip']['force_per_width_n_m'] - 1.0)
+        meas = (s_fast['measured']['force_per_width_n_m']
+                / s_slow['measured']['force_per_width_n_m'] - 1.0)
+        trend = (model, meas)
+        opposite = (model < 0) != (meas < 0)
+        if opposite:
+            flags.add('FORCE_TREND_OPPOSITE_TO_THE_MEASURED')
+        row('force_change_slowest_to_fastest_found_at_slip_friction', '1', model,
+            meas if meas != 0 else None,
+            f'measured change of the roll force from {_speed_words(s_slow)} to '
+            f'{_speed_words(s_fast)} (MEASUREMENT, TR-BOE20 FT); project: the same at the '
+            'friction backed out from the forward slip at each speed; opposite signs are a '
+            'recorded discrepancy whatever the ratio',
+            'RECORDED_DISCREPANCY' if opposite else None)
+    fit = bo['fit']
+    if fit['status'] != 'TOO_FEW_POINTS':
+        pe, pw = fit['plateau_exponential'], fit['power']
+        lab = (f'fitted to the friction backed out from the forward slip at the {fit["points"]} '
+               'steady rows where it is reached, against the printed roll speed (not the strip '
+               'exit speed: the difference is the forward slip, a few per cent here); no '
+               f'published value; fit {fit["status"]}')
+        row('friction_law_plateau_exponential_rms', '1', pe['rms_relative'], None, lab)
+        row('friction_law_e_folding_speed_m_s', 'm/s', pe['e_folding_speed_m_s'], None, lab)
+        row('friction_law_power_rms', '1', pw['rms_relative'], None, lab)
+    else:
+        flags.add('TOO_FEW_POINTS_FOR_A_LAW_FIT')
+    not_reached = [p for p in used if p['friction_from_slip']['status'] != 'FOUND']
+    not_reached_f = [p for p in used if p['friction_from_force']['status'] != 'FOUND']
+    if not_reached:
+        flags.add('MEASURED_SLIP_NOT_REACHED_AT_SOME_SPEEDS')
+    if not_reached_f:
+        flags.add('MEASURED_FORCE_NOT_REACHED_AT_SOME_SPEEDS')
+    radii = [p[k]['contact_radius_ratio'] for p in pts for k in ('friction_from_slip',
+                                                                  'friction_from_force')
+             if p[k]['status'] == 'FOUND']
+    radii += [p[k]['model_limit']['contact_radius_ratio'] for p in pts
+              for k in ('friction_from_slip', 'friction_from_force') if 'model_limit' in p[k]]
+    if radii and max(radii) > BOE20_ENVELOPE_RATIO:
+        flags.add('HITCHCOCK_RATIO_BEYOND_REVIEWED_ENVELOPE')
+    outside = [x for x in band_rows if x['row_verdict'] == 'RECORDED_DISCREPANCY']
+    verdict = 'RECORDED_DISCREPANCY' if outside or not_reached else 'WITHIN_AGREEMENT_BAND'
+    flags.add('ONE_FRICTION_DOES_NOT_GIVE_BOTH_SIGNALS' if any(
+        x['name'].startswith(('force_per_width_at', 'forward_slip_at'))
+        for x in outside) else 'ONE_FRICTION_GIVES_BOTH_SIGNALS_WITHIN_THE_BAND')
+    inputs = {
+        'test': test, 'strip': t['strip'], 'grade_as_printed': strip['grade'],
+        'entry_thickness_m': strip['entry_thickness_m'], 'strip_width_m': strip['width_m'],
+        'work_roll_radius_m': boe20.WORK_ROLL_RADIUS_M, 'lubricant': t['lubricant'],
+        'oil_temperature_degc': t['oil_temperature_degc'], 'where': t['where'],
+        'ludwik_law_pa': [strip['ludwik_a_pa'], strip['ludwik_b_pa'], strip['ludwik_n']],
+        'rows': 'physicroll.boe20_data.ROWS (every row as printed)',
+        'model': 'chatter.converged_bite_state: slab + Hitchcock fixed point',
+        'cells': BOE20_CELLS, 'max_radius_ratio': BOE20_MAX_RADIUS_RATIO,
+        'friction_search': list(BOE20_FRICTION_SEARCH), 'solves': bo['solves'],
+        'assumed': [
+            {'name': 'roll Young modulus and Poisson ratio',
+             'value': [boe20.ROLL_YOUNGS_MODULUS_PA, boe20.ROLL_POISSON_RATIO],
+             'why': 'the roll material is not printed; the thesis assumes the same "classical '
+                    'values of steel"'},
+            {'name': 'mean flow stress over the pass, held through the bite',
+             'value': [min(p['mean_flow_stress_pa'] for p in pts),
+                       max(p['mean_flow_stress_pa'] for p in pts)],
+             'why': 'the mean of the printed Ludwik law over each row\'s pass with zero prior '
+                    'strain, read as uniaxial [derived in SPEC25]; no rate or temperature term'}],
+        'not_given_by_the_source': [
+            'a strain-rate term of the flow stress ("not measured")', 'the roll material',
+            'the method and the uncertainty of the forward-slip measurement',
+            'a gauged exit thickness (computed from the elongation)', 'motor power',
+            'the mill modulus']}
+    left_out = [p for p in pts if not p['used']]
+    notes = [
+        f'Inputs as printed [TR-BOE20 FT, {t["where"]}], every row on its own: entry and exit '
+        f'tension, the exit gauge (the thesis computes it from the measured elongation by '
+        'volume constancy; it is not gauged), the measured force, forward slip and torque per '
+        f'work roll per metre of width; strip {strip["width_m"] * 1e3:g} mm wide, '
+        f'{strip["entry_thickness_m"] * 1e3:g} mm entry gauge, work roll 391 mm, pure oil '
+        f'{t["lubricant"]} at {t["oil_temperature_degc"]:g} degC.',
+        'ASSUMED or derived (see inputs.assumed): roll modulus 210 GPa and Poisson ratio 0.3, '
+        'the thesis\'s own assumption; the mean flow stress of the printed Ludwik law over each '
+        'pass [derived in SPEC25], held constant through the bite.',
+        'Not printed in the thesis, so not in the model: a strain-rate term ("not measured"), '
+        'the roll material, how the forward slip was measured and its uncertainty (the only '
+        'printed repeat: 3 % in force and 8 % in forward slip between two nominally identical '
+        'tests at 400 m/min, Chap. 5 footnote 1), motor power.',
+        'Method: per row the friction at which the model gives the measured forward slip (then '
+        'the force and torque there) and the one at which it gives the measured force (then the '
+        'slip there): a bracket with both signs verified before the Illinois iteration to 1e-7 '
+        'in friction, the residual checked after (1 % of the printed rounding); a value the '
+        'model cannot reach gets its status and the edge of what the model accepts (bisection '
+        'to 1e-5), never a clamped value. 128 cells (the change to 256 cells is checked in '
+        'tests/test_benchmarks.py); R\'/R up to 3 accepted, beyond the reviewed 1.5.',
+        'The law forms are fitted against the printed roll speed (the mean peripheral speed of '
+        'the rolls), not the strip exit speed that tribology.speed_law takes; the difference is '
+        'the forward slip, ' + _pct(min(p['measured']['forward_slip'] for p in used)) + ' to '
+        + _pct(max(p['measured']['forward_slip'] for p in used)) + ' here.']
+    if left_out:
+        notes.append('Listed and left out of the fit and of the rows: ' + ', '.join(
+            f'{_speed_words(p)} (steady flag "{p["steady_flag_as_printed"]}" as printed)'
+            for p in left_out) + '.')
+    for p in used:
+        for k, what in (('friction_from_slip', 'slip'), ('friction_from_force', 'force')):
+            if p[k]['status'] != 'FOUND':
+                notes.append(f'At {_speed_words(p)} no friction gives the measured {what}: '
+                             f'{p[k]["sentence"]}.')
+    note = _boe20_note(test, strip, pts, used, s_slow, s_fast, trend, not_reached)
+    title = f'Steel pilot mill, speed effect (TR-BOE20 test {test})'
+    return dict(_case(case_id, title, boe20.SOURCE, boe20.SOURCE_ID, boe20.READ_STATUS,
+                      'MEASUREMENT', inputs, notes, q, verdict, note, sorted(flags)),
+                points=pts, law_fit=fit)
+
+
+def _boe20_note(test, strip, pts, used, s_slow, s_fast, trend, not_reached):
+    """One sentence per case (L21: steel, pilot mill and the clause)."""
+    thin = strip['entry_thickness_m'] < 1e-3
+    ratios = [p['friction_from_slip']['force_per_width_n_m'] / p['measured'][
+        'force_per_width_n_m'] for p in used if p['friction_from_slip']['status'] == 'FOUND']
+    lo, hi = (min(ratios), max(ratios)) if ratios else (None, None)
+    head = ('Steel pilot mill, thin hard strip' if thin else
+            'Steel pilot mill, thick soft strip') + ', on the printed tensions: '
+    if ratios:
+        body = (f'with friction backed out from the forward slip the force is {lo:.3g} to '
+                f'{hi:.3g} times the measured')
+    else:
+        body = 'the model does not reach the measured forward slip at any steady row'
+    sr = [p['friction_from_force']['forward_slip_fraction'] / p['measured']['forward_slip']
+          for p in used if p['friction_from_force']['status'] == 'FOUND']
+    if sr:
+        body += (f'; with friction backed out from the force the forward slip is '
+                 f'{min(sr):.3g} to {max(sr):.3g} times the measured')
+    if not_reached:
+        top = max(p['roll_speed_m_min_as_printed'] for p in not_reached)
+        body += (f'; at {top:g} m/min and below the model cannot reach the measured forward '
+                 'slip at all')
+    if trend is not None and (trend[0] < 0) != (trend[1] < 0):
+        body += (f'; from {_speed_words(s_slow)} to {_speed_words(s_fast)} the model\'s force '
+                 f'{"falls" if trend[0] < 0 else "rises"} by {abs(trend[0]) * 100:.2g} % where '
+                 f'the measured force {"rises" if trend[1] > 0 else "falls"} by '
+                 f'{abs(trend[1]) * 100:.2g} %: the model has no strain-rate term (register '
+                 'L-DYN-10)')
+    return head + body + '; ' + OTHER_METAL_CLAUSE + '.'
+
+
 _CASES = {'BT-V1': _bt_v1, 'BT-V2-R89': lambda: _bt_v2('BT-V2-R89', 0.089),
           'BT-V2-R135': lambda: _bt_v2('BT-V2-R135', 0.135),
           'BT-V3-FIG1-140UM': _bt_v3_fig1, 'BT-V3-EQ29': _bt_v3_eq29, 'SS-V2': _ss_v2,
@@ -2008,7 +2612,8 @@ _CASES = {'BT-V1': _bt_v1, 'BT-V2-R89': lambda: _bt_v2('BT-V2-R89', 0.089),
           'SS-V2-LOCAL-PLATE': _ss_v2_local_plate, 'SS-V2-WIDE-STRIP': _ss_v2_wide_strip,
           'SS-V3-WIDE-STRIP': _ss_v3_wide_strip, 'SS-V14': _ss_v14_foil_factor,
           'BT-G13-SPEED-EFFECT': _bt_g13_speed_effect,
-          'P3-JIA11-T2-KISS': _p3_jia11_t2_kiss, 'P3-MAS83-F17-KISS': _p3_mas83_f17_kiss}
+          'P3-JIA11-T2-KISS': _p3_jia11_t2_kiss, 'P3-MAS83-F17-KISS': _p3_mas83_f17_kiss,
+          **{cid: functools.partial(_boe20_case, cid, test) for cid, test in BOE20_CASES}}
 
 
 def run_case(case_id: str) -> dict:

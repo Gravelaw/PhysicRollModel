@@ -28,7 +28,9 @@ two RULE CHECKS, each a status and a plain sentence:
 - **Pinholes**: the ACCEPTANCE limit the product must meet at the final gauge, by product
   standard and grade (``band_products.PINHOLE_LIMITS``): GB/T 3198-2020 [PK-S14; the pinhole
   table is a third-party transcription, V], GB/T 33143-2022 [BF-S2 EX], T/ZZB 2638-2022
-  [BG-G3 FT]. MISSING in every source: any table relating pinhole count to gauge for a given
+  [BG-G3 FT]; and, only when entered as ``pinhole_standard`` (no product maps to them, so the
+  committed results are unchanged), IS 16011:2012 [PQF-IS16011 FT] and T/ZZB 1203-2019
+  [PQF-TZZB1203 FT]. MISSING in every source: any table relating pinhole count to gauge for a given
   stock, alloy or oil filtration grade; any filtration-grade data. The rule states the
   applicable limit; it does not predict pinholes.
 
@@ -215,10 +217,13 @@ def alloy_designation(alloy):
 def pinhole_band(table, gauge_m):
     """The band of ``table`` that holds ``gauge_m``: closed ends within ``GAUGE_TOL_M``; at an
     end shared by two bands the LOWER band [D, SPEC23: analyst choice]; None when no band holds
-    it (no extrapolation)."""
+    it (no extrapolation). A band marked ``high_exclusive`` (the standard says "below" that
+    gauge, T/ZZB 1203-2019) ends GAUGE_TOL_M short of its upper end, so the end belongs to the
+    band above it."""
     hits = [b for b in table['bands']
             if (b['low_m'] is None or gauge_m >= b['low_m'] - GAUGE_TOL_M)
-            and gauge_m <= b['high_m'] + GAUGE_TOL_M]
+            and (gauge_m < b['high_m'] - GAUGE_TOL_M if b.get('high_exclusive')
+                 else gauge_m <= b['high_m'] + GAUGE_TOL_M)]
     if not hits:
         return None
     return min(hits, key=lambda b: b['high_m'])

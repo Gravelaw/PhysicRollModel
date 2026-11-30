@@ -58,7 +58,9 @@ class IntegrityTests(unittest.TestCase):
     def test_sources_have_urls_and_valid_status(self):
         for sid, s in sources().items():
             self.assertEqual(sid, s.id)
-            self.assertRegex(sid, r'^((BF|PK|HX)-S\d+b?|BG-G\d+|PT-T\d+|TM-LB\d+)$')   # TM-: SPEC17
+            # TM-: SPEC17; PQF-, PQS-, P4-, TM-LC: the product-requirements reports (SPEC24)
+            self.assertRegex(sid, r'^((BF|PK|HX)-S\d+b?|BG-G\d+|PT-T\d+|TM-L[BC]\d+|'
+                                  r'PQ[FS]-[A-Z0-9]+|P4-[A-Z0-9]+)$')
             self.assertTrue(s.urls)
             for u in s.urls:
                 self.assertRegex(u, r'^https?://\S+$')
@@ -85,6 +87,9 @@ class IntegrityTests(unittest.TestCase):
             for s in f.sources:
                 self.assertIn(s, src)
             if not f.sources:
+                if isinstance(f, bp.RejectLimit):       # "no number found": an absence
+                    self.assertEqual(f.limits, ())
+                    continue
                 self.assertIsInstance(f, Statement)
                 self.assertTrue(f.topic == 'not_found' or f.read_status == 'memory_unverified')
             own = getattr(f, 'read_status', None)
@@ -651,6 +656,115 @@ class GradeTableTests(unittest.TestCase):
             self.assertTrue(product(p).evidence)
         self.assertNotIn('cell_case', [p for p in product_ids() if 'case' in p])
         self.assertIn('not foil', bp.CELL_CASE_STOCK.text)
+
+
+class CorrectionTests(unittest.TestCase):
+    """The 15 statements the product-requirements reports contradict or qualify (SPEC24
+    package 1): each new statement with its source; the memory-only entry gone; every value the
+    product survey reads kept."""
+
+    def _texts(self, p, field):
+        return [(s.text, s.sources) for s in getattr(p, field)]
+
+    def _has(self, p, field, needle, source):
+        hits = [s for s in getattr(p, field) if needle in s.text]
+        self.assertEqual(len(hits), 1, (p.id, field, needle))
+        self.assertIn(source, hits[0].sources)
+        return hits[0]
+
+    def test_listed_once_each(self):
+        self.assertEqual([c['number'] for c in bp.CATALOGUE_CORRECTIONS], list(range(1, 16)))
+        for c in bp.CATALOGUE_CORRECTIONS:
+            for s in c['sources']:
+                self.assertIn(s, sources())
+
+    def test_foil_items(self):
+        p = product('battery_collector_foil')                                          # 1
+        jis = [s for s in p.standards if s.name.startswith('JIS H 4160')]
+        self.assertEqual(len(jis), 1)
+        self.assertEqual(jis[0].sources, ('PQF-JIS4160',))
+        for want in ('1085, 1070, 1050, 1N30, 1100, 3003, 3004, 8021 and 8079', '±10 %',
+                     'no tensile table', 'no pinhole number'):
+            self.assertIn(want, jis[0].text)
+        nf = [s.text for s in p.not_found]
+        self.assertIn('EN 546-3 tolerance values.', nf)
+        self.assertFalse([t for t in nf if 'JIS H 4160' in t])
+        self.assertFalse([s for s in bp._all_facts() if getattr(s, 'read_status', None)
+                          == 'memory_unverified' and 'JIS H 4160' in getattr(s, 'text', '')])
+        p = product('household_foil_heavy_duty')                                       # 2
+        s = self._has(p, 'other_requirements', 'hanging length of at most 2 m', 'PQF-EN5464')
+        self.assertIn('no burst value', s.text)
+        self.assertEqual(s.values[0].high, 2.0)
+        self.assertFalse([t for t in p.not_found if 'burst' in t.text])
+        p = product('capacitor_anode_foil_low_voltage')                                # 3
+        s = self._has(p, 'disagreements', 'cathode row', 'PQF-GB3615')
+        self.assertIn('0.050–0.150 mm', s.text)
+        self.assertEqual((p.final_gauge_m.low, p.final_gauge_m.high,
+                          p.final_gauge_m.sources), (6e-05, 0.00011, ('BF-S37',)))
+        p = product('container_foil_wrinkle_wall')                                     # 4
+        self._has(p, 'caveats', 'no H21 column', 'PQF-EN5462')
+        self.assertEqual([t.name for t in p.tempers], ['H21', 'H22', 'H24'])
+        self.assertEqual(p.alloys[0].name, '8006')
+        p = product('household_foil')                                                  # 5
+        s = self._has(p, 'caveats', '80–135 MPa at 6–10 µm', 'PQF-EN5462')
+        self.assertIn('85–140 MPa at 10–25 µm', s.text)
+        r8006 = [x for x in p.strength if x.alloys == ('8006',)][0].rm_pa
+        self.assertEqual((r8006.low, r8006.high), (85e6, 140e6))
+        p = product('pharma_blister_lidding')                                          # 6
+        self._has(p, 'pinholes', 'IS 16011 guideline', 'PQF-IS16011')
+        self._has(p, 'pinholes', '0 per m² at 25–30 µm', 'PK-S20')
+        self._has(p, 'disagreements', 'IS 16011 guideline is looser', 'PQF-IS16011')
+        p = product('pharma_strip_pack_foil')                                          # 7
+        self._has(p, 'caveats', 'strip-pack foil as 30–40 µm', 'PQF-IS16011')
+        self.assertEqual((p.final_gauge_m.low, p.final_gauge_m.high), (2e-05, 5e-05))
+        p = product('battery_tab_foil')                                                # 8
+        self._has(p, 'caveats', 'strip of 0.1–0.4 mm', 'PQF-TAB22')
+        self.assertEqual((p.final_gauge_m.low, p.final_gauge_m.high), (3e-05, 0.0001))
+
+    def test_strip_items(self):
+        p = product('closure_sheet')                                                   # 9, 11
+        a8011 = [a for a in p.alloys if a.name == '8011'][0]
+        self.assertEqual(a8011.sources, ('HX-S39', 'PQS-YS91', 'PQS-GB40319'))
+        s8011 = [x for x in p.strength if x.alloys == ('8011',)][0]
+        self.assertNotIn('HX-S38', s8011.sources)
+        self.assertEqual((s8011.rm_pa.low, s8011.rm_pa.high), (130e6, 165e6))
+        self._has(p, 'caveats', '3105-H19, 3105-H25 and 5352-H26', 'HX-S38')
+        s = self._has(p, 'flatness_requirement', 'buckle height to length ≤1 %', 'HX-S38')
+        self.assertEqual(s.values[0].high, 3.2e-3)
+        self.assertEqual(p.alloys[0].name, '8011')
+        p = product('can_body_stock')                                                  # 10, 13
+        s = self._has(p, 'other_requirements', 'own free-draw mini die test', 'PQS-HUM04')
+        self.assertEqual([(v.low, v.high) for v in s.values], [(None, 0.04), (None, 0.03),
+                                                               (0.005, 0.03)])
+        self._has(p, 'route', 'three-stand tandem', 'PQS-WIN99')
+        p2 = product('can_end_stock')
+        self._has(p2, 'route', 'six-high', 'PQS-MOR13')
+        for q in (p, p2):
+            self.assertEqual((q.rolled_mode, q.schedules), ('not_published', ()))
+        for pid in ('brazing_sheet_tube', 'brazed_fin_stock'):                          # 12
+            q = product(pid)
+            self.assertIs(self._has(q, 'other_requirements', 'JIS Z 3263 Table 10',
+                                    'PQS-JISZ3263'), bp.CLAD_RATIO_JIS)
+            self.assertFalse([t for t in q.not_found if 'Clad-ratio' in t.text])
+        q = product('brazing_sheet_tube')
+        self._has(q, 'route', 'six passes to 0.3 mm', 'PQS-KRO24')
+        self.assertEqual(q.schedules, ())
+        self.assertFalse([t for t in q.not_found if 'A pass schedule' in t.text])
+        q = product('litho_sheet')
+        s = self._has(q, 'flatness_requirement', 'not above 6 I-units', 'PQS-GB32183')
+        self.assertEqual(s.values[0].high, 6.0)
+        self.assertTrue([t for t in q.not_found if 'fin stock (one vendor value' in t.text])
+        q = product('hvac_fin_stock')                                                  # 14
+        self.assertEqual(q.alloys[0].name, '8011')
+        names = [a.name for a in q.alloys]
+        self.assertIn('7072', names)
+        self.assertIn('8006', names)
+        self._has(q, 'caveats', 'removed 8006 and added 7072', 'PQS-YS951')
+        q = product('litho_sheet')                                                     # 15
+        s = self._has(q, 'disagreements', 'Ra 0.2–0.5 µm', 'P4-PIT')
+        self.assertIn('HX-S34', s.sources)
+        rr = q.work_roll_roughness[0].values[0]
+        self.assertEqual((rr.low, rr.high), (7e-8, 1.8e-7))
 
 
 class PackagedSurveyDefaultsTests(unittest.TestCase):

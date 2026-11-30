@@ -4465,6 +4465,7 @@
         "mean_flow_stress_pa": 270000000.0
       }
     ],
+    "setup_check": null,
     "spans": {
       "entry_span_length_m": 4.0,
       "exit_span_length_m": 4.0,
@@ -5915,6 +5916,7 @@
         "critical_exit_speed_m_s": 10.930380198128585,
         "critical_exit_speed_without_bite_damping_m_s": 3.018870070634419,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 15000000.0,
         "entry_thickness_m": 0.0022,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 5.98624036000488e-07,
@@ -5926,6 +5928,7 @@
         "label": "P1 2.20->1.40 mm",
         "mean_flow_stress_pa": 155742991.67395732,
         "onset_frequency_hz": 140.7202799512204,
+        "onset_frequency_without_bite_damping_hz": 140.09950185104793,
         "onset_strip_pitch_m": 0.07767451999042013,
         "pitch_at_operating_speed_m": 0.021318888798685782,
         "reduction_fraction": 0.3636363636363637,
@@ -5956,6 +5959,7 @@
         "critical_exit_speed_m_s": 13.726725396976455,
         "critical_exit_speed_without_bite_damping_m_s": 3.6702872489812837,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 20000000.0,
         "entry_thickness_m": 0.0014,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 4.2067305086773747e-07,
@@ -5967,6 +5971,7 @@
         "label": "P2 1.40->0.90 mm",
         "mean_flow_stress_pa": 222614105.25125036,
         "onset_frequency_hz": 157.26555428946378,
+        "onset_frequency_without_bite_damping_hz": 156.84884729040505,
         "onset_strip_pitch_m": 0.08728373774533599,
         "pitch_at_operating_speed_m": 0.031793357563837374,
         "reduction_fraction": 0.35714285714285715,
@@ -5997,6 +6002,7 @@
         "critical_exit_speed_m_s": 15.553523138143605,
         "critical_exit_speed_without_bite_damping_m_s": 4.635811628111625,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 20000000.0,
         "entry_thickness_m": 0.0009,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 3.166892596695736e-07,
@@ -6008,6 +6014,7 @@
         "label": "P3 0.90->0.60 mm",
         "mean_flow_stress_pa": 252774109.15771082,
         "onset_frequency_hz": 171.75572945283287,
+        "onset_frequency_without_bite_damping_hz": 171.4886862502491,
         "onset_strip_pitch_m": 0.09055606580166442,
         "pitch_at_operating_speed_m": 0.04366666558311018,
         "reduction_fraction": 0.33333333333333337,
@@ -6038,6 +6045,7 @@
         "critical_exit_speed_m_s": 16.16733930106215,
         "critical_exit_speed_without_bite_damping_m_s": 5.536347075336496,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 25000000.0,
         "entry_thickness_m": 0.0006,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 2.576148146166396e-07,
@@ -6049,6 +6057,7 @@
         "label": "P4 0.60->0.42 mm",
         "mean_flow_stress_pa": 267564410.3623847,
         "onset_frequency_hz": 181.69984756633207,
+        "onset_frequency_without_bite_damping_hz": 181.5071327567238,
         "onset_strip_pitch_m": 0.08897827663372164,
         "pitch_at_operating_speed_m": 0.05503581942384052,
         "reduction_fraction": 0.29999999999999993,
@@ -6079,6 +6088,7 @@
         "critical_exit_speed_m_s": 15.837755749524554,
         "critical_exit_speed_without_bite_damping_m_s": 5.944415058315372,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 25000000.0,
         "entry_thickness_m": 0.00042,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 2.1098639025976292e-07,
@@ -6090,6 +6100,7 @@
         "label": "P5 0.42->0.30 mm",
         "mean_flow_stress_pa": 276199685.77377874,
         "onset_frequency_hz": 188.4707153183587,
+        "onset_frequency_without_bite_damping_hz": 188.30607103708735,
         "onset_strip_pitch_m": 0.08403297946193881,
         "pitch_at_operating_speed_m": 0.06897623314073391,
         "reduction_fraction": 0.2857142857142858,
@@ -6121,6 +6132,7 @@
         "critical_exit_speed_m_s": 13.845949336996423,
         "critical_exit_speed_without_bite_damping_m_s": 5.159625839460436,
         "critical_status": "UNSTABLE_ABOVE_CRITICAL_SPEED",
+        "critical_status_without_bite_damping": "UNSTABLE_ABOVE_CRITICAL_SPEED",
         "entry_tension_pa": 25000000.0,
         "entry_thickness_m": 0.0003,
         "exit_ripple_per_um_runout_at_work_roll_2x_m": 1.7127722629777335e-07,
@@ -6132,6 +6144,7 @@
         "label": "P6 0.30->0.21 mm",
         "mean_flow_stress_pa": 282563878.396454,
         "onset_frequency_hz": 191.19187992529885,
+        "onset_frequency_without_bite_damping_hz": 191.0054272584295,
         "onset_strip_pitch_m": 0.07241912858645574,
         "pitch_at_operating_speed_m": 0.06276417180838724,
         "reduction_fraction": 0.29999999999999993,
@@ -6940,6 +6953,11 @@
       "status": "LOCAL_GAP_EFFECT_NOT_NEGLIGIBLE",
       "threshold_basis": "ANALYST_CHOICE (1e-3); even smaller local gap differences can show as flatness defects."
     }
+  },
+  "setup_check": {
+    "not_supplied": true,
+    "reason": "setup_check is null or absent",
+    "status": "NOT_SUPPLIED"
   },
   "signatures": {
     "catalogue": [

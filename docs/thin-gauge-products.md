@@ -4,11 +4,11 @@
 
 ## What this is and is not
 
-This is a literature survey of thin-gauge aluminium products: gauges, alloys, tempers, properties, rolling routes, quality requirements and named band or streak defects. Every value is quoted from five research reports (battery and electronics foil, a second battery report on alloy and temper by gauge, process temperatures, packaging and household foil, heat-exchanger stock, litho and other strip) and carries its source ids. It is not a validation: nothing here was measured on a plant, vendor and trade pages are low-confidence, and several standards were read from previews only. A value inside a published span is not evidence that a pass is good.
+This is a literature survey of thin-gauge aluminium products: gauges, alloys, tempers, properties, rolling routes, quality requirements and named band or streak defects. Every value is quoted from the research reports (battery and electronics foil, a second battery report on alloy and temper by gauge, process temperatures, packaging and household foil, heat-exchanger stock, litho and other strip, and the two reports on what each product is rejected on, for foil and for strip) and carries its source ids. It is not a validation: nothing here was measured on a plant, vendor and trade pages are low-confidence, and several standards were read from previews only. A value inside a published span is not evidence that a pass is good.
 
 Per-pass reductions are computed by `physicroll.band_products` from the published gauge sequences as 1 − h_exit/h_entry (per sheet for a doubled pass); a block of n passes shows its total and the equal-split mean 1 − (h_exit/h_entry)^(1/n). Ranges are kept as ranges, and the reports' disagreements and "not found" lists are kept below.
 
-Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report. A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
+Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities. A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
 
 | Read status | Meaning | Report tags mapped onto it |
 |---|---|---|
@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 27 products, 1214 sourced facts, 210 sources. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 27 products, 1757 sourced facts, 259 sources, 176 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -46,11 +46,11 @@ Catalogue: 27 products, 1214 sourced facts, 210 sources. Status: LITERATURE_SURV
 | Container foil, retortable | 70–120 µm [PK-S17] | 8026, 3305 [PK-S17] | O [PK-S17] | single | not published (general foil span applies) | No requirement beyond gauge, alloy and temper given (vendor page). [PK-S17] |
 | Brazed automotive fin stock (radiator, condenser, evaporator, heater, CAC) | 0.04–0.2 mm [HX-S4, HX-S7, HX-S16] | 3003, mod-3003, TRC Al-Si-Fe-Mn-Zn, 6063, 4343, 4045, 4004, 4104 [HX-S1, HX-S2, HX-S10, HX-S11, HX-S12] | H14, H16, H18 [HX-S1, HX-S12] | not published | not published | Pre-braze H14 Rm 150–210 MPa; post-braze Rp 40–65 MPa; sag 15–35 mm. [HX-S10, HX-S11, HX-S1, HX-S3, HX-S9] |
 | Brazing sheet (tube, header, plate) | 0.2–0.4 mm [HX-S14, HX-S12, HX-S2] | 3003, mod-3003, 3005, mod-6063, 4343, 4045, 4047, 7072, … [HX-S1, HX-S2] | H24, H14, O [HX-S1, HX-S12] | not published | not published | Post-braze Rp 40–90 MPa, Rm 110–190 MPa. [HX-S1] |
-| HVAC fin stock (mechanically assembled) | 0.08–0.2 mm [HX-S20] | 8011, 1100, 1200, 3102, 8006, 1030B, 1050A, 8079 [HX-S2, HX-S20] | O, H22, H24, H26 [HX-S20] | not published | 33.7–61.1 % [computed from HX-S21, HX-S22, HX-S23] | 8011-H22: Rm 100–135 MPa, A ≥17–22 %, Erichsen ≥6.0 mm. [HX-S20] |
+| HVAC fin stock (mechanically assembled) | 0.08–0.2 mm [HX-S20] | 8011, 1100, 1200, 3102, 8006, 1030B, 1050A, 8079, … [HX-S2, HX-S20, PQS-YS951] | O, H22, H24, H26 [HX-S20] | not published | 33.7–61.1 % [computed from HX-S21, HX-S22, HX-S23] | 8011-H22: Rm 100–135 MPa, A ≥17–22 %, Erichsen ≥6.0 mm. [HX-S20] |
 | Lithographic sheet | 0.1–0.5 mm [HX-S25, HX-S35] | 1050, 1050A, 1052, 1060, 1070, 1200, 3103, Al-Fe-Mg 0.1–1.0 % grades [HX-S25, HX-S26, HX-S28, HX-S36] | H18, H19 [HX-S25] | single | 45.0–60.0 % [computed from HX-S25] | Streak-free electrograining; strip Ra 0.15–0.25 µm. [HX-S34] |
-| Can body stock | 0.254–0.33 mm [HX-S38] | 3104, 3004 [HX-S38] | H19 [HX-S38] | not published | not published | YS 255–296 MPa; ±5 µm; earing ≤4 %. [HX-S38] |
+| Can body stock | 0.254–0.33 mm [HX-S38] | 3104, 3004 [HX-S38] | H19 [HX-S38] | not published | not published | YS 255–296 MPa; ±5 µm; earing ≤3 % (standard), 0.5–3 % (can makers), ≤4 % in one producer's own test. [HX-S38, PQS-GB40319, PQS-HUM04] |
 | Can end and tab stock | 0.198–0.38 mm [HX-S38] | 5182, 5042, 5052 [HX-S38] | H19, H39, H48 [HX-S38] | not published | not published | Coated 5182-H48: UTS ≥365 MPa, YS 331–362 MPa; ±5 µm; edge wave ≤3.2 mm. [HX-S38] |
-| Closure sheet | 0.15–0.3 mm [HX-S38, HX-S39] | 8011, 3105, 5352 [HX-S38, HX-S39] | H14, H16, H19, H25 [HX-S38, HX-S39] | not published | not published | 8011-H14/16 Rm 130–165 MPa; 3105-H19 234–259 MPa; earing ≤3–4 %. [HX-S38, HX-S39] |
+| Closure sheet | 0.15–0.3 mm [HX-S38, HX-S39] | 8011, 3105, 5352 [HX-S39, PQS-YS91, PQS-GB40319, HX-S38] | H14, H16, H19, H25 [HX-S38, HX-S39] | not published | not published | 8011-H14/16 Rm 130–165 MPa; 3105-H19 234–259 MPa; earing ≤3–4 %. [HX-S38, HX-S39, PQS-YS91, PQS-GB40319] |
 | Transformer strip and cable foil | 0.08–3.5 mm [HX-S39] | 1050, 1060, 1070, 1350, 1235, 8011 [HX-S39] | O [HX-S39] | not published | not published | ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39] |
 
 ### Battery schedules: most important flag
@@ -557,7 +557,7 @@ Two rule tables read by `physicroll/recipe_rules.py` (the case section `recipe_c
 
 ### Pinhole acceptance limits by gauge and grade
 
-Maximum pinholes per m², as the standards state them: the limit the product must meet at this gauge; the tool does not predict pinholes. Bands are closed at both ends; a gauge on the end shared by two bands belongs to the LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst choice].
+Maximum pinholes per m², as the standards state them: the limit the product must meet at this gauge; the tool does not predict pinholes. Bands are closed at both ends; a gauge on the end shared by two bands belongs to the LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst choice]. A band the standard states as "below" a gauge is open at that end (T/ZZB 1203-2019: 15 µm is in 15-16 µm). IS 16011:2012 and T/ZZB 1203-2019 are used only when entered as the pinhole standard of a case; no product selects them.
 
 | Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |
 |---|---|---|---|---|---|---|
@@ -574,10 +574,18 @@ Maximum pinholes per m², as the standards state them: the limit the product mus
 | T/ZZB 2638-2022 | 10-13 µm | 10 (one limit for every grade) |  |  | BG-G3 | FT |
 | T/ZZB 2638-2022 | 13-15 µm | 5 (one limit for every grade) |  |  | BG-G3 | FT |
 | T/ZZB 2638-2022 | 15-20 µm | 0 (one limit for every grade) |  |  | BG-G3 | FT |
+| IS 16011:2012 | 20.0 µm | 25 (one limit for every grade) |  |  | PQF-IS16011 | FT |
+| IS 16011:2012 | 25.0 µm | 20 (one limit for every grade) |  |  | PQF-IS16011 | FT |
+| IS 16011:2012 | 30.0 µm | 10 (one limit for every grade) |  |  | PQF-IS16011 | FT |
+| IS 16011:2012 | above 40 µm | 5 (one limit for every grade) |  |  | PQF-IS16011 | FT |
+| T/ZZB 1203-2019 | 10 to below 15 µm | 5 (one limit for every grade) |  |  | PQF-TZZB1203 | FT |
+| T/ZZB 1203-2019 | 15-16 µm | 0 (one limit for every grade) |  |  | PQF-TZZB1203 | FT |
 
 - GB/T 3198-2020, aluminium and aluminium-alloy foil (packaging and household foil): the standard text was read as excerpts [F]; the pinhole table is a third-party transcription [V]: the standard itself was not seen for it. Not covered: below 6.0 µm; between 6.0 and 6.5 µm; between 12 and 20 µm (not in the transcription); above 40 µm.
 - GB/T 33143-2022, aluminium foil for lithium-ion batteries (collector foil): a draft English translation with tables, read as long excerpts (tables partly garbled in the report's read); the ordinary grade at 15-20 µm was not captured. Not covered: above 20 µm (the standard stops at 20 µm).
 - T/ZZB 2638-2022, battery collector foil (a group standard): full text read by the second battery report; one limit per gauge band. Not covered: below 8 µm; above 20 µm.
+- IS 16011:2012, aluminium foil for pharmaceutical packaging, 20-40 µm (a guideline): full text read; a guideline, the count itself is by agreement; the band above 40 µm (the 40 µm row is printed "> 0.040") is taken from 40 µm to 60 µm, the largest final gauge of the pharma products (cold-form foil) [derived]. Not covered: below 20 µm; between 20 and 25 µm, between 25 and 30 µm and between 30 and 40 µm (the guideline gives values at 20, 25 and 30 µm only); above 60 µm.
+- T/ZZB 1203-2019, foil for lithium-ion power batteries, 10-16 µm (a group standard): full text read (clause 6.8): at most 5 per m² below 15 µm, none at 15 µm and above; one limit for every grade. Not covered: below 10 µm; above 16 µm.
 - Missing in every source: any table relating pinhole count to gauge for a given stock, alloy or oil filtration grade, and any filtration-grade data. The rule states the applicable acceptance limit; it does not predict pinholes.
 - Foreign particles of 10-70 µm perforate 40 µm foil; Al-Fe particles of 2-3 µm do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15]
 
@@ -835,6 +843,20 @@ Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/
 - Other: Carbon-coated foil: GB/T 33143 coating areal-density class 0.30–2.00 g/m². [BF-S1]
 - Other: Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, dyne ≥40–64. [BF-S49]
 
+### What the product is rejected on
+
+- Final pass doubled: single or doubled. Single-sheet or doubled: one producer lists one-sided lustre for 7–60 µm, either finish for 12–60 µm and two-sided for 60–150 µm. [PQF-UACJF]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness and areal weight | ±2 % of nominal; ±1.0 g/m² (T/ZZB 1203-2019, 6.3). Catalogue: ±3 to ±5 % (GB/T 33143) | not stated | rolling, final pass decides | excerpt | PQF-TZZB1203, BF-S2 | case pass only (no tolerance check) |
+| Pinholes | none at ≥ 15 µm; ≤ 5 per m² below (T/ZZB 1203, 6.8); ≤ 3 per m² (provincial list) | count per area | upstream; opened in rolling | excerpt | PQF-TZZB1203, PQF-HEN25 | rule only (limit, no margin) |
+| Wetting tension | ≥ 30 mN/m below 12 µm, ≥ 32 mN/m from 12 µm (T/ZZB 1203, 6.4) | by a test | final pass, mill exit; slitter (corona); storage | full_text | PQF-TZZB1203 | nothing |
+| Strength, elongation | 1070 / 1060 H18 ≥ 160 MPa, H19 ≥ 180 MPa, A100 ≥ 2.5 to 3.0 %; 1100 H18 ≥ 180, H19 ≥ 200 MPa, A ≥ 2.0 % (T/ZZB 1203, Table 3) | by a test | rolling: total reduction, coil temperature | excerpt | PQF-TZZB1203 | input check (final pass); coil temperature margin per pass |
+| Waves | edge, centre, quarter waves "not permitted"; wave height by class (GB/T 33143, 5.2.6) (edge, centre and quarter waves "not permitted"; the wave-height table applies from 400 mm width; the numbers are the catalogue's reading of the same table) | not stated; wave height at 8 N/mm² over a 1.0 m roll span (and over 1.5 to 2 m) | final pass; slitting | excerpt | BF-S1 | case pass only |
+| Slit edge | no V notch; notch ≤ 50 µm; dust ≤ 200 µm (T/ZZB 1203); burr ≤ 150 / 100 / 50 µm (GB/T 33143) | not stated; burr from its root to its tip | downstream (slitting) | excerpt | PQF-TZZB1203, BF-S1 | nothing |
+| Splices | none (T/ZZB 1203, 6.5; GB/T 33143) (no splices allowed) | not stated | breaks in rolling; slitting | full_text | PQF-TZZB1203, BF-S1 | nothing (no break model) |
+
 ### Named band and streak defects
 
 | Defect | Appearance | Published cause | Sources |
@@ -852,6 +874,7 @@ Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/
 - GB/T 33143-2022: Battery foil: 8–20 µm, width ≤1600 mm, bare and coated; alloys and H18; tolerance classes; flatness; wettability; pinholes; burr; no splices; streak defects forbidden when severe. [BF-S1, BF-S2]
 - EN 546-2: No battery table; H18 minima 135 MPa (1050A), 140 MPa (1200), 160 MPa (8011A). [BF-S31]
 - DIN 50154 and EN 546-2: Speira tests to these. [BF-S8]
+- JIS H 4160:1994 (amended 2006): Alloys 1085, 1070, 1050, 1N30, 1100, 3003, 3004, 8021 and 8079, each in O and H18; thickness ±10 % for coils up to 0.2 mm, by mass on a piece of at least 50 cm² or by micrometer; no tensile table and no pinhole number. [PQF-JIS4160]
 
 ### Caveats
 
@@ -931,6 +954,21 @@ Family: battery_electronics. Rolled: single or doubled. Supplied one-side-bright
 - Other: GB/T 22648: no splices, bright-side Ra ≤0.100 µm, cupping and bend tests. [BF-S29]
 - Other: A ≥26 µm aluminium layer already gives near-zero water and oxygen transmission; the extra gauge is for drawing depth. [BG-G33]
 
+### What the product is rejected on
+
+- Final pass doubled: probably (inferred; no source states it). Supplied one-side-bright unless two-side-bright is ordered, which implies a doubled final pass; no source read states it. [BF-S29; excerpt]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±4 % local (GB/T 22648-2023) | local | rolling | excerpt | BF-S29 | case pass only |
+| Cupping | ≥ 6.5 mm, newer target ≥ 7.5 mm (patents; 20 mm punch). Standard value not read (the standard value was not read) | by a test; cupping with a 20 mm punch | upstream chemistry and anneals; final anneal; rolling only through softening in the coil | abstract_or_snippet | BF-S32, BF-S33 | not listed (coil temperature per pass exists) |
+| Elongation | ≥ 16 to 20 % (patent targets); EN 546-2 8021B-O ≥ 12 % (above 40 to 90 µm) | by a test | as cupping | excerpt | BF-S32, BF-S33, PK-S9 | not listed (O temper) |
+| Pinholes | ≤ 30 (ordinary), ≤ 20 (high) per m² (secondary summary of GB/T 22648) (a secondary summary of GB/T 22648 that disclaims itself; the standard's own table was garbled in every copy read) | count per area | upstream; opened above 38 % cumulative reduction | excerpt | BF-S30 | rule only (gauge partly outside the tool's tables) |
+| Bright-side roughness | Ra ≤ 0.100 µm across rolling direction, five positions (GB/T 22648, Table 12) | local; contact or non-contact method, across the rolling direction at five positions over the width | final pass | excerpt | BF-S29 | nothing |
+| Wettability | brush-water class A; contact angle ≤ 20° (recommended) (brush-water class A of GB/T 22638.5-2016; the product section names the contact-angle test without a value) | by a test | final anneal; oil going in | excerpt | BF-S29 | nothing |
+| Splices | none (no splices allowed in pouch foil) | not stated | breaks in rolling and separating | excerpt | BF-S29 | nothing |
+| Stripes, colour difference, bright spots | none "obvious" on the one-side-bright face | by eye | hot rolling (stripes); doubled pass (bright spots) | excerpt | BF-S29, PQF-CN23P | nothing (doubled) |
+
 ### Named band and streak defects
 
 - None named in the reports.
@@ -973,6 +1011,20 @@ Family: battery_electronics. Rolled: not published.
 |---|---|---|---|---|---|---|---|---|
 | 1235 | H18 | 21–35 µm, vendor | standard | 170–200 MPa | — | ≥1.6 % | — | BG-G35 |
 
+### What the product is rejected on
+
+- Final pass doubled: not published. Whether the final pass is doubled is not published.
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness and areal weight | no standard above 20 µm found (as battery_collector_foil [derived] in the report) | not stated | rolling, final pass decides | no source | none | case pass only (no tolerance check) |
+| Pinholes | no standard above 20 µm found (as battery_collector_foil [derived] in the report) | not stated | upstream; opened in rolling | no source | none | rule only (limit, no margin) |
+| Wetting tension | no standard above 20 µm found (as battery_collector_foil [derived] in the report) | not stated | final pass, mill exit; slitter (corona); storage | no source | none | nothing |
+| Strength, elongation | no standard above 20 µm found; vendor: 170 to 200 MPa, A ≥ 1.6 % (as battery_collector_foil [derived] in the report) | not stated | rolling: total reduction, coil temperature | vendor_or_trade_page | BG-G35 | input check (final pass); coil temperature margin per pass |
+| Waves | no standard above 20 µm found (as battery_collector_foil [derived] in the report) | not stated | final pass; slitting | no source | none | case pass only |
+| Slit edge | no standard above 20 µm found (as battery_collector_foil [derived] in the report) | not stated | downstream (slitting) | no source | none | nothing |
+| Splices | no standard above 20 µm found (as battery_collector_foil [derived] in the report) | not stated | breaks in rolling; slitting | no source | none | nothing (no break model) |
+
 ### Named band and streak defects
 
 - None named in the reports.
@@ -1013,6 +1065,16 @@ Family: battery_electronics. Rolled: not published.
 - Other: Carbon-coated foil: GB/T 33143 coating areal-density class 0.30–2.00 g/m². [BF-S1]
 - Other: Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, dyne ≥40–64. [BF-S49]
 
+### What the product is rejected on
+
+- Final pass doubled: not published. Whether the final pass is doubled is not published.
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness of the base | bare-foil thickness table applies to the base (GB/T 33143, 5.2.1) (the base of a coated foil must meet the thickness table of bare foil) | not stated | rolling | excerpt | BF-S1, BF-S2 | case pass only |
+| Flatness | wave height ≤ 10 / 8 / 4 mm at 1.5 or 2.0 m roller spacing (GB/T 33143, Table 8, coated classes) | not stated; wave height at 1.5 or 2.0 m roller spacing | final pass; slitting; coating | excerpt | BF-S1 | case pass only |
+| Surface for coating | no number in a standard; patent windows for Ra and residual oil [P4-US974] (no number in a standard; the report names the patent windows for roughness and residual oil without restating them) | not stated | final pass | excerpt | P4-US974 | nothing |
+
 ### Named band and streak defects
 
 - None named in the reports.
@@ -1048,9 +1110,24 @@ Family: battery_electronics. Rolled: not published.
 |---|---|---|---|---|---|---|---|---|
 | 1070, 1235 | O (implied by the values) | tab foil, one vendor | standard | 85–110 MPa | — | ≥25–30 % | the values imply O temper; the vendor states no temper | BG-G34 |
 
+### What the product is rejected on
+
+- Final pass doubled: no. The published tab-strip route is single sheet. [PQF-TAB22]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Strength, elongation, bends | Rm 80 to 90 MPa; A ≥ 35 % (power), ≥ 25 % (digital); ≥ 8 or 10 bends of 180° (one patent) | by a test | final anneal; cold reduction before it | excerpt | PQF-TAB22 | not listed |
+| Slit burr | below 0.1 mm (patent) | not stated | downstream (slitting) | excerpt | PQF-TAB22 | nothing |
+| Surface, wetting | Ra 0.15 to 0.30 µm as rolled; ≥ 35 dyn (patent) | by a test | last cold passes; cleaning; anneal | excerpt | PQF-TAB22 | nothing |
+| Resistivity | ≤ 2.8 x 10⁻⁸ Ω·m (patent); ≥ 58 to 61 % IACS (vendor) | by a test | upstream (purity) | vendor_or_trade_page | PQF-TAB22, PQF-TABV, BG-G34 | not listed |
+
 ### Named band and streak defects
 
 - None named in the reports.
+
+### Caveats
+
+- A process patent treats tab material as strip of 0.1–0.4 mm (0.100, 0.125 and 0.150 mm for digital cells; 0.3 and 0.4 mm for power cells); both the strip and the 30–100 µm foil exist. [PQF-TAB22]
 
 Key requirement: Soft (values imply O): 85–110 MPa, ≥25–30 % (one vendor; weak). [BG-G34]
 
@@ -1088,6 +1165,16 @@ Family: battery_electronics. Rolled: not published.
 
 - Other: Cube texture ≥90 % at 85–100 µm and ≥95 % at 100–150 µm (GB/T 3615-2016). [BF-S36]
 
+### What the product is rejected on
+
+- Final pass doubled: no. All published capacitor-foil routes are single sheet. [PQF-CN134, PQF-CN180]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Cube texture | ≥ 90 % above 85 to 100 µm; ≥ 95 % above 100 to 150 µm (GB/T 3615-2016, 3.7) | by a test | upstream; last pass and the anneal before it; final anneal | abstract_or_snippet | BF-S36 | not listed |
+| Thickness | ±3 % above 50 µm; ±5 % at 15 to 50 µm (GB/T 3615, Table 2) (thickness by weighing in one producer's works standard for anode foil) | by weight | rolling | excerpt | BF-S36, PQF-QZH | case pass only |
+| Surface (etch sites) | no rolling oil adhering, no pressed-in particles, no oil spots (GB/T 3615, 3.9); roll marks "slight" (works standard) | by eye | every pass; pick-up from hot rolling; washing after the last pass | excerpt | BF-S36, PQF-QZH | rule only (roll marks); nothing (oil) |
+
 ### Named band and streak defects
 
 - None named in the reports.
@@ -1117,13 +1204,23 @@ Family: battery_electronics. Rolled: not published.
 - soft: Soft or hard. [BF-S37]
 - hard: Soft or hard. [BF-S37]
 
+### What the product is rejected on
+
+- Final pass doubled: no. All published capacitor-foil routes are single sheet. [PQF-CN134, PQF-CN180]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Corrosion rate | ≤ 0.8 % for H18 (GB/T 3615, 3.8) | by a test | upstream (purity); total cold reduction | abstract_or_snippet | BF-S36 | not listed |
+| Thickness | ±3 % above 50 µm (GB/T 3615) (thickness by weighing in one producer's works standard for anode foil) | by weight | rolling | excerpt | BF-S36, PQF-QZH | case pass only |
+| Surface residues | no rolling oil adhering (GB/T 3615, 3.9) | by eye | final pass; pickling downstream | excerpt | BF-S36 | nothing |
+
 ### Named band and streak defects
 
 - None named in the reports.
 
 ### Standards
 
-- GB/T 3615-2016: Capacitor foil; its low-voltage anode gauge range is quoted differently by two summaries. [BF-S36]
+- GB/T 3615-2016: Capacitor foil; low-voltage anode foil 1A85 to 1A99, O or H18, 0.050–0.150 mm in three text copies. [BF-S36, PQF-GB3615]
 
 Key requirement: 99.9–99.99 % Al, soft or hard, 60–110 µm. [BF-S37]
 
@@ -1158,6 +1255,16 @@ Family: battery_electronics. Rolled: not published.
 ### Quality requirements
 
 - Thickness tolerance: GB/T 3615: ±5 % up to 50 µm, ±3 % above. [BF-S36]
+
+### What the product is rejected on
+
+- Final pass doubled: not published. Whether the final pass is doubled is not published.
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±5 % at 15 to 50 µm; ±3 % above (GB/T 3615) | not stated | rolling | excerpt | BF-S36 | case pass only |
+| Strength | 1A90-H22 60 to 90 MPa; 1A90-H18 above 150 MPa; 3003-H18 above 185 MPa (GB/T 3615, partly legible) (table partly unreadable; a 1070A-H18 minimum is printed but not legible) | by a test | H18: total reduction; H22: anneal | excerpt | BF-S36 | not listed (input check covers battery standards only) |
+| Pinholes | requirement deleted in GB/T 3615-2016 (GB/T 3615-2016 deleted its pinhole requirement) | not stated | not applicable | excerpt | BF-S36 | rule only (no table for this product) |
 
 ### Named band and streak defects
 
@@ -1209,7 +1316,23 @@ Family: packaging_household. Rolled: doubled. Doubled (bright/matt). [PK-S9, PK-
 - Thickness tolerance: ±8 %. [PK-S9, PK-S18, PK-S20, PK-S15]
 - Pinholes: 0 per m² at 25–30 µm; ≤10 per m² at 20 µm. [PK-S9, PK-S18, PK-S20, PK-S15]
 - Pinholes: YBB00152002-2015: no pinholes >0.3 mm; ≤1 per m² at 0.1–0.3 mm. [PK-S15]
+- Pinholes: IS 16011 guideline: at most 25 / 20 / 10 pinholes per m² at 20 / 25 / 30 µm; the count itself is by agreement. [PQF-IS16011]
 - Other: Burst ≥98 kPa; heat seal ≥7.0 N/15 mm to PVC (YBB00152002-2015). [PK-S15]
+
+### What the product is rejected on
+
+- Final pass doubled: yes. The final pass is doubled (2 × 32 → 2 × 20 µm in one plant). [PQF-PTP10, PK-S9, PK-S18, PK-S20, PK-S15]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±8 %, referee by weighing (IS 16011, 11 and 13.1; EN 546-3) | by weight; referee: weighing a 100 × 100 mm piece (thickness in mm = mass in g / 27.1); weighed piece 0.01 m² | rolling, including the doubled pass | excerpt | PQF-IS16011, PK-S10 | case pass only; doubled |
+| Pinholes | guideline 25 / 20 / 10 per m² at 20 / 25 / 30 µm (IS 16011, Table 1); none above 0.3 mm and ≤ 1 per m² at 0.1 to 0.3 mm (YBB) (the IS 16011 count itself is by agreement) | count per area | upstream; doubled pass (bright spots grow into holes) | vendor_or_trade_page | PQF-IS16011, PK-S15 | rule only; doubled |
+| Strength as rolled | ≥ 160 MPa 8011A-H18 (EN 546-2); customers 168 to 193 N/mm²; ≥ 145 MPa after a 200 to 230 °C oven | by a test | rolling: bite heat at speed, reduction of the last pass; chemistry | vendor_or_trade_page | PK-S9, PQF-PTP10, PQF-CN101 | input check; coil temperature per pass; doubled |
+| Heat-seal strength | ≥ 7.0 N per 15 mm (YBB); ≥ 500 g per 25 mm (IS 16011, Table 6) | by a test | final-pass surface and residual oil; lacquer downstream | vendor_or_trade_page | PK-S15, PQF-IS16011 | nothing |
+| Wetting tension, residual oil | ≥ 32 (converter); 34 mN/m reached as rolled | by a test | final pass, mill exit | vendor_or_trade_page | PQF-SUNK, PQF-PTP10 | nothing |
+| Bright spots, gloss difference | visual; none on the matt side | by eye | doubled pass | vendor_or_trade_page | PQF-PTP10, PK-S7 | nothing (doubled) |
+| Flatness for printing | no number; target curve 25 → 18 I-units in the mill (no acceptance number for the finished foil; an in-mill target only) | not stated; in the mill (target curve) | last passes | vendor_or_trade_page | PQF-PTP10 | case pass only |
+| Splits, slivers, wrinkles, ragged edges, oil staining | none (IS 16011, clause 6) | by eye | rolling; slitting | full_text | PQF-IS16011 | rule only |
 
 ### Named band and streak defects
 
@@ -1254,6 +1377,17 @@ Family: packaging_household. Rolled: not published. Listed bright/matt at 45–6
 - Thickness tolerance: 45 ±3.6 µm. [PK-S9, PK-S19, PK-S18]
 - Wettability: Wettability A. [PK-S9, PK-S19, PK-S18]
 
+### What the product is rejected on
+
+- Final pass doubled: probably (inferred; no source states it). Listed bright/matt by one producer, so the final pass is probably doubled; another producer offers 12–60 µm in either finish; no source read states it. [PK-S18, PQF-UACJF]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | 45 ± 3.6 µm (catalogue); ±3 to ±5 % (vendors) | not stated | rolling | vendor_or_trade_page | PK-S9, PK-S19, PK-S18, PQF-COLDV | case pass only |
+| Elongation, forming | A ≥ 12 % (EN 546-2, 8021B-O, above 40 to 90 µm); vendors ≥ 20 % | by a test | upstream; final anneal; grain below one fifth of the gauge | vendor_or_trade_page | PK-S9, PQF-COLDV | not listed |
+| Pinholes | "none" (vendors); 5 per m² above 40 µm (IS 16011 guideline, outside its scope) | count per area | upstream; rolling | vendor_or_trade_page | PQF-COLDV, PQF-IS16011 | rule only (gauge above the tool's tables) |
+| Surface | free from scratches, rolling bands, wrinkles (vendor); wettability A (wettability class A (vendor)) | by eye | rolling; anneal | vendor_or_trade_page | PQF-COLDV | rule only; nothing (wettability) |
+
 ### Named band and streak defects
 
 - The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
@@ -1290,6 +1424,17 @@ Family: packaging_household. Rolled: not published.
 - Pinholes: Pinholes nil. [PK-S20, PK-S22]
 - Other: Burst minimum 1.5 / 1.9–2.3 / 2.5–2.8 kg/cm² at 25 / 30 / 40 µm. [PK-S20, PK-S22]
 
+### What the product is rejected on
+
+- Final pass doubled: single or doubled. Bright/matt or both bright, as ordered. [PQF-IS16011]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±8 % (IS 16011, 13.1) | by weight; referee: weighing a 100 × 100 mm piece (thickness in mm = mass in g / 27.1); weighed piece 0.01 m² | rolling | full_text | PQF-IS16011 | case pass only |
+| Burst strength | ≥ 137 / 167 / 196 / 255 kPa at 20 / 25 / 30 / 40 µm (IS 16011, Table 4: 1.4 / 1.7 / 2.0 / 2.6 kg/cm²) (converted from kg/cm² in the report [computed]) | by a test | gauge from rolling; the rest from the final anneal and alloy | full_text | PQF-IS16011 | not listed |
+| Pinholes | guideline 10 per m² at 30 µm, 5 per m² above 40 µm (IS 16011); "nil" (converters) | count per area | upstream; rolling | vendor_or_trade_page | PQF-IS16011, PK-S20, PK-S22 | rule only |
+| Peel and seal of the laminate | ≥ 250 g per 25 mm; ≥ 500 g per 25 mm (IS 16011, Tables 5, 6) | by a test | downstream | full_text | PQF-IS16011 | not listed |
+
 ### Named band and streak defects
 
 - The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
@@ -1298,6 +1443,10 @@ Family: packaging_household. Rolled: not published.
 
 - EN 546-2: Mechanical properties: 15 mm strip, 50 or 100 mm gauge length; Table 1 (O and H18 by gauge band), Table 2 (container tempers; partly garbled in the report's read). [PK-S9]
 - EN 546-3: Tolerances: single spot ±6 % single-rolled, ±8 % double-rolled; lot average ±6 / 5 / 4 % (single) and ±8 / 6 / 4 % (double) for ≤3 t, 3–10 t, >10 t; width ±1 mm up to 1000 mm, ±2 mm above; weighing is the referee method. [PK-S10]
+
+### Caveats
+
+- IS 16011 defines bare strip-pack foil as 30–40 µm, fully annealed, and bare blister foil as 20–25 µm, as rolled; the 20–50 µm of the converters is kept as the final gauge. [PQF-IS16011]
 
 Key requirement: ±8 %; pinholes nil; burst minimum by gauge. [PK-S20, PK-S22]
 
@@ -1350,6 +1499,20 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 - Reduction: 54.3 % [computed from PK-S2]. Computed from the PK-S2 schedule.
 - Speed, doubled final pass: 600 m/min [PK-S2]. Doubled final pass.
 
+### What the product is rejected on
+
+- Final pass doubled: yes. The final pass is doubled. [PK-S8, PK-S9, PK-S18, PK-S30, PK-S2]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Stickiness | hanging length ≤ 2 m (EN 546-4, 7.3) | by a test; reel turned by hand on fully annealed foil; the hanging length in metres | final anneal; oil taken in | excerpt | PQF-EN5464 | nothing |
+| Burst strength | by agreement (EN 546-4, 8); ≥ 89.6 kPa at 15 µm (patent target) (EN 546-4: acceptance by agreement; the standard says no test standard exists for burst strength) | by a test | gauge; alloy; anneals | excerpt | PQF-EN5464, PQF-WO99 | not listed |
+| Dead fold | 180° fold without spring-back; no test standard (no test standard and no acceptance value found) | not stated | final anneal | excerpt | PQF-WO99 | not listed |
+| Wettability | index A to C acceptable; level by agreement (EN 546-4, 6) (droplet indices A to C are acceptable; the required level is agreed) | by agreement | final anneal | excerpt | PQF-EN5464 | nothing |
+| Thickness | ±8 % spot, ±8 / 6 / 4 % lot average (EN 546-3, catalogue) | by weight; referee: weighing (EN 546-3) | rolling, including the doubled pass | excerpt | PK-S10 | case pass only; doubled |
+| Lustre, broken matt, gloss difference | visual | by eye | doubled pass | full_text | PK-S1, PK-S7 | nothing (doubled) |
+| Strength | 8011A-O 55 to 115 MPa, 8006-O 85 to 140 MPa at 10 to 25 µm (EN 546-2, Table 1) | by a test | final anneal | excerpt | PQF-EN5462, PK-S9 | not listed (O temper) |
+
 ### Named band and streak defects
 
 - The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
@@ -1366,7 +1529,7 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 
 ### Caveats
 
-- The packaging report gives 8006-O as Rm 85–140 MPa in its summary table and as "80–140 MPa" in its alloy notes; both are carried. [PK-S9]
+- EN 546-2 Table 1 as read in a second copy gives 8006-O as Rm 80–135 MPa at 6–10 µm and 85–140 MPa at 10–25 µm; the "80–140 MPa" of the packaging report's alloy notes is in neither band. The summary value 85–140 MPa (10–25 µm) stands. [PQF-EN5462, PK-S9]
 
 Key requirement: 8011A-O 10–25 µm: Rm 55–115 MPa, A ≥1 %. [PK-S9]
 
@@ -1393,6 +1556,21 @@ Family: packaging_household. Rolled: doubled. Doubled. [PK-S11, PK-S30]
 ### Quality requirements
 
 - Other: Burst and stickiness tests apply (EN 546-4). [PK-S11]
+- Other: EN 546-4 read to its end: stickiness is limited to a hanging length of at most 2 m; there is no burst value (the standard says no test standard for burst strength exists; acceptance is by agreement). [PQF-EN5464]
+
+### What the product is rejected on
+
+- Final pass doubled: yes. The final pass is doubled. [PK-S11, PK-S30]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Stickiness | hanging length ≤ 2 m (EN 546-4, 7.3) | by a test; reel turned by hand on fully annealed foil; the hanging length in metres | final anneal; oil taken in | excerpt | PQF-EN5464 | nothing |
+| Burst strength | by agreement (EN 546-4, 8); ≥ 89.6 kPa at 15 µm (patent target) (EN 546-4: acceptance by agreement; the standard says no test standard exists for burst strength) | by a test | gauge; alloy; anneals | excerpt | PQF-EN5464, PQF-WO99 | not listed |
+| Dead fold | 180° fold without spring-back; no test standard (no test standard and no acceptance value found) | not stated | final anneal | excerpt | PQF-WO99 | not listed |
+| Wettability | index A to C acceptable; level by agreement (EN 546-4, 6) (droplet indices A to C are acceptable; the required level is agreed) | by agreement | final anneal | excerpt | PQF-EN5464 | nothing |
+| Thickness | ±8 % spot, ±8 / 6 / 4 % lot average (EN 546-3, catalogue) | by weight; referee: weighing (EN 546-3) | rolling, including the doubled pass | excerpt | PK-S10 | case pass only; doubled |
+| Lustre, broken matt, gloss difference | visual | by eye | doubled pass | full_text | PK-S1, PK-S7 | nothing (doubled) |
+| Strength | 8011A-O 55 to 115 MPa, 8006-O 85 to 140 MPa at 10 to 25 µm (EN 546-2, Table 1) | by a test | final anneal | excerpt | PQF-EN5462, PK-S9 | not listed (O temper) |
 
 ### Named band and streak defects
 
@@ -1502,6 +1680,18 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 - Pinholes: About 500 per m² at 6 µm, falling to 50–100 per m² at 9 µm (vendor specs). [PK-S9, PK-S14, PK-S32]
 - Pinholes: GB/T 3198-2020 limits per m², ultra-high / high / ordinary: 500 / 1000 / 1500 at 6.0 µm; 150 / 300 / 500 at 6.5–7 µm; 100 / 150 / 200 at 7–9 µm; 20 / 50 / 100 at 9–12 µm; 0 / 5 / 10 at 20–40 µm. [PK-S14; vendor_or_trade_page]
 
+### What the product is rejected on
+
+- Final pass doubled: yes. The final pass is doubled. [PK-S9, PK-S14, PK-S32, PK-S2, PK-S3, PK-S16]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Pinholes | by agreement (EN 546-4, 5.3); GB/T 3198 table in the catalogue (EN 546-4: the maximum number is agreed; the GB/T 3198-2020 limits by gauge and grade are in the pinhole tables of the recipe rules) | by agreement | upstream; doubled pass | abstract_or_snippet | PQF-EN5464, PK-S14 | rule only; doubled |
+| Roll holes | above 0.2 mm and periodic; by agreement (EN 546-4, 3.2, 5.3) (roll holes are above 0.2 mm and periodic; the number is agreed) | by agreement | any pass after roll damage | excerpt | PQF-EN5464 | not listed (a roll-pitch rule exists) |
+| Stickiness, wettability | ≤ 2 m; A to C (EN 546-4) (wettability: droplet indices A to C acceptable, the level by agreement) | by a test | final anneal | excerpt | PQF-EN5464 | nothing |
+| Thickness | ±8 % (EN 546-3); ±5 % local (GB/T 22647-2008) (EN 546-3 judges by weighing; GB/T 22647 gives a local limit) | by weight | rolling | excerpt | PK-S10, PQF-GB22647 | case pass only; doubled |
+| Elongation | above 1.0 % at 6 to 9 µm, above 1.5 % at 9 to 12 µm (GB/T 22647-2008) | by a test | final anneal; gauge; grain | excerpt | PQF-GB22647 | not listed |
+
 ### Named band and streak defects
 
 - The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
@@ -1548,6 +1738,19 @@ Family: packaging_household. Rolled: doubled. Doubled. [PK-S24]
 
 - Pinholes: ≤500 per m² at 6.5–7 µm. [PK-S24]
 
+### What the product is rejected on
+
+- Final pass doubled: yes. The final pass is doubled. [PK-S24]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±5 % local; ±5 / 4 / 3 % average (YS/T 846-2012, 3.3.1) (the average thickness from net mass, length, width and density) | local | rolling | excerpt | PQF-YST846 | case pass only; doubled |
+| Pinholes | table not read; ≤ 500 (6 µm), ≤ 300 (6.3 to 6.5 µm) per m² (producer); 2025 edition 1000 below 6 µm and 150 at 7.5 to 9 µm (vendor summary) (the pinhole table of YS/T 846-2012 was not read) | count per area | upstream; doubled pass | vendor_or_trade_page | PQF-CIGV, PQF-YST846V | rule only; doubled |
+| Stickiness | ≤ 1.0 m up to 1000 mm width; ≤ 1.5 m above (YS/T 846-2012, Table 8) | by a test | final anneal | excerpt | PQF-YST846 | nothing |
+| Wettability, oil spots | brush-water A (A or B above 1000 mm); no oil spots (YS/T 846-2012, 3.7) | by a test | final anneal | excerpt | PQF-YST846 | nothing |
+| Splices | count by coil diameter; spacing ≥ 1000 m (YS/T 846-2012, 3.8) (the number of splices is limited by coil diameter) | not stated | breaks in rolling and separating | excerpt | PQF-YST846 | nothing (no break model) |
+| Surface | no roll marks, scratches, wrinkles, obvious colour difference (YS/T 846-2012, 3.11) | by eye | rolling; separating | excerpt | PQF-YST846 | rule only |
+
 ### Named band and streak defects
 
 - The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
@@ -1590,6 +1793,18 @@ Family: packaging_household. Rolled: not published.
 
 - Thickness tolerance: ±8 %. [PK-S20, PK-S33, PK-S22]
 - Other: Heat-seal lacquer 6–8 g/m². [PK-S20, PK-S33, PK-S22]
+
+### What the product is rejected on
+
+- Final pass doubled: single or doubled. Single or doubled is not stated; one vendor offers both bright finishes. [PQF-DAIRYV]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±5 % (vendor) or ±8 % (catalogue) | not stated | rolling | vendor_or_trade_page | PQF-DAIRYV, PK-S20, PK-S33, PK-S22 | case pass only |
+| Pinholes | ≤ 1 per m² above 0.2 mm, or ≤ 0.2 per m² (vendors) | count per area | upstream; rolling | vendor_or_trade_page | PQF-DAIRYV | rule only |
+| Residual oil, wetting | ≤ 2.0 mg/dm² as printed; 32 to 34 dyn (vendors) | by a test | final anneal; final pass if half-hard | vendor_or_trade_page | PQF-DAIRYV | nothing |
+| Heat seal, peel | ≥ 2.5 or 6 to 10 N per 15 mm; peel 3.5 to 7.5 N per 15 mm (vendors) | by a test | downstream (lacquer) | vendor_or_trade_page | PQF-DAIRYV | not listed |
+| Temper for die-cutting | O, or H14 to H24 (vendors); no number | not stated | anneal or last reduction | vendor_or_trade_page | PQF-DAIRYV | not listed |
 
 ### Named band and streak defects
 
@@ -1641,6 +1856,19 @@ Family: packaging_household. Rolled: single. Single-rolled (EN: 35–200 µm). [
 
 - Other: Erichsen test for container foil (EN 546-4). [PK-S11]
 
+### What the product is rejected on
+
+- Final pass doubled: no. Single-rolled. [PK-S17, PK-S9, PK-S8]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Strength and elongation by temper | EN 546-2, Table 2, e.g. 8011A-H22 90 to 150 MPa and A 2 to 6 %; 8006-H24 110 to 170 MPa and A 3 to 7 %; 3003-H24 145 to 185 MPa and A 6 to 9 % (examples of the table; 8006 has values for O and H24 only) | by a test | final partial anneal; route before it | excerpt | PQF-EN5462 | not listed |
+| Erichsen cupping | by agreement (EN 546-4, 9; EN ISO 20482) (Erichsen test to EN ISO 20482; minimum values by agreement) | by agreement | anneal, grain, gauge | excerpt | PQF-EN5464 | not listed |
+| Thickness | ±6 % single-rolled (EN 546-3, catalogue); ±5 % (vendor) | by weight | rolling, single passes | vendor_or_trade_page | PK-S10, PQF-CONTV | case pass only |
+| Surface lubricant, cleanliness, smell | 250 mg/m² per side (vendor); 100 to 900 mg/m² (catalogue); rub test and smell test of EN 16773 (limits not read) (the rub and smell tests of EN 16773 exist; their limits were not read) | not stated | downstream (lubrication); rolling-oil residue | vendor_or_trade_page | PQF-LACQ, PK-S17, PK-S9, PK-S8, PQF-EN16773 | nothing |
+| Earing | no number found for container foil (no number found for container foil) | not stated | hot-band texture, cold reduction `[derived from the strip family]` | no source | none | not listed |
+| Flatness | no number found (no number found) | not stated | rolling | no source | none | case pass only |
+
 ### Named band and streak defects
 
 - The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
@@ -1654,6 +1882,7 @@ Family: packaging_household. Rolled: single. Single-rolled (EN: 35–200 µm). [
 ### Caveats
 
 - EN 546-2 Table 2 was partly garbled in the report's read; the 8011A row was cross-checked against a second copy. [PK-S9]
+- EN 546-2 Table 2 as read in a second copy has no H21 column and gives 8006 values for O and H24 only (H22, H26 and H18 are dashes). The tempers H21, H22, H24 and 8006 as first alloy are a vendor statement, kept and qualified here. [PQF-EN5462]
 
 Key requirement: 8011A H22 Rm 90–150 MPa, H24 110–165 MPa; Erichsen test. [PK-S9, PK-S11]
 
@@ -1681,6 +1910,20 @@ Family: packaging_household. Rolled: single. Single-rolled. [PK-S17]
 ### Quality requirements
 
 - Other: Deeper draw and a sealable rim. [PK-S17]
+
+### What the product is rejected on
+
+- Final pass doubled: no. Single-rolled. [PK-S17]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Strength and elongation by temper | EN 546-2, Table 2, e.g. 8011A-H22 90 to 150 MPa and A 2 to 6 %; 8006-H24 110 to 170 MPa and A 3 to 7 %; 3003-H24 145 to 185 MPa and A 6 to 9 % (examples of the table; 8006 has values for O and H24 only) | by a test | final partial anneal; route before it | excerpt | PQF-EN5462 | not listed |
+| Erichsen cupping | by agreement (EN 546-4, 9; EN ISO 20482) (Erichsen test to EN ISO 20482; minimum values by agreement) | by agreement | anneal, grain, gauge | excerpt | PQF-EN5464 | not listed |
+| Thickness | ±6 % single-rolled (EN 546-3, catalogue); ±5 % (vendor) | by weight | rolling, single passes | vendor_or_trade_page | PK-S10, PQF-CONTV | case pass only |
+| Surface lubricant, cleanliness, smell | 250 mg/m² per side (vendor); 100 to 900 mg/m² (catalogue); rub test and smell test of EN 16773 (limits not read) (the rub and smell tests of EN 16773 exist; their limits were not read) | not stated | downstream (lubrication); rolling-oil residue | vendor_or_trade_page | PQF-LACQ, PK-S17, PK-S9, PK-S8, PQF-EN16773 | nothing |
+| Earing | no number found for container foil (no number found for container foil) | not stated | hot-band texture, cold reduction `[derived from the strip family]` | no source | none | not listed |
+| Flatness | no number found (no number found) | not stated | rolling | no source | none | case pass only |
+| Deep-draw balance | strength times elongation in both directions; no acceptance number (no acceptance number) | not stated | anneal | excerpt | PQF-EP1902 | not listed |
 
 ### Named band and streak defects
 
@@ -1712,6 +1955,19 @@ Family: packaging_household. Rolled: single. Single-rolled. [PK-S17]
 ### Tempers and properties
 
 - O: Retortable container temper. [PK-S17]
+
+### What the product is rejected on
+
+- Final pass doubled: no. Single-rolled. [PK-S17]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Strength and elongation by temper | EN 546-2, Table 2, e.g. 8011A-H22 90 to 150 MPa and A 2 to 6 %; 8006-H24 110 to 170 MPa and A 3 to 7 %; 3003-H24 145 to 185 MPa and A 6 to 9 % (examples of the table; 8006 has values for O and H24 only) | by a test | final partial anneal; route before it | excerpt | PQF-EN5462 | not listed |
+| Erichsen cupping | by agreement (EN 546-4, 9; EN ISO 20482) (Erichsen test to EN ISO 20482; minimum values by agreement) | by agreement | anneal, grain, gauge | excerpt | PQF-EN5464 | not listed |
+| Thickness | ±6 % single-rolled (EN 546-3, catalogue); ±5 % (vendor) | by weight | rolling, single passes | vendor_or_trade_page | PK-S10, PQF-CONTV | case pass only |
+| Surface lubricant, cleanliness, smell | 250 mg/m² per side (vendor); 100 to 900 mg/m² (catalogue); rub test and smell test of EN 16773 (limits not read) (the rub and smell tests of EN 16773 exist; their limits were not read) | not stated | downstream (lubrication); rolling-oil residue | vendor_or_trade_page | PQF-LACQ, PK-S17, PK-S9, PK-S8, PQF-EN16773 | nothing |
+| Earing | no number found for container foil (no number found for container foil) | not stated | hot-band texture, cold reduction `[derived from the strip family]` | no source | none | not listed |
+| Flatness | no number found (no number found) | not stated | rolling | no source | none | case pass only |
 
 ### Named band and streak defects
 
@@ -1794,6 +2050,20 @@ Family: heat_exchanger. Rolled: not published.
 ### Quality requirements
 
 - Other: Sag 15–35 mm, test-dependent. [HX-S3, HX-S9]
+- Other: Clad ratio per side (JIS Z 3263 Table 10, sheet and strip of 0.10–5.0 mm): ±1 point at 5–6 %, ±1.5 at over 6–8 %, ±2 at over 8–13 %, ±3 at over 13–18 %; for example 10 % means 8–12 %. [PQS-JISZ3263]
+
+### What the product is rejected on
+
+- Final pass doubled: no. No doubled pass is published for this strip product; at strip gauge each pass rolls one sheet [derived].
+- Mill type: a layered strip, outside the range of the tool's one-strip roll gap. Outside the screen for clad fin: the strip is layered. One bite with one flow stress does not give the clad share, and the published case needed the clad law for the force and the unclad law for the temperature. [PQS-KRO24]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Clad ratio (clad fin) | as brazing sheet; vendor ±2.0 points at 8 to 13 % | by a test; five fields about 3 mm apart on a 20 mm section at ×100 | U; drifts in R | vendor_or_trade_page | PQS-JISZ3263, PQS-CHV | not listed |
+| Thickness | ±0.006 mm at 0.050 to 0.100 mm (vendor); EN 683-3 ±6 % single reading (unclad) | not stated | R, last pass | vendor_or_trade_page | PQS-CHV, HX-S17 | case pass (parts) |
+| Sag in brazing | no standard limit; 15 to 35 mm, test-dependent (catalogue) (no standard limit) | not stated | R (last-pass reduction), interanneal, D (final anneal) | vendor_or_trade_page | HX-S3, HX-S9 | not listed |
+| Pre-braze strength | catalogue ranges by temper (the catalogue's pre-braze ranges by temper (H14, H16)) | by a test | R after interanneal | vendor_or_trade_page | HX-S10, HX-S11 | per pass (final pass; entered value) |
+| Slit width, edge register | ±0.3 mm; ±0.2 mm (vendor) (clad thickness ±0.003 mm (vendor)) | not stated | D | vendor_or_trade_page | PQS-CHV | nothing |
 
 ### Named band and streak defects
 
@@ -1849,10 +2119,26 @@ Family: heat_exchanger. Rolled: not published.
 ### Rolling route and schedules
 
 - DC core, scalped, liner plates roll-bonded in hot rolling, cold rolled to gauge (0.27 mm in the example), final partial anneal to H24; clad 10 % 4343 plus 10 % waterside. [HX-S13]
+- One industrial schedule: 4343/3003/4343 hot bonded in 19 passes to 6 mm, cold rolled in six passes to 0.3 mm with one interanneal at 0.8 mm (380 °C, 1 h); force about 4800 kN in pass 1 falling to 1800 kN in pass 6; coil surface up to 140 °C after pass 4; both-side clad share 18.7 % after hot bonding, above 24 % at 0.3 mm. Kept as a statement, not as a schedule of this catalogue. [PQS-KRO24]
 
 ### Quality requirements
 
 - Other: Tube sag 17–22 mm at 80 mm overhang, 0.27–0.31 mm gauge. [HX-S13]
+- Other: Clad ratio per side (JIS Z 3263 Table 10, sheet and strip of 0.10–5.0 mm): ±1 point at 5–6 %, ±1.5 at over 6–8 %, ±2 at over 8–13 %, ±3 at over 13–18 %; for example 10 % means 8–12 %. [PQS-JISZ3263]
+
+### What the product is rejected on
+
+- Final pass doubled: no. No doubled pass is published for this strip product; at strip gauge each pass rolls one sheet [derived].
+- Mill type: a layered strip, outside the range of the tool's one-strip roll gap. Outside the screen: the strip is layered. One bite with one flow stress does not give the clad share, and the published case needed the clad law for the force and the unclad law for the temperature. [PQS-KRO24]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Clad ratio | ±1 / ±1.5 / ±2 / ±3 points by band (JIS Z 3263 T10) (example in the standard: 10 % means 8 to 12 %) | by a test; five fields about 3 mm apart on a 20 mm section at ×100 | U (hot bonding); drifts in R | full_text | PQS-JISZ3263 | not listed |
+| Thickness | ±0.03 mm at ≤0.25 mm (JIS Z 3263 T11); ±0.020 mm at 0.2 to 0.4 mm (vendor) | not stated | R, last pass | vendor_or_trade_page | PQS-JISZ3263, PQS-CHV | case pass (parts) |
+| Sag in brazing | no standard limit; 17 to 22 mm in one test (catalogue) (no standard limit) | not stated | R (final reduction), interanneal, D (final anneal) | abstract_or_snippet | HX-S13 | not listed |
+| Strength by temper | H14 and H24: Rm 135 to 205 N/mm² (flux types), 145 to 225 (vacuum types), A ≥1 % at ≤0.3 mm (JIS Z 3263 T7) (printed in N/mm² (= MPa); no proof stress required in the thinnest band) | by a test | R after interanneal; D partial anneal | full_text | PQS-JISZ3263 | per pass (final pass; entered value) |
+| Core erosion, liquid-film migration | no limit (no limit) | not stated | R and forming strain | abstract_or_snippet | PQS-BEN18 | not listed |
+| Flatness, surface | not found for clad strip (not found for clad strip) | not stated | R | no source | none | case pass (flatness) |
 
 ### Named band and streak defects
 
@@ -1885,6 +2171,7 @@ Family: heat_exchanger. Rolled: not published.
 | 1030B | HVAC fin alloy. | HX-S2, HX-S20 |
 | 1050A | Also used. | HX-S2, HX-S20 |
 | 8079 | Also used. | HX-S2, HX-S20 |
+| 7072 | Listed by YS/T 95.1-2015, which added it. | PQS-YS951 |
 
 ### Tempers and properties
 
@@ -1949,6 +2236,20 @@ Family: heat_exchanger. Rolled: not published.
 - Thickness tolerance: Vendors ±3 % or ±5 %. [HX-S20]
 - Thickness tolerance: EN 683-3 ±6 % single reading. [HX-S17]
 
+### What the product is rejected on
+
+- Final pass doubled: no. No doubled pass is published for this strip product; at strip gauge each pass rolls one sheet [derived].
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±0.004 mm at 0.080 to 0.115 mm; ±0.006 mm above (YS/T 95.1-2015 T2) | not stated | R, last pass | vendor_or_trade_page | PQS-YS951 | case pass (parts) |
+| Strength, elongation, cupping | by alloy and temper; for example 8011-O 85 to 125 MPa, A ≥20 %, cupping ≥6.5 mm (read from the draft of the coated-strip part, which refers to the finstock part for the base) | by a test | D (final anneal) | excerpt | PQS-YS952, HX-S22 | not listed (anneal not modelled) |
+| Roughness | Ra ≤0.40 µm (YS/T 95.1-2015 3.4) | not stated | R, last pass | vendor_or_trade_page | PQS-YS951 | nothing |
+| Brush-water class | O: A or B; H2x: A to F (T4) (O temper: class A or B; H22, H24, H26: A to F ("should"); method GB/T 22638.5) | by a test | D (anneal), R (oil left on strip) | vendor_or_trade_page | PQS-YS951 | nothing |
+| Flatness | number not seen in the standard; 10 I (one vendor) (the 2015 standard added a shape requirement; its number was not seen) | not stated; not stated by the vendor | R, then D | vendor_or_trade_page | PQS-HAO | case pass |
+| Coil build, splices | layer offset ≤1 mm, telescoping ≤5 mm; splices in ≤10 % of coils | not stated | R (winding), D | vendor_or_trade_page | PQS-YS951 | nothing |
+| Surface | no scratches, holes, corrosion, yellow-brown oil spots | by eye | R and D | vendor_or_trade_page | PQS-YS951 | rule only (oil stain) |
+
 ### Named band and streak defects
 
 - The general cold-rolling streak causes in the general reference apply (rolled-in dirt and black streaks, herringbone, heat stripes, rolling stripes, smut) [HX-S33, HX-S34b, HX-S22].
@@ -1960,6 +2261,7 @@ Family: heat_exchanger. Rolled: not published.
 ### Caveats
 
 - No fin-stock- or strip-product-specific study of streak and band causes was found; the named defects listed are the report's general cold-rolling causes. [HX-S33, HX-S34b, HX-S22]
+- YS/T 95.1-2015 lists 1050, 1100, 1200, 3102, 7072 and 8011: the 2015 edition removed 8006 and added 7072 (foreword). 8006 stays in the list as a vendor alloy; both are in use by different sources. [PQS-YS951]
 
 Key requirement: 8011-H22: Rm 100–135 MPa, A ≥17–22 %, Erichsen ≥6.0 mm. [HX-S20]
 
@@ -2071,7 +2373,29 @@ Family: litho. Rolled: single. Single-stand, one pass per coiling, coils cooled 
 - Thickness tolerance: EN 485-4: ±0.02 mm for 0.2–0.4 mm at ≤1000 mm width (soft-alloy group). [HX-S18]
 - Flatness: CtP edge wave ≤3.0 mm (1.5 mm recommended). [HX-S35b]
 - Flatness: Pure-stretch levelling line for 0.12–0.48 mm at up to 500 m/min; the strip must be oil-free first. [HX-S35]
+- Flatness: CTP strip: not above 6 I-units when the buyer orders flatness, defined on a sinusoidal wave (GB/T 32183-2015, 4.3.5). [PQS-GB32183]
 - Flatness: Mill-exit targets 5–6 I-units for 1–3 mm strip, and ≤2 (down to 1) after stretch-bend levelling of thin strip (a copper/thin-strip paper). [HX-S41]
+
+### What the product is rejected on
+
+- Final pass doubled: no. Single-rolled. [HX-S25]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±0.005 mm at 0.200 to 0.300 mm (GB/T 32183 T3) | not stated | R, last pass | excerpt | PQS-GB32183, PQS-YS421 | case pass (parts) |
+| Flatness | ≤6 I recommended; wave ≤2 mm, ≤3 per m (GB/T 32183 4.3.4, 4.3.5) | not stated; I-units defined on a sinusoidal wave (how measured not stated); wave height free on a table, waves per metre stated | R, then D (leveller) | excerpt | PQS-GB32183, PQS-YS421 | case pass |
+| Roughness and its spread | Ra 0.15 to 0.28 µm across; ±0.02 µm in a coil; Rz ≤2.5 µm (GB/T 32183 4.4) | not stated; across the rolling direction | R, last pass | excerpt | PQS-GB32183, PQS-YS421 | nothing |
+| Chatter marks | not visible (YS/T 421 T9) | by eye | R | excerpt | PQS-YS421 | per pass |
+| Roll marks, periodic marks, roll grit streaks | not visible or not allowed (YS/T 421 T9) | by eye | R | excerpt | PQS-YS421 | rule only |
+| Feed marks | no severe cloth-like pattern (YS/T 421 T9) | by eye | R; cause: uneven roll grinding | excerpt | PQS-YS421 | rule only (pitch rule) |
+| Herringbone | not allowed (YS/T 421 T9) | by eye | R | excerpt | PQS-YS421 | per pass (reduction band) |
+| Torn, streaky surface | visual; pickling score (pickling test score from 0 (good) to 5 (streaky); torn regions about 20 µm wide) | by eye | R, first and second pass | excerpt | HX-S25 | not listed (a reduction check would be a rule) |
+| Graining streaks | visual after graining or anodising test (the anodising test decides when the eye cannot) | by eye | U (hot band, ingot) | abstract_or_snippet | HX-S27, HX-S29, HX-S30, HX-S31, HX-S32 | not listed |
+| Bright-dark stripes, colour difference | slight, not evident (YS/T 421 T9) | by eye | R | excerpt | PQS-YS421 | nothing |
+| Pick-up, rolled-in particles | not allowed with depth (YS/T 421 T9) | by eye | R and U | excerpt | PQS-YS421 | nothing |
+| Strength and bake strength | Rm 145 to 220 MPa; 125 to 200 MPa after 240 °C (YS/T 421 T7, T8) (no visible warping after the bake) | by a test | R total reduction; interanneal | excerpt | PQS-YS421 | per pass (final pass; entered value) |
+| Burr | ≤0.080 mm (YS/T 421 4.6.1) | not stated | D | excerpt | PQS-YS421 | nothing |
+| Side camber | ≤1.0 mm per 2000 mm (GB/T 32183 4.3.6) | not stated; in any 2000 mm of length | R and D | excerpt | PQS-GB32183 | not listed |
 
 ### Named band and streak defects
 
@@ -2116,10 +2440,39 @@ Family: other_strip. Rolled: not published.
 |---|---|---|---|---|---|---|---|---|
 | 3104, 3004 | H19 | yield strength | — | — | 255–296 MPa | — | — | HX-S38 |
 
+### Rolling route and schedules
+
+- Published last cold passes: a three-stand tandem, up to 60 % per stand, up to 2000 m/min, to 0.25 mm. The rolling mode and the schedules of this catalogue are unchanged. [PQS-WIN99]
+
 ### Quality requirements
 
 - Thickness tolerance: ±5 µm. [HX-S38]
-- Other: Earing ≤4 %. [HX-S38]
+- Other: Earing ≤4 % is one producer's limit in its own free-draw mini die test. The can-stock standard gives ≤3 % for body stock, and can makers ask for 0.5–3 % of cup height (a minimum of usually 0.5 % so that 45° ears remain); a single upper limit of 4 % would pass coils a can maker rejects. [HX-S38, PQS-GB40319, PQS-HUM04]
+
+### What the product is rejected on
+
+- Final pass doubled: no. No doubled pass is published for this strip product; at strip gauge each pass rolls one sheet [derived].
+- Mill type: usually rolled outside the single-stand four-high range of the tool. Outside a single-stand four-high screen: the usual mill is a tandem (inter-stand tension and speed coupling; one published mill has three stands); some mills run emulsion; strip temperature is managed as a limit. [PQS-WIN99]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±0.005 mm local, ±0.003 mm average (GB/T 40319 T5); ±0.0002 in (producer) (local and coil-average limits are both given; ±1.9 % and ±1.1 % of 0.265 mm [computed in the report]) | absolute, local | R, last stand | excerpt | PQS-GB40319, HX-S38 | case pass (parts; no tolerance check) |
+| Flatness | ≤10 I levelled, ≤60 I unlevelled, on-line 95 % ≤15 I; edge wave ≤6 mm (GB/T 40319 6.2.7, 6.2.8) ("should not" wording) | not stated; I-units off-line after tension levelling, off-line without levelling, and on-line under strip tension (95 % of readings); wave height free on a table | R, then D (leveller) | excerpt | PQS-GB40319 | case pass (no conversion to these limits) |
+| Profile, crown | no number found (no number found) | not stated | R and U | no source | none | case pass (no target) |
+| Strength | 3104-H19 Rm 280 to 330, Rp0.2 255 to 310 MPa, A ≥4 % (GB/T 40319 T8); yield 255 to 296 MPa (producer) (row assignment as read) | by a test | R, total reduction; coil temperature; D stabilise | excerpt | PQS-GB40319, HX-S38 | per pass (final pass; check of an entered value) |
+| Strength after bake | Rm 260 to 310, Rp0.2 235 to 290 MPa after 205 °C (T9); baked yield 241 MPa after 20 min at 204 °C (producer, "Typical Min.") | by a test | R and D | excerpt | PQS-GB40319, HX-S38 | not listed |
+| Softening in the coil | no product limit; coil stabilised near 150 °C (no product limit) | not stated | R | full_text | PQS-WIN99 | per pass (strip exit temperature; limits are for another product) |
+| Earing | ≤3 % (GB/T 40319 T10); 0.5 to 3 % (can makers); ≤4.0 % (producer test) | by a test | U (hot-band texture); R only through total reduction | excerpt | PQS-GB40319, PQS-HUM04, HX-S38 | not listed |
+| Roughness | Ra 0.25 to 0.65 µm (6.2.10) | not stated | R, last stand | excerpt | PQS-GB40319 | nothing |
+| Chatter marks | slight only (T13) | by eye | R | excerpt | PQS-GB40319 | per pass |
+| Herringbone | slight only (T13) | by eye | R | excerpt | PQS-GB40319 | per pass (reduction band) |
+| Bright and dark stripes, bright lines, colour difference | slight only (T13) | by eye | R | excerpt | PQS-GB40319 | nothing |
+| Roll marks, roll grinding marks, feed marks | allowed if coating stays whole; feed marks slight only (T13) | by eye | R | excerpt | PQS-GB40319 | rule only |
+| Black streaks, pick-up, rolled-in particles | slight only; rolled-in metal not allowed (T13) | by eye | R and U | excerpt | PQS-GB40319 | nothing |
+| Holes | not allowed (T13) (not allowed; particles above 100 µm from casting may cause holes) | by eye | U | excerpt | PQS-GB40319, PQS-WIN99 | limit, no margin (pinhole row; foil gauges only) |
+| Residual oil, pre-oil | pre-oil 250 ± 75 mg/m² per side; washed ≤30; re-oil 172 and 269 mg/m² ± 50 % (producer) | by a test | D | excerpt | PQS-GB40319, HX-S38 | nothing |
+| Coil build | layer offset ≤2 mm, telescoping ≤5 mm (6.2.9) (no collapsed coil) | not stated | R (winding) | excerpt | PQS-GB40319 | nothing (telescoping); per pass (ridge criterion) |
+| Side camber | ≤1.0 mm per 2000 mm (6.2.5) | not stated; in any 2000 mm of length | R and D (slitter) | excerpt | PQS-GB40319 | not listed |
 
 ### Named band and streak defects
 
@@ -2129,7 +2482,7 @@ Family: other_strip. Rolled: not published.
 
 - No fin-stock- or strip-product-specific study of streak and band causes was found; the named defects listed are the report's general cold-rolling causes. [HX-S33, HX-S34b, HX-S22]
 
-Key requirement: YS 255–296 MPa; ±5 µm; earing ≤4 %. [HX-S38]
+Key requirement: YS 255–296 MPa; ±5 µm; earing ≤3 % (standard), 0.5–3 % (can makers), ≤4 % in one producer's own test. [HX-S38, PQS-GB40319, PQS-HUM04]
 
 ## 25. Can end and tab stock (`can_end_stock`)
 
@@ -2158,10 +2511,31 @@ Family: other_strip. Rolled: not published.
 |---|---|---|---|---|---|---|---|---|
 | 5182 | H48 | coated | — | ≥365 MPa | 331–362 MPa | — | — | HX-S38 |
 
+### Rolling route and schedules
+
+- Published last cold passes: 2.7 → 0.77 mm in two passes on a single-stand four-high, then → 0.27 mm in two or three passes on a six-high, then 150 °C for 4 h. The rolling mode and the schedules of this catalogue are unchanged. [PQS-MOR13]
+
 ### Quality requirements
 
 - Thickness tolerance: ±5 µm. [HX-S38]
 - Flatness: Edge wave ≤3.2 mm. [HX-S38]
+
+### What the product is rejected on
+
+- Final pass doubled: no. No doubled pass is published for this strip product; at strip gauge each pass rolls one sheet [derived].
+- Mill type: usually rolled outside the single-stand four-high range of the tool. Outside the screen: finished on a six-high mill after a four-high (the roll stack model is four-high); a hard Al-Mg alloy at the top of the tool's strength range. [PQS-MOR13]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±0.005 mm local, ±0.003 mm average (GB/T 40319 T5); ±0.0002 in on 99.7 % (producer) | absolute, local | R, finishing passes | excerpt | PQS-GB40319, HX-S38 | case pass (parts) |
+| Flatness | wave ≤3 mm, ≤3 per m; ≤10 I levelled (GB/T 40319); ≤3.2 mm and ≤1 % height to length (producer) | not stated; wave height free on a table; I-units off-line after tension levelling | R, then D | excerpt | PQS-GB40319, HX-S38 | case pass |
+| Strength | 5182-H19 Rm 400 to 480, Rp0.2 370 to 440 MPa; H48 370 to 420 and 320 to 380 MPa (T8) (row assignment as read) | by a test | R total reduction; D stabilise and coating cure | excerpt | PQS-GB40319 | per pass (final pass; entered value) |
+| Softening in storage or cure | covered by the H48 range (covered by the H48 range) | not stated | R and D | full_text | PQS-MOR13 | per pass (strip exit temperature only) |
+| Herringbone | slight only (T13) | by eye | R | abstract_or_snippet | PQS-GB40319, HX-S33 | per pass (reduction band; the band is for hard Al-Mg) |
+| Chatter marks | slight only (T13) | by eye | R | excerpt | PQS-GB40319 | per pass |
+| Coating weight and adhesion | 2.5 to 22 g/m² ± 1.5 inner; adhesion grade ≥1 dry and wet (T12) (adhesion grade 1 or better (cross-cut test), dry and after retort) | by a test | D | excerpt | PQS-GB40319 | not listed |
+| Conversion layer, DOS | 7 to 30 mg/m²; DOS 2 to 20 (6.5, 6.6); 8.6 ± 4.3 mg/m² (producer) | by a test | D | excerpt | PQS-GB40319, HX-S38 | nothing |
+| Slit width, burr | ±0.2 mm at ≤100 mm; burr ±0.051 mm (producer) | not stated | D | excerpt | PQS-GB40319, HX-S38 | nothing |
 
 ### Named band and streak defects
 
@@ -2185,7 +2559,7 @@ Family: other_strip. Rolled: not published.
 
 | Alloy | Role | Sources |
 |---|---|---|
-| 8011 | Closure alloy. | HX-S38, HX-S39 |
+| 8011 | Closure alloy. | HX-S39, PQS-YS91, PQS-GB40319 |
 | 3105 | Closure alloy. | HX-S38, HX-S39 |
 | 5352 | Closure alloy. | HX-S38, HX-S39 |
 
@@ -2198,12 +2572,28 @@ Family: other_strip. Rolled: not published.
 
 | Alloy | Temper | Condition | Grade | Rm | Rp0.2 | Elongation | Note | Sources |
 |---|---|---|---|---|---|---|---|---|
-| 8011 | H14/H16 | closure | — | 130–165 MPa | — | — | — | HX-S38, HX-S39 |
+| 8011 | H14/H16 | closure | — | 130–165 MPa | — | — | — | HX-S39, PQS-YS91, PQS-GB40319 |
 | 3105 | H19 | closure | — | 234–259 MPa | — | — | — | HX-S38, HX-S39 |
 
 ### Quality requirements
 
+- Flatness: Edge wave or buckle height ≤3.2 mm (printed 0.125 in), buckle height to length ≤1 %; the producer prints the same limit for food end stock. [HX-S38]
 - Other: Earing ≤3–4 %. [HX-S38, HX-S39]
+
+### What the product is rejected on
+
+- Final pass doubled: no. No doubled pass is published for this strip product; at strip gauge each pass rolls one sheet [derived].
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±0.005 mm at 0.150 to 0.250 mm (YS/T 91 T2) | not stated | R, last pass | excerpt | PQS-YS91, HX-S38 | case pass (parts) |
+| Flatness | wave 1.5 to 3.0 mm, 2 to 4 per m (YS/T 91 T4, cells unresolved); ≤3.2 mm, ≤1 % (producer) | not stated; wave height free on a table; I-units off-line after tension levelling | R, then D | excerpt | PQS-YS91, PQS-GB40319, HX-S38 | case pass |
+| Strength | 8011-H14/H16 Rm 130 to 165 MPa; 3105-H19 220 to 270 MPa (YS/T 91 T5; GB/T 40319 T8) (row assignment as read) | by a test | R, reduction after interanneal | vendor_or_trade_page | PQS-YS91, PQS-GB40319, HX-S38 | per pass (final pass; entered value) |
+| Strength after stoving | 8011 Rm ≥120 MPa after 5 × 10 min at 210 °C (YS/T 91 4.6) | by a test | R and D | excerpt | PQS-YS91, PQS-GB40319 | not listed |
+| Earing | 8011 ≤3 %; 3105 ≤3 to 4 % (YS/T 91 T6); ≤3 % (GB/T 40319); ≤4 % (producer) | by a test | U (homogenising), interanneal; R through final reduction | vendor_or_trade_page | PQS-YS91, PQS-GB40319, HX-S38 | not listed |
+| Lacquer adhesion | grade ≥1 (GB/T 40319 T12) (adhesion grade 1 or better) | by a test | D | excerpt | PQS-GB40319 | not listed |
+| Surface | no cracks, corrosion, creases; slight scratches and herringbone tolerated (YS/T 91 4.7) | by eye | R | excerpt | PQS-YS91 | per pass (herringbone band); else nothing |
+| Coil build | layer offset ≤1.0 mm, telescoping ≤5.0 mm (no loose laps, no collapsed coil) | not stated | R (winding) | excerpt | PQS-YS91 | nothing |
 
 ### Named band and streak defects
 
@@ -2212,8 +2602,9 @@ Family: other_strip. Rolled: not published.
 ### Caveats
 
 - No fin-stock- or strip-product-specific study of streak and band causes was found; the named defects listed are the report's general cold-rolling causes. [HX-S33, HX-S34b, HX-S22]
+- The 8011 rows cite YS/T 91-2020 and GB/T 40319-2021: the can-sheet producer specification lists only 3104, 3105, 5042, 5182 and 5352, and its closure sheet is 3105-H19, 3105-H25 and 5352-H26. [HX-S38, PQS-YS91, PQS-GB40319]
 
-Key requirement: 8011-H14/16 Rm 130–165 MPa; 3105-H19 234–259 MPa; earing ≤3–4 %. [HX-S38, HX-S39]
+Key requirement: 8011-H14/16 Rm 130–165 MPa; 3105-H19 234–259 MPa; earing ≤3–4 %. [HX-S38, HX-S39, PQS-YS91, PQS-GB40319]
 
 ## 27. Transformer strip and cable foil (`transformer_strip`)
 
@@ -2247,6 +2638,20 @@ Family: other_strip. Rolled: not published.
 
 - Other: Conductivity ≥60–62 % IACS; burr-free edge. [HX-S39]
 
+### What the product is rejected on
+
+- Final pass doubled: no. No doubled pass is published for this strip product; at strip gauge each pass rolls one sheet [derived].
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Conductivity | 1350-O ≥35.4 MS/m; 1370-O ≥35.8 MS/m (EN 14121 T1); 1060 ≥61.5 % IACS (vendor) | by a test | U (purity), D (anneal) | vendor_or_trade_page | PQS-EN14121, PQS-YS713 | not listed |
+| Strength, O temper | Rm 65 to 105 MPa, Rp0.2 ≥20 MPa, A ≥20 to 26 % (EN 14121 T1) | by a test | D (anneal) | full_text | PQS-EN14121 | not listed (the strength row checks a hard-temper minimum) |
+| Thickness | ±0.02 mm at 0.2 to 0.4 mm (EN 485-4 via buyer document); ±8 % below 0.20 mm (vendor) | not stated | R, last pass | vendor_or_trade_page | PQS-TRD, PQS-YS713 | case pass (parts) |
+| Burr | ≤0.02 mm to 1.25 mm, ≤0.05 mm above (buyer document); ≤0.03 mm (vendor) | not stated | D (slitting, edge rounding) | vendor_or_trade_page | PQS-TRD, PQS-YS713 | nothing |
+| Side camber | ≤0.5 or ≤2 (vendor table, unit not printed) (units not printed: side camber at most 0.5 at 0.20 mm and below and at most 2 above; no limit entered) | not stated | R and D | vendor_or_trade_page | PQS-YS713 | not listed |
+| Residual oil, wetting | ≤15 or ≤10 mg/m²; ≥38 dyn/cm (vendors) | by a test | D (anneal) | vendor_or_trade_page | PQS-TRV | nothing |
+| Surface | free of holes, blisters, bumps; EN 14121 tolerates light roll marks and stripes | by eye | R | vendor_or_trade_page | PQS-TRD, PQS-EN14121 | nothing |
+
 ### Named band and streak defects
 
 - The general cold-rolling streak causes in the general reference apply (rolled-in dirt and black streaks, herringbone, heat stripes, rolling stripes, smut) [HX-S33, HX-S34b, HX-S22].
@@ -2256,6 +2661,28 @@ Family: other_strip. Rolled: not published.
 - No fin-stock- or strip-product-specific study of streak and band causes was found; the named defects listed are the report's general cold-rolling causes. [HX-S33, HX-S34b, HX-S22]
 
 Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
+
+## Corrections from the product-requirements reading
+
+Fifteen statements of this catalogue that the two product-requirements reports contradict or qualify, each checked against the source text the report quotes. A qualification keeps the catalogue's own fact and puts the report's statement beside it; no value the product survey reads was changed.
+
+| No. | Product | The catalogue said | It says now | Sources | Where in this document |
+|---|---|---|---|---|---|
+| 1 | Li-ion cathode current-collector foil | What was not found: "JIS H 4160 lists 1N30, 1085, 1100, 3003, 8021 and 8079 in O and H18" (from memory, unverified) and "EN 546-3 tolerance values and JIS H 4160 content". | JIS H 4160:1994 read: 1085, 1070, 1050, 1N30, 1100, 3003, 3004, 8021 and 8079, each in O and H18; thickness ±10 %; no tensile table; no pinhole number. The memory-only entry is removed; the open item reads "EN 546-3 tolerance values". | PQF-JIS4160 | Standards; What was not found |
+| 2 | Household foil, heavy-duty | What was not found: "EN 546-4 burst and stickiness acceptance values". | EN 546-4 read to its end: stickiness at most 2 m hanging length; no burst value (the standard says no test standard for burst strength exists). | PQF-EN5464 | Quality requirements; What was not found |
+| 3 | Electrolytic capacitor anode foil, low voltage | Disagreements: GB/T 3615 low-voltage anode gauge 0.015–0.080 mm in one summary, 0.050–0.150 mm in another. | Three text copies print 0.050–0.150 mm; 0.015–0.080 mm is the cathode row [derived]. The final gauge 60–110 µm is unchanged. | BF-S36, PQF-GB3615 | Standards; Disagreements |
+| 4 | Container foil, wrinkle-wall | Tempers H21, H22, H24 with 8006 as first alloy. | Kept (a vendor statement), with a caveat: EN 546-2 Table 2 has no H21 column and gives 8006 values for O and H24 only. | PQF-EN5462 | Caveats |
+| 5 | Household foil, standard | Caveat: 8006-O Rm 85–140 MPa in the summary table and "80–140 MPa" in the alloy notes. | 8006-O 80–135 MPa at 6–10 µm and 85–140 MPa at 10–25 µm (EN 546-2 Table 1); "80–140" is in neither band. The summary value 85–140 MPa stays. | PQF-EN5462 | Caveats |
+| 6 | Pharma blister lidding foil (push-through) | Pinholes: 0 per m² at 25–30 µm; ≤10 per m² at 20 µm (vendors). | Kept, with the IS 16011 guideline beside it (25 / 20 / 10 per m² at 20 / 25 / 30 µm) and a disagreement. | PQF-IS16011 | Quality requirements; Disagreements |
+| 7 | Pharma strip-pack foil | Final gauge 20–50 µm. | Kept, with a caveat: IS 16011 defines strip-pack foil as 30–40 µm and blister foil as 20–25 µm. | PQF-IS16011 | Caveats |
+| 8 | Battery tab foil and strip | Final gauge 30–100 µm. | Kept, with a caveat: a process patent treats tab material as strip of 0.1–0.4 mm (0.100–0.150 mm digital, 0.3–0.4 mm power); both exist. | PQF-TAB22 | Caveats |
+| 9 | Closure sheet | Alloy 8011 and 8011 H14/H16 Rm 130–165 MPa cited to the can-sheet producer specification and a vendor page (HX-S38, HX-S39). | The 8011 rows cite YS/T 91-2020 and GB/T 40319-2021 in place of the producer specification (the vendor page stays); that specification's closure sheet is 3105-H19, 3105-H25 and 5352-H26. | PQS-YS91, PQS-GB40319, HX-S38 | Alloys and why; Tempers and properties; Caveats |
+| 10 | Can body stock | Other: earing ≤4 %. | One producer's limit in its own free-draw test; the standard gives ≤3 % and can makers a two-sided 0.5–3 %. | HX-S38, PQS-GB40319, PQS-HUM04 | Quality requirements |
+| 11 | Closure sheet | Edge wave ≤3.2 mm listed for can end only. | Closure sheet: edge wave or buckle height ≤3.2 mm (0.125 in), buckle height to length ≤1 %; the same is printed for food end stock. | HX-S38 | Quality requirements |
+| 12 | Brazing sheet (tube, header, plate), Brazed automotive fin stock (radiator, condenser, evaporator, heater, CAC), Lithographic sheet | What was not found: clad-ratio tolerances; a pass schedule for brazing sheet; primary-source I-unit specifications for litho or fin stock. | Clad ratio by JIS Z 3263 Table 10; one six-pass brazing-sheet schedule as a statement; CTP litho ≤6 I-units (GB/T 32183); fin stock still vendor only. | PQS-JISZ3263, PQS-KRO24, PQS-GB32183 | Quality requirements; Rolling route and schedules; What was not found |
+| 13 | Can body stock, Can end and tab stock | Rolled: not published. | Statements added: can body on a three-stand tandem; can end on a single-stand four-high, then a six-high. The rolling mode and the schedules are unchanged. | PQS-WIN99, PQS-MOR13 | Rolling route and schedules |
+| 14 | HVAC fin stock (mechanically assembled) | Alloys from vendors: 8006 listed, 7072 not. | 7072 added; the 2015 standard removed 8006 and added 7072; 8006 kept as a vendor alloy and the first alloy unchanged. | PQS-YS951 | Alloys and why; Caveats |
+| 15 | Lithographic sheet | Last-pass work-roll Ra 0.07–0.18 µm; another source gives 0.2–0.5 µm, not reconciled. | Both carried as a disagreement; neither changed. | HX-S34, P4-PIT | Disagreements |
 
 ## Minor products (one-liners, low confidence)
 
@@ -2294,11 +2721,12 @@ Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
 
 ### Electrolytic capacitor anode foil, low voltage
 
-- GB/T 3615 low-voltage anode gauge: 0.015–0.080 mm in one summary, 0.050–0.150 mm in another. [BF-S36]
+- GB/T 3615 low-voltage anode gauge: three text copies of the standard print 0.050–0.150 mm; the 0.015–0.080 mm of one summary is the cathode row [derived]. The final gauge 60–110 µm of this catalogue is a separate source and stays. [BF-S36, PQF-GB3615]
 
 ### Pharma blister lidding foil (push-through)
 
 - Blister lidding alloy: 8011-H18 (Asian vendors) versus 1200 / 8079-H18 (Impol). [PK-S20, PK-S18]
+- Blister lidding pinholes: vendors give 0 per m² at 25–30 µm and ≤10 per m² at 20 µm; the IS 16011 guideline is looser, 25 / 20 / 10 per m² at 20 / 25 / 30 µm. [PK-S9, PK-S18, PK-S20, PK-S15, PQF-IS16011]
 
 ### Pharma strip-pack foil
 
@@ -2324,6 +2752,7 @@ Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
 
 - Litho pass limit: ≤50 % traditional vs 57–60 % (Hydro). Interanneal gauge ranges from 0.9 to 2.4 mm, or is omitted. [HX-S25, HX-S26, HX-S27]
 - Litho thickness tolerance: ±5–7 µm vs ±10 µm. [HX-S36b, HX-S35b]
+- Litho final-pass work-roll roughness: Ra 0.07–0.18 µm with at least 20 % reduction [HX-S34] against a window of Ra 0.2–0.5 µm with oil of 1–6 cSt [P4-PIT]; the two do not overlap and are not reconciled anywhere; neither is changed. [HX-S34, P4-PIT]
 
 ## What was not found
 
@@ -2344,8 +2773,7 @@ Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
 
 - Clean copies of GB/T 33143 Tables 4 and 9.
 - Any YS/T standard for battery foil.
-- EN 546-3 tolerance values and JIS H 4160 content.
-- JIS H 4160 lists 1N30, 1085, 1100, 3003, 8021 and 8079 in O and H18 (the researcher's memory only, unverified). [memory_unverified]
+- EN 546-3 tolerance values.
 - Work-roll diameters from Achenbach, SMS or Primetals for battery mills.
 - A peer-reviewed foil-mill schedule; BF-S52, despite its title, describes a hot mill. [BF-S52]
 - Datasheets with numbers from Lotte, Novelis, Hydro, Dingsheng or Nanshan.
@@ -2373,21 +2801,18 @@ Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
 ### Household foil, heavy-duty
 
 - US heavy-duty household gauge from a producer.
-- EN 546-4 burst and stickiness acceptance values.
 
 ### Brazed automotive fin stock (radiator, condenser, evaporator, heater, CAC)
 
 - Pass-by-pass schedules for brazed fin.
-- Clad-ratio tolerances.
 
 ### Brazing sheet (tube, header, plate)
 
-- A pass schedule for brazing sheet.
-- Clad-ratio tolerances.
+- A cold-rolling schedule with speeds, tensions or roll finish for clad strip.
 
 ### Lithographic sheet
 
-- Primary-source I-unit specifications for litho or fin stock; "<2 I-units" for litho appears only on a trade blog that is not in the source list.
+- Primary-source I-unit specifications for fin stock (one vendor value only); "<2 I-units" for litho appears only on a trade blog that is not in the source list.
 - Mill speeds specific to fin or litho mills.
 
 ## Sources
@@ -2604,3 +3029,52 @@ Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
 | TM-LB13 | Batorfi et al., Appl. Sci. 13 (2023) 4359 | excerpt | EX | <https://www.mdpi.com/2076-3417/13/7/4359> | = PT-T7 |
 | TM-LB15 | Zhang, Chen, Fan, Chen, Xiao, Coatings 15 (2025) 472 | excerpt | EX | <https://www.mdpi.com/2079-6412/15/4/472> | excerpt of the full paper |
 | TM-LB18 | Chen et al., Mater. Res. Express (2020), AA8021 foil | excerpt | EX | <https://google.iopscience.iop.org/article/10.1088/2053-1591/abb7ab> | — |
+| PQF-EN5464 | EN 546-4:2006, Foil, Part 4: Special property requirements (CEN); British Standard copy | excerpt | EX | <https://pdfcoffee.com/bs-en-00546-4-2006-pdf-free.html><br><https://preview.sist.si/sist-preview/24066/c2c3207c4f6f4237a44395ee49086090/SIST-EN-546-4-2007.pdf> | reader text of clauses 1 to 9 and Table 1; figures not seen |
+| PQF-EN5462 | EN 546-2:2006, Foil, Part 2: Mechanical properties (CEN); document mirror | excerpt | EX | <http://m.mydoc123.com/d-712371.html> | clauses 1 to 5, Tables 1 and 2 as flattened text, Annex A |
+| PQF-JIS4160 | JIS H 4160:1994, Aluminium and aluminium alloy foils (JSA; amended 2006) | full_text | FT | <https://kikakurui.com/h4/H4160-2006-01.html><br><https://jis.eomec.com/jish41601994> | reader text of pages 1 to 5 of 6 (clauses 1 to 8, Tables 1 to 6) |
+| PQF-IS16011 | IS 16011:2012, Aluminium and aluminium alloy foil for pharmaceutical packaging, Specification (Bureau of Indian Standards) | full_text | FT | <https://law.resource.org/pub/in/bis/S10/is.16011.2012.pdf> | all clauses 1 to 18, Tables 1 to 7 |
+| PQF-GB3615 | GB/T 3615-2016, Aluminium foils for electrolytic capacitor, two more text copies | excerpt | EX | <https://www.gb-gbt.com/PDF/Chinese.aspx/GBT3615-2016><br><https://www.chinesestandard.net/PDF/English.aspx/GBT3615-2016> | foreword, clauses 1 to 3.1 |
+| PQF-QZH | Q/ZH 02.36-2017, Aluminium foil for electrolytic capacitor anodes (a producer's works standard) | excerpt | EX | <https://www.renrendoc.com/paper/520401581.html> | clause structure and wording; table values lost |
+| PQF-TZZB1203 | T/ZZB 1203-2019, Aluminium and aluminium alloy foil for lithium-ion power batteries (group standard, Zhejiang) | full_text | FT | <https://qxb-img-osscache.qixin.com/standards/e7007ea8cb458ac1eb6e98d305058bfd.pdf> | reader text of clauses 1 to 7.9, Tables 1 to 4 |
+| PQF-HEN25 | Provincial guidance catalogue of key new materials, 2025 edition (row "battery aluminium foil") | excerpt | EX | <https://gxt.henan.gov.cn/2025/04-03/3144738.html> | one row |
+| PQF-YST846 | YS/T 846-2012, Aluminium foils for cigarette packaging; status page of YS/T 846-2025 | excerpt | EX | <https://www.duodown.com/biaozhun/2414862.html><br><https://std.samr.gov.cn/hb/search/stdHBDetailed?id=3A1D7F9CDB32CF67E06397BE0A0AE45F> | clauses 1 to 3.3.3, 3.6 to 3.12, 4, 5.1, 5.2; Tables 5 to 7 missing |
+| PQF-YST846V | Test-equipment vendor note on YS/T 846-2025 pinhole limits | vendor_or_trade_page | VP | <http://www.sumspring17.com/Article-4100577.html> | — |
+| PQF-CIGV | Producer page, cigarette foil | vendor_or_trade_page | VP | <http://chinalcofoil.com/product/Cigarette-Foil.html> | — |
+| PQF-GB22647 | GB/T 22647-2008, Aluminium and aluminium alloy foil for flexible packaging | excerpt | EX | <https://www.guifanku.com/935187.html> | clauses 4.3 to 4.5, tables flattened |
+| PQF-EN16773 | EN 16773:2016, Guideline for the production of foil-stock in the field of semi rigid foodstuff containers (CEN) | excerpt | EX | <https://www.normsplash.com/Samples/DIN/157413522/DIN-EN-16773-2016-en.pdf> | title and contents page only |
+| PQF-CN134 | CN1341765A, Production process of aluminium foil for high-voltage anode of electrolytic capacitor (2001) | excerpt | EX | <https://patents.google.com/patent/CN1341765A/zh> | abstract, description, example, Tables 1, 2 |
+| PQF-CN180 | CN1807673A, Manufacturing method of aluminium foil for high-voltage anode of electrolytic capacitor (2005) | excerpt | EX | <https://www.xjishu.com/zhuanli/24/200510120932.html> | summary and discussion of the steps |
+| PQF-CN23P | 8021 alloy battery soft-pack foil production process (application 202310427417) | excerpt | EX | <https://www.xjishu.com/zhuanli/24/202310427417.html> | summary steps 1 to 8 |
+| PQF-TAB22 | Manufacturing method of positive aluminium foil material for pure-aluminium battery tabs (application 202210534792) | excerpt | EX | <https://www.xjishu.com/zhuanli/24/202210534792.html> | background, steps, effects |
+| PQF-TABV | Producer note on tab foil selection (2026) | vendor_or_trade_page | VP | <https://www.mt6061lb.com/lvbannews/1102.html> | — |
+| PQF-PTP10 | Trade article, "Production difficulties of pharmaceutical PTP aluminium foil and preventive measures" (2010) | vendor_or_trade_page | VP | <https://www.dalilvcai.com/teach/show-htm-itemid-720.html> | whole page |
+| PQF-CN101 | CN101338392A, Method of producing aluminium alloy pharmaceutical foil by hot rolling (2008) | excerpt | EX | <https://www.xjishu.com/zhuanli/23/200810140960.html> | description and claims |
+| PQF-SUNK | Converter article on PTP foil printing and coating (2014) | vendor_or_trade_page | VP | <https://www.sunkeycn.com/detail1877.html> | — |
+| PQF-COLDV | Vendor pages on 8021 cold-form foil | vendor_or_trade_page | VP | <https://www.hw-aluminum.com/aluminum-for-packaging/8021-aluminum-cold-forming-foil.html><br><https://m.mingtai-al.com/Pharmaceutical-Cold-Forming-Foil-8021.html> | — |
+| PQF-UACJF | Producer page, bare foil and alloy 8021 | vendor_or_trade_page | VP | <https://ufo.uacj-group.com/en/products/foil.html> | — |
+| PQF-DAIRYV | Vendor pages on dairy lidding foil | vendor_or_trade_page | VP | <https://www.al-foils.com/product/heat-sealable-aluminum-foil-for-dairy-and-beverage-lids.html><br><https://www.aluminum-closure-caps.com/a/specifications-of-aluminum-foil-for-yogurt-lids.html><br><https://www.alufoil-china.com/aluminum-foil/heat-sealing-aluminium-foil/> | — |
+| PQF-WO99 | WO 99/42628 A1, Process of manufacturing high strength aluminum foil (1999) | excerpt | EX | <https://patents.google.com/patent/WO1999042628A1/en> | abstract, background, summary |
+| PQF-EP1902 | EP 1902149 B1, Aluminium alloy foil and its production process | excerpt | EX | <https://patents.google.com/patent/EP1902149B1/en> | abstract and background (prior art) |
+| PQF-LACQ | Vendor page, lacquered container foil | vendor_or_trade_page | VP | <https://www.tomorrowal.com/news/aluminium-lacquered-container-foil> | — |
+| PQF-CONTV | Vendor article on evaluating container foil quality | vendor_or_trade_page | VP | <https://www.lumsourcing.com/test-aluminum-foil-quality/> | — |
+| PQS-GB40319 | GB/T 40319-2021, Aluminium alloy sheets, strips and foils for drawn cans | excerpt | EX | <https://www.renrendoc.com/paper/529272397.html> | clauses 1 to 10 and Annex A machine-extracted from a document-share preview; Tables 2, 5 to 16 |
+| PQS-YS91 | YS/T 91-2020, Aluminium and aluminium alloy sheets, strips and foils for twist caps | excerpt | EX | <https://www.duodown.com/biaozhun/2048184.html> | foreword, clauses 1 to 5, Tables 1 to 6 (Tables 4 to 6 scrambled) |
+| PQS-YS421 | YS/T 421-2017, Aluminium sheets, strips and foils for indirect offset plate; YS/T 421-2007, clause 3 | excerpt | EX | <https://max.book118.com/html/2023/0802/6104154224005205.shtm><br><https://www.antpedia.com/standard/2053301443-10.html><br><https://www.renrendoc.com/paper/240603178.html> | 2017: foreword, clause 4, Tables 1 to 9 in part; 2007: foreword and definitions |
+| PQS-GB32183 | GB/T 32183-2015, Aluminium strips for computer-to-plate printing plates | excerpt | EX | <https://www.guifanku.com/949956.html> | clauses 1 to 4.4, Tables 1 to 5 |
+| PQS-YS951 | YS/T 95.1-2015, Aluminium foil for air conditioner fins, Part 1: finstock; with a summary of the 2025 edition | vendor_or_trade_page | EX; VP | <https://www.duodown.com/biaozhun/2642187.html><br><https://kpt-bj.com/ys-t-95-1-2025-aluminium-and-aluminium-alloys-strip-and-foil-for-air-conditioner-radiator-part-1-finstock-1031956520.html> | two tags printed (2015 text EX, 2025 summary VP): recorded at the weaker |
+| PQS-YS952 | YS/T 95.2 (draft), Aluminium strips and foils for air conditioner fins, Part 2: coated | excerpt | EX | <https://www.renrendoc.com/paper/518971700.html> | clauses 1 to 7, Tables 2 to 6 |
+| PQS-JISZ3263 | JIS Z 3263:2002, Aluminium alloy brazing filler metals and brazing sheets | full_text | FT (tables 7 to 12) | <https://kikakurui.com/z3/Z3263-2002-01.html> | clauses 1 to 7 text; Tables 7 to 12 read from page images |
+| PQS-EN14121 | EN 14121:2009, Sheet, strip and plate for electrotechnical applications (CEN) | full_text | FT (preview) | <https://cdn.standards.iteh.ai/samples/31662/eddbe2eb36ba49a5be78d00be8c65af1/SIST-EN-14121-2009.pdf> | preview: scope, clauses 4 to 6, Table 1 |
+| PQS-YS713 | YS/T 713-2009, Aluminium strips and foils for dry-type transformers; with vendor reproductions of its tolerance and burr tables | vendor_or_trade_page | EX; VP | <https://www.chinesestandard.net/PDF/English.aspx/YST713-2009><br><https://www.chalcoaluminum.com/knowledge/aluminum-foil-transformer-winding/> | two tags printed: recorded at the weaker |
+| PQS-TRD | "Aluminium foil for transformer windings", material standard of a transformer-equipment maker (2018) | vendor_or_trade_page | VP | <https://cnimg-bjyyb.oss-cn-qingdao.aliyuncs.com/sites/33000/33334/20180929083739222.pdf> | — |
+| PQS-TRV | Vendor and trade pages on transformer strip: route, burr, oil, edge | vendor_or_trade_page | VP | <https://www.jianhuimetals.com/round-edge-transformer-aluminum-foil-strip-production-proces.html><br><https://www.hm-alu.com/a/aluminum-strip-for-transformer-winding.html><br><https://tasuu-windingwire.com/product/high-strength-aluminium-foil-for-hv-lv-transformer-windings-excellent-electrical-conductivity-annealed-edge-condition/><br><https://www.lpwindingwires.com/1060-transformer-aluminum-foils/><br><https://www.aluminiumstrips.com/a/astm-standard-1060-ho-o-aluminum-strip-for-power-transformer-applications.html> | search extracts |
+| PQS-WIN99 | van der Winden, "Laboratory simulation and modelling of the break-down rolling of AA3104", PhD thesis, University of Sheffield (1999) | full_text | FT | <https://etheses.whiterose.ac.uk/id/eprint/15043/1/301279.pdf> | sections 1 and 2.1.1 to 2.2 |
+| PQS-HUM04 | Humphreys, Hatherly, "Recrystallization and Related Annealing Phenomena", 2nd ed. (2004), chapter 15 | full_text | FT | <http://users.encs.concordia.ca/~mmedraj/tmg-books/Recrystallization%20and%20Related%20Annealing%20Phenomena/Chapter%2015%20-%20Control%20of%20Recrystallization.pdf> | section 15.2.2 |
+| PQS-MOR13 | Morrison, "Tensile strength anisotropy in AA5182 aluminium can end stock", MSc thesis, University of Cape Town (2013) | full_text | FT | <https://open.uct.ac.za/server/api/core/bitstreams/285cc3a2-8d74-4d53-9137-20eff215b14d/content> | abstract and section 2.3 |
+| PQS-KRO24 | Kropf, Cvahte, Arzenšek, Kraner, cold rolling of EN AW 4343/3003/4343 cladded alloys, Metals 14 (2024) 230 | full_text | FT (text) | <https://doi.org/10.3390/met14020230> | whole text; tables and figures not in the extract |
+| PQS-CHV | Vendor pages on brazing strip and sheet: clad-ratio and thickness tolerances | vendor_or_trade_page | VP | <https://www.chalcoaluminum.com/knowledge/aluminum-brazing-strip-2506-lx/><br><https://www.chalcoaluminum.com/knowledge/aluminum-brazing-sheet-2506-zmy/> | — |
+| PQS-BEN18 | Benoit et al., "Sagging resistance of warm formed aluminum brazing sheet", J. Mater. Process. Technol. (2018) | abstract_or_snippet | AB | <https://doi.org/10.1016/J.JMATPROTEC.2017.11.041> | — |
+| PQS-HAO | Vendor page on fin foil | vendor_or_trade_page | VP | <https://www.aluminum-foil.net/aluminum-foil-for-heat-exchanger-fins/> | — |
+| P4-US974 | US 9,742,009, "Aluminum foil for a current collector and method of manufacturing the same" | excerpt | EX | <https://patents.google.com/patent/US9742009> | claims, description, Tables 1-2 |
+| P4-PIT | Patents on oil pits and final-pass conditions (US 10,166,580; US 12,017,264; US 8,118,951; US 5,390,518; CN102812585A) | excerpt | EX (search summaries) | <https://patents.google.com/patent/CN102812585A/en> | — |
+| TM-LC18 | ABB, "Technological controls for cold rolling processes"; ABB, "Improvement of thickness tolerances for a two-stand aluminum cold rolling mill" | vendor_or_trade_page | VP; EX | <https://library.e.abb.com/public/04580d2383cc4b53b8573d1bb8eda2e8/Technological_Controls_for_Cold_Rolling_Mill_190815_LowRes.pdf><br><https://library.e.abb.com/public/5760448a863657428525796500748dea/Improvement_Thickness_Tolerances_3BDD017154EN_final.pdf> | two tags printed (VP in C-iii; EX in C-iv and its table): recorded at the weaker |

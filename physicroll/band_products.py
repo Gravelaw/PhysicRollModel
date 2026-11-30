@@ -9,7 +9,12 @@ Sources and read status
 -----------------------
 Every value comes from one of three research reports (battery and electronics foil, packaging and
 household foil, heat-exchanger / litho / other strip). Source ids are prefixed so they are unique
-across the reports: ``BF-`` battery, ``PK-`` packaging, ``HX-`` heat exchanger and litho. Each
+across the reports: ``BF-`` battery, ``PK-`` packaging, ``HX-`` heat exchanger and litho. The two
+product-requirements reports add ``PQF-`` (foil families) and ``PQS-`` (strip families), and
+cite ``P4-`` sources of the Phase 4 literature report; the gap report on heat, material and
+dynamics adds ``TM-LC18``. Their tags map FT -> full_text, EX -> excerpt, AB ->
+abstract_or_snippet, VP -> vendor_or_trade_page, CIT -> abstract_or_snippet (seen only as a
+citation); a source printed with two tags takes the weaker. Each
 source carries the report's own read tag (``report_tag``) mapped onto one ``read_status``:
 ``full_text``, ``excerpt``, ``abstract_or_snippet``, ``vendor_or_trade_page``,
 ``memory_unverified``; ``computed`` marks numbers this module computes from published gauges.
@@ -29,6 +34,17 @@ A fact's effective read status is its own override (only ever weaker than its so
 ``computed``) or else the weakest status among its sources. Summary-table facts in the packaging
 and heat-exchanger reports are cited per table row, so they carry the whole row's source list.
 
+Acceptance limits
+-----------------
+``Product.reject_limits`` holds one ``RejectLimit`` per matrix line of the two
+product-requirements reports that names the product (grouped lines give one record per
+product): the class (``REJECT_CLASS_IDS``), the limit as sourced ``Range`` values, how it is
+judged, where the reject arises and the report's cells verbatim. A line with no number says so
+in ``limit_text`` and carries no Range. ``final_pass_doubled`` and ``single_stand_scope`` say
+whether the last pass is doubled and whether the product is usually rolled (or is a strip)
+outside a single-stand four-high screen. ``CATALOGUE_CORRECTIONS`` lists the 15 statements of
+this catalogue that the two reports contradict or qualify, and where each was corrected.
+
 Computed quantities
 -------------------
 Per-step reduction ``r = 1 - h_exit/h_entry`` (per sheet for a doubled pass). A gauge given as a
@@ -41,10 +57,11 @@ and final-pass spans are computed from the schedules, not stored as literals.
 NOT covered: any physics, any plant measurement, alloy chemistry limits beyond what the reports
 quote, standards text beyond the reports' reads (several standards were read from previews only).
 """
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass, replace
 import argparse
 import json
 import math
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -78,6 +95,13 @@ DISPLAY = {
     'h': ('s', 3600.0, 'h'), 'days': ('s', 86400.0, 'days'),
     'kJ/mol': ('J/mol', 1e3, 'kJ/mol'), 'ratio': ('1', 1.0, ''),
     'um/K': ('m/K', 1e-6, 'µm/K'),
+    # acceptance limits of the product-requirements reports (a unit not listed here is converted
+    # in the record, tagged computed, with the printed value in the note)
+    'I': ('I_units', 1.0, 'I-units'), 'mg/m2': ('kg/m^2', 1e-6, 'mg/m²'),
+    'mg/dm2': ('kg/m^2', 1e-4, 'mg/dm²'), 'N/15mm': ('N/m', 1 / 0.015, 'N per 15 mm'),
+    'N/25mm': ('N/m', 1 / 0.025, 'N per 25 mm'), 'points': ('fraction', 0.01, 'percentage points'),
+    'MS/m': ('S/m', 1e6, 'MS/m'), 'nohm_m': ('ohm_m', 1e-9, 'nΩ·m'), 'm': ('m', 1.0, 'm'),
+    'deg': ('rad', math.pi / 180, '°'), 'per_m': ('1/m', 1.0, 'per m'), 'count': ('1', 1.0, ''),
 }
 UNITS = tuple(sorted({v[0] for v in DISPLAY.values()}))
 LIMITATIONS = (
@@ -92,6 +116,7 @@ EVIDENCE_RATINGS = ('strong', 'medium', 'weak', 'vendor_level', 'not_rated')
 GRADES = ('standard', 'high_strength')
 BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
+SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-')
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -191,9 +216,9 @@ class Source:
 
     def validate(self):
         _text('Source.id', self.id)
-        if not self.id.startswith(('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-')):
-            raise ValueError(f'source id {self.id!r} must start with BF-, PK-, HX-, BG-, PT- '
-                             'or TM-')
+        if not self.id.startswith(SOURCE_PREFIXES):
+            raise ValueError(f'source id {self.id!r} must start with '
+                             f'{", ".join(SOURCE_PREFIXES)}')
         _text('Source.title', self.title)
         if not isinstance(self.urls, tuple) or not self.urls:
             raise ValueError(f'source {self.id}: urls must be a nonempty tuple')
@@ -524,6 +549,182 @@ class FinalPass:
         return {f.name: _json(getattr(self, f.name)) for f in fields(self)}
 
 
+# ---- acceptance limits (reject classes) of the two product-requirements reports
+# Reject classes: the ids the reject register uses (one list for the table, the report, the app
+# and the limitations register). 'graining_streaks' is not in the brief's class table: the litho
+# class "Graining streaks" fits none of its rows, so it has its own id.
+REJECT_CLASS_IDS = (
+    'thickness', 'flatness', 'profile', 'pinholes', 'roll_holes', 'strength_elongation',
+    'strength_after_heating', 'softening_in_coil', 'surface_oil_wettability',
+    'surface_roughness', 'stripes_gloss', 'bright_spots_doubling', 'surface_marks',
+    'torn_surface', 'roll_marks', 'pick_up_rolled_in', 'chatter_marks', 'herringbone',
+    'splices', 'slit_edge', 'stickiness', 'burst', 'dead_fold', 'forming', 'earing',
+    'clad_ratio', 'sag', 'cube_texture', 'corrosion_rate', 'conductivity', 'coating_seal',
+    'coil_build', 'side_camber', 'temper', 'core_erosion', 'graining_streaks')
+JUDGED_BY = ('local', 'average', 'by_weight', 'absolute_local', 'absolute_average',
+             'visual', 'count_per_area', 'test', 'by_agreement', 'not_stated')
+ARISES = ('rolling', 'upstream', 'downstream', 'doubled_pass')
+LIMIT_KINDS = ('maximum', 'minimum', 'window', 'two_sided', 'none')
+MATRICES = ('foil', 'strip')
+FINAL_PASS_DOUBLED = ('yes', 'no', 'either', 'inferred_yes', 'not_published')
+# status words of ``Product.single_stand_scope`` (its Statement's ``topic``)
+SCOPE_STATUSES = ('USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE', 'LAYERED_STRIP_OUTSIDE_THE_TOOL_RANGE')
+# the report's class name -> class id: the keyword found first in the name wins (the longest at
+# one position); the name "Surface" alone is generic surface marks; a stripe or gloss class
+# whose "tool today" cell says doubled is the doubled pass's bright-spot class
+_CLASS_KEYWORDS = (
+    ('thickness', 'thickness'), ('flatness', 'flatness'), ('waves', 'flatness'),
+    ('waviness', 'flatness'), ('profile', 'profile'), ('crown', 'profile'),
+    ('pinholes', 'pinholes'), ('holes', 'pinholes'), ('roll holes', 'roll_holes'),
+    ('strength', 'strength_elongation'), ('elongation', 'strength_elongation'),
+    ('strength after bake', 'strength_after_heating'),
+    ('strength after stoving', 'strength_after_heating'),
+    ('bake strength', 'strength_after_heating'), ('softening', 'softening_in_coil'),
+    ('wetting', 'surface_oil_wettability'), ('wettability', 'surface_oil_wettability'),
+    ('brush-water', 'surface_oil_wettability'), ('residual oil', 'surface_oil_wettability'),
+    ('oil spots', 'surface_oil_wettability'), ('residues', 'surface_oil_wettability'),
+    ('surface lubricant', 'surface_oil_wettability'), ('roughness', 'surface_roughness'),
+    ('surface for coating', 'surface_roughness'), ('stripes', 'stripes_gloss'),
+    ('colour difference', 'stripes_gloss'), ('bright lines', 'stripes_gloss'),
+    ('lustre', 'stripes_gloss'), ('broken matt', 'stripes_gloss'), ('gloss', 'stripes_gloss'),
+    ('bright spots', 'stripes_gloss'), ('surface (etch sites)', 'surface_marks'),
+    ('splits', 'surface_marks'), ('slivers', 'surface_marks'), ('wrinkles', 'surface_marks'),
+    ('ragged edges', 'surface_marks'), ('torn', 'torn_surface'), ('roll marks', 'roll_marks'),
+    ('periodic marks', 'roll_marks'), ('roll grit', 'roll_marks'), ('feed marks', 'roll_marks'),
+    ('black streaks', 'pick_up_rolled_in'), ('pick-up', 'pick_up_rolled_in'),
+    ('rolled-in', 'pick_up_rolled_in'), ('chatter marks', 'chatter_marks'),
+    ('herringbone', 'herringbone'), ('splices', 'splices'), ('slit edge', 'slit_edge'),
+    ('burr', 'slit_edge'), ('slit width', 'slit_edge'), ('edge register', 'slit_edge'),
+    ('stickiness', 'stickiness'), ('burst', 'burst'), ('dead fold', 'dead_fold'),
+    ('cupping', 'forming'), ('erichsen', 'forming'), ('forming', 'forming'),
+    ('deep-draw balance', 'forming'), ('bends', 'forming'), ('earing', 'earing'),
+    ('clad ratio', 'clad_ratio'), ('sag', 'sag'), ('cube texture', 'cube_texture'),
+    ('corrosion rate', 'corrosion_rate'), ('conductivity', 'conductivity'),
+    ('resistivity', 'conductivity'), ('coating weight and adhesion', 'coating_seal'),
+    ('conversion layer', 'coating_seal'), ('lacquer adhesion', 'coating_seal'),
+    ('heat-seal', 'coating_seal'), ('heat seal', 'coating_seal'), ('peel', 'coating_seal'),
+    ('peel and seal', 'coating_seal'), ('coil build', 'coil_build'),
+    ('side camber', 'side_camber'), ('temper for die-cutting', 'temper'),
+    ('core erosion', 'core_erosion'), ('liquid-film migration', 'core_erosion'),
+    ('graining streaks', 'graining_streaks'))
+NO_CLASS_NAMES = ('All classes', 'Any')     # matrix lines that name no class: no record
+
+
+def reject_class_of(name, tool_today=''):
+    """The class id of a matrix class name (rule above); ``ValueError`` when none fits."""
+    low = name.lower()
+    if low == 'surface':
+        return 'surface_marks'
+    best = None
+    for kw, cid in _CLASS_KEYWORDS:
+        m = re.search(r'(?<![a-z])' + re.escape(kw) + r'(?![a-z])', low)
+        if m and (best is None or (m.start(), -len(kw)) < (best[0], -len(best[1]))):
+            best = (m.start(), kw, cid)
+    if best is None:
+        raise ValueError(f'no reject class for {name!r}')
+    if best[2] == 'stripes_gloss' and 'doubled' in tool_today.lower():
+        return 'bright_spots_doubling'
+    return best[2]
+
+
+# the "arises in" cell -> ARISES (several may hold); the cell is kept verbatim beside it.
+# "hot rolling" is upstream, not rolling; an anneal is downstream, an interanneal is not.
+_ROLLING_WORDS = ('rolling', 'final pass', 'final-pass', 'last pass', 'every pass', 'any pass',
+                  'cold pass', 'last stand', 'finishing passes', 'mill exit', 'reduction',
+                  'gauge')
+_UPSTREAM_WORDS = ('upstream', 'hot rolling', 'hot-band', 'casting', 'purity')
+_DOWNSTREAM_WORDS = ('downstream', 'slitting', 'slitter', 'finishing line', 'lacquer', 'coating',
+                     'cure', 'separating', 'washing', 'pickling')
+
+
+def arises_of(note):
+    """ARISES entries of an "arises in" cell (the keyword rule above, in ARISES order)."""
+    low = note.lower()
+    out = []
+    if re.search(r'\bR\b', note) or any(w in low.replace('hot rolling', '')
+                                         for w in _ROLLING_WORDS):
+        out.append('rolling')
+    if re.search(r'\bU\b', note) or any(w in low for w in _UPSTREAM_WORDS):
+        out.append('upstream')
+    if (re.search(r'\bD\b', note) or re.search(r'(?<!inter)anneal', low)
+            or any(w in low for w in _DOWNSTREAM_WORDS)):
+        out.append('downstream')
+    if 'doubled pass' in low:
+        out.append('doubled_pass')
+    return tuple(out)
+
+
+@dataclass(frozen=True)
+class RejectLimit:
+    """One reject class of one product as the product-requirements reports give it: the limit
+    (sourced ``Range`` values; the class, grade or gauge band in each Range's note), how it is
+    judged, where the reject arises, and the report's cells verbatim (``limit_text``,
+    ``arises_note``, ``drivers``, ``tool_today``, ``report_read``). A literature value, not a
+    model: nothing here says whether a pass meets it."""
+    reject_class: str
+    name: str
+    limits: tuple = ()
+    limit_kind: str = 'none'
+    judged_by: str = 'not_stated'
+    piece_area_m2: float | None = None
+    measured_as: str = ''
+    arises_in: tuple = ()
+    arises_note: str = ''
+    drivers: str = ''
+    tool_today: str = ''
+    sources: tuple = ()
+    read_status: str | None = None
+    note: str = ''
+    limit_text: str = ''
+    matrix: str = 'foil'
+    report_read: str = ''
+
+    def validate(self):
+        owner = f'RejectLimit {self.name!r}'
+        if self.reject_class not in REJECT_CLASS_IDS:
+            raise ValueError(f'{owner}: reject_class must be one of {REJECT_CLASS_IDS}')
+        for k in ('name', 'limit_text'):
+            _text(f'{owner}.{k}', getattr(self, k))
+        for k in ('measured_as', 'arises_note', 'drivers', 'tool_today', 'note', 'report_read'):
+            _text(f'{owner}.{k}', getattr(self, k), allow_empty=True)
+        if self.limit_kind not in LIMIT_KINDS:
+            raise ValueError(f'{owner}: limit_kind must be one of {LIMIT_KINDS}')
+        if self.judged_by not in JUDGED_BY:
+            raise ValueError(f'{owner}: judged_by must be one of {JUDGED_BY}')
+        if self.matrix not in MATRICES:
+            raise ValueError(f'{owner}: matrix must be one of {MATRICES}')
+        if self.piece_area_m2 is not None:
+            _num(f'{owner}.piece_area_m2', self.piece_area_m2, positive=True, hi=1.0)
+        if (not isinstance(self.arises_in, tuple) or len(set(self.arises_in)) != len(
+                self.arises_in) or not set(self.arises_in) <= set(ARISES)):
+            raise ValueError(f'{owner}: arises_in must be distinct entries of {ARISES}')
+        if not isinstance(self.limits, tuple):
+            raise ValueError(f'{owner}: limits must be a tuple')
+        for r in self.limits:
+            if not isinstance(r, Range):
+                raise ValueError(f'{owner}: limits entries must be Range')
+            r.validate()
+            if not set(r.sources) <= set(self.sources):
+                raise ValueError(f'{owner}: every limit source must be a source of the record')
+        if self.limit_kind != 'none' and not self.limits:
+            raise ValueError(f'{owner}: limit_kind {self.limit_kind!r} needs at least one Range')
+        if self.judged_by == 'by_agreement' and (self.limits or not self.note.strip()):
+            raise ValueError(f'{owner}: a limit by agreement carries no Range and needs a note')
+        # an absence ("no number found") may be unsourced; a value never
+        _check_status(owner, self.sources, self.read_status, require_sources=bool(self.limits))
+        return self
+
+    def effective_read_status(self):
+        if not self.sources:
+            return self.read_status
+        return _effective(self.sources, self.read_status)
+
+    def to_dict(self):
+        out = {f.name: _json(getattr(self, f.name)) for f in fields(self)}
+        out['read_status'] = self.effective_read_status()
+        return out
+
+
 @dataclass(frozen=True)
 class Product:
     """One thin-gauge product with every value sourced (see module docstring)."""
@@ -560,6 +761,10 @@ class Product:
     disagreements: tuple = ()
     not_found: tuple = ()
     evidence: tuple = ()
+    reject_limits: tuple = ()
+    final_pass_doubled: str = 'not_published'
+    final_pass_doubled_note: Statement | None = None
+    single_stand_scope: Statement | None = None
 
     _STATEMENT_FIELDS = ('common_gauges', 'foil_stock', 'annealing', 'route',
                          'work_roll_roughness', 'rolls_and_oil', 'surface',
@@ -612,6 +817,20 @@ class Product:
             self.final_pass.validate()
         for d in self.named_defects:
             d.validate()
+        for r in self.reject_limits:
+            if not isinstance(r, RejectLimit):
+                raise ValueError(f'{self.id}.reject_limits entries must be RejectLimit')
+            r.validate()
+        if self.final_pass_doubled not in FINAL_PASS_DOUBLED:
+            raise ValueError(f'{self.id}: final_pass_doubled must be one of {FINAL_PASS_DOUBLED}')
+        n = self.final_pass_doubled_note
+        if n is not None:
+            n.validate(require_sources=n.topic != 'not_found')
+        if self.single_stand_scope is not None:
+            self.single_stand_scope.validate()
+            if self.single_stand_scope.topic not in SCOPE_STATUSES:
+                raise ValueError(f'{self.id}: single_stand_scope topic must be one of '
+                                 f'{SCOPE_STATUSES}')
         return self
 
     def to_dict(self):
@@ -1407,6 +1626,175 @@ _SOURCE_LIST = (
        'https://www.mdpi.com/2079-6412/15/4/472', _EX, 'EX', 'excerpt of the full paper'),
     _S('TM-LB18', 'Chen et al., Mater. Res. Express (2020), AA8021 foil',
        'https://google.iopscience.iop.org/article/10.1088/2053-1591/abb7ab', _EX, 'EX'),
+    # ---- product-requirements report, foil families (PQF-; FT/EX/AB/VP as printed)
+    _S('PQF-EN5464', 'EN 546-4:2006, Foil, Part 4: Special property requirements (CEN); British '
+       'Standard copy', 'https://pdfcoffee.com/bs-en-00546-4-2006-pdf-free.html '
+       'https://preview.sist.si/sist-preview/24066/c2c3207c4f6f4237a44395ee49086090/SIST-EN-546-'
+       '4-2007.pdf', _EX, 'EX', 'reader text of clauses 1 to 9 and Table 1; figures not seen'),
+    _S('PQF-EN5462', 'EN 546-2:2006, Foil, Part 2: Mechanical properties (CEN); document mirror',
+       'http://m.mydoc123.com/d-712371.html', _EX, 'EX',
+       'clauses 1 to 5, Tables 1 and 2 as flattened text, Annex A'),
+    _S('PQF-JIS4160', 'JIS H 4160:1994, Aluminium and aluminium alloy foils (JSA; amended 2006)',
+       'https://kikakurui.com/h4/H4160-2006-01.html https://jis.eomec.com/jish41601994', _FT,
+       'FT', 'reader text of pages 1 to 5 of 6 (clauses 1 to 8, Tables 1 to 6)'),
+    _S('PQF-IS16011', 'IS 16011:2012, Aluminium and aluminium alloy foil for pharmaceutical '
+       'packaging, Specification (Bureau of Indian Standards)',
+       'https://law.resource.org/pub/in/bis/S10/is.16011.2012.pdf', _FT, 'FT',
+       'all clauses 1 to 18, Tables 1 to 7'),
+    _S('PQF-GB3615', 'GB/T 3615-2016, Aluminium foils for electrolytic capacitor, two more text '
+       'copies', 'https://www.gb-gbt.com/PDF/Chinese.aspx/GBT3615-2016 '
+       'https://www.chinesestandard.net/PDF/English.aspx/GBT3615-2016', _EX, 'EX',
+       'foreword, clauses 1 to 3.1'),
+    _S('PQF-QZH', 'Q/ZH 02.36-2017, Aluminium foil for electrolytic capacitor anodes (a '
+       'producer\'s works standard)', 'https://www.renrendoc.com/paper/520401581.html', _EX,
+       'EX', 'clause structure and wording; table values lost'),
+    _S('PQF-TZZB1203', 'T/ZZB 1203-2019, Aluminium and aluminium alloy foil for lithium-ion power '
+       'batteries (group standard, Zhejiang)',
+       'https://qxb-img-osscache.qixin.com/standards/e7007ea8cb458ac1eb6e98d305058bfd.pdf', _FT,
+       'FT', 'reader text of clauses 1 to 7.9, Tables 1 to 4'),
+    _S('PQF-HEN25', 'Provincial guidance catalogue of key new materials, 2025 edition (row '
+       '"battery aluminium foil")', 'https://gxt.henan.gov.cn/2025/04-03/3144738.html', _EX, 'EX',
+       'one row'),
+    _S('PQF-YST846', 'YS/T 846-2012, Aluminium foils for cigarette packaging; status page of YS/T '
+       '846-2025', 'https://www.duodown.com/biaozhun/2414862.html '
+       'https://std.samr.gov.cn/hb/search/stdHBDetailed?id=3A1D7F9CDB32CF67E06397BE0A0AE45F', _EX,
+       'EX', 'clauses 1 to 3.3.3, 3.6 to 3.12, 4, 5.1, 5.2; Tables 5 to 7 missing'),
+    _S('PQF-YST846V', 'Test-equipment vendor note on YS/T 846-2025 pinhole limits',
+       'http://www.sumspring17.com/Article-4100577.html', _VP, 'VP'),
+    _S('PQF-CIGV', 'Producer page, cigarette foil',
+       'http://chinalcofoil.com/product/Cigarette-Foil.html', _VP, 'VP'),
+    _S('PQF-GB22647', 'GB/T 22647-2008, Aluminium and aluminium alloy foil for flexible packaging',
+       'https://www.guifanku.com/935187.html', _EX, 'EX', 'clauses 4.3 to 4.5, tables flattened'),
+    _S('PQF-EN16773', 'EN 16773:2016, Guideline for the production of foil-stock in the field of '
+       'semi rigid foodstuff containers (CEN)',
+       'https://www.normsplash.com/Samples/DIN/157413522/DIN-EN-16773-2016-en.pdf', _EX, 'EX',
+       'title and contents page only'),
+    _S('PQF-CN134', 'CN1341765A, Production process of aluminium foil for high-voltage anode of '
+       'electrolytic capacitor (2001)', 'https://patents.google.com/patent/CN1341765A/zh', _EX,
+       'EX', 'abstract, description, example, Tables 1, 2'),
+    _S('PQF-CN180', 'CN1807673A, Manufacturing method of aluminium foil for high-voltage anode of '
+       'electrolytic capacitor (2005)', 'https://www.xjishu.com/zhuanli/24/200510120932.html',
+       _EX, 'EX', 'summary and discussion of the steps'),
+    _S('PQF-CN23P', '8021 alloy battery soft-pack foil production process (application '
+       '202310427417)', 'https://www.xjishu.com/zhuanli/24/202310427417.html', _EX, 'EX',
+       'summary steps 1 to 8'),
+    _S('PQF-TAB22', 'Manufacturing method of positive aluminium foil material for pure-aluminium '
+       'battery tabs (application 202210534792)',
+       'https://www.xjishu.com/zhuanli/24/202210534792.html', _EX, 'EX',
+       'background, steps, effects'),
+    _S('PQF-TABV', 'Producer note on tab foil selection (2026)',
+       'https://www.mt6061lb.com/lvbannews/1102.html', _VP, 'VP'),
+    _S('PQF-PTP10', 'Trade article, "Production difficulties of pharmaceutical PTP aluminium foil '
+       'and preventive measures" (2010)',
+       'https://www.dalilvcai.com/teach/show-htm-itemid-720.html', _VP, 'VP', 'whole page'),
+    _S('PQF-CN101', 'CN101338392A, Method of producing aluminium alloy pharmaceutical foil by hot '
+       'rolling (2008)', 'https://www.xjishu.com/zhuanli/23/200810140960.html', _EX, 'EX',
+       'description and claims'),
+    _S('PQF-SUNK', 'Converter article on PTP foil printing and coating (2014)',
+       'https://www.sunkeycn.com/detail1877.html', _VP, 'VP'),
+    _S('PQF-COLDV', 'Vendor pages on 8021 cold-form foil',
+       'https://www.hw-aluminum.com/aluminum-for-packaging/8021-aluminum-cold-forming-foil.html '
+       'https://m.mingtai-al.com/Pharmaceutical-Cold-Forming-Foil-8021.html', _VP, 'VP'),
+    _S('PQF-UACJF', 'Producer page, bare foil and alloy 8021',
+       'https://ufo.uacj-group.com/en/products/foil.html', _VP, 'VP'),
+    _S('PQF-DAIRYV', 'Vendor pages on dairy lidding foil',
+       'https://www.al-foils.com/product/heat-sealable-aluminum-foil-for-dairy-and-beverage-'
+       'lids.html https://www.aluminum-closure-caps.com/a/specifications-of-aluminum-foil-for-'
+       'yogurt-lids.html https://www.alufoil-china.com/aluminum-foil/heat-sealing-aluminium-foil/',
+       _VP, 'VP'),
+    _S('PQF-WO99', 'WO 99/42628 A1, Process of manufacturing high strength aluminum foil (1999)',
+       'https://patents.google.com/patent/WO1999042628A1/en', _EX, 'EX',
+       'abstract, background, summary'),
+    _S('PQF-EP1902', 'EP 1902149 B1, Aluminium alloy foil and its production process',
+       'https://patents.google.com/patent/EP1902149B1/en', _EX, 'EX',
+       'abstract and background (prior art)'),
+    _S('PQF-LACQ', 'Vendor page, lacquered container foil',
+       'https://www.tomorrowal.com/news/aluminium-lacquered-container-foil', _VP, 'VP'),
+    _S('PQF-CONTV', 'Vendor article on evaluating container foil quality',
+       'https://www.lumsourcing.com/test-aluminum-foil-quality/', _VP, 'VP'),
+    # ---- product-requirements report, strip families (PQS-)
+    _S('PQS-GB40319', 'GB/T 40319-2021, Aluminium alloy sheets, strips and foils for drawn cans',
+       'https://www.renrendoc.com/paper/529272397.html', _EX, 'EX',
+       'clauses 1 to 10 and Annex A machine-extracted from a document-share preview; Tables 2, '
+       '5 to 16'),
+    _S('PQS-YS91', 'YS/T 91-2020, Aluminium and aluminium alloy sheets, strips and foils for '
+       'twist caps', 'https://www.duodown.com/biaozhun/2048184.html', _EX, 'EX',
+       'foreword, clauses 1 to 5, Tables 1 to 6 (Tables 4 to 6 scrambled)'),
+    _S('PQS-YS421', 'YS/T 421-2017, Aluminium sheets, strips and foils for indirect offset plate; '
+       'YS/T 421-2007, clause 3', 'https://max.book118.com/html/2023/0802/6104154224005205.shtm '
+       'https://www.antpedia.com/standard/2053301443-10.html '
+       'https://www.renrendoc.com/paper/240603178.html', _EX, 'EX',
+       '2017: foreword, clause 4, Tables 1 to 9 in part; 2007: foreword and definitions'),
+    _S('PQS-GB32183', 'GB/T 32183-2015, Aluminium strips for computer-to-plate printing plates',
+       'https://www.guifanku.com/949956.html', _EX, 'EX', 'clauses 1 to 4.4, Tables 1 to 5'),
+    _S('PQS-YS951', 'YS/T 95.1-2015, Aluminium foil for air conditioner fins, Part 1: finstock; '
+       'with a summary of the 2025 edition', 'https://www.duodown.com/biaozhun/2642187.html '
+       'https://kpt-bj.com/ys-t-95-1-2025-aluminium-and-aluminium-alloys-strip-and-foil-for-air-'
+       'conditioner-radiator-part-1-finstock-1031956520.html', _VP, 'EX; VP',
+       'two tags printed (2015 text EX, 2025 summary VP): recorded at the weaker'),
+    _S('PQS-YS952', 'YS/T 95.2 (draft), Aluminium strips and foils for air conditioner fins, '
+       'Part 2: coated', 'https://www.renrendoc.com/paper/518971700.html', _EX, 'EX',
+       'clauses 1 to 7, Tables 2 to 6'),
+    _S('PQS-JISZ3263', 'JIS Z 3263:2002, Aluminium alloy brazing filler metals and brazing sheets',
+       'https://kikakurui.com/z3/Z3263-2002-01.html', _FT, 'FT (tables 7 to 12)',
+       'clauses 1 to 7 text; Tables 7 to 12 read from page images'),
+    _S('PQS-EN14121', 'EN 14121:2009, Sheet, strip and plate for electrotechnical applications '
+       '(CEN)', 'https://cdn.standards.iteh.ai/samples/31662/eddbe2eb36ba49a5be78d00be8c65af1/'
+       'SIST-EN-14121-2009.pdf', _FT, 'FT (preview)', 'preview: scope, clauses 4 to 6, Table 1'),
+    _S('PQS-YS713', 'YS/T 713-2009, Aluminium strips and foils for dry-type transformers; with '
+       'vendor reproductions of its tolerance and burr tables',
+       'https://www.chinesestandard.net/PDF/English.aspx/YST713-2009 '
+       'https://www.chalcoaluminum.com/knowledge/aluminum-foil-transformer-winding/', _VP,
+       'EX; VP', 'two tags printed: recorded at the weaker'),
+    _S('PQS-TRD', '"Aluminium foil for transformer windings", material standard of a '
+       'transformer-equipment maker (2018)', 'https://cnimg-bjyyb.oss-cn-qingdao.aliyuncs.com/'
+       'sites/33000/33334/20180929083739222.pdf', _VP, 'VP'),
+    _S('PQS-TRV', 'Vendor and trade pages on transformer strip: route, burr, oil, edge',
+       'https://www.jianhuimetals.com/round-edge-transformer-aluminum-foil-strip-production-'
+       'proces.html https://www.hm-alu.com/a/aluminum-strip-for-transformer-winding.html '
+       'https://tasuu-windingwire.com/product/high-strength-aluminium-foil-for-hv-lv-transformer-'
+       'windings-excellent-electrical-conductivity-annealed-edge-condition/ '
+       'https://www.lpwindingwires.com/1060-transformer-aluminum-foils/ '
+       'https://www.aluminiumstrips.com/a/astm-standard-1060-ho-o-aluminum-strip-for-power-'
+       'transformer-applications.html', _VP, 'VP', 'search extracts'),
+    _S('PQS-WIN99', 'van der Winden, "Laboratory simulation and modelling of the break-down '
+       'rolling of AA3104", PhD thesis, University of Sheffield (1999)',
+       'https://etheses.whiterose.ac.uk/id/eprint/15043/1/301279.pdf', _FT, 'FT',
+       'sections 1 and 2.1.1 to 2.2'),
+    _S('PQS-HUM04', 'Humphreys, Hatherly, "Recrystallization and Related Annealing Phenomena", '
+       '2nd ed. (2004), chapter 15', 'http://users.encs.concordia.ca/~mmedraj/tmg-books/'
+       'Recrystallization%20and%20Related%20Annealing%20Phenomena/Chapter%2015%20-%20Control'
+       '%20of%20Recrystallization.pdf', _FT, 'FT', 'section 15.2.2'),
+    _S('PQS-MOR13', 'Morrison, "Tensile strength anisotropy in AA5182 aluminium can end stock", '
+       'MSc thesis, University of Cape Town (2013)',
+       'https://open.uct.ac.za/server/api/core/bitstreams/285cc3a2-8d74-4d53-9137-20eff215b14d/'
+       'content', _FT, 'FT', 'abstract and section 2.3'),
+    _S('PQS-KRO24', 'Kropf, Cvahte, Arzenšek, Kraner, cold rolling of EN AW 4343/3003/4343 '
+       'cladded alloys, Metals 14 (2024) 230', 'https://doi.org/10.3390/met14020230', _FT,
+       'FT (text)', 'whole text; tables and figures not in the extract'),
+    _S('PQS-CHV', 'Vendor pages on brazing strip and sheet: clad-ratio and thickness tolerances',
+       'https://www.chalcoaluminum.com/knowledge/aluminum-brazing-strip-2506-lx/ '
+       'https://www.chalcoaluminum.com/knowledge/aluminum-brazing-sheet-2506-zmy/', _VP, 'VP'),
+    _S('PQS-BEN18', 'Benoit et al., "Sagging resistance of warm formed aluminum brazing sheet", '
+       'J. Mater. Process. Technol. (2018)', 'https://doi.org/10.1016/J.JMATPROTEC.2017.11.041',
+       _AB, 'AB'),
+    _S('PQS-HAO', 'Vendor page on fin foil',
+       'https://www.aluminum-foil.net/aluminum-foil-for-heat-exchanger-fins/', _VP, 'VP'),
+    # ---- literature report on set-up quantities (P4-), cited by the two reports
+    _S('P4-US974', 'US 9,742,009, "Aluminum foil for a current collector and method of '
+       'manufacturing the same"', 'https://patents.google.com/patent/US9742009', _EX, 'EX',
+       'claims, description, Tables 1-2'),
+    _S('P4-PIT', 'Patents on oil pits and final-pass conditions (US 10,166,580; US 12,017,264; '
+       'US 8,118,951; US 5,390,518; CN102812585A)',
+       'https://patents.google.com/patent/CN102812585A/en', _EX, 'EX (search summaries)'),
+    # ---- gap report, thermal, material and dynamics: control sources (TM-LC)
+    _S('TM-LC18', 'ABB, "Technological controls for cold rolling processes"; ABB, "Improvement of '
+       'thickness tolerances for a two-stand aluminum cold rolling mill"',
+       'https://library.e.abb.com/public/04580d2383cc4b53b8573d1bb8eda2e8/Technological_Controls'
+       '_for_Cold_Rolling_Mill_190815_LowRes.pdf https://library.e.abb.com/public/5760448a863657'
+       '428525796500748dea/Improvement_Thickness_Tolerances_3BDD017154EN_final.pdf', _VP,
+       'VP; EX', 'two tags printed (VP in C-iii; EX in C-iv and its table): recorded at the '
+       'weaker'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -1434,6 +1822,11 @@ def _min(v, disp, src, note='', hi=None, status=None):
 
 def _max(v, disp, src, note='', status=None):
     return _r(None, v, disp, src, note, 'maximum', status)
+
+
+def _tol(v, disp, src, note='', status=None):
+    """A tolerance ±v about the nominal (relative in '%', absolute in a length unit)."""
+    return _r(-v, v, disp, src, note, 'span', status)
 
 
 def _s(text, src='', *values, topic='', status=None):
@@ -2761,6 +3154,10 @@ BATTERY_COLLECTOR = Product(
         _i('EN 546-2', 'No battery table; H18 minima 135 MPa (1050A), 140 MPa (1200), 160 MPa '
            '(8011A).', 'BF-S31'),
         _i('DIN 50154 and EN 546-2', 'Speira tests to these.', 'BF-S8'),
+        _i('JIS H 4160:1994 (amended 2006)', 'Alloys 1085, 1070, 1050, 1N30, 1100, 3003, 3004, '
+           '8021 and 8079, each in O and H18; thickness ±10 % for coils up to 0.2 mm, by mass on '
+           'a piece of at least 50 cm² or by micrometer; no tensile table and no pinhole '
+           'number.', 'PQF-JIS4160'),
     ),
     key_requirement=_s('Thickness ±3–5 % by precision class, wave height ≤2–5 mm at 1.0 m span, '
                        'wettability ≥30 mN/m, pinhole limits by gauge (GB/T 33143).',
@@ -2797,9 +3194,7 @@ BATTERY_COLLECTOR = Product(
     not_found=(
         _nf('Clean copies of GB/T 33143 Tables 4 and 9.'),
         _nf('Any YS/T standard for battery foil.'),
-        _nf('EN 546-3 tolerance values and JIS H 4160 content.'),
-        _nf('JIS H 4160 lists 1N30, 1085, 1100, 3003, 8021 and 8079 in O and H18 (the '
-            'researcher\'s memory only, unverified).', status='memory_unverified'),
+        _nf('EN 546-3 tolerance values.'),
         _nf('Work-roll diameters from Achenbach, SMS or Primetals for battery mills.'),
         _nf('A peer-reviewed foil-mill schedule; BF-S52, despite its title, describes a hot '
             'mill.', 'BF-S52'),
@@ -2947,6 +3342,11 @@ TAB_FOIL = Product(
     rolled_mode='not_published',
     key_requirement=_s('Soft (values imply O): 85–110 MPa, ≥25–30 % (one vendor; weak).',
                        'BG-G34'),
+    caveats=(_s('A process patent treats tab material as strip of 0.1–0.4 mm (0.100, 0.125 and '
+                '0.150 mm for digital cells; 0.3 and 0.4 mm for power cells); both the strip '
+                'and the 30–100 µm foil exist.', 'PQF-TAB22',
+                _r(0.1, 0.4, 'mm', 'PQF-TAB22', 'tab strip, one process patent'),
+                topic='corrected'),),
     evidence=(_s('Weak: one vendor.', 'BG-G34'),),
     not_found=(_nf('Any standard for tab foil.'),),
 )
@@ -2979,10 +3379,15 @@ CAP_LV = Product(
     tempers=(_i('soft', 'Soft or hard.', 'BF-S37'), _i('hard', 'Soft or hard.', 'BF-S37')),
     rolled_mode='not_published',
     key_requirement=_s('99.9–99.99 % Al, soft or hard, 60–110 µm.', 'BF-S37'),
-    standards=(_i('GB/T 3615-2016', 'Capacitor foil; its low-voltage anode gauge range is '
-                  'quoted differently by two summaries.', 'BF-S36'),),
-    disagreements=(_s('GB/T 3615 low-voltage anode gauge: 0.015–0.080 mm in one summary, '
-                      '0.050–0.150 mm in another.', 'BF-S36'),),
+    standards=(_i('GB/T 3615-2016', 'Capacitor foil; low-voltage anode foil 1A85 to 1A99, O '
+                  'or H18, 0.050–0.150 mm in three text copies.', 'BF-S36 PQF-GB3615'),),
+    disagreements=(_s('GB/T 3615 low-voltage anode gauge: three text copies of the standard '
+                      'print 0.050–0.150 mm; the 0.015–0.080 mm of one summary is the cathode '
+                      'row [derived]. The final gauge 60–110 µm of this catalogue is a separate '
+                      'source and stays.', 'BF-S36 PQF-GB3615',
+                      _r(0.050, 0.150, 'mm', 'BF-S36 PQF-GB3615',
+                         'low-voltage anode foil, GB/T 3615-2016 Table 1'),
+                      topic='corrected'),),
 )
 CAP_CATHODE = Product(
     id='capacitor_cathode_foil', name='Electrolytic capacitor cathode foil',
@@ -3027,7 +3432,12 @@ BLISTER = Product(
     annealing=(_s('H18 lidding foil is used as-rolled, without anneal.', 'PK-S1'),),
     thickness_tolerance=(_s('±8 %.', _ROW_BLISTER, _pt(8, '%', _ROW_BLISTER, '± on nominal')),),
     pinholes=(_s('0 per m² at 25–30 µm; ≤10 per m² at 20 µm.', _ROW_BLISTER),
-              _s('YBB00152002-2015: no pinholes >0.3 mm; ≤1 per m² at 0.1–0.3 mm.', 'PK-S15')),
+              _s('YBB00152002-2015: no pinholes >0.3 mm; ≤1 per m² at 0.1–0.3 mm.', 'PK-S15'),
+              _s('IS 16011 guideline: at most 25 / 20 / 10 pinholes per m² at 20 / 25 / 30 µm; '
+                 'the count itself is by agreement.', 'PQF-IS16011',
+                 _max(25, 'per_m2', 'PQF-IS16011', 'at 20 µm'),
+                 _max(20, 'per_m2', 'PQF-IS16011', 'at 25 µm'),
+                 _max(10, 'per_m2', 'PQF-IS16011', 'at 30 µm'), topic='corrected')),
     other_requirements=(_s('Burst ≥98 kPa; heat seal ≥7.0 N/15 mm to PVC (YBB00152002-2015).',
                            'PK-S15', _min(98, 'kPa', 'PK-S15', 'burst pressure')),),
     named_defects=FOIL_DEFECTS,
@@ -3035,7 +3445,10 @@ BLISTER = Product(
     key_requirement=_s('Rm ≥160 MPa (8011A), ≥150 (8079), ≥140 (1200); pinholes 0 per m² at '
                        '25–30 µm; burst ≥98 kPa.', 'PK-S9 PK-S20 PK-S15'),
     disagreements=(_s('Blister lidding alloy: 8011-H18 (Asian vendors) versus 1200 / 8079-H18 '
-                      '(Impol).', 'PK-S20 PK-S18'),),
+                      '(Impol).', 'PK-S20 PK-S18'),
+                   _s('Blister lidding pinholes: vendors give 0 per m² at 25–30 µm and ≤10 per '
+                      'm² at 20 µm; the IS 16011 guideline is looser, 25 / 20 / 10 per m² at '
+                      '20 / 25 / 30 µm.', _ROW_BLISTER + ' PQF-IS16011', topic='corrected')),
     not_found=(_nf('Hard-temper lidding rolling schedules, or pass schedules for 20–60 µm '
                    'pharma gauges.'),),
 )
@@ -3076,6 +3489,10 @@ STRIP_PACK = Product(
     named_defects=FOIL_DEFECTS,
     standards=(STD_EN546_2, STD_EN546_3),
     key_requirement=_s('±8 %; pinholes nil; burst minimum by gauge.', _ROW_STRIP),
+    caveats=(_s('IS 16011 defines bare strip-pack foil as 30–40 µm, fully annealed, and bare '
+                'blister foil as 20–25 µm, as rolled; the 20–50 µm of the converters is kept as '
+                'the final gauge.', 'PQF-IS16011',
+                _r(30, 40, 'um', 'PQF-IS16011', 'strip-pack foil, IS 16011'), topic='corrected'),),
     disagreements=(_s('Strip-foil burst strength: two converters quote different minimums for '
                       'the same gauge.', _ROW_STRIP),),
 )
@@ -3108,8 +3525,12 @@ HOUSEHOLD = Product(
     named_defects=FOIL_DEFECTS,
     standards=FOIL_STANDARDS,
     key_requirement=_s('8011A-O 10–25 µm: Rm 55–115 MPa, A ≥1 %.', 'PK-S9'),
-    caveats=(_s('The packaging report gives 8006-O as Rm 85–140 MPa in its summary table and '
-                'as "80–140 MPa" in its alloy notes; both are carried.', 'PK-S9'),),
+    caveats=(_s('EN 546-2 Table 1 as read in a second copy gives 8006-O as Rm 80–135 MPa at '
+                '6–10 µm and 85–140 MPa at 10–25 µm; the "80–140 MPa" of the packaging '
+                'report\'s alloy notes is in neither band. The summary value 85–140 MPa '
+                '(10–25 µm) stands.', 'PQF-EN5462 PK-S9',
+                _r(80, 135, 'MPa', 'PQF-EN5462', 'Rm, 8006-O, 6–10 µm'),
+                _r(85, 140, 'MPa', 'PQF-EN5462', 'Rm, 8006-O, 10–25 µm'), topic='corrected'),),
 )
 
 _ROW_HD = 'PK-S11 PK-S30'
@@ -3121,12 +3542,18 @@ HOUSEHOLD_HD = Product(
     alloys=_items(('8011', '8006'), 'Heavy-duty household alloy.', _ROW_HD),
     tempers=(_i('O', 'Soft temper.', _ROW_HD),),
     rolled_mode='doubled', mode_note=_s('Doubled.', _ROW_HD),
-    other_requirements=(_s('Burst and stickiness tests apply (EN 546-4).', 'PK-S11'),),
+    other_requirements=(
+        _s('Burst and stickiness tests apply (EN 546-4).', 'PK-S11'),
+        _s('EN 546-4 read to its end: stickiness is limited to a hanging length of at most 2 m; '
+           'there is no burst value (the standard says no test standard for burst strength '
+           'exists; acceptance is by agreement).', 'PQF-EN5464',
+           _max(2, 'm', 'PQF-EN5464', 'stickiness, hanging length needed to unwind'),
+           topic='corrected'),
+    ),
     named_defects=FOIL_DEFECTS,
     standards=FOIL_STANDARDS,
     key_requirement=_s('Burst and stickiness tests (EN 546-4).', 'PK-S11'),
-    not_found=(_nf('US heavy-duty household gauge from a producer.'),
-               _nf('EN 546-4 burst and stickiness acceptance values.')),
+    not_found=(_nf('US heavy-duty household gauge from a producer.'),),
 )
 
 _CONV_SCHED = (
@@ -3272,7 +3699,11 @@ CONTAINER_WW = Product(
     key_requirement=_s('8011A H22 Rm 90–150 MPa, H24 110–165 MPa; Erichsen test.',
                        'PK-S9 PK-S11'),
     caveats=(_s('EN 546-2 Table 2 was partly garbled in the report\'s read; the 8011A row was '
-                'cross-checked against a second copy.', 'PK-S9'),),
+                'cross-checked against a second copy.', 'PK-S9'),
+             _s('EN 546-2 Table 2 as read in a second copy has no H21 column and gives 8006 '
+                'values for O and H24 only (H22, H26 and H18 are dashes). The tempers H21, H22, '
+                'H24 and 8006 as first alloy are a vendor statement, kept and qualified here.',
+                'PQF-EN5462', topic='corrected')),
 )
 CONTAINER_SW = Product(
     id='container_foil_smooth_wall', name='Container foil, smooth-wall',
@@ -3301,6 +3732,13 @@ CONTAINER_RT = Product(
 )
 
 # --------------------------------------------------------------------------- heat exchanger
+CLAD_RATIO_JIS = _s('Clad ratio per side (JIS Z 3263 Table 10, sheet and strip of 0.10–5.0 '
+                    'mm): ±1 point at 5–6 %, ±1.5 at over 6–8 %, ±2 at over 8–13 %, ±3 at over '
+                    '13–18 %; for example 10 % means 8–12 %.', 'PQS-JISZ3263',
+                    _tol(1, 'points', 'PQS-JISZ3263', '5–6 % clad per side'),
+                    _tol(1.5, 'points', 'PQS-JISZ3263', 'over 6–8 %'),
+                    _tol(2, 'points', 'PQS-JISZ3263', 'over 8–13 %'),
+                    _tol(3, 'points', 'PQS-JISZ3263', 'over 13–18 %'), topic='corrected')
 _FIN_SCHED = (
     _sched('HX-S3 DC route 3.5–4 mm → 0.080 mm', _mm((3.5, 4.0), 1.0, 0.123, 0.080), 'HX-S3',
            passes_per_step=(None, None, None), display_unit='mm',
@@ -3369,7 +3807,8 @@ BRAZED_FIN = Product(
            'reduction, and +31 MPa from 25 to 35 %.', 'HX-S40'),
     ),
     other_requirements=(_s('Sag 15–35 mm, test-dependent.', 'HX-S3 HX-S9',
-                           _r(15, 35, 'mm', 'HX-S3 HX-S9', 'sag; test-dependent')),),
+                           _r(15, 35, 'mm', 'HX-S3 HX-S9', 'sag; test-dependent')),
+                        CLAD_RATIO_JIS),
     named_defects=STRIP_DEFECTS,
     standards=(STD_EN683,),
     key_requirement=_s('Pre-braze H14 Rm 150–210 MPa; post-braze Rp 40–65 MPa; sag 15–35 mm.',
@@ -3395,8 +3834,7 @@ BRAZED_FIN = Product(
         _s('Fin gauge floor: EN 683 stops at 60 µm, while 40–50 µm is sold.',
            'HX-S17 HX-S4 HX-S7'),
     ),
-    not_found=(_nf('Pass-by-pass schedules for brazed fin.'),
-               _nf('Clad-ratio tolerances.')),
+    not_found=(_nf('Pass-by-pass schedules for brazed fin.'),),
 )
 
 BRAZING_SHEET = Product(
@@ -3422,13 +3860,21 @@ BRAZING_SHEET = Product(
     rolled_mode='not_published',
     route=(_s('DC core, scalped, liner plates roll-bonded in hot rolling, cold rolled to gauge '
               '(0.27 mm in the example), final partial anneal to H24; clad 10 % 4343 plus 10 % '
-              'waterside.', 'HX-S13'),),
+              'waterside.', 'HX-S13'),
+           _s('One industrial schedule: 4343/3003/4343 hot bonded in 19 passes to 6 mm, cold '
+              'rolled in six passes to 0.3 mm with one interanneal at 0.8 mm (380 °C, 1 h); '
+              'force about 4800 kN in pass 1 falling to 1800 kN in pass 6; coil surface up to '
+              '140 °C after pass 4; both-side clad share 18.7 % after hot bonding, above 24 % at '
+              '0.3 mm. Kept as a statement, not as a schedule of this catalogue.', 'PQS-KRO24',
+              topic='corrected')),
     other_requirements=(_s('Tube sag 17–22 mm at 80 mm overhang, 0.27–0.31 mm gauge.', 'HX-S13',
-                           _r(17, 22, 'mm', 'HX-S13', 'sag at 80 mm overhang')),),
+                           _r(17, 22, 'mm', 'HX-S13', 'sag at 80 mm overhang')),
+                        CLAD_RATIO_JIS),
     named_defects=STRIP_DEFECTS,
     key_requirement=_s('Post-braze Rp 40–90 MPa, Rm 110–190 MPa.', 'HX-S1'),
     caveats=(_STRIP_DEFECT_CAVEAT,),
-    not_found=(_nf('A pass schedule for brazing sheet.'), _nf('Clad-ratio tolerances.')),
+    not_found=(_nf('A cold-rolling schedule with speeds, tensions or roll finish for clad '
+                   'strip.'),),
 )
 
 _HVAC_SCHED = (
@@ -3451,7 +3897,8 @@ HVAC_FIN = Product(
     final_gauge_m=_r(0.08, 0.20, 'mm', 'HX-S20', 'nominals 0.095 / 0.105 / 0.115 / 0.125 mm'),
     common_gauges=(_s('Nominals 0.095, 0.105, 0.115 and 0.125 mm.', 'HX-S20'),),
     alloys=_items(('8011', '1100', '1200', '3102', '8006', '1030B'), 'HVAC fin alloy.',
-                  'HX-S2 HX-S20') + _items(('1050A', '8079'), 'Also used.', 'HX-S2 HX-S20'),
+                  'HX-S2 HX-S20') + _items(('1050A', '8079'), 'Also used.', 'HX-S2 HX-S20')
+    + (_i('7072', 'Listed by YS/T 95.1-2015, which added it.', 'PQS-YS951'),),
     tempers=_items(('O', 'H22', 'H24', 'H26'), 'HVAC fin temper; H2x by final partial anneal.',
                    'HX-S20'),
     strength=(
@@ -3487,7 +3934,11 @@ HVAC_FIN = Product(
     named_defects=STRIP_DEFECTS,
     standards=(STD_EN683,),
     key_requirement=_s('8011-H22: Rm 100–135 MPa, A ≥17–22 %, Erichsen ≥6.0 mm.', 'HX-S20'),
-    caveats=(_STRIP_DEFECT_CAVEAT,),
+    caveats=(_STRIP_DEFECT_CAVEAT,
+             _s('YS/T 95.1-2015 lists 1050, 1100, 1200, 3102, 7072 and 8011: the 2015 edition '
+                'removed 8006 and added 7072 (foreword). 8006 stays in the list as a vendor '
+                'alloy; both are in use by different sources.', 'PQS-YS951',
+                topic='corrected')),
     disagreements=(_s('HVAC fin tolerance: ±3 % vs ±5 % (vendors) vs ±6 % single reading '
                       '(EN 683-3).', 'HX-S20 HX-S17'),),
 )
@@ -3573,6 +4024,9 @@ LITHO = Product(
            _max(3.0, 'mm', 'HX-S35b', 'edge wave')),
         _s('Pure-stretch levelling line for 0.12–0.48 mm at up to 500 m/min; the strip must be '
            'oil-free first.', 'HX-S35'),
+        _s('CTP strip: not above 6 I-units when the buyer orders flatness, defined on a '
+           'sinusoidal wave (GB/T 32183-2015, 4.3.5).', 'PQS-GB32183',
+           _max(6, 'I', 'PQS-GB32183', 'CTP strip, when ordered'), topic='corrected'),
         _s('Mill-exit targets 5–6 I-units for 1–3 mm strip, and ≤2 (down to 1) after '
            'stretch-bend levelling of thin strip (a copper/thin-strip paper).', 'HX-S41'),
     ),
@@ -3599,9 +4053,14 @@ LITHO = Product(
         _s('Litho pass limit: ≤50 % traditional vs 57–60 % (Hydro). Interanneal gauge ranges '
            'from 0.9 to 2.4 mm, or is omitted.', 'HX-S25 HX-S26 HX-S27'),
         _s('Litho thickness tolerance: ±5–7 µm vs ±10 µm.', 'HX-S36b HX-S35b'),
+        _s('Litho final-pass work-roll roughness: Ra 0.07–0.18 µm with at least 20 % reduction '
+           '[HX-S34] against a window of Ra 0.2–0.5 µm with oil of 1–6 cSt [P4-PIT]; the two do '
+           'not overlap and are not reconciled anywhere; neither is changed.', 'HX-S34 P4-PIT',
+           topic='corrected'),
     ),
-    not_found=(_nf('Primary-source I-unit specifications for litho or fin stock; "<2 I-units" '
-                   'for litho appears only on a trade blog that is not in the source list.'),
+    not_found=(_nf('Primary-source I-unit specifications for fin stock (one vendor value '
+                   'only); "<2 I-units" for litho appears only on a trade blog that is not in the '
+                   'source list.'),
                _nf('Mill speeds specific to fin or litho mills.')),
 )
 
@@ -3616,10 +4075,22 @@ CAN_BODY = Product(
     tempers=(_i('H19', 'Can body temper.', 'HX-S38'),),
     strength=(_st('3104, 3004', 'H19', 'yield strength', 'HX-S38', rp=('span', 255, 296)),),
     rolled_mode='not_published',
+    route=(_s('Published last cold passes: a three-stand tandem, up to 60 % per stand, up to '
+              '2000 m/min, to 0.25 mm. The rolling mode and the schedules of this catalogue are '
+              'unchanged.', 'PQS-WIN99', topic='corrected'),),
     thickness_tolerance=(_s('±5 µm.', 'HX-S38'),),
-    other_requirements=(_s('Earing ≤4 %.', 'HX-S38', _max(4, '%', 'HX-S38', 'earing')),),
+    other_requirements=(_s('Earing ≤4 % is one producer\'s limit in its own free-draw mini die '
+                           'test. The can-stock standard gives ≤3 % for body stock, and can '
+                           'makers ask for 0.5–3 % of cup height (a minimum of usually 0.5 % so '
+                           'that 45° ears remain); a single upper limit of 4 % would pass coils '
+                           'a can maker rejects.', 'HX-S38 PQS-GB40319 PQS-HUM04',
+                           _max(4, '%', 'HX-S38', 'earing'),
+                           _max(3, '%', 'PQS-GB40319', 'earing, body stock'),
+                           _r(0.5, 3, '%', 'PQS-HUM04', 'earing, can makers'),
+                           topic='corrected'),),
     named_defects=STRIP_DEFECTS,
-    key_requirement=_s('YS 255–296 MPa; ±5 µm; earing ≤4 %.', 'HX-S38'),
+    key_requirement=_s('YS 255–296 MPa; ±5 µm; earing ≤3 % (standard), 0.5–3 % (can makers), '
+                       '≤4 % in one producer\'s own test.', 'HX-S38 PQS-GB40319 PQS-HUM04'),
     caveats=(_STRIP_DEFECT_CAVEAT,),
 )
 CAN_END = Product(
@@ -3632,6 +4103,10 @@ CAN_END = Product(
     tempers=_items(('H19', 'H39', 'H48'), 'End/tab temper.', 'HX-S38'),
     strength=(_st('5182', 'H48', 'coated', 'HX-S38', rm=('min', 365), rp=('span', 331, 362)),),
     rolled_mode='not_published',
+    route=(_s('Published last cold passes: 2.7 → 0.77 mm in two passes on a single-stand '
+              'four-high, then → 0.27 mm in two or three passes on a six-high, then 150 °C for '
+              '4 h. The rolling mode and the schedules of this catalogue are unchanged.',
+              'PQS-MOR13', topic='corrected'),),
     thickness_tolerance=(_s('±5 µm.', 'HX-S38'),),
     flatness_requirement=(_s('Edge wave ≤3.2 mm.', 'HX-S38', _max(3.2, 'mm', 'HX-S38')),),
     named_defects=STRIP_DEFECTS,
@@ -3642,16 +4117,28 @@ CAN_END = Product(
 CLOSURE = Product(
     id='closure_sheet', name='Closure sheet', family='other_strip',
     final_gauge_m=_r(0.15, 0.30, 'mm', 'HX-S38 HX-S39'),
-    alloys=_items(('8011', '3105', '5352'), 'Closure alloy.', 'HX-S38 HX-S39'),
+    alloys=(_i('8011', 'Closure alloy.', 'HX-S39 PQS-YS91 PQS-GB40319'),)
+    + _items(('3105', '5352'), 'Closure alloy.', 'HX-S38 HX-S39'),
     tempers=_items(('H14', 'H16', 'H19', 'H25'), 'Closure temper.', 'HX-S38 HX-S39'),
-    strength=(_st('8011', 'H14/H16', 'closure', 'HX-S38 HX-S39', rm=('span', 130, 165)),
+    strength=(_st('8011', 'H14/H16', 'closure', 'HX-S39 PQS-YS91 PQS-GB40319',
+                  rm=('span', 130, 165)),
               _st('3105', 'H19', 'closure', 'HX-S38 HX-S39', rm=('span', 234, 259))),
     rolled_mode='not_published',
+    flatness_requirement=(_s('Edge wave or buckle height ≤3.2 mm (printed 0.125 in), buckle '
+                             'height to length ≤1 %; the producer prints the same limit for '
+                             'food end stock.', 'HX-S38',
+                             _max(3.2, 'mm', 'HX-S38', 'edge wave or buckle height'),
+                             _max(1, '%', 'HX-S38', 'buckle height to length'),
+                             topic='corrected'),),
     other_requirements=(_s('Earing ≤3–4 %.', 'HX-S38 HX-S39'),),
     named_defects=STRIP_DEFECTS,
     key_requirement=_s('8011-H14/16 Rm 130–165 MPa; 3105-H19 234–259 MPa; earing ≤3–4 %.',
-                       'HX-S38 HX-S39'),
-    caveats=(_STRIP_DEFECT_CAVEAT,),
+                       'HX-S38 HX-S39 PQS-YS91 PQS-GB40319'),
+    caveats=(_STRIP_DEFECT_CAVEAT,
+             _s('The 8011 rows cite YS/T 91-2020 and GB/T 40319-2021: the can-sheet producer '
+                'specification lists only 3104, 3105, 5042, 5182 and 5352, and its closure sheet '
+                'is 3105-H19, 3105-H25 and 5352-H26.', 'HX-S38 PQS-YS91 PQS-GB40319',
+                topic='corrected')),
 )
 TRANSFORMER = Product(
     id='transformer_strip', name='Transformer strip and cable foil', family='other_strip',
@@ -3821,11 +4308,1987 @@ MINOR_DISAGREEMENTS = (
     _s('Wine-capsule foil gauge: 6–10 µm versus 16–50 µm.', 'PK-S33'),
 )
 
-_PRODUCT_LIST = (BATTERY_COLLECTOR, POUCH, THICK_COLLECTOR, CARBON_COATED_BASE, TAB_FOIL, CAP_HV, CAP_LV, CAP_CATHODE, BLISTER, COLD_FORM,
-                 STRIP_PACK, HOUSEHOLD, HOUSEHOLD_HD, CONVERTER, CIGARETTE, DAIRY, CONTAINER_WW,
-                 CONTAINER_SW, CONTAINER_RT, BRAZED_FIN, BRAZING_SHEET, HVAC_FIN, LITHO, CAN_BODY,
-                 CAN_END, CLOSURE, TRANSFORMER)
+
+# --------------------------------------------------------------------------- acceptance limits
+# The matrices of the two product-requirements reports (foil Part 3, strip "The matrix"), one
+# entry per matrix line in matrix order: the cells verbatim (class, acceptance limit, arises
+# in, driving process values, read, tool today), then the numbers as sourced Range values. A
+# number is entered only where the report prints it (the matrix cell or the product section);
+# a conversion of a printed unit is tagged computed with the printed value in the note. The
+# read status of a line is the weakest of its printed tags and its sources (never upgraded).
+_HH2 = ('household_foil', 'household_foil_heavy_duty')
+_CT3 = ('container_foil_wrinkle_wall', 'container_foil_smooth_wall', 'container_foil_retortable')
+_CMP = 'computed'
+_TAG_STATUS = {'FT': _FT, 'EX': _EX, 'AB': _AB, 'VP': _VP, 'CIT': _AB}
+# the catalogue's own readings that two matrix cells point to ("wave height by class";
+# "catalogue ranges by temper")
+_BC_WAVES = BATTERY_COLLECTOR.flatness_requirement[0].values
+_FIN_PRE_BRAZE = tuple(s.rm_pa for s in BRAZED_FIN.strength
+                       if s.condition == 'pre-braze' and s.temper in ('H14', 'H16'))
+
+
+def _ML(matrix, products, name, limit_text, arises_note, drivers, read, tool_today, *,
+        src='', lim=(), kind='none', judged='not_stated', measured='', piece=None, note='',
+        no_class=False, arises=None):
+    """One matrix line (its products, the verbatim cells and the entered values); ``arises``
+    replaces the keyword rule where the cell points to another line ("as cupping")."""
+    return {'matrix': matrix, 'products': products, 'name': name, 'limit_text': limit_text,
+            'arises_note': arises_note, 'drivers': drivers, 'read': read,
+            'tool_today': tool_today, 'src': _split(src), 'lim': tuple(lim), 'kind': kind,
+            'judged': judged, 'measured': measured, 'piece': piece, 'note': note,
+            'no_class': no_class, 'arises': arises}
+
+
+def _line_status(read, sources):
+    """The read status of a line: its weakest printed tag, unless its sources are weaker."""
+    tags = [_TAG_STATUS[t] for t in re.findall(r'\b(FT|EX|AB|VP|CIT)\b', read)]
+    row = _weakest(tags) if tags else None
+    have = _weakest(_SOURCES[s].read_status for s in sources) if sources else None
+    if row is None or (have is not None and _RANK[row] < _RANK[have]):
+        return None
+    return row
+
+
+REJECT_MATRIX = (
+    _ML('foil', ('battery_collector_foil',),
+        'Thickness and areal weight',
+        '±2 % of nominal; ±1.0 g/m² (T/ZZB 1203-2019, 6.3). Catalogue: ±3 to ±5 % (GB/T 33143)',
+        'rolling, final pass decides',
+        'speed, tensions, entry gauge, gauge control',
+        'FT',
+        'case pass only (no tolerance check)',
+        src='PQF-TZZB1203 BF-S2', kind='two_sided', lim=(
+        _tol(2, '%', 'PQF-TZZB1203', 'thickness, of nominal; T/ZZB 1203-2019 clause 6.3.1 '
+             '(10 to 16 µm)'),
+        _tol(1.0, 'g/m2', 'PQF-TZZB1203', 'areal density, clause 6.3.2; ±2.8 % at 13 µm '
+             '[computed in the report]'),
+        _tol(3, '%', 'BF-S2', 'GB/T 33143 ultra-high precision (catalogue)'),
+        _tol(4, '%', 'BF-S2', 'GB/T 33143 high precision (catalogue)'),
+        _tol(5, '%', 'BF-S2', 'GB/T 33143 ordinary precision (catalogue)'))),
+    _ML('foil', ('battery_collector_foil',),
+        'Pinholes',
+        'none at ≥ 15 µm; ≤ 5 per m² below (T/ZZB 1203, 6.8); ≤ 3 per m² (provincial list)',
+        'upstream; opened in rolling',
+        'melt and oil filtration; cumulative reduction; speed',
+        'FT; EX',
+        'rule only (limit, no margin)',
+        src='PQF-TZZB1203 PQF-HEN25', kind='maximum', judged='count_per_area', lim=(
+        _max(0, 'per_m2', 'PQF-TZZB1203', 'at 15 µm and above; T/ZZB 1203 clause 6.8'),
+        _max(5, 'per_m2', 'PQF-TZZB1203', 'below 15 µm'),
+        _max(3, 'per_m2', 'PQF-HEN25', 'provincial new-material list (2025)'))),
+    _ML('foil', ('battery_collector_foil',),
+        'Wetting tension',
+        '≥ 30 mN/m below 12 µm, ≥ 32 mN/m from 12 µm (T/ZZB 1203, 6.4)',
+        'final pass, mill exit; slitter (corona); storage',
+        'oil additive level, oil carry-over, speed',
+        'FT',
+        'nothing',
+        src='PQF-TZZB1203', kind='minimum', judged='test', lim=(
+        _min(30, 'mN/m', 'PQF-TZZB1203', 'below 12 µm; clause 6.4'),
+        _min(32, 'mN/m', 'PQF-TZZB1203', 'from 12 µm'))),
+    _ML('foil', ('battery_collector_foil',),
+        'Strength, elongation',
+        '1070 / 1060 H18 ≥ 160 MPa, H19 ≥ 180 MPa, A100 ≥ 2.5 to 3.0 %; 1100 H18 ≥ 180, H19 ≥ '
+        '200 MPa, A ≥ 2.0 % (T/ZZB 1203, Table 3)',
+        'rolling: total reduction, coil temperature',
+        'reduction, speed, oil temperature, cooling time between passes',
+        'FT; EX',
+        'input check (final pass); coil temperature margin per pass',
+        src='PQF-TZZB1203', kind='minimum', judged='test', lim=(
+        _min(160, 'MPa', 'PQF-TZZB1203', 'Rm, 1070 and 1060 H18; Table 3'),
+        _min(180, 'MPa', 'PQF-TZZB1203', 'Rm, 1070 and 1060 H19'),
+        _min(2.5, '%', 'PQF-TZZB1203', 'A100, 1070 and 1060, 10 to below 13 µm'),
+        _min(3.0, '%', 'PQF-TZZB1203', 'A100, 1070 and 1060, 13 to 16 µm'),
+        _min(180, 'MPa', 'PQF-TZZB1203', 'Rm, 1100 H18'),
+        _min(200, 'MPa', 'PQF-TZZB1203', 'Rm, 1100 H19'),
+        _min(2.0, '%', 'PQF-TZZB1203', 'A100, 1100'))),
+    _ML('foil', ('battery_collector_foil',),
+        'Waves',
+        'edge, centre, quarter waves "not permitted"; wave height by class (GB/T 33143, 5.2.6)',
+        'final pass; slitting',
+        'roll camber, bending, cooling',
+        'EX',
+        'case pass only',
+        src='BF-S1', kind='maximum',
+        lim=tuple(_BC_WAVES),
+        measured='wave height at 8 N/mm² over a 1.0 m roll span (and over 1.5 to 2 m)',
+        note='edge, centre and quarter waves "not permitted"; the wave-height table applies from '
+             '400 mm width; the numbers are the catalogue\'s reading of the same table'),
+    _ML('foil', ('battery_collector_foil',),
+        'Slit edge',
+        'no V notch; notch ≤ 50 µm; dust ≤ 200 µm (T/ZZB 1203); burr ≤ 150 / 100 / 50 µm (GB/T '
+        '33143)',
+        'downstream (slitting)',
+        'none in rolling',
+        'FT; EX',
+        'nothing',
+        src='PQF-TZZB1203 BF-S1', kind='maximum', lim=(
+        _max(50, 'um', 'PQF-TZZB1203', 'depth of a notch other than a V notch (none allowed)'),
+        _max(200, 'um', 'PQF-TZZB1203', 'aluminium dust on the coil face'),
+        _r(50, 150, 'um', 'BF-S1', 'burr maxima by class, 150 / 100 / 50 µm', 'maximum', _EX)),
+        measured='burr from its root to its tip'),
+    _ML('foil', ('battery_collector_foil',),
+        'Splices',
+        'none (T/ZZB 1203, 6.5; GB/T 33143)',
+        'breaks in rolling; slitting',
+        'break rate',
+        'FT',
+        'nothing (no break model)',
+        src='PQF-TZZB1203 BF-S1', note='no splices allowed'),
+    _ML('foil', ('battery_thick_collector_foil',),
+        'All classes',
+        'no standard above 20 µm found; vendor: 170 to 200 MPa, A ≥ 1.6 %',
+        'as collector foil `[derived]`',
+        'as collector foil',
+        'VP (BG-G35)',
+        'as collector foil',
+        src='BG-G35', no_class=True),
+    _ML('foil', ('battery_carbon_coated_base_foil',),
+        'Thickness of the base',
+        'bare-foil thickness table applies to the base (GB/T 33143, 5.2.1)',
+        'rolling',
+        'as collector foil',
+        'EX',
+        'case pass only',
+        src='BF-S1 BF-S2', kind='two_sided', lim=(
+        _tol(3, '%', 'BF-S2', 'bare-foil table, ultra-high precision (catalogue)'),
+        _tol(4, '%', 'BF-S2', 'bare-foil table, high precision (catalogue)'),
+        _tol(5, '%', 'BF-S2', 'bare-foil table, ordinary precision (catalogue)')),
+        note='the base of a coated foil must meet the thickness table of bare foil'),
+    _ML('foil', ('battery_carbon_coated_base_foil',),
+        'Flatness',
+        'wave height ≤ 10 / 8 / 4 mm at 1.5 or 2.0 m roller spacing (GB/T 33143, Table 8, coated '
+        'classes)',
+        'final pass; slitting; coating',
+        'camber, bending, cooling',
+        'EX',
+        'case pass only',
+        src='BF-S1', kind='maximum', lim=(
+        _r(4, 10, 'mm', 'BF-S1', 'wave-height maxima by class, 10 / 8 / 4 mm, coated classes',
+           'maximum', _EX),),
+        measured='wave height at 1.5 or 2.0 m roller spacing'),
+    _ML('foil', ('battery_carbon_coated_base_foil',),
+        'Surface for coating',
+        'no number in a standard; patent windows for Ra and residual oil [P4-US974]',
+        'final pass',
+        'work-roll Ra, oil',
+        'EX (P4)',
+        'nothing',
+        src='P4-US974',
+        note='no number in a standard; the report names the patent windows for roughness and '
+             'residual oil without restating them'),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Thickness',
+        '±4 % local (GB/T 22648-2023)',
+        'rolling',
+        'speed, tension, entry gauge',
+        'EX',
+        'case pass only',
+        src='BF-S29', kind='two_sided', judged='local', lim=(
+        _tol(4, '%', 'BF-S29', 'local; tube foil ±5 %', _EX),)),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Cupping',
+        '≥ 6.5 mm, newer target ≥ 7.5 mm (patents; 20 mm punch). Standard value not read',
+        'upstream chemistry and anneals; final anneal; rolling only through softening in the '
+        'coil',
+        'intermediate-anneal gauge and temperature; coil and oil temperature',
+        'EX; AB',
+        'not listed (coil temperature per pass exists)',
+        src='BF-S32 BF-S33', kind='minimum', judged='test', lim=(
+        _min(6.5, 'mm', 'BF-S32', 'cupping, patent target'),
+        _min(7.5, 'mm', 'BF-S33', 'cupping, newer patent target')),
+        measured='cupping with a 20 mm punch', note='the standard value was not read'),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Elongation',
+        '≥ 16 to 20 % (patent targets); EN 546-2 8021B-O ≥ 12 % (above 40 to 90 µm)',
+        'as cupping',
+        'as cupping',
+        'EX',
+        'not listed (O temper)',
+        src='BF-S32 BF-S33 PK-S9', kind='minimum', judged='test',
+        arises=('rolling', 'upstream', 'downstream'), lim=(
+        _min(16, '%', 'BF-S32 BF-S33', 'patent targets', hi=20),
+        _min(12, '%', 'PK-S9', 'EN 546-2, 8021B-O above 40 to 90 µm'))),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Pinholes',
+        '≤ 30 (ordinary), ≤ 20 (high) per m² (secondary summary of GB/T 22648)',
+        'upstream; opened above 38 % cumulative reduction',
+        'filtration of melt and oil; dust; reduction',
+        'EX (self-disclaimed); EX',
+        "rule only (gauge partly outside the tool's tables)",
+        src='BF-S30', kind='maximum', judged='count_per_area', lim=(
+        _max(30, 'per_m2', 'BF-S30', 'ordinary grade'),
+        _max(20, 'per_m2', 'BF-S30', 'high-precision grade')),
+        note='a secondary summary of GB/T 22648 that disclaims itself; the standard\'s own table '
+             'was garbled in every copy read'),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Bright-side roughness',
+        'Ra ≤ 0.100 µm across rolling direction, five positions (GB/T 22648, Table 12)',
+        'final pass',
+        'work-roll Ra, oil film',
+        'EX',
+        'nothing',
+        src='BF-S29', kind='maximum', judged='local', lim=(
+        _max(0.100, 'um', 'BF-S29', 'bright-side line roughness Ra', _EX),),
+        measured='contact or non-contact method, across the rolling direction at five positions '
+                 'over the width'),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Wettability',
+        'brush-water class A; contact angle ≤ 20° (recommended)',
+        'final anneal; oil going in',
+        'oil amount and viscosity',
+        'EX',
+        'nothing',
+        src='BF-S29', kind='maximum', judged='test', lim=(
+        _max(20, 'deg', 'BF-S29', 'contact angle (recommended)', _EX),),
+        note='brush-water class A of GB/T 22638.5-2016; the product section names the '
+             'contact-angle test without a value'),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Splices',
+        'none',
+        'breaks in rolling and separating',
+        'break rate',
+        'EX',
+        'nothing',
+        src='BF-S29', note='no splices allowed in pouch foil'),
+    _ML('foil', ('battery_pouch_laminate_foil',),
+        'Stripes, colour difference, bright spots',
+        'none "obvious" on the one-side-bright face',
+        'hot rolling (stripes); doubled pass (bright spots)',
+        'doubling oil, roll match',
+        'EX',
+        'nothing (doubled)',
+        src='BF-S29 PQF-CN23P', judged='visual'),
+    _ML('foil', ('battery_tab_foil',),
+        'Strength, elongation, bends',
+        'Rm 80 to 90 MPa; A ≥ 35 % (power), ≥ 25 % (digital); ≥ 8 or 10 bends of 180° (one '
+        'patent)',
+        'final anneal; cold reduction before it',
+        'total reduction above 80 %',
+        'EX',
+        'not listed',
+        src='PQF-TAB22', kind='window', judged='test', lim=(
+        _r(80, 90, 'MPa', 'PQF-TAB22', 'Rm, soft tab strip of 0.1 to 0.4 mm'),
+        _min(35, '%', 'PQF-TAB22', 'elongation, power cells'),
+        _min(25, '%', 'PQF-TAB22', 'elongation, digital cells'),
+        _min(8, 'count', 'PQF-TAB22', '180° bends, power cells'),
+        _min(10, 'count', 'PQF-TAB22', '180° bends, digital cells'))),
+    _ML('foil', ('battery_tab_foil',),
+        'Slit burr',
+        'below 0.1 mm (patent)',
+        'downstream (slitting)',
+        'strength of the strip',
+        'EX',
+        'nothing',
+        src='PQF-TAB22', kind='maximum', lim=(
+        _max(0.1, 'mm', 'PQF-TAB22', 'slit burr ("below")'),)),
+    _ML('foil', ('battery_tab_foil',),
+        'Surface, wetting',
+        'Ra 0.15 to 0.30 µm as rolled; ≥ 35 dyn (patent)',
+        'last cold passes; cleaning; anneal',
+        'work-roll Ra; cleaner',
+        'EX',
+        'nothing',
+        src='PQF-TAB22', kind='window', judged='test', lim=(
+        _r(0.15, 0.30, 'um', 'PQF-TAB22', 'Ra as rolled'),
+        _min(35, 'mN/m', 'PQF-TAB22', 'wetting tension, printed 35 dyn (1 dyn/cm = 1 mN/m)'))),
+    _ML('foil', ('battery_tab_foil',),
+        'Resistivity',
+        '≤ 2.8 x 10⁻⁸ Ω·m (patent); ≥ 58 to 61 % IACS (vendor)',
+        'upstream (purity)',
+        'none in rolling',
+        'EX; VP',
+        'not listed',
+        src='PQF-TAB22 PQF-TABV BG-G34', kind='maximum', judged='test', lim=(
+        _max(28, 'nohm_m', 'PQF-TAB22', 'resistivity, printed 2.8 × 10⁻⁸ Ω·m'),
+        _min(58, '%IACS', 'PQF-TABV BG-G34', 'conductivity, vendor: 1235 ≥58 %, 1070 ≥61 %',
+             hi=61))),
+    _ML('foil', ('capacitor_anode_foil_high_voltage',),
+        'Cube texture',
+        '≥ 90 % above 85 to 100 µm; ≥ 95 % above 100 to 150 µm (GB/T 3615-2016, 3.7)',
+        'upstream; last pass and the anneal before it; final anneal',
+        'last-pass reduction 18 to 35 %; number of passes; hot finish temperature',
+        'EX; AB',
+        'not listed',
+        src='BF-S36', kind='minimum', judged='test', lim=(
+        _min(90, '%', 'BF-S36', 'cube texture above 85 to 100 µm; GB/T 3615-2016 clause 3.7'),
+        _min(95, '%', 'BF-S36', 'cube texture above 100 to 150 µm'))),
+    _ML('foil', ('capacitor_anode_foil_high_voltage',),
+        'Thickness',
+        '±3 % above 50 µm; ±5 % at 15 to 50 µm (GB/T 3615, Table 2)',
+        'rolling',
+        'speed, tension, entry gauge',
+        'EX',
+        'case pass only',
+        src='BF-S36 PQF-QZH', kind='two_sided', judged='by_weight', lim=(
+        _tol(3, '%', 'BF-S36', 'above 50 to 150 µm; GB/T 3615 Table 2'),
+        _tol(5, '%', 'BF-S36', '15 to 50 µm')),
+        note='thickness by weighing in one producer\'s works standard for anode foil'),
+    _ML('foil', ('capacitor_anode_foil_high_voltage',),
+        'Surface (etch sites)',
+        'no rolling oil adhering, no pressed-in particles, no oil spots (GB/T 3615, 3.9); roll '
+        'marks "slight" (works standard)',
+        'every pass; pick-up from hot rolling; washing after the last pass',
+        'roll surface, oil cleanliness, wash',
+        'EX',
+        'rule only (roll marks); nothing (oil)',
+        src='BF-S36 PQF-QZH', judged='visual'),
+    _ML('foil', ('capacitor_anode_foil_low_voltage',),
+        'Corrosion rate',
+        '≤ 0.8 % for H18 (GB/T 3615, 3.8)',
+        'upstream (purity); total cold reduction',
+        '98.8 % total reduction without anneal',
+        'EX; AB',
+        'not listed',
+        src='BF-S36', kind='maximum', judged='test', lim=(
+        _max(0.8, '%', 'BF-S36', 'corrosion rate, hard (H18) low-voltage anode foil'),)),
+    _ML('foil', ('capacitor_anode_foil_low_voltage',),
+        'Thickness',
+        '±3 % above 50 µm (GB/T 3615)',
+        'rolling',
+        'as above',
+        'EX',
+        'case pass only',
+        src='BF-S36 PQF-QZH', kind='two_sided', judged='by_weight', lim=(
+        _tol(3, '%', 'BF-S36', 'above 50 to 150 µm'),),
+        note='thickness by weighing in one producer\'s works standard for anode foil'),
+    _ML('foil', ('capacitor_anode_foil_low_voltage',),
+        'Surface residues',
+        'no rolling oil adhering (GB/T 3615, 3.9)',
+        'final pass; pickling downstream',
+        'oil, roll surface',
+        'EX',
+        'nothing',
+        src='BF-S36', judged='visual'),
+    _ML('foil', ('capacitor_cathode_foil',),
+        'Thickness',
+        '±5 % at 15 to 50 µm; ±3 % above (GB/T 3615)',
+        'rolling',
+        'as above',
+        'EX',
+        'case pass only',
+        src='BF-S36', kind='two_sided', lim=(
+        _tol(5, '%', 'BF-S36', '15 to 50 µm'),
+        _tol(3, '%', 'BF-S36', 'above 50 µm'))),
+    _ML('foil', ('capacitor_cathode_foil',),
+        'Strength',
+        '1A90-H22 60 to 90 MPa; 1A90-H18 above 150 MPa; 3003-H18 above 185 MPa (GB/T 3615, '
+        'partly legible)',
+        'H18: total reduction; H22: anneal',
+        'reduction after the last anneal',
+        'EX',
+        'not listed (input check covers battery standards only)',
+        src='BF-S36', kind='window', judged='test', lim=(
+        _r(60, 90, 'MPa', 'BF-S36', 'Rm, 1A90-H22'),
+        _min(150, 'MPa', 'BF-S36', 'Rm, 1A90-H18 ("above")'),
+        _min(185, 'MPa', 'BF-S36', 'Rm, 3003-H18 ("above")')),
+        note='table partly unreadable; a 1070A-H18 minimum is printed but not legible'),
+    _ML('foil', ('capacitor_cathode_foil',),
+        'Pinholes',
+        'requirement deleted in GB/T 3615-2016',
+        'n/a',
+        'n/a',
+        'EX',
+        'rule only (no table for this product)',
+        src='BF-S36', note='GB/T 3615-2016 deleted its pinhole requirement'),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Thickness',
+        '±8 %, referee by weighing (IS 16011, 11 and 13.1; EN 546-3)',
+        'rolling, including the doubled pass',
+        'speed, tension; equal gauge of the two sheets',
+        'FT',
+        'case pass only; doubled',
+        src='PQF-IS16011 PK-S10', kind='two_sided', judged='by_weight', piece=0.01, lim=(
+        _tol(8, '%', 'PQF-IS16011', 'IS 16011 clauses 11 and 13.1'),
+        _tol(8, '%', 'PK-S10', 'EN 546-3, double-rolled, single spot')),
+        measured='referee: weighing a 100 × 100 mm piece (thickness in mm = mass in g / 27.1)'),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Pinholes',
+        'guideline 25 / 20 / 10 per m² at 20 / 25 / 30 µm (IS 16011, Table 1); none above 0.3 mm '
+        'and ≤ 1 per m² at 0.1 to 0.3 mm (YBB)',
+        'upstream; doubled pass (bright spots grow into holes)',
+        'doubling oil, roll roughness and diameter match, sheet gauge match, speed',
+        'FT; VP',
+        'rule only; doubled',
+        src='PQF-IS16011 PK-S15', kind='maximum', judged='count_per_area', lim=(
+        _max(25, 'per_m2', 'PQF-IS16011', 'guideline at 20 µm; IS 16011 Table 1'),
+        _max(20, 'per_m2', 'PQF-IS16011', 'guideline at 25 µm'),
+        _max(10, 'per_m2', 'PQF-IS16011', 'guideline at 30 µm'),
+        _max(1, 'per_m2', 'PK-S15', 'YBB00152002-2015: pinholes of 0.1 to 0.3 mm; none above '
+             '0.3 mm')),
+        note='the IS 16011 count itself is by agreement'),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Strength as rolled',
+        '≥ 160 MPa 8011A-H18 (EN 546-2); customers 168 to 193 N/mm²; ≥ 145 MPa after a 200 to '
+        '230 °C oven',
+        'rolling: bite heat at speed, reduction of the last pass; chemistry',
+        'final speed (400 to 600 m/min), reduction',
+        'EX; VP',
+        'input check; coil temperature per pass; doubled',
+        src='PK-S9 PQF-PTP10 PQF-CN101', kind='minimum', judged='test', lim=(
+        _min(160, 'MPa', 'PK-S9', 'Rm, 8011A-H18, EN 546-2'),
+        _min(168, 'MPa', 'PQF-PTP10', 'one plant\'s customer: more than 168 N/mm² needed, above '
+             '193 N/mm² accepted', hi=193),
+        _min(145, 'MPa', 'PQF-CN101', 'after the printing oven at 200 to 230 °C'))),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Heat-seal strength',
+        '≥ 7.0 N per 15 mm (YBB); ≥ 500 g per 25 mm (IS 16011, Table 6)',
+        'final-pass surface and residual oil; lacquer downstream',
+        'work-roll Ra (0.10 → 0.15 µm), oil carry-over',
+        'FT; VP',
+        'nothing',
+        src='PK-S15 PQF-IS16011', kind='minimum', judged='test', lim=(
+        _min(7.0, 'N/15mm', 'PK-S15', 'YBB00152002-2015, to PVC'),
+        _min(4.9, 'N/25mm', 'PQF-IS16011', 'IS 16011 Table 6, printed 500 g per 25 mm '
+             '[computed in the report]', status=_CMP))),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Wetting tension, residual oil',
+        '≥ 32 (converter); 34 mN/m reached as rolled',
+        'final pass, mill exit',
+        'speed, force, oil pressure, temperature and additive, roll wipers',
+        'VP',
+        'nothing',
+        src='PQF-SUNK PQF-PTP10', kind='minimum', judged='test', lim=(
+        _min(32, 'mN/m', 'PQF-SUNK', 'converter; unit not printed, read as mN/m'),)),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Bright spots, gloss difference',
+        'visual; none on the matt side',
+        'doubled pass',
+        'doubling oil amount and evenness, roll match, speed',
+        'VP; PK-S7',
+        'nothing (doubled)',
+        src='PQF-PTP10 PK-S7', judged='visual'),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Flatness for printing',
+        'no number; target curve 25 → 18 I-units in the mill',
+        'last passes',
+        'target curve, sprays',
+        'VP',
+        'case pass only',
+        src='PQF-PTP10', kind='maximum', lim=(
+        _max(18, 'I', 'PQF-PTP10', 'target-curve amplitude in the mill, lowered from 25 I-units '
+             'against loose edges'),),
+        measured='in the mill (target curve)',
+        note='no acceptance number for the finished foil; an in-mill target only'),
+    _ML('foil', ('pharma_blister_lidding',),
+        'Splits, slivers, wrinkles, ragged edges, oil staining',
+        'none (IS 16011, clause 6)',
+        'rolling; slitting',
+        'edge condition, tension, oil',
+        'FT',
+        'rule only',
+        src='PQF-IS16011', judged='visual'),
+    _ML('foil', ('pharma_cold_form_foil',),
+        'Thickness',
+        '45 ± 3.6 µm (catalogue); ±3 to ±5 % (vendors)',
+        'rolling',
+        'as above',
+        'VP',
+        'case pass only',
+        src='PK-S9 PK-S19 PK-S18 PQF-COLDV', kind='two_sided', lim=(
+        _tol(3.6, 'um', 'PK-S9 PK-S19 PK-S18', 'on 45 µm nominal (catalogue)'),
+        _tol(3, '%', 'PQF-COLDV', 'vendor, "less than 3 %"'),
+        _tol(5, '%', 'PQF-COLDV', 'vendor'))),
+    _ML('foil', ('pharma_cold_form_foil',),
+        'Elongation, forming',
+        'A ≥ 12 % (EN 546-2, 8021B-O, above 40 to 90 µm); vendors ≥ 20 %',
+        'upstream; final anneal; grain below one fifth of the gauge',
+        'none published for rolling',
+        'EX; VP',
+        'not listed',
+        src='PK-S9 PQF-COLDV', kind='minimum', judged='test', lim=(
+        _min(12, '%', 'PK-S9', 'elongation, EN 546-2 8021B-O above 40 to 90 µm'),
+        _min(20, '%', 'PQF-COLDV', 'elongation, vendors'))),
+    _ML('foil', ('pharma_cold_form_foil',),
+        'Pinholes',
+        '"none" (vendors); 5 per m² above 40 µm (IS 16011 guideline, outside its scope)',
+        'upstream; rolling',
+        'as pouch foil',
+        'VP; FT',
+        "rule only (gauge above the tool's tables)",
+        src='PQF-COLDV PQF-IS16011', kind='maximum', judged='count_per_area', lim=(
+        _max(0, 'per_m2', 'PQF-COLDV', 'vendors: "no pinholes"'),
+        _max(5, 'per_m2', 'PQF-IS16011', 'IS 16011 guideline above 40 µm; the standard\'s scope '
+             'ends at 40 µm'))),
+    _ML('foil', ('pharma_cold_form_foil',),
+        'Surface',
+        'free from scratches, rolling bands, wrinkles (vendor); wettability A',
+        'rolling; anneal',
+        'roll surface; anneal',
+        'VP',
+        'rule only; nothing (wettability)',
+        src='PQF-COLDV', judged='visual', note='wettability class A (vendor)'),
+    _ML('foil', ('pharma_strip_pack_foil',),
+        'Thickness',
+        '±8 % (IS 16011, 13.1)',
+        'rolling',
+        'as above',
+        'FT',
+        'case pass only',
+        src='PQF-IS16011', kind='two_sided', judged='by_weight', piece=0.01, lim=(
+        _tol(8, '%', 'PQF-IS16011', 'foil, and foil plus laminate; IS 16011 clause 13.1'),),
+        measured='referee: weighing a 100 × 100 mm piece (thickness in mm = mass in g / 27.1)'),
+    _ML('foil', ('pharma_strip_pack_foil',),
+        'Burst strength',
+        '≥ 137 / 167 / 196 / 255 kPa at 20 / 25 / 30 / 40 µm (IS 16011, Table 4: 1.4 / 1.7 / 2.0 '
+        '/ 2.6 kg/cm²)',
+        'gauge from rolling; the rest from the final anneal and alloy',
+        'gauge',
+        'FT',
+        'not listed',
+        src='PQF-IS16011', kind='minimum', judged='test', lim=(
+        _min(137, 'kPa', 'PQF-IS16011', 'bare foil at 20 µm, printed 1.4 kg/cm²', status=_CMP),
+        _min(167, 'kPa', 'PQF-IS16011', 'bare foil at 25 µm, printed 1.7 kg/cm²', status=_CMP),
+        _min(196, 'kPa', 'PQF-IS16011', 'bare foil at 30 µm, printed 2.0 kg/cm²', status=_CMP),
+        _min(255, 'kPa', 'PQF-IS16011', 'bare foil at 40 µm, printed 2.6 kg/cm²', status=_CMP),
+        _min(216, 'kPa', 'PQF-IS16011', 'laminate at 30 µm, printed 2.2 kg/cm²', status=_CMP),
+        _min(275, 'kPa', 'PQF-IS16011', 'laminate at 40 µm, printed 2.8 kg/cm²', status=_CMP)),
+        note='converted from kg/cm² in the report [computed]'),
+    _ML('foil', ('pharma_strip_pack_foil',),
+        'Pinholes',
+        'guideline 10 per m² at 30 µm, 5 per m² above 40 µm (IS 16011); "nil" (converters)',
+        'upstream; rolling',
+        'as above',
+        'FT; VP',
+        'rule only',
+        src='PQF-IS16011 PK-S20 PK-S22', kind='maximum', judged='count_per_area', lim=(
+        _max(10, 'per_m2', 'PQF-IS16011', 'guideline at 30 µm'),
+        _max(5, 'per_m2', 'PQF-IS16011', 'guideline above 40 µm (the 40 µm row is printed '
+             '"> 0.040")'),
+        _max(0, 'per_m2', 'PK-S20 PK-S22', 'converters: "nil"'))),
+    _ML('foil', ('pharma_strip_pack_foil',),
+        'Peel and seal of the laminate',
+        '≥ 250 g per 25 mm; ≥ 500 g per 25 mm (IS 16011, Tables 5, 6)',
+        'downstream',
+        'none in rolling',
+        'FT',
+        'not listed',
+        src='PQF-IS16011', kind='minimum', judged='test', lim=(
+        _min(2.45, 'N/25mm', 'PQF-IS16011', 'peel strength of the laminate, IS 16011 Table 5, '
+             'printed 250 g per 25 mm, converted with 9.80665 N/kg', status=_CMP),
+        _min(4.9, 'N/25mm', 'PQF-IS16011', 'sealing strength, Table 6, printed 500 g per 25 mm '
+             '[computed in the report]', status=_CMP))),
+    _ML('foil', ('dairy_lidding_foil',),
+        'Thickness',
+        '±5 % (vendor) or ±8 % (catalogue)',
+        'rolling',
+        'as above',
+        'VP',
+        'case pass only',
+        src='PQF-DAIRYV PK-S20 PK-S33 PK-S22', kind='two_sided', lim=(
+        _tol(5, '%', 'PQF-DAIRYV', 'vendor'),
+        _tol(8, '%', 'PK-S20 PK-S33 PK-S22', 'catalogue'))),
+    _ML('foil', ('dairy_lidding_foil',),
+        'Pinholes',
+        '≤ 1 per m² above 0.2 mm, or ≤ 0.2 per m² (vendors)',
+        'upstream; rolling',
+        'as above',
+        'VP',
+        'rule only',
+        src='PQF-DAIRYV', kind='maximum', judged='count_per_area', lim=(
+        _max(1, 'per_m2', 'PQF-DAIRYV', 'pinholes above 0.2 mm, one vendor'),
+        _max(0.2, 'per_m2', 'PQF-DAIRYV', 'another vendor'))),
+    _ML('foil', ('dairy_lidding_foil',),
+        'Residual oil, wetting',
+        '≤ 2.0 mg/dm² as printed; 32 to 34 dyn (vendors)',
+        'final anneal; final pass if half-hard',
+        'oil',
+        'VP',
+        'nothing',
+        src='PQF-DAIRYV', kind='maximum', judged='test', lim=(
+        _max(2.0, 'mg/dm2', 'PQF-DAIRYV', 'residual oil as printed; attributed to GB/T 3198 by the '
+             'vendor'),
+        _min(32, 'mN/m', 'PQF-DAIRYV', 'wetting tension 32 to 34 dyn (1 dyn/cm = 1 mN/m)',
+             hi=34))),
+    _ML('foil', ('dairy_lidding_foil',),
+        'Heat seal, peel',
+        '≥ 2.5 or 6 to 10 N per 15 mm; peel 3.5 to 7.5 N per 15 mm (vendors)',
+        'downstream (lacquer)',
+        'none in rolling',
+        'VP',
+        'not listed',
+        src='PQF-DAIRYV', kind='minimum', judged='test', lim=(
+        _min(2.5, 'N/15mm', 'PQF-DAIRYV', 'heat-seal strength, one vendor'),
+        _r(6, 10, 'N/15mm', 'PQF-DAIRYV', 'heat-seal strength, another vendor'),
+        _r(3.5, 7.5, 'N/15mm', 'PQF-DAIRYV', 'peel strength'))),
+    _ML('foil', ('dairy_lidding_foil',),
+        'Temper for die-cutting',
+        'O, or H14 to H24 (vendors); no number',
+        'anneal or last reduction',
+        'not published',
+        'VP',
+        'not listed',
+        src='PQF-DAIRYV'),
+    _ML('foil', _HH2,
+        'Stickiness',
+        'hanging length ≤ 2 m (EN 546-4, 7.3)',
+        'final anneal; oil taken in',
+        'oil amount and viscosity, coil tightness',
+        'EX',
+        'nothing',
+        src='PQF-EN5464', kind='maximum', judged='test', lim=(
+        _max(2, 'm', 'PQF-EN5464', 'hanging length needed to unwind; EN 546-4 clause 7.3'),),
+        measured='reel turned by hand on fully annealed foil; the hanging length in metres'),
+    _ML('foil', _HH2,
+        'Burst strength',
+        'by agreement (EN 546-4, 8); ≥ 89.6 kPa at 15 µm (patent target)',
+        'gauge; alloy; anneals',
+        'gauge',
+        'EX',
+        'not listed',
+        src='PQF-EN5464 PQF-WO99', kind='minimum', judged='test', lim=(
+        _min(89.6, 'kPa', 'PQF-WO99', 'Mullen burst at 15 µm, a patent target'),),
+        note='EN 546-4: acceptance by agreement; the standard says no test standard exists for '
+             'burst strength'),
+    _ML('foil', _HH2,
+        'Dead fold',
+        '180° fold without spring-back; no test standard',
+        'final anneal',
+        'none in rolling',
+        'EX',
+        'not listed',
+        src='PQF-WO99', note='no test standard and no acceptance value found'),
+    _ML('foil', _HH2,
+        'Wettability',
+        'index A to C acceptable; level by agreement (EN 546-4, 6)',
+        'final anneal',
+        'oil',
+        'EX',
+        'nothing',
+        src='PQF-EN5464', judged='by_agreement',
+        note='droplet indices A to C are acceptable; the required level is agreed'),
+    _ML('foil', _HH2,
+        'Thickness',
+        '±8 % spot, ±8 / 6 / 4 % lot average (EN 546-3, catalogue)',
+        'rolling, including the doubled pass',
+        'speed, tension',
+        'PK-S10',
+        'case pass only; doubled',
+        src='PK-S10', kind='two_sided', judged='by_weight', lim=(
+        _tol(8, '%', 'PK-S10', 'single spot, double-rolled'),
+        _tol(8, '%', 'PK-S10', 'lot average up to 3 t'),
+        _tol(6, '%', 'PK-S10', 'lot average 3 to 10 t'),
+        _tol(4, '%', 'PK-S10', 'lot average above 10 t')),
+        measured='referee: weighing (EN 546-3)'),
+    _ML('foil', _HH2,
+        'Lustre, broken matt, gloss difference',
+        'visual',
+        'doubled pass',
+        'speed (about 600 m/min for lustre), doubling oil',
+        'PK-S1; PK-S7',
+        'nothing (doubled)',
+        src='PK-S1 PK-S7', judged='visual'),
+    _ML('foil', _HH2,
+        'Strength',
+        '8011A-O 55 to 115 MPa, 8006-O 85 to 140 MPa at 10 to 25 µm (EN 546-2, Table 1)',
+        'final anneal',
+        'none in rolling',
+        'EX',
+        'not listed (O temper)',
+        src='PQF-EN5462 PK-S9', kind='window', judged='test', lim=(
+        _r(55, 115, 'MPa', 'PQF-EN5462 PK-S9', 'Rm, 8011A-O, 10 to 25 µm; EN 546-2 Table 1'),
+        _r(85, 140, 'MPa', 'PQF-EN5462 PK-S9', 'Rm, 8006-O, 10 to 25 µm'))),
+    _ML('foil', ('converter_foil',),
+        'Pinholes',
+        'by agreement (EN 546-4, 5.3); GB/T 3198 table in the catalogue',
+        'upstream; doubled pass',
+        'filtration; matt-side roughness; speed; particle refinement by reduction',
+        'EX; AB',
+        'rule only; doubled',
+        src='PQF-EN5464 PK-S14', judged='by_agreement',
+        note='EN 546-4: the maximum number is agreed; the GB/T 3198-2020 limits by gauge and grade '
+             'are in the pinhole tables of the recipe rules'),
+    _ML('foil', ('converter_foil',),
+        'Roll holes',
+        'above 0.2 mm and periodic; by agreement (EN 546-4, 3.2, 5.3)',
+        'any pass after roll damage',
+        'roll surface, breaks',
+        'EX',
+        'not listed (a roll-pitch rule exists)',
+        src='PQF-EN5464', judged='by_agreement',
+        note='roll holes are above 0.2 mm and periodic; the number is agreed'),
+    _ML('foil', ('converter_foil',),
+        'Stickiness, wettability',
+        '≤ 2 m; A to C (EN 546-4)',
+        'final anneal',
+        'oil',
+        'EX',
+        'nothing',
+        src='PQF-EN5464', kind='maximum', judged='test', lim=(
+        _max(2, 'm', 'PQF-EN5464', 'stickiness, hanging length'),),
+        note='wettability: droplet indices A to C acceptable, the level by agreement'),
+    _ML('foil', ('converter_foil',),
+        'Thickness',
+        '±8 % (EN 546-3); ±5 % local (GB/T 22647-2008)',
+        'rolling',
+        'speed and tension (PK-S16)',
+        'PK-S10; EX',
+        'case pass only; doubled',
+        src='PK-S10 PQF-GB22647', kind='two_sided', judged='by_weight', lim=(
+        _tol(8, '%', 'PK-S10', 'EN 546-3, double-rolled, single spot'),
+        _tol(5, '%', 'PQF-GB22647', 'GB/T 22647-2008, local')),
+        note='EN 546-3 judges by weighing; GB/T 22647 gives a local limit'),
+    _ML('foil', ('converter_foil',),
+        'Elongation',
+        'above 1.0 % at 6 to 9 µm, above 1.5 % at 9 to 12 µm (GB/T 22647-2008)',
+        'final anneal; gauge; grain',
+        'gauge',
+        'EX',
+        'not listed',
+        src='PQF-GB22647', kind='minimum', judged='test', lim=(
+        _min(1.0, '%', 'PQF-GB22647', '6 to 9 µm ("above")'),
+        _min(1.5, '%', 'PQF-GB22647', '9 to 12 µm ("above")'))),
+    _ML('foil', ('cigarette_liner_foil',),
+        'Thickness',
+        '±5 % local; ±5 / 4 / 3 % average (YS/T 846-2012, 3.3.1)',
+        'rolling',
+        'as converter foil',
+        'EX',
+        'case pass only; doubled',
+        src='PQF-YST846', kind='two_sided', judged='local', lim=(
+        _tol(5, '%', 'PQF-YST846', 'local; YS/T 846-2012 clause 3.3.1'),
+        _tol(5, '%', 'PQF-YST846', 'lot average up to 3 t'),
+        _tol(4, '%', 'PQF-YST846', 'lot average 3 to 10 t'),
+        _tol(3, '%', 'PQF-YST846', 'lot average above 10 t')),
+        note='the average thickness from net mass, length, width and density'),
+    _ML('foil', ('cigarette_liner_foil',),
+        'Pinholes',
+        'table not read; ≤ 500 (6 µm), ≤ 300 (6.3 to 6.5 µm) per m² (producer); 2025 edition '
+        '1000 below 6 µm and 150 at 7.5 to 9 µm (vendor summary)',
+        'upstream; doubled pass',
+        'as converter foil',
+        'VP',
+        'rule only; doubled',
+        src='PQF-CIGV PQF-YST846V', kind='maximum', judged='count_per_area', lim=(
+        _max(500, 'per_m2', 'PQF-CIGV', 'producer, 6 µm; printed "/mm²", read as per m²'),
+        _max(300, 'per_m2', 'PQF-CIGV', 'producer, 6.3 to 6.5 µm'),
+        _max(1000, 'per_m2', 'PQF-YST846V', '2025 edition as a vendor summarises it, below 6 µm'),
+        _max(150, 'per_m2', 'PQF-YST846V', '2025 edition as a vendor summarises it, 7.5 to '
+             '9 µm')),
+        note='the pinhole table of YS/T 846-2012 was not read'),
+    _ML('foil', ('cigarette_liner_foil',),
+        'Stickiness',
+        '≤ 1.0 m up to 1000 mm width; ≤ 1.5 m above (YS/T 846-2012, Table 8)',
+        'final anneal',
+        'oil',
+        'EX',
+        'nothing',
+        src='PQF-YST846', kind='maximum', judged='test', lim=(
+        _max(1.0, 'm', 'PQF-YST846', 'unwinding length, width up to 1000 mm; Table 8'),
+        _max(1.5, 'm', 'PQF-YST846', 'unwinding length, width above 1000 mm'))),
+    _ML('foil', ('cigarette_liner_foil',),
+        'Wettability, oil spots',
+        'brush-water A (A or B above 1000 mm); no oil spots (YS/T 846-2012, 3.7)',
+        'final anneal',
+        'oil',
+        'EX',
+        'nothing',
+        src='PQF-YST846', judged='test'),
+    _ML('foil', ('cigarette_liner_foil',),
+        'Splices',
+        'count by coil diameter; spacing ≥ 1000 m (YS/T 846-2012, 3.8)',
+        'breaks in rolling and separating',
+        'break rate',
+        'EX',
+        'nothing (no break model)',
+        src='PQF-YST846', kind='minimum', lim=(
+        _min(1000, 'm', 'PQF-YST846', 'spacing between splices'),),
+        note='the number of splices is limited by coil diameter'),
+    _ML('foil', ('cigarette_liner_foil',),
+        'Surface',
+        'no roll marks, scratches, wrinkles, obvious colour difference (YS/T 846-2012, 3.11)',
+        'rolling; separating',
+        'roll surface',
+        'EX',
+        'rule only',
+        src='PQF-YST846', judged='visual'),
+    _ML('foil', _CT3,
+        'Strength and elongation by temper',
+        'EN 546-2, Table 2, e.g. 8011A-H22 90 to 150 MPa and A 2 to 6 %; 8006-H24 110 to 170 MPa '
+        'and A 3 to 7 %; 3003-H24 145 to 185 MPa and A 6 to 9 %',
+        'final partial anneal; route before it',
+        'cold reduction after the last anneal',
+        'EX',
+        'not listed',
+        src='PQF-EN5462', kind='window', judged='test', lim=(
+        _r(90, 150, 'MPa', 'PQF-EN5462', 'Rm, 8011A-H22; EN 546-2 Table 2'),
+        _min(2, '%', 'PQF-EN5462', 'elongation, 8011A-H22, by gauge band', hi=6),
+        _r(110, 170, 'MPa', 'PQF-EN5462', 'Rm, 8006-H24'),
+        _min(3, '%', 'PQF-EN5462', 'elongation, 8006-H24, by gauge band', hi=7),
+        _r(145, 185, 'MPa', 'PQF-EN5462', 'Rm, 3003-H24'),
+        _min(6, '%', 'PQF-EN5462', 'elongation, 3003-H24, by gauge band', hi=9)),
+        note='examples of the table; 8006 has values for O and H24 only'),
+    _ML('foil', _CT3,
+        'Erichsen cupping',
+        'by agreement (EN 546-4, 9; EN ISO 20482)',
+        'anneal, grain, gauge',
+        'none published',
+        'EX',
+        'not listed',
+        src='PQF-EN5464', judged='by_agreement',
+        note='Erichsen test to EN ISO 20482; minimum values by agreement'),
+    _ML('foil', _CT3,
+        'Thickness',
+        '±6 % single-rolled (EN 546-3, catalogue); ±5 % (vendor)',
+        'rolling, single passes',
+        'speed, tension, load',
+        'PK-S10; VP',
+        'case pass only',
+        src='PK-S10 PQF-CONTV', kind='two_sided', judged='by_weight', lim=(
+        _tol(6, '%', 'PK-S10', 'EN 546-3, single-rolled, single spot'),
+        _tol(5, '%', 'PQF-CONTV', 'vendor'))),
+    _ML('foil', _CT3,
+        'Surface lubricant, cleanliness, smell',
+        '250 mg/m² per side (vendor); 100 to 900 mg/m² (catalogue); rub test and smell test of '
+        'EN 16773 (limits not read)',
+        'downstream (lubrication); rolling-oil residue',
+        'oil',
+        'VP; EX',
+        'nothing',
+        src='PQF-LACQ PK-S17 PK-S9 PK-S8 PQF-EN16773', kind='window', lim=(
+        _pt(250, 'mg/m2', 'PQF-LACQ', 'lubricant per side on lacquered container foil of 90 µm '
+            'plus 10 µm lacquer (vendor)'),
+        _r(100, 900, 'mg/m2', 'PK-S17 PK-S9 PK-S8', 'lubricant (catalogue)')),
+        note='the rub and smell tests of EN 16773 exist; their limits were not read'),
+    _ML('foil', _CT3,
+        'Earing',
+        'no number found for container foil',
+        'hot-band texture, cold reduction `[derived from the strip family]`',
+        'reduction after the last anneal',
+        'none',
+        'not listed',
+        note='no number found for container foil'),
+    _ML('foil', _CT3,
+        'Flatness',
+        'no number found',
+        'rolling',
+        'camber, bending, cooling',
+        'none',
+        'case pass only',
+        note='no number found'),
+    _ML('foil', ('container_foil_smooth_wall',),
+        'Deep-draw balance',
+        'strength times elongation in both directions; no acceptance number',
+        'anneal',
+        'none in rolling',
+        'EX',
+        'not listed',
+        src='PQF-EP1902', note='no acceptance number'),
+    _ML('foil', ('container_foil_retortable',),
+        'Any',
+        'nothing found beyond gauge, alloy, temper',
+        'n/a',
+        'n/a',
+        'none',
+        'n/a',
+        no_class=True),
+    _ML('strip', ('can_body_stock',),
+        'Thickness',
+        '±0.005 mm local, ±0.003 mm average (GB/T 40319 T5); ±0.0002 in (producer)',
+        'R, last stand',
+        'gauge control, entry gauge, speed changes',
+        'EX; FT',
+        'case pass (parts; no tolerance check)',
+        src='PQS-GB40319 HX-S38', kind='two_sided', judged='absolute_local', lim=(
+        _tol(0.005, 'mm', 'PQS-GB40319', 'local, 0.160 to 0.300 mm; GB/T 40319 Table 5'),
+        _tol(0.003, 'mm', 'PQS-GB40319', 'coil average, 0.160 to 0.300 mm'),
+        _tol(0.008, 'mm', 'PQS-GB40319', 'local, above 0.300 to 0.560 mm'),
+        _tol(0.005, 'mm', 'PQS-GB40319', 'coil average, above 0.300 to 0.560 mm'),
+        _tol(0.00508, 'mm', 'HX-S38', 'producer, 0.0100 to 0.0130 in, printed ±0.0002 in',
+             status=_CMP),
+        _tol(0.00762, 'mm', 'HX-S38', 'producer, above 0.0130 to 0.0200 in, printed ±0.0003 in',
+             status=_CMP)),
+        note='local and coil-average limits are both given; ±1.9 % and ±1.1 % of 0.265 mm '
+             '[computed in the report]'),
+    _ML('strip', ('can_body_stock',),
+        'Flatness',
+        '≤10 I levelled, ≤60 I unlevelled, on-line 95 % ≤15 I; edge wave ≤6 mm (GB/T 40319 '
+        '6.2.7, 6.2.8)',
+        'R, then D (leveller)',
+        'roll bending, zone cooling, entry profile',
+        'EX',
+        'case pass (no conversion to these limits)',
+        src='PQS-GB40319', kind='maximum', lim=(
+        _max(10, 'I', 'PQS-GB40319', 'off-line after tension levelling'),
+        _max(60, 'I', 'PQS-GB40319', 'off-line without levelling'),
+        _max(15, 'I', 'PQS-GB40319', 'on-line under strip tension, 95 % of readings'),
+        _max(6, 'mm', 'PQS-GB40319', 'edge-wave height, free on a table'),
+        _max(12, 'mm', 'PQS-GB40319', 'centre or quarter wave height, free on a table '
+             '(column order as read)'),
+        _max(6, 'per_m', 'PQS-GB40319', 'waves per metre')),
+        measured='I-units off-line after tension levelling, off-line without levelling, and '
+                 'on-line under strip tension (95 % of readings); wave height free on a table',
+        note='"should not" wording'),
+    _ML('strip', ('can_body_stock',),
+        'Profile, crown',
+        'no number found',
+        'R and U',
+        'hot-band profile, roll camber',
+        '-',
+        'case pass (no target)',
+        note='no number found'),
+    _ML('strip', ('can_body_stock',),
+        'Strength',
+        '3104-H19 Rm 280 to 330, Rp0.2 255 to 310 MPa, A ≥4 % (GB/T 40319 T8); yield 255 to 296 '
+        'MPa (producer)',
+        'R, total reduction; coil temperature; D stabilise',
+        'total cold reduction 87 to 92 %, strip exit temperature',
+        'EX; FT',
+        'per pass (final pass; check of an entered value)',
+        src='PQS-GB40319 HX-S38', kind='window', judged='test', lim=(
+        _r(280, 330, 'MPa', 'PQS-GB40319', 'Rm, 3104-H19, 0.160 to 0.450 mm; Table 8'),
+        _r(255, 310, 'MPa', 'PQS-GB40319', 'Rp0.2, 3104-H19'),
+        _min(4, '%', 'PQS-GB40319', 'A50, 3104-H19'),
+        _r(255, 296, 'MPa', 'HX-S38', 'yield, producer, printed 37.0 to 43.0 ksi', status=_CMP)),
+        note='row assignment as read'),
+    _ML('strip', ('can_body_stock',),
+        'Strength after bake',
+        'Rm 260 to 310, Rp0.2 235 to 290 MPa after 205 °C (T9); baked yield 241 MPa after 20 min '
+        'at 204 °C (producer, "Typical Min.")',
+        'R and D',
+        'as above; recovery',
+        'EX; FT',
+        'not listed',
+        src='PQS-GB40319 HX-S38', kind='window', judged='test', lim=(
+        _r(260, 310, 'MPa', 'PQS-GB40319', 'Rm after baking at 205 °C, time by agreement; Table 9'),
+        _r(235, 290, 'MPa', 'PQS-GB40319', 'Rp0.2 after baking at 205 °C'),
+        _min(241, 'MPa', 'HX-S38', 'baked yield after 20 min at 400 °F (204 °C), printed 35.0 ksi '
+             'under "Typical Min."', status=_CMP))),
+    _ML('strip', ('can_body_stock',),
+        'Softening in the coil',
+        'no product limit; coil stabilised near 150 °C',
+        'R',
+        'strip exit temperature',
+        'FT',
+        'per pass (strip exit temperature; limits are for another product)',
+        src='PQS-WIN99', lim=(
+        _pt(150, 'C', 'PQS-WIN99', 'coil stabilised at about 150 °C; not a limit'),),
+        note='no product limit'),
+    _ML('strip', ('can_body_stock',),
+        'Earing',
+        '≤3 % (GB/T 40319 T10); 0.5 to 3 % (can makers); ≤4.0 % (producer test)',
+        'U (hot-band texture); R only through total reduction',
+        'hot-mill exit and coiling temperature; total cold reduction',
+        'EX; FT',
+        'not listed',
+        src='PQS-GB40319 PQS-HUM04 HX-S38', kind='window', judged='test', lim=(
+        _max(3, '%', 'PQS-GB40319', 'body stock; cup test GB/T 5125; Table 10'),
+        _max(5, '%', 'PQS-GB40319', 'draw-redraw body stock'),
+        _r(0.5, 3, '%', 'PQS-HUM04', 'can makers, of cup height; a minimum of usually 0.5 % so '
+           'that 45° ears remain'),
+        _max(4.0, '%', 'HX-S38', 'producer, in its own free-draw mini die test'))),
+    _ML('strip', ('can_body_stock',),
+        'Roughness',
+        'Ra 0.25 to 0.65 µm (6.2.10)',
+        'R, last stand',
+        'roll roughness, reduction',
+        'EX',
+        'nothing',
+        src='PQS-GB40319', kind='window', lim=(
+        _r(0.25, 0.65, 'um', 'PQS-GB40319', 'Ra ("should be"); clause 6.2.10'),)),
+    _ML('strip', ('can_body_stock',),
+        'Chatter marks',
+        'slight only (T13)',
+        'R',
+        'speed, stand resonance',
+        'EX',
+        'per pass',
+        src='PQS-GB40319', judged='visual'),
+    _ML('strip', ('can_body_stock',),
+        'Herringbone',
+        'slight only (T13)',
+        'R',
+        'reduction per pass, oil film',
+        'EX',
+        'per pass (reduction band)',
+        src='PQS-GB40319', judged='visual'),
+    _ML('strip', ('can_body_stock',),
+        'Bright and dark stripes, bright lines, colour difference',
+        'slight only (T13)',
+        'R',
+        'not published for this product',
+        'EX',
+        'nothing',
+        src='PQS-GB40319', judged='visual'),
+    _ML('strip', ('can_body_stock',),
+        'Roll marks, roll grinding marks, feed marks',
+        'allowed if coating stays whole; feed marks slight only (T13)',
+        'R',
+        'roll surface, grinding',
+        'EX',
+        'rule only',
+        src='PQS-GB40319', judged='visual'),
+    _ML('strip', ('can_body_stock',),
+        'Black streaks, pick-up, rolled-in particles',
+        'slight only; rolled-in metal not allowed (T13)',
+        'R and U',
+        'roll coating, oil cleanliness',
+        'EX',
+        'nothing',
+        src='PQS-GB40319', judged='visual'),
+    _ML('strip', ('can_body_stock',),
+        'Holes',
+        'not allowed (T13)',
+        'U',
+        'inclusions above 100 µm',
+        'EX; FT',
+        'limit, no margin (pinhole row; foil gauges only)',
+        src='PQS-GB40319 PQS-WIN99', judged='visual',
+        note='not allowed; particles above 100 µm from casting may cause holes'),
+    _ML('strip', ('can_body_stock',),
+        'Residual oil, pre-oil',
+        'pre-oil 250 ± 75 mg/m² per side; washed ≤30; re-oil 172 and 269 mg/m² ± 50 % (producer)',
+        'D',
+        'washer, oiler',
+        'EX; FT',
+        'nothing',
+        src='PQS-GB40319 HX-S38', kind='window', judged='test', lim=(
+        _r(175, 325, 'mg/m2', 'PQS-GB40319', 'pre-oil per side, 250 ± 75 mg/m² ("should be")',
+           status=_CMP),
+        _max(30, 'mg/m2', 'PQS-GB40319', 'washed surface residual; unit column lost, mg/m² per '
+             'side [derived in the report]'),
+        _pt(172, 'mg/m2', 'HX-S38', 're-oil per side, ±50 % around 16 mg/ft²', status=_CMP),
+        _pt(269, 'mg/m2', 'HX-S38', 're-oil per side, ±50 % around 25 mg/ft²', status=_CMP))),
+    _ML('strip', ('can_body_stock',),
+        'Coil build',
+        'layer offset ≤2 mm, telescoping ≤5 mm (6.2.9)',
+        'R (winding)',
+        'tension, profile',
+        'EX',
+        'nothing (telescoping); per pass (ridge criterion)',
+        src='PQS-GB40319', kind='maximum', lim=(
+        _max(2, 'mm', 'PQS-GB40319', 'layer offset; clause 6.2.9'),
+        _max(5, 'mm', 'PQS-GB40319', 'telescoping')),
+        note='no collapsed coil'),
+    _ML('strip', ('can_body_stock',),
+        'Side camber',
+        '≤1.0 mm per 2000 mm (6.2.5)',
+        'R and D (slitter)',
+        'wedge, tilt',
+        'EX',
+        'not listed',
+        src='PQS-GB40319', kind='maximum', lim=(
+        _max(1.0, 'mm', 'PQS-GB40319', 'side camber; clause 6.2.5'),),
+        measured='in any 2000 mm of length'),
+    _ML('strip', ('can_end_stock',),
+        'Thickness',
+        '±0.005 mm local, ±0.003 mm average (GB/T 40319 T5); ±0.0002 in on 99.7 % (producer)',
+        'R, finishing passes',
+        'as can body',
+        'EX; FT',
+        'case pass (parts)',
+        src='PQS-GB40319 HX-S38', kind='two_sided', judged='absolute_local', lim=(
+        _tol(0.005, 'mm', 'PQS-GB40319', 'local, 0.160 to 0.300 mm; Table 5'),
+        _tol(0.003, 'mm', 'PQS-GB40319', 'coil average, 0.160 to 0.300 mm'),
+        _tol(0.00508, 'mm', 'HX-S38', 'producer, 0.0078 to 0.0129 in, on 99.7 % of readings, bare; '
+             'printed ±0.0002 in', status=_CMP))),
+    _ML('strip', ('can_end_stock',),
+        'Flatness',
+        'wave ≤3 mm, ≤3 per m; ≤10 I levelled (GB/T 40319); ≤3.2 mm and ≤1 % height to length '
+        '(producer)',
+        'R, then D',
+        'as can body',
+        'EX; FT',
+        'case pass',
+        src='PQS-GB40319 HX-S38', kind='maximum', lim=(
+        _max(3, 'mm', 'PQS-GB40319', 'wave height, centre and edge, free on a table'),
+        _max(3, 'per_m', 'PQS-GB40319', 'waves per metre'),
+        _max(10, 'I', 'PQS-GB40319', 'off-line after tension levelling'),
+        _max(3.2, 'mm', 'HX-S38', 'producer: edge wave or buckle height, printed 0.125 in'),
+        _max(1, '%', 'HX-S38', 'producer: buckle height to length, bare')),
+        measured='wave height free on a table; I-units off-line after tension levelling'),
+    _ML('strip', ('can_end_stock',),
+        'Strength',
+        '5182-H19 Rm 400 to 480, Rp0.2 370 to 440 MPa; H48 370 to 420 and 320 to 380 MPa (T8)',
+        'R total reduction; D stabilise and coating cure',
+        'total cold reduction about 90 %; coil temperature; cure 250 to 260 °C',
+        'EX; FT',
+        'per pass (final pass; entered value)',
+        src='PQS-GB40319', kind='window', judged='test', lim=(
+        _r(400, 480, 'MPa', 'PQS-GB40319', 'Rm, 5182-H19 and H39; Table 8'),
+        _r(370, 440, 'MPa', 'PQS-GB40319', 'Rp0.2, 5182-H19 and H39'),
+        _r(370, 420, 'MPa', 'PQS-GB40319', 'Rm, 5182-H48'),
+        _r(320, 380, 'MPa', 'PQS-GB40319', 'Rp0.2, 5182-H48'),
+        _min(5, '%', 'PQS-GB40319', 'A')),
+        note='row assignment as read'),
+    _ML('strip', ('can_end_stock',),
+        'Softening in storage or cure',
+        'covered by the H48 range',
+        'R and D',
+        'cold work, Mg, stabilising 150 °C 4 h',
+        'FT',
+        'per pass (strip exit temperature only)',
+        src='PQS-MOR13', note='covered by the H48 range'),
+    _ML('strip', ('can_end_stock',),
+        'Herringbone',
+        'slight only (T13)',
+        'R',
+        'reduction per pass on a hard alloy',
+        'EX; HX-S33',
+        'per pass (reduction band; the band is for hard Al-Mg)',
+        src='PQS-GB40319 HX-S33', judged='visual'),
+    _ML('strip', ('can_end_stock',),
+        'Chatter marks',
+        'slight only (T13)',
+        'R',
+        'speed',
+        'EX',
+        'per pass',
+        src='PQS-GB40319', judged='visual'),
+    _ML('strip', ('can_end_stock',),
+        'Coating weight and adhesion',
+        '2.5 to 22 g/m² ± 1.5 inner; adhesion grade ≥1 dry and wet (T12)',
+        'D',
+        'pretreatment, coating line',
+        'EX',
+        'not listed',
+        src='PQS-GB40319', kind='window', judged='test', lim=(
+        _r(2.5, 22, 'g/m2', 'PQS-GB40319', 'inner coating weight by contents, tolerance '
+           '±1.5 g/m²; Table 12'),
+        _r(2.5, 6, 'g/m2', 'PQS-GB40319', 'outer coating weight, tolerance ±1.0 g/m²')),
+        note='adhesion grade 1 or better (cross-cut test), dry and after retort'),
+    _ML('strip', ('can_end_stock',),
+        'Conversion layer, DOS',
+        '7 to 30 mg/m²; DOS 2 to 20 (6.5, 6.6); 8.6 ± 4.3 mg/m² (producer)',
+        'D',
+        'finishing line',
+        'EX; FT',
+        'nothing',
+        src='PQS-GB40319 HX-S38', kind='window', judged='test', lim=(
+        _r(7, 30, 'mg/m2', 'PQS-GB40319', 'conversion layer'),
+        _r(2, 20, 'mg/m2', 'PQS-GB40319', 'DOS per side; unit column lost, mg/m² [derived in the '
+           'report]'),
+        _r(4.3, 12.9, 'mg/m2', 'HX-S38', 'producer DOS per side, 8.6 ± 4.3 mg/m², printed '
+           '0.8 ± 0.4 mg/ft²', status=_CMP))),
+    _ML('strip', ('can_end_stock',),
+        'Slit width, burr',
+        '±0.2 mm at ≤100 mm; burr ±0.051 mm (producer)',
+        'D',
+        'slitting',
+        'EX; FT',
+        'nothing',
+        src='PQS-GB40319 HX-S38', kind='two_sided', lim=(
+        _tol(0.2, 'mm', 'PQS-GB40319', 'slit width, at 100 mm and below'),
+        _tol(0.051, 'mm', 'HX-S38', 'producer burr, printed ±0.002 in', status=_CMP))),
+    _ML('strip', ('closure_sheet',),
+        'Thickness',
+        '±0.005 mm at 0.150 to 0.250 mm (YS/T 91 T2)',
+        'R, last pass',
+        'gauge control',
+        'EX',
+        'case pass (parts)',
+        src='PQS-YS91 HX-S38', kind='two_sided', lim=(
+        _tol(0.005, 'mm', 'PQS-YS91', '0.150 to 0.250 mm; YS/T 91 Table 2'),
+        _tol(0.010, 'mm', 'PQS-YS91', 'over 0.250 to 0.500 mm'),
+        _tol(0.00508, 'mm', 'HX-S38', 'producer, 0.0078 to 0.0095 in, 99.7 % of readings; printed '
+             '±0.0002 in', status=_CMP))),
+    _ML('strip', ('closure_sheet',),
+        'Flatness',
+        'wave 1.5 to 3.0 mm, 2 to 4 per m (YS/T 91 T4, cells unresolved); ≤3.2 mm, ≤1 % '
+        '(producer)',
+        'R, then D',
+        'bending, cooling',
+        'EX; FT',
+        'case pass',
+        src='PQS-YS91 PQS-GB40319 HX-S38', kind='maximum', lim=(
+        _r(1.5, 3.0, 'mm', 'PQS-YS91', 'wave-height maxima by thickness band and direction (table '
+           'cells not resolved)', 'maximum'),
+        _r(2, 4, 'per_m', 'PQS-YS91', 'waves per metre, maxima (table cells not resolved)',
+           'maximum'),
+        _max(3, 'mm', 'PQS-GB40319', 'cap stock in the can-stock standard: wave height'),
+        _max(10, 'I', 'PQS-GB40319', 'cap stock in the can-stock standard: off-line after tension '
+             'levelling'),
+        _max(3.2, 'mm', 'HX-S38', 'producer: edge wave or buckle height, printed 0.125 in'),
+        _max(1, '%', 'HX-S38', 'producer: buckle height to length')),
+        measured='wave height free on a table; I-units off-line after tension levelling'),
+    _ML('strip', ('closure_sheet',),
+        'Strength',
+        '8011-H14/H16 Rm 130 to 165 MPa; 3105-H19 220 to 270 MPa (YS/T 91 T5; GB/T 40319 T8)',
+        'R, reduction after interanneal',
+        'final cold reduction (51 % in one route)',
+        'EX; VP',
+        'per pass (final pass; entered value)',
+        src='PQS-YS91 PQS-GB40319 HX-S38', kind='window', judged='test', lim=(
+        _r(130, 165, 'MPa', 'PQS-YS91', 'Rm, 8011 and 8011A H14/H16; YS/T 91 Table 5'),
+        _min(165, 'MPa', 'PQS-YS91', 'Rm, 8011 H18'),
+        _r(160, 190, 'MPa', 'PQS-YS91', 'Rm, 3105 H14/H24'),
+        _r(175, 225, 'MPa', 'PQS-YS91', 'Rm, 3105 H16/H26'),
+        _min(195, 'MPa', 'PQS-YS91', 'Rm, 3105 H18'),
+        _r(130, 165, 'MPa', 'PQS-GB40319', 'Rm, 8011-H16 cap stock; GB/T 40319 Table 8'),
+        _r(110, 150, 'MPa', 'PQS-GB40319', 'Rp0.2, 8011-H16 cap stock'),
+        _min(2, '%', 'PQS-GB40319', 'A, 8011-H16 cap stock'),
+        _r(220, 270, 'MPa', 'PQS-GB40319', 'Rm, 3105-H19 cap stock'),
+        _r(210, 260, 'MPa', 'PQS-GB40319', 'Rp0.2, 3105-H19 cap stock'),
+        _r(234, 259, 'MPa', 'HX-S38', 'UTS, 3105-H19, producer, printed 34 to 37.5 ksi',
+           status=_CMP)),
+        note='row assignment as read'),
+    _ML('strip', ('closure_sheet',),
+        'Strength after stoving',
+        '8011 Rm ≥120 MPa after 5 × 10 min at 210 °C (YS/T 91 4.6)',
+        'R and D',
+        'cold work; oven',
+        'EX',
+        'not listed',
+        src='PQS-YS91 PQS-GB40319', kind='minimum', judged='test', lim=(
+        _min(120, 'MPa', 'PQS-YS91', 'Rm, 8011 after five times 10 min at 210 °C'),
+        _min(110, 'MPa', 'PQS-GB40319', 'Rm, 8011-H16 cap stock after 20 min at 205 °C'),
+        _min(90, 'MPa', 'PQS-GB40319', 'Rp0.2, 8011-H16 cap stock after 20 min at 205 °C'))),
+    _ML('strip', ('closure_sheet',),
+        'Earing',
+        '8011 ≤3 %; 3105 ≤3 to 4 % (YS/T 91 T6); ≤3 % (GB/T 40319); ≤4 % (producer)',
+        'U (homogenising), interanneal; R through final reduction',
+        'homogenise 530 against 480 °C: 2.2 against 8 to 8.9 %',
+        'EX; VP',
+        'not listed',
+        src='PQS-YS91 PQS-GB40319 HX-S38', kind='maximum', judged='test', lim=(
+        _max(3, '%', 'PQS-YS91', '8011 and 8011A (assignment by row order); YS/T 91 Table 6'),
+        _max(3, '%', 'PQS-YS91', '3105-H14'),
+        _max(4, '%', 'PQS-YS91', 'other 3105 tempers'),
+        _max(3, '%', 'PQS-GB40319', 'cap stock'),
+        _max(4, '%', 'HX-S38', 'producer'))),
+    _ML('strip', ('closure_sheet',),
+        'Lacquer adhesion',
+        'grade ≥1 (GB/T 40319 T12)',
+        'D',
+        'cleaning, conversion, coating',
+        'EX',
+        'not listed',
+        src='PQS-GB40319', kind='window', judged='test', lim=(
+        _r(7, 30, 'mg/m2', 'PQS-GB40319', 'conversion layer'),
+        _r(2, 20, 'mg/m2', 'PQS-GB40319', 'DOS per side; unit column lost, mg/m² [derived in the '
+           'report]')),
+        note='adhesion grade 1 or better'),
+    _ML('strip', ('closure_sheet',),
+        'Surface',
+        'no cracks, corrosion, creases; slight scratches and herringbone tolerated (YS/T 91 4.7)',
+        'R',
+        'reduction per pass',
+        'EX',
+        'per pass (herringbone band); else nothing',
+        src='PQS-YS91', judged='visual'),
+    _ML('strip', ('closure_sheet',),
+        'Coil build',
+        'layer offset ≤1.0 mm, telescoping ≤5.0 mm',
+        'R (winding)',
+        'tension',
+        'EX',
+        'nothing',
+        src='PQS-YS91', kind='maximum', lim=(
+        _max(1.0, 'mm', 'PQS-YS91', 'layer offset; YS/T 91 clause 4.3.6'),
+        _max(5.0, 'mm', 'PQS-YS91', 'telescoping')),
+        note='no loose laps, no collapsed coil'),
+    _ML('strip', ('transformer_strip',),
+        'Conductivity',
+        '1350-O ≥35.4 MS/m; 1370-O ≥35.8 MS/m (EN 14121 T1); 1060 ≥61.5 % IACS (vendor)',
+        'U (purity), D (anneal)',
+        'chemistry, anneal',
+        'FT; VP',
+        'not listed',
+        src='PQS-EN14121 PQS-YS713', kind='minimum', judged='test', lim=(
+        _min(35.4, 'MS/m', 'PQS-EN14121', '1350-O and 1350A-O at 20 °C; EN 14121 Table 1'),
+        _min(35.8, 'MS/m', 'PQS-EN14121', '1370-O'),
+        _min(34.0, 'MS/m', 'PQS-EN14121', '1350-H19'),
+        _min(34.5, 'MS/m', 'PQS-EN14121', 'H24 and H26'),
+        _min(60, '%IACS', 'PQS-YS713', '1050, vendor'),
+        _min(61.5, '%IACS', 'PQS-YS713', '1060, vendor'),
+        _min(62.7, '%IACS', 'PQS-YS713', '1070, vendor'),
+        _min(62, '%IACS', 'PQS-YS713', '1350, vendor'))),
+    _ML('strip', ('transformer_strip',),
+        'Strength, O temper',
+        'Rm 65 to 105 MPa, Rp0.2 ≥20 MPa, A ≥20 to 26 % (EN 14121 T1)',
+        'D (anneal)',
+        'anneal',
+        'FT',
+        'not listed (the strength row checks a hard-temper minimum)',
+        src='PQS-EN14121', kind='window', judged='test', lim=(
+        _r(65, 105, 'MPa', 'PQS-EN14121', 'Rm, 1350-O; EN 14121 Table 1'),
+        _min(20, 'MPa', 'PQS-EN14121', 'Rp0.2, 1350-O'),
+        _min(20, '%', 'PQS-EN14121', 'A50 by gauge: 20 % at 0.2 to 0.5 mm, 22 % at 0.5 to 1.5 mm, '
+             '26 % at 1.5 to 3.0 mm', hi=26))),
+    _ML('strip', ('transformer_strip',),
+        'Thickness',
+        '±0.02 mm at 0.2 to 0.4 mm (EN 485-4 via buyer document); ±8 % below 0.20 mm (vendor)',
+        'R, last pass',
+        'gauge control',
+        'VP',
+        'case pass (parts)',
+        src='PQS-TRD PQS-YS713', kind='two_sided', lim=(
+        _tol(0.02, 'mm', 'PQS-TRD', 'over 0.2 to 0.4 mm, width up to 1000 mm (EN 485-4 as '
+             'reproduced by a buyer document)'),
+        _tol(0.03, 'mm', 'PQS-TRD', '0.4 to 0.8 mm'),
+        _tol(0.04, 'mm', 'PQS-TRD', '0.8 to 1.2 mm'),
+        _tol(0.05, 'mm', 'PQS-TRD', '1.2 to 3.2 mm'),
+        _tol(8, '%', 'PQS-YS713', '0.08 to 0.20 mm, vendor'))),
+    _ML('strip', ('transformer_strip',),
+        'Burr',
+        '≤0.02 mm to 1.25 mm, ≤0.05 mm above (buyer document); ≤0.03 mm (vendor)',
+        'D (slitting, edge rounding)',
+        'knife clearance, edge conditioning',
+        'VP',
+        'nothing',
+        src='PQS-TRD PQS-YS713', kind='maximum', lim=(
+        _max(0.02, 'mm', 'PQS-TRD', 'burr up to 1.25 mm gauge (buyer document)'),
+        _max(0.05, 'mm', 'PQS-TRD', 'burr above 1.25 mm gauge'),
+        _max(0.03, 'mm', 'PQS-YS713', 'burr at 0.20 mm and below, vendor'))),
+    _ML('strip', ('transformer_strip',),
+        'Side camber',
+        '≤0.5 or ≤2 (vendor table, unit not printed)',
+        'R and D',
+        'wedge, slitting',
+        'VP',
+        'not listed',
+        src='PQS-YS713',
+        note='units not printed: side camber at most 0.5 at 0.20 mm and below and at most 2 above; '
+             'no limit entered'),
+    _ML('strip', ('transformer_strip',),
+        'Residual oil, wetting',
+        '≤15 or ≤10 mg/m²; ≥38 dyn/cm (vendors)',
+        'D (anneal)',
+        'oil, anneal atmosphere',
+        'VP',
+        'nothing',
+        src='PQS-TRV', kind='maximum', judged='test', lim=(
+        _max(15, 'mg/m2', 'PQS-TRV', 'residual oil'),
+        _max(10, 'mg/m2', 'PQS-TRV', 'residual oil for cast-resin windings'),
+        _min(38, 'mN/m', 'PQS-TRV', 'wetting, printed 38 dyn/cm'))),
+    _ML('strip', ('transformer_strip',),
+        'Surface',
+        'free of holes, blisters, bumps; EN 14121 tolerates light roll marks and stripes',
+        'R',
+        'not published',
+        'VP; FT',
+        'nothing',
+        src='PQS-TRD PQS-EN14121', judged='visual'),
+    _ML('strip', ('brazing_sheet_tube',),
+        'Clad ratio',
+        '±1 / ±1.5 / ±2 / ±3 points by band (JIS Z 3263 T10)',
+        'U (hot bonding); drifts in R',
+        'liner and core flow stress, reduction; 18.7 → above 24 % in one coil',
+        'FT; FT',
+        'not listed',
+        src='PQS-JISZ3263', kind='two_sided', judged='test', lim=(
+        _tol(1, 'points', 'PQS-JISZ3263', 'clad ratio 5 to 6 % per side; JIS Z 3263 Table 10'),
+        _tol(1.5, 'points', 'PQS-JISZ3263', 'over 6 to 8 % per side'),
+        _tol(2, 'points', 'PQS-JISZ3263', 'over 8 to 13 % per side'),
+        _tol(3, 'points', 'PQS-JISZ3263', 'over 13 to 18 % per side')),
+        measured='five fields about 3 mm apart on a 20 mm section at ×100',
+        note='example in the standard: 10 % means 8 to 12 %'),
+    _ML('strip', ('brazing_sheet_tube',),
+        'Thickness',
+        '±0.03 mm at ≤0.25 mm (JIS Z 3263 T11); ±0.020 mm at 0.2 to 0.4 mm (vendor)',
+        'R, last pass',
+        'gauge control',
+        'FT; VP',
+        'case pass (parts)',
+        src='PQS-JISZ3263 PQS-CHV', kind='two_sided', lim=(
+        _tol(0.03, 'mm', 'PQS-JISZ3263', '0.25 mm and below, width up to 450 mm; Table 11'),
+        _tol(0.04, 'mm', 'PQS-JISZ3263', '0.25 mm and below, 450 to 900 mm wide'),
+        _tol(0.06, 'mm', 'PQS-JISZ3263', '0.25 mm and below, above 900 mm wide'),
+        _tol(0.04, 'mm', 'PQS-JISZ3263', 'over 0.25 to 0.45 mm, up to 900 mm wide'),
+        _tol(0.020, 'mm', 'PQS-CHV', 'over 0.200 to 0.400 mm, up to 1000 mm wide, vendor'))),
+    _ML('strip', ('brazing_sheet_tube',),
+        'Sag in brazing',
+        'no standard limit; 17 to 22 mm in one test (catalogue)',
+        'R (final reduction), interanneal, D (final anneal)',
+        'final cold reduction: best near 30 % for clad 3003',
+        'EX; AB',
+        'not listed',
+        src='HX-S13', lim=(
+        _r(17, 22, 'mm', 'HX-S13', 'tube sag at 80 mm overhang, 0.27 to 0.31 mm gauge; a test '
+           'result, not a limit (catalogue)'),),
+        note='no standard limit'),
+    _ML('strip', ('brazing_sheet_tube',),
+        'Strength by temper',
+        'H14 and H24: Rm 135 to 205 N/mm² (flux types), 145 to 225 (vacuum types), A ≥1 % at '
+        '≤0.3 mm (JIS Z 3263 T7)',
+        'R after interanneal; D partial anneal',
+        'reduction, anneal',
+        'FT',
+        'per pass (final pass; entered value)',
+        src='PQS-JISZ3263', kind='window', judged='test', lim=(
+        _r(95, 155, 'MPa', 'PQS-JISZ3263', 'Rm, O, flux-brazing types; JIS Z 3263 Table 7'),
+        _min(10, '%', 'PQS-JISZ3263', 'A, O, 0.1 to 0.3 mm'),
+        _r(120, 185, 'MPa', 'PQS-JISZ3263', 'Rm, H12 and H22, flux-brazing types'),
+        _r(135, 205, 'MPa', 'PQS-JISZ3263', 'Rm, H14 and H24, flux-brazing types'),
+        _min(1, '%', 'PQS-JISZ3263', 'A, H12, H22, H14 and H24 at 0.07 to 0.3 mm'),
+        _r(95, 165, 'MPa', 'PQS-JISZ3263', 'Rm, O, vacuum-brazing types'),
+        _r(125, 205, 'MPa', 'PQS-JISZ3263', 'Rm, H12 and H22, vacuum-brazing types'),
+        _r(145, 225, 'MPa', 'PQS-JISZ3263', 'Rm, H14 and H24, vacuum-brazing types')),
+        note='printed in N/mm² (= MPa); no proof stress required in the thinnest band'),
+    _ML('strip', ('brazing_sheet_tube',),
+        'Core erosion, liquid-film migration',
+        'no limit',
+        'R and forming strain',
+        'stored strain below a critical value',
+        'AB',
+        'not listed',
+        src='PQS-BEN18', note='no limit'),
+    _ML('strip', ('brazing_sheet_tube',),
+        'Flatness, surface',
+        'not found for clad strip',
+        'R',
+        '-',
+        '-',
+        'case pass (flatness)',
+        note='not found for clad strip'),
+    _ML('strip', ('brazed_fin_stock',),
+        'Clad ratio (clad fin)',
+        'as brazing sheet; vendor ±2.0 points at 8 to 13 %',
+        'U; drifts in R',
+        'as brazing sheet',
+        'FT; VP',
+        'not listed',
+        src='PQS-JISZ3263 PQS-CHV', kind='two_sided', judged='test', lim=(
+        _tol(1, 'points', 'PQS-JISZ3263', 'clad ratio 5 to 6 % per side'),
+        _tol(1.5, 'points', 'PQS-JISZ3263', 'over 6 to 8 % per side'),
+        _tol(2, 'points', 'PQS-JISZ3263', 'over 8 to 13 % per side'),
+        _tol(3, 'points', 'PQS-JISZ3263', 'over 13 to 18 % per side'),
+        _tol(1.2, 'points', 'PQS-CHV', 'vendor, 3 to 6 %'),
+        _tol(1.5, 'points', 'PQS-CHV', 'vendor, 6 to 8 %'),
+        _tol(2.0, 'points', 'PQS-CHV', 'vendor, 8 to 13 %'),
+        _tol(3.0, 'points', 'PQS-CHV', 'vendor, 13 to 25 %')),
+        measured='five fields about 3 mm apart on a 20 mm section at ×100'),
+    _ML('strip', ('brazed_fin_stock',),
+        'Thickness',
+        '±0.006 mm at 0.050 to 0.100 mm (vendor); EN 683-3 ±6 % single reading (unclad)',
+        'R, last pass',
+        'gauge control',
+        'VP; HX-S17',
+        'case pass (parts)',
+        src='PQS-CHV HX-S17', kind='two_sided', lim=(
+        _tol(0.006, 'mm', 'PQS-CHV', '0.050 to 0.100 mm, vendor'),
+        _tol(0.015, 'mm', 'PQS-CHV', 'over 0.100 to 0.200 mm, vendor'),
+        _tol(6, '%', 'HX-S17', 'EN 683-3, single reading, unclad fin'))),
+    _ML('strip', ('brazed_fin_stock',),
+        'Sag in brazing',
+        'no standard limit; 15 to 35 mm, test-dependent (catalogue)',
+        'R (last-pass reduction), interanneal, D (final anneal)',
+        'last-pass reduction 20 to 50 %: sag falls (unclad); "narrow range" (clad)',
+        'FT; AB',
+        'not listed',
+        src='HX-S3 HX-S9', lim=(
+        _r(15, 35, 'mm', 'HX-S3 HX-S9', 'reported sag values, test-dependent; not a limit '
+           '(catalogue)'),),
+        note='no standard limit'),
+    _ML('strip', ('brazed_fin_stock',),
+        'Pre-braze strength',
+        'catalogue ranges by temper',
+        'R after interanneal',
+        'final reduction',
+        'HX-S10, HX-S17',
+        'per pass (final pass; entered value)',
+        src='HX-S10 HX-S11', kind='window', judged='test', lim=tuple(_FIN_PRE_BRAZE),
+        note='the catalogue\'s pre-braze ranges by temper (H14, H16)'),
+    _ML('strip', ('brazed_fin_stock',),
+        'Slit width, edge register',
+        '±0.3 mm; ±0.2 mm (vendor)',
+        'D',
+        'slitting',
+        'VP',
+        'nothing',
+        src='PQS-CHV', kind='two_sided', lim=(
+        _tol(0.3, 'mm', 'PQS-CHV', 'slit width'),
+        _tol(0.2, 'mm', 'PQS-CHV', 'edge alignment')),
+        note='clad thickness ±0.003 mm (vendor)'),
+    _ML('strip', ('hvac_fin_stock',),
+        'Thickness',
+        '±0.004 mm at 0.080 to 0.115 mm; ±0.006 mm above (YS/T 95.1-2015 T2)',
+        'R, last pass',
+        'gauge control',
+        'EX',
+        'case pass (parts)',
+        src='PQS-YS951', kind='two_sided', lim=(
+        _tol(0.004, 'mm', 'PQS-YS951', '0.080 to 0.115 mm, 2015 edition, Table 2'),
+        _tol(0.006, 'mm', 'PQS-YS951', 'over 0.115 to 0.200 mm, 2015 edition'),
+        _tol(4.0, '%', 'PQS-YS951', '0.080 to 0.115 mm, 2025 edition as summarised'))),
+    _ML('strip', ('hvac_fin_stock',),
+        'Strength, elongation, cupping',
+        'by alloy and temper; for example 8011-O 85 to 125 MPa, A ≥20 %, cupping ≥6.5 mm',
+        'D (final anneal)',
+        'anneal temperature within about 10 °C',
+        'EX; HX-S22',
+        'not listed (anneal not modelled)',
+        src='PQS-YS952 HX-S22', kind='window', judged='test', lim=(
+        _r(85, 125, 'MPa', 'PQS-YS952', 'Rm, 8011-O, 0.100 to 0.200 mm'),
+        _min(50, 'MPa', 'PQS-YS952', 'Rp0.2, 8011-O'),
+        _min(20.0, '%', 'PQS-YS952', 'A, 8011-O'),
+        _min(6.5, 'mm', 'PQS-YS952', 'cupping, 8011-O'),
+        _r(80, 110, 'MPa', 'PQS-YS952', 'Rm, 1100 and 1200-O, over 0.100 to 0.200 mm'),
+        _min(40, 'MPa', 'PQS-YS952', 'Rp0.2, 1100 and 1200-O'),
+        _min(20.0, '%', 'PQS-YS952', 'A, 1100 and 1200-O'),
+        _min(6.5, 'mm', 'PQS-YS952', 'cupping, 1100 and 1200-O'),
+        _r(140, 175, 'MPa', 'PQS-YS952', 'Rm, 1050-H18'),
+        _min(1.0, '%', 'PQS-YS952', 'A, 1050-H18'),
+        _r(125, 150, 'MPa', 'PQS-YS952', 'Rm, 3102-H44 (coated temper)'),
+        _min(100, 'MPa', 'PQS-YS952', 'Rp0.2, 3102-H44'),
+        _min(10, '%', 'PQS-YS952', 'A, 3102-H44', hi=12),
+        _min(5.0, 'mm', 'PQS-YS952', 'cupping, 3102-H44', hi=5.5)),
+        note='read from the draft of the coated-strip part, which refers to the finstock part for '
+             'the base'),
+    _ML('strip', ('hvac_fin_stock',),
+        'Roughness',
+        'Ra ≤0.40 µm (YS/T 95.1-2015 3.4)',
+        'R, last pass',
+        'roll roughness',
+        'EX',
+        'nothing',
+        src='PQS-YS951', kind='maximum', lim=(
+        _max(0.40, 'um', 'PQS-YS951', 'Ra ("should"); clause 3.4'),)),
+    _ML('strip', ('hvac_fin_stock',),
+        'Brush-water class',
+        'O: A or B; H2x: A to F (T4)',
+        'D (anneal), R (oil left on strip)',
+        'oil, anneal',
+        'EX',
+        'nothing',
+        src='PQS-YS951', judged='test',
+        note='O temper: class A or B; H22, H24, H26: A to F ("should"); method GB/T 22638.5'),
+    _ML('strip', ('hvac_fin_stock',),
+        'Flatness',
+        'number not seen in the standard; 10 I (one vendor)',
+        'R, then D',
+        'bending, cooling',
+        'VP',
+        'case pass',
+        src='PQS-HAO', kind='maximum', lim=(
+        _max(10, 'I', 'PQS-HAO', 'vendor: "within 10 I-units"'),),
+        measured='not stated by the vendor',
+        note='the 2015 standard added a shape requirement; its number was not seen'),
+    _ML('strip', ('hvac_fin_stock',),
+        'Coil build, splices',
+        'layer offset ≤1 mm, telescoping ≤5 mm; splices in ≤10 % of coils',
+        'R (winding), D',
+        'tension',
+        'EX',
+        'nothing',
+        src='PQS-YS951', kind='maximum', lim=(
+        _max(1, 'mm', 'PQS-YS951', 'layer offset'),
+        _max(5, 'mm', 'PQS-YS951', 'telescoping'),
+        _max(10, '%', 'PQS-YS951', 'share of coils with a splice, one splice per coil'))),
+    _ML('strip', ('hvac_fin_stock',),
+        'Surface',
+        'no scratches, holes, corrosion, yellow-brown oil spots',
+        'R and D',
+        'oil carry-over, anneal',
+        'EX',
+        'rule only (oil stain)',
+        src='PQS-YS951', judged='visual'),
+    _ML('strip', ('litho_sheet',),
+        'Thickness',
+        '±0.005 mm at 0.200 to 0.300 mm (GB/T 32183 T3)',
+        'R, last pass',
+        'gauge control',
+        'EX',
+        'case pass (parts)',
+        src='PQS-GB32183 PQS-YS421', kind='two_sided', lim=(
+        _tol(0.005, 'mm', 'PQS-GB32183', 'CTP strip, 0.200 to 0.300 mm; GB/T 32183 Table 3'),
+        _tol(0.008, 'mm', 'PQS-GB32183', 'CTP strip, over 0.300 to 0.500 mm'),
+        _tol(0.005, 'mm', 'PQS-YS421', 'offset-plate strip, 0.130 to 0.300 mm, as a summary prints '
+             'it'),
+        _tol(0.006, 'mm', 'PQS-YS421', 'offset-plate strip, 0.130 to 0.300 mm, as the preview text '
+             'prints it'),
+        _tol(0.010, 'mm', 'PQS-YS421', 'offset-plate strip above 0.300 mm'))),
+    _ML('strip', ('litho_sheet',),
+        'Flatness',
+        '≤6 I recommended; wave ≤2 mm, ≤3 per m (GB/T 32183 4.3.4, 4.3.5)',
+        'R, then D (leveller)',
+        'bending, cooling',
+        'EX',
+        'case pass',
+        src='PQS-GB32183 PQS-YS421', kind='maximum', lim=(
+        _max(6, 'I', 'PQS-GB32183', 'CTP strip, recommended when flatness is ordered; defined on a '
+             'sinusoidal wave'),
+        _max(2, 'mm', 'PQS-GB32183', 'CTP strip, wave height free on a table'),
+        _max(3, 'per_m', 'PQS-GB32183', 'CTP strip, waves per metre'),
+        _max(3, 'mm', 'PQS-YS421', 'offset-plate strip, wave height (as read)')),
+        measured='I-units defined on a sinusoidal wave (how measured not stated); wave height free '
+                 'on a table, waves per metre stated'),
+    _ML('strip', ('litho_sheet',),
+        'Roughness and its spread',
+        'Ra 0.15 to 0.28 µm across; ±0.02 µm in a coil; Rz ≤2.5 µm (GB/T 32183 4.4)',
+        'R, last pass',
+        'roll Ra and wear, reduction ≥20 %, oil viscosity',
+        'EX',
+        'nothing',
+        src='PQS-GB32183 PQS-YS421', kind='window', lim=(
+        _r(0.15, 0.28, 'um', 'PQS-GB32183 PQS-YS421', 'Ra across the rolling direction'),
+        _tol(0.02, 'um', 'PQS-GB32183 PQS-YS421', 'spread of Ra within one coil'),
+        _max(2.5, 'um', 'PQS-GB32183', 'Rz, CTP strip')),
+        measured='across the rolling direction'),
+    _ML('strip', ('litho_sheet',),
+        'Chatter marks',
+        'not visible (YS/T 421 T9)',
+        'R',
+        'speed, vibration',
+        'EX',
+        'per pass',
+        src='PQS-YS421', judged='visual'),
+    _ML('strip', ('litho_sheet',),
+        'Roll marks, periodic marks, roll grit streaks',
+        'not visible or not allowed (YS/T 421 T9)',
+        'R',
+        'roll surface',
+        'EX',
+        'rule only',
+        src='PQS-YS421', judged='visual'),
+    _ML('strip', ('litho_sheet',),
+        'Feed marks',
+        'no severe cloth-like pattern (YS/T 421 T9)',
+        'R; cause: uneven roll grinding',
+        'grinding',
+        'EX',
+        'rule only (pitch rule)',
+        src='PQS-YS421', judged='visual'),
+    _ML('strip', ('litho_sheet',),
+        'Herringbone',
+        'not allowed (YS/T 421 T9)',
+        'R',
+        'reduction per pass, oil film',
+        'EX',
+        'per pass (reduction band)',
+        src='PQS-YS421', judged='visual'),
+    _ML('strip', ('litho_sheet',),
+        'Torn, streaky surface',
+        'visual; pickling score',
+        'R, first and second pass',
+        'reduction per pass ≤60 to 65 %',
+        'EX',
+        'not listed (a reduction check would be a rule)',
+        src='HX-S25', judged='visual',
+        note='pickling test score from 0 (good) to 5 (streaky); torn regions about 20 µm wide'),
+    _ML('strip', ('litho_sheet',),
+        'Graining streaks',
+        'visual after graining or anodising test',
+        'U (hot band, ingot)',
+        'hot rolling, interanneal',
+        'catalogue',
+        'not listed',
+        src='HX-S27 HX-S29 HX-S30 HX-S31 HX-S32', judged='visual',
+        note='the anodising test decides when the eye cannot'),
+    _ML('strip', ('litho_sheet',),
+        'Bright-dark stripes, colour difference',
+        'slight, not evident (YS/T 421 T9)',
+        'R',
+        'roll gap setting, local lubrication',
+        'EX',
+        'nothing',
+        src='PQS-YS421', judged='visual'),
+    _ML('strip', ('litho_sheet',),
+        'Pick-up, rolled-in particles',
+        'not allowed with depth (YS/T 421 T9)',
+        'R and U',
+        'roll coating, cleanliness',
+        'EX',
+        'nothing',
+        src='PQS-YS421', judged='visual'),
+    _ML('strip', ('litho_sheet',),
+        'Strength and bake strength',
+        'Rm 145 to 220 MPa; 125 to 200 MPa after 240 °C (YS/T 421 T7, T8)',
+        'R total reduction; interanneal',
+        'cold reduction, coil temperature',
+        'EX',
+        'per pass (final pass; entered value)',
+        src='PQS-YS421', kind='window', judged='test', lim=(
+        _r(145, 220, 'MPa', 'PQS-YS421', 'Rm, 1050, 1060 and 1110-H18; YS/T 421 Table 7'),
+        _r(135, 210, 'MPa', 'PQS-YS421', 'Rp0.2, H18'),
+        _min(1, '%', 'PQS-YS421', 'A50, H18'),
+        _r(125, 200, 'MPa', 'PQS-YS421', 'Rm after the plate bake at 240 °C; Table 8'),
+        _r(110, 190, 'MPa', 'PQS-YS421', 'Rp0.2 after 240 °C'),
+        _min(2.0, '%', 'PQS-YS421', 'A after 240 °C'),
+        _r(120, 190, 'MPa', 'PQS-YS421', 'Rm after 280 °C'),
+        _r(110, 180, 'MPa', 'PQS-YS421', 'Rp0.2 after 280 °C')),
+        note='no visible warping after the bake'),
+    _ML('strip', ('litho_sheet',),
+        'Burr',
+        '≤0.080 mm (YS/T 421 4.6.1)',
+        'D',
+        'slitting',
+        'EX',
+        'nothing',
+        src='PQS-YS421', kind='maximum', lim=(
+        _max(0.080, 'mm', 'PQS-YS421', 'burr; YS/T 421 clause 4.6.1'),)),
+    _ML('strip', ('litho_sheet',),
+        'Side camber',
+        '≤1.0 mm per 2000 mm (GB/T 32183 4.3.6)',
+        'R and D',
+        'wedge',
+        'EX',
+        'not listed',
+        src='PQS-GB32183', kind='maximum', lim=(
+        _max(1.0, 'mm', 'PQS-GB32183', 'side camber; clause 4.3.6'),),
+        measured='in any 2000 mm of length'),
+)
+THICK_COLLECTOR_NOTE = 'as battery_collector_foil [derived] in the report'
+
+
+def _record(line, *, limits=None, limit_text=None, kind=None, src=None, note=None, read=None,
+            tool_today=None):
+    lim = line['lim'] if limits is None else limits
+    out = []
+    for s in (line['src'] if src is None else src):
+        if s not in out:
+            out.append(s)
+    for r in lim:
+        for s in r.sources:
+            if s not in out:
+                out.append(s)
+    srcs = tuple(out)
+    rd = line['read'] if read is None else read
+    return RejectLimit(
+        reject_class=reject_class_of(line['name'], line['tool_today']), name=line['name'],
+        limits=lim, limit_kind=line['kind'] if kind is None else kind,
+        judged_by=line['judged'] if kind is None else 'not_stated',
+        piece_area_m2=line['piece'], measured_as=line['measured'] if limits is None else '',
+        arises_in=(arises_of(line['arises_note']) if line['arises'] is None
+                   else line['arises']), arises_note=line['arises_note'],
+        drivers=line['drivers'],
+        tool_today=line['tool_today'] if tool_today is None else tool_today,
+        sources=srcs, read_status=_line_status(rd, srcs),
+        note=line['note'] if note is None else note,
+        limit_text=line['limit_text'] if limit_text is None else limit_text,
+        matrix=line['matrix'], report_read=rd)
+
+
+def _thick_collector_records(lines):
+    """Thick collector foil: its one line reads "All classes ... as collector foil": the
+    collector-foil classes, without the collector-foil standard values (they stop at 16 or
+    20 µm), and the product's own vendor values on the strength class."""
+    own = next(x for x in lines if x['products'] == ('battery_thick_collector_foil',))
+    out = []
+    for line in lines:
+        if line['products'] != ('battery_collector_foil',):
+            continue
+        strength = reject_class_of(line['name']) == 'strength_elongation'
+        lim = (_r(170, 200, 'MPa', 'BG-G35', 'Rm, 1235-H18, 21 to 35 µm, vendor'),
+               _min(1.6, '%', 'BG-G35', 'elongation, vendor')) if strength else ()
+        out.append(_record(
+            line, limits=lim, kind='window' if strength else 'none',
+            limit_text=own['limit_text'] if strength else 'no standard above 20 µm found',
+            src=own['src'] if strength else (), note=THICK_COLLECTOR_NOTE,
+            read=own['read'] if strength else ''))
+    return tuple(out)
+
+
+def _reject_limits_by_product(lines):
+    out = {}
+    for line in lines:
+        if line['no_class']:
+            continue
+        for pid in line['products']:
+            out.setdefault(pid, []).append(_record(line))
+    out['battery_thick_collector_foil'] = list(_thick_collector_records(lines))
+    return {k: tuple(v) for k, v in out.items()}
+
+
+REJECT_LIMITS = _reject_limits_by_product(REJECT_MATRIX)
+
+# final pass doubled (decision 2 of the set-up check; foil report finding 5 and Part 4 item 10;
+# products-requirements reading of capacitor and tab foil: "single sheet")
+_NO_DOUBLED_STRIP = Statement('No doubled pass is published for this strip product; at strip '
+                              'gauge each pass rolls one sheet [derived].', (), (), 'not_found')
+_NOT_PUBLISHED_DOUBLED = Statement('Whether the final pass is doubled is not published.', (), (),
+                                   'not_found')
+FINAL_PASS_DOUBLED_BY_PRODUCT = {
+    'pharma_blister_lidding': ('yes', _s('The final pass is doubled (2 × 32 → 2 × 20 µm in '
+                                         'one plant).', 'PQF-PTP10 ' + _ROW_BLISTER)),
+    'household_foil': ('yes', _s('The final pass is doubled.', _ROW_HH + ' PK-S2')),
+    'household_foil_heavy_duty': ('yes', _s('The final pass is doubled.', _ROW_HD)),
+    'converter_foil': ('yes', _s('The final pass is doubled.', _ROW_CONV + ' PK-S2 PK-S3 '
+                                 'PK-S16')),
+    'cigarette_liner_foil': ('yes', _s('The final pass is doubled.', _ROW_CIG)),
+    'battery_pouch_laminate_foil': ('inferred_yes', _s(
+        'Supplied one-side-bright unless two-side-bright is ordered, which implies a doubled '
+        'final pass; no source read states it.', 'BF-S29', status=_EX)),
+    'pharma_cold_form_foil': ('inferred_yes', _s(
+        'Listed bright/matt by one producer, so the final pass is probably doubled; another '
+        'producer offers 12–60 µm in either finish; no source read states it.',
+        'PK-S18 PQF-UACJF')),
+    'battery_collector_foil': ('either', _s(
+        'Single-sheet or doubled: one producer lists one-sided lustre for 7–60 µm, either '
+        'finish for 12–60 µm and two-sided for 60–150 µm.', 'PQF-UACJF')),
+    'pharma_strip_pack_foil': ('either', _s('Bright/matt or both bright, as ordered.',
+                                            'PQF-IS16011')),
+    'dairy_lidding_foil': ('either', _s('Single or doubled is not stated; one vendor offers '
+                                        'both bright finishes.', 'PQF-DAIRYV')),
+    'capacitor_anode_foil_high_voltage': ('no', _s('All published capacitor-foil routes are '
+                                                   'single sheet.', 'PQF-CN134 PQF-CN180')),
+    'capacitor_anode_foil_low_voltage': ('no', _s('All published capacitor-foil routes are '
+                                                  'single sheet.', 'PQF-CN134 PQF-CN180')),
+    'battery_tab_foil': ('no', _s('The published tab-strip route is single sheet.',
+                                  'PQF-TAB22')),
+}
+SINGLE_STAND_SCOPE_BY_PRODUCT = {
+    'can_body_stock': _s(
+        'Outside a single-stand four-high screen: the usual mill is a tandem (inter-stand '
+        'tension and speed coupling; one published mill has three stands); some mills run '
+        'emulsion; strip temperature is managed as a limit.', 'PQS-WIN99',
+        topic='USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE'),
+    'can_end_stock': _s(
+        'Outside the screen: finished on a six-high mill after a four-high (the roll stack model '
+        'is four-high); a hard Al-Mg alloy at the top of the tool\'s strength range.',
+        'PQS-MOR13', topic='USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE'),
+    'brazing_sheet_tube': _s(
+        'Outside the screen: the strip is layered. One bite with one flow stress does not give '
+        'the clad share, and the published case needed the clad law for the force and the '
+        'unclad law for the temperature.', 'PQS-KRO24',
+        topic='LAYERED_STRIP_OUTSIDE_THE_TOOL_RANGE'),
+    'brazed_fin_stock': _s(
+        'Outside the screen for clad fin: the strip is layered. One bite with one flow stress '
+        'does not give the clad share, and the published case needed the clad law for the force '
+        'and the unclad law for the temperature.', 'PQS-KRO24',
+        topic='LAYERED_STRIP_OUTSIDE_THE_TOOL_RANGE'),
+}
+
+
+def _final_pass_doubled(p):
+    if p.id in FINAL_PASS_DOUBLED_BY_PRODUCT:
+        return FINAL_PASS_DOUBLED_BY_PRODUCT[p.id]
+    if p.rolled_mode == 'single_sheet':
+        return 'no', _s('Single-rolled.', ' '.join(p.mode_note.sources))
+    if p.family in ('heat_exchanger', 'litho', 'other_strip'):
+        return 'no', _NO_DOUBLED_STRIP
+    return 'not_published', _NOT_PUBLISHED_DOUBLED
+
+
+def _with_requirements(p):
+    """The product with its acceptance limits, doubled-pass fact and mill-type scope."""
+    dbl, note = _final_pass_doubled(p)
+    return replace(p, reject_limits=REJECT_LIMITS[p.id], final_pass_doubled=dbl,
+                   final_pass_doubled_note=note,
+                   single_stand_scope=SINGLE_STAND_SCOPE_BY_PRODUCT.get(p.id))
+
+
+_PRODUCT_LIST = tuple(_with_requirements(p) for p in (
+    BATTERY_COLLECTOR, POUCH, THICK_COLLECTOR, CARBON_COATED_BASE, TAB_FOIL, CAP_HV, CAP_LV,
+    CAP_CATHODE, BLISTER, COLD_FORM, STRIP_PACK, HOUSEHOLD, HOUSEHOLD_HD, CONVERTER, CIGARETTE,
+    DAIRY, CONTAINER_WW, CONTAINER_SW, CONTAINER_RT, BRAZED_FIN, BRAZING_SHEET, HVAC_FIN, LITHO,
+    CAN_BODY, CAN_END, CLOSURE, TRANSFORMER))
+(BATTERY_COLLECTOR, POUCH, THICK_COLLECTOR, CARBON_COATED_BASE, TAB_FOIL, CAP_HV, CAP_LV,
+ CAP_CATHODE, BLISTER, COLD_FORM, STRIP_PACK, HOUSEHOLD, HOUSEHOLD_HD, CONVERTER, CIGARETTE,
+ DAIRY, CONTAINER_WW, CONTAINER_SW, CONTAINER_RT, BRAZED_FIN, BRAZING_SHEET, HVAC_FIN, LITHO,
+ CAN_BODY, CAN_END, CLOSURE, TRANSFORMER) = _PRODUCT_LIST
 _PRODUCTS = {p.id: p for p in _PRODUCT_LIST}
+# The 15 statements of this catalogue that the two product-requirements reports contradict or
+# qualify (foil report Part 5 items 1 to 8; strip report "Where this reading qualifies the
+# repository's catalogue" items 1 to 7), each checked against the source text the report quotes.
+# A qualification keeps the catalogue's own fact and adds the report's statement beside it; no
+# value the product survey reads is changed.
+CATALOGUE_CORRECTIONS = (
+    {'number': 1, 'report_item': 'foil requirements, part 5, item 1',
+     'products': ('battery_collector_foil',),
+     'was': 'What was not found: "JIS H 4160 lists 1N30, 1085, 1100, 3003, 8021 and 8079 in O '
+            'and H18" (from memory, unverified) and "EN 546-3 tolerance values and JIS H 4160 '
+            'content".',
+     'now': 'JIS H 4160:1994 read: 1085, 1070, 1050, 1N30, 1100, 3003, 3004, 8021 and 8079, '
+            'each in O and H18; thickness ±10 %; no tensile table; no pinhole number. The '
+            'memory-only entry is removed; the open item reads "EN 546-3 tolerance values".',
+     'sources': ('PQF-JIS4160',), 'guide': 'Standards; What was not found'},
+    {'number': 2, 'report_item': 'foil requirements, part 5, item 2',
+     'products': ('household_foil_heavy_duty',),
+     'was': 'What was not found: "EN 546-4 burst and stickiness acceptance values".',
+     'now': 'EN 546-4 read to its end: stickiness at most 2 m hanging length; no burst value '
+            '(the standard says no test standard for burst strength exists).',
+     'sources': ('PQF-EN5464',), 'guide': 'Quality requirements; What was not found'},
+    {'number': 3, 'report_item': 'foil requirements, part 5, item 3',
+     'products': ('capacitor_anode_foil_low_voltage',),
+     'was': 'Disagreements: GB/T 3615 low-voltage anode gauge 0.015–0.080 mm in one summary, '
+            '0.050–0.150 mm in another.',
+     'now': 'Three text copies print 0.050–0.150 mm; 0.015–0.080 mm is the cathode row '
+            '[derived]. The final gauge 60–110 µm is unchanged.',
+     'sources': ('BF-S36', 'PQF-GB3615'), 'guide': 'Standards; Disagreements'},
+    {'number': 4, 'report_item': 'foil requirements, part 5, item 4',
+     'products': ('container_foil_wrinkle_wall',),
+     'was': 'Tempers H21, H22, H24 with 8006 as first alloy.',
+     'now': 'Kept (a vendor statement), with a caveat: EN 546-2 Table 2 has no H21 column and '
+            'gives 8006 values for O and H24 only.',
+     'sources': ('PQF-EN5462',), 'guide': 'Caveats'},
+    {'number': 5, 'report_item': 'foil requirements, part 5, item 5',
+     'products': ('household_foil',),
+     'was': 'Caveat: 8006-O Rm 85–140 MPa in the summary table and "80–140 MPa" in the alloy '
+            'notes.',
+     'now': '8006-O 80–135 MPa at 6–10 µm and 85–140 MPa at 10–25 µm (EN 546-2 Table 1); '
+            '"80–140" is in neither band. The summary value 85–140 MPa stays.',
+     'sources': ('PQF-EN5462',), 'guide': 'Caveats'},
+    {'number': 6, 'report_item': 'foil requirements, part 5, item 6',
+     'products': ('pharma_blister_lidding',),
+     'was': 'Pinholes: 0 per m² at 25–30 µm; ≤10 per m² at 20 µm (vendors).',
+     'now': 'Kept, with the IS 16011 guideline beside it (25 / 20 / 10 per m² at 20 / 25 / '
+            '30 µm) and a disagreement.',
+     'sources': ('PQF-IS16011',), 'guide': 'Quality requirements; Disagreements'},
+    {'number': 7, 'report_item': 'foil requirements, part 5, item 7',
+     'products': ('pharma_strip_pack_foil',),
+     'was': 'Final gauge 20–50 µm.',
+     'now': 'Kept, with a caveat: IS 16011 defines strip-pack foil as 30–40 µm and blister foil '
+            'as 20–25 µm.',
+     'sources': ('PQF-IS16011',), 'guide': 'Caveats'},
+    {'number': 8, 'report_item': 'foil requirements, part 5, item 8',
+     'products': ('battery_tab_foil',),
+     'was': 'Final gauge 30–100 µm.',
+     'now': 'Kept, with a caveat: a process patent treats tab material as strip of 0.1–0.4 mm '
+            '(0.100–0.150 mm digital, 0.3–0.4 mm power); both exist.',
+     'sources': ('PQF-TAB22',), 'guide': 'Caveats'},
+    {'number': 9, 'report_item': 'strip requirements, item 1',
+     'products': ('closure_sheet',),
+     'was': 'Alloy 8011 and 8011 H14/H16 Rm 130–165 MPa cited to the can-sheet producer '
+            'specification and a vendor page (HX-S38, HX-S39).',
+     'now': 'The 8011 rows cite YS/T 91-2020 and GB/T 40319-2021 in place of the producer '
+            'specification (the vendor page stays); that specification\'s closure sheet is '
+            '3105-H19, 3105-H25 and 5352-H26.',
+     'sources': ('PQS-YS91', 'PQS-GB40319', 'HX-S38'),
+     'guide': 'Alloys and why; Tempers and properties; Caveats'},
+    {'number': 10, 'report_item': 'strip requirements, item 2',
+     'products': ('can_body_stock',),
+     'was': 'Other: earing ≤4 %.',
+     'now': 'One producer\'s limit in its own free-draw test; the standard gives ≤3 % and can '
+            'makers a two-sided 0.5–3 %.',
+     'sources': ('HX-S38', 'PQS-GB40319', 'PQS-HUM04'), 'guide': 'Quality requirements'},
+    {'number': 11, 'report_item': 'strip requirements, item 3',
+     'products': ('closure_sheet',),
+     'was': 'Edge wave ≤3.2 mm listed for can end only.',
+     'now': 'Closure sheet: edge wave or buckle height ≤3.2 mm (0.125 in), buckle height to '
+            'length ≤1 %; the same is printed for food end stock.',
+     'sources': ('HX-S38',), 'guide': 'Quality requirements'},
+    {'number': 12, 'report_item': 'strip requirements, item 4',
+     'products': ('brazing_sheet_tube', 'brazed_fin_stock', 'litho_sheet'),
+     'was': 'What was not found: clad-ratio tolerances; a pass schedule for brazing sheet; '
+            'primary-source I-unit specifications for litho or fin stock.',
+     'now': 'Clad ratio by JIS Z 3263 Table 10; one six-pass brazing-sheet schedule as a '
+            'statement; CTP litho ≤6 I-units (GB/T 32183); fin stock still vendor only.',
+     'sources': ('PQS-JISZ3263', 'PQS-KRO24', 'PQS-GB32183'),
+     'guide': 'Quality requirements; Rolling route and schedules; What was not found'},
+    {'number': 13, 'report_item': 'strip requirements, item 5',
+     'products': ('can_body_stock', 'can_end_stock'),
+     'was': 'Rolled: not published.',
+     'now': 'Statements added: can body on a three-stand tandem; can end on a single-stand '
+            'four-high, then a six-high. The rolling mode and the schedules are unchanged.',
+     'sources': ('PQS-WIN99', 'PQS-MOR13'), 'guide': 'Rolling route and schedules'},
+    {'number': 14, 'report_item': 'strip requirements, item 6',
+     'products': ('hvac_fin_stock',),
+     'was': 'Alloys from vendors: 8006 listed, 7072 not.',
+     'now': '7072 added; the 2015 standard removed 8006 and added 7072; 8006 kept as a vendor '
+            'alloy and the first alloy unchanged.',
+     'sources': ('PQS-YS951',), 'guide': 'Alloys and why; Caveats'},
+    {'number': 15, 'report_item': 'strip requirements, item 7',
+     'products': ('litho_sheet',),
+     'was': 'Last-pass work-roll Ra 0.07–0.18 µm; another source gives 0.2–0.5 µm, not '
+            'reconciled.',
+     'now': 'Both carried as a disagreement; neither changed.',
+     'sources': ('HX-S34', 'P4-PIT'), 'guide': 'Disagreements'},
+)
+
+
+def _validate_corrections():
+    if [c['number'] for c in CATALOGUE_CORRECTIONS] != list(range(1, 16)):
+        raise ValueError('the corrections are numbered 1 to 15')
+    for c in CATALOGUE_CORRECTIONS:
+        for pid in c['products']:
+            if pid not in _PRODUCTS:
+                raise ValueError(f'correction {c["number"]}: unknown product {pid}')
+        for sid in c['sources']:
+            if sid not in _SOURCES:
+                raise ValueError(f'correction {c["number"]}: unknown source {sid}')
+        for k in ('report_item', 'was', 'now', 'guide'):
+            _text(f'correction {c["number"]}.{k}', c[k])
 GRADE_TABLES = {
     'battery_collector_foil': COLLECTOR_BANDS,
     'battery_pouch_laminate_foil': (BAND_POUCH,),
@@ -3873,6 +6336,12 @@ def _validate_all():
         s.validate()
     for s in PT_NOT_FOUND:
         s.validate(require_sources=False)
+    for p in _PRODUCT_LIST:
+        if not p.reject_limits:
+            raise ValueError(f'{p.id}: no acceptance-limit record')
+    if set(REJECT_LIMITS) != set(_PRODUCTS):
+        raise ValueError('acceptance limits for an unknown product')
+    _validate_corrections()
 
 
 _validate_all()
@@ -3930,6 +6399,11 @@ def _all_facts():
     return unique
 
 
+def reject_limit_count():
+    """Number of acceptance-limit records over all products."""
+    return sum(len(p.reject_limits) for p in _PRODUCT_LIST)
+
+
 def fact_count():
     """Number of distinct sourced value carriers (shared objects counted once)."""
     return len(_all_facts())
@@ -3959,6 +6433,14 @@ def catalogue_dict():
         'battery_schedule_caveat': BATTERY_SCHEDULE_CAVEAT.to_dict(),
         'tension_lines': TENSION_LINES.to_dict(),
         'products': [p.to_dict() for p in _PRODUCT_LIST],
+        'acceptance_limits': {
+            'reject_class_ids': list(REJECT_CLASS_IDS), 'judged_by': list(JUDGED_BY),
+            'arises': list(ARISES), 'limit_kinds': list(LIMIT_KINDS),
+            'final_pass_doubled': list(FINAL_PASS_DOUBLED),
+            'single_stand_scope_statuses': list(SCOPE_STATUSES),
+            'records': reject_limit_count(), 'matrix_lines': len(REJECT_MATRIX)},
+        'corrections': [dict(c, products=list(c['products']), sources=list(c['sources']))
+                        for c in CATALOGUE_CORRECTIONS],
         'minor_products': _json(MINOR_PRODUCTS),
         'battery_grades': {
             'status': BG_STATUS, 'ordering_rule': ORDERING_RULE,
@@ -4824,7 +7306,7 @@ def anisotropy_reference():
 # carries its source id and its read tag as the research report prints it (never upgraded).
 # The standards state gauges in micrometres and the sources temperatures in degrees Celsius:
 # both are converted once, here (metres, kelvin); the pinhole limits stay in the unit the
-# standard states (all three state pinholes per square metre).
+# standard states (all five state pinholes per square metre).
 C_TO_K = 273.15
 PINHOLE_GRADES = ('ultra_high', 'high', 'ordinary')
 PINHOLE_SINGLE = 'single_limit'          # a standard with one limit for every grade
@@ -4839,12 +7321,13 @@ def pinholes_per_m2(value, unit_as_stated):
     return None if value is None else value * PINHOLE_UNITS_PER_M2[unit_as_stated]
 
 
-def _pband(lo_um, hi_um, limits):
-    """A gauge band (closed at both ends; ``lo_um`` None = no lower bound stated)."""
-    lab = (f'up to {hi_um:g} µm' if lo_um is None else f'{lo_um:.1f} µm' if lo_um == hi_um
-           else f'{lo_um:g}-{hi_um:g} µm')
+def _pband(lo_um, hi_um, limits, *, label=None, high_exclusive=False):
+    """A gauge band (closed at both ends unless ``high_exclusive``: then open at its upper end,
+    as "below 15 µm"; ``lo_um`` None = no lower bound stated)."""
+    lab = label or (f'up to {hi_um:g} µm' if lo_um is None else f'{lo_um:.1f} µm'
+                    if lo_um == hi_um else f'{lo_um:g}-{hi_um:g} µm')
     return {'low_m': None if lo_um is None else lo_um / 1e6, 'high_m': hi_um / 1e6,
-            'label': lab, 'limits_as_stated': tuple(limits)}
+            'label': lab, 'limits_as_stated': tuple(limits), 'high_exclusive': high_exclusive}
 
 
 PINHOLE_LIMITS = (
@@ -4877,6 +7360,31 @@ PINHOLE_LIMITS = (
      'bands': (_pband(8.0, 10.0, (20,)), _pband(10.0, 13.0, (10,)), _pband(13.0, 15.0, (5,)),
                _pband(15.0, 20.0, (0,))),
      'uncovered': ('below 8 µm', 'above 20 µm')},
+    # the two tables of the product-requirements reading: selectable by
+    # recipe_checks.pinhole_standard; no product maps to them by default (the recipe rule's
+    # product mapping is unchanged)
+    {'standard': 'IS 16011:2012',
+     'scope': 'aluminium foil for pharmaceutical packaging, 20-40 µm (a guideline)',
+     'grades': (PINHOLE_SINGLE,), 'unit_as_stated': 'per_m2',
+     'source': 'PQF-IS16011', 'read_tag': 'FT',
+     'read_note': ('full text read; a guideline, the count itself is by agreement; the band '
+                   'above 40 µm (the 40 µm row is printed "> 0.040") is taken from 40 µm to '
+                   '60 µm, the largest final gauge of the pharma products (cold-form foil) '
+                   '[derived]'),
+     'bands': (_pband(20.0, 20.0, (25,)), _pband(25.0, 25.0, (20,)), _pband(30.0, 30.0, (10,)),
+               _pband(40.0, 60.0, (5,), label='above 40 µm')),
+     'uncovered': ('below 20 µm', 'between 20 and 25 µm, between 25 and 30 µm and between 30 '
+                   'and 40 µm (the guideline gives values at 20, 25 and 30 µm only)',
+                   'above 60 µm')},
+    {'standard': 'T/ZZB 1203-2019',
+     'scope': 'foil for lithium-ion power batteries, 10-16 µm (a group standard)',
+     'grades': (PINHOLE_SINGLE,), 'unit_as_stated': 'per_m2',
+     'source': 'PQF-TZZB1203', 'read_tag': 'FT',
+     'read_note': ('full text read (clause 6.8): at most 5 per m² below 15 µm, none at 15 µm '
+                   'and above; one limit for every grade'),
+     'bands': (_pband(10.0, 15.0, (5,), label='10 to below 15 µm', high_exclusive=True),
+               _pband(15.0, 16.0, (0,))),
+     'uncovered': ('below 10 µm', 'above 16 µm')},
 )
 PINHOLE_STANDARDS = tuple(t['standard'] for t in PINHOLE_LIMITS)
 PINHOLE_NOT_A_PREDICTION = ('the limit the product must meet at this gauge; the tool does not '
@@ -4964,6 +7472,8 @@ def _validate_recipe_tables():
                 raise ValueError(f'{t["standard"]}: one limit per grade in every band')
             if b['low_m'] is not None and b['low_m'] > b['high_m']:
                 raise ValueError(f'{t["standard"]}: band {b["label"]} is reversed')
+            if not isinstance(b['high_exclusive'], bool):
+                raise ValueError(f'{t["standard"]}: high_exclusive must be bool')
             if prev is not None and (b['low_m'] is None or b['low_m'] < prev['high_m'] - 1e-15):
                 raise ValueError(f'{t["standard"]}: bands must increase and may share only an '
                                  'end')
@@ -5020,7 +7530,9 @@ def _recipe_md():
          f'Maximum pinholes per m², as the standards state them: {PINHOLE_NOT_A_PREDICTION}. '
          'Bands are closed at both ends; a gauge on the end shared by two bands belongs to the '
          'LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst '
-         'choice].', '',
+         'choice]. A band the standard states as "below" a gauge is open at that end (T/ZZB '
+         '1203-2019: 15 µm is in 15-16 µm). IS 16011:2012 and T/ZZB 1203-2019 are used only '
+         'when entered as the pinhole standard of a case; no product selects them.', '',
          '| Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |',
          '|---|---|---|---|---|---|---|']
     for t in PINHOLE_LIMITS:
@@ -5475,6 +7987,7 @@ def _product_md(p, n):
             for s in q:
                 L.append(f'- {label}: {s.text}{_cite(s)}')
         L.append('')
+    L += _reject_md(p)
     L += ['### Named band and streak defects', '']
     if p.named_defects is FOIL_DEFECTS:
         L.append('- The EAFA foil-surface defects in the general reference apply (rolling '
@@ -5506,6 +8019,62 @@ def _product_md(p, n):
         L += ['Alloy and temper by gauge: see "Battery foil: alloy and temper by gauge" above.',
               '']
     return L
+
+
+_JUDGED_WORDS = {'local': 'local', 'average': 'average', 'by_weight': 'by weight',
+                 'absolute_local': 'absolute, local', 'absolute_average': 'absolute, average',
+                 'visual': 'by eye', 'count_per_area': 'count per area', 'test': 'by a test',
+                 'by_agreement': 'by agreement', 'not_stated': 'not stated'}
+_DOUBLED_WORDS = {'yes': 'yes', 'no': 'no', 'either': 'single or doubled',
+                  'inferred_yes': 'probably (inferred; no source states it)',
+                  'not_published': 'not published'}
+_SCOPE_WORDS = {'USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE':
+                'usually rolled outside the single-stand four-high range of the tool',
+                'LAYERED_STRIP_OUTSIDE_THE_TOOL_RANGE':
+                'a layered strip, outside the range of the tool\'s one-strip roll gap'}
+
+
+def _cell(text):
+    """A verbatim report cell for a plant reader ("n/a" and an empty cell in words)."""
+    return {'': 'not stated', 'n/a': 'not applicable'}.get(text, None) or _esc(text)
+
+
+def _reject_md(p):
+    """The acceptance limits of a product: one row per record, cells as the reports print
+    them; the doubled-pass and mill-type lines first."""
+    n = p.final_pass_doubled_note
+    L = ['### What the product is rejected on', '',
+         f'- Final pass doubled: {_DOUBLED_WORDS[p.final_pass_doubled]}.'
+         + (f' {n.text}{_cite(n)}' if n is not None else '')]
+    if p.single_stand_scope is not None:
+        sc = p.single_stand_scope
+        L.append(f'- Mill type: {_SCOPE_WORDS[sc.topic]}. {sc.text}{_cite(sc)}')
+    L += ['', '| Reject class | Limit as published | How judged | Where it arises | Read | '
+          'Sources | What the tool has today |', '|---|---|---|---|---|---|---|']
+    for r in p.reject_limits:
+        limit = r.limit_text + (f' ({r.note})' if r.note else '')
+        judged = (_JUDGED_WORDS[r.judged_by] + (f'; {r.measured_as}' if r.measured_as else '')
+                  + (f'; weighed piece {r.piece_area_m2:g} m²' if r.piece_area_m2 else ''))
+        L.append(f'| {_esc(r.name)} | {_esc(limit)} | {_esc(judged)} | '
+                 f'{_cell(r.arises_note)} | '
+                 f'{r.effective_read_status() or "no source"} | '
+                 f'{", ".join(r.sources) or "none"} | {_cell(r.tool_today)} |')
+    return L + ['']
+
+
+def _corrections_md():
+    L = ['## Corrections from the product-requirements reading', '',
+         'Fifteen statements of this catalogue that the two product-requirements reports '
+         'contradict or qualify, each checked against the source text the report quotes. A '
+         'qualification keeps the catalogue\'s own fact and puts the report\'s statement beside '
+         'it; no value the product survey reads was changed.', '',
+         '| No. | Product | The catalogue said | It says now | Sources | Where in this document |',
+         '|---|---|---|---|---|---|']
+    for c in CATALOGUE_CORRECTIONS:
+        names = ', '.join(_PRODUCTS[pid].name for pid in c['products'])
+        L.append(f'| {c["number"]} | {_esc(names)} | {_esc(c["was"])} | {_esc(c["now"])} | '
+                 f'{", ".join(c["sources"])} | {_esc(c["guide"])} |')
+    return L + ['']
 
 
 def _general_md():
@@ -5783,10 +8352,11 @@ def render_reference_markdown():
          '## What this is and is not', '',
          'This is a literature survey of thin-gauge aluminium products: gauges, alloys, tempers, '
          'properties, rolling routes, quality requirements and named band or streak defects. '
-         'Every value is quoted from five research reports (battery and electronics foil, a '
+         'Every value is quoted from the research reports (battery and electronics foil, a '
          'second battery report on alloy and temper by gauge, process temperatures, packaging '
          'and household foil, '
-         'heat-exchanger stock, litho and other strip) and '
+         'heat-exchanger stock, litho and other strip, and the two reports on what each '
+         'product is rejected on, for foil and for strip) and '
          'carries its source ids. It is not a validation: nothing here was measured on a plant, '
          'vendor and trade pages are low-confidence, and several standards were read from '
          'previews only. A value inside a published span is not evidence that a pass is good.',
@@ -5797,7 +8367,11 @@ def render_reference_markdown():
          'are kept as ranges, and the reports\' disagreements and "not found" lists are kept '
          'below.', '',
          'Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by '
-         'gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report. A citation such as [PK-S20] shows the sources; a fact whose own read '
+         'gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` '
+         'heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, '
+         '`PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the '
+         'literature report on set-up quantities. A citation such as [PK-S20] shows the '
+         'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '
          'Read-status legend:', '',
          '| Read status | Meaning | Report tags mapped onto it |', '|---|---|---|',
@@ -5812,7 +8386,8 @@ def render_reference_markdown():
          '| computed | computed by this module from published gauges | report "calc." values '
          'are recomputed |', '',
          f'Catalogue: {len(_PRODUCT_LIST)} products, {fact_count()} sourced facts, '
-         f'{len(_SOURCES)} sources. Status: {STATUS}.', '',
+         f'{len(_SOURCES)} sources, {reject_limit_count()} acceptance-limit records. '
+         f'Status: {STATUS}.', '',
          '## Summary', '',
          '| Product | Final gauge | Alloys | Temper | Single or doubled | Per-pass reduction | '
          'Key requirement |', '|---|---|---|---|---|---|---|']
@@ -5831,6 +8406,7 @@ def render_reference_markdown():
     L += _recipe_md()
     for n, p in enumerate(_PRODUCT_LIST, 1):
         L += _product_md(p, n)
+    L += _corrections_md()
     L += ['## Minor products (one-liners, low confidence)', '']
     L += _stmt_lines(MINOR_PRODUCTS)
     L += ['', '## Disagreements between sources', '', '### General', '']
@@ -5862,6 +8438,8 @@ def main(argv=None):
         description='Thin-gauge aluminium product catalogue (literature survey, unvalidated).')
     g = parser.add_mutually_exclusive_group(required=True)
     g.add_argument('--write', metavar='PATH', help='write the reference markdown to PATH')
+    g.add_argument('--check', metavar='PATH', help='exit 1 when PATH differs from the '
+                   'generated reference markdown')
     g.add_argument('--list', action='store_true', help='list product ids and names')
     g.add_argument('--json', action='store_true', help='print the catalogue as JSON (with '
                    '--grades: the options and proposals as JSON)')
@@ -5905,6 +8483,14 @@ def main(argv=None):
         return 0
     if args.gauge_um is not None or args.min_strength_mpa is not None or args.surface:
         parser.error('--gauge-um, --min-strength-mpa and --surface go with --grades')
+    if args.check:
+        path = Path(args.check)
+        if not path.is_file() or path.read_text(encoding='utf-8') != render_reference_markdown():
+            print(f'{path} differs from the generator; regenerate with python -m '
+                  f'physicroll.band_products --write {path}')
+            return 1
+        print(f'{path} is up to date')
+        return 0
     if args.write:
         path = Path(args.write)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -5921,3 +8507,37 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
+
+# --------------------------------------------------- estimated flow stress (SPEC26 A3 (a))
+ESTIMATE_ORIGINS = ('published', 'assumed')
+ESTIMATE_WEAKNESS = (
+    'This is the finished strip\'s strength (the product\'s as-rolled tensile strength where '
+    'the catalogue publishes one), not a rolling flow stress, and no figure exists for an '
+    'intermediate pass: earlier passes are softer than the finished strip, so for them the '
+    'estimate is too high and the friction worked out of a logged force too low.')
+
+
+def estimated_flow_stress(product_id):
+    """The one estimated figure offered for the flow stress of every pass of a route (SPEC26
+    A3 (a)): the figure the product survey uses for the final pass, i.e. the median of the
+    product's published as-rolled (H1x) tensile-strength numbers with its weakest read tag
+    (``origin`` 'published'), else the survey's assumed figure (``origin`` 'assumed', no read
+    tag). ``product_id`` None (no product named) gives the assumed figure. It is taken from
+    ``band_survey.survey_flow_stress`` itself, so the two cannot differ (the survey's battery
+    rule that takes a grade-table proposal at the survey pass's own gauge is not used: a route
+    has no single gauge; for the three battery products with a grade table the two agree, a
+    test checks it). Nothing is scaled by pass."""
+    from . import band_survey        # local: band_survey imports this module
+    if product_id is None:
+        return {'product_id': None, 'value_pa': band_survey.ASSUMED_AS_ROLLED_FLOW_STRESS_PA,
+                'origin': 'assumed', 'read_tag': None, 'sources': [],
+                'basis': 'no product named: the survey\'s assumed as-rolled figure',
+                'weakness': ESTIMATE_WEAKNESS}
+    sigma, _, used, assumed = band_survey.survey_flow_stress(product(product_id))
+    if used:
+        return {'product_id': product_id, 'value_pa': sigma, 'origin': 'published',
+                'read_tag': used[0]['read_status'], 'sources': list(used[0]['sources']),
+                'basis': used[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}
+    return {'product_id': product_id, 'value_pa': sigma, 'origin': 'assumed', 'read_tag': None,
+            'sources': [], 'basis': assumed[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}

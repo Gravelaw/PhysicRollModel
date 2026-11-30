@@ -1,0 +1,13 @@
+position_open_gap F2 own 1.834 %, carried from F1 1.033 %, sum 2.867 %, rss 2.105 %
+   against +-2 %: used 143 % (sum) / 105 % (rss); margin -0.87 points
+   against +-3 %: used 96 % (sum) / 70 % (rss); margin +0.13 points
+   against +-4 %: used 72 % (sum) / 53 % (rss); margin +1.13 points
+   against +-5 %: used 57 % (sum) / 42 % (rss); margin +2.13 points
+   a +-5 % stock variation at F1 entry alone reaches F2 exit as 2.15 %
+position_kiss_pointwise F2 own 1.255 %, carried from F1 0.513 %, sum 1.768 %, rss 1.356 %
+   against +-2 %: used 88 % (sum) / 68 % (rss); margin +0.23 points
+   against +-3 %: used 59 % (sum) / 45 % (rss); margin +1.23 points
+   against +-4 %: used 44 % (sum) / 34 % (rss); margin +2.23 points
+   against +-5 %: used 35 % (sum) / 27 % (rss); margin +3.23 points
+   a +-5 % stock variation at F1 entry alone reaches F2 exit as 1.07 %
+wavelength at F2 exit 45.4 m; mean over a 0.1 m piece keeps 0.999992

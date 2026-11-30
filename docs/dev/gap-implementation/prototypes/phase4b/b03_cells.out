@@ -1,0 +1,6 @@
+test 6 v 22.7: cells 128: mu 0.134612 force 6528.30 N/mm, 37 solves, 27.2 ms per solve
+test 6 v 22.7: cells 256: mu 0.134613 force 6528.24 N/mm, 37 solves, 40.9 ms per solve
+test 6 v 22.7: cells 512: mu 0.134613 force 6528.22 N/mm, 37 solves, 76.6 ms per solve
+test 5B v 498.2: cells 128: mu 0.038290 force 8054.09 N/mm, 42 solves, 33.4 ms per solve
+test 5B v 498.2: cells 256: mu 0.038290 force 8054.04 N/mm, 42 solves, 57.5 ms per solve
+test 5B v 498.2: cells 512: mu 0.038290 force 8054.03 N/mm, 42 solves, 111.7 ms per solve

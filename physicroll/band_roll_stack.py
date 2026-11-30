@@ -49,7 +49,8 @@ import math
 
 from . import roll_stack as rs
 from . import strip_shape as ss
-from .band_process import SECTION_ERRORS, failed, keys, not_supplied, num
+from .band_process import (SECTION_ERRORS, failed, keys, not_computed_setup, not_supplied,
+                           num)
 from .flatness_control import low_order_basis, remove_low_order
 
 WHERE = 'width_model.roll_stack'
@@ -537,8 +538,12 @@ class _Stack:
             basis_kind = 'slices_width_weighted'
         bas = low_order_basis(cent, wts, LOW_ORDER)
         coef = [math.fsum(w * v * b for w, v, b in zip(wts, vals, bk)) for bk in bas]
+        # SPEC24 package 6: the largest magnitude of the low-order profile itself
+        # (sum_k c_k b_k) over the zones or slices it was fitted on (weight > 0)
+        prof = [math.fsum(c * bk[j] for c, bk in zip(coef, bas)) for j in range(len(cent))]
+        peak = max((abs(v) for v, w in zip(prof, wts) if w > 0), default=None)
         return zr, iu, {'basis': basis_kind, 'order': LOW_ORDER,
-                        'coefficients_i_units': coef}
+                        'coefficients_i_units': coef, 'peak_abs_i_units': peak}
 
     def c2(self, state):
         return self.readings(state)[2]['coefficients_i_units'][LOW_ORDER]
@@ -848,9 +853,13 @@ def bending_for_flat(stack, k_fb, base, held, rng, range_source):
     return out
 
 
-def kiss_onset(stack, k_fb, h_ref, bending_range, lw, lb):
+def kiss_onset(stack, k_fb, h_ref, bending_range, lw, lb, kinds=ONSET_KINDS):
     """Kiss onset as an added work-roll camber, a bending and a strip width on the open-gap
-    model (kiss switched off), held at the case exit gauge (centre gauge). Never a gauge."""
+    model (kiss switched off), held at the case exit gauge (centre gauge). Never a gauge.
+
+    ``kinds`` (SPEC24 package 3): the searches run; a kind left out (the lean set-up path keeps
+    only the bending) reads ``not_supplied`` with the set-up-path reason. The searches are
+    independent (each starts from the base state or afresh), so the ones run are unchanged."""
     held = ('centre_gauge', h_ref)
     base = stack.solve(k_fb, held=held, kiss=False)
     out = {'model': 'open gap (kiss switched off), held at the case exit gauge',
@@ -888,8 +897,18 @@ def kiss_onset(stack, k_fb, h_ref, bending_range, lw, lb):
              ('strip_width', g_width, (wlo, whi), ONSET_WIDTH_TOLERANCE_M, 'm',
               'strip width (same line load)'))
     for kind, g, (lo, hi), tol, unit, what in specs:
-        out[kind] = _onset_search(kind, g, lo, hi, tol, unit, what)
+        out[kind] = (_onset_search(kind, g, lo, hi, tol, unit, what) if kind in kinds
+                     else not_computed_setup())
     return out
+
+
+def _onset_row(on, kind):
+    """One onset of ``foil_regime.roll_kiss``; a search the lean set-up path left out keeps its
+    not-computed marker (status and reason; SPEC24 package 3)."""
+    o = on.get(kind) or {}
+    if o == not_computed_setup():
+        return dict(o)
+    return {x: o.get(x) for x in ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
 
 
 def _fmt(v, unit):
@@ -1147,10 +1166,11 @@ def _entry_fns(rsi, w, width_m):
     return dev, strain
 
 
-def section(case, w, sp, steady, wc, bite):
+def section(case, w, sp, steady, wc, bite, onset_kinds=ONSET_KINDS):
     """``width.roll_stack`` (see the module docstring). ``sp``: the shape parameters of the case
     pass; ``steady``: ``width.thermal_steady`` (or None); ``wc``: ``width.shape.width_coupling``
-    (or None); ``bite``: the case-pass bite (or None)."""
+    (or None); ``bite``: the case-pass bite (or None). ``onset_kinds``: the kiss-onset searches
+    run (all by default; the lean set-up path keeps the bending only, SPEC24 package 3)."""
     ctx, why = _setup(case, w, sp, steady, bite, allow_off_centre=True)
     if ctx is None:
         return why
@@ -1199,7 +1219,8 @@ def section(case, w, sp, steady, wc, bite):
                         'no width_model.roll_stack.entry_profile or entry_flatness_i_units: the '
                         'incoming strip is flat')
             else:
-                levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb)
+                levels[name] = _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb,
+                                      onset_kinds)
                 base_state = levels[name].pop(_BASE_STATE, None)
                 levels[name]['edge_tension'] = edge_tension(base_state, stack.xi, ectx, 'half')
                 levels[name]['with_entry_profile'] = (
@@ -1277,7 +1298,7 @@ def section(case, w, sp, steady, wc, bite):
             'full_length_inputs': fstack.inputs_block()}
 
 
-def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
+def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb, onset_kinds=ONSET_KINDS):
     base = stack.solve(k_fb, held=('centre_gauge', h_ref))
     out = {'status': 'COMPUTED' if _converged(base) else 'BASE_NOT_CONVERGED',
            'feedback_stiffness_per_width_pa': k_fb, 'base': _base_summary(stack, base)}
@@ -1288,9 +1309,111 @@ def _level(stack, k_fb, h_ref, held_kind, brange, bsrc, lw, lb):
     held = _held_for_moves(held_kind, base, stack, h_ref)
     out['bending_influence'] = bending_influence(stack, k_fb, base, held)
     out['bending_for_flat_low_order'] = bending_for_flat(stack, k_fb, base, held, brange, bsrc)
-    out['kiss_onset'] = kiss_onset(stack, k_fb, h_ref, brange, lw, lb)
+    out['kiss_onset'] = kiss_onset(stack, k_fb, h_ref, brange, lw, lb, onset_kinds)
     out[_BASE_STATE] = base          # the solver state, for package 6; removed by section
     return out
+
+
+# ============================================================================= SPEC25 package 6
+ALONG_LEVELS = LEVELS          # both levels always (SPEC23 decision); the third level of the
+# entry-tension option is the section's own and is not followed along the coil
+
+
+class Force:
+    """The bite as ``_setup`` reads it, the roll force only (SPEC25 package 6: what the spawn
+    pool carries of a bite)."""
+
+    def __init__(self, force_n):
+        self.separating_force_n = force_n
+
+
+def bending_range(case):
+    """The range the bending search runs over and its source, the section's rule: the bending
+    range of the mill data sheet when entered, else the roll model's own search range."""
+    ml = case.get('mill_limits') or {}
+    if ml.get('bending_force_range_n_per_chock') is not None:
+        return list(ml['bending_force_range_n_per_chock']), 'mill_limits'
+    return list(BENDING_SEARCH_RANGE_N_PER_CHOCK), 'default_search_range'
+
+
+def along_history(case, w, sp, k_by_level, bite, z_m, growth_profiles, strip_centre_m,
+                  per_time=None, warm_start=True):
+    """The roll stack along the coil (SPEC25 package 6): per level of ``k_by_level`` (``{level:
+    feedback stiffness per width [Pa] or None}``) and per thermal radius growth of
+    ``growth_profiles`` (each on ``z_m``, the healthy header's growth at one time of the
+    roll-temperature transient), the stack of ``section`` built by ``_setup`` with that growth as
+    its thermal camber, the base state with the centre gauge held at the case exit gauge, the
+    held quantity of the section (``_held_for_moves``) and the bending for a flat low-order
+    profile against the section's range (``bending_range``). ``per_time``: per profile
+    ``{'sp', 'bite'}``, the strip law of the roll gap at that time (a law end: the bite derived
+    at the speed of that time and its shape parameters), else ``sp`` and ``bite`` at every
+    time; the feedback stiffness of each level is ``k_by_level``'s throughout. ``warm_start``:
+    each base state starts from the previous time's (not the first). With one profile and
+    ``sp`` and ``bite`` of the section, this is ``section``'s arithmetic exactly (the identity of
+    SPEC25 package 6).
+
+    Returns ``{'status': 'COMPUTED', 'range_n_per_chock', 'range_source', 'held', 'levels':
+    {level: {'status', 'reason', 'feedback_stiffness_per_width_pa', 'rows': [...]}}}`` with per
+    row the base summary (kiss force and length, crown at 25 mm, low-order coefficients,
+    solver status) and the bending search (status, value, sentence), or the reason ``_setup``
+    gives (``NOT_ASSESSABLE`` / ``NOT_SUPPLIED``)."""
+    if not w.get('roll_stack'):
+        return not_supplied('width_model.roll_stack is null or absent')
+    if not w['roll_stack']['include_thermal_camber']:
+        return not_assessable('the roll stack does not include the thermal camber '
+                              '(width_model.roll_stack.include_thermal_camber)')
+    brange, bsrc = bending_range(case)
+    h_ref = case['pass']['exit_thickness_m']
+    out = {'status': 'COMPUTED', 'not_supplied': False, 'range_n_per_chock': brange,
+           'range_source': bsrc, 'held': None, 'held_source': None, 'levels': {}}
+    stacks = []
+    for i, g in enumerate(growth_profiles):
+        steady = {'z_m': z_m, 'healthy_radius_growth_m': g, 'strip_centre_m': strip_centre_m}
+        sp_i, b = (sp, bite) if per_time is None else (per_time[i]['sp'], per_time[i]['bite'])
+        ctx, why = _setup(case, w, sp_i, steady, b)
+        if ctx is None:
+            return why
+        stacks.append(ctx)
+    if stacks:
+        out['held'], out['held_source'] = stacks[0]['held_kind'], stacks[0]['held_src']
+    for name in ALONG_LEVELS:
+        k_fb = (k_by_level or {}).get(name)
+        lv = {'status': 'COMPUTED', 'feedback_stiffness_per_width_pa': k_fb, 'rows': []}
+        out['levels'][name] = lv
+        if k_fb is None:
+            lv.update(status='NOT_DEFINED', reason='the level is not defined on this pass')
+            continue
+        prev = None
+        for ctx in stacks:
+            stack = ctx['stack']
+            n0 = stack.solves
+            base = stack.solve(k_fb, held=('centre_gauge', h_ref),
+                               start=prev if warm_start else None)
+            row = {'converged': _converged(base),
+                   'base': {k: v for k, v in _base_summary(stack, base).items()
+                            if k in ALONG_BASE_KEYS}}
+            if _converged(base):
+                held = _held_for_moves(ctx['held_kind'], base, stack, h_ref)
+                bf = bending_for_flat(stack, k_fb, base, held, brange, bsrc)
+                row['bending_for_flat_low_order'] = {k: v for k, v in bf.items()
+                                                     if k in ALONG_BENDING_KEYS}
+                prev = base
+            else:
+                row['bending_for_flat_low_order'] = dict(
+                    _not_evaluated('NOT_EVALUATED_BASE_NOT_CONVERGED', BASE_FAILED_SENTENCE),
+                    range_n_per_chock=brange, range_source=bsrc, bending_n_per_chock=None)
+            row['solves'] = stack.solves - n0
+            lv['rows'].append(row)
+    return out
+
+
+ALONG_BASE_KEYS = ('status', 'range_status', 'held', 'bending_n_per_chock', 'screw_load_n',
+                   'strip_force_n', 'kiss_force_n', 'kiss_length_per_side_m', 'centre_gauge_m',
+                   'mean_gauge_m', 'crown_25_mm_m', 'low_order', 'solver_flags')
+ALONG_BENDING_KEYS = ('status', 'range_n_per_chock', 'range_source', 'held',
+                      'bending_n_per_chock', 'evaluations', 'order2_at_minimum_i_units',
+                      'order2_at_maximum_i_units', 'residual_order2_i_units', 'kiss_force_n',
+                      'centre_gauge_m', 'last_bending_n_per_chock', 'sentence')
 
 
 # ============================================================================= package 6: entry
@@ -1479,9 +1602,7 @@ def roll_kiss_block(sec):
             'status': lv['status'], 'kiss_force_n': base['kiss_force_n'],
             'kiss_share_of_screw_load': base['kiss_share_of_screw_load'],
             'kiss_length_per_side_m': base['kiss_length_per_side_m'],
-            'onsets': {k: {x: (on.get(k) or {}).get(x) for x in
-                           ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
-                       for k in ONSET_KINDS}}
+            'onsets': {k: _onset_row(on, k) for k in ONSET_KINDS}}
     out['transfer_sentence'] = (
         'With the roll stack the local transfer of a narrow roll stripe changes by a few per cent '
         '(2 to 3.5 % in the body of the strip, up to 5 % near the edge, at either level '
@@ -1540,9 +1661,7 @@ def _roll_kiss_full(lv):
     ks = lv.get('kiss_stiffness') or {}
     share = ks.get('load_share_to_strip')
     row = {'status': lv.get('status'), 'model': model,
-           'onsets': {k: {x: (on.get(k) or {}).get(x) for x in
-                          ('status', 'value', 'unit', 'range', 'rolls_touch', 'sentence')}
-                      for k in ONSET_KINDS},
+           'onsets': {k: _onset_row(on, k) for k in ONSET_KINDS},
            'half_model_reference': ('the load-step share and the onsets are '
                                     + HALF_MODEL_REFERENCE)}
     if st is None:
@@ -2357,15 +2476,17 @@ PSI_PA = 6894.757293168               # one pound-force per square inch in Pa (e
 EP199_TIGHT_EDGE_PA = 1000 * PSI_PA   # "in excess of 1000 psi" above the body [P3-EP199 EX]
 EP199_HEATED_EDGE_PA = 500 * PSI_PA   # "approximately 500 psi or less", heated [P3-EP199 EX]
 EDGE_STATUSES = ('TIGHT_EDGE', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT', 'EDGE_AT_MEAN_TENSION',
-                 'LOOSE_EDGE', 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL')
+                 'LOOSE_EDGE', 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL',
+                 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL')
 EDGE_BLOCK_STATUSES = ('COMPUTED', 'NOT_EVALUATED_BASE_NOT_CONVERGED',
                        'NOT_DEFINED_STRIP_NARROWER_THAN_50_MM')
 EDGE_LIMIT_STATUSES = ('NO_LIMIT_ENTERED', 'WITHIN_ENTERED_LIMIT', 'ABOVE_ENTERED_LIMIT',
-                       'NOT_APPLICABLE_EDGE_NOT_TIGHT')
+                       'NOT_APPLICABLE_EDGE_NOT_TIGHT', 'NOT_APPLICABLE_OUTSIDE_LINEAR_MODEL')
 EDGE_TENSION_STATUSES = ('COMPUTED', 'OUTSIDE_LINEAR_MODEL')
 FLAG_EDGE_ABOVE = 'STRIP_EDGE_TIGHT_ABOVE_LIMIT'
 FLAG_EDGE_SLACK = 'STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL'
-TOP_FLAGS = TOP_FLAGS + (FLAG_EDGE_ABOVE, FLAG_EDGE_SLACK)
+FLAG_EDGE_TIGHT_OUT = 'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL'      # SPEC24 package 5 review
+TOP_FLAGS = TOP_FLAGS + (FLAG_EDGE_ABOVE, FLAG_EDGE_SLACK, FLAG_EDGE_TIGHT_OUT)
 EDGE_CONTEXT = ('Context, never a default: one patent reports edge zones of a cold mill tight by '
                 '"in excess of 1000 psi" (6.9 MPa) above the body, and "approximately 500 psi or '
                 'less" (3.4 MPa) with induction heating of the roll at the strip edges [P3-EP199 '
@@ -2383,7 +2504,10 @@ EDGE_BASIS = (
     'p3a/edge.py), the 25 mm mean does].',
     'Tension deviation in the pointwise form, -E_strip x 1e-5 x I [P3-IHI09 FT eq. 17]; the '
     'edge is reported as slack, outside the linear model, when the deviation reaches minus the '
-    'mean exit tension (the edge would carry no tension) [L12].')
+    'mean exit tension (the edge would carry no tension) [L12].',
+    'The edge is reported as tight beyond the linear model when the mean exit tension plus the '
+    'deviation reaches the mean flow stress of the pass (the edge fibres would yield, which the '
+    'elastic strip law cannot describe) [L12; SPEC24 package 5 review].')
 EDGE_LIMITATIONS = (
     'Edge indicator: no lateral metal flow, and the edge is where the metal flows [SS-S21], so '
     'the edge values are upper values.',
@@ -2410,6 +2534,7 @@ def edge_context(case, w, sp):
     return {'strip_youngs_modulus_pa': sp['strip_youngs_modulus_pa'],
             'mean_exit_tension_pa': case['pass']['exit_tension_pa'],
             'edge_tension_limit_pa': lim,
+            'mean_flow_stress_pa': case['pass']['mean_flow_stress_pa'],
             'limit_source': ('width_model.roll_ends.edge_tension_limit_pa' if lim is not None
                              else 'not entered (no default)')}
 
@@ -2428,6 +2553,20 @@ def _edge_entry(side, band, mean_i, ratio, ctx, mirror, label=None):
            'mirror_of_far_edge': mirror}
     where = f'Over the last 25 mm at {label or "the " + side + " edge"}'
     load = f'the line load there is {ratio:.4g} times the centre value'
+    k_f = ctx.get('mean_flow_stress_pa')
+    if ds > 0.0 and k_f is not None and sig + ds >= k_f:
+        # the tight side of the linear law's range (as the slack side below): the edge would
+        # carry the flow stress or more, i.e. yield; no tension is given (L12)
+        out.update(tension_deviation_pa=None, tension_deviation_status='OUTSIDE_LINEAR_MODEL',
+                   tight_bound_i_units=(k_f - sig) / (e_mod * ss.I_UNIT))
+        st, ls = 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL', 'NOT_APPLICABLE_OUTSIDE_LINEAR_MODEL'
+        text = (f'{where} the fibres come out shorter than the mean by {-mean_i:.4g} I-units in '
+                f'the linear model, beyond the {out["tight_bound_i_units"]:.4g} I-units at which '
+                f'the edge would carry the flow stress of the pass ({_mpa(k_f)}, mean exit '
+                f'tension {_mpa(sig)}): the edge would yield, which this model cannot describe, '
+                f'so no edge tension is given; {load}.')
+        out.update(status=st, limit_status=ls, sentence=text)
+        return out
     if ds > 0.0:
         out.update(tension_deviation_pa=ds, tension_deviation_status='COMPUTED')
         if lim is None:
@@ -2516,6 +2655,8 @@ def edge_flags(block):
         out.append(FLAG_EDGE_ABOVE)
     if 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL' in sts:
         out.append(FLAG_EDGE_SLACK)
+    if 'EDGE_TIGHT_OUTSIDE_LINEAR_MODEL' in sts:
+        out.append(FLAG_EDGE_TIGHT_OUT)
     return out
 
 

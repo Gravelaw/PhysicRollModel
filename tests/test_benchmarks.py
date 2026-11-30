@@ -240,7 +240,9 @@ class BenchmarkTests(unittest.TestCase):
                 'inputs', 'input_notes', 'quantities', 'verdict', 'agreement_band', 'note',
                 'flags'}
         for case in self.result['cases']:
-            self.assertEqual(set(case), keys)
+            # SPEC25 package 1: the TR-BOE20 cases carry their per-row values and law fits
+            self.assertEqual(set(case), keys | ({'points', 'law_fit'} if case['id'].startswith(
+                'TR-BOE20-') else set()))
             self.assertTrue(case['read_status'])
             self.assertIn(case['verdict'], bm.VERDICTS)
             self.assertIn(case['reference_kind'], bm.REFERENCE_KINDS)
@@ -257,7 +259,8 @@ class BenchmarkTests(unittest.TestCase):
                                      bm.RECORDED_ON_SPEC19_P4,
                                      bm.RECORDED_ON_SPEC19_P5,
                                      bm.RECORDED_ON_SPEC19_P6,
-                                     bm.RECORDED_ON_SPEC23_P5))
+                                     bm.RECORDED_ON_SPEC23_P5,
+                                     bm.RECORDED_ON_SPEC25_P1))
         ids = {e['id'] for e in self.result['not_encoded']}
         self.assertTrue({'BT-V4', 'BT-V9', 'SS-V1', 'SS-V4', 'SS-V5', 'SS-V11'} <= ids)
         self.assertFalse(ids & {'BT-V1', 'BT-V2', 'BT-V3', 'SS-V2', 'SS-V3'})

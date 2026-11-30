@@ -90,9 +90,21 @@ SUMMARY_ERROR_TEXT = ('The screening ran, but the visual summary could not be bu
                       'engine result and the full engineering report are saved: open the report '
                       'or download the result below. The details are in the window where the '
                       'app was started.')
+SENSITIVITY_CHANGE = 'what moves it, and how far each setting can go'
 STAGES = ('Checking the inputs', 'Roll gap and stand vibration (chatter)',
           'Roll temperature across the width and strip flatness', 'Scoring the twenty causes',
           'Writing the report')
+
+
+def way_in_of(answers):
+    """The way in of a set of answers (SPEC24 package 10): 'causes' (also for answers stored
+    before the front screen existed) or 'setup'."""
+    w = answers.get('way_in') if isinstance(answers, dict) else None
+    if w is None:
+        return 'causes'
+    if w not in bpl.WAY_IDS:
+        raise RequestError(400, 'Choose what you want to solve on the front screen.')
+    return w
 
 
 def engine_version():
@@ -116,7 +128,7 @@ def _dump(obj):
 def load_worked_examples(directory=SCENARIOS_DIR):
     """The demo scenarios of a source checkout ({example id: case}); {} in a wheel install."""
     out = {}
-    for pid, filename, _, _ in bpl.WORKED_EXAMPLES:
+    for pid, filename, _, _ in bpl.WORKED_EXAMPLES + bpl.SETUP_EXAMPLES:
         path = Path(directory) / filename
         try:
             out[pid] = json.loads(path.read_text(encoding='utf-8'))
@@ -299,9 +311,11 @@ class RunStore:
                                extra={'reconciled': notices, 'answers_patch': patch})
 
     # ------------------------------------------------------------------ runs
-    def submit(self, case, answers, preset, profile, base_run_id=None, changes=None):
+    def submit(self, case, answers, preset, profile, base_run_id=None, changes=None,
+               kind=None, estimate=None):
         if profile not in bpl.PROFILES:
             raise RequestError(400, 'Choose the quick or the detailed run.')
+        way = way_in_of(answers)
         run_id = uuid4().hex
         meta = {'id': run_id, 'created': _now(), 'base_run_id': base_run_id,
                 'status': 'queued', 'profile': profile,
@@ -312,7 +326,10 @@ class RunStore:
                 'exit_thickness_m': case['pass']['exit_thickness_m'],
                 'orientation': case['observation']['orientation'],
                 'synthetic': case['synthetic'], 'changes': changes or [],
-                'leaders': [], 'trust': None, 'error': None}
+                'leaders': [], 'trust': None, 'error': None, 'way_in': way}
+        if kind:                                      # SPEC24 package 10: 'sensitivity'
+            meta['kind'] = kind
+            meta['estimate'] = estimate
         (self.root / run_id).mkdir()
         self._write(run_id, 'answers.json', _dump({'preset': preset['id'],
                                                    'preset_ref': preset.get('ref'),
@@ -413,8 +430,16 @@ class RunStore:
             self._save_meta({k: v for k, v in meta.items() if k != 'started_monotonic'})
         case = self.read_json(run_id, 'case.json')
         engine_case, left_out = bpl.apply_profile(case, meta['profile'])
+        setup = meta.get('way_in') == 'setup'
+        if not setup and bpl.along_coil_asked(engine_case):
+            # SPEC25 package 9: "Along the coil" is a card of the set-up path; the cause-finding
+            # run does not compute it (the page says it is offered there); the case is kept
+            engine_case['setup_check']['along_coil'] = None
+        t_engine = time.monotonic()
         try:
-            result = self.engine(engine_case)
+            # SPEC24 package 10: a set-up check runs on the engine's set-up path
+            result = self.engine(engine_case, path='setup') if setup else self.engine(engine_case)
+            engine_s = time.monotonic() - t_engine
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             self.log_exception()
             err = bpl.plain_error(exc)
@@ -437,8 +462,11 @@ class RunStore:
             summary['profile'] = {'id': meta['profile'], 'label': meta['profile_label'],
                                   'left_out': left_out,
                                   'description': bpl.PROFILES[meta['profile']]['description']}
+            if setup:
+                # the cost of Part B, from the plan of the run and the time this table took
+                summary['sensitivity_offer'] = bpl.sensitivity_offer(result, case, engine_s)
             base = meta.get('base_run_id')
-            if base:
+            if base and not setup:
                 try:
                     old = self.read_json(base, 'summary.json')
                     summary['compared_with_base'] = dict(bpl.compare_summaries(old, summary),
@@ -456,7 +484,9 @@ class RunStore:
             meta['finished'] = _now()
             meta['summary_error'] = summary_error
             meta['report_available'] = report_ok
-            if summary is not None:
+            if summary is not None and setup:
+                meta['headline'] = summary['headline']['text']
+            elif summary is not None:
                 meta['leaders'] = [{'id': c['id'], 'name': c['name']}
                                    for c in summary['causes'] if c['leading']]
                 meta['trust'] = summary['trust']['level']
@@ -506,7 +536,9 @@ def _preset_info(p):
     case = p['case']
     out = {'id': p['id'], 'label': p['label'], 'description': p['description'],
            'kind': p['kind'], 'generated_by_model': p['generated_by_model'],
-           'answers': bpl.answers_from_case(case)}
+           'answers': bpl.answers_from_case(case), 'way_in': p.get('way_in'),
+           'sensitivity_asked': bpl.sensitivity_asked(case),
+           'along_coil_asked': bpl.along_coil_asked(case)}
     out['model'], out['model_key'] = _drawing(case, p)
     return out
 
@@ -527,6 +559,25 @@ def page_meta(store):
                                               bpl.ADDON_SUBHEADINGS.get(g[0], ())]}
                              for g in bpl.ADDON_GROUPS],
             'sections': list(bpl.SECTIONS),
+            # SPEC24 package 10: the front screen and the set-up path
+            'ways_in': [{'id': w[0], 'title': w[1], 'sentence': w[2], 'first_step': w[3]}
+                        for w in bpl.WAYS_IN],
+            'setup_steps': list(bpl.SETUP_STEPS),
+            'setup_addon_groups': [{'id': g[0], 'title': g[1], 'help': g[2],
+                                    'questions': list(g[3]), 'subheadings': []}
+                                   for g in bpl.SETUP_ADDON_GROUPS],
+            # SPEC25 package 9: the three folds of "Your mill" on the set-up path
+            'setup_mill_folds': [{'id': g[0], 'title': g[1], 'help': g[2],
+                                  'questions': list(g[3]),
+                                  'subheadings': [{'title': t, 'questions': list(qs)} for t, qs
+                                                  in bpl.SETUP_MILL_SUBHEADINGS.get(g[0], ())]}
+                                 for g in bpl.SETUP_MILL_FOLDS],
+            'setup_words': bpl.SETUP_WORDS, 'setup_stages': list(bpl.SETUP_STAGES),
+            # SPEC26 package 3: the estimated flow stress the route offers, per product
+            'route_estimates': {p.id: bpl.route_estimate(p.id) for p in bprod.products()},
+            'route_estimate_no_product': bpl.ESTIMATE_NO_PRODUCT,
+            'pass_estimate_words': bpl.PASS_ESTIMATE_WORDS,
+            'sensitivity_stages': list(bpl.SENSITIVITY_STAGES),
             'weak_nozzle_level': bpl.WEAK_NOZZLE_LEVEL,
             'trust_rule': bpl.TRUST_RULE, 'limitations': list(bpl.STANDING_LIMITATIONS),
             'status_words': 'Screening result from a model that has not been compared with '
@@ -757,6 +808,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     self._json(200, {'run': store.cancel(parts[2])})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'rerun':
                     self._json(202, {'id': self._rerun(parts[2], body)})
+                elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'sensitivity':
+                    self._json(202, {'id': self._sensitivity(parts[2])})
                 else:
                     raise RequestError(404, 'Unknown request.')
             except RequestError as exc:
@@ -792,13 +845,14 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             if pid in store.presets:
                 stored = store.read_json(run_id, 'answers.json')
                 return {'preset': pid, 'preset_info': None, 'answers': stored.get('answers'),
-                        'profile': meta.get('profile')}
+                        'profile': meta.get('profile'), 'way_in': meta.get('way_in', 'causes')}
             preset = store.run_preset(run_id)
             info = _preset_info(preset)
             info['ref'] = preset['ref']
-            return {'preset': preset['ref'], 'preset_info': info,
-                    'answers': bpl.answers_from_case(preset['case']),
-                    'profile': meta.get('profile')}
+            answers = bpl.answers_from_case(preset['case'])
+            answers['way_in'] = meta.get('way_in', 'causes')
+            return {'preset': preset['ref'], 'preset_info': info, 'answers': answers,
+                    'profile': meta.get('profile'), 'way_in': answers['way_in']}
 
         def _rerun(self, run_id, body):
             meta = store.get(run_id)
@@ -811,8 +865,36 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             label = (bpl.PROFILES[profile]['label'] + ' run' if profile in bpl.PROFILES
                      else 'run again')
             base = run_id if meta['status'] == 'done' else None
+            if bpl.sensitivity_asked(case):
+                # SPEC24 package 10: a rerun never runs the sensitivity run unannounced (on the
+                # set-up path it stays its own step, offered on the result)
+                case['setup_check']['sensitivity'] = None
+            if meta.get('way_in') == 'setup':
+                base = None
             return store.submit(case, stored.get('answers'), preset, profile, base_run_id=base,
                                 changes=[f'{label} of the same inputs'] if base else [])
+
+        def _sensitivity(self, run_id):
+            """SPEC24 package 10: "What moves it, and how far each setting can go" for a
+            finished set-up check: the run's own case with the sensitivity run asked for (the
+            last checked pass), as a new run that comes from it."""
+            meta = store.get(run_id)
+            if meta.get('way_in') != 'setup' or meta['status'] != 'done':
+                raise RequestError(409, 'This step follows a finished set-up check.')
+            summary = store.read_json(run_id, 'summary.json')
+            offer = summary.get('sensitivity_offer')
+            if not offer:
+                raise RequestError(409, 'There is nothing more to compute for this set-up check.')
+            preset = store.run_preset(run_id)
+            case = bpl.with_sensitivity(preset['case'])
+            stored = store.read_json(run_id, 'answers.json')
+            preset = dict(preset, id=meta.get('preset') or preset['id'],
+                          label=meta.get('preset_label') or preset['label'])
+            answers = dict(stored.get('answers') or {}, way_in='setup')
+            return store.submit(case, answers, preset, meta['profile'], base_run_id=run_id,
+                                changes=[SENSITIVITY_CHANGE], kind='sensitivity',
+                                estimate={'text': offer['text'], 'seconds': offer['estimate_s'],
+                                          'button': offer['button']})
 
         def _variant(self, base_id, body):
             meta = store.get(base_id)
@@ -826,6 +908,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             base_case = base_preset['case']
             answers = bpl.answers_from_case(base_case)
             answers['values'].update(changes)
+            answers['way_in'] = meta.get('way_in', 'causes')
             if not isinstance(origins, dict):
                 raise RequestError(400, 'origins must be a JSON object.')
             for qid in changes:

@@ -6,7 +6,8 @@
   var M = null;                       // /api/meta
   var Q = {};                         // question id -> question
   var S = {
-    view: 'input', step: 'see', presetId: 'foil_mill', caseFile: null, presetsExtra: [],
+    view: 'front', step: 'see', presetId: 'foil_mill', caseFile: null, presetsExtra: [],
+    wayIn: null,                      // SPEC24 package 10: 'causes' or 'setup' (front screen first)
     answers: {values: {}, origins: {}, own_mill: false, name: ''},
     touched: {}, suggested: {}, profile: 'quick', check: null, errors: {}, generalError: null,
     checkSeq: 0, run: null, runAnswers: null, summary: null, baseSummary: null,
@@ -103,6 +104,12 @@
     opts = opts || {};
     S.touched[id] = true;
     delete S.suggested[id];
+    // SPEC26 review: a flow stress typed on the pass question is the person's own (the
+    // estimate's mark taken from a route row goes)
+    if (id === 'flow_stress' && !opts.fromEstimate) {
+      S.answers.pass_flow_stress_estimated = false;
+      var pe = app.querySelector('#f-q-flow_stress .pestim'); if (pe) { pe.remove(); }
+    }
     if (q.origin_tracked) {
       if (v === null || v === '' || (Array.isArray(v) && !v.length && pv(id) !== null)) {
         S.answers.values[id] = clone(pv(id));
@@ -152,8 +159,16 @@
   // point's own, before the first check); never computed here
   function model() { return S.model || preset().model; }
   function modelKey() { return S.model ? S.modelKey : preset().model_key; }
+  // SPEC24 package 10: the way in ("What do you want to solve?") and its steps
+  function way() { return S.wayIn || 'causes'; }
+  function isSetup() { return S.wayIn === 'setup'; }
+  function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
+  // the step a question is shown on: on the set-up path "What the product must meet" sits at the
+  // end of "What are you rolling?" (SPEC24 package 10 review)
+  function stepOf(id) { return isSetup() && M.setup_addon_groups[0].questions.indexOf(id) >= 0 ? 'rolling' : Q[id].step; }
   function body() {
     var p = preset();
+    S.answers.way_in = way();
     var b = {preset: p.ref || S.presetId, answers: S.answers};
     if (S.presetId === 'case_file') { b.case_file = S.caseFile; }
     return b;
@@ -272,7 +287,7 @@
     var nodes = app.querySelectorAll('[data-view]');
     for (var i = 0; i < nodes.length; i++) {
       var name = nodes[i].getAttribute('data-view');
-      nodes[i].innerHTML = name.indexOf('addon:') === 0 ? addonStatusHtml(name.slice(6)) : name.indexOf('addonclear:') === 0 ? addonClearHtml(name.slice(11)) : name === 'addoncount' ? addonCountHtml() : VIEWS[name]();
+      nodes[i].innerHTML = name.indexOf('addon:') === 0 ? addonStatusHtml(name.slice(6)) : name.indexOf('addonclear:') === 0 ? addonClearHtml(name.slice(11)) : name.indexOf('routepass:') === 0 ? routePassHtml(Number(name.slice(10))) : name === 'addoncount' ? addonCountHtml() : VIEWS[name]();
     }
     S.drawnKey = drawnState();
     if (keep) {

@@ -1,0 +1,33 @@
+F2 30->18 um, run 10.0 m/s, ramp 0.5 m/s2 (19.4 s): coil 39.71 km exit, trigger at entry radius 152.47 mm (2.47 mm above core, 82 wraps), heel 9.4 m entry
+  thread          40.0 s       12.0 m   0.030 % of exit length    0.98 % of time
+  tension_on      20.0 s        6.0 m   0.015 % of exit length    0.49 % of time
+  ramp_up         19.4 s       99.9 m   0.252 % of exit length    0.47 % of time
+  run           3945.8 s    39457.7 m  99.413 % of exit length   96.37 % of time
+  slow_down       19.4 s       99.9 m   0.252 % of exit length    0.47 % of time
+  tail            50.0 s       15.0 m   0.038 % of exit length    1.22 % of time
+engine grid 5mm/16, dt 2 s, 10 ramp segs: wall 3.6 s, residual 4.97e-14; crown um at marks: 0:0.000 60:0.043 65:0.075 70:0.148 75:0.260 79:0.403 139:1.607 199:2.319 379:3.601 679:4.617 1279:5.204 2479:5.314 4025:5.316 4045:4.970 4095:3.927
+engine grid, dt 1 s, 10 segs: wall 8.5 s, residual -1.56e-14; crown um at marks: 0:0.000 60:0.043 65:0.075 70:0.148 75:0.261 79:0.404 139:1.607 199:2.319 379:3.601 679:4.617 1279:5.204 2479:5.314 4025:5.316 4045:4.965 4095:3.927
+engine grid, dt 2 s, 40 segs: wall 4.5 s, residual 2.17e-14; crown um at marks: 0:0.000 60:0.043 65:0.074 70:0.149 75:0.260 79:0.405 139:1.607 199:2.319 379:3.601 679:4.617 1279:5.204 2479:5.314 4025:5.316 4045:4.965 4095:3.927
+coarse 10mm/12, dt 2 s, 10 segs: wall 1.4 s, residual -5.46e-14; crown um at marks: 0:0.000 60:0.044 65:0.076 70:0.151 75:0.267 79:0.412 139:1.620 199:2.330 379:3.608 679:4.624 1279:5.217 2479:5.330 4025:5.333 4045:4.976 4095:3.931
+engine grid, dt 10 s, 10 segs: wall 3.3 s, residual -8.67e-14; crown um at marks: 0:0.000 60:0.043 65:0.075 70:0.148 75:0.260 79:0.403 139:1.607 199:2.319 379:3.601 679:4.617 1279:5.204 2479:5.314 4025:5.316 4045:4.970 4095:3.927
+  max |crown - dt1 run| engine grid 5mm/16, dt 2 s, 10 ramp segs: 5.43 nm
+  max |crown - dt1 run| engine grid, dt 1 s, 10 segs: 0.00 nm
+  max |crown - dt1 run| engine grid, dt 2 s, 40 segs: 1.01 nm
+  max |crown - dt1 run| coarse 10mm/12, dt 2 s, 10 segs: 16.77 nm
+  max |crown - dt1 run| engine grid, dt 10 s, 10 segs: 5.43 nm
+{"time_s": 0.0, "crown_um": 0.0, "pointwise": {"kiss_kN": 648.0790372081005, "bend_kN": 354.37561999429767, "status": "FOUND", "solves": 7, "sec": 1.344130039215088}, "kernel": {"kiss_kN": 654.8647069526793, "bend_kN": 357.44227459059005, "status": "FOUND", "solves": 15, "sec": 1.3395557403564453}}
+{"time_s": 60.0, "crown_um": 0.043, "pointwise": {"kiss_kN": 646.5598192853871, "bend_kN": 353.94013538732867, "status": "FOUND", "solves": 7, "sec": 1.2194972038269043}, "kernel": {"kiss_kN": 653.3470586951635, "bend_kN": 357.0075629661324, "status": "FOUND", "solves": 15, "sec": 1.3150653839111328}}
+{"time_s": 64.85, "crown_um": 0.075, "pointwise": {"kiss_kN": 645.3045309492683, "bend_kN": 353.61884580400294, "status": "FOUND", "solves": 7, "sec": 1.2314138412475586}, "kernel": {"kiss_kN": 652.093441954033, "bend_kN": 356.68712968457396, "status": "FOUND", "solves": 15, "sec": 1.2007825374603271}}
+{"time_s": 69.7, "crown_um": 0.148, "pointwise": {"kiss_kN": 642.4025380468565, "bend_kN": 352.86168139731706, "status": "FOUND", "solves": 7, "sec": 1.1351664066314697}, "kernel": {"kiss_kN": 649.1960694953286, "bend_kN": 355.93229632085564, "status": "FOUND", "solves": 15, "sec": 1.4726552963256836}}
+{"time_s": 74.55, "crown_um": 0.26, "pointwise": {"kiss_kN": 637.9968341515694, "bend_kN": 351.6970203676073, "status": "FOUND", "solves": 7, "sec": 1.043546199798584}, "kernel": {"kiss_kN": 644.7972889106602, "bend_kN": 354.77114335965643, "status": "FOUND", "solves": 15, "sec": 1.264333963394165}}
+{"time_s": 79.4, "crown_um": 0.403, "pointwise": {"kiss_kN": 632.544901114876, "bend_kN": 350.23057049352684, "status": "FOUND", "solves": 7, "sec": 1.318443775177002}, "kernel": {"kiss_kN": 639.3538996186429, "bend_kN": 353.30904063101354, "status": "FOUND", "solves": 15, "sec": 1.1860041618347168}}
+{"time_s": 139.4, "crown_um": 1.607, "pointwise": {"kiss_kN": 592.5956318512985, "bend_kN": 338.26185773191185, "status": "FOUND", "solves": 7, "sec": 1.1419126987457275}, "kernel": {"kiss_kN": 599.4302716895711, "bend_kN": 341.3605870496745, "status": "FOUND", "solves": 16, "sec": 1.3643040657043457}}
+{"time_s": 199.4, "crown_um": 2.319, "pointwise": {"kiss_kN": 572.1273326063377, "bend_kN": 331.28194902419614, "status": "FOUND", "solves": 9, "sec": 1.2698092460632324}, "kernel": {"kiss_kN": 578.951675545122, "bend_kN": 334.3883898002567, "status": "FOUND", "solves": 18, "sec": 1.1813879013061523}}
+{"time_s": 379.4, "crown_um": 3.601, "pointwise": {"kiss_kN": 539.5392066040562, "bend_kN": 318.78101966078, "status": "FOUND", "solves": 9, "sec": 1.3982133865356445}, "kernel": {"kiss_kN": 546.3129717661388, "bend_kN": 321.8708258458621, "status": "FOUND", "solves": 18, "sec": 1.3103985786437988}}
+{"time_s": 679.4, "crown_um": 4.617, "pointwise": {"kiss_kN": 517.946096728345, "bend_kN": 309.06286503109584, "status": "FOUND", "solves": 9, "sec": 1.4733712673187256}, "kernel": {"kiss_kN": 524.647151441393, "bend_kN": 312.1235923200915, "status": "FOUND", "solves": 18, "sec": 1.2800838947296143}}
+{"time_s": 1279.4, "crown_um": 5.204, "pointwise": {"kiss_kN": 507.98069711049493, "bend_kN": 303.64360287439473, "status": "FOUND", "solves": 9, "sec": 1.2534074783325195}, "kernel": {"kiss_kN": 514.6168981597365, "bend_kN": 306.6762556772757, "status": "FOUND", "solves": 18, "sec": 1.3787617683410645}}
+{"time_s": 2479.4, "crown_um": 5.314, "pointwise": {"kiss_kN": 506.6219696119004, "bend_kN": 302.6873489601716, "status": "FOUND", "solves": 9, "sec": 1.1920161247253418}, "kernel": {"kiss_kN": 513.239615793439, "bend_kN": 305.7115948263546, "status": "FOUND", "solves": 18, "sec": 1.2113518714904785}}
+{"time_s": 4025.17, "crown_um": 5.316, "pointwise": {"kiss_kN": 506.6053718801712, "bend_kN": 302.66769553245183, "status": "FOUND", "solves": 9, "sec": 1.3817875385284424}, "kernel": {"kiss_kN": 513.2223420829013, "bend_kN": 305.6916269973971, "status": "FOUND", "solves": 18, "sec": 1.571126937866211}}
+{"time_s": 4044.57, "crown_um": 4.97, "pointwise": {"kiss_kN": 520.1211122625961, "bend_kN": 306.21146927390976, "status": "FOUND", "solves": 9, "sec": 1.4278883934020996}, "kernel": {"kiss_kN": 526.7189879441902, "bend_kN": 309.2243680648872, "status": "FOUND", "solves": 18, "sec": 1.3981566429138184}}
+{"time_s": 4094.57, "crown_um": 3.927, "pointwise": {"kiss_kN": 554.6144672058792, "bend_kN": 316.4427486882336, "status": "FOUND", "solves": 9, "sec": 1.601181983947754}, "kernel": {"kiss_kN": 561.1904477004693, "bend_kN": 319.4391970741381, "status": "FOUND", "solves": 18, "sec": 1.2652430534362793}}
+stack along the coil: 15 times, 39.2 s

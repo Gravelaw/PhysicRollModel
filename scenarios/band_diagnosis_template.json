@@ -255,5 +255,6 @@
   "measurement": null,
   "foil_gauge_control": null,
   "mill_limits": null,
-  "recipe_checks": null
+  "recipe_checks": null,
+  "setup_check": null
 }

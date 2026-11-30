@@ -1,0 +1,1263 @@
+{
+ "source_id": "TR-BOE20",
+ "reference": "Boemer D. (2020) Numerical modeling of friction in lubricated cold rolling, PhD thesis, University of Liege; Sec. 3.1, appendix E, Tab. 5.1/5.4/5.7/5.8/P.1",
+ "url": "https://orbi.uliege.be/handle/2268/245441",
+ "read_status": "FT (text layer of the repository PDF; page 408 also checked as an image)",
+ "units": "SI; temperatures in degC; field names carry the unit",
+ "frames": {
+  "roll_speed": "mean peripheral speed of top and bottom roll (Eq. E.6)",
+  "exit_thickness": "NOT gauged: t_in/(1+elongation), Eq. E.7; elongation is the recorded channel",
+  "tension_stress": "tension load / (thickness x width), Eq. E.9; entry on t_in, exit on t_out; one width per coil is printed",
+  "roll_force_per_width": "g x rolling load [t] / strip width, Eq. E.11, g = 9.81",
+  "forward_slip": "(v_out - v_r)/v_r, Eq. 2.5; recorded channel of the mill control system",
+  "torque": "mean of top-roll and bottom-roll torque (sign corrected) divided by strip width: per ONE roll, per metre of STRIP width; N.m/m = N. Sensor position (spindle or motor) not printed",
+  "computed_not_printed": "derived here from the printed values, nominal roll radius 0.1955 m"
+ },
+ "mill": {
+  "type": "semi-industrial pilot mill, single stand, two-high configuration",
+  "work_roll_diameter_m": 0.391,
+  "work_roll_radius_m": 0.1955,
+  "barrel_width_m": 0.3,
+  "load_capacity_N": 1960000.0,
+  "max_rolling_speed_m_s": 25.0,
+  "roll_gap_range_m": [
+   5e-05,
+   0.004
+  ],
+  "strip_width_range_m": [
+   0.05,
+   0.2
+  ],
+  "mill_drive_power_W": 300000.0,
+  "coiler_power_each_W": 110000.0,
+  "tension_bridle_power_each_W": 70000.0,
+  "strip_angle_at_entry_deg": 0.7,
+  "tension_by": "tension bridles between coiler/uncoiler and stand; load by hydraulic screw",
+  "roll_youngs_modulus_Pa": {
+   "value": 210000000000.0,
+   "reason": "NOT measured: 'classical values of steel' assumed by the author in the model tables (Sec. 5.2.1)"
+  },
+  "roll_poisson_ratio": {
+   "value": 0.3,
+   "reason": "assumed by the author, as above"
+  },
+  "roll_material": {
+   "value": null,
+   "reason": "not printed"
+  },
+  "mill_modulus": {
+   "value": null,
+   "reason": "not printed"
+  }
+ },
+ "strip_materials": {
+  "S1": {
+   "grade_as_printed": "DD14 Ti grade steel, after hot rolling (EN 10111)",
+   "entry_thickness_m": 0.0028,
+   "width_m": 0.1,
+   "flow_curve_ludwik": {
+    "equation": "sigma_Y = A + B * eps_p**n   (Eq. 3.3)",
+    "A_Pa": 263000000.0,
+    "B_Pa": 338000000.0,
+    "n": 0.356
+   },
+   "flow_curve_smatch": {
+    "equation": "sigma_Y = (A + B*eps_p)*(1 - C*exp(-D*eps_p)) + E   (Eq. 3.2)",
+    "A_Pa": 451000000.0,
+    "B_Pa": 152000000.0,
+    "C": 0.3,
+    "D": 9.13,
+    "E_Pa": 0.0
+   },
+   "strain_definition": "eps = 2/sqrt(3) * ln(t_in/t_s)   (Eq. 3.1), from the coil thickness as delivered to the pilot mill; prior strain 0 in the model tables",
+   "flow_curve_test": "plane-strain compression at about 0.02 1/s",
+   "strain_rate_term": {
+    "value": null,
+    "reason": "not measured ('Thermo-viscoplastic effects were unfortunately not measured'); the author's fitted model values are under author_model_calibration"
+   },
+   "youngs_modulus_Pa": {
+    "value": 210000000000.0,
+    "reason": "assumed by the author (classical steel values)"
+   },
+   "poisson_ratio": {
+    "value": 0.3,
+    "reason": "assumed by the author"
+   },
+   "density_kg_m3": {
+    "value": 7850.0,
+    "reason": "standard value chosen by the author"
+   },
+   "specific_heat_J_kg_K": {
+    "value": 500.0,
+    "reason": "standard value chosen by the author"
+   },
+   "temper_or_prior_strain": {
+    "value": null,
+    "reason": "not printed beyond 'after hot rolling' (S1) / 'after cold rolling' (S2); yield values 'measured during the rolling process and not after the final heat treatment'"
+   }
+  },
+  "S2": {
+   "grade_as_printed": "DC06 aluminium-killed steel, after cold rolling (EN 10130)",
+   "entry_thickness_m": 0.00075,
+   "width_m": 0.075,
+   "flow_curve_ludwik": {
+    "equation": "sigma_Y = A + B * eps_p**n   (Eq. 3.3)",
+    "A_Pa": 776000000.0,
+    "B_Pa": 147000000.0,
+    "n": 1.52
+   },
+   "flow_curve_smatch": {
+    "equation": "sigma_Y = (A + B*eps_p)*(1 - C*exp(-D*eps_p)) + E   (Eq. 3.2)",
+    "A_Pa": 757000000.0,
+    "B_Pa": 156000000.0,
+    "C": 0.0,
+    "D": 0.0,
+    "E_Pa": 0.0
+   },
+   "strain_definition": "eps = 2/sqrt(3) * ln(t_in/t_s)   (Eq. 3.1), from the coil thickness as delivered to the pilot mill; prior strain 0 in the model tables",
+   "flow_curve_test": "plane-strain compression at about 0.02 1/s",
+   "strain_rate_term": {
+    "value": null,
+    "reason": "not measured ('Thermo-viscoplastic effects were unfortunately not measured'); the author's fitted model values are under author_model_calibration"
+   },
+   "youngs_modulus_Pa": {
+    "value": 210000000000.0,
+    "reason": "assumed by the author (classical steel values)"
+   },
+   "poisson_ratio": {
+    "value": 0.3,
+    "reason": "assumed by the author"
+   },
+   "density_kg_m3": {
+    "value": 7850.0,
+    "reason": "standard value chosen by the author"
+   },
+   "specific_heat_J_kg_K": {
+    "value": 500.0,
+    "reason": "standard value chosen by the author"
+   },
+   "temper_or_prior_strain": {
+    "value": null,
+    "reason": "not printed beyond 'after hot rolling' (S1) / 'after cold rolling' (S2); yield values 'measured during the rolling process and not after the final heat treatment'"
+   }
+  }
+ },
+ "lubricants": {
+  "L1": {
+   "product_name": {
+    "value": null,
+    "reason": "not printed (oils are called L1, L2, L3)"
+   },
+   "viscosity_law": "log10(eta) = log10(eta_g) - C1*(T - Tg(p))*F(p) / (C2 + (T - Tg(p))*F(p)); Tg(p) = Tg0 + A1*ln(1 + A2*p); F(p) = (1 + b1*p)**b2   (Eq. 3.4), p in MPa, T in degC",
+   "A1_degC": 102.77,
+   "A2_per_Pa": 2.2599999999999997e-10,
+   "b1_per_Pa": 5.73e-09,
+   "b2": -0.547,
+   "C1": 15.95,
+   "C2_degC": 26.98,
+   "eta_g_Pa_s": 1000000000000.0,
+   "Tg0_degC": -73.16,
+   "viscosity_at_stated_temperatures": {
+    "value": null,
+    "reason": "no single values printed; only the law and Fig. 3.5"
+   },
+   "pressure_viscosity_coefficient": {
+    "value": null,
+    "reason": "not printed; only the law"
+   },
+   "density_kg_m3_at_20degC": 910.0,
+   "solidification_as_printed": "above 200 MPa at 40 C, above 600 MPa at 75 C",
+   "computed_not_printed": {
+    "eta_Pa_s_at_p0": {
+     "40degC": 0.13205,
+     "60degC": 0.0546,
+     "75degC": 0.03214,
+     "110degC": 0.01253
+    },
+    "tangent_pressure_coefficient_per_Pa_at_p0": {
+     "40degC": 1.904e-08,
+     "60degC": 1.7e-08,
+     "75degC": 1.573e-08
+    }
+   }
+  },
+  "L3": {
+   "product_name": {
+    "value": null,
+    "reason": "not printed (oils are called L1, L2, L3)"
+   },
+   "viscosity_law": "log10(eta) = log10(eta_g) - C1*(T - Tg(p))*F(p) / (C2 + (T - Tg(p))*F(p)); Tg(p) = Tg0 + A1*ln(1 + A2*p); F(p) = (1 + b1*p)**b2   (Eq. 3.4), p in MPa, T in degC",
+   "A1_degC": 49.64,
+   "A2_per_Pa": 3.65e-10,
+   "b1_per_Pa": 5.78e-09,
+   "b2": -0.565,
+   "C1": 16.11,
+   "C2_degC": 26.0,
+   "eta_g_Pa_s": 1000000000000.0,
+   "Tg0_degC": -85.96,
+   "viscosity_at_stated_temperatures": {
+    "value": null,
+    "reason": "no single values printed; only the law and Fig. 3.5"
+   },
+   "pressure_viscosity_coefficient": {
+    "value": null,
+    "reason": "not printed; only the law"
+   },
+   "density_kg_m3_at_20degC": 910.0,
+   "solidification_as_printed": "above 200 MPa at 40 C, above 500 MPa at 75 C",
+   "computed_not_printed": {
+    "eta_Pa_s_at_p0": {
+     "40degC": 0.0443,
+     "60degC": 0.02117,
+     "75degC": 0.0135,
+     "110degC": 0.00599
+    },
+    "tangent_pressure_coefficient_per_Pa_at_p0": {
+     "40degC": 1.791e-08,
+     "60degC": 1.611e-08,
+     "75degC": 1.498e-08
+    }
+   }
+  }
+ },
+ "measurement": {
+  "channels_recorded": [
+   "time s",
+   "front tension load t",
+   "back tension load t",
+   "elongation %",
+   "forward slip %",
+   "rolling load t",
+   "top roll peripheral speed m/min",
+   "bottom roll peripheral speed m/min",
+   "top roll torque N.m",
+   "bottom roll torque N.m",
+   "strip entry temperature degC",
+   "strip exit temperature degC"
+  ],
+  "forward_slip_method": {
+   "value": null,
+   "reason": "not printed: listed only as a recorded channel of the mill control system; sensor and method are in the cited campaign documents (thesis refs [150], [188]), not read"
+  },
+  "stated_uncertainties": {
+   "value": null,
+   "reason": "none printed for any channel"
+  },
+  "reproducibility_as_printed": "Chap. 5 footnote 1: Test 4B against Test 5A at 400 m/min, nominally identical: 3 % in force, 8 % in forward slip",
+  "steady_flag": "judged by eye from the time plots; 'subjective and debatable' (app. E)"
+ },
+ "tests": [
+  {
+   "test_id": "5B",
+   "source": "appendix E.7, Tables E.19, E.20, E.21, printed page 408 (PDF page 442)",
+   "coil_number": 5,
+   "strip_material": "S2",
+   "entry_thickness_m": 0.00075,
+   "strip_width_m": 0.075,
+   "work_roll_radius_m": 0.1955,
+   "lubricant": "L3",
+   "lubrication_as_printed": "flexible lubrication by pure L3 (60 C)",
+   "application": "pure (neat) oil by the direct-application ('flexible lubrication') nozzles; no recirculated emulsion",
+   "oil_temperature_degC": 60.0,
+   "oil_flow_rate": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "roughness": {
+    "note": "rolls after coil 5, strip of coil 4; assigned from the nearest measurement, not measured in this test",
+    "Ra_roll_top_m_as_printed": 6.51e-07,
+    "Ra_roll_bottom_m_as_printed": 6.17e-07,
+    "Ra_strip_m": 1.01e-07,
+    "Rq_roll_m_triangular": 7.319999999999999e-07,
+    "Rq_strip_m_triangular": 1.17e-07,
+    "Rq_composite_m_triangular": 7.41e-07,
+    "Rq_roll_m_christensen": 7.729999999999999e-07,
+    "Rq_strip_m_christensen": 1.23e-07,
+    "Rq_composite_m_christensen": 7.83e-07,
+    "peak_count_roll_top_per_m": 10300.0,
+    "peak_count_roll_bottom_per_m": 9200.0,
+    "peak_count_strip_per_m": 0.0,
+    "peak_count_composite_per_m": 9750.0,
+    "asperity_half_spacing_m": 5.128e-05,
+    "top_bottom_labels": "as printed in appendix E; Table 3.2 prints the same pair with top and bottom exchanged for this roll measurement"
+   },
+   "exit_gauge_measured": {
+    "value": null,
+    "reason": "not measured; exit thickness is computed from the elongation"
+   },
+   "motor_power": {
+    "value": null,
+    "reason": "not printed; only roll torque"
+   },
+   "roll_temperature": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "author_model_calibration": {
+    "where": "Tab. 5.4 (Test 5B-4)",
+    "mu_C_boundary": 0.11,
+    "thermal_softening_m": 0.65,
+    "viscoplasticity": "off",
+    "oil_temperature_degC": 65,
+    "note": "fitted by the thesis author to these tests with his mixed-lubrication model; NOT measured"
+   },
+   "points": [
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_16.26.43",
+     "roll_speed_m_s": 8.303,
+     "roll_speed_m_min_as_printed": 498.2,
+     "elongation": 0.3,
+     "reduction": 0.231,
+     "exit_thickness_m": 0.000577,
+     "entry_tension_stress_Pa": 113200000,
+     "exit_tension_stress_Pa": 189000000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 111,
+     "strip_mean_temperature_degC": 68,
+     "roll_force_per_width_N_per_m": 7061000,
+     "rolling_load_mass_kg": 54000,
+     "forward_slip": 0.0359,
+     "torque_per_roll_per_strip_width_N": 16400,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6367.5,
+      "exit_tension_force_N": 8179.0,
+      "rolling_load_N": 529740,
+      "torque_per_roll_N_m": 1230.0,
+      "torque_both_rolls_N_m": 2460.0,
+      "roll_drive_power_both_rolls_W": 104478,
+      "lever_arm_m": 0.002657,
+      "lever_arm_over_undeformed_arc": 0.457
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_16.26.43",
+     "roll_speed_m_s": 6.647,
+     "roll_speed_m_min_as_printed": 398.8,
+     "elongation": 0.299,
+     "reduction": 0.23,
+     "exit_thickness_m": 0.000577,
+     "entry_tension_stress_Pa": 117300000,
+     "exit_tension_stress_Pa": 187300000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 108,
+     "strip_mean_temperature_degC": 67,
+     "roll_force_per_width_N_per_m": 7172000,
+     "rolling_load_mass_kg": 54800,
+     "forward_slip": 0.0397,
+     "torque_per_roll_per_strip_width_N": 16600,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6598.1,
+      "exit_tension_force_N": 8105.4,
+      "rolling_load_N": 537588,
+      "torque_per_roll_N_m": 1245.0,
+      "torque_both_rolls_N_m": 2490.0,
+      "roll_drive_power_both_rolls_W": 84660,
+      "lever_arm_m": 0.002588,
+      "lever_arm_over_undeformed_arc": 0.445
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_16.26.43",
+     "roll_speed_m_s": 4.964,
+     "roll_speed_m_min_as_printed": 297.8,
+     "elongation": 0.293,
+     "reduction": 0.227,
+     "exit_thickness_m": 0.00058,
+     "entry_tension_stress_Pa": 116700000,
+     "exit_tension_stress_Pa": 185300000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 104,
+     "strip_mean_temperature_degC": 65,
+     "roll_force_per_width_N_per_m": 7372000,
+     "rolling_load_mass_kg": 56400,
+     "forward_slip": 0.0456,
+     "torque_per_roll_per_strip_width_N": 16900,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6564.4,
+      "exit_tension_force_N": 8060.5,
+      "rolling_load_N": 553284,
+      "torque_per_roll_N_m": 1267.5,
+      "torque_both_rolls_N_m": 2535.0,
+      "roll_drive_power_both_rolls_W": 64367,
+      "lever_arm_m": 0.002557,
+      "lever_arm_over_undeformed_arc": 0.444
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_16.26.43",
+     "roll_speed_m_s": 3.291,
+     "roll_speed_m_min_as_printed": 197.5,
+     "elongation": 0.284,
+     "reduction": 0.221,
+     "exit_thickness_m": 0.000584,
+     "entry_tension_stress_Pa": 122000000,
+     "exit_tension_stress_Pa": 184300000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 94,
+     "strip_mean_temperature_degC": 60,
+     "roll_force_per_width_N_per_m": 7655000,
+     "rolling_load_mass_kg": 58500,
+     "forward_slip": 0.0531,
+     "torque_per_roll_per_strip_width_N": 17000,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6862.5,
+      "exit_tension_force_N": 8072.3,
+      "rolling_load_N": 573885,
+      "torque_per_roll_N_m": 1275.0,
+      "torque_both_rolls_N_m": 2550.0,
+      "roll_drive_power_both_rolls_W": 42926,
+      "lever_arm_m": 0.002427,
+      "lever_arm_over_undeformed_arc": 0.426
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_16.26.43",
+     "roll_speed_m_s": 1.633,
+     "roll_speed_m_min_as_printed": 98.0,
+     "elongation": 0.295,
+     "reduction": 0.228,
+     "exit_thickness_m": 0.000579,
+     "entry_tension_stress_Pa": 119600000,
+     "exit_tension_stress_Pa": 180000000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 82,
+     "strip_mean_temperature_degC": 54,
+     "roll_force_per_width_N_per_m": 8801000,
+     "rolling_load_mass_kg": 67300,
+     "forward_slip": 0.0669,
+     "torque_per_roll_per_strip_width_N": 19300,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6727.5,
+      "exit_tension_force_N": 7816.5,
+      "rolling_load_N": 660213,
+      "torque_per_roll_N_m": 1447.5,
+      "torque_both_rolls_N_m": 2895.0,
+      "roll_drive_power_both_rolls_W": 24182,
+      "lever_arm_m": 0.002354,
+      "lever_arm_over_undeformed_arc": 0.407
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_16.26.43",
+     "roll_speed_m_s": 0.794,
+     "roll_speed_m_min_as_printed": 47.6,
+     "elongation": 0.295,
+     "reduction": 0.228,
+     "exit_thickness_m": 0.000579,
+     "entry_tension_stress_Pa": 117400000,
+     "exit_tension_stress_Pa": 183000000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 63,
+     "strip_mean_temperature_degC": 44,
+     "roll_force_per_width_N_per_m": 9836000,
+     "rolling_load_mass_kg": 75200,
+     "forward_slip": 0.0775,
+     "torque_per_roll_per_strip_width_N": 20800,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6603.8,
+      "exit_tension_force_N": 7946.8,
+      "rolling_load_N": 737712,
+      "torque_per_roll_N_m": 1560.0,
+      "torque_both_rolls_N_m": 3120.0,
+      "roll_drive_power_both_rolls_W": 12672,
+      "lever_arm_m": 0.002293,
+      "lever_arm_over_undeformed_arc": 0.397
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_16.26.43",
+     "roll_speed_m_s": 0.375,
+     "roll_speed_m_min_as_printed": 22.5,
+     "elongation": 0.297,
+     "reduction": 0.229,
+     "exit_thickness_m": 0.000578,
+     "entry_tension_stress_Pa": 120500000,
+     "exit_tension_stress_Pa": 199900000,
+     "strip_entry_temperature_degC": 26,
+     "strip_exit_temperature_degC": 40,
+     "strip_mean_temperature_degC": 33,
+     "roll_force_per_width_N_per_m": 10713000,
+     "rolling_load_mass_kg": 81900,
+     "forward_slip": 0.0869,
+     "torque_per_roll_per_strip_width_N": 21600,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6778.1,
+      "exit_tension_force_N": 8665.7,
+      "rolling_load_N": 803439,
+      "torque_per_roll_N_m": 1620.0,
+      "torque_both_rolls_N_m": 3240.0,
+      "roll_drive_power_both_rolls_W": 6215,
+      "lever_arm_m": 0.002246,
+      "lever_arm_over_undeformed_arc": 0.387
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-05_17.44.35",
+     "roll_speed_m_s": 0.371,
+     "roll_speed_m_min_as_printed": 22.2,
+     "elongation": 0.301,
+     "reduction": 0.232,
+     "exit_thickness_m": 0.000576,
+     "entry_tension_stress_Pa": 120200000,
+     "exit_tension_stress_Pa": 198000000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 53,
+     "strip_mean_temperature_degC": 39,
+     "roll_force_per_width_N_per_m": 10753000,
+     "rolling_load_mass_kg": 82200,
+     "forward_slip": 0.0879,
+     "torque_per_roll_per_strip_width_N": 21600,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6761.2,
+      "exit_tension_force_N": 8553.6,
+      "rolling_load_N": 806382,
+      "torque_per_roll_N_m": 1620.0,
+      "torque_both_rolls_N_m": 3240.0,
+      "roll_drive_power_both_rolls_W": 6149,
+      "lever_arm_m": 0.002226,
+      "lever_arm_over_undeformed_arc": 0.382
+     }
+    }
+   ]
+  },
+  {
+   "test_id": "10B",
+   "source": "appendix E.13, Tables E.37, E.38, E.39, printed page 414 (PDF page 448)",
+   "coil_number": 10,
+   "strip_material": "S2",
+   "entry_thickness_m": 0.00075,
+   "strip_width_m": 0.075,
+   "work_roll_radius_m": 0.1955,
+   "lubricant": "L1",
+   "lubrication_as_printed": "flexible lubrication by pure L1 (60 C)",
+   "application": "pure (neat) oil by the direct-application ('flexible lubrication') nozzles; no recirculated emulsion",
+   "oil_temperature_degC": 60.0,
+   "oil_flow_rate": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "roughness": {
+    "note": "rolls after coil 11, strip of coil 4; assigned from the nearest measurement, not measured in this test",
+    "Ra_roll_top_m_as_printed": 5.769999999999999e-07,
+    "Ra_roll_bottom_m_as_printed": 5.629999999999999e-07,
+    "Ra_strip_m": 1.01e-07,
+    "Rq_roll_m_triangular": 6.58e-07,
+    "Rq_strip_m_triangular": 1.17e-07,
+    "Rq_composite_m_triangular": 6.68e-07,
+    "Rq_roll_m_christensen": 6.949999999999999e-07,
+    "Rq_strip_m_christensen": 1.23e-07,
+    "Rq_composite_m_christensen": 7.059999999999999e-07,
+    "peak_count_roll_top_per_m": 7300.0,
+    "peak_count_roll_bottom_per_m": 7500.0,
+    "peak_count_strip_per_m": 0.0,
+    "peak_count_composite_per_m": 7400.0,
+    "asperity_half_spacing_m": 6.756999999999999e-05,
+    "top_bottom_labels": "as printed in appendix E; Table 3.2 prints the same pair with top and bottom exchanged for this roll measurement"
+   },
+   "exit_gauge_measured": {
+    "value": null,
+    "reason": "not measured; exit thickness is computed from the elongation"
+   },
+   "motor_power": {
+    "value": null,
+    "reason": "not printed; only roll torque"
+   },
+   "roll_temperature": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "author_model_calibration": {
+    "where": "Tab. P.1 (Test 10B-4)",
+    "mu_C_boundary": 0.11,
+    "thermal_softening_m": 0.65,
+    "viscoplasticity": "off",
+    "oil_temperature_degC": 65,
+    "note": "fitted by the thesis author to these tests with his mixed-lubrication model; NOT measured"
+   },
+   "points": [
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-07_15.20.05",
+     "roll_speed_m_s": 8.311,
+     "roll_speed_m_min_as_printed": 498.7,
+     "elongation": 0.301,
+     "reduction": 0.231,
+     "exit_thickness_m": 0.000576,
+     "entry_tension_stress_Pa": 113200000,
+     "exit_tension_stress_Pa": 188100000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 103,
+     "strip_mean_temperature_degC": 64,
+     "roll_force_per_width_N_per_m": 6756000,
+     "rolling_load_mass_kg": 51700,
+     "forward_slip": 0.0269,
+     "torque_per_roll_per_strip_width_N": 15600,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6367.5,
+      "exit_tension_force_N": 8125.9,
+      "rolling_load_N": 507177,
+      "torque_per_roll_N_m": 1170.0,
+      "torque_both_rolls_N_m": 2340.0,
+      "roll_drive_power_both_rolls_W": 99477,
+      "lever_arm_m": 0.002648,
+      "lever_arm_over_undeformed_arc": 0.454
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-07_15.20.05",
+     "roll_speed_m_s": 6.632,
+     "roll_speed_m_min_as_printed": 397.9,
+     "elongation": 0.3,
+     "reduction": 0.231,
+     "exit_thickness_m": 0.000577,
+     "entry_tension_stress_Pa": 116400000,
+     "exit_tension_stress_Pa": 187200000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 100,
+     "strip_mean_temperature_degC": 62,
+     "roll_force_per_width_N_per_m": 6679000,
+     "rolling_load_mass_kg": 51100,
+     "forward_slip": 0.0265,
+     "torque_per_roll_per_strip_width_N": 15500,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6547.5,
+      "exit_tension_force_N": 8101.1,
+      "rolling_load_N": 501291,
+      "torque_per_roll_N_m": 1162.5,
+      "torque_both_rolls_N_m": 2325.0,
+      "roll_drive_power_both_rolls_W": 78872,
+      "lever_arm_m": 0.002624,
+      "lever_arm_over_undeformed_arc": 0.451
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-07_15.20.05",
+     "roll_speed_m_s": 4.964,
+     "roll_speed_m_min_as_printed": 297.8,
+     "elongation": 0.294,
+     "reduction": 0.227,
+     "exit_thickness_m": 0.00058,
+     "entry_tension_stress_Pa": 121000000,
+     "exit_tension_stress_Pa": 186800000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 93,
+     "strip_mean_temperature_degC": 59,
+     "roll_force_per_width_N_per_m": 6555000,
+     "rolling_load_mass_kg": 50100,
+     "forward_slip": 0.0262,
+     "torque_per_roll_per_strip_width_N": 15400,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6806.2,
+      "exit_tension_force_N": 8125.8,
+      "rolling_load_N": 491481,
+      "torque_per_roll_N_m": 1155.0,
+      "torque_both_rolls_N_m": 2310.0,
+      "roll_drive_power_both_rolls_W": 58654,
+      "lever_arm_m": 0.002612,
+      "lever_arm_over_undeformed_arc": 0.453
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-07_15.20.05",
+     "roll_speed_m_s": 3.297,
+     "roll_speed_m_min_as_printed": 197.8,
+     "elongation": 0.295,
+     "reduction": 0.228,
+     "exit_thickness_m": 0.000579,
+     "entry_tension_stress_Pa": 120000000,
+     "exit_tension_stress_Pa": 184800000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 82,
+     "strip_mean_temperature_degC": 53,
+     "roll_force_per_width_N_per_m": 6587000,
+     "rolling_load_mass_kg": 50400,
+     "forward_slip": 0.0318,
+     "torque_per_roll_per_strip_width_N": 15200,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6750.0,
+      "exit_tension_force_N": 8024.9,
+      "rolling_load_N": 494424,
+      "torque_per_roll_N_m": 1140.0,
+      "torque_both_rolls_N_m": 2280.0,
+      "roll_drive_power_both_rolls_W": 38451,
+      "lever_arm_m": 0.00256,
+      "lever_arm_over_undeformed_arc": 0.443
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-07_15.20.05",
+     "roll_speed_m_s": 1.623,
+     "roll_speed_m_min_as_printed": 97.4,
+     "elongation": 0.283,
+     "reduction": 0.22,
+     "exit_thickness_m": 0.000585,
+     "entry_tension_stress_Pa": 116400000,
+     "exit_tension_stress_Pa": 178600000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 55,
+     "strip_mean_temperature_degC": 40,
+     "roll_force_per_width_N_per_m": 7034000,
+     "rolling_load_mass_kg": 53800,
+     "forward_slip": 0.0493,
+     "torque_per_roll_per_strip_width_N": 15500,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6547.5,
+      "exit_tension_force_N": 7836.1,
+      "rolling_load_N": 527778,
+      "torque_per_roll_N_m": 1162.5,
+      "torque_both_rolls_N_m": 2325.0,
+      "roll_drive_power_both_rolls_W": 19302,
+      "lever_arm_m": 0.002442,
+      "lever_arm_over_undeformed_arc": 0.43
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-07_15.20.05",
+     "roll_speed_m_s": 0.792,
+     "roll_speed_m_min_as_printed": 47.5,
+     "elongation": 0.3,
+     "reduction": 0.231,
+     "exit_thickness_m": 0.000577,
+     "entry_tension_stress_Pa": 118500000,
+     "exit_tension_stress_Pa": 186600000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 38,
+     "strip_mean_temperature_degC": 32,
+     "roll_force_per_width_N_per_m": 7885000,
+     "rolling_load_mass_kg": 60300,
+     "forward_slip": 0.0659,
+     "torque_per_roll_per_strip_width_N": 17200,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6665.6,
+      "exit_tension_force_N": 8075.1,
+      "rolling_load_N": 591543,
+      "torque_per_roll_N_m": 1290.0,
+      "torque_both_rolls_N_m": 2580.0,
+      "roll_drive_power_both_rolls_W": 10452,
+      "lever_arm_m": 0.002414,
+      "lever_arm_over_undeformed_arc": 0.415
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-07_15.20.05",
+     "roll_speed_m_s": 0.373,
+     "roll_speed_m_min_as_printed": 22.4,
+     "elongation": 0.301,
+     "reduction": 0.231,
+     "exit_thickness_m": 0.000576,
+     "entry_tension_stress_Pa": 122100000,
+     "exit_tension_stress_Pa": 200100000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 31,
+     "strip_mean_temperature_degC": 28,
+     "roll_force_per_width_N_per_m": 8768000,
+     "rolling_load_mass_kg": 67000,
+     "forward_slip": 0.0784,
+     "torque_per_roll_per_strip_width_N": 18300,
+     "computed_not_printed": {
+      "entry_tension_force_N": 6868.1,
+      "exit_tension_force_N": 8644.3,
+      "rolling_load_N": 657270,
+      "torque_per_roll_N_m": 1372.5,
+      "torque_both_rolls_N_m": 2745.0,
+      "roll_drive_power_both_rolls_W": 5237,
+      "lever_arm_m": 0.002351,
+      "lever_arm_over_undeformed_arc": 0.403
+     }
+    }
+   ]
+  },
+  {
+   "test_id": "6",
+   "source": "appendix E.8, Tables E.22, E.23, E.24, printed page 409 (PDF page 443)",
+   "coil_number": 6,
+   "strip_material": "S1",
+   "entry_thickness_m": 0.0028,
+   "strip_width_m": 0.1,
+   "work_roll_radius_m": 0.1955,
+   "lubricant": "L3",
+   "lubrication_as_printed": "flexible lubrication by pure L3 (60 C)",
+   "application": "pure (neat) oil by the direct-application ('flexible lubrication') nozzles; no recirculated emulsion",
+   "oil_temperature_degC": 60.0,
+   "oil_flow_rate": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "roughness": {
+    "note": "rolls after coil 5, strip of coil 2; assigned from the nearest measurement, not measured in this test",
+    "Ra_roll_top_m_as_printed": 6.51e-07,
+    "Ra_roll_bottom_m_as_printed": 6.17e-07,
+    "Ra_strip_m": 1.5049999999999998e-06,
+    "Rq_roll_m_triangular": 7.319999999999999e-07,
+    "Rq_strip_m_triangular": 1.738e-06,
+    "Rq_composite_m_triangular": 1.8859999999999998e-06,
+    "Rq_roll_m_christensen": 7.729999999999999e-07,
+    "Rq_strip_m_christensen": 1.8349999999999998e-06,
+    "Rq_composite_m_christensen": 1.991e-06,
+    "peak_count_roll_top_per_m": 10300.0,
+    "peak_count_roll_bottom_per_m": 9200.0,
+    "peak_count_strip_per_m": 7500.0,
+    "peak_count_composite_per_m": 8770.0,
+    "asperity_half_spacing_m": 5.6999999999999996e-05,
+    "top_bottom_labels": "as printed in appendix E; Table 3.2 prints the same pair with top and bottom exchanged for this roll measurement"
+   },
+   "exit_gauge_measured": {
+    "value": null,
+    "reason": "not measured; exit thickness is computed from the elongation"
+   },
+   "motor_power": {
+    "value": null,
+    "reason": "not printed; only roll torque"
+   },
+   "roll_temperature": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "author_model_calibration": {
+    "where": "Sec. 5.4.3 text (Tab. 5.7 prints the start set: mu_C 0.11, both off)",
+    "mu_C_boundary": 0.08,
+    "thermal_softening_m": 0.48,
+    "viscoplasticity_eta_s": 0.06,
+    "oil_temperature_degC": 60,
+    "note": "fitted by the thesis author to these tests with his mixed-lubrication model; NOT measured"
+   },
+   "points": [
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-06_11.01.26",
+     "roll_speed_m_s": 6.643,
+     "roll_speed_m_min_as_printed": 398.6,
+     "elongation": 0.297,
+     "reduction": 0.229,
+     "exit_thickness_m": 0.002158,
+     "entry_tension_stress_Pa": 37400000,
+     "exit_tension_stress_Pa": 119900000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 86,
+     "strip_mean_temperature_degC": 56,
+     "roll_force_per_width_N_per_m": 6885000,
+     "rolling_load_mass_kg": 70200,
+     "forward_slip": 0.0339,
+     "torque_per_roll_per_strip_width_N": 22300,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10472.0,
+      "exit_tension_force_N": 25874.4,
+      "rolling_load_N": 688662,
+      "torque_per_roll_N_m": 2230.0,
+      "torque_both_rolls_N_m": 4460.0,
+      "roll_drive_power_both_rolls_W": 151549,
+      "lever_arm_m": 0.005426,
+      "lever_arm_over_undeformed_arc": 0.484
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-06_11.01.26",
+     "roll_speed_m_s": 4.972,
+     "roll_speed_m_min_as_printed": 298.3,
+     "elongation": 0.3,
+     "reduction": 0.231,
+     "exit_thickness_m": 0.002154,
+     "entry_tension_stress_Pa": 37600000,
+     "exit_tension_stress_Pa": 119800000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 83,
+     "strip_mean_temperature_degC": 54,
+     "roll_force_per_width_N_per_m": 6816000,
+     "rolling_load_mass_kg": 69500,
+     "forward_slip": 0.0339,
+     "torque_per_roll_per_strip_width_N": 22100,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10528.0,
+      "exit_tension_force_N": 25804.9,
+      "rolling_load_N": 681795,
+      "torque_per_roll_N_m": 2210.0,
+      "torque_both_rolls_N_m": 4420.0,
+      "roll_drive_power_both_rolls_W": 112410,
+      "lever_arm_m": 0.005433,
+      "lever_arm_over_undeformed_arc": 0.483
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-06_11.01.26",
+     "roll_speed_m_s": 3.297,
+     "roll_speed_m_min_as_printed": 197.8,
+     "elongation": 0.305,
+     "reduction": 0.234,
+     "exit_thickness_m": 0.002146,
+     "entry_tension_stress_Pa": 36600000,
+     "exit_tension_stress_Pa": 120300000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 80,
+     "strip_mean_temperature_degC": 53,
+     "roll_force_per_width_N_per_m": 6767000,
+     "rolling_load_mass_kg": 69000,
+     "forward_slip": 0.0359,
+     "torque_per_roll_per_strip_width_N": 21500,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10248.0,
+      "exit_tension_force_N": 25816.4,
+      "rolling_load_N": 676890,
+      "torque_per_roll_N_m": 2150.0,
+      "torque_both_rolls_N_m": 4300.0,
+      "roll_drive_power_both_rolls_W": 72517,
+      "lever_arm_m": 0.005426,
+      "lever_arm_over_undeformed_arc": 0.48
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-06_11.01.26",
+     "roll_speed_m_s": 1.629,
+     "roll_speed_m_min_as_printed": 97.7,
+     "elongation": 0.303,
+     "reduction": 0.233,
+     "exit_thickness_m": 0.002148,
+     "entry_tension_stress_Pa": 37900000,
+     "exit_tension_stress_Pa": 117900000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 75,
+     "strip_mean_temperature_degC": 50,
+     "roll_force_per_width_N_per_m": 6566000,
+     "rolling_load_mass_kg": 66900,
+     "forward_slip": 0.0373,
+     "torque_per_roll_per_strip_width_N": 20800,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10612.0,
+      "exit_tension_force_N": 25324.9,
+      "rolling_load_N": 656289,
+      "torque_per_roll_N_m": 2080.0,
+      "torque_both_rolls_N_m": 4160.0,
+      "roll_drive_power_both_rolls_W": 34663,
+      "lever_arm_m": 0.005358,
+      "lever_arm_over_undeformed_arc": 0.475
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-06_11.01.26",
+     "roll_speed_m_s": 0.791,
+     "roll_speed_m_min_as_printed": 47.5,
+     "elongation": 0.299,
+     "reduction": 0.23,
+     "exit_thickness_m": 0.002155,
+     "entry_tension_stress_Pa": 37300000,
+     "exit_tension_stress_Pa": 117500000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 70,
+     "strip_mean_temperature_degC": 47,
+     "roll_force_per_width_N_per_m": 6361000,
+     "rolling_load_mass_kg": 64800,
+     "forward_slip": 0.0424,
+     "torque_per_roll_per_strip_width_N": 19000,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10444.0,
+      "exit_tension_force_N": 25321.2,
+      "rolling_load_N": 635688,
+      "torque_per_roll_N_m": 1900.0,
+      "torque_both_rolls_N_m": 3800.0,
+      "roll_drive_power_both_rolls_W": 15375,
+      "lever_arm_m": 0.005273,
+      "lever_arm_over_undeformed_arc": 0.47
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-06_11.01.26",
+     "roll_speed_m_s": 0.379,
+     "roll_speed_m_min_as_printed": 22.7,
+     "elongation": 0.297,
+     "reduction": 0.229,
+     "exit_thickness_m": 0.002158,
+     "entry_tension_stress_Pa": 43700000,
+     "exit_tension_stress_Pa": 115800000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 66,
+     "strip_mean_temperature_degC": 46,
+     "roll_force_per_width_N_per_m": 6138000,
+     "rolling_load_mass_kg": 62600,
+     "forward_slip": 0.0429,
+     "torque_per_roll_per_strip_width_N": 19600,
+     "computed_not_printed": {
+      "entry_tension_force_N": 12236.0,
+      "exit_tension_force_N": 24989.6,
+      "rolling_load_N": 614106,
+      "torque_per_roll_N_m": 1960.0,
+      "torque_both_rolls_N_m": 3920.0,
+      "roll_drive_power_both_rolls_W": 7599,
+      "lever_arm_m": 0.005224,
+      "lever_arm_over_undeformed_arc": 0.466
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-06_11.11.28",
+     "roll_speed_m_s": 0.377,
+     "roll_speed_m_min_as_printed": 22.6,
+     "elongation": 0.297,
+     "reduction": 0.229,
+     "exit_thickness_m": 0.002159,
+     "entry_tension_stress_Pa": 44500000,
+     "exit_tension_stress_Pa": 115500000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 63,
+     "strip_mean_temperature_degC": 44,
+     "roll_force_per_width_N_per_m": 6115000,
+     "rolling_load_mass_kg": 62300,
+     "forward_slip": 0.0432,
+     "torque_per_roll_per_strip_width_N": 19700,
+     "computed_not_printed": {
+      "entry_tension_force_N": 12460.0,
+      "exit_tension_force_N": 24936.5,
+      "rolling_load_N": 611163,
+      "torque_per_roll_N_m": 1970.0,
+      "torque_both_rolls_N_m": 3940.0,
+      "roll_drive_power_both_rolls_W": 7598,
+      "lever_arm_m": 0.005216,
+      "lever_arm_over_undeformed_arc": 0.466
+     }
+    }
+   ]
+  },
+  {
+   "test_id": "11",
+   "source": "appendix E.14, Tables E.40, E.41, E.42, printed page 415 (PDF page 449)",
+   "coil_number": 11,
+   "strip_material": "S1",
+   "entry_thickness_m": 0.0028,
+   "strip_width_m": 0.1,
+   "work_roll_radius_m": 0.1955,
+   "lubricant": "L1",
+   "lubrication_as_printed": "flexible lubrication by pure L1 (60 C)",
+   "application": "pure (neat) oil by the direct-application ('flexible lubrication') nozzles; no recirculated emulsion",
+   "oil_temperature_degC": 60.0,
+   "oil_flow_rate": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "roughness": {
+    "note": "rolls after coil 11, strip of coil 2; assigned from the nearest measurement, not measured in this test",
+    "Ra_roll_top_m_as_printed": 5.769999999999999e-07,
+    "Ra_roll_bottom_m_as_printed": 5.629999999999999e-07,
+    "Ra_strip_m": 1.5049999999999998e-06,
+    "Rq_roll_m_triangular": 6.58e-07,
+    "Rq_strip_m_triangular": 1.738e-06,
+    "Rq_composite_m_triangular": 1.858e-06,
+    "Rq_roll_m_christensen": 6.949999999999999e-07,
+    "Rq_strip_m_christensen": 1.8349999999999998e-06,
+    "Rq_composite_m_christensen": 1.962e-06,
+    "peak_count_roll_top_per_m": 7300.0,
+    "peak_count_roll_bottom_per_m": 7500.0,
+    "peak_count_strip_per_m": 7500.0,
+    "peak_count_composite_per_m": 7450.0,
+    "asperity_half_spacing_m": 6.711e-05,
+    "top_bottom_labels": "as printed in appendix E; Table 3.2 prints the same pair with top and bottom exchanged for this roll measurement"
+   },
+   "exit_gauge_measured": {
+    "value": null,
+    "reason": "not measured; exit thickness is computed from the elongation"
+   },
+   "motor_power": {
+    "value": null,
+    "reason": "not printed; only roll torque"
+   },
+   "roll_temperature": {
+    "value": null,
+    "reason": "not printed"
+   },
+   "author_model_calibration": {
+    "where": "Tab. 5.8 (Test 11-3)",
+    "mu_C_boundary": 0.08,
+    "thermal_softening_m": 0.48,
+    "viscoplasticity_eta_s": 0.06,
+    "oil_temperature_degC": 60,
+    "note": "fitted by the thesis author to these tests with his mixed-lubrication model; NOT measured"
+   },
+   "points": [
+    {
+     "steady_flag_as_printed": "No (sigma_in)",
+     "data_file": "2014-03-10_14.51.03",
+     "roll_speed_m_s": 6.641,
+     "roll_speed_m_min_as_printed": 398.4,
+     "elongation": 0.294,
+     "reduction": 0.227,
+     "exit_thickness_m": 0.002164,
+     "entry_tension_stress_Pa": 39400000,
+     "exit_tension_stress_Pa": 118500000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 95,
+     "strip_mean_temperature_degC": 60,
+     "roll_force_per_width_N_per_m": 6663000,
+     "rolling_load_mass_kg": 67900,
+     "forward_slip": 0.024,
+     "torque_per_roll_per_strip_width_N": 22100,
+     "computed_not_printed": {
+      "entry_tension_force_N": 11032.0,
+      "exit_tension_force_N": 25643.4,
+      "rolling_load_N": 666099,
+      "torque_per_roll_N_m": 2210.0,
+      "torque_both_rolls_N_m": 4420.0,
+      "roll_drive_power_both_rolls_W": 150144,
+      "lever_arm_m": 0.00546,
+      "lever_arm_over_undeformed_arc": 0.49
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-10_14.51.03",
+     "roll_speed_m_s": 4.974,
+     "roll_speed_m_min_as_printed": 298.4,
+     "elongation": 0.301,
+     "reduction": 0.231,
+     "exit_thickness_m": 0.002153,
+     "entry_tension_stress_Pa": 36500000,
+     "exit_tension_stress_Pa": 119000000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 94,
+     "strip_mean_temperature_degC": 60,
+     "roll_force_per_width_N_per_m": 6636000,
+     "rolling_load_mass_kg": 67600,
+     "forward_slip": 0.0247,
+     "torque_per_roll_per_strip_width_N": 21300,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10220.0,
+      "exit_tension_force_N": 25620.7,
+      "rolling_load_N": 663156,
+      "torque_per_roll_N_m": 2130.0,
+      "torque_both_rolls_N_m": 4260.0,
+      "roll_drive_power_both_rolls_W": 108385,
+      "lever_arm_m": 0.005478,
+      "lever_arm_over_undeformed_arc": 0.487
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-10_14.51.03",
+     "roll_speed_m_s": 3.295,
+     "roll_speed_m_min_as_printed": 197.7,
+     "elongation": 0.305,
+     "reduction": 0.234,
+     "exit_thickness_m": 0.002146,
+     "entry_tension_stress_Pa": 37200000,
+     "exit_tension_stress_Pa": 118700000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 90,
+     "strip_mean_temperature_degC": 58,
+     "roll_force_per_width_N_per_m": 6555000,
+     "rolling_load_mass_kg": 66800,
+     "forward_slip": 0.0246,
+     "torque_per_roll_per_strip_width_N": 21000,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10416.0,
+      "exit_tension_force_N": 25473.0,
+      "rolling_load_N": 655308,
+      "torque_per_roll_N_m": 2100.0,
+      "torque_both_rolls_N_m": 4200.0,
+      "roll_drive_power_both_rolls_W": 70788,
+      "lever_arm_m": 0.005449,
+      "lever_arm_over_undeformed_arc": 0.482
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-10_14.51.03",
+     "roll_speed_m_s": 1.621,
+     "roll_speed_m_min_as_printed": 97.2,
+     "elongation": 0.304,
+     "reduction": 0.233,
+     "exit_thickness_m": 0.002148,
+     "entry_tension_stress_Pa": 37200000,
+     "exit_tension_stress_Pa": 117900000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 84,
+     "strip_mean_temperature_degC": 55,
+     "roll_force_per_width_N_per_m": 6380000,
+     "rolling_load_mass_kg": 65000,
+     "forward_slip": 0.0284,
+     "torque_per_roll_per_strip_width_N": 19900,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10416.0,
+      "exit_tension_force_N": 25324.9,
+      "rolling_load_N": 637650,
+      "torque_per_roll_N_m": 1990.0,
+      "torque_both_rolls_N_m": 3980.0,
+      "roll_drive_power_both_rolls_W": 33000,
+      "lever_arm_m": 0.005403,
+      "lever_arm_over_undeformed_arc": 0.479
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-10_14.51.03",
+     "roll_speed_m_s": 0.789,
+     "roll_speed_m_min_as_printed": 47.4,
+     "elongation": 0.299,
+     "reduction": 0.23,
+     "exit_thickness_m": 0.002156,
+     "entry_tension_stress_Pa": 37300000,
+     "exit_tension_stress_Pa": 117500000,
+     "strip_entry_temperature_degC": 25,
+     "strip_exit_temperature_degC": 75,
+     "strip_mean_temperature_degC": 50,
+     "roll_force_per_width_N_per_m": 6170000,
+     "rolling_load_mass_kg": 62900,
+     "forward_slip": 0.0332,
+     "torque_per_roll_per_strip_width_N": 18300,
+     "computed_not_printed": {
+      "entry_tension_force_N": 10444.0,
+      "exit_tension_force_N": 25333.0,
+      "rolling_load_N": 617049,
+      "torque_per_roll_N_m": 1830.0,
+      "torque_both_rolls_N_m": 3660.0,
+      "roll_drive_power_both_rolls_W": 14771,
+      "lever_arm_m": 0.005325,
+      "lever_arm_over_undeformed_arc": 0.475
+     }
+    },
+    {
+     "steady_flag_as_printed": "Yes",
+     "data_file": "2014-03-10_14.51.03",
+     "roll_speed_m_s": 0.371,
+     "roll_speed_m_min_as_printed": 22.2,
+     "elongation": 0.295,
+     "reduction": 0.228,
+     "exit_thickness_m": 0.002163,
+     "entry_tension_stress_Pa": 43900000,
+     "exit_tension_stress_Pa": 115400000,
+     "strip_entry_temperature_degC": 26,
+     "strip_exit_temperature_degC": 56,
+     "strip_mean_temperature_degC": 41,
+     "roll_force_per_width_N_per_m": 5977000,
+     "rolling_load_mass_kg": 60900,
+     "forward_slip": 0.0352,
+     "torque_per_roll_per_strip_width_N": 19000,
+     "computed_not_printed": {
+      "entry_tension_force_N": 12292.0,
+      "exit_tension_force_N": 24961.0,
+      "rolling_load_N": 597429,
+      "torque_per_roll_N_m": 1900.0,
+      "torque_both_rolls_N_m": 3800.0,
+      "roll_drive_power_both_rolls_W": 7211,
+      "lever_arm_m": 0.005251,
+      "lever_arm_over_undeformed_arc": 0.471
+     }
+    }
+   ]
+  }
+ ]
+}
