@@ -1,0 +1,540 @@
+{
+ "notes": {
+  "EQ-001": "no-bite ridge estimate; needs an incoming ridge and no bite; only tests/test_band_foil builds that case. no-bite exit ridge = (h/H)*dH; band_width ratio h/H times entry ridge height",
+  "EQ-005": "needs width_model.spray_wetted_arc_rad; no example sets it. footprint-equivalent spray coefficient (reported beside the wetted-arc option)",
+  "EQ-008": "slip-unknown fallback V_r = u_x: every traced case has a bite with a slip. fallback when slip unknown",
+  "EQ-033": "else-branch of the chatter speed-margin rule (u_op below u_crit(0)): no plain run or example operates below the beta=0 critical speed; reachable by a case. chatter speed-margin rule",
+  "EQ-055": "option of the solver: rows of spray headers with their own coolant temperature (roll_thermal) or the strip thickness spring (halfspace_bite, half-space bite not selected in any example). several spray rows",
+  "EQ-078": "post-buckling amplitude (strip_buckling); part of the wavelength search option; no example sets it. wave height to I-units (strip_shape.i_units_from_wave and inline in strip_buckling.post_buckling)",
+  "EQ-088": "crown heredity; needs entry/gap crown inputs; no example sets them. crown heredity",
+  "EQ-093": "onset radius of a ridge that yields; needs a non-zero ridge (incoming ridge input); every traced call has ridge height 0. onset radius",
+  "EQ-095": "incoming-ridge transfer; needs an incoming ridge (width_model ridge input); no example has one. incoming ridge transfer",
+  "EQ-107": "span alignment check; no example sets its inputs. span shear from misalignment",
+  "EQ-108": "span alignment check; no example sets its inputs. roller taper as misalignment",
+  "EQ-109": "span alignment check; no example sets its inputs. second principal stress (stable form)",
+  "EQ-110": "span alignment check; needs span misalignment inputs; no example sets them. critical misalignment",
+  "EQ-111": "span alignment check; no example sets its inputs. tension-stiffening parameter, reported to justify neglecting it",
+  "EQ-112": "roller deflection under wrap load; needs roller inputs; no example sets them. roller load",
+  "EQ-113": "roller deflection under wrap load; needs roller inputs; no example sets them. tube second moment",
+  "EQ-134": "roll surface within one revolution; needs the spray-arc layout of width_model; no example sets it. depth of the surface layer",
+  "EQ-135": "roll surface within one revolution; needs the spray-arc layout of width_model; no example sets it. revolution time",
+  "EQ-136": "roll surface within one revolution; needs the spray-arc layout of width_model; no example sets it. superposition of unit solutions",
+  "EQ-138": "roll surface within one revolution; needs the spray-arc layout of width_model; no example sets it. effective coefficient over a revolution",
+  "EQ-173": "wavelength search eigenproblem (strip_buckling); needs buckling_model sine_mode_and_fe; no example sets it. generalised eigenvalue by inertia bisection",
+  "EQ-174": "wavelength search for waves; needs buckling_model sine_mode_and_fe (detailed profile only); no example sets it. residual stress from the I-unit profile for the wavelength search",
+  "EQ-175": "post-buckling amplitude (strip_buckling); part of the wavelength search option; no example sets it. mode ansatz; enters through the saturated stress",
+  "EQ-176": "post-buckling amplitude (strip_buckling); part of the wavelength search option; no example sets it. stress at amplitude a",
+  "EQ-177": "post-buckling amplitude (strip_buckling); part of the wavelength search option; no example sets it. ",
+  "EQ-179": "post-buckling amplitude (strip_buckling); part of the wavelength search option; no example sets it. ",
+  "EQ-180": "post-buckling amplitude (strip_buckling); part of the wavelength search option; no example sets it. post-buckling amplitude",
+  "EQ-181": "post-buckling amplitude (strip_buckling); part of the wavelength search option; no example sets it. peak to valley",
+  "EQ-184": "lift on a table (strip_buckling); part of the wavelength search option; no example sets it. one-sided mode on a table; enters through g1",
+  "EQ-185": "lift on a table (strip_buckling); part of the wavelength search option; no example sets it. gravity term",
+  "EQ-186": "lift on a table (strip_buckling); part of the wavelength search option; no example sets it. bending of the mean lift",
+  "EQ-187": "lift on a table (strip_buckling); part of the wavelength search option; no example sets it. ",
+  "EQ-188": "lift on a table (strip_buckling); part of the wavelength search option; no example sets it. ",
+  "EQ-189": "lift on a table (strip_buckling); part of the wavelength search option; no example sets it. wave height on the table (Newton)",
+  "EQ-208": "coil winding model; needs width_model.coil_winding; no example sets it. pressure = -radial stress",
+  "EQ-209": "coil winding model; needs width_model.coil_winding; no example sets it. radial stress increment of a lap",
+  "EQ-210": "coil winding model; needs width_model.coil_winding; no example sets it. hoop increment from equilibrium",
+  "EQ-211": "coil winding model; needs width_model.coil_winding; no example sets it. orthotropic law inside the lap ODE coefficients",
+  "EQ-212": "coil winding model; needs width_model.coil_winding; no example sets it. rigid core default",
+  "EQ-214": "coil winding model; needs width_model.coil_winding; no example sets it. ",
+  "EQ-215": "coil winding model; needs width_model.coil_winding; no example sets it. ",
+  "EQ-216": "coil winding model; needs width_model.coil_winding; no example sets it. radial displacement",
+  "EQ-217": "radial law options of the coil winding model; no example sets it. radial law option",
+  "EQ-218": "radial law options of the coil winding model; no example sets it. Pfeiffer radial law option",
+  "EQ-220": "coil winding model with air gap; no example sets it. air gap under pressure",
+  "EQ-221": "radial law options of the coil winding model; no example sets it. series stiffness with air gap",
+  "EQ-223": "closed-form check used by tests only. closed form used as a check",
+  "EQ-224": "closed-form check used by tests only. closed-form constant",
+  "EQ-225": "entrained air film; coil winding option; no example sets it. entrained air film",
+  "EQ-226": "foil-bearing constant of the entrained-air film (RK4); coil winding option; no example sets it. foil bearing equation (RK4)",
+  "EQ-228": "lane tension allocation of the coil winding model; no example sets it. lane strain",
+  "EQ-229": "lane tension allocation of the coil winding model; no example sets it. lane stress",
+  "EQ-230": "lane tension allocation of the coil winding model; no example sets it. lane plastic strain",
+  "EQ-246": "full-length roll-stack model; no example sets it. roll axis deflection of the full stack",
+  "EQ-247": "full-length (asymmetric) roll-stack model; needs width_model.roll_stack full_length options (tilt, offset); no example sets it. screw-position bearing condition",
+  "EQ-249": "full-length (asymmetric) roll-stack model; needs width_model.roll_stack full_length options (tilt, offset); no example sets it. equal screw loads of the base state",
+  "EQ-269": "Roelands pressure law option (tribology pressure_law roelands); no example sets it. Roelands pressure law option",
+  "EQ-270": "load-sharing friction closure option; no example selects it. load-sharing friction option",
+  "EQ-271": "tribology.speed_law option; no example sets it. speed law option",
+  "EQ-272": "tribology.speed_law option; no example sets it. speed law option",
+  "EQ-284": "power hardening law option; no example selects it (they use supplied flow stress or Voce). power hardening law",
+  "EQ-288": "Tome-Voce hardening law option; no example selects it. Tome-Voce law",
+  "EQ-292": "load-sharing friction identification; needs tribology.friction_closure load_sharing_curve plus logged force; no example sets it. contact friction from the identified friction",
+  "EQ-300": "weighed-piece averaging of the gauge budget; needs targets.weighed_piece_length_m; no example sets it. averaging over a weighed piece",
+  "EQ-327": "Smith-predictor form of the foil gauge loop; needs foil_gauge_control.smith_predictor; no example sets it. Smith predictor sensitivity",
+  "EQ-328": "Smith-predictor form of the foil gauge loop; needs foil_gauge_control.smith_predictor; no example sets it. ",
+  "EQ-329": "Smith-predictor form of the foil gauge loop; needs foil_gauge_control.smith_predictor; no example sets it. no-spot case of the same line",
+  "EQ-331": "attenuation band |S| < 1 of the gauge loop; computed only when foil_gauge_control has a loop; no example reaches this line. attenuation band",
+  "EQ-362": "benchmark module (BT-S1 published cases); called by tests/test_benchmarks only, not by the engine. dimensionless load (benchmark)",
+  "EQ-364": "self-check of the half-space bite; tests only. half-space roll gap",
+  "EQ-365": "option of the solver: rows of spray headers with their own coolant temperature (roll_thermal) or the strip thickness spring (halfspace_bite, half-space bite not selected in any example). strip thickness spring",
+  "EQ-366": "option of the solver: rows of spray headers with their own coolant temperature (roll_thermal) or the strip thickness spring (halfspace_bite, half-space bite not selected in any example). ",
+  "EQ-393": "needs hardening.rate_temperature (rate sensitivity m); no example sets it; reported only, never enters the stability calculation by design. rate-sensitivity damping (reported only)",
+  "EQ-394": "mill_dynamics.flow_stress_sensitivity; reached only from tests/test_mill_dynamics (mill_dynamics.flow_stress_sensitivity is not called on any traced engine path). central difference dF/dY (mill_dynamics._central_bite)",
+  "EQ-395": "needs hardening.rate_temperature (rate sensitivity m); no example sets it; reported only, never enters the stability calculation by design. ",
+  "EQ-396": "thickness-gauge spot averaging; needs measurement.thickness_gauge; no example sets it. aliasing",
+  "EQ-397": "thickness-gauge resolvable pitch; needs measurement.thickness_gauge; no example sets it. resolvable pitch (bisection on G = 0.5)",
+  "EQ-418": "wavelength search eigenproblem (strip_buckling); needs buckling_model sine_mode_and_fe; no example sets it. scaled residual stress of the eigenproblem",
+  "EQ-419": "wavelength search eigenproblem (strip_buckling); needs buckling_model sine_mode_and_fe; no example sets it. eigenproblem",
+  "EQ-421": "lift on a table (strip_buckling); part of the wavelength search option; no example sets it. lift on a table",
+  "EQ-423": "coil winding model; needs width_model.coil_winding; no example sets it. radial constitutive law inside the lap ODE coefficients",
+  "EQ-425": "benchmark module (P3-JIA11 roll stack); tests only. benchmark strip law of P3-JIA11 (linear, evaluated by roll_stack._residual)",
+  "EQ-431": "Smith-predictor form of the foil gauge loop; needs foil_gauge_control.smith_predictor; no example sets it. Smith model loop",
+  "EQ-433": "needs hardening.rate_temperature (rate sensitivity m); no example sets it; reported only, never enters the stability calculation by design. rate damping term (reported only)"
+ },
+ "summary_note": "In words: 234 of the 358 coded relations were shown to change a result (144 already in a plain run, 90 only with the inputs of a worked example); 20 run but changed nothing measurable; 84 are reached only by tests (all but one belong to options that no plain run or worked example switches on; EQ-033 is a branch no traced case reaches); 20 have no code of their own (mostly derivation steps and stated limits); none is implemented but unreachable by everything traced (category (e) is empty after tracing tests/test_band_foil and tests/test_mill_dynamics). 251 answers are measured, 3 are by reading (EQ-041, EQ-236, EQ-242). Only 7 records moved the shortlist (EQ-031, EQ-032, EQ-035, EQ-036, EQ-038, EQ-347, EQ-353): the plain runs carry no observations, so nearly every hypothesis stays NOT_OBSERVED whatever the physics computes, and the set-up path has no hypotheses at all. \"Numbers\" therefore mostly means the reported physics sections (width, process, chatter, setup_check ...), not the ranking. Whether a relation moves the ranking of a real case depends on the observations entered.",
+ "d_groups": [
+  {
+   "feature": "wavelength search (model_options.buckling_model = sine_mode_and_fe, detailed runs only)",
+   "app": "app: buckling_model (dropped by the quick profile)",
+   "count": 18,
+   "ids": [
+    "EQ-078",
+    "EQ-173",
+    "EQ-174",
+    "EQ-175",
+    "EQ-176",
+    "EQ-177",
+    "EQ-179",
+    "EQ-180",
+    "EQ-181",
+    "EQ-184",
+    "EQ-185",
+    "EQ-186",
+    "EQ-187",
+    "EQ-188",
+    "EQ-189",
+    "EQ-418",
+    "EQ-419",
+    "EQ-421"
+   ]
+  },
+  {
+   "feature": "width_model.coil_winding",
+   "app": "app: coil_winding.*",
+   "count": 18,
+   "ids": [
+    "EQ-208",
+    "EQ-209",
+    "EQ-210",
+    "EQ-211",
+    "EQ-212",
+    "EQ-214",
+    "EQ-215",
+    "EQ-216",
+    "EQ-217",
+    "EQ-218",
+    "EQ-220",
+    "EQ-221",
+    "EQ-225",
+    "EQ-226",
+    "EQ-228",
+    "EQ-229",
+    "EQ-230",
+    "EQ-423"
+   ]
+  },
+  {
+   "feature": "width_model.span_alignment",
+   "app": "app: span_alignment.*",
+   "count": 5,
+   "ids": [
+    "EQ-107",
+    "EQ-108",
+    "EQ-109",
+    "EQ-110",
+    "EQ-111"
+   ]
+  },
+  {
+   "feature": "width_model.circumferential_layout (spray arcs)",
+   "app": "app: spray_arcs",
+   "count": 4,
+   "ids": [
+    "EQ-134",
+    "EQ-135",
+    "EQ-136",
+    "EQ-138"
+   ]
+  },
+  {
+   "feature": "foil_gauge_control.smith_predictor",
+   "app": "app: smith_predictor",
+   "count": 4,
+   "ids": [
+    "EQ-327",
+    "EQ-328",
+    "EQ-329",
+    "EQ-431"
+   ]
+  },
+  {
+   "feature": "full-length roll stack (screw tilt, entry wedge or off-centre strip)",
+   "app": "app: screw_position_difference, entry_wedge, strip_centre",
+   "count": 3,
+   "ids": [
+    "EQ-246",
+    "EQ-247",
+    "EQ-249"
+   ]
+  },
+  {
+   "feature": "hardening.rate_temperature",
+   "app": "app: hardening.rate_temperature.*",
+   "count": 3,
+   "ids": [
+    "EQ-393",
+    "EQ-395",
+    "EQ-433"
+   ]
+  },
+  {
+   "feature": "width_model.incoming_ridges",
+   "app": "app: incoming_ridges",
+   "count": 2,
+   "ids": [
+    "EQ-093",
+    "EQ-095"
+   ]
+  },
+  {
+   "feature": "width_model.span_alignment (roller data)",
+   "app": "app: span_alignment.*",
+   "count": 2,
+   "ids": [
+    "EQ-112",
+    "EQ-113"
+   ]
+  },
+  {
+   "feature": "none: closed-form check called by tests only",
+   "app": "no input reaches it",
+   "count": 2,
+   "ids": [
+    "EQ-223",
+    "EQ-224"
+   ]
+  },
+  {
+   "feature": "tribology.speed_law",
+   "app": "app: tribology.speed_law.*",
+   "count": 2,
+   "ids": [
+    "EQ-271",
+    "EQ-272"
+   ]
+  },
+  {
+   "feature": "none: benchmarks module (published cases), tests only",
+   "app": "no input reaches it",
+   "count": 2,
+   "ids": [
+    "EQ-362",
+    "EQ-425"
+   ]
+  },
+  {
+   "feature": "half-space roll-gap model (model_options.bite_model half_space / auto_half_space): the strip thickness spring",
+   "app": "app: bite_model",
+   "count": 2,
+   "ids": [
+    "EQ-365",
+    "EQ-366"
+   ]
+  },
+  {
+   "feature": "measurement.thickness_gauge",
+   "app": "app: measurement.thickness_gauge.*",
+   "count": 2,
+   "ids": [
+    "EQ-396",
+    "EQ-397"
+   ]
+  },
+  {
+   "feature": "width_model.incoming_ridges on a pass without a bite",
+   "app": "app: incoming_ridges (and a pass outside the bite models)",
+   "count": 1,
+   "ids": [
+    "EQ-001"
+   ]
+  },
+  {
+   "feature": "width_model.spray_wetted_arc_rad",
+   "app": "app: spray_wetted_arc",
+   "count": 1,
+   "ids": [
+    "EQ-005"
+   ]
+  },
+  {
+   "feature": "none (a pass without a bite slip; no switch)",
+   "app": "case-dependent",
+   "count": 1,
+   "ids": [
+    "EQ-008"
+   ]
+  },
+  {
+   "feature": "none (a case operating below u_crit(0); no switch)",
+   "app": "case-dependent",
+   "count": 1,
+   "ids": [
+    "EQ-033"
+   ]
+  },
+  {
+   "feature": "width_model.spray_rows with their own coolant temperature",
+   "app": "app: spray_rows",
+   "count": 1,
+   "ids": [
+    "EQ-055"
+   ]
+  },
+  {
+   "feature": "width_model.gap_crown_m / entry_crown_m",
+   "app": "app: gap_crown, entry_crown",
+   "count": 1,
+   "ids": [
+    "EQ-088"
+   ]
+  },
+  {
+   "feature": "tribology.lubricant.pressure_law = roelands",
+   "app": "app: tribology.lubricant.pressure_law",
+   "count": 1,
+   "ids": [
+    "EQ-269"
+   ]
+  },
+  {
+   "feature": "load-sharing friction closure",
+   "app": "app: tribology.friction_closure.model",
+   "count": 1,
+   "ids": [
+    "EQ-270"
+   ]
+  },
+  {
+   "feature": "hardening.law = power",
+   "app": "app: hardening_law",
+   "count": 1,
+   "ids": [
+    "EQ-284"
+   ]
+  },
+  {
+   "feature": "hardening.law = tome_voce",
+   "app": "app: hardening_law",
+   "count": 1,
+   "ids": [
+    "EQ-288"
+   ]
+  },
+  {
+   "feature": "load-sharing friction closure with a logged roll force",
+   "app": "app: tribology.friction_closure.model + logged force questions",
+   "count": 1,
+   "ids": [
+    "EQ-292"
+   ]
+  },
+  {
+   "feature": "setup_check.targets.weighed_piece_length_m",
+   "app": "app: weighed_piece_length",
+   "count": 1,
+   "ids": [
+    "EQ-300"
+   ]
+  },
+  {
+   "feature": "foil gauge control loop: attenuation band (|S| < 1) line",
+   "app": "app: foil_gauge_control.* (no example reaches the line)",
+   "count": 1,
+   "ids": [
+    "EQ-331"
+   ]
+  },
+  {
+   "feature": "none: self-check, tests only",
+   "app": "no input reaches it",
+   "count": 1,
+   "ids": [
+    "EQ-364"
+   ]
+  },
+  {
+   "feature": "none: mill_dynamics.flow_stress_sensitivity, tests only",
+   "app": "no input reaches it",
+   "count": 1,
+   "ids": [
+    "EQ-394"
+   ]
+  }
+ ],
+ "actions": {
+  "EQ-026": [
+   "leave",
+   "guard of the bite model; rightly inactive on these cases"
+  ],
+  "EQ-027": [
+   "leave",
+   "guard of the bite model; rightly inactive on these cases"
+  ],
+  "EQ-034": [
+   "leave",
+   "evidence rule; acts when a case is near a 2 % reduction"
+  ],
+  "EQ-080": [
+   "leave",
+   "used for its sign only (net compression or not); correct as coded"
+  ],
+  "EQ-089": [
+   "wire it or drop it",
+   "coil build-up always called with ridge height 0 in the per-pass coil check (band_width line 3448): either pass the ridge (or drop the call) or say in 7.2 that only r_crit is used without an incoming ridge"
+  ],
+  "EQ-090": [
+   "wire it or drop it",
+   "as EQ-089"
+  ],
+  "EQ-091": [
+   "wire it or drop it",
+   "as EQ-089: the yield test is always false with a zero ridge"
+  ],
+  "EQ-153": [
+   "wire it or drop it",
+   "mid-bite temperature list computed but not copied to the result; the flow-stress change recomputes 0.5*dT_x inline: copy it to width.local_state or remove it"
+  ],
+  "EQ-238": [
+   "leave",
+   "active-set logic of the kiss; correct as coded"
+  ],
+  "EQ-239": [
+   "leave",
+   "active-set logic of the kiss; correct as coded"
+  ],
+  "EQ-240": [
+   "leave",
+   "zero-load guard of the approach"
+  ],
+  "EQ-255": [
+   "leave",
+   "edge status; every traced edge is slack (consider a worked example with a tight edge)"
+  ],
+  "EQ-256": [
+   "leave",
+   "edge status; as EQ-255"
+  ],
+  "EQ-258": [
+   "leave",
+   "edge status; as EQ-255"
+  ],
+  "EQ-307": [
+   "wire it or drop it",
+   "analytic static check (flow-stress input) computed but not in the engine result: report it beside the state-space value or drop it"
+  ],
+  "EQ-322": [
+   "wire it or drop it",
+   "dh/dS computed on the set-up path but not in its result: copy it or drop it there"
+  ],
+  "EQ-349": [
+   "leave",
+   "sign test guarding the domain; correct as coded"
+  ],
+  "EQ-352": [
+   "leave",
+   "guard (mattress limiting gauge); rightly inactive on these cases"
+  ],
+  "EQ-354": [
+   "wire it or drop it",
+   "Stone's minimum thickness returned by the mattress bite but not copied into the result (only a flag below it): copy it to the bite block or drop the [M] formula from 10.2"
+  ],
+  "EQ-357": [
+   "leave",
+   "residual of a root search; the method cannot perturb it, the zone it defines is used"
+  ],
+  "EQ-003": [
+   "fix the document",
+   "mark as derivation: 'from which the wavelength 2*pi/k follows (evaluated)'; not an evaluated equation"
+  ],
+  "EQ-056": [
+   "fix the document",
+   "mark the mantle condition as the assumption of the fall-off derivation, not a computed relation"
+  ],
+  "EQ-073": [
+   "fix the document",
+   "word as a limit: 'in the limit of dominant feedback the transfer tends to \u2026' (not evaluated)"
+  ],
+  "EQ-101": [
+   "fix the document",
+   "move the beam derivation (I, boundary conditions, v(x)) to a derivation note; only tau is evaluated"
+  ],
+  "EQ-102": [
+   "fix the document",
+   "as EQ-101"
+  ],
+  "EQ-103": [
+   "fix the document",
+   "as EQ-101"
+  ],
+  "EQ-104": [
+   "fix the document",
+   "as EQ-101"
+  ],
+  "EQ-105": [
+   "fix the document",
+   "as EQ-101"
+  ],
+  "EQ-106": [
+   "fix the document",
+   "say the shear force V is a test check, not computed by the tool"
+  ],
+  "EQ-114": [
+   "fix the document",
+   "mark the lateral-flow relation as the assumption from which F is derived"
+  ],
+  "EQ-115": [
+   "fix the document",
+   "as EQ-114"
+  ],
+  "EQ-178": [
+   "fix the document",
+   "word as 'minimising the energy Pi(a) gives' (Pi itself is not evaluated)"
+  ],
+  "EQ-182": [
+   "fix the document",
+   "state as a consequence (narrow-band identity); the code computes a^2 and the wave I-units"
+  ],
+  "EQ-183": [
+   "fix the document",
+   "state as a consequence of the saturated stress, not a separate relation"
+  ],
+  "EQ-213": [
+   "fix the document",
+   "say E_c is entered; the thin-tube formula is guidance for the entry"
+  ],
+  "EQ-310": [
+   "fix the document",
+   "word as a tested limit of the model"
+  ],
+  "EQ-311": [
+   "fix the document",
+   "word as a tested limit of the model"
+  ],
+  "EQ-380": [
+   "fix the document",
+   "say the single-DOF benchmark is a unit test (tests/test_chatter.py), not part of the tool"
+  ],
+  "EQ-381": [
+   "fix the document",
+   "as EQ-380"
+  ],
+  "EQ-420": [
+   "fix the document",
+   "word as 'the sheet lifts when the lowest Pi_t is below 0, i.e. \u2026' (Pi_t not evaluated)"
+  ]
+ }
+}
