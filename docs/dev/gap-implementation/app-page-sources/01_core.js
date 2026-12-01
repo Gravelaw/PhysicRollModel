@@ -158,6 +158,9 @@
       function () { S.restoring = false; return null; });
   }
   function dropRefused(ids, info, n) {
+    // nothing restored to test (no answer of the person's in the store): no check is sent; the
+    // screen the address opens checks its own inputs (a step), or needs none (a run)
+    if (!ids.length) { info.restored = 0; return Promise.resolve(info); }
     return api('POST', '/api/case/check', body()).then(function (r) {
       var q = r.status === 400 && r.data.error ? r.data.error.question : null;
       if (q && ids.indexOf(q) >= 0 && n < 40) {
@@ -403,9 +406,18 @@
   var checkTimer = null;
   function scheduleCheck() {
     if (checkTimer) { clearTimeout(checkTimer); }
-    checkTimer = setTimeout(runCheck, 450);
+    checkTimer = setTimeout(timedCheck, 450);
     updateSide();
   }
+  // a check due while a run is shown is held, not sent: the answers in the page are then not the
+  // run's (a result opened by its address starts from a blank form), and the result does not
+  // use the check; going back to the answers sends it (holdCheck, resumeCheck)
+  function timedCheck() {
+    if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
+    runCheck();
+  }
+  function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
+  function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
   // the one gate for /api/case/check and /api/case/edit replies: true = apply it
   function accept(rev) { return rev === S.rev; }
   function runCheck() {

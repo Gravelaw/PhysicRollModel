@@ -3,6 +3,27 @@
   // earlier runs (sent by the server), a bar of the time gone against it that never fills before
   // the run ends, no step list (the server does not know which step the engine is in), what a
   // quick run leaves out behind one fold
+  // what a run that comes from another is: the same inputs run again ('rerun'), the answers
+  // updated from "What to check next" ('update'), a what-if tried beside a result ('what_if') or
+  // the second step of a set-up check ('sensitivity'); '' for a run of its own. The server says
+  // so (change_kind); a run stored before that is read from its changes and name.
+  function changeKind(run) {
+    if (run.kind === 'sensitivity') { return 'sensitivity'; }
+    if (run.change_kind) { return run.change_kind; }
+    var ch = run.changes || [];
+    if (ch.length === 1 && / of the same inputs$/.test(ch[0])) { return 'rerun'; }
+    if (/ \(updated\)$/.test(run.name || '')) { return 'update'; }
+    return ch.length ? 'what_if' : '';
+  }
+  // the waiting view's line: "Detailed run of the same inputs.", "Quick run of your updated
+  // answers (…).", "Quick run of a what-if (…)."
+  function runKindLine(run, prof) {
+    var k = changeKind(run), ch = esc((run.changes || []).join(', '));
+    if (k === 'rerun') { return esc(prof.label) + ' run of the same inputs.'; }
+    if (k === 'update') { return esc(prof.label) + ' run of your updated answers' + (ch ? ' (' + ch + ')' : '') + '.'; }
+    if (k === 'what_if') { return esc(prof.label) + ' run of a what-if (' + ch + ').'; }
+    return esc(prof.label) + ' run.';
+  }
   function renderRunning(st) {
     var run = st.run;
     var prof = M.profiles[run.profile] || {label: run.profile, left_out: []};
@@ -10,16 +31,13 @@
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
     var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
-    var leftOut = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
     app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
-      '<h2 id="run-title">' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
-      (run.changes && run.changes.length && !sens ? ' of a what-if (' + esc(run.changes.join(', ')) + ')' : '') + '.' +
+      '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
       '<p class="elapsed num" id="elapsed">0 s</p>' +
       '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
       '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
-      (leftOut.length && !setup ? '<details class="lofold small"><summary>A quick run leaves out ' + leftOut.length + ' parts: what they are</summary><ul>' +
-        leftOut.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
+      (!setup ? leftOutLine(run, prof, setup) : '') +
       (what ? '<p class="small soft">' + what + '</p>' : '') +
       (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
@@ -51,6 +69,16 @@
     if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
     var t = document.getElementById('run-title');
     if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
+  }
+
+  // the count of what a quick run leaves out: the run's own list when the server sent it (the
+  // same rule the run applies, so the result shows the same count), else "up to" the profile's
+  function leftOutLine(run, prof, setup) {
+    var own = Array.isArray(run.left_out), all = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
+    var list = own ? run.left_out : all, n = list.length;
+    if (!n) { return ''; }
+    return '<details class="lofold small"><summary>A quick run leaves out ' + (own ? n + (n === 1 ? ' part of this case: what it is' : ' parts of this case: what they are') : 'up to ' + n + ' parts: what they are') + '</summary><ul>' +
+      list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
   }
 
   function renderFailed(st) {
@@ -387,7 +415,9 @@
     var note = '<p class="screening-note">A shortlist from a screening model that has not been compared with plant data, not a finding.</p>';
     var transverse = fam === 'transverse' || (!sum.strip_view.available && sum.along_view.available);
     var bar = [['shortlist', 'Shortlist'], ['where', transverse ? 'Along the strip' : 'Where'], ['checknext', 'Check next']];
-    if ((sum.addon_sections || []).length) { bar.push(['sec-' + sum.addon_sections[0].group, 'What you added']); }
+    var asp = addonSplit(sum);
+    if (asp.added.length) { bar.push(['sec-' + asp.added[0].group, 'What you added']); }
+    else if (asp.start.length) { bar.push(['sec-' + asp.start[0].group, 'From the starting point']); }
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
     var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
@@ -465,7 +495,13 @@
       return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
-        (r.changes && r.changes.length ? '<br>What-if: ' + esc(r.changes.join(', ')) : '') + '</span></button>';
+        drawerChange(r) + '</span></button>';
+    }
+    // what the run is beside the one it comes from, in its own words (the second step of a
+    // set-up check is named by kindW above)
+    function drawerChange(r) {
+      var k = changeKind(r), ch = esc((r.changes || []).join(', '));
+      return k === 'rerun' ? '<br>The same inputs, run again' : k === 'update' ? '<br>Updated: ' + ch : k === 'what_if' ? '<br>What-if: ' + ch : '';
     }
     function tree(list) {
       return '<ul class="runs">' + list.map(function (r) { return '<li>' + item(r) + (kids[r.id] ? tree(kids[r.id]) : '') + '</li>'; }).join('') + '</ul>';

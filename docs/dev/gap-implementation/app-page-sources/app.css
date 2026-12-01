@@ -133,6 +133,7 @@ svg .rolldir text{fill:var(--ink)}
 svg .band{fill:var(--ink);opacity:.82;cursor:grab}
 svg .band:focus{outline:none;stroke:var(--orange);stroke-width:4;opacity:1}
 svg .band.drag{cursor:grabbing}
+svg .bandnum circle{fill:var(--ink);stroke:var(--card);stroke-width:1.5}svg .bandnum text{fill:var(--card)}
 svg .tick{stroke:var(--soft);stroke-width:1}
 svg .noz{cursor:pointer}
 svg .noz circle{stroke:var(--ink);stroke-width:1.5}
@@ -378,6 +379,7 @@ svg .axis-title{fill:var(--ink)}
 .valve-bracket{fill:none;stroke:var(--soft);stroke-width:1.4}
 .valve-change{stroke:var(--ink);stroke-width:1;opacity:.55}
 .headline .addon-index{margin:.6rem 0 0}
+.addon-index .ai-row{margin:0}
 @media print{.lpprint{display:block!important;clear:both;margin-top:4px}.lpprint svg{width:60%;height:auto}}
 .valve-outline{fill:none;stroke:var(--blue);stroke-opacity:.35;stroke-width:.5}
 @media print{.checklist .row{display:flex;flex-wrap:wrap;justify-content:space-between}}

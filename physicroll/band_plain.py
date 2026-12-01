@@ -7257,7 +7257,9 @@ def _mill_limits_view(result):
                               f'sheet\'s {_qty(lo[0]["limit"], lo[0]["unit"])} to '
                               f'{_qty(hi[0]["limit"], hi[0]["unit"])}.')
         else:
-            case_lines += [_ml_check_words(c, cap) + '.' for c in cs]
+            # the two estimates named as on the rolls card (the engine's level names stay in
+            # the report)
+            case_lines += [_ml_check_words(c, cap, plain) + '.' for c in cs]
         case_ev += [(None, None, what, c, _ml_class(c)) for c in cs
                     if _ml_class(c) != 'not_checked']
     case_unchecked = list(dict.fromkeys(
@@ -7448,6 +7450,43 @@ def _um_gauge(x):
     return f'{_res(x * 1e6, STEP_UM_GAUGE)} µm'
 
 
+def _kiss_bending(sec, states, ok):
+    """The bending per chock (N) each formed state was computed with, read from the result: the
+    half model's state carries its own; a full-length state was formed at the section's bending
+    in use. [] when the result does not hold it for every formed state."""
+    out = []
+    for n in ok:
+        kind, st = states[n]
+        b = st.get('bending_n_per_chock') if kind == 'half' else None
+        if b is None:
+            b = sec.get('bending_in_use_n_per_chock')
+        if not isinstance(b, (int, float)) or isinstance(b, bool):
+            return []
+        out.append(b)
+    return out
+
+
+def _flat_touch_words(lv, ok, bf):
+    """' At that bending the rolls no longer touch.' (or ' still touch.') when, at both levels,
+    the bending for a flat strip and the bending where the touching stops were both found and
+    put the flat strip on the same side; '' otherwise (nothing said that the result does not
+    hold)."""
+    if len(ok) != 2 or not bf or not all(b.get('status') == 'FOUND' for b in bf):
+        return ''
+    sides = set()
+    for n, b in zip(ok, bf):
+        o = (lv[n].get('kiss_onset') or {}).get('bending') or {}
+        v, side, x = o.get('value'), o.get('rolls_touch'), b.get('bending_n_per_chock')
+        if o.get('status') != 'FOUND' or side not in ('below', 'above') or \
+                not isinstance(v, (int, float)) or not isinstance(x, (int, float)):
+            return ''
+        sides.add(x < v if side == 'below' else x > v)
+    if len(sides) != 1:
+        return ''
+    return (' At that bending the rolls still touch.' if sides.pop() else
+            ' At that bending the rolls no longer touch.')
+
+
 def _roll_stack_view(result):
     """SPEC23 packages 3, 4, 6-8 in plain words: the gauge across the width at both feedback
     levels (always together), the roll kiss, the onsets, bending and tilt, the edge."""
@@ -7498,16 +7537,23 @@ def _roll_stack_view(result):
                  + ').')
     if missing:
         text += ' ' + miss_words[:1].upper() + miss_words[1:] + '.'
-    # what this means for the mill: at most four lines, each a range over the two levels
+    # what this means for the mill: at most four lines, each a range over the two levels; the
+    # touching first, at the bending the states were computed with (the result's own value),
+    # then where it stops, then the bending for a flat strip
     meaning = []
+    bend = _kiss_bending(sec, states, ok)
+    at = (f'At the bending in use on this pass, '
+          f'{_span([b / 1e3 for b in bend], _signed_fmt(STEP_KN))} kN per chock, the work rolls '
+          if bend else 'The work rolls ')
     if all(touch):
-        meaning.append(f'The work rolls touch outside the strip with '
+        meaning.append(f'{at}touch outside the strip with '
                        f'{_span([k / 1e3 for k in kiss], _res_fmt(STEP_KN))} kN in total (both '
                        'sides).')
     elif not any(touch):
-        meaning.append('The work rolls stay apart outside the strip.')
+        meaning.append(f'{at}stay apart outside the strip.')
     else:
-        meaning.append('The work rolls touch outside the strip in one estimate only.')
+        meaning.append(f'{at}touch outside the strip in one estimate only.')
+    onset_at = len(meaning)
     bf = [lv[n].get('bending_for_flat_low_order') or {} for n in ok]
     bline = None
     if len(ok) == 2 and all(b.get('status') == 'FOUND' for b in bf):
@@ -7544,7 +7590,7 @@ def _roll_stack_view(result):
                   if tc.get('status') == 'ABOVE_THRESHOLD' else ''))
         bline = (bline + '; ' + lw_) if bline else lw_[:1].upper() + lw_[1:]
     if bline:
-        meaning.append(bline + '.')
+        meaning.append(bline + '.' + _flat_touch_words(lv, ok, bf))
     if len(ok) == 2:
         ons = [x for x in (_onset_words(k, (lv[ok[0]].get('kiss_onset') or {}).get(k),
                                         (lv[ok[1]].get('kiss_onset') or {}).get(k), all(touch))
@@ -7558,7 +7604,7 @@ def _roll_stack_view(result):
             if none_:
                 tail = '; '.join(none_)
                 line = (line + '; ' + tail) if line else tail[:1].upper() + tail[1:]
-            meaning.append(line + sym + '.')
+            meaning.insert(onset_at, line + sym + '.')       # before the bending for flat
     # the edge of the state the pass runs in: the full-length one when that model is in use
     et = [((lv[n].get('full_length') or {}).get('edge_tension') if states[n][0] == 'full'
            else lv[n].get('edge_tension')) or {} for n in ok]
@@ -8516,9 +8562,12 @@ def _cards_and_more(views, result, case=None):
     return cards, {'items': more, 'text': text, 'groups': by_group}
 
 
-def addon_sections(cards):
+def addon_sections(cards, status=None):
     """The add-on cards under one heading per input group (in the order of the groups), each
-    with a one-line summary: the takeaway of its first card."""
+    with a one-line summary: the takeaway of its first card. ``status`` (``addon_status`` of
+    the case): each heading says whether its group is one the person filled in (``in_use``);
+    a group left empty whose cards show because the starting point carries the data (the coil's
+    product rules of a worked example) is not something they added."""
     out = []
     home = {sp[0]: sp[2] for sp in CARD_SPECS}
     for gid, title, _, _ in ADDON_GROUPS:
@@ -8527,8 +8576,11 @@ def addon_sections(cards):
                     key=lambda c: home.get(c['id'], gid) != gid)
         if cs:
             real = [c for c in cs if not c.get('left_out')]
-            out.append({'group': gid, 'title': title, 'cards': [c['id'] for c in cs],
-                        'summary': (real or cs)[0]['takeaway']})
+            sec = {'group': gid, 'title': title, 'cards': [c['id'] for c in cs],
+                   'summary': (real or cs)[0]['takeaway']}
+            if status is not None:
+                sec['in_use'] = bool((status.get(gid) or {}).get('filled'))
+            out.append(sec)
     return out
 
 
@@ -9110,8 +9162,8 @@ SETUP_EXAMPLES = (
 # link opens its worked example on its own way in (shown only when the example is available)
 FRONT_EXAMPLES_LEAD = 'or look at a worked example:'
 FRONT_EXAMPLES = (('example_battery_foil', 'bands on battery foil'),
-                  ('example_setup_check', 'checking a battery-foil route'),
-                  ('example_along_coil', 'following a pass along its coil'))
+                  ('example_setup_check', 'checking the battery-foil route'),
+                  ('example_along_coil', 'following the battery-foil pass along its coil'))
 # SPEC24 package 10 review (finding 9): the questions of the pass that say "where the bands show"
 # are worded for the set-up path there, in the fields and in their error texts
 SETUP_WORDINGS = {'entry_gauge': 'Entry gauge of the pass under study',
@@ -9277,7 +9329,7 @@ def _row_view(row, sc_, label, names, weakest=None):
                        + (f'. Sources: {", ".join(src["sources"])}' if src.get('sources') else '')
                        + (f', read as {src["read_tag"]}' if src.get('read_tag') else '') + '.')
     name = row.get('plain_name') or row.get('name') or ''
-    margin = breport._sc_margin(row)
+    margin = _sc_margin_plain(row)
     value, limit = _value_words(row), _limit_words(row)
     og = breport.SC_ORIGIN_WORDS.get(origin or '', '')
     tip = (f'{name}: {value}; limit {limit}' + (f' ({og}' + (f': {source}' if source else '')
@@ -9400,6 +9452,33 @@ def friction_lines(fs, rf_row=None, preset_pass=False, marks=True):
             'details': [clean(d) for d in details if d]}
 
 
+def _sc_margin_plain(row):
+    """The report's margin words of a set-up row ('outside by 3.19 kN (19 % of the limit)'). The
+    report gives the share only up to 100 % of the limit; past that the page says so in the
+    same place ('(over 100 % of the limit)'), so a line without a share never reads as one left
+    out by mistake. Outside a single limit only (room and a range of limits keep the report's
+    words); the share is the result's own ``margin_fraction``; a bending (the roll kiss) has
+    none."""
+    m = breport._sc_margin(row)
+    if not m.startswith('outside by ') or '% of the limit' in m or \
+            row.get('class_id') in breport.SC_KISS or row.get('limit_range'):
+        return m
+    mr = row.get('margin_range')
+    if mr and mr[0] != mr[1]:
+        fr = row.get('margin_fraction_range') or []
+        a, b = sorted(mr[:2])
+        if len(fr) == 2 and a * b > 0 and all(breport._ok(x) for x in fr) and \
+                any(abs(x) > 1 for x in fr):
+            lo = min(abs(x) for x in fr)
+            return m + (' (over 100 % of the limit)' if lo > 1 else
+                        f' ({breport._g3(100 * lo)} % to over 100 % of the limit)')
+        return m
+    f = row.get('margin_fraction')
+    if row.get('margin') and breport._ok(f) and abs(f) > 1:
+        return m + ' (over 100 % of the limit)'
+    return m
+
+
 def _ends_lines(row):
     """A row whose status differs between the two ends of the friction range (SPEC26 A5 (c)):
     one short line per end, the friction, the status and the margin there."""
@@ -9410,7 +9489,7 @@ def _ends_lines(row):
     for e in fr['ends']:
         er = dict(e.get('row') or {}, class_id=row.get('class_id'))
         kind, w = _sv_kind_words(er)
-        m = breport._sc_margin(er) or ('by an amount not known'
+        m = _sc_margin_plain(er) or ('by an amount not known'
                                        if er.get('margin_outside_amount_not_known') else '')
         out.append({'kind': kind, 'friction': _fric(e.get('friction')),
                     'text': clean(f'At friction {_fric(e.get("friction"))}: {w}'
@@ -9441,6 +9520,17 @@ def _counts(rows):
 
 def _takeaway(row, sc_, label, names):
     kind, t = breport._sc_takeaway(row, sc_, label, names)
+    # the share past 100 % of the limit, said where the report's sentence gives the margin (the
+    # same words as the row's margin on the page)
+    m0, m1 = breport._sc_margin(row), _sc_margin_plain(row)
+    if m1 != m0 and m1.startswith(m0):
+        tail = m0[len('outside by '):] if m0.startswith('outside by ') else m0
+        for lead in (', by ', ', '):
+            i = t.find(lead + tail)
+            if i >= 0:
+                j = i + len(lead + tail)
+                t = t[:j] + m1[len(m0):] + t[j:]
+                break
     return kind, clean(t)
 
 
@@ -9497,7 +9587,7 @@ def setup_view(result):
             k, t = _takeaway(wrow, sc_, p['label'], names)
             closest = {'kind': k, 'words': breport.SC_KINDS[k], 'text': t,
                        'name': clean(wrow.get('plain_name') or ''),
-                       'margin': clean(breport._sc_margin(wrow))}
+                       'margin': clean(_sc_margin_plain(wrow))}
         mr = p.get('model_range') or {}
         doubt = ('Doubtful: ' + '; '.join(mr.get('reasons') or []) + '.'
                  if mr.get('status') == 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL' else '')
@@ -9698,7 +9788,7 @@ def _moves_view(sv, sc_, result):
             items.append({'name': clean(m.get('plain_name') or ''), 'pass_name':
                           m.get('pass_name') or '', 'short': _short(m.get('label')),
                           'kind': kind, 'status_words': w_,
-                          'margin': clean(breport._sc_margin(row)) if row else '',
+                          'margin': clean(_sc_margin_plain(row)) if row else '',
                           'moved_by': by, 'apart': [clean(g) for g in gaps],
                           'sentence': clean(breport.sc_plain(m.get('sentence') or '', names))})
         if items:
@@ -10808,16 +10898,13 @@ def _ac_fact_reels(part, kind):
     from . import reel_budget as rbm
     if part.get('status') != 'COMPUTED':
         return ''
-    ev, slack = [], []
+    ev = []
     for name in ('unwind', 'rewind'):
         r = (part.get('reels') or {}).get(name) or {}
         if r.get('status') != 'COMPUTED':
             continue
         for pt in r.get('points') or []:
             ev += [(c, name) for c in pt.get('checks') or [] if c['status'] in rbm.EVALUATED]
-        slack += [name for h in r.get('lowest_holdable_tension') or []
-                  if h.get('estimate') == 'without_compensation'
-                  and h.get('status') == 'SET_TENSION_BELOW' and name not in slack]
     if ev:
         c, name = min(ev, key=lambda x: (x[0]['margin_fraction'] if x[0]['margin_fraction']
                                          is not None else math.inf))
@@ -10829,10 +10916,10 @@ def _ac_fact_reels(part, kind):
                                if c.get('margin_fraction') is not None else
                                f'{scheck.q(abs(c["margin"]), c["unit"])} left')
         return t + f', outside by {scheck.q(abs(c["margin"]), c["unit"])}'
-    t = 'Reel limits not entered'
-    if slack:
-        t += ': the strip would go slack on the ' + ' and '.join(slack) + ' reel'
-    return t
+    # nothing was checked against a reel-drive limit: the row's status says "not assessed", so
+    # the fact says what is missing; a slack strip the tool computed stays in the opened row,
+    # with its conditions (without inertia compensation, the phase)
+    return 'Reel-drive limits not entered: the reel motors are not checked'
 
 
 def _ac_fact_main(part, kind):
@@ -11050,7 +11137,11 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     for k in PASS_VIEWS:
         out[k] = _rename_passes(out[k], names, codes)
     out['addon_cards'], out['addon_more'] = _cards_and_more(out, result, case)
-    out['addon_sections'] = addon_sections(out['addon_cards'])
+    try:
+        status = addon_status(case if case is not None else result['inputs'])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        status = None
+    out['addon_sections'] = addon_sections(out['addon_cards'], status)
     out = _screen_walk(out, screen_text)
     json.dumps(out, allow_nan=False)
     return out

@@ -163,6 +163,7 @@ svg .rolldir text{fill:var(--ink)}
 svg .band{fill:var(--ink);opacity:.82;cursor:grab}
 svg .band:focus{outline:none;stroke:var(--orange);stroke-width:4;opacity:1}
 svg .band.drag{cursor:grabbing}
+svg .bandnum circle{fill:var(--ink);stroke:var(--card);stroke-width:1.5}svg .bandnum text{fill:var(--card)}
 svg .tick{stroke:var(--soft);stroke-width:1}
 svg .noz{cursor:pointer}
 svg .noz circle{stroke:var(--ink);stroke-width:1.5}
@@ -408,6 +409,7 @@ svg .axis-title{fill:var(--ink)}
 .valve-bracket{fill:none;stroke:var(--soft);stroke-width:1.4}
 .valve-change{stroke:var(--ink);stroke-width:1;opacity:.55}
 .headline .addon-index{margin:.6rem 0 0}
+.addon-index .ai-row{margin:0}
 @media print{.lpprint{display:block!important;clear:both;margin-top:4px}.lpprint svg{width:60%;height:auto}}
 .valve-outline{fill:none;stroke:var(--blue);stroke-opacity:.35;stroke-width:.5}
 @media print{.checklist .row{display:flex;flex-wrap:wrap;justify-content:space-between}}
@@ -980,6 +982,9 @@ APP_JS = r''''use strict';
       function () { S.restoring = false; return null; });
   }
   function dropRefused(ids, info, n) {
+    // nothing restored to test (no answer of the person's in the store): no check is sent; the
+    // screen the address opens checks its own inputs (a step), or needs none (a run)
+    if (!ids.length) { info.restored = 0; return Promise.resolve(info); }
     return api('POST', '/api/case/check', body()).then(function (r) {
       var q = r.status === 400 && r.data.error ? r.data.error.question : null;
       if (q && ids.indexOf(q) >= 0 && n < 40) {
@@ -1225,9 +1230,18 @@ APP_JS = r''''use strict';
   var checkTimer = null;
   function scheduleCheck() {
     if (checkTimer) { clearTimeout(checkTimer); }
-    checkTimer = setTimeout(runCheck, 450);
+    checkTimer = setTimeout(timedCheck, 450);
     updateSide();
   }
+  // a check due while a run is shown is held, not sent: the answers in the page are then not the
+  // run's (a result opened by its address starts from a blank form), and the result does not
+  // use the check; going back to the answers sends it (holdCheck, resumeCheck)
+  function timedCheck() {
+    if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
+    runCheck();
+  }
+  function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
+  function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
   // the one gate for /api/case/check and /api/case/edit replies: true = apply it
   function accept(rev) { return rev === S.rev; }
   function runCheck() {
@@ -1851,7 +1865,6 @@ APP_JS = r''''use strict';
         Math.round(o.width * 1000) + '" aria-valuenow="' + Math.round((b.x - o.edge) * 1000) + '" data-band="' + i + '"' : '') +
         ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '" x="' + (X(b.x) - w / 2) + '" y="' + (yTop + 2) +
         '" width="' + w + '" height="' + (yBot - yTop - 4) + '"/>';
-      s += '<text x="' + X(b.x) + '" y="' + (yBot - 8) + '" font-size="12" font-weight="700" text-anchor="middle" fill="var(--card)" style="fill:var(--card);pointer-events:none">' + (i + 1) + '</text>';
     });
     // matches (result)
     if (res && res.matches) {
@@ -1870,6 +1883,13 @@ APP_JS = r''''use strict';
         });
       });
     }
+    // the band numbers last, each in a round badge on top of the band, the candidate boxes and
+    // the match lines, so none of them hides a number
+    bands.forEach(function (b, i) {
+      var yb = yBot - 13;
+      s += '<g class="bandnum" aria-hidden="true" style="pointer-events:none"><circle cx="' + X(b.x) + '" cy="' + yb + '" r="8"/>' +
+        '<text x="' + X(b.x) + '" y="' + (yb + 4) + '" font-size="12" font-weight="700" text-anchor="middle">' + (i + 1) + '</text></g>';
+    });
     // ruler in mm from the strip edge on the header-start side
     var widthMm = o.width * 1000, pxPerMm = o.width * sx / widthMm;
     var step = [50, 100, 200, 250, 500].filter(function (st) { return st * pxPerMm >= 28; })[0] || 500;
@@ -2621,6 +2641,27 @@ APP_JS = r''''use strict';
   // earlier runs (sent by the server), a bar of the time gone against it that never fills before
   // the run ends, no step list (the server does not know which step the engine is in), what a
   // quick run leaves out behind one fold
+  // what a run that comes from another is: the same inputs run again ('rerun'), the answers
+  // updated from "What to check next" ('update'), a what-if tried beside a result ('what_if') or
+  // the second step of a set-up check ('sensitivity'); '' for a run of its own. The server says
+  // so (change_kind); a run stored before that is read from its changes and name.
+  function changeKind(run) {
+    if (run.kind === 'sensitivity') { return 'sensitivity'; }
+    if (run.change_kind) { return run.change_kind; }
+    var ch = run.changes || [];
+    if (ch.length === 1 && / of the same inputs$/.test(ch[0])) { return 'rerun'; }
+    if (/ \(updated\)$/.test(run.name || '')) { return 'update'; }
+    return ch.length ? 'what_if' : '';
+  }
+  // the waiting view's line: "Detailed run of the same inputs.", "Quick run of your updated
+  // answers (…).", "Quick run of a what-if (…)."
+  function runKindLine(run, prof) {
+    var k = changeKind(run), ch = esc((run.changes || []).join(', '));
+    if (k === 'rerun') { return esc(prof.label) + ' run of the same inputs.'; }
+    if (k === 'update') { return esc(prof.label) + ' run of your updated answers' + (ch ? ' (' + ch + ')' : '') + '.'; }
+    if (k === 'what_if') { return esc(prof.label) + ' run of a what-if (' + ch + ').'; }
+    return esc(prof.label) + ' run.';
+  }
   function renderRunning(st) {
     var run = st.run;
     var prof = M.profiles[run.profile] || {label: run.profile, left_out: []};
@@ -2628,16 +2669,13 @@ APP_JS = r''''use strict';
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
     var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
-    var leftOut = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
     app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
-      '<h2 id="run-title">' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
-      (run.changes && run.changes.length && !sens ? ' of a what-if (' + esc(run.changes.join(', ')) + ')' : '') + '.' +
+      '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
       '<p class="elapsed num" id="elapsed">0 s</p>' +
       '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
       '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
-      (leftOut.length && !setup ? '<details class="lofold small"><summary>A quick run leaves out ' + leftOut.length + ' parts: what they are</summary><ul>' +
-        leftOut.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
+      (!setup ? leftOutLine(run, prof, setup) : '') +
       (what ? '<p class="small soft">' + what + '</p>' : '') +
       (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
@@ -2669,6 +2707,16 @@ APP_JS = r''''use strict';
     if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
     var t = document.getElementById('run-title');
     if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
+  }
+
+  // the count of what a quick run leaves out: the run's own list when the server sent it (the
+  // same rule the run applies, so the result shows the same count), else "up to" the profile's
+  function leftOutLine(run, prof, setup) {
+    var own = Array.isArray(run.left_out), all = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
+    var list = own ? run.left_out : all, n = list.length;
+    if (!n) { return ''; }
+    return '<details class="lofold small"><summary>A quick run leaves out ' + (own ? n + (n === 1 ? ' part of this case: what it is' : ' parts of this case: what they are') : 'up to ' + n + ' parts: what they are') + '</summary><ul>' +
+      list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
   }
 
   function renderFailed(st) {
@@ -3005,7 +3053,9 @@ APP_JS = r''''use strict';
     var note = '<p class="screening-note">A shortlist from a screening model that has not been compared with plant data, not a finding.</p>';
     var transverse = fam === 'transverse' || (!sum.strip_view.available && sum.along_view.available);
     var bar = [['shortlist', 'Shortlist'], ['where', transverse ? 'Along the strip' : 'Where'], ['checknext', 'Check next']];
-    if ((sum.addon_sections || []).length) { bar.push(['sec-' + sum.addon_sections[0].group, 'What you added']); }
+    var asp = addonSplit(sum);
+    if (asp.added.length) { bar.push(['sec-' + asp.added[0].group, 'What you added']); }
+    else if (asp.start.length) { bar.push(['sec-' + asp.start[0].group, 'From the starting point']); }
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
     var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
@@ -3083,7 +3133,13 @@ APP_JS = r''''use strict';
       return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
-        (r.changes && r.changes.length ? '<br>What-if: ' + esc(r.changes.join(', ')) : '') + '</span></button>';
+        drawerChange(r) + '</span></button>';
+    }
+    // what the run is beside the one it comes from, in its own words (the second step of a
+    // set-up check is named by kindW above)
+    function drawerChange(r) {
+      var k = changeKind(r), ch = esc((r.changes || []).join(', '));
+      return k === 'rerun' ? '<br>The same inputs, run again' : k === 'update' ? '<br>Updated: ' + ch : k === 'what_if' ? '<br>What-if: ' + ch : '';
     }
     function tree(list) {
       return '<ul class="runs">' + list.map(function (r) { return '<li>' + item(r) + (kids[r.id] ? tree(kids[r.id]) : '') + '</li>'; }).join('') + '</ul>';
@@ -3615,8 +3671,10 @@ APP_JS = r''''use strict';
       s += rowLabel(rl.lines[i], lw - 8, y);
       r.cells.forEach(function (cell, j) {
         var xm = lw + j * cw + cw / 2, half = cw / 2 - 5;
-        if (cell['class'] === 'none') { return; }
-        if (cell['class'] === 'not_checked') {
+        // a value not formed for this pass (the screw load outside the pass where the bands
+        // show) is not checked either: the dash the note under the chart promises, with the
+        // reason in its tooltip
+        if (cell['class'] === 'not_checked' || cell['class'] === 'none') {
           s += markG(refLine(xm - 7, y, xm + 7, y, 'not_checked'), cell.tip);
           return;
         }
@@ -3650,7 +3708,8 @@ APP_JS = r''''use strict';
     var all = []; c.series.forEach(function (ser) { all = all.concat(ser.values); });
     var r = niceRange(Math.min.apply(null, all), Math.max.apply(null, all));
     r[1] += (r[1] - r[0]) * 0.14;               // headroom for the label above the upper line
-    var lg = chartLegend(c, w, 0), top = lg.h + 26, hh = 170;
+    // on a phone the note on the shading stands one line above the axis title, not on it
+    var nb = w < 500, lg = chartLegend(c, w, 0), top = lg.h + (nb ? 40 : 26), hh = 170;
     function Y(v) { return top + (r[1] - v) / (r[1] - r[0]) * hh; }
     var s = lg.s + yTitle(c, 4, top - 12);
     s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
@@ -3674,19 +3733,41 @@ APP_JS = r''''use strict';
         s += markG(glyph({id: m.id, shape: 'circle', fill: q === 1 ? 'solid' : 'open', colour: m.colour}, X(ser.z_m[i]), Y(ser.values[i])), tip);
       });
     });
-    // labels a fifth of the way in, where the lines are apart: the higher one above its line,
-    // the lower one below it
+    // labels clear of every line and dot: the label of the higher line above all lines over
+    // the width of its text, the other below them; each where it fits nearest a fifth of the
+    // way in (the lines are apart there), otherwise at that place, kept inside the plot
     var at = Math.floor(a.z_m.length * 0.2);
     var ys = c.series.map(function (ser) { return Y(ser.values[Math.min(at, ser.values.length - 1)]); });
+    var xl = X(c.strip_start_m), xr = X(c.strip_end_m);
+    function span(x0, x1) {                    // the highest and lowest pixel of the lines in [x0, x1]
+      var lo = Infinity, hi = -Infinity;
+      c.series.forEach(function (ser) {
+        ser.z_m.forEach(function (z, i) {
+          var x = X(z), xn = i + 1 < ser.z_m.length ? X(ser.z_m[i + 1]) : x;
+          if (Math.max(x, xn) >= x0 - 6 && Math.min(x, xn) <= x1 + 6) {
+            lo = Math.min(lo, Y(ser.values[i]) - 6); hi = Math.max(hi, Y(ser.values[i]) + 6);
+            if (i + 1 < ser.z_m.length) { lo = Math.min(lo, Y(ser.values[i + 1]) - 6); hi = Math.max(hi, Y(ser.values[i + 1]) + 6); }
+          }
+        });
+      });
+      return [lo, hi];
+    }
     c.series.forEach(function (ser, k) {
       var m = markOf(c, ser.id), other = ys.length > 1 ? ys[1 - k] : ys[k] + 1;
-      var above = ys[k] <= other, ly = above ? ys[k] - 8 : ys[k] + 17;
-      ly = Math.max(top + 11, Math.min(top + hh - 4, ly));
-      s += labelText(m, X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), ly, 'start', 12);
+      var above = ys[k] <= other, tw = String(m.label).length * 12 * 0.56;
+      var want = X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), best = null;
+      for (var x0 = xl; x0 + tw <= xr + 0.5 || x0 === xl; x0 += 4) {
+        var sp = span(x0, x0 + tw), ly = above ? sp[0] - 3 : sp[1] + 11;
+        var fits = above ? ly - 11 >= top : ly + 2 <= top + hh;
+        if (fits && (!best || Math.abs(x0 - want) < Math.abs(best.x - want))) { best = {x: x0, y: ly}; }
+        if (x0 + tw > xr) { break; }
+      }
+      if (!best) { var ly0 = above ? ys[k] - 8 : ys[k] + 17; best = {x: want, y: Math.max(top + 11, Math.min(top + hh - 4, ly0))}; }
+      s += labelText(m, best.x, best.y, 'start', 12);
     });
     var yb = top + hh;
     s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
-    if (b) { s += refText(X(c.strip_end_m), top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
+    if (b) { s += refText(nb ? w - 4 : X(c.strip_end_m), nb ? top - 28 : top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Exit gauge across the strip at the two levels of the roll model') + s + xt.s + '</svg>';
   }
@@ -3711,7 +3792,7 @@ APP_JS = r''''use strict';
   }
 
   // ------------------------------------------------------------------ the one add-on card pattern
-  function addonCard(card) {
+  function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
     h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>';
     if (card.left_out) {
@@ -3728,7 +3809,7 @@ APP_JS = r''''use strict';
     h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
-    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
+    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : fromStart ? 'From the starting point: "' + esc(card.group_title) + '" in step 3 is not filled in.' : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
   }
   // the short "what this means for the mill" block of the roll-model card (at most four lines)
   function meaningBlock(card) {
@@ -3738,11 +3819,13 @@ APP_JS = r''''use strict';
   function addonCards(sum) {
     var cards = sum.addon_cards || [], by = {};
     cards.forEach(function (c) { by[c.id] = c; });
-    var h = (sum.addon_sections || []).map(function (sec) {
-      var open = S.openSections && S.openSections[sec.group];
-      return '<details class="addon-section card noprint" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
-        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
-        sec.cards.map(function (id) { return addonCard(by[id]); }).join('') + '</details>';
+    // a group the person did not fill in, whose cards show because the starting point carries
+    // the data, comes after what they added and says where it comes from
+    var h = addonSplit(sum).added.concat(addonSplit(sum).start).map(function (sec) {
+      var open = S.openSections && S.openSections[sec.group], start = sec.in_use === false;
+      return '<details class="addon-section card noprint' + (start ? ' from-start' : '') + '" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
+        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
+        sec.cards.map(function (id) { return addonCard(by[id], start); }).join('') + '</details>';
     }).join('');
     // interface review package 2 (A8): what more can be added, as one closed fold
     var mg = sum.addon_more && sum.addon_more.groups;
@@ -3753,13 +3836,24 @@ APP_JS = r''''use strict';
     return h;
   }
 
-  // the index near the top: one link per heading (nothing when nothing was added)
-  function addonIndex(sum) {
+  // the headings of the add-on cards: those of the groups the person filled in, and those shown
+  // only because the starting point carries the data (``in_use`` false; a summary stored before
+  // the key existed counts every heading as added)
+  function addonSplit(sum) {
     var secs = sum.addon_sections || [];
-    if (!secs.length) { return ''; }
-    return '<nav class="addon-index noprint" aria-label="From what you added"><span class="small">From what you added:</span> ' + secs.map(function (sec) {
-      return '<a href="#sec-' + sec.group + '" data-open-section="' + sec.group + '">' + esc(sec.title) + '</a>';
-    }).join('<span class="sep" aria-hidden="true"> · </span>') + '</nav>';
+    return {added: secs.filter(function (s) { return s.in_use !== false; }), start: secs.filter(function (s) { return s.in_use === false; })};
+  }
+  // the index near the top: one link per heading (nothing when there is no heading), under
+  // "From what you added" and, apart from it, "From the starting point"
+  function addonIndex(sum) {
+    var sp = addonSplit(sum);
+    function links(secs) {
+      return secs.map(function (sec) { return '<a href="#sec-' + sec.group + '" data-open-section="' + sec.group + '">' + esc(sec.title) + '</a>'; }).join('<span class="sep" aria-hidden="true"> · </span>');
+    }
+    if (!sp.added.length && !sp.start.length) { return ''; }
+    return '<nav class="addon-index noprint" aria-label="The add-on cards">' +
+      (sp.added.length ? '<p class="ai-row"><span class="small">From what you added:</span> ' + links(sp.added) + '</p>' : '') +
+      (sp.start.length ? '<p class="ai-row"><span class="small">From the starting point:</span> ' + links(sp.start) + '</p>' : '') + '</nav>';
   }
 
   // ------------------------------------------------------------------ the add-on area of step 3
@@ -4495,7 +4589,7 @@ APP_JS = r''''use strict';
   }
   function goStep(step, qid) {
     S.view = 'input'; S.step = step;
-    stopPoll();
+    stopPoll(); resumeCheck();
     renderInput(); renderDrawer(); S.drawnKey = drawnState();
     histSet({screen: 'step', way: way(), step: S.step}); schedulePersist(); positionNote();
     if (qid) {
@@ -4514,7 +4608,7 @@ APP_JS = r''''use strict';
     stopPoll();
     S.drawer = false; renderDrawer();
     S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
-    S.view = 'run';
+    S.view = 'run'; holdCheck();
     histSet({screen: 'run', id: id}); positionNote();
     poll(id, true);
   }
@@ -4719,7 +4813,7 @@ APP_JS = r''''use strict';
     else if (d.check) { S.openChecks[d.check] = !S.openChecks[d.check]; rerenderResult(); }
     else if (d.update) {
       var navU = S.nav;
-      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
+      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
         if (navU !== S.nav) { return; }
         if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
       });
@@ -5204,7 +5298,7 @@ APP_JS = r''''use strict';
         qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
-    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
+    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
       if (nav !== S.nav) { return; }                     // another run or view opened since
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
       var id = r.data.id;

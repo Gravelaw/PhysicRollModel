@@ -318,6 +318,94 @@ class GuardTest(ServerCase):
         self.assertEqual(got[out['id']]['base_run_id'], ids[0])
 
 
+class RunKindAndLeftOutTest(ServerCase):
+    """UX review package 6, items 4 and 5: a run says before it runs what its depth leaves out
+    of its case (the list the result then shows), and what it is beside the run it comes from
+    (the same inputs again, an update, a what-if)."""
+    engine = staticmethod(fake_engine)
+
+    def test_left_out_is_known_before_the_run_and_matches_the_result(self):
+        body = {'preset': FAST_PRESET, 'profile': 'quick', 'answers': {'values': {}}}
+        st, out = self.client.json('POST', '/api/runs', body)
+        self.assertEqual(st, 202)
+        st, early = self.client.json('GET', f'/api/runs/{out["id"]}')
+        left = early['run']['left_out']
+        done, _ = self.wait(out['id'])
+        self.assertEqual(done['summary']['profile']['left_out'], left)
+        self.assertEqual(done['run']['left_out'], left)
+        self.assertLessEqual(len(left), len(bpl.PROFILES['quick']['left_out']))
+        st, out2 = self.client.json('POST', f'/api/runs/{out["id"]}/rerun',
+                                    {'profile': 'detailed'})
+        self.assertEqual(self.client.json('GET', f'/api/runs/{out2["id"]}')[1]['run']['left_out'],
+                         [])
+        self.wait(out2['id'])
+        # the page states that count (or "up to" for a run stored before it was kept)
+        from physicroll import band_app_assets as assets
+        js = assets.APP_JS
+        lo = js[js.index('function leftOutLine('):js.index('function renderFailed(')]
+        self.assertIn("Array.isArray(run.left_out)", lo)
+        self.assertIn("' parts of this case: what they are'", lo)
+        self.assertIn("'up to ' + n + ' parts: what they are'", lo)
+
+    def test_what_a_run_is_beside_its_base(self):
+        body = {'preset': FAST_PRESET, 'profile': 'quick', 'answers': {'values': {}}}
+        base = self.client.json('POST', '/api/runs', body)[1]['id']
+        self.wait(base)
+        self.assertNotIn('change_kind', self.client.json('GET', f'/api/runs/{base}')[1]['run'])
+        kinds = {}
+        for name, path, b in (
+                ('rerun', 'rerun', {'profile': 'detailed'}),
+                ('update', 'variant', {'changes': {'exit_speed': 400.0}, 'kind': 'update'}),
+                ('what_if', 'variant', {'changes': {'exit_speed': 400.0}}),
+                ('what_if2', 'variant', {'changes': {'exit_speed': 400.0}, 'kind': 'other'})):
+            st, out = self.client.json('POST', f'/api/runs/{base}/{path}', b)
+            self.assertEqual(st, 202, name)
+            kinds[name] = self.wait(out['id'])[0]['run']
+        self.assertEqual(kinds['rerun']['change_kind'], 'rerun')
+        self.assertEqual(kinds['rerun']['changes'], ['Detailed run of the same inputs'])
+        self.assertEqual(kinds['update']['change_kind'], 'update')
+        self.assertEqual(kinds['what_if']['change_kind'], 'what_if')
+        self.assertEqual(kinds['what_if2']['change_kind'], 'what_if')
+        # the page words each as what it is, on the waiting view and in "Previous runs"
+        from physicroll import band_app_assets as assets
+        js = assets.APP_JS
+        line = js[js.index('function runKindLine('):js.index('function renderRunning(')]
+        self.assertIn("' run of the same inputs.'", line)
+        self.assertIn("' run of your updated answers'", line)
+        self.assertIn("' run of a what-if ('", line)
+        run = js[js.index('function renderRunning('):js.index('function updateRunning(')]
+        self.assertNotIn('what-if', run)
+        self.assertIn("'<br>The same inputs, run again'", js)
+        self.assertIn("'<br>Updated: ' + ch", js)
+        self.assertIn("kind: 'update', label:", js)
+        self.assertIn("kind: 'what_if', label:", js)
+
+
+class PackageSixPageTest(unittest.TestCase):
+    """UX review package 6, items 6 and 10."""
+
+    def test_no_input_check_while_a_run_is_shown(self):
+        from physicroll import band_app_assets as assets
+        js = assets.APP_JS
+        # a check that falls due while a result is shown is held (the page holds a blank form
+        # until the run's answers are in place), and sent when the answers are shown again
+        self.assertIn('checkTimer = setTimeout(timedCheck, 450);', js)
+        self.assertIn("if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }",
+                      js)
+        self.assertIn("S.view = 'run'; holdCheck();", js)
+        self.assertIn('stopPoll(); resumeCheck();', js)
+        # a reload restores no answer of the person's: no check of the blank form is sent
+        drop = js[js.index('function dropRefused('):js.index('function givenCount(')]
+        self.assertLess(drop.index('if (!ids.length) {'),
+                        drop.index("api('POST', '/api/case/check'"))
+
+    def test_front_links_name_the_examples_as_start_from_does(self):
+        labels = {p['id']: p['label'] for p in bpl.presets(EXAMPLES)}
+        for pid, words in bpl.FRONT_EXAMPLES[1:]:
+            self.assertEqual('Worked example: ' + words, labels[pid])
+        self.assertEqual(len(bpl.FRONT_EXAMPLES), 3)          # the logged-forces one: no link
+
+
 class FailingEngineTest(ServerCase):
     calls = []
 

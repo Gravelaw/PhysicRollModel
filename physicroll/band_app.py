@@ -35,7 +35,8 @@ Routes (all JSON unless stated):
   GET  /api/runs/<id>/{answers.json,case.json,result.json,report.html}
   GET  /api/runs/<id>/reopen     starting point and answers to change this run's inputs
                                  (a named starting point, or {"run": id}: the run's own case)
-  POST /api/runs/<id>/variant    a what-if: the base run's case with a few changed answers
+  POST /api/runs/<id>/variant    a what-if (or, with "kind": "update", an update): the base
+                                 run's case with a few changed answers
   POST /api/runs/<id>/cancel     cancel a queued run
   POST /api/runs/<id>/rerun      the same inputs again (e.g. in detail after a quick run)
 
@@ -325,10 +326,16 @@ class RunStore:
 
     # ------------------------------------------------------------------ runs
     def submit(self, case, answers, preset, profile, base_run_id=None, changes=None,
-               kind=None, estimate=None, name_change=None):
+               kind=None, estimate=None, name_change=None, change_kind=None):
         if profile not in bpl.PROFILES:
             raise RequestError(400, 'Choose the quick or the detailed run.')
         way = way_in_of(answers)
+        # what the run's depth leaves out of this case, known before it runs (the same rule the
+        # run applies), so the waiting view never states a count the result contradicts
+        try:
+            _, left_out = bpl.apply_profile(case, profile)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            left_out = None
         run_id = uuid4().hex
         meta = {'id': run_id, 'created': _now(), 'base_run_id': base_run_id,
                 'status': 'queued', 'profile': profile,
@@ -345,6 +352,10 @@ class RunStore:
                 'along_coil': way == 'setup' and bool(bpl.along_coil_asked(case))}
         if name_change:                               # A10: "exit speed 700 m/min"
             meta['name_change'] = name_change
+        if left_out is not None:
+            meta['left_out'] = left_out
+        if change_kind:                               # 'rerun', 'update' or 'what_if'
+            meta['change_kind'] = change_kind
         if kind:                                      # SPEC24 package 10: 'sensitivity'
             meta['kind'] = kind
             meta['estimate'] = estimate
@@ -954,7 +965,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             if meta.get('way_in') == 'setup':
                 base = None
             return store.submit(case, stored.get('answers'), preset, profile, base_run_id=base,
-                                changes=[f'{label} of the same inputs'] if base else [])
+                                changes=[f'{label} of the same inputs'] if base else [],
+                                change_kind='rerun')
 
         def _sensitivity(self, run_id):
             """SPEC24 package 10: "What moves it, and how far each setting can go" for a
@@ -1004,8 +1016,11 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             case, _, patch = store.build_case(answers, preset, for_run=True)
             answers = _patched(answers, patch)
             words = [bpl.QUESTION_BY_ID[q].wording for q in changes if q in bpl.QUESTION_BY_ID]
+            # the page says which this is: an update of the answers ("What to check next") or a
+            # what-if tried beside the result
+            kind = 'update' if body.get('kind') == 'update' else 'what_if'
             return store.submit(case, answers, preset, body.get('profile', meta['profile']),
-                                base_run_id=base_id, changes=words)
+                                base_run_id=base_id, changes=words, change_kind=kind)
 
         do_HEAD = do_GET
 

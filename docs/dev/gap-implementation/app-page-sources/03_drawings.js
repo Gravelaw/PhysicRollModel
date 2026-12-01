@@ -170,7 +170,6 @@
         Math.round(o.width * 1000) + '" aria-valuenow="' + Math.round((b.x - o.edge) * 1000) + '" data-band="' + i + '"' : '') +
         ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '" x="' + (X(b.x) - w / 2) + '" y="' + (yTop + 2) +
         '" width="' + w + '" height="' + (yBot - yTop - 4) + '"/>';
-      s += '<text x="' + X(b.x) + '" y="' + (yBot - 8) + '" font-size="12" font-weight="700" text-anchor="middle" fill="var(--card)" style="fill:var(--card);pointer-events:none">' + (i + 1) + '</text>';
     });
     // matches (result)
     if (res && res.matches) {
@@ -189,6 +188,13 @@
         });
       });
     }
+    // the band numbers last, each in a round badge on top of the band, the candidate boxes and
+    // the match lines, so none of them hides a number
+    bands.forEach(function (b, i) {
+      var yb = yBot - 13;
+      s += '<g class="bandnum" aria-hidden="true" style="pointer-events:none"><circle cx="' + X(b.x) + '" cy="' + yb + '" r="8"/>' +
+        '<text x="' + X(b.x) + '" y="' + (yb + 4) + '" font-size="12" font-weight="700" text-anchor="middle">' + (i + 1) + '</text></g>';
+    });
     // ruler in mm from the strip edge on the header-start side
     var widthMm = o.width * 1000, pxPerMm = o.width * sx / widthMm;
     var step = [50, 100, 200, 250, 500].filter(function (st) { return st * pxPerMm >= 28; })[0] || 500;

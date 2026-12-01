@@ -506,8 +506,10 @@
       s += rowLabel(rl.lines[i], lw - 8, y);
       r.cells.forEach(function (cell, j) {
         var xm = lw + j * cw + cw / 2, half = cw / 2 - 5;
-        if (cell['class'] === 'none') { return; }
-        if (cell['class'] === 'not_checked') {
+        // a value not formed for this pass (the screw load outside the pass where the bands
+        // show) is not checked either: the dash the note under the chart promises, with the
+        // reason in its tooltip
+        if (cell['class'] === 'not_checked' || cell['class'] === 'none') {
           s += markG(refLine(xm - 7, y, xm + 7, y, 'not_checked'), cell.tip);
           return;
         }
@@ -541,7 +543,8 @@
     var all = []; c.series.forEach(function (ser) { all = all.concat(ser.values); });
     var r = niceRange(Math.min.apply(null, all), Math.max.apply(null, all));
     r[1] += (r[1] - r[0]) * 0.14;               // headroom for the label above the upper line
-    var lg = chartLegend(c, w, 0), top = lg.h + 26, hh = 170;
+    // on a phone the note on the shading stands one line above the axis title, not on it
+    var nb = w < 500, lg = chartLegend(c, w, 0), top = lg.h + (nb ? 40 : 26), hh = 170;
     function Y(v) { return top + (r[1] - v) / (r[1] - r[0]) * hh; }
     var s = lg.s + yTitle(c, 4, top - 12);
     s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
@@ -565,19 +568,41 @@
         s += markG(glyph({id: m.id, shape: 'circle', fill: q === 1 ? 'solid' : 'open', colour: m.colour}, X(ser.z_m[i]), Y(ser.values[i])), tip);
       });
     });
-    // labels a fifth of the way in, where the lines are apart: the higher one above its line,
-    // the lower one below it
+    // labels clear of every line and dot: the label of the higher line above all lines over
+    // the width of its text, the other below them; each where it fits nearest a fifth of the
+    // way in (the lines are apart there), otherwise at that place, kept inside the plot
     var at = Math.floor(a.z_m.length * 0.2);
     var ys = c.series.map(function (ser) { return Y(ser.values[Math.min(at, ser.values.length - 1)]); });
+    var xl = X(c.strip_start_m), xr = X(c.strip_end_m);
+    function span(x0, x1) {                    // the highest and lowest pixel of the lines in [x0, x1]
+      var lo = Infinity, hi = -Infinity;
+      c.series.forEach(function (ser) {
+        ser.z_m.forEach(function (z, i) {
+          var x = X(z), xn = i + 1 < ser.z_m.length ? X(ser.z_m[i + 1]) : x;
+          if (Math.max(x, xn) >= x0 - 6 && Math.min(x, xn) <= x1 + 6) {
+            lo = Math.min(lo, Y(ser.values[i]) - 6); hi = Math.max(hi, Y(ser.values[i]) + 6);
+            if (i + 1 < ser.z_m.length) { lo = Math.min(lo, Y(ser.values[i + 1]) - 6); hi = Math.max(hi, Y(ser.values[i + 1]) + 6); }
+          }
+        });
+      });
+      return [lo, hi];
+    }
     c.series.forEach(function (ser, k) {
       var m = markOf(c, ser.id), other = ys.length > 1 ? ys[1 - k] : ys[k] + 1;
-      var above = ys[k] <= other, ly = above ? ys[k] - 8 : ys[k] + 17;
-      ly = Math.max(top + 11, Math.min(top + hh - 4, ly));
-      s += labelText(m, X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), ly, 'start', 12);
+      var above = ys[k] <= other, tw = String(m.label).length * 12 * 0.56;
+      var want = X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), best = null;
+      for (var x0 = xl; x0 + tw <= xr + 0.5 || x0 === xl; x0 += 4) {
+        var sp = span(x0, x0 + tw), ly = above ? sp[0] - 3 : sp[1] + 11;
+        var fits = above ? ly - 11 >= top : ly + 2 <= top + hh;
+        if (fits && (!best || Math.abs(x0 - want) < Math.abs(best.x - want))) { best = {x: x0, y: ly}; }
+        if (x0 + tw > xr) { break; }
+      }
+      if (!best) { var ly0 = above ? ys[k] - 8 : ys[k] + 17; best = {x: want, y: Math.max(top + 11, Math.min(top + hh - 4, ly0))}; }
+      s += labelText(m, best.x, best.y, 'start', 12);
     });
     var yb = top + hh;
     s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
-    if (b) { s += refText(X(c.strip_end_m), top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
+    if (b) { s += refText(nb ? w - 4 : X(c.strip_end_m), nb ? top - 28 : top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Exit gauge across the strip at the two levels of the roll model') + s + xt.s + '</svg>';
   }
@@ -602,7 +627,7 @@
   }
 
   // ------------------------------------------------------------------ the one add-on card pattern
-  function addonCard(card) {
+  function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
     h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>';
     if (card.left_out) {
@@ -619,7 +644,7 @@
     h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
-    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
+    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : fromStart ? 'From the starting point: "' + esc(card.group_title) + '" in step 3 is not filled in.' : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
   }
   // the short "what this means for the mill" block of the roll-model card (at most four lines)
   function meaningBlock(card) {
@@ -629,11 +654,13 @@
   function addonCards(sum) {
     var cards = sum.addon_cards || [], by = {};
     cards.forEach(function (c) { by[c.id] = c; });
-    var h = (sum.addon_sections || []).map(function (sec) {
-      var open = S.openSections && S.openSections[sec.group];
-      return '<details class="addon-section card noprint" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
-        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
-        sec.cards.map(function (id) { return addonCard(by[id]); }).join('') + '</details>';
+    // a group the person did not fill in, whose cards show because the starting point carries
+    // the data, comes after what they added and says where it comes from
+    var h = addonSplit(sum).added.concat(addonSplit(sum).start).map(function (sec) {
+      var open = S.openSections && S.openSections[sec.group], start = sec.in_use === false;
+      return '<details class="addon-section card noprint' + (start ? ' from-start' : '') + '" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
+        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
+        sec.cards.map(function (id) { return addonCard(by[id], start); }).join('') + '</details>';
     }).join('');
     // interface review package 2 (A8): what more can be added, as one closed fold
     var mg = sum.addon_more && sum.addon_more.groups;
@@ -644,13 +671,24 @@
     return h;
   }
 
-  // the index near the top: one link per heading (nothing when nothing was added)
-  function addonIndex(sum) {
+  // the headings of the add-on cards: those of the groups the person filled in, and those shown
+  // only because the starting point carries the data (``in_use`` false; a summary stored before
+  // the key existed counts every heading as added)
+  function addonSplit(sum) {
     var secs = sum.addon_sections || [];
-    if (!secs.length) { return ''; }
-    return '<nav class="addon-index noprint" aria-label="From what you added"><span class="small">From what you added:</span> ' + secs.map(function (sec) {
-      return '<a href="#sec-' + sec.group + '" data-open-section="' + sec.group + '">' + esc(sec.title) + '</a>';
-    }).join('<span class="sep" aria-hidden="true"> · </span>') + '</nav>';
+    return {added: secs.filter(function (s) { return s.in_use !== false; }), start: secs.filter(function (s) { return s.in_use === false; })};
+  }
+  // the index near the top: one link per heading (nothing when there is no heading), under
+  // "From what you added" and, apart from it, "From the starting point"
+  function addonIndex(sum) {
+    var sp = addonSplit(sum);
+    function links(secs) {
+      return secs.map(function (sec) { return '<a href="#sec-' + sec.group + '" data-open-section="' + sec.group + '">' + esc(sec.title) + '</a>'; }).join('<span class="sep" aria-hidden="true"> · </span>');
+    }
+    if (!sp.added.length && !sp.start.length) { return ''; }
+    return '<nav class="addon-index noprint" aria-label="The add-on cards">' +
+      (sp.added.length ? '<p class="ai-row"><span class="small">From what you added:</span> ' + links(sp.added) + '</p>' : '') +
+      (sp.start.length ? '<p class="ai-row"><span class="small">From the starting point:</span> ' + links(sp.start) + '</p>' : '') + '</nav>';
   }
 
   // ------------------------------------------------------------------ the add-on area of step 3

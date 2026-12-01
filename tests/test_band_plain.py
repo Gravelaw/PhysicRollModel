@@ -664,6 +664,40 @@ class AddonGroupTest(unittest.TestCase):
         mill = bpl.addon_status(preset('example_mill_data')['case'])['model_choices']
         self.assertEqual(mill['summary'], 'roll model with the entry-tension term')
 
+    def test_a_group_not_filled_in_is_not_listed_as_added(self):
+        """UX review package 6, item 3: a heading whose group the person did not fill in (the
+        coil's product rules that the starting point checks) says so (``in_use`` false), for
+        every worked example; every other heading is a group in use in step 3."""
+        for pid, name in self.EXAMPLE_ARTIFACT.items():
+            p = preset(pid)
+            case = bpl.case_from_answers(bpl.answers_from_case(p['case']), p)
+            used = {g for g, v in bpl.addon_status(case).items() if v['filled']}
+            secs = bpl.plain_summary(artifact(name), case)['addon_sections']
+            with self.subTest(example=pid):
+                for sec in secs:
+                    self.assertEqual(sec['in_use'], sec['group'] in used, sec['group'])
+        p = preset('example_mill_data')
+        case = bpl.case_from_answers(bpl.answers_from_case(p['case']), p)
+        secs = bpl.plain_summary(artifact('mill-data-demo'), case)['addon_sections']
+        coil = next(x for x in secs if x['group'] == 'coil')
+        self.assertIs(coil['in_use'], False)
+        self.assertIn('the starting point checks the product rules',
+                      bpl.addon_status(case)['coil']['summary'])
+        # step 3's "6 of 14 in use" and the headings listed as added agree
+        self.assertEqual(sum(1 for x in secs if x['in_use']), 6)
+        self.assertEqual(sum(1 for v in bpl.addon_status(case).values() if v['filled']), 6)
+        # without the case's status (an older caller) the headings carry no such key
+        self.assertNotIn('in_use', bpl.addon_sections(
+            bpl.plain_summary(artifact('mill-data-demo'), case)['addon_cards'])[0])
+        # the page lists such a heading apart, under "From the starting point"
+        from physicroll import band_app_assets as assets
+        js = assets.APP_JS
+        idx = js[js.index('function addonSplit('):js.index('function addonStatusHtml(')]
+        self.assertIn("s.in_use === false", idx)
+        self.assertIn('From what you added:', idx)
+        self.assertIn('From the starting point:', idx)
+        self.assertIn("bar.push(['sec-' + asp.added[0].group, 'What you added'])", js)
+
     def test_one_changed_model_choice_is_named_and_counted(self):
         p = preset('example_battery_foil')
         for change, words in (

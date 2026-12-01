@@ -72,8 +72,9 @@ path (a run stored before this screen existed opens on the cause-finding path). 
 and sections 3 to 10 describe the cause-finding path.
 
 Under the two cards one line of links opens a worked example on its own path, ready to run: "or
-look at a worked example: bands on battery foil · checking a battery-foil route · following a
-pass along its coil" (on a phone the three links stand one under the other, without the dots).
+look at a worked example: bands on battery foil · checking the battery-foil route · following
+the battery-foil pass along its coil" (the same names as under "Start from" and in "Previous
+runs"; on a phone the three links stand one under the other, without the dots).
 The example opens at its first step with the notice "Loaded ..." at the
 top. If you have given answers that it would replace, the page asks first ("This replaces 3
 answers you gave", with the true count, a value only marked "measured" included; "Keep my answers" is the default and Escape keeps them);
@@ -413,8 +414,13 @@ the second step of a set-up check with no earlier one, the range its offer forme
 the table took. A bar fills with the time gone against that figure; it never fills before the run
 ends: past the estimate it holds short of full and the line adds "Taking longer than last time."
 The engine does not report which part it is in, so the page shows no list of steps. What a quick
-run leaves out is one line, "A quick run leaves out 7 parts: what they are", that opens to the
-list. Runs are done one at a time on this computer; a run that is still waiting can be cancelled.
+run leaves out of this case is one line, "A quick run leaves out 5 parts of this case: what they
+are" on the battery-foil example with the mill's data sheet (the server works the list out when
+the run is started, by the same rule the run applies, so the result's "What the quick run left
+out (5)" says the same; a run stored before this shows "up to 7 parts"), that opens to the list.
+The line under the title says what the run is: "Quick run.", "Detailed run of the same inputs."
+after "Run in detail", "Quick run of your updated answers (...)." after "Update the result" in
+"What to check next", and "Quick run of a what-if (...)." for a what-if tried beside a result. Runs are done one at a time on this computer; a run that is still waiting can be cancelled.
 A run that has started cannot be stopped from the page (see section 10).
 
 You can leave the running view. While any run is going, the **Previous runs** button carries a
@@ -443,7 +449,8 @@ Each block starts with a one-line "How to read this".
 
 **The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
 answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
-"What you added" when you added something, Trust; on a set-up result: Table, What moves it,
+"What you added" when you added something (or "From the starting point" when only the starting
+point brought cards), Trust; on a set-up result: Table, What moves it,
 Along the coil when it was computed, Trust), then **Report** (the full engineering report). A
 chip scrolls its card's heading to just below the bar and puts the keyboard focus on it. On a
 phone the bar is one row; its chips scroll sideways and fade at the right edge while more
@@ -483,7 +490,8 @@ follow. On a phone the trust level comes after the shortlist.
    stand on rows of their own that never touch (on a phone at most two rows; a letter already
    shown at that place, or one with no free row, is left out: its box keeps its dash pattern and
    its tooltip names it). Hover, tap or move the keyboard focus to any mark for its position in
-   millimetres. "The same as a list" gives the
+   millimetres. The number of each band you saw stands in a round badge at the foot of its bar,
+   drawn over the candidate boxes. "The same as a list" gives the
    matches in words. **Along the strip** (marks across the strip) shows instead the spacing you
    measured against the spacing of the best-fitting candidate with a spacing.
 4. **What to check next.** The measurements that would narrow the shortlist. For those that
@@ -514,7 +522,13 @@ follow. On a phone the trust level comes after the shortlist.
    **The add-on cards.** What you gave under "Add what else you have" comes back as cards under
    one heading per input group, after "What to check next". Each heading is one line when
    closed (its title, the number of cards and the first card's takeaway) and opens to show its
-   cards; a line near the top, "From what you added: ...", links to each heading. The heading's
+   cards; a line near the top, "From what you added: ...", links to each heading. A group you did
+not fill in whose cards show because the starting point carries the data (the coil's product
+rules on the battery-foil example with the mill's data sheet, whose step-3 line reads "not
+filled in; the starting point checks the product rules") is not listed there: it has its own
+line, "From the starting point: ...", its heading comes after the others and says "from the
+starting point", and its cards end "From the starting point: '<group>' in step 3 is not filled
+in.". The heading's
    one-line takeaway shows only while the heading is closed (open, the card says it). A run with no
    add-on shows neither. The cards are all built the same way: the title; one sentence that says what it
    shows (the takeaway); one chart; one "how to read this" sentence that adds only what the axes
@@ -623,7 +637,8 @@ follow. On a phone the trust level comes after the shortlist.
 
 **Previous runs** (top right) lists every run with its time in your computer's local time ("today
 08:05", "yesterday 17:40", "28 Nov 09:12"), product, gauge, best-fitting causes and trust level;
-updates and what-ifs are listed under the run they came from. A run of a worked example whose
+updates and what-ifs are listed under the run they came from, each said as what it is ("The same
+inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose
 name you left as the example's, with one or two numbers changed, shows them after its name
 ("Worked example: battery foil (exit speed 700 m/min)"); the stored case keeps its name.
 
@@ -664,7 +679,9 @@ chart, caveat) on the one-page summary.
   limit): to the right the room left, to the left how far the pass goes past it, as a share of
   the limit up to 100 % each side (a "‹" marks more). Blue: within; orange with a diamond: within
   with less than 10 % to spare; purple outline: outside; a grey dash: not checked (the tooltip
-  says why, for example "not checked: no limit entered"). The tooltip gives the value, the limit
+  says why, for example "not checked: no limit entered"; the screw load of a pass the roll model
+  does not cover is a dash too, its tooltip "not formed for this pass (the roll model covers the
+  pass where the bands show)"). The tooltip gives the value, the limit
   and the margin of every check of the cell; the screw load gives both levels of the roll model.
   The takeaway counts the checked values outside the data sheet and names the furthest (on the
   example: "9 of the 41 checked values lie outside the mill's data sheet; the furthest: on the
@@ -672,7 +689,9 @@ chart, caveat) on the one-page summary.
   A route pass that is the pass where the bands show (same gauges, speed and tensions, and the
   same checked values) is shown once, as "(this pass)", and counted once.
   The details list the case-wide checks (roll diameters, strip width, gauges, coil, spools, the
-  bending for a flat strip, the tilt for a level strip) and what was not checked. What it can
+  bending for a flat strip, the tilt for a level strip, the two estimates named as on the rolls
+  card: "if strip tension acts strongly on the gauge" and "if strip tension acts weakly on the
+  gauge") and what was not checked. What it can
   say: whether a pass asks more (or, for a reel, less) than a limit you entered. What it cannot
   say: anything about a limit you did not enter, threading or speed changes, or whether your
   data sheet is right; at foil gauge the torque and power come from the experimental foil
@@ -688,12 +707,16 @@ chart, caveat) on the one-page summary.
   force; the bending a flat strip needs beside your data sheet's bending range (with the tilt
   for a level strip and the bender of the simulated flatness loop when they exist, "indicative
   only" when flagged); what would stop (or start) the touching; and the strip edge. On the
-  example: "The work rolls touch outside the strip with 54.4 to 61.1 kN in total (both
-  sides).", "A flat strip needs +111 to +114 kN of bending per chock; your data sheet allows −250
-  to +400.", "The rolls stop touching above about 27.6 to 29.5 kN of bending per chock, or with about
-  12 to 12.6 µm or more added work-roll crown (on the radius), or a strip wider than about
-  1.44 m." and "The model's strip edge comes out slack: outside what this linear model can say,
-  so no edge tension is given." (detailed run). The takeaway states
+  example: "At the bending in use on this pass, 0 kN per chock, the work rolls touch outside the
+  strip with 54.4 to 61.1 kN in total (both sides).", "The rolls stop touching above about 27.6
+  to 29.5 kN of bending per chock, or with about 12 to 12.6 µm or more added work-roll crown (on
+  the radius), or a strip wider than about 1.44 m.", "A flat strip needs +111 to +114 kN of
+  bending per chock; your data sheet allows −250 to +400. At that bending the rolls no longer
+  touch." and "The model's strip edge comes out slack: outside what this linear model can say,
+  so no edge tension is given." (detailed run). The bending of the first line is the one the
+  result's roll states were computed with (the bending in use you entered, 0 when none); the
+  last sentence of the third line is said only when both estimates found both bendings and they
+  agree. The takeaway states
   the range first ("Depending on how strongly strip tension acts, which nobody has measured for
   this case, the gauge at the strip centre is between 0.0557 and 0.522 µm thicker than 25 mm from
   the edge, and the work rolls touch outside the strip (the roll kiss) with 58.7 to 65.2 kN in
@@ -930,7 +953,8 @@ screw position, no gauge control credited"); the full sentence is in the report 
 table's row. Then the closest over the whole route when it lies on another pass, the route as
 one line ("5 passes checked, 2 left out"; open it for the passes, those left out, whether the
 last pass is doubled and the rule the route follows), one line per checked pass with its
-closest margin (a link to that pass's table), "What the marks mean" (the six status marks,
+closest margin (a link to that pass's table; outside a limit with the share of the limit, "(over
+100 % of the limit)" past 100 %, where the report gives none), "What the marks mean" (the six status marks,
 closed), and the kind of run with "Run in detail". Passes are named by their gauges in µm
 ("S1, 260 → 135 µm") on both result pages. The second step is offered in one line ("Takes
 roughly 58 s to 3 minutes. Shows which settings move the closest limits and how far each can
@@ -1062,7 +1086,9 @@ mill and not a verdict.", the ramp sentence, then the six lines of the report's 
 coil; the roll gap at lower speed; the reels; the main drive; crown and bending; the tail), each
 a row with its status as word, mark and colour from one kind ("computed, no limit" for a line
 with nothing to compare with). Closed, a row says one fact ("The main drive (the rolls): 61.3
-kW of 650 kW, 90.6 % left"); open, the report's whole sentence comes first, then the part's
+kW of 650 kW, 90.6 % left"; a row that is not assessed says what is missing, "The reels:
+Reel-drive limits not entered: the reel motors are not checked", and the slack strip the tool
+computed is in the opened row with its conditions); open, the report's whole sentence comes first, then the part's
 sentences, small tables
 (on a phone stacked blocks, the longer ones behind "The table, row by row"), the two readings
 (gauge held at the run gauge, screw held at its run position) always in separate tables, and a

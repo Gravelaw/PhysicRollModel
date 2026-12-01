@@ -541,6 +541,49 @@ class SetupViewTest(unittest.TestCase):
                          STATEMENT)
 
 
+class ShareOfTheLimitTest(unittest.TestCase):
+    """UX review package 6, item 11: the report gives the share of the limit only up to 100 %;
+    the page says "(over 100 % of the limit)" past that, so no pass line looks as if its share
+    were left out by mistake. The share is the result's own margin_fraction."""
+
+    def test_every_outside_line_carries_its_share(self):
+        r = demo()
+        v = bpl.setup_view(r)
+        rows = {p['label']: p for p in r['setup_check']['passes']}
+        for p in v['passes']:
+            c = p['closest']
+            if not c or not c['margin'].startswith('outside by '):
+                continue
+            with self.subTest(p['label']):
+                self.assertIn('% of the limit', c['margin'])
+                self.assertIn(c['margin'][len('outside by '):], c['text'])
+        s1 = next(p for p in v['passes'] if p['label'].startswith('S1'))
+        self.assertEqual(s1['closest']['margin'], 'outside by 3.19 kN (over 100 % of the limit)')
+        self.assertTrue(s1['closest']['text'].endswith(
+            'outside the limit, by 3.19 kN (over 100 % of the limit).'), s1['closest']['text'])
+        w = next(x for x in rows[next(k for k in rows if k.startswith('S1'))]['rows']
+                 if x.get('plain_name') == s1['closest']['name'])
+        self.assertLess(w['margin_fraction'], -1)                     # the result's own share
+        s2 = next(p for p in v['passes'] if p['label'].startswith('S2'))
+        self.assertEqual(s2['closest']['margin'], 'outside by 1.29 kN (51.9 % of the limit)')
+
+    def test_the_rule(self):
+        row = {'margin': -3.0, 'margin_fraction': -1.5, 'value_unit': 'N'}
+        self.assertTrue(bpl._sc_margin_plain(row).endswith(' (over 100 % of the limit)'))
+        row['margin_fraction'] = -0.5
+        self.assertTrue(bpl._sc_margin_plain(row).endswith(' (50 % of the limit)'))
+        row['margin_fraction'] = None                 # no share in the result: none added
+        self.assertNotIn('%', bpl._sc_margin_plain(row))
+        room = {'margin': 3.0, 'margin_fraction': 1.5, 'value_unit': 'N'}
+        self.assertNotIn('%', bpl._sc_margin_plain(room))           # room keeps its words
+        kiss = {'margin': -3.0, 'margin_fraction': -1.5, 'value_unit': 'N',
+                'class_id': 'roll_kiss'}
+        self.assertNotIn('%', bpl._sc_margin_plain(kiss))
+        rng = {'margin_range': [-2.0, -1.0], 'margin_fraction_range': [-0.5, -1.5],
+               'value_unit': 'N'}
+        self.assertTrue(bpl._sc_margin_plain(rng).endswith(' (50 % to over 100 % of the limit)'))
+
+
 class SensitivityViewTest(unittest.TestCase):
     def test_arrows_agree_with_their_words(self):
         """L17: the arrow of a change is the sign of the change, for every sign."""

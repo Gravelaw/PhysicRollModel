@@ -538,8 +538,16 @@ class ClosedRowFactTest(unittest.TestCase):
         (p,) = bpl.along_coil_view(r)['passes']
         facts = {x['id']: x['fact'] for x in p['lines']}
         self.assertEqual(facts['timeline'], '68.2 min in all, 99.4 % of the strip at 10 m/s')
+        # UX review package 6, item 7: the row's status is "not assessed", so its fact says
+        # what is missing; the slack strip the tool computed stays in the opened row, with its
+        # conditions
         self.assertEqual(facts['reels'],
-                         'Reel limits not entered: the strip would go slack on the rewind reel')
+                         'Reel-drive limits not entered: the reel motors are not checked')
+        reels = next(x for x in p['lines'] if x['id'] == 'reels')
+        self.assertEqual(reels['kind'], 'not_assessed')
+        self.assertNotIn('slack', reels['fact'])
+        self.assertIn('without inertia compensation', reels['text'])
+        self.assertIn('the strip would go slack on the rewind reel', reels['text'])
         self.assertTrue(facts['main_drive'].endswith(' left'), facts['main_drive'])
         self.assertTrue(facts['crown'].startswith('Within the bender range; closest '))
         self.assertEqual(facts['tail'], 'Within or outside ±3 % at the tail, depending on the '
