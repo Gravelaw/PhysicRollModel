@@ -866,8 +866,21 @@ class InputStepsPackage4Test(unittest.TestCase):
         self.assertIn('.sum .btn.link{display:inline-flex;align-items:center;min-height:40px}',
                       css)
         self.assertIn('.routeedit td.lname{grid-column:1/-1;min-width:0}', css)
-        self.assertIn('.front-ex{flex-direction:column;align-items:flex-start}\n.front-ex .dot'
-                      '{display:none}', css)
+        # package 6 fix: on a phone one link per line, no separators
+        self.assertIn('.front-ex{flex-direction:column;align-items:flex-start}\n'
+                      '.front-ex .exlist{flex:none;width:100%}\n'
+                      '.front-ex .exrow{flex-direction:column;align-items:flex-start;'
+                      'margin-left:0}\n.front-ex .exitem::before{display:none}', css)
+        # wider: each link carries its own separator, drawn before it; the one of a link that
+        # starts a line falls in the list's clipped margin, so no line starts or ends with a dot
+        front = js[js.index('function frontExamples()'):js.index('function presetsOfWay()')]
+        self.assertIn('<span class="exitem"><button type="button" class="btn link exlink"', front)
+        self.assertNotIn('class="dot"', front)
+        self.assertIn(".front-ex .exlist{flex:1 1 18rem;min-width:0;overflow-x:clip}", css)
+        self.assertIn(".front-ex .exrow{display:flex;flex-wrap:wrap;align-items:center;"
+                      "margin-left:-1.4em}", css)
+        self.assertIn(".front-ex .exitem::before{content:'·';content:'·' / '';flex:none;"
+                      "width:1.4em;", css)
         # fix A3: "Back to the run" while it runs, "Back to the result" once it is done
         self.assertIn("(S.active[S.bannerBack.id] ? '>Back to the run</button>' : "
                       "'>Back to the result</button>')", js)

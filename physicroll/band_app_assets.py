@@ -703,9 +703,13 @@ border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;p
 .donenote.on{display:block}
 .donenote p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
 .donenote .nbtns{display:flex;gap:.5rem;flex-wrap:wrap}
-.front-ex{margin:.2rem 0 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:0 .2rem}
+.front-ex{margin:.2rem 0 1rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .4rem}
 .front-ex .exlink{min-height:40px;padding:.2rem .15rem;font-size:1rem;text-align:left}
-.front-ex .dot{color:var(--soft)}
+.front-ex .exlink:focus-visible{outline-offset:-2px}
+.front-ex .exlist{flex:1 1 18rem;min-width:0;overflow-x:clip}
+.front-ex .exrow{display:flex;flex-wrap:wrap;align-items:center;margin-left:-1.4em}
+.front-ex .exitem{display:inline-flex;align-items:center;min-width:0}
+.front-ex .exitem::before{content:'·';content:'·' / '';flex:none;width:1.4em;text-align:center;color:var(--soft)}
 .startline{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;margin:.2rem 0 .6rem}
 .startline .w{font-weight:700}
 .startline select{min-height:40px;padding:.3rem .5rem;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:100%}
@@ -754,7 +758,9 @@ svg .band.moving{stroke:var(--orange);stroke-width:4;stroke-dasharray:5 3;opacit
 .typical{margin-top:.5rem;line-height:1.45}
 .typical .provreset{min-height:40px}
 .front-ex{flex-direction:column;align-items:flex-start}
-.front-ex .dot{display:none}
+.front-ex .exlist{flex:none;width:100%}
+.front-ex .exrow{flex-direction:column;align-items:flex-start;margin-left:0}
+.front-ex .exitem::before{display:none}
 .sum .btn.link{display:inline-flex;align-items:center;min-height:40px}
 }
 @media (min-width:861px){
@@ -2368,9 +2374,12 @@ APP_JS = r''''use strict';
   function frontExamples() {
     var ex = M.front_examples || [];
     if (!ex.length) { return ''; }
-    return '<p class="front-ex"><span class="soft">' + esc(M.front_examples_lead) + '</span> ' + ex.map(function (x) {
-      return '<button type="button" class="btn link exlink" data-example="' + esc(x.id) + '">' + esc(x.words) + '</button>';
-    }).join('<span class="dot" aria-hidden="true"> · </span>') + '</p>';
+    // package 6 fix: each link carries its own separator (a "·" before it, drawn by the style
+    // sheet); the separator of a link that starts a line falls in the clipped margin of the list,
+    // so no line starts or ends with a dot however the line wraps
+    return '<p class="front-ex"><span class="soft exlead">' + esc(M.front_examples_lead) + '</span> <span class="exlist"><span class="exrow">' + ex.map(function (x) {
+      return '<span class="exitem"><button type="button" class="btn link exlink" data-example="' + esc(x.id) + '">' + esc(x.words) + '</button></span>';
+    }).join('') + '</span></span></p>';
   }
   // the presets a way in offers: the typical mills on both, the worked examples of its own way,
   // and whatever starting point is chosen now (never dropped silently)
@@ -3662,7 +3671,17 @@ APP_JS = r''''use strict';
     c.columns.forEach(function (col, j) {
       var xm = lw + j * cw + cw / 2;
       s += '<text x="' + xm + '" y="' + (lg.h + 20) + '" font-size="' + px + '" text-anchor="middle" class="colhead"' + (narrow ? ' font-weight="700"' : '') + '>' + hdr[j].map(function (t, i) { return '<tspan x="' + xm + '" dy="' + (i ? 14 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
-      s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + (top - 4) + '" y2="' + yb + '"/>';
+      // the column's limit line, broken behind the dash of a cell with no value (package 6 fix:
+      // never "-|-"); a column where every row has a value keeps one continuous line
+      var y0 = top - 4;
+      c.rows.forEach(function (r, i) {
+        var cell = r.cells[j];
+        if (!cell || (cell['class'] !== 'none' && cell['class'] !== 'not_checked')) { return; }
+        var yc = top + rl.tops[i] + rl.hs[i] / 2;
+        if (yc - 9 > y0) { s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + y0 + '" y2="' + (yc - 9) + '"/>'; }
+        y0 = yc + 9;
+      });
+      if (yb > y0) { s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + y0 + '" y2="' + yb + '"/>'; }
       if (!narrow || j === 0) { s += '<text x="' + xm + '" y="' + (yb + 14) + '" font-size="12" text-anchor="' + (narrow ? 'start' : 'middle') + '" class="softtext">' + (narrow ? 'middle line: the limit' : 'limit') + '</text>'; }
     });
     c.rows.forEach(function (r, i) {

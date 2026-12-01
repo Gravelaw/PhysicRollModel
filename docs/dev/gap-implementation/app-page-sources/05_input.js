@@ -29,9 +29,12 @@
   function frontExamples() {
     var ex = M.front_examples || [];
     if (!ex.length) { return ''; }
-    return '<p class="front-ex"><span class="soft">' + esc(M.front_examples_lead) + '</span> ' + ex.map(function (x) {
-      return '<button type="button" class="btn link exlink" data-example="' + esc(x.id) + '">' + esc(x.words) + '</button>';
-    }).join('<span class="dot" aria-hidden="true"> · </span>') + '</p>';
+    // package 6 fix: each link carries its own separator (a "·" before it, drawn by the style
+    // sheet); the separator of a link that starts a line falls in the clipped margin of the list,
+    // so no line starts or ends with a dot however the line wraps
+    return '<p class="front-ex"><span class="soft exlead">' + esc(M.front_examples_lead) + '</span> <span class="exlist"><span class="exrow">' + ex.map(function (x) {
+      return '<span class="exitem"><button type="button" class="btn link exlink" data-example="' + esc(x.id) + '">' + esc(x.words) + '</button></span>';
+    }).join('') + '</span></span></p>';
   }
   // the presets a way in offers: the typical mills on both, the worked examples of its own way,
   // and whatever starting point is chosen now (never dropped silently)

@@ -300,6 +300,12 @@ class CardsTest(unittest.TestCase):
                              assets.APP_JS.index('function widthBand(')]
         self.assertIn("cell['class'] === 'not_checked' || cell['class'] === 'none'", grid)
         self.assertNotIn("if (cell['class'] === 'none') { return; }", grid)
+        # package 6 fix: the column's limit line is broken behind such a dash (never "-|-"); a
+        # column where every row has a value keeps one continuous line
+        self.assertIn("if (yc - 9 > y0) { s += '<line class=\"tick\"", grid)
+        self.assertIn("y0 = yc + 9;", grid)
+        self.assertIn("if (yb > y0) { s += '<line class=\"tick\"", grid)
+        self.assertNotIn("y1=\"' + (top - 4) + '\" y2=\"' + yb + '\"/>'", grid)
 
     def test_a_pass_is_shown_once(self):
         r = copy.deepcopy(demo())
