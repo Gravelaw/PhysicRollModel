@@ -788,5 +788,62 @@ class InputStepsPackage4Test(unittest.TestCase):
         self.assertIn("var rs = runSeconds(run.id);", js)
 
 
+
+class OriginGuardPr12Test(unittest.TestCase):
+    """Pull request 12 review: (1) the page never leaves origin "preset" on a value other than
+    the starting point's (the case takes the typical value for "preset", so the run would compute
+    with a number the field does not show); (2) an answer that another answer sets (alloy_stated,
+    set by the alloy or the temper) is touched, saved and restored like any answer. Walked in the
+    browser before and after (the review's scripts and logs)."""
+
+    def test_origin_preset_takes_the_typical_value(self):
+        """Why the guard is needed: the same answers with "preset" compute at the typical
+        value, with "estimated" (what the page now leaves after measured, edit, undo) at 900."""
+        p = next(x for x in bpl.presets(EXAMPLES) if x['id'] == 'foil_mill')
+        typical = bpl.answers_from_case(p['case'])['values']['exit_speed']
+        self.assertNotEqual(typical, 900.0)
+        speed = {}
+        for origin in ('preset', 'estimated', 'measured'):
+            case = bpl.case_from_answers({'values': {'exit_speed': 900.0},
+                                          'origins': {'exit_speed': origin}}, p)
+            speed[origin] = case['pass']['exit_speed_m_s'] * 60
+        self.assertAlmostEqual(speed['preset'], typical)
+        self.assertAlmostEqual(speed['estimated'], 900.0)
+        self.assertAlmostEqual(speed['measured'], 900.0)
+
+    def test_the_page_code(self):
+        from physicroll import band_app_assets as assets
+        js = assets.APP_JS
+        guard = js[js.index('function originFor('):js.index('function setVal(')]
+        self.assertIn("return o === 'preset' && Q[id] && Q[id].origin_tracked && "
+                      "!same(val(id), pv(id)) ? 'estimated' : o;", guard)
+        # finding 1: undoing "measured" goes through the guard; an edit forgets what "measured"
+        # replaced; a restored origin goes through the guard
+        tog = js[js.index('function toggleProv('):js.index('function resetProv(')]
+        self.assertLess(tog.index('n = originFor(id, n);'), tog.index('S.answers.origins[id] = n;'))
+        set_val = js[js.index('function setVal('):js.index('function family(')]
+        self.assertIn('if (S.provBack) { delete S.provBack[id]; }', set_val)
+        restore = js[js.index('function restoreUnsent('):js.index('function dropRefused(')]
+        self.assertIn('S.answers.origins[k] = originFor(k, ', restore)
+        # a typical mill keeps only the person's own values of steps 1 and 2 (not a "preset")
+        keep = js[js.index('function setPreset('):js.index('function cycleNozzle(')]
+        self.assertIn("!(Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset')",
+                      keep)
+        # "Change the answers": a stored "preset" shows the value that run computed with
+        reopen = js[js.index('function reopenRun('):js.index('function renderSummaryError(')]
+        self.assertIn("=== 'preset' && !same(val(k), pv(k))) { S.answers.values[k] = "
+                      "clone(pv(k)); }", reopen)
+        # finding 2: alloy_stated is touched where the alloy or temper sets it, saved with the
+        # answers, not counted as one more answer given, and restored as set by another answer
+        self.assertIn('S.touched.alloy_stated = true;', set_val)
+        persist = js[js.index('function persistNow('):js.index('function shapeOk(')]
+        self.assertIn('dependent: Object.keys(S.dependent || {})', persist)
+        self.assertIn('flow_estimated: pfe === true || pfe === false ? pfe : null', persist)
+        given = js[js.index('function givenCount('):js.index('// ---', js.index(
+            'function givenCount('))]
+        self.assertIn('if (!Q[k] || (S.dependent && S.dependent[k])) { return; }', given)
+        self.assertIn("(Array.isArray(saved.dependent) ? saved.dependent : []).forEach(", restore)
+
+
 if __name__ == '__main__':
     unittest.main()

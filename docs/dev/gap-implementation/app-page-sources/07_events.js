@@ -133,7 +133,9 @@
     var p = preset();
     var keepVals = {}, keepOr = {};
     if (p.kind === 'mill') {
-      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
+      // pull request 12 review: an answer left at the old mill's typical value ("preset") takes
+      // the new mill's typical value; only the person's own values are kept
+      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0 && !(Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset')) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
     }
     S.answers.values = clone(p.answers.values);
     S.answers.origins = clone(p.answers.origins);
@@ -142,6 +144,8 @@
       Object.keys(keepVals).forEach(function (k) { S.answers.values[k] = keepVals[k]; if (keepOr[k]) { S.answers.origins[k] = keepOr[k]; } });
       var t = {}; Object.keys(keepVals).forEach(function (k) { t[k] = true; }); S.touched = t;
     }
+    var dep = {}; Object.keys(S.dependent || {}).forEach(function (k) { if (S.touched[k]) { dep[k] = true; } }); S.dependent = dep;
+    if (S.provBack) { S.provBack = {}; }
     S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null; S.runTried = false;
     S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
     S.banner = p.kind === 'example' && p.way_in === 'setup' ? 'Loaded "' + p.label + '". Its mill values are synthetic, not your mill.' :
@@ -327,6 +331,8 @@
     S.provBack = S.provBack || {};
     if (o === 'measured') { n = S.provBack[id] && S.provBack[id] !== 'measured' ? S.provBack[id] : (same(val(id), pv(id)) ? 'preset' : 'estimated'); }
     else { S.provBack[id] = o; n = 'measured'; }
+    // pull request 12 review: never "typical" on a value that is not the typical one
+    n = originFor(id, n);
     S.answers.origins[id] = n; S.touched[id] = true;
     touch(); paintProv(id); scheduleCheck();
     announce('Where this value comes from: ' + PROV_WORD[n]);
@@ -360,6 +366,12 @@
       // SPEC24 package 10: a run reopens on its own way in (an older run: the cause-finding path)
       S.wayIn = ro.way_in || a.way_in || 'causes';
       S.touched = {}; Object.keys(S.answers.values).forEach(function (k) { S.touched[k] = true; });
+      S.dependent = {}; S.provBack = {};
+      // pull request 12 review: a stored "preset" on a value other than the starting point's
+      // (possible in runs made before this fix) shows the value that run computed with
+      Object.keys(S.answers.values).forEach(function (k) {
+        if (Q[k] && Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset' && !same(val(k), pv(k))) { S.answers.values[k] = clone(pv(k)); }
+      });
       S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null;
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }

@@ -915,9 +915,14 @@ APP_JS = r''''use strict';
     });
     var pid = S.presetId, ref = null;
     try { ref = preset().ref || null; } catch (err) { ref = null; }
+    // pull request 12 review: the answers one answer sets (alloy_stated) are touched answers and
+    // saved as such; which of them were set that way, and the flow-stress estimate's mark as it
+    // is (true, false or not set: each draws differently), are kept with them
+    var pfe = S.answers.pass_flow_stress_estimated;
     ssSet({v: 1, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
-      flow_estimated: S.answers.pass_flow_stress_estimated === true});
+      dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
+      flow_estimated: pfe === true || pfe === false ? pfe : null});
   }
   // a stored answer is put back only in a shape the question takes; the server then checks the
   // whole as it checks typing, and an answer it refuses is dropped, not applied
@@ -958,12 +963,15 @@ APP_JS = r''''use strict';
         if (!q || !shapeOk(q, v)) { info.dropped.push(q ? qWord(q) : k); return; }
         S.answers.values[k] = v === null && q.origin_tracked ? clone(pv(k)) : v;
         var o = saved.origins && saved.origins[k];
-        if (q.origin_tracked) { S.answers.origins[k] = ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'; }
+        // a stored "preset" on a value other than the starting point's comes back "estimated"
+        if (q.origin_tracked) { S.answers.origins[k] = originFor(k, ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'); }
         S.touched[k] = true; ids.push(k);
       });
+      S.dependent = {};
+      (Array.isArray(saved.dependent) ? saved.dependent : []).forEach(function (k) { if (Q[k] && S.touched[k]) { S.dependent[k] = true; } });
       if (typeof saved.name === 'string') { S.answers.name = saved.name.slice(0, 200); }
       S.answers.own_mill = saved.own_mill === true;
-      if (saved.flow_estimated === true) { S.answers.pass_flow_stress_estimated = true; }
+      if (saved.flow_estimated === true || saved.flow_estimated === false) { S.answers.pass_flow_stress_estimated = saved.flow_estimated; }
       if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
       if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
       touch();
@@ -982,7 +990,7 @@ APP_JS = r''''use strict';
         touch();
         return dropRefused(ids, info, n + 1);
       }
-      info.restored = ids.length;
+      info.restored = ids.filter(function (k) { return !(S.dependent && S.dependent[k]); }).length;   // answers the person gave
       return info;
     });
   }
@@ -992,7 +1000,8 @@ APP_JS = r''''use strict';
   function givenCount(targetKind) {
     var p = preset(), n = 0;
     Object.keys(S.touched).forEach(function (k) {
-      if (!Q[k]) { return; }
+      // an answer set by another answer (alloy_stated by the alloy) is not one more answer given
+      if (!Q[k] || (S.dependent && S.dependent[k])) { return; }
       var a = S.answers.values[k], b = p.answers.values[k];
       // package 4: a value marked "measured" (its origin changed, the value not) is an answer too
       var oa = S.answers.origins[k] || 'preset', ob = (p.answers.origins || {})[k] || 'preset';
@@ -1100,10 +1109,17 @@ APP_JS = r''''use strict';
     }
     return false;
   }
+  // pull request 12 review: origin "preset" means "the starting point's value" (the case then
+  // takes that value whatever the field holds); on any other value it would make the run compute
+  // with the typical value while the field shows another, so there it is "estimated"
+  function originFor(id, o) {
+    return o === 'preset' && Q[id] && Q[id].origin_tracked && !same(val(id), pv(id)) ? 'estimated' : o;
+  }
   function setVal(id, v, opts) {
     var q = Q[id];
     opts = opts || {};
     S.touched[id] = true;
+    if (S.dependent) { delete S.dependent[id]; }        // answered by the person now
     delete S.suggested[id];
     // SPEC26 review: a flow stress typed on the pass question is the person's own (the
     // estimate's mark taken from a route row goes)
@@ -1119,6 +1135,7 @@ APP_JS = r''''use strict';
         S.answers.values[id] = v;
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
+        if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
       }
       // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)
@@ -1130,6 +1147,11 @@ APP_JS = r''''use strict';
     if (id === 'alloy' || id === 'temper') {
       S.answers.values.alloy_stated = true;
       S.answers.origins.alloy_stated = 'estimated';
+      // pull request 12 review: a touched answer (saved, restored and sent like any other); set by
+      // the alloy or temper, so not counted as one more answer the person gave
+      S.dependent = S.dependent || {};
+      if (!S.touched.alloy_stated || S.dependent.alloy_stated) { S.dependent.alloy_stated = true; }
+      S.touched.alloy_stated = true;
     }
     touch();
     scheduleCheck();
@@ -4594,7 +4616,9 @@ APP_JS = r''''use strict';
     var p = preset();
     var keepVals = {}, keepOr = {};
     if (p.kind === 'mill') {
-      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
+      // pull request 12 review: an answer left at the old mill's typical value ("preset") takes
+      // the new mill's typical value; only the person's own values are kept
+      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0 && !(Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset')) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
     }
     S.answers.values = clone(p.answers.values);
     S.answers.origins = clone(p.answers.origins);
@@ -4603,6 +4627,8 @@ APP_JS = r''''use strict';
       Object.keys(keepVals).forEach(function (k) { S.answers.values[k] = keepVals[k]; if (keepOr[k]) { S.answers.origins[k] = keepOr[k]; } });
       var t = {}; Object.keys(keepVals).forEach(function (k) { t[k] = true; }); S.touched = t;
     }
+    var dep = {}; Object.keys(S.dependent || {}).forEach(function (k) { if (S.touched[k]) { dep[k] = true; } }); S.dependent = dep;
+    if (S.provBack) { S.provBack = {}; }
     S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null; S.runTried = false;
     S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
     S.banner = p.kind === 'example' && p.way_in === 'setup' ? 'Loaded "' + p.label + '". Its mill values are synthetic, not your mill.' :
@@ -4788,6 +4814,8 @@ APP_JS = r''''use strict';
     S.provBack = S.provBack || {};
     if (o === 'measured') { n = S.provBack[id] && S.provBack[id] !== 'measured' ? S.provBack[id] : (same(val(id), pv(id)) ? 'preset' : 'estimated'); }
     else { S.provBack[id] = o; n = 'measured'; }
+    // pull request 12 review: never "typical" on a value that is not the typical one
+    n = originFor(id, n);
     S.answers.origins[id] = n; S.touched[id] = true;
     touch(); paintProv(id); scheduleCheck();
     announce('Where this value comes from: ' + PROV_WORD[n]);
@@ -4821,6 +4849,12 @@ APP_JS = r''''use strict';
       // SPEC24 package 10: a run reopens on its own way in (an older run: the cause-finding path)
       S.wayIn = ro.way_in || a.way_in || 'causes';
       S.touched = {}; Object.keys(S.answers.values).forEach(function (k) { S.touched[k] = true; });
+      S.dependent = {}; S.provBack = {};
+      // pull request 12 review: a stored "preset" on a value other than the starting point's
+      // (possible in runs made before this fix) shows the value that run computed with
+      Object.keys(S.answers.values).forEach(function (k) {
+        if (Q[k] && Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset' && !same(val(k), pv(k))) { S.answers.values[k] = clone(pv(k)); }
+      });
       S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null;
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
