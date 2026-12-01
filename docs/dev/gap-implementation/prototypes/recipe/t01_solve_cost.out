@@ -1,0 +1,3 @@
+sheet S1 260->135    hitchcock  median CPU   66.2 ms, wall   69.5 ms (8 solves; four cores busy with another batch)
+foil F1 50->30       mattress   median CPU   40.7 ms, wall   40.7 ms (8 solves; four cores busy with another batch)
+foil F2 30->18       mattress   median CPU   36.8 ms, wall   36.8 ms (8 solves; four cores busy with another batch)
