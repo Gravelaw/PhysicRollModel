@@ -12,6 +12,8 @@ from physicroll import band_sensors
 from physicroll import foil_gauge as fg
 from physicroll.band_diagnosis import diagnose, result_json, validate_case
 from physicroll.band_report import render_band_report
+from tests import run_time
+from tests.run_time import Reference
 from tests.test_band_lengthwise import LONG, TRIBOLOGY, v2
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -452,10 +454,10 @@ class EdgeEngineTests(unittest.TestCase):
 
     def test_gauge_at_one_millimetre_skips_only_the_time_run(self):
         # dead time 77 us: steps of 1.9 us, 10 million steps for 20 s (15 s of run time before)
-        import time
-        t0 = time.perf_counter()
-        r = diagnose(_case(FGC, gauge_distance_m=1e-3))
-        self.assertLess(time.perf_counter() - t0, 10.0)
+        # (record: the limit was 10 s); a ratio to a reference workload (tests/run_time.py)
+        with Reference('diagnose with the gauge at 1 mm') as ref:
+            r = diagnose(_case(FGC, gauge_distance_m=1e-3))
+        run_time.check(self, 'diagnose with the gauge at 1 mm', ref.record())
         s = r['foil_gauge_control']
         st = s['step_response']
         self.assertEqual(st['status'], 'TIME_RUN_NOT_MADE_TOO_MANY_STEPS')

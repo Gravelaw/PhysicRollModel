@@ -4,7 +4,7 @@
     var y = window.scrollY;
     if (S.view === 'front') { renderFront(); return; }
     if (S.view === 'input') { renderInput(); S.drawnKey = drawnState(); }
-    renderDrawer();
+    renderDrawer(); positionNote();
     if (active) { var a = document.getElementById(active); if (a) { a.focus({preventScroll: true}); } }
     restoreFocus();
     markBusy();
@@ -12,8 +12,9 @@
   }
   function goStep(step, qid) {
     S.view = 'input'; S.step = step;
-    stopPoll();
+    stopPoll(); resumeCheck();
     renderInput(); renderDrawer(); S.drawnKey = drawnState();
+    histSet({screen: 'step', way: way(), step: S.step}); schedulePersist(); positionNote();
     if (qid) {
       var node = document.getElementById('f-q-' + qid);
       if (node) {
@@ -29,8 +30,9 @@
   function openRun(id, opts) {
     stopPoll();
     S.drawer = false; renderDrawer();
-    S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null;
-    S.view = 'run';
+    S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
+    S.view = 'run'; holdCheck();
+    histSet({screen: 'run', id: id}); positionNote();
     poll(id, true);
   }
   function poll(id, first) {
@@ -40,12 +42,16 @@
       if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'This run cannot be opened.') + '</p><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
       var st = r.data, run = st.run;
       S.run = run;
+      watchUpdate(run);
       if (run.status === 'queued' || run.status === 'running') {
         if (first || !document.getElementById('elapsed')) { renderRunning(st); }
-        else { document.getElementById('elapsed').textContent = (isNum(run.elapsed_s) ? Math.round(run.elapsed_s) : 0) + ' s'; }
+        else { updateRunning(st); }
         S.poll = setTimeout(function () { poll(id, false); }, 700);
         return;
       }
+      S.poll = null;
+      var fromWaiting = !!document.getElementById('elapsed');
+      if (S.doneRun && S.doneRun.id === run.id && !document.hidden) { clearDone(); }
       if (run.status === 'done' && run.summary_error) { renderSummaryError(st); return; }
       if (run.status !== 'done') {
         api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
@@ -56,11 +62,26 @@
         if (nav !== S.nav) { return; }
         S.runAnswers = res[0].status === 200 ? res[0].data.answers : null;
         S.baseSummary = res[1] && res[1].status === 200 && res[1].data.summary ? res[1].data.summary : null;
+        S.sensRuns = st.sensitivity_runs || [];
         if (st.summary && st.summary.way_in === 'setup' && S.wayIn !== 'setup') { S.wayIn = 'setup'; }
         renderResult(st);
-        if (first) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
+        // after "Update the result" the result opens at the shortlist, its change line on top
+        if (S.afterUpdate === run.id && document.getElementById('shortlist')) { S.afterUpdate = null; window.scrollTo(0, 0); jumpTo('shortlist'); }
+        // package 3 (finding 4): a finished second step opens at "What moves the closest limits"
+        else if ((first || fromWaiting) && run.kind === 'sensitivity' && document.getElementById('setup-moves')) { window.scrollTo(0, 0); jumpTo('setup-moves'); }
+        else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
       });
     });
+  }
+  // a chip of the result bar: the card's heading lands below the bar (its scroll margin) and
+  // takes the focus
+  function jumpTo(id) {
+    var sec = document.getElementById(id);
+    if (!sec) { return; }
+    var hd = sec.matches('h2, summary') ? sec : sec.querySelector('h2, :scope > summary') || sec;
+    if (hd.tagName !== 'SUMMARY' && !hd.hasAttribute('tabindex')) { hd.setAttribute('tabindex', '-1'); }
+    sec.scrollIntoView({block: 'start'});
+    hd.focus({preventScroll: true});
   }
   function rerenderResult() {
     var y = window.scrollY, active = document.activeElement && document.activeElement.id;
@@ -76,9 +97,11 @@
     settle().then(startRunNow);
   }
   function startRunNow() {
+    S.runTried = true;       // from now on an empty product is marked as any other answer
     if (S.generalError || Object.keys(S.errors).length) {
       var first = Object.keys(S.errors)[0];
       if (first && Q[first]) { goStep(stepOf(first), first); }
+      markErrors(); updateSide();
       return;
     }
     var b = body(), rev = S.rev, nav = S.nav; b.profile = S.profile;
@@ -104,12 +127,15 @@
 
   function setPreset(id, info) {
     var keepSteps = ['see', 'rolling'];
+    S.bannerBack = null; S.bannerSpot = null;
     touch(); S.ctx += 1;
     S.presetId = id;
     var p = preset();
     var keepVals = {}, keepOr = {};
     if (p.kind === 'mill') {
-      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
+      // pull request 12 review: an answer left at the old mill's typical value ("preset") takes
+      // the new mill's typical value; only the person's own values are kept
+      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0 && !(Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset')) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
     }
     S.answers.values = clone(p.answers.values);
     S.answers.origins = clone(p.answers.origins);
@@ -118,7 +144,9 @@
       Object.keys(keepVals).forEach(function (k) { S.answers.values[k] = keepVals[k]; if (keepOr[k]) { S.answers.origins[k] = keepOr[k]; } });
       var t = {}; Object.keys(keepVals).forEach(function (k) { t[k] = true; }); S.touched = t;
     }
-    S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null;
+    var dep = {}; Object.keys(S.dependent || {}).forEach(function (k) { if (S.touched[k]) { dep[k] = true; } }); S.dependent = dep;
+    if (S.provBack) { S.provBack = {}; }
+    S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null; S.runTried = false;
     S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
     S.banner = p.kind === 'example' && p.way_in === 'setup' ? 'Loaded "' + p.label + '". Its mill values are synthetic, not your mill.' :
       p.kind === 'example' ? 'Loaded "' + p.label + '". Its observations were generated by the model, not seen on a plant.' :
@@ -149,6 +177,18 @@
     live.textContent = t;
   }
 
+  // a typed band position outside the strip is refused at the field with a plain message (it
+  // was moved to the edge without a word); clicks, drags and arrow keys stay on the strip
+  function bandInRange(mm, node) {
+    var wmm = Math.round(model().strip.width_m * 1000);
+    var bad = !(mm >= 0 && mm <= wmm);
+    S.bandErr = bad ? mm.toLocaleString('en-GB') + ' mm is not on the strip: it is ' + wmm.toLocaleString('en-GB') +
+      ' mm wide. Enter a position from 0 to ' + wmm.toLocaleString('en-GB') + ' mm from the strip edge.' : null;
+    var box = document.getElementById('bp-err');
+    if (box) { box.textContent = S.bandErr || ''; }
+    if (node) { node.setAttribute('aria-invalid', bad ? 'true' : 'false'); }
+    return !bad;
+  }
   function setBands(list, focusIndex) {
     var wmm = Math.round(model().strip.width_m * 1000);
     list = list.map(function (x) { return Math.max(0, Math.min(wmm, Math.round(x))); });
@@ -175,7 +215,7 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -196,9 +236,9 @@
     else if (d.check) { S.openChecks[d.check] = !S.openChecks[d.check]; rerenderResult(); }
     else if (d.update) {
       var navU = S.nav;
-      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
+      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
         if (navU !== S.nav) { return; }
-        if (r.status === 202) { openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
+        if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
       });
     }
     else if (d.discard) { S.pending = {}; S.openChecks = {}; rerenderResult(); }
@@ -215,7 +255,10 @@
       });
     }
     else if (d.print) { window.print(); }
-    else if (d.drawer !== undefined) { S.drawer = d.drawer === '1'; refreshRuns(); }
+    else if (d.drawer !== undefined) {
+      S.drawer = d.drawer === '1'; refreshRuns();
+      if (!S.drawer) { var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+    }
     else if (d.trywhatif) { tryWhatIf(); }
     else if (d.wstep) {
       var inp = document.getElementById('wi-' + d.wstep); var v = Number(inp.value) + Number(d.d);
@@ -259,7 +302,7 @@
         setVal('route', rs); render(); checkNow();
       }
     }
-    else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
+    else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv) && bandInRange(nv, nb)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
     else if (d.bandDel !== undefined) { var bl = bandsList().slice(); bl.splice(Number(d.bandDel), 1); setBands(bl); }
     else if (d.bandClear) { setBands([]); }
     else if (d.noz !== undefined && !t.closest('svg').dataset.dragging) { cycleNozzle(Number(d.noz)); }
@@ -272,9 +315,37 @@
       var sec = document.getElementById('sec-' + d.openSection);
       if (sec) { sec.open = true; sec.scrollIntoView({block: 'start'}); sec.querySelector('summary').focus({preventScroll: true}); }
     }
-    else if (d.new) { newScreening(); }
+    else if (d.new) { newScreening(t); }
+    else if (d.example) { loadExample(d.example, t); }
+    else if (d.prov) { toggleProv(d.prov); }
+    else if (d.provReset) { resetProv(d.provReset); }
+    else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
   });
 
+  // package 4 (finding 6): the origin control. One press marks the value "measured"; the next
+  // press gives back what it was ("typical" when the value is the starting point's, else
+  // "estimated"); "Use the typical value" sets the value and its origin back
+  function toggleProv(id) {
+    if (!Q[id]) { return; }
+    var o = provOf(id), n;
+    S.provBack = S.provBack || {};
+    if (o === 'measured') { n = S.provBack[id] && S.provBack[id] !== 'measured' ? S.provBack[id] : (same(val(id), pv(id)) ? 'preset' : 'estimated'); }
+    else { S.provBack[id] = o; n = 'measured'; }
+    // pull request 12 review: never "typical" on a value that is not the typical one
+    n = originFor(id, n);
+    S.answers.origins[id] = n; S.touched[id] = true;
+    touch(); paintProv(id); scheduleCheck();
+    announce('Where this value comes from: ' + PROV_WORD[n]);
+  }
+  function resetProv(id) {
+    if (!Q[id]) { return; }
+    if (id === 'flow_stress') { delete S.answers.pass_flow_stress_estimated; }
+    S.answers.values[id] = clone(pv(id)); S.answers.origins[id] = 'preset'; S.touched[id] = true;
+    if (S.provBack) { delete S.provBack[id]; }
+    touch(); scheduleCheck();
+    S.focusSel = '[data-prov="' + id + '"]'; render();
+    announce(qWord(Q[id]) + ': back to the typical value');
+  }
   function alertBox(t) { announce(t || ''); window.alert(t || 'Something went wrong.'); }
 
   function reopenRun(runId, gotoQ) {
@@ -295,10 +366,17 @@
       // SPEC24 package 10: a run reopens on its own way in (an older run: the cause-finding path)
       S.wayIn = ro.way_in || a.way_in || 'causes';
       S.touched = {}; Object.keys(S.answers.values).forEach(function (k) { S.touched[k] = true; });
+      S.dependent = {}; S.provBack = {};
+      // pull request 12 review: a stored "preset" on a value other than the starting point's
+      // (possible in runs made before this fix) shows the value that run computed with
+      Object.keys(S.answers.values).forEach(function (k) {
+        if (Q[k] && Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset' && !same(val(k), pv(k))) { S.answers.values[k] = clone(pv(k)); }
+      });
       S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null;
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
+      S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
     });
@@ -315,19 +393,26 @@
 
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.chip) { var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t); if (ctxOf(t) === 'f') { render(); } }
+    if (d.chip) {
+      var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t);
+      // the step is drawn again: focus goes back to the choice just made, not to the page start
+      if (ctxOf(t) === 'f') { if (t.name) { S.focusSel = 'input[name="' + t.name + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(d.v) : d.v) + '"]'; } render(); }
+    }
     else if (d.select) {
       if (d.select === 'product' && Object.keys(S.suggested).length) {
         S.productInfo = 'You chose another product. The typical values filled in before were for the previous product: fill them in again for this one, or keep and check them.';
       }
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
-    else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
-    else if (d.preset) { setPreset(d.preset); render(); }
-    else if (d.profile) { S.profile = d.profile; }
+    else if (d.presetSelect) {
+      var pv_ = t.value; t.value = S.presetId;       // shown as chosen once it is applied
+      if (pv_ === '__file') { var cf = document.getElementById('casefile'); if (cf) { cf.click(); } }
+      else { pickPreset(pv_, t); }
+    }
+    else if (d.profile) { S.profile = d.profile; updateSide(); }
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
-    else if (t.id === 'casefile') { openCaseFile(t.files[0]); }
+    else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
     else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow(); } }   // drawings follow the model
     else if (d.bandpos !== undefined) { checkNow(); }
     else if (d.nozlevel !== undefined) {
@@ -349,9 +434,14 @@
     if (t.dataset && t.dataset.other) { S.otherOpen = t.open; }
     if (t.dataset && t.dataset.acline) { S.acOpen = S.acOpen || {}; S.acOpen[t.dataset.acline] = t.open; }
     if (t.dataset && t.dataset.trust) { S.trustOpen = t.open; }
+    if (t.dataset && t.dataset.notes) { S.notesOpen = t.open; }
     if (t.dataset && t.dataset.nozlist) { S.nozListOpen = t.open; }
     if (t.dataset && t.dataset.group) { S.openGroups = S.openGroups || {}; S.openGroups[t.dataset.group] = t.open; }
     if (t.dataset && t.dataset.section) { S.openSections = S.openSections || {}; S.openSections[t.dataset.section] = t.open; }
+    // a drawing in a fold just opened is drawn at the width it is shown at (package 5)
+    if (t.open && t.querySelector && t.querySelector('svg[data-dwkey]') && fitDrawings()) {
+      if (S.view === 'input') { refreshViews(true); } else if (app.querySelector('.result') && S.summary) { rerenderResult(); }
+    }
   }, true);
   document.addEventListener('input', function (e) {
     var t = e.target, d = t.dataset;
@@ -377,7 +467,7 @@
       if (q.id === 'route' && d.field === 'measured_roll_force_n') { ['measured_provenance', 'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'].forEach(function (k) { delete row[k]; }); }
       storeQuiet(q.id, cur, t);
     }
-    else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '') { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
+    else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '' && bandInRange(Number(t.value), t)) { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
   });
   function storeQuiet(id, v, node) {
     if (ctxOf(node) === 'p') { S.pending[id] = v; var pb = app.querySelectorAll('.pending'); if (!pb.length) { rerenderResult(); } else { var html = pendingBar(); for (var i = 0; i < pb.length; i++) { pb[i].outerHTML = html; } } return; }
@@ -385,19 +475,132 @@
   }
 
   // keyboard on drawing marks
+  // interface review E1: inside an input drawing the arrow keys go from mark to mark (in their
+  // order across the strip), Home and End to the first and last; Enter on a band starts moving
+  // it (arrow keys move it, Enter or Escape ends); Escape leaves the drawing
+  function rvMove(t, how) {
+    var svg = t.closest('svg'), items = Array.prototype.slice.call(svg.querySelectorAll('.rv'));
+    items.sort(function (a, b) { return Number(a.getAttribute('data-x')) - Number(b.getAttribute('data-x')); });
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    rvFocus(items[n]);
+  }
+  function rvFocus(el) {
+    var svg = el.closest('svg');
+    svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === el ? '0' : '-1'); });
+    S.rv = S.rv || {}; S.rv[svg.id] = el.getAttribute('data-rvk');
+    el.focus({preventScroll: true});
+  }
+  function leaveDrawing(svg) {
+    S.bandMove = null; hideTip();
+    var all = Array.prototype.slice.call(app.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not(.hidden),select,textarea,summary,[tabindex="0"]'));
+    var next = all.filter(function (x) { return !svg.contains(x) && x.getClientRects().length && (svg.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); })[0];
+    if (next) { next.focus(); }
+  }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('rv'))) { S.bandMove = null; }
+    if (t.classList && t.classList.contains('rv')) { var svg = t.closest('svg'); S.rv = S.rv || {}; S.rv[svg.id] = t.getAttribute('data-rvk'); svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
   document.addEventListener('keydown', function (e) {
     var t = e.target;
-    if (t.dataset && t.dataset.band !== undefined) {
+    var isRv = t.classList && t.classList.contains('rv');
+    if (isRv && t.dataset.band !== undefined && S.bandMove === Number(t.dataset.band)) {
       var i = Number(t.dataset.band), bl = bandsList().slice(), step = e.shiftKey ? 10 : 1;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { bl[i] -= step; setBands(bl, i); e.preventDefault(); }
       else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { bl[i] += step; setBands(bl, i); e.preventDefault(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') { bl.splice(i, 1); setBands(bl); e.preventDefault(); }
-    } else if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { S.bandMove = null; t.classList.remove('moving'); announce('Band ' + (i + 1) + ' placed'); e.preventDefault(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { S.bandMove = null; bl.splice(i, 1); setBands(bl); e.preventDefault(); }
+      return;
+    }
+    if (isRv) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { rvMove(t, 1); e.preventDefault(); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { rvMove(t, -1); e.preventDefault(); return; }
+      if (e.key === 'Home' || e.key === 'End') { rvMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); return; }
+      if (e.key === 'Escape') { leaveDrawing(t.closest('svg')); e.preventDefault(); return; }
+      if (t.dataset.band !== undefined) {
+        var j = Number(t.dataset.band);
+        if (e.key === 'Enter' || e.key === ' ') { S.bandMove = j; t.classList.add('moving'); announce('Moving band ' + (j + 1) + ': the arrow keys move it by 1 mm, with Shift by 10 mm; Enter or Escape places it.'); e.preventDefault(); return; }
+        if (e.key === 'Delete' || e.key === 'Backspace') { var bl2 = bandsList().slice(); bl2.splice(j, 1); setBands(bl2); e.preventDefault(); return; }
+      }
+    }
+    if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       cycleNozzle(Number(t.dataset.noz)); e.preventDefault();
     } else if (t.id === 'bp-new' && e.key === 'Enter') {
-      var nv = Number(t.value); if (t.value !== '' && isFinite(nv)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
+      var nv = Number(t.value); if (t.value !== '' && isFinite(nv) && bandInRange(nv, t)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
       e.preventDefault();
-    } else if (e.key === 'Escape') { hideTip(); if (S.drawer) { S.drawer = false; renderDrawer(); } }
+    } else if (e.key === 'Escape') {
+      hideTip();
+      // closing "Previous runs" puts focus back on the button that opened it
+      if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+    }
+  });
+  // interface review package 5 (E2, C2): each chart of a result is ONE tab stop; inside it the
+  // arrow keys go from point to point (Home and End to the first and last), Escape leaves it.
+  // The margin bars of one pass of the set-up table are one stop the same way. A tap on a
+  // chart that misses a point picks the nearest point within reach (its value shows).
+  function cgItems(g) { return Array.prototype.slice.call(g.querySelectorAll('.cg-i')); }
+  function chartStops(root) {
+    root = root || app;
+    var groups = Array.prototype.slice.call(root.querySelectorAll('.result svg')).filter(function (s) { return !s.parentElement.closest('svg') && !s.querySelector('.rv'); });
+    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody')));
+    groups.forEach(function (g) {
+      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : '.s2.mark[data-tip]'));
+      if (!it.length) { return; }
+      g.setAttribute('data-cg', it.length);
+      it.forEach(function (x, i) { x.classList.add('cg-i'); x.setAttribute('tabindex', i ? '-1' : '0'); });
+      // the stop says how to move inside it (screen readers read it with the first point)
+      var first = it[0];
+      if (it.length > 1 && !first.getAttribute('data-cg-said')) {
+        first.setAttribute('data-cg-said', '1');
+        first.setAttribute('aria-label', (first.getAttribute('aria-label') || first.getAttribute('data-tip') || '') + ' (point 1 of ' + it.length + '; the arrow keys go to the others)');
+      }
+    });
+  }
+  function cgMove(t, how) {
+    var g = t.closest('[data-cg]'), items = cgItems(g);
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    items.forEach(function (x) { x.setAttribute('tabindex', x === items[n] ? '0' : '-1'); });
+    items[n].focus({preventScroll: true});
+    var r = items[n].getBoundingClientRect();
+    if (r.top < 60 || r.bottom > window.innerHeight - 10) { items[n].scrollIntoView({block: 'nearest'}); }
+  }
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('cg-i'))) { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { cgMove(t, 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { cgMove(t, -1); e.preventDefault(); }
+    else if (e.key === 'Home' || e.key === 'End') { cgMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); }
+    else if (e.key === 'Escape') { var g = t.closest('[data-cg]'); leaveDrawing(g); e.preventDefault(); e.stopPropagation(); }
+  });
+  // E4: the pass buttons are tabs: the arrow keys (Home, End) select the next pass and keep
+  // the focus on its tab
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('ptab'))) { return; }
+    var tabs = Array.prototype.slice.call(t.parentNode.querySelectorAll('.ptab')), k = tabs.indexOf(t), n = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { n = (k + 1) % tabs.length; }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { n = (k - 1 + tabs.length) % tabs.length; }
+    else if (e.key === 'Home') { n = 0; } else if (e.key === 'End') { n = tabs.length - 1; }
+    if (n < 0) { return; }
+    e.preventDefault();
+    var pass = tabs[n].getAttribute('data-pass');
+    S.setupPass = pass; rerenderResult();
+    var nt = app.querySelector('.ptab[data-pass="' + pass.replace(/"/g, '\\"') + '"]'); if (nt) { nt.focus({preventScroll: true}); }
+  });
+  // the stop of a chart is the point last visited in it
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains('cg-i')) { cgItems(t.closest('[data-cg]')).forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var svg = e.target.closest && e.target.closest('svg[data-cg]');
+    if (!svg || e.target.closest('.cg-i')) { return; }
+    var best = null, bd = 30;
+    cgItems(svg).forEach(function (x) {
+      var r = x.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      var d = Math.sqrt(dx * dx + dy * dy); if (d < bd) { bd = d; best = x; }
+    });
+    if (best) { e.preventDefault(); best.focus({preventScroll: true}); showTip(best); }
   });
   document.addEventListener('focusin', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-tip')) { showTip(e.target); } });
   document.addEventListener('focusout', hideTip);
@@ -453,10 +656,14 @@
         if (req !== S.openReq) { return; }                // a later file was chosen
         if (rev !== S.rev) { S.banner = 'The case file was not opened: the answers changed while it was being checked. Open it again if you still want it.'; if (S.view === 'input') { render(); } return; }
         if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file is not accepted.'); return; }
-        S.caseFile = c;
-        var info = r.data.preset; info.id = 'case_file';
-        S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
-        setPreset('case_file'); render();
+        var n = givenCount('file');
+        (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', document.getElementById('f-preset')) : Promise.resolve(true)).then(function (ok) {
+          if (!ok || rev !== S.rev) { return; }
+          S.caseFile = c;
+          var info = r.data.preset; info.id = 'case_file';
+          S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
+          setPreset('case_file'); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+        });
       });
     };
     reader.readAsText(file);
@@ -511,19 +718,22 @@
     if (S.whatifError) { rerenderResult(); return; }
     var words = Object.keys(ch).map(function (k) {
       return k === 'nozzle_levels' ? 'nozzle ' + (Number(nozSel.value) + 1) + ' ' + document.getElementById('wi-nozstate').value :
-        Q[k].wording + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
+        qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
-    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
+    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
       if (nav !== S.nav) { return; }                     // another run or view opened since
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
       var id = r.data.id;
+      S.inlineRun = id;
       var sec = app.querySelector('[data-trywhatif]'); if (sec) { sec.disabled = true; sec.textContent = 'Running the what-if…'; }
       (function wait() {
         api('GET', '/api/runs/' + id).then(function (s) {
-          if (nav !== S.nav) { return; }                 // the what-if stays in "Previous runs"
+          if (nav !== S.nav) { if (S.inlineRun === id) { S.inlineRun = null; } return; }   // the what-if stays in "Previous runs"
+          watchUpdate(s.data.run, true);
           var st = s.data.run.status;
           if (st === 'queued' || st === 'running') { setTimeout(wait, 700); if (sec) { sec.textContent = 'Running the what-if… ' + Math.round(s.data.run.elapsed_s || 0) + ' s'; } return; }
+          if (S.inlineRun === id) { S.inlineRun = null; }
           if (st !== 'done') { S.whatifError = (s.data.run.error || {}).text || 'The what-if did not finish.'; rerenderResult(); return; }
           var after = s.data.summary;
           S.compare = {before: before, after: after, afterId: id, changes: words, diff: after.compared_with_base ? after.compared_with_base.text : ''};
@@ -536,10 +746,54 @@
   function refreshRuns() {
     api('GET', '/api/runs').then(function (r) { if (r.status === 200) { S.runs = r.data.runs; } renderDrawer(); var c = document.querySelector('#drawer button'); if (c && S.drawer) { c.focus(); } });
   }
-  function newScreening() {
+  // package 3 (finding 5): a starting point or worked example replaces answers only after asking
+  // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
+  function pickPreset(id, sel) {
+    var tgt = M.presets.concat(S.presetsExtra).filter(function (x) { return x.id === id; })[0];
+    if (!tgt || id === S.presetId) { return; }
+    var n = givenCount(tgt.kind);
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', sel) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      setPreset(id); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+      var s2 = document.getElementById('f-preset'); if (s2) { s2.focus({preventScroll: true}); }
+    });
+  }
+  // the "Loaded ..." notice where the person is looking: under the select, brought into view
+  // when it is off the screen (finding 5, bug 11)
+  function showLoaded() {
+    var bn = S.banner && (document.getElementById('loaded-here') || app.querySelector('.banner[role=status]'));
+    if (!bn) { return; }
+    var rb = document.querySelector('.runbar'), r = bn.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight - (rb ? rb.offsetHeight : 0)) { bn.scrollIntoView({block: 'start'}); }
+  }
+  // a link under the front cards: the example on its own way in, at its first step, ready to run
+  function loadExample(id, btn) {
+    var p = M.presets.filter(function (x) { return x.id === id; })[0];
+    if (!p) { return; }
+    var n = givenCount('example');
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', btn) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      S.wayIn = p.way_in || 'causes'; touch();
+      setPreset(id);
+      goStep(stepIds()[0]);
+      var bn = app.querySelector('.banner[role=status]');
+      if (bn) { bn.setAttribute('tabindex', '-1'); bn.focus({preventScroll: true}); }
+    });
+  }
+  function newScreening(btn) {
+    // finding 10: asked first when answers would be lost
+    var n = givenCount('example');
+    if (n) {
+      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } });
+      return;
+    }
+    newScreeningNow();
+  }
+  function newScreeningNow() {
+    S.bannerBack = null;
     S.answers = {values: {}, origins: {}, own_mill: false, name: ''}; S.touched = {}; S.presetId = 'foil_mill';
-    setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.step = 'see'; S.wayIn = null; S.setupPass = null;
-    stopPoll(); renderFront();
+    setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.runTried = false; S.step = 'see'; S.wayIn = null; S.setupPass = null;
+    stopPoll(); renderFront(); ssDel(); schedulePersist();
   }
   // SPEC24 package 10: a card of the front screen opens the first step of its way in; the answers
   // given so far are kept ("Change what you want to solve" never loses them)
@@ -552,12 +806,15 @@
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
 
+  document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
+  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
+  window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {
     if (Math.abs(window.innerWidth - lastW) < 40) { return; }
     lastW = window.innerWidth;
     clearTimeout(S.resizeT);
-    S.resizeT = setTimeout(function () { if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
+    S.resizeT = setTimeout(function () { S.dwFix = null; if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
   });
 
   // ------------------------------------------------------------------ start
@@ -565,8 +822,124 @@
     var bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
-      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button>';
+      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
+      '<span class="sr" id="runmark-live" aria-live="polite"></span>';
     document.body.insertBefore(bar, app);
+    var note = document.createElement('div');
+    note.id = 'donenote'; note.className = 'donenote'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
+    note.addEventListener('click', function (e) { if (e.target.closest('[data-note-close]')) { hideNote(); var b = document.querySelector('[data-drawer="1"]'); if (b) { b.focus({preventScroll: true}); } } });
+    document.body.appendChild(note);
+  }
+
+  // ------------------------------------------------------------------ runs going on (package 3)
+  // finding 4: while any run is going, a small "running, 45 s" mark on "Previous runs" on every
+  // screen; when it ends where the person is not looking, the mark says "done", the tab title
+  // starts with "Done - " and a notice offers "Open the result", all until the result is opened.
+  // Each is announced politely; nothing takes the focus.
+  var watchT = null;
+  function watchUpdate(run, silent) {
+    if (!run || !run.id) { return; }
+    var was = S.active[run.id], going = run.status === 'queued' || run.status === 'running';
+    if (going) {
+      S.active[run.id] = {id: run.id, name: run.name || '', status: run.status, elapsed: isNum(run.elapsed_s) ? run.elapsed_s : 0, at: Date.now()};
+      if (!was) { say('A run is going: "' + (run.name || '') + '".'); }
+      if (!watchT) { watchT = setInterval(watchTick, 1000); }
+    } else if (was) {
+      delete S.active[run.id];
+      if (!silent) { finished(run); }
+      // package 3 fix: "Back to the run" becomes "Back to the result" once it is done
+      app.querySelectorAll('.backres[data-open-run="' + run.id + '"]').forEach(function (b) { b.textContent = 'Back to the result'; });
+    }
+    paintMark();
+  }
+  // package 3 fix: the waiting view's counter and the mark read one clock with one rounding
+  function runSeconds(id) {
+    var a = S.active[id];
+    return a ? Math.round(a.status === 'running' ? a.elapsed + (Date.now() - a.at) / 1000 : 0) : null;
+  }
+  function watchTick() {
+    var ids = Object.keys(S.active);
+    if (!ids.length) { clearInterval(watchT); watchT = null; paintMark(); return; }
+    ids.forEach(function (id) {
+      var a = S.active[id];
+      // the waiting view (and a what-if waiting on its result) ask for this run themselves
+      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy) { return; }
+      a.busy = true;
+      api('GET', '/api/runs/' + id).then(function (r) {
+        if (S.active[id]) { S.active[id].busy = false; }
+        if (r.status === 200) { watchUpdate(r.data.run); } else if (r.status === 404) { delete S.active[id]; paintMark(); }
+      });
+    });
+    paintMark();
+  }
+  function finished(run) {
+    var viewing = S.view === 'run' && S.run && S.run.id === run.id;
+    if (viewing && !document.hidden) { return; }           // the result opens in front of the person
+    S.doneRun = {id: run.id, name: run.name || '', ok: run.status === 'done'};
+    paintTitle(); paintMark();
+    if (!viewing) { showNote(); } else { say('The run "' + S.doneRun.name + '" is done.'); }
+  }
+  function clearDone() { S.doneRun = null; paintTitle(); paintMark(); hideNote(); }
+  function say(t) { var l = document.getElementById('runmark-live'); if (l) { l.textContent = t; } }
+  function paintMark() {
+    var m = document.querySelector('.topbar .runmark');
+    if (!m) { return; }
+    var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
+    var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
+    if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
+    else if (list.length) { txt = 'waiting'; cls = 'on'; }
+    else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
+    if (m.textContent !== txt) { m.textContent = txt; }
+    m.className = 'runmark ' + cls; m.hidden = !txt;
+    var e = document.getElementById('elapsed');
+    if (e && S.view === 'run' && S.run && S.active[S.run.id]) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
+  }
+  function showNote() {
+    var n = document.getElementById('donenote'), d = S.doneRun;
+    if (!n || !d) { return; }
+    n.innerHTML = '<p><span>' + (d.ok ? 'The run "' + esc(d.name) + '" is done.' : 'The run "' + esc(d.name) + '" did not finish.') + '</span>' +
+      '<span class="nbtns"><button type="button" class="btn primary" data-open-run="' + esc(d.id) + '">' + (d.ok ? 'Open the result' : 'Open it') + '</button>' +
+      '<button type="button" class="btn" data-note-close="1">Close</button></span></p>';
+    n.classList.add('on'); positionNote();
+  }
+  function hideNote() { var n = document.getElementById('donenote'); if (n) { n.classList.remove('on'); n.innerHTML = ''; } }
+  // the notice sits above the run bar of the steps, never over it
+  function positionNote() {
+    var n = document.getElementById('donenote'); if (!n) { return; }
+    var rb = document.querySelector('.runbar');
+    n.style.bottom = ((rb ? rb.offsetHeight : 0) + 12) + 'px';
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.doneRun && S.view === 'run' && S.run && S.run.id === S.doneRun.id && S.run.status !== 'queued' && S.run.status !== 'running') { clearDone(); }
+  });
+  // runs already going when the page opens (another tab, or before a reload)
+  function watchInit() {
+    api('GET', '/api/runs').then(function (r) {
+      if (r.status !== 200) { return; }
+      (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
+    });
+  }
+  // finding 10: after a reload the screen of the address, with the answers not yet run
+  function restoreWords(info) {
+    var t = [];
+    if (info.restored) { t.push('Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
+    if (info.dropped.length) { t.push('Left out, no longer accepted by this version of the app: ' + info.dropped.join(', ') + '.'); }
+    if (info.lost_file) { t.push('The case file you had opened is not kept over a reload: open it again under "Start from".'); }
+    if (info.lost_preset) { t.push('The starting point you had is no longer offered, so your answers were not put back.'); }
+    return t.join(' ') || null;
+  }
+  function startFromStore() {
+    var st = stateFromUrl(), saved = ssGet();
+    if (st.screen === 'front' && !saved) { return false; }
+    restoreUnsent(saved).then(function (info) {
+      if (info) { S.banner = restoreWords(info); }
+      if (st.screen === 'run') { openRun(st.id); }
+      else if (st.screen === 'step' && M.ways_in.some(function (w) { return w.id === st.way; })) {
+        if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); }
+        scheduleCheck(); goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
+      } else { renderFront(); }
+    });
+    return true;
   }
   api('GET', '/api/meta').then(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
@@ -575,6 +948,8 @@
     topbar();
     setPreset('foil_mill');
     S.banner = null;
+    watchInit();
+    if (startFromStore()) { return; }
     renderFront();
   });
 })();

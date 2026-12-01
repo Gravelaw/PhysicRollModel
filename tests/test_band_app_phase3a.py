@@ -283,6 +283,29 @@ class CardsTest(unittest.TestCase):
         self.assertIn('if strip tension acts weakly on the gauge', screw['tip'])
         self.assertNotIn('pointwise', screw['tip'])
         self.assertIn('not checked, no limit entered', v['unchecked_text'].lower())
+        # UX review package 6, item 2: the bending for a flat strip in the details names the
+        # two estimates as the rolls card does (the report keeps the engine's level names)
+        bend = next(x for x in v['case_lines'] if x.startswith('Bending for a flat strip'))
+        self.assertIn('if strip tension acts strongly on the gauge', bend)
+        self.assertIn('if strip tension acts weakly on the gauge', bend)
+        self.assertIn('within for both estimates', bend)
+        self.assertNotIn('level', bend)
+        # item 8: a pass the roll model does not cover has its screw-load cell, with the reason
+        # in its tooltip, and the page draws the dash the note under the chart promises
+        other = v['rows'][1]['cells'][-1]
+        self.assertEqual((other['col'], other['class']), ('screw', 'none'))
+        self.assertIn('not formed for this pass', other['tip'])
+        from physicroll import band_app_assets as assets
+        grid = assets.APP_JS[assets.APP_JS.index('function limitsGrid('):
+                             assets.APP_JS.index('function widthBand(')]
+        self.assertIn("cell['class'] === 'not_checked' || cell['class'] === 'none'", grid)
+        self.assertNotIn("if (cell['class'] === 'none') { return; }", grid)
+        # package 6 fix: the column's limit line is broken behind such a dash (never "-|-"); a
+        # column where every row has a value keeps one continuous line
+        self.assertIn("if (yc - 9 > y0) { s += '<line class=\"tick\"", grid)
+        self.assertIn("y0 = yc + 9;", grid)
+        self.assertIn("if (yb > y0) { s += '<line class=\"tick\"", grid)
+        self.assertNotIn("y1=\"' + (top - 4) + '\" y2=\"' + yb + '\"/>'", grid)
 
     def test_a_pass_is_shown_once(self):
         r = copy.deepcopy(demo())
@@ -299,13 +322,17 @@ class CardsTest(unittest.TestCase):
 
     def test_what_this_means_for_the_mill(self):
         c = card(summary(), 'rollstack')
+        # the touching at the bending it was computed with, then where it stops, then the
+        # bending for a flat strip and whether the rolls touch there (UX review package 6,
+        # item 1: the three lines read as one consistent statement)
         self.assertEqual(c['meaning'], [
-            'The work rolls touch outside the strip with 54.4 to 61.1 kN in total (both sides).',
-            'A flat strip needs +111 to +114 kN of bending per chock; your data sheet allows '
-            '−250 to +400.',
+            'At the bending in use on this pass, 0 kN per chock, the work rolls touch outside '
+            'the strip with 54.4 to 61.1 kN in total (both sides).',
             'The rolls stop touching above about 27.6 to 29.5 kN of bending per chock, or with '
             'about 12 to 12.6 µm or more added work-roll crown (on the radius), or a strip '
             'wider than about 1.44 m.',
+            'A flat strip needs +111 to +114 kN of bending per chock; your data sheet allows '
+            '−250 to +400. At that bending the rolls no longer touch.',
             'The model\'s strip edge comes out slack: outside what this linear model can say, so '
             'no edge tension is given.'])
         # a search that found nothing says so; lines without their input are left out
@@ -316,10 +343,47 @@ class CardsTest(unittest.TestCase):
             lv['edge_tension'] = {'status': 'NOT_SUPPLIED', 'not_supplied': True}
         m = bpl._roll_stack_view(r)['meaning']
         self.assertEqual(len(m), 3)
-        self.assertEqual(m[2], 'The rolls stop touching with about 12 to 12.6 µm or more added '
+        self.assertEqual(m[1], 'The rolls stop touching with about 12 to 12.6 µm or more added '
                                'work-roll crown (on the radius), or a strip wider than about '
                                '1.44 m; no bending in the range searched (-250 to 400 kN per '
                                'chock) makes them touch.')
+        # no bending where the touching stops: nothing said about the touching at the flat
+        # strip's bending
+        self.assertTrue(m[2].endswith('your data sheet allows −250 to +400.'), m[2])
+
+    def test_the_kiss_line_names_the_bending_it_holds_at(self):
+        """UX review package 6, item 1: the bending of the kiss figure is the result's own (the
+        state's ``bending_n_per_chock``, else the section's bending in use), never assumed."""
+        r = copy.deepcopy(demo())
+        rs_ = r['width']['roll_stack']
+        for n in ('pointwise', 'kernel'):
+            rs_['levels'][n]['base']['bending_n_per_chock'] = 20e3
+        m = bpl._roll_stack_view(r)['meaning']
+        self.assertTrue(m[0].startswith('At the bending in use on this pass, +20 kN per chock, '
+                                        'the work rolls touch outside the strip with '), m[0])
+        # the result does not hold it: the line says nothing about the bending
+        for n in ('pointwise', 'kernel'):
+            rs_['levels'][n]['base']['bending_n_per_chock'] = None
+        rs_.pop('bending_in_use_n_per_chock', None)
+        m = bpl._roll_stack_view(r)['meaning']
+        self.assertTrue(m[0].startswith('The work rolls touch outside the strip with '), m[0])
+        self.assertNotIn('bending in use', ' '.join(m))
+        # the section's value stands in for a state that does not carry its own
+        rs_['bending_in_use_n_per_chock'] = -15e3
+        self.assertTrue(bpl._roll_stack_view(r)['meaning'][0].startswith(
+            'At the bending in use on this pass, −15 kN per chock, '))
+
+    def test_the_flat_strip_line_says_whether_the_rolls_touch_there(self):
+        r = copy.deepcopy(demo())
+        for n in ('pointwise', 'kernel'):           # the touching stops above the flat bending
+            on = r['width']['roll_stack']['levels'][n]['kiss_onset']['bending']
+            on['value'] = 200e3
+        m = bpl._roll_stack_view(r)['meaning']
+        self.assertTrue(m[2].endswith(' At that bending the rolls still touch.'), m[2])
+        # the two levels disagree: nothing said
+        r['width']['roll_stack']['levels']['kernel']['kiss_onset']['bending']['value'] = 50e3
+        m = bpl._roll_stack_view(r)['meaning']
+        self.assertNotIn('At that bending', ' '.join(m))
 
     def test_plain_level_names_follow_the_feedback(self):
         s = summary()

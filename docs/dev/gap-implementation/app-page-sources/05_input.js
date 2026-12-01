@@ -18,10 +18,23 @@
       M.ways_in.map(function (w) {
         return '<button type="button" class="way" data-way="' + esc(w.id) + '"' + (S.wayIn === w.id ? ' aria-current="true"' : '') + '>' + (WAY_ART[w.id] || '') +
           '<span class="t">' + esc(w.title) + '</span><span class="s">' + esc(w.sentence) + '</span></button>';
-      }).join('') + '</div><p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
+      }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
     renderDrawer();
+    histSet({screen: 'front'}); schedulePersist();
     var q = app.querySelector('.front-q'); if (q) { q.setAttribute('tabindex', '-1'); q.focus({preventScroll: true}); }
     window.scrollTo(0, 0);
+  }
+  // interface review package 3 (finding 5): one line of links under the two cards, each opening
+  // a worked example on its own way in (no third card)
+  function frontExamples() {
+    var ex = M.front_examples || [];
+    if (!ex.length) { return ''; }
+    // package 6 fix: each link carries its own separator (a "·" before it, drawn by the style
+    // sheet); the separator of a link that starts a line falls in the clipped margin of the list,
+    // so no line starts or ends with a dot however the line wraps
+    return '<p class="front-ex"><span class="soft exlead">' + esc(M.front_examples_lead) + '</span> <span class="exlist"><span class="exrow">' + ex.map(function (x) {
+      return '<span class="exitem"><button type="button" class="btn link exlink" data-example="' + esc(x.id) + '">' + esc(x.words) + '</button></span>';
+    }).join('') + '</span></span></p>';
   }
   // the presets a way in offers: the typical mills on both, the worked examples of its own way,
   // and whatever starting point is chosen now (never dropped silently)
@@ -37,7 +50,7 @@
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
   var PICK_DIR = '<g class="rolldir"><path d="M86 72V10M81 16l5-6 5 6"/>' +
-    '<text x="94" y="38" font-size="13">rolling</text><text x="94" y="54" font-size="13">direction</text></g>';
+    '<text x="91" y="38" font-size="14">rolling</text><text x="91" y="54" font-size="14">direction</text></g>';
   var PICK_STRIP = '<rect x="6" y="4" width="68" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>';
   var PICK_ART = {
     longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
@@ -98,9 +111,9 @@
   function productBlock() {
     var q = Q.product, v = val('product');
     var help = isSetup() ? M.setup_words.product_help : q.help;
-    var need = isSetup() && !v ? '<span class="need">needed</span>' : '';
-    var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(q.wording) + need + '</label>' +
-      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" placeholder="Type to search, for example battery" value="' +
+    var need = isSetup() && !v ? '<span class="need' + (quietErr('product') ? ' quiet' : '') + '">needed</span>' : '';
+    var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(qWord(q)) + need + '</label>' +
+      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" class="prodsearch" placeholder="Search products, for example battery" value="' +
       esc(S.prodFilter || '') + '" aria-controls="f-in-product"></div><div class="numrow" style="margin-top:.4rem"><select id="f-in-product" data-select="product"><option value="null">Not chosen</option>';
     var filt = (S.prodFilter || '').toLowerCase();
     M.products.forEach(function (g) {
@@ -112,18 +125,19 @@
     });
     h += '</select><button type="button" class="btn" data-defaults="1"' + (v ? '' : ' disabled') + '>Fill in typical values for this product</button></div>';
     if (S.productInfo) { h += '<div class="banner small" role="status">' + S.productInfo + '</div>'; }
-    return h + '<div class="err" role="alert">' + esc(S.errors.product || '') + '</div></div>';
+    return h + '<div class="err" role="alert">' + esc(shownErr('product')) + '</div></div>';
   }
 
   function stepRolling() {
     var n = stepIds().indexOf('rolling') + 1;
     var h = '<h2>' + n + '. What are you rolling?</h2>';
-    var passQs = ['entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed'].filter(function (id) { return shown(Q[id]); }).map(function (id) { return renderQ(Q[id]); }).join('');
+    var passQs = qsHtml(['entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed'].filter(function (id) { return shown(Q[id]); }).map(function (id) { return Q[id]; }));
     if (isSetup()) {
-      // SPEC24 package 10: the route on top (the passes in rolling order), the product required
-      h += '<p class="howto">The passes of the route, the product they make and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
-      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
+      // SPEC24 package 10: the route (the passes in rolling order) and the product, required;
+      // finding 9: the one required answer first, so that a phone does not hide it below the route
+      h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
       h += productBlock();
+      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
       h += '<h3>' + esc(M.setup_words.pass_heading) + '</h3><p class="howto">' + esc(M.setup_words.pass_howto) + '</p>' + passQs;
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += setupGroupArea();
@@ -137,33 +151,33 @@
     var rest = M.questions.filter(function (q) {
       return q.step === 'rolling' && !q.ask_first && !q.addon_group && ['product', 'alloy', 'temper', 'route'].indexOf(q.id) < 0 && visible(q);
     });
-    h += '<details class="more" data-more="rolling"' + (S.openMore && S.openMore.rolling ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
-      groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
+    h += moreGroups('rolling', rest);       // package 4: each sub-group its own fold
     return h;
   }
 
   function stepMill() {
     var p = preset();
-    var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Pick a starting point, then replace the values that matter most with your own and say where each comes from.</p>';
-    h += '<fieldset style="border:0;padding:0;margin:0"><legend class="w" style="font-weight:700">Starting point</legend><div class="presets">';
-    presetsOfWay().forEach(function (x) {
-      h += '<label class="preset"><input type="radio" name="preset" data-preset="' + esc(x.id) + '"' + (x.id === S.presetId ? ' checked' : '') + '>' +
-        '<span class="t">' + esc(x.label.charAt(0).toUpperCase() + x.label.slice(1)) + '</span><span class="small soft">' + esc(x.description) + '</span></label>';
-    });
-    h += '<label class="preset" for="casefile"><span class="t">Open a case file</span><span class="small soft">A band case JSON file from this tool or the template. It is checked, not stored.</span>' +
-      '<input type="file" id="casefile" accept=".json,application/json" style="margin-top:.4rem;max-width:100%"></label></div></fieldset>';
+    var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Replace the values that matter most with your own and say where each comes from.</p>';
+    // interface review package 3 (finding 5): the starting point is one line with a select; the
+    // worked examples and "Open a case file" stay in it
+    h += '<div class="startline"><label for="f-preset" class="w">Start from:</label> ' + presetSelect() +
+      '<input type="file" id="casefile" class="hidden" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>';
+    if (S.banner && S.bannerSpot === 'mill') { h += '<p class="banner" role="status" id="loaded-here">' + esc(S.banner) + '</p>'; }
     if (!M.worked_examples_available) { h += '<p class="small soft">Worked examples are not available in this installation (they come with the source folder).</p>'; }
-    if (p.generated_by_model) { h += '<p class="banner">Worked example: its observations were generated by the model, not seen on a plant.</p>'; }
+    if (p.generated_by_model && !(S.banner && S.bannerSpot === 'mill')) { h += '<p class="banner">Worked example: its observations were generated by the model, not seen on a plant.</p>'; }
     if (p.kind === 'run') { h += '<p class="banner" role="status"><strong>Starting point: ' + esc(p.label) + '.</strong> Values you do not change stay as they were in that run.</p>'; }
     h += '<div class="q" data-q="own_mill"><label class="chip"><input type="checkbox" id="ownmill"' + (S.answers.own_mill ? ' checked' : '') +
       '> These are my mill\'s real values</label><p class="help">Tick this only when the mill values below are your mill\'s. Without it the case counts as synthetic and the trust level stays low.</p></div>';
     h += '<h3>The key mill values</h3>';
-    h += M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); })
-      .map(function (q) { return renderQ(q); }).join('');
-    h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+    h += qsHtml(M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); }));
+    // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
+    if (isSetup()) {
+      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + renderQ(Q.nozzle_levels) + '</details>';
+    } else {
+      h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+    }
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
-    h += '<details class="more" data-more="mill"' + (S.openMore && S.openMore.mill ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
-      groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
+    h += moreGroups('mill', rest);          // package 4: each sub-group its own fold
     if (isSetup()) { h += setupMillFolds(); }       // SPEC25 package 9: own folds, set-up path only
     h += addonArea();
     h += '<div class="q"><label class="w" for="casename">Name for this case</label><input type="text" class="wide" id="casename" value="' + esc(S.answers.name || '') +
@@ -171,6 +185,17 @@
     return h;
   }
 
+  function presetSelect() {
+    var groups = [['mill', 'Typical mills'], ['example', 'Worked examples'], ['run', 'Earlier run'], ['file', 'Case file']];
+    var list = presetsOfWay();
+    function name(x) { return x.label.charAt(0).toUpperCase() + x.label.slice(1); }
+    return '<select id="f-preset" data-preset-select="1">' + groups.map(function (g) {
+      var items = list.filter(function (x) { return x.kind === g[0]; });
+      return items.length ? '<optgroup label="' + g[1] + '">' + items.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (x.id === S.presetId ? ' selected' : '') + '>' + esc(name(x)) + '</option>';
+      }).join('') + '</optgroup>' : '';
+    }).join('') + '<option value="__file">Open a case file…</option></select>';
+  }
   // the side panel states what the tool has, from the built case (the drawing model)
   function sideText() {
     var sd = model().side, parts = [];
@@ -209,20 +234,34 @@
     var box = document.getElementById('side');
     if (!box) { return; }
     var a = askFirstUnknown();
-    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
+    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
-      Object.keys(S.errors).length ? '<p class="err" role="alert">One answer needs a look: ' + esc(Object.keys(S.errors).map(function (k) { return Q[k] ? Q[k].wording : k; }).join(', ')) + '</p>' :
-      S.check ? '<p class="small">The tool accepts these inputs.</p>' : '<p class="small soft">Checking the inputs…</p>';
-    box.innerHTML = '<h2>What the tool has so far</h2>' + (S.modelStale ? '<p class="small soft">As last accepted:</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
+      S.check ? '<p class="small">No problems found.</p>' : '<p class="small soft">Checking the inputs…</p>';
+    // interface review A2: the summary is from before the answer that is not accepted
+    box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">' + (shownErrIds().length ? 'Before the answer marked in red:' : 'Before the problem shown below:') + '</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       askLine + st;
     var rb = document.getElementById('runmsg');
     if (rb) {
-      var bad = S.generalError || Object.keys(S.errors).length;
+      var bad = S.generalError || shownErrIds().length, firstBad = shownErrIds().filter(function (k) { return Q[k]; })[0];
       rb.className = 'msg' + (bad ? ' err' : '');
-      rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready to check.' + alongReadyLine() + ' What moves it is offered on the result, as its own step.' : 'Choose the product before checking.') :
+      // interface review D2: the message leads to the answer marked in red
+      if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
+      else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
+    markStepErrors(); paintGroupStates();
+  }
+  // interface review D2: a step with an answer marked in red carries a red mark on its button
+  function markStepErrors() {
+    var bad = {};
+    shownErrIds().forEach(function (k) { if (Q[k]) { bad[stepOf(k)] = true; } });
+    app.querySelectorAll('.progress li[data-stepid]').forEach(function (li) {
+      var on = !!bad[li.getAttribute('data-stepid')];
+      li.classList.toggle('bad', on);
+      var m = li.querySelector('.stepbad'); if (m) { m.hidden = !on; }
+    });
   }
 
   function renderInput() {
@@ -232,14 +271,19 @@
     var steps = ids.map(function (id) { return M.steps.filter(function (s) { return s.id === id; })[0]; });
     setTopbar();
     var prog = '<ol class="progress">' + steps.map(function (s, k) {
-      return '<li class="' + (k < i ? 'done' : k === i ? 'current' : '') + '"><button type="button" data-step="' + s.id + '"' +
-        (k === i ? ' aria-current="step"' : '') + '><span class="n">' + (k + 1) + '.</span><span class="lab">' + esc(s.label) + '</span><span class="short" aria-hidden="true">' + STEP_SHORT[s.id] + '</span></button></li>';
+      return '<li data-stepid="' + s.id + '" class="' + (k < i ? 'done' : k === i ? 'current' : '') + '"><button type="button" data-step="' + s.id + '"' +
+        (k === i ? ' aria-current="step"' : '') + '><span class="n">' + (k + 1) + '.</span><span class="lab">' + esc(s.label) + '</span><span class="short" aria-hidden="true">' + STEP_SHORT[s.id] + '</span>' +
+        '<span class="stepbad" hidden><span aria-hidden="true">!</span><span class="sr"> (an answer here is marked in red)</span></span></button></li>';
     }).join('') + '</ol>';
+    S.provSaid = false; S.grpQs = {};
     var stepHtml = S.step === 'see' ? stepSee() : S.step === 'rolling' ? stepRolling() : stepMill();
     var nav = '<div class="numrow noprint" style="justify-content:space-between;margin-top:1rem">' +
       (i > 0 ? '<button type="button" class="btn" data-step="' + ids[i - 1] + '">Back: ' + esc(steps[i - 1].label) + '</button>' : '<span></span>') +
       (i < ids.length - 1 ? '<button type="button" class="btn" data-step="' + ids[i + 1] + '">Next: ' + esc(steps[i + 1].label) + '</button>' : '') + '</div>';
-    var ban = S.banner ? '<p class="banner" role="status">' + esc(S.banner) + '</p>' : '';
+    // finding 10: the notice of a reopened run leads back to its result without running again
+    var ban = S.banner && !(S.bannerSpot === 'mill' && S.step === 'mill') ? '<p class="banner" role="status">' + esc(S.banner) +
+      // package 3 fix: while that run is still going the button leads back to the run
+      (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '"' + (S.active[S.bannerBack.id] ? '>Back to the run</button>' : '>Back to the result</button>') : '') + '</p>' : '';
     var wayName = M.ways_in.filter(function (w) { return w.id === way(); })[0];
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + stepHtml + nav +
@@ -248,6 +292,11 @@
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
-      }).join('') + '</div><button type="button" class="btn primary" id="runbtn" data-run="1">' + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
+      }).join('') + '</div>' +
+      // interface review A11: until the last step "Next: ..." is the main action; running stays
+      // available as the second button
+      (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
+      '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1">' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
     updateSide();
+    if (fitDrawings()) { refreshViews(true); }
   }

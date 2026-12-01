@@ -166,7 +166,9 @@ class QuestionTest(unittest.TestCase):
             + [(q, bpl.QUESTION_BY_ID[q].help) for q in qs]), [])
         # the published typical sizes are named in the help of their disturbance
         self.assertIn('2 %', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
-        self.assertIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
+        # with where it was read in plain words, never the source id (review bug 9)
+        self.assertIn('from a vendor page', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
+        self.assertNotIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
         self.assertIn('5 %', bpl.QUESTION_BY_ID['disturbance_stock_gauge'].help)
         self.assertIn('needs your value', bpl.QUESTION_BY_ID['disturbance_friction'].help)
 
@@ -539,6 +541,49 @@ class SetupViewTest(unittest.TestCase):
                          STATEMENT)
 
 
+class ShareOfTheLimitTest(unittest.TestCase):
+    """UX review package 6, item 11: the report gives the share of the limit only up to 100 %;
+    the page says "(over 100 % of the limit)" past that, so no pass line looks as if its share
+    were left out by mistake. The share is the result's own margin_fraction."""
+
+    def test_every_outside_line_carries_its_share(self):
+        r = demo()
+        v = bpl.setup_view(r)
+        rows = {p['label']: p for p in r['setup_check']['passes']}
+        for p in v['passes']:
+            c = p['closest']
+            if not c or not c['margin'].startswith('outside by '):
+                continue
+            with self.subTest(p['label']):
+                self.assertIn('% of the limit', c['margin'])
+                self.assertIn(c['margin'][len('outside by '):], c['text'])
+        s1 = next(p for p in v['passes'] if p['label'].startswith('S1'))
+        self.assertEqual(s1['closest']['margin'], 'outside by 3.19 kN (over 100 % of the limit)')
+        self.assertTrue(s1['closest']['text'].endswith(
+            'outside the limit, by 3.19 kN (over 100 % of the limit).'), s1['closest']['text'])
+        w = next(x for x in rows[next(k for k in rows if k.startswith('S1'))]['rows']
+                 if x.get('plain_name') == s1['closest']['name'])
+        self.assertLess(w['margin_fraction'], -1)                     # the result's own share
+        s2 = next(p for p in v['passes'] if p['label'].startswith('S2'))
+        self.assertEqual(s2['closest']['margin'], 'outside by 1.29 kN (51.9 % of the limit)')
+
+    def test_the_rule(self):
+        row = {'margin': -3.0, 'margin_fraction': -1.5, 'value_unit': 'N'}
+        self.assertTrue(bpl._sc_margin_plain(row).endswith(' (over 100 % of the limit)'))
+        row['margin_fraction'] = -0.5
+        self.assertTrue(bpl._sc_margin_plain(row).endswith(' (50 % of the limit)'))
+        row['margin_fraction'] = None                 # no share in the result: none added
+        self.assertNotIn('%', bpl._sc_margin_plain(row))
+        room = {'margin': 3.0, 'margin_fraction': 1.5, 'value_unit': 'N'}
+        self.assertNotIn('%', bpl._sc_margin_plain(room))           # room keeps its words
+        kiss = {'margin': -3.0, 'margin_fraction': -1.5, 'value_unit': 'N',
+                'class_id': 'roll_kiss'}
+        self.assertNotIn('%', bpl._sc_margin_plain(kiss))
+        rng = {'margin_range': [-2.0, -1.0], 'margin_fraction_range': [-0.5, -1.5],
+               'value_unit': 'N'}
+        self.assertTrue(bpl._sc_margin_plain(rng).endswith(' (50 % to over 100 % of the limit)'))
+
+
 class SensitivityViewTest(unittest.TestCase):
     def test_arrows_agree_with_their_words(self):
         """L17: the arrow of a change is the sign of the change, for every sign."""
@@ -676,6 +721,15 @@ class StoredRunTest(ServerCase):
         self.assertEqual(case2['setup_check']['sensitivity']['passes'], 'last_checked')
         st, out = self.client.json('POST', f'/api/runs/{sid}/sensitivity', {})
         self.assertEqual(st, 409)
+        # review bug 7: the table run says its second step exists (the page shows it as
+        # computed and links to it, never offers it again); the second step lists none
+        st, again = self.client.json('GET', f'/api/runs/{rid}')
+        self.assertEqual([(x['id'], x['status']) for x in again['sensitivity_runs']],
+                         [(sid, 'done')])
+        self.assertEqual(done2['sensitivity_runs'], [])
+        js = assets.APP_JS
+        self.assertIn('S.sensRuns = st.sensitivity_runs || [];', js)
+        self.assertIn("'Open \"What moves it\"'", js)
         # a rerun is the table again (Part B stays its own step)
         st, out = self.client.json('POST', f'/api/runs/{sid}/rerun', {'profile': 'quick'})
         self.assertEqual(st, 202)
@@ -704,6 +758,65 @@ class StoredRunTest(ServerCase):
         self.assertEqual(band_app.way_in_of(ro['answers']), 'causes')
         with self.assertRaises(band_app.RequestError):
             band_app.way_in_of({'way_in': 'other'})
+
+
+class ReviewPageFixesTest(unittest.TestCase):
+    """The page's part of the interface review's plain bugs and finding 9
+    (docs/dev/gap-implementation/ux-review-2026-11.md); checked in the browser on both ways
+    in (screenshots of the package), pinned here on the built page."""
+
+    def test_the_page_code(self):
+        js, css = assets.APP_JS, assets.APP_CSS
+        # bug 1: the origin control follows a typed value at once (interface review package 4:
+        # one control in place of the three radios, repainted from setVal)
+        self.assertIn('app.querySelectorAll(\'[data-prov="\' + id + \'"]\')', js)
+        set_val = js[js.index('function setVal('):js.index('function family(')]
+        self.assertIn('paintProv(id);', set_val)
+        # bug 3: a typed band outside the strip is refused at the field, never moved
+        self.assertIn('function bandInRange(mm, node)', js)
+        self.assertIn('mm is not on the strip: it is', js)
+        self.assertIn('id="bp-err" role="alert"', js)
+        # bugs 4 and 5: no text inside the hatched band; the passes by exit gauge in µm; the
+        # temperature chart drawn at its own width on a phone; the limit in the legend
+        self.assertNotIn("'not credible' : p.outside_model_range", js)
+        self.assertIn("'Hatched pass: ' + HATCH_WORDS[k]", js)
+        self.assertIn("exit gauge of each pass, µm; thinner →", js)
+        temp = js[js.index('function tempSvg(tv)'):js.index('function tempSvg(tv)') + 600]
+        self.assertIn('return gb - ga || a.i - b.i;', temp)          # thick to thin, stable
+        self.assertIn("var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;", js)
+        self.assertIn('.fig .legend svg', css)
+        # bug 9: no file name and no source id in the page's own words
+        self.assertNotIn('limitations.md', js)
+        self.assertNotIn("', read as ' + c.read_tag", js)
+        # bug 10: focus back on the choice made and on the button that opened the drawer
+        self.assertIn("S.focusSel = 'input[name=\"' + t.name + '\"][data-v=\"'", js)
+        self.assertIn("var ob = document.querySelector('[data-drawer=\"1\"]');", js)
+        # bug 11: the "Loaded ..." notice brought into view
+        self.assertIn("bn.scrollIntoView({block: 'start'})", js)
+        # finding 9: title, wordings and helps by way in; the product first; the spray header
+        # folded; the run bar in one short line
+        self.assertIn("var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', "
+                      "setup: 'Set-up check'};", js)
+        self.assertIn('function qWord(q)', js)
+        self.assertIn('function qHelp(q)', js)
+        rolling = js[js.index('function stepRolling()'):js.index('function stepMill()')]
+        setup = rolling[rolling.index('if (isSetup()) {'):rolling.index('} else {')]
+        self.assertLess(setup.index('productBlock()'), setup.index("'<h3>The route</h3>'"))
+        self.assertIn('<details class="more" data-more="spray"', js)
+        self.assertIn("'Ready.' + alongReadyLine()", js)
+        # round 2: an empty product before the first run attempt is a required answer, not an
+        # error (quiet badge, no red, its own run-bar line); red after an attempt
+        self.assertIn("function quietErr(id) { return isSetup() && id === 'product' && "
+                      "!val('product') && !S.runTried; }", js)
+        self.assertIn("S.runTried = true;", js)
+        self.assertIn("'Choose the product to check the set-up.'", js)
+        self.assertIn('.need.quiet{', css)
+        self.assertIn('placeholder="Search products, for example battery"', js)
+        self.assertEqual(bpl.SETUP_WORDS['wordings']['entry_gauge'],
+                         'Entry gauge of the pass under study')
+        for qid in bpl.SETUP_WORDS['helps']:
+            self.assertNotIn('stripe', bpl.SETUP_WORDS['helps'][qid])
+            self.assertIn('stripe', bpl.QUESTION_BY_ID[qid].help)
 
 
 class PartialCaseRunTest(unittest.TestCase):
@@ -736,6 +849,71 @@ class PartialCaseRunTest(unittest.TestCase):
         self.assertIsNotNone(offer)
         self.assertLessEqual(offer['states_low'], offer['states_high'])
         json.dumps(s, allow_nan=False)
+
+
+class ScreenSentenceTest(unittest.TestCase):
+    """Interface review package 2 (finding 7, B3): the set-up result's top in short screen
+    sentences, formed from the row the table shows; the full sentence stays in ``text``."""
+
+    def test_short_headline_and_its_conditions(self):
+        v = bpl.setup_summary(dict(demo(), path='setup'))['setup_view']
+        hl = v['headline']
+        self.assertTrue(hl['text'].startswith('On F2, 30 → 18 µm, the last checked pass'))
+        self.assertEqual(hl['short'], 'F2 (30 → 18 µm): thickness 3.76 to 6.64 % against at '
+                                      'most 3 %: outside.')
+        self.assertLessEqual(bpl.word_count(hl['short']), bpl.SCREEN_HEADLINE_WORDS)
+        self.assertEqual(hl['conditions'], 'at a held screw position, no gauge control credited')
+        # the same value, limit and condition as the table's row of that pass
+        f2 = next(p for p in v['passes'] if p['is_last'])
+        row = next(r for g in f2['groups'] for r in g['rows'] if r['closest'])
+        self.assertIn(f'{row["value"]} against {row["limit"]}', hl['short'])
+        self.assertEqual(row['condition'], hl['conditions'])
+        self.assertNotIn(hl['conditions'], hl['short'])
+        self.assertEqual(VERDICT.findall(hl['short']), [])
+
+    def test_the_length_limit_falls_back_to_shorter_forms(self):
+        final = {'pass_name': 'F2, 30 → 18 µm', 'short': 'F2',
+                 'closest': {'name': 'Rewind reel tension against its range', 'words': 'outside'}}
+        rv = {'value': '5.67 kN', 'limit': 'at most 2.48 kN', 'condition': ''}
+        self.assertEqual(bpl.setup_screen_headline(final, rv, '')['short'],
+                         'F2 (30 → 18 µm): rewind reel tension 5.67 kN against at most 2.48 kN: '
+                         'outside.')
+        long_limit = dict(rv, limit='at most ' + ' '.join(['2.48 kN or more words'] * 4))
+        t = bpl.setup_screen_headline(final, long_limit, '')['short']
+        self.assertEqual(t, 'F2 (30 → 18 µm): rewind reel tension: outside.')
+        long_name = dict(final, closest=dict(final['closest'], name=' '.join(['Word'] * 25)))
+        t = bpl.setup_screen_headline(long_name, rv, '')['short']
+        self.assertEqual(t, 'F2: outside.')
+        for x in (t, bpl.setup_screen_headline(dict(final, closest=None), None, '')['short']):
+            self.assertLessEqual(bpl.word_count(x), bpl.SCREEN_HEADLINE_WORDS)
+        # a value without a number ("within") is not put before "against"
+        self.assertEqual(bpl.setup_screen_headline(final, dict(rv, value='within'), '')['short'],
+                         'F2 (30 → 18 µm): rewind reel tension: outside.')
+
+    def test_route_line_and_offer(self):
+        v = bpl.setup_summary(dict(demo(), path='setup'))['setup_view']
+        self.assertEqual(v['route']['line'], '5 passes checked, 2 left out')
+        self.assertEqual(bpl.route_count_line(1, 0), '1 pass checked')
+        self.assertEqual(bpl.offer_short('58 s to 3 minutes'),
+                         'Takes roughly 58 s to 3 minutes. Shows which settings move the closest '
+                         'limits and how far each can go.')
+
+    def test_the_page_code(self):
+        js, css = assets.APP_JS, assets.APP_CSS
+        top = js[js.index('function setupTop('):js.index('function offerCard(')]
+        self.assertIn('esc(v.headline.short || v.headline.text)', top)
+        self.assertIn('<summary>What the marks mean</summary>', top)
+        self.assertIn("'<details class=\"route rtl small\"><summary>' + esc(rt.line)", top)
+        offer = js[js.index('function offerCard('):js.index('function arrowSvg(')]
+        self.assertIn('<summary>How it is computed</summary>', offer)
+        self.assertLess(offer.index('esc(o.short)'), offer.index('esc(o.text)'))
+        # the box "Two ends" once; the later cards refer to it
+        self.assertIn('if (ENDS.shown) { return endsRef(); }', js)
+        self.assertIn('ENDS.shown = false;', js[js.index('function renderSetupResult('):])
+        res = js[js.index('function renderSetupResult('):]
+        self.assertLess(res.index('resultBar(bar, run)'), res.index('setupTop(sum, run)'))
+        self.assertIn('notesHtml(sum)', res)
+        self.assertIn('.resbar{position:sticky;top:0;', css)
 
 
 if __name__ == '__main__':

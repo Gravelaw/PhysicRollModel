@@ -18,7 +18,6 @@ import copy
 import json
 import math
 import re
-import time
 import unittest
 from unittest import mock
 
@@ -29,11 +28,13 @@ from physicroll import coil_course as cc
 from physicroll import coil_crown as cr
 from physicroll import coil_states as cs
 from physicroll import setup_check as sc
+from tests import run_time
+from tests.run_time import Reference
 from tests.test_along_coil import F1, F2, fixture
 
 # measured on the development machine (4 cores, Python 3.12): the run 18 s alone (the module about
-# 32 s); R11: the budget is three times the run, rounded up
-RUN_BUDGET_S = 60.0
+# 32 s; record: R11 set a budget of three times the run, 60 s). The guard is a ratio
+# to a reference workload, not seconds: tests/run_time.py, GUARDS['speed states run'].
 R = {}
 # SPEC25 package 3: p07's F1 row at 9 m/s at the placeholder end [P4R 5.2, p07_F1.log] (friction,
 # force, gauge change with the gap open, printed to five figures)
@@ -60,13 +61,13 @@ def setUpModule():
         return orig(block, case, checked, ctx)
     c = fixture()
     c['setup_check']['per_pass'] = 'all'
-    t = time.perf_counter()
     # the roll crown along the coil (SPEC25 package 6) is left out of this run: its own modules
     # (tests/test_coil_crown*.py) run it
     with mock.patch.object(cs, 'add_to_block', capture), \
-            mock.patch.object(cr, 'add_to_block', lambda block, *a: block):
+            mock.patch.object(cr, 'add_to_block', lambda block, *a: block), \
+            Reference('speed states run') as ref:
         res = bd.diagnose(c, path='setup')
-    R['run_s'] = time.perf_counter() - t
+    R['run'] = ref.record()
     R['result'] = json.loads(bd.result_json(res))
     R['case'], R['checked'], R['ctx'] = seen[0]
     R['p'] = {p['label']: p for p in R['checked']}
@@ -99,7 +100,7 @@ def get(d, key):
 
 class EngineStatesTests(unittest.TestCase):
     def test_run_time_and_grid(self):
-        self.assertLess(R['run_s'], RUN_BUDGET_S)
+        run_time.check(self, 'speed states run', R['run'])
         st = states(F2)
         self.assertEqual(st['status'], 'COMPUTED')
         self.assertEqual(st['speeds_m_s'], [0.3, 1.0, 2.0, 4.0, 6.0, 8.0, 10.0])

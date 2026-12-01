@@ -71,22 +71,82 @@ this screen; the answers given so far are kept. A stored run or a worked example
 path (a run stored before this screen existed opens on the cause-finding path). This section
 and sections 3 to 10 describe the cause-finding path.
 
+Under the two cards one line of links opens a worked example on its own path, ready to run: "or
+look at a worked example: bands on battery foil · checking the battery-foil route · following
+the battery-foil pass along its coil" (the same names as under "Start from" and in "Previous
+runs"; on a phone the three links stand one under the other, without the dots).
+The example opens at its first step with the notice "Loaded ..." at the
+top. If you have given answers that it would replace, the page asks first ("This replaces 3
+answers you gave", with the true count, a value only marked "measured" included; "Keep my answers" is the default and Escape keeps them);
+with nothing to lose there is no question. In a wheel install, where the examples are not
+available, the line is not shown.
+
+**Back, Forward and reloading.** The front screen, each step and each result (by its run) are
+one entry each in the browser's history: Back and Forward move one screen and do not leave the
+app from inside it. The address names the screen (`?way=causes&step=rolling`, `?run=<id>`), so
+reloading reopens that step, or that result. Answers you have not run yet are kept in the
+browser's session storage (this tab only, cleared when the tab closes; nothing else is kept in
+it, and nothing is sent anywhere) and are given back after a reload, with the line "Restored 2
+answers you had not run yet." They go through the same check as typing: an answer this version
+of the app no longer accepts is left out and named, not applied. A case file you had opened is
+not kept over a reload (the page says so; open it again). With session storage switched off the
+app works the same, without this. **New screening** (top right) asks before it clears answers
+you gave ("Start a new screening? This clears 2 answers you gave.").
+
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
 go; 18 µm battery foil at 600 m/min; typical foil mill, 2 values measured") and how many of the
 "ask first" questions are still unknown. The **Run the screening** button at the bottom is always
-there; you can run at any time and add answers later.
+there; you can run at any time and add answers later. Until the last step the main button of that
+bar is **Next: <the next step>** and running is the second button ("Run" on a phone); on the last
+step running is the main button. If an answer is marked in red on another step, that step's
+button in the progress line carries a red mark, and the bar's message "Fix the answer marked in
+red before running." is a link that opens the step at that answer. The side panel says "No
+problems found." when the inputs are accepted, and "Before the answer marked in red:" above a
+summary that is from before an answer that is not accepted.
 
 Every question has a "Don't know / not checked" answer, and that is where every question starts.
 
 - For an **observation** (what you saw), "Don't know" means nobody has looked. The tool then
   scores it as "not looked at" and it never counts against a cause.
-- For a **mill, pass or material value**, "Don't know" keeps the starting point's typical value
-  and marks it as "left at the typical value".
+- For a **mill, pass or material value**, "Don't know" keeps the starting point's typical value.
+
+**Where a value comes from.** A mill, pass or material value carries one small mark at the right
+of its unit: **typical** while it is the starting point's value, **estimated** as soon as you
+change it. Press the mark to make it **measured**; press it again to take that back. When a value
+differs from the typical one, the line under the field says "Typical value: 30 µm." with **Use
+the typical value**, which sets the value (and its mark) back; the line appears while you type,
+as soon as the value differs, and goes when it is the typical one again. The mark is a button: Tab reaches
+it, Enter or Space presses it, and a screen reader hears "Where this value comes from:
+estimated". One line before the first mark of a step says this; the side panel counts the values
+measured and estimated as before, and the trust level reads the same three states as before.
+
+On a wide screen, values that pair naturally sit two across: entry beside exit gauge, entry beside
+exit tension, the unwind reel beside the rewind reel, the largest entry gauge beside the smallest
+exit gauge of the mill limits. The two fields of a pair stand on one line with one rule above
+them. Under column heads ("Unwind reel (entry strip)", "Rewind reel (exit strip)") a label does not
+repeat its head ("Gear ratio (motor over reel speed)"); its full name ("Unwind reel: gear ratio
+...") stays what a screen reader hears, and on a phone, where the heads are not shown, it is the
+label. On a phone they stack.
+
+**Folds.** Every fold opens with a triangle in front of its words (▸ closed, ▾ open), in one of
+two looks: a group of questions or of details is a bordered box with its title in bold ("More
+details" parts, "How a coil is run", "Details, and the chart as a list"); the details of one row
+or line are a blue line ("details" under a table row, "Which ones", "What the quick run left
+out", the closed lines of the checks the tool cannot assess, the rows of "Along the coil"). On a
+phone the "details" line of a table row is a 44 px tall target across the row.
+
+**Drawings and charts** are drawn at the width they are shown at (in the column beside the side
+panel, in a fold, in a card inside a card), so their text is 12 px or more on the screen on a
+phone and on a desktop; where a chart's words would not fit a phone, it has its own phone layout
+(fewer ticks, a key under it).
 
 Each step shows a short "ask first" set: the questions that separate the causes best (the
 engineering guide `docs/band-diagnosis.md` explains how they were chosen, in its sections on what
-each observation separates and on the inputs). "More details" opens the rest.
+each observation separates and on the inputs). On steps 2 and 3 **More details** is a heading
+over one closed fold per part ("Rolls and stand", "Rolling oil", ...); each fold's line says its
+state ("7 values, all typical", "2 of 12 changed", "10 values, none given"). The yes/no questions
+no longer repeat "Answer yes, no, or leave it at ..." in their help (the three chips say it).
 
 ### 2.1 What do you see?
 
@@ -102,8 +162,10 @@ For stripes along the strip the step asks, first:
 - **where across the width the bands are**: placed on a drawing of the strip. The drawing is a
   top view of the strip at its width, with a ruler in millimetres and the coolant nozzles above
   it. Click or tap on the strip to add a band, drag a band to move it, or use the list beside the
-  drawing (type a position, delete a band). With the keyboard, the arrow keys move a selected
-  band by 1 mm (with Shift by 10 mm) and Delete removes it. Measure from the strip edge nearest
+  drawing (type a position, delete a band). With the keyboard the drawing is one Tab stop: the
+  arrow keys go from mark to mark across the strip (Home and End to the first and last), Enter on
+  a band starts moving it (the arrow keys then move it by 1 mm, with Shift by 10 mm; Enter or
+  Escape places it), Delete removes it, and Escape leaves the drawing for the band list. Measure from the strip edge nearest
   the first coolant nozzle (nozzle 1); if the strip does not run in the middle of the roll, set
   "Strip centre on the barrel" under "Your mill";
 - whether the bands sit at the same places on the next coils;
@@ -129,8 +191,9 @@ and a backup-roll change did; and whether the marks are on one face or both.
   a literature suggestion until you say they are the plant's own statement.
 - **The pass where the bands show**: entry and exit gauge (µm), strip width (mm), exit speed
   (m/min); under "More details" flow stress and tensions (MPa).
-- **The route**: the other passes, as a list you can add to and remove from (on a phone one block
-  per pass); the route pass the engine takes as the pass is marked "the pass"; "Use as the pass"
+- **The route**: the other passes, as a list you can add to and remove from (each pass's name on
+  a line of its own above its numbers; on a phone one block per pass); with no pass entered it is
+  only **Add a pass** and the line "Nothing entered: counts as "Don't know""; the route pass the engine takes as the pass is marked "the pass"; "Use as the pass"
   copies a route pass into the pass where the bands show. The route feeds the "thinner or
   thicker" pictures. A line under the route says which route pass is the pass where the bands
   show, by the engine's own test (same gauges, flow stress, friction and tensions), or that none
@@ -143,18 +206,23 @@ and a backup-roll change did; and whether the marks are on one face or both.
 
 ### 2.3 Your mill
 
-- **Starting point**: the typical foil mill or the typical sheet mill (the two synthetic mills of
-  the product survey), a worked example (the six demos, with their observations; these were
-  generated by the model, not seen on a plant, and the page says so), or **open a case file**
-  (a band case JSON from this tool or the template; it is checked by the engine and not stored).
+- **Start from**: one line with a list: the typical foil mill or the typical sheet mill (the two
+  synthetic mills of the product survey), a worked example (the six demos, with their
+  observations; these were generated by the model, not seen on a plant, and the page says so),
+  an earlier run when you came from "Change the answers", or **Open a case file…** (a band case
+  JSON from this tool or the template; it is checked by the engine and not stored). Choosing
+  another one asks first when it would replace answers you gave ("This replaces 3 answers you
+  gave"; a typical mill keeps your answers of steps 1 and 2 and counts only those of step 3); the
+  notice "Loaded ..." appears right under the list.
 - **"These are my mill's real values"**: tick it only when the mill values are your mill's.
   Without it the case counts as synthetic and the trust level stays low.
-- **The key mill values**, each with a mark: measured, estimated, or left at the typical value:
+- **The key mill values**, each with its mark (typical, estimated or measured):
   work-roll diameter, friction in the roll gap, mill modulus, free strip length after the roll
   gap, barrel length, distance between nozzles, spray cooling strength and the share of the
   roll-gap heat that stays in the strip.
 - **The spray header**: the same strip drawing with the row of nozzles above it. Click a nozzle
-  (or press Enter or Space on it) to cycle healthy, weak (flow level 0.5) and blocked. The nozzle
+  (or press Enter or Space on it) to cycle healthy, weak (flow level 0.5) and blocked; as on step
+  1 the drawing is one Tab stop, the arrow keys go from nozzle to nozzle and Escape leaves it. The nozzle
   list under the drawing takes any flow level from 0 to 1. Until you mark a nozzle the state is
   "Don't know" (the model then uses full flow for every nozzle). Nozzles of a known valve event
   have a dotted ring.
@@ -280,8 +348,10 @@ and a backup-roll change did; and whether the marks are on one face or both.
 - Under "More details": every other mill input the engine takes (stand masses and stiffnesses,
   spans, bearings and gears, rolling oil, gauge control, drive, coil, grinder, model settings).
 
-If an answer is not accepted (for example an exit gauge above the entry gauge), the question is
-marked in red with a plain explanation, and pressing Run takes you there.
+If an answer is not accepted, the question is marked in red with one short sentence that names
+the field once, for example "Exit gauge of the pass where the bands show must be below the entry
+gauge (50 µm)." or "Entry tension (stress) must not be negative." (a limit is given in the field's
+own unit), and pressing Run takes you there.
 
 **What the drawings show.** Every drawing and every statement about the case on the input pages
 (the strip and band drawing with its ruler, the band list, the spray header with its nozzle
@@ -328,14 +398,39 @@ updated result, a run in detail of one of those, and a run from an opened case f
 case of that run as it was run: step 3 then shows "Starting point: the earlier run '<name>'" (or
 "the case file you opened"), and every value you do not change stays as it was in that run. This
 also works after the app was restarted or the page reloaded, because the app reads the run's
-stored case from the runs folder. If that folder can no longer be read, the page says so ("the
+stored case from the runs folder. The notice "These are the answers of the run ..." carries
+**Back to the result** (**Back to the run** while that run is still going, which returns to its
+waiting view): it opens that run's result again without running anything (the same
+after "Go to this question" in an "Along the coil" row). If that folder can no longer be read, the page says so ("the
 earlier run this one was built on can no longer be read") instead of using another mill.
 
 ## 3. Running
 
-The running view shows the elapsed time, the kind of run (quick or detailed), what quick leaves
-out, and the steps the tool works through. Runs are done one at a time on this computer; a run
-that is still waiting can be cancelled. If a run fails, the page says what happened and which
+The running view shows the elapsed time, the kind of run (quick or detailed) and the expected
+time: "About 20 s on the last run of this kind." taken from the app's own records (the last
+finished run of the same way in, the same step, the same depth and, on the set-up path, with or
+without "Along the coil"); "First run of this kind: no estimate yet." when there is none; for
+the second step of a set-up check with no earlier one, the range its offer formed from the time
+the table took. A bar fills with the time gone against that figure; it never fills before the run
+ends: past the estimate it holds short of full and the line adds "Taking longer than last time."
+The engine does not report which part it is in, so the page shows no list of steps. What a quick
+run leaves out of this case is one line, "A quick run leaves out 5 parts of this case: what they
+are" on the battery-foil example with the mill's data sheet (the server works the list out when
+the run is started, by the same rule the run applies, so the result's "What the quick run left
+out (5)" says the same; a run stored before this shows "up to 7 parts"), that opens to the list.
+The line under the title says what the run is: "Quick run.", "Detailed run of the same inputs."
+after "Run in detail", "Quick run of your updated answers (...)." after "Update the result" in
+"What to check next", and "Quick run of a what-if (...)." for a what-if tried beside a result. Runs are done one at a time on this computer; a run that is still waiting can be cancelled.
+A run that has started cannot be stopped from the page (see section 10).
+
+You can leave the running view. While any run is going, the **Previous runs** button carries a
+small mark, "running, 45 s" (or "waiting"), on every screen; on the running view the big counter
+and the mark show the same second. When it ends while you are elsewhere,
+or in another tab, the mark reads "done", the tab title starts with "Done - " (for example "Done
+- Band screening") and a notice "The run ... is done. Open the result" appears at the bottom of
+the screen, above the run bar; all three stay until that result is opened. Screen readers hear
+them as polite announcements; none of them takes the keyboard focus. A finished second step of a
+set-up check ("What moves it") opens at the card "What moves the closest limits". If a run fails, the page says what happened and which
 answer to look at ("Go to this question"); it never shows a program error trace. A run cut short
 because the app was closed shows as "interrupted" and can be started again with the same inputs.
 
@@ -352,10 +447,22 @@ level stays low.
 
 Each block starts with a one-line "How to read this".
 
+**The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
+answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
+"What you added" when you added something (or "From the starting point" when only the starting
+point brought cards), Trust; on a set-up result: Table, What moves it,
+Along the coil when it was computed, Trust), then **Report** (the full engineering report). A
+chip scrolls its card's heading to just below the bar and puts the keyboard focus on it. On a
+phone the bar is one row; its chips scroll sideways and fade at the right edge while more
+follow. On a phone the trust level comes after the shortlist.
+
 1. **Headline and trust.** One or two sentences: which causes fit best ("What you entered fits
    best with: ... This is a shortlist from a screening model, not a finding."), whether leaders
-   tie, or, when nothing leads, what is missing. Beside it the trust level on a three-step meter
-   (low, moderate, fair) with "Why not higher?" (section 6). The not-validated status is always
+   tie, or, when nothing leads, what is missing. Only the first sentence is bold ("Nothing
+   stands out yet." when nothing leads); the rest follows in normal type. On a wide screen the
+   trust level comes under it across the card: the three-step meter (low, moderate, fair) at the
+   left and "Why not higher?" (section 6) beside it in two columns, so the card leaves no tall
+   empty area, whether a cause leads or not. The not-validated status is always
    shown here in plain words. Below the headline: whether this was a quick or a detailed run, what
    quick left out, and **Run in detail**.
 2. **The shortlist.** One horizontal bar per cause of the kind of mark you described, on one
@@ -366,7 +473,11 @@ Each block starts with a one-line "How to read this".
    score is a tally of what fits minus what speaks against; it is not a measure of how likely a
    cause is. Select a bar to open its detail: a one-sentence description, a labelled sketch, what
    fits and what speaks against (each line says whether it is something you saw, something the
-   model computed or one of your mill values, and what the cause expects), what has not been
+   model computed or one of your mill values, and what the cause expects; the first three lines
+   of each are open, the rest under one fold "6 more lines that fit"; a partial answer the tool
+   counts as a match says why, for example under "Matches": "You saw: Some always there, some
+   come and go. This cause expects: Always there, along the whole coil. Counted as a match: some
+   of your bands are always there, as this cause expects."), what has not been
    looked at yet (each with "Answer this"), and how to check it on the floor. Causes of the other
    kind are folded underneath.
 3. **Where across the width** (stripes along the strip). The strip seen from above with the spray
@@ -375,15 +486,24 @@ Each block starts with a one-line "How to read this".
    valve event, E a short-lived stripe after a valve event, R a ridge in the incoming strip, T the
    edge of earlier narrower strip. The line above the strip is how much the roll grows across the
    barrel (bumps are hot stripes). A dashed link with a shaded box under the strip marks a band
-   that lies within the matching tolerance of a predicted position. Hover, tap or move the
-   keyboard focus to any mark for its position in millimetres. "The same as a list" gives the
+   that lies within the matching tolerance of a predicted position. Letters over close marks
+   stand on rows of their own that never touch (on a phone at most two rows; a letter already
+   shown at that place, or one with no free row, is left out: its box keeps its dash pattern and
+   its tooltip names it). Hover, tap or move the keyboard focus to any mark for its position in
+   millimetres. The number of each band you saw stands in a round badge at the foot of its bar,
+   drawn over the candidate boxes. "The same as a list" gives the
    matches in words. **Along the strip** (marks across the strip) shows instead the spacing you
    measured against the spacing of the best-fitting candidate with a spacing.
 4. **What to check next.** The measurements that would narrow the shortlist. For those that
    answer a question of the form, "I have checked this" opens the question in place; answer it and
-   press **Update the result**. The new result shows what changed: the bars move from the old to
-   the new score (a thin grey line marks the earlier score), changed rows are marked, and a box
-   says it in words, for example "Tension troughs or creases: fits → does not fit, score 6 → 0".
+   press **Update the result** (or **Discard**), directly under the answer. Items you have
+   answered already are marked "answered" and come after the others ("Change the answer");
+   items with no question in the form are listed under "Other checks" at the end. The new
+   result opens at the shortlist with one line above the bars saying what changed, for example
+   "What changed: Blocked or weak coolant nozzle 19 → 20." (scores that moved, causes that now
+   fit or no longer fit; "Nothing in the shortlist changed." when nothing did); "Cause by
+   cause" opens the full list ("Tension troughs or creases: fits → does not fit, score 6 → 0").
+   The bars move from the old to the new score (a thin grey line marks the earlier score) and
    **Back to the earlier result** returns to the run before. This is the main loop: answer one
    question, see the shortlist narrow.
 5. **What if.** Change the exit gauge, the speed, the exit tension or one nozzle (weak or
@@ -402,14 +522,21 @@ Each block starts with a one-line "How to read this".
    **The add-on cards.** What you gave under "Add what else you have" comes back as cards under
    one heading per input group, after "What to check next". Each heading is one line when
    closed (its title, the number of cards and the first card's takeaway) and opens to show its
-   cards; a line near the top, "From what you added: ...", links to each heading. The heading's
+   cards; a line near the top, "From what you added: ...", links to each heading. A group you did
+not fill in whose cards show because the starting point carries the data (the coil's product
+rules on the battery-foil example with the mill's data sheet, whose step-3 line reads "not
+filled in; the starting point checks the product rules") is not listed there: it has its own
+line, "From the starting point: ...", its heading comes after the others and says "from the
+starting point", and its cards end "From the starting point: '<group>' in step 3 is not filled
+in.". The heading's
    one-line takeaway shows only while the heading is closed (open, the card says it). A run with no
    add-on shows neither. The cards are all built the same way: the title; one sentence that says what it
    shows (the takeaway); one chart; one "how to read this" sentence that adds only what the axes
    and the legend do not say; the caveat that must stay with it; **Details, and the chart as a
    list** (the chart in words) folded; and "From '<group>' in step 3". A card appears only when
-   its group is in use, so a run with no add-on shows no add-on card; one quiet line under the
-   cards names the groups that would add more.
+   its group is in use, so a run with no add-on shows no add-on card; a closed fold under the
+   cards, "More you can add (N)", names the groups that would add more and what each would
+   show.
    Every chart is drawn from one description in the plain layer: each series has one shape,
    fill, colour and line style, and its legend entry is drawn by the same code as the mark
    itself. One colour carries one meaning in a chart: the data series of the card charts are
@@ -423,7 +550,11 @@ Each block starts with a one-line "How to read this".
    surface lines are listed in the legend instead). Charts across the width use the strip
    picture's scale. Passes are named the way the route is entered, by their gauges ("50 → 30
    µm"), with "(this pass)" on the pass where the bands show and "(alternative route)" where the
-   route row says so. Hover, tap or keyboard focus on a mark gives its exact value. A technical
+   route row says so. Hover, tap or keyboard focus on a mark gives its exact value. Each chart
+   of a result is one Tab stop: the arrow keys go from point to point inside it (Home and End to
+   the first and last), Escape leaves it; a tap that misses a point picks the nearest one within
+   reach. Chart text is 12 px or more on the screen; the data-sheet grid names its columns on a
+   phone by number, with the key under it. A technical
    term (I-unit, forward slip, heat share, half-space model, ...) is underlined with its plain
    meaning on its first use on a screen; the meanings come from one glossary in the plain layer.
    **What your flatness roll would show** (when you described a flatness roll and the model has
@@ -488,14 +619,28 @@ Each block starts with a one-line "How to read this".
 8. **How far to trust this.** The tool's notes on this case in plain words with what to do about
    each, what could not be assessed and why, and what is always true (one stand of a four-high
    mill; no closed-gap rolling; nothing compared with plant data; the score is a tally, not a
-   likelihood).
+   likelihood). "Always true" is always shown. Of the notes, at most five that ask you to do or
+   avoid something are shown; notes that say the same thing are shown once (the three notes on
+   the experimental foil model are one note). The five are chosen in this order, the result's
+   own order kept within each: first the notes that change how a shown result should be read
+   ("Do not lean on ...", "Treat ... as rough / with caution", "order of magnitude only", "not
+   modelled"), then those that ask for a check or a value, last those that point to another
+   part of the page ("See the zone table ..."). The rest is under one line that counts it, for
+   example "30 more notes on this case: 25 ask for something, 5 need no action", and opens in
+   two groups, "Ask for something" and "No action needed". The engineering report lists every
+   note; the printed page keeps the fold open. On the screen a comparison is written in words
+   ("at most 75 °C", "below 0.005", "38 to 45 °C"); the report keeps the engine's text.
 9. **Take it with you.** Open the full engineering report (`docs/band-diagnosis.md`, section 12),
    download the case file or the result, or print a one-page summary (headline, trust, shortlist,
    strip picture, the first next checks and the standing limitations, in black and white with
    patterns and words instead of colour).
 
-**Previous runs** (top right) lists every run with its time, product, gauge, best-fitting causes
-and trust level; updates and what-ifs are listed under the run they came from.
+**Previous runs** (top right) lists every run with its time in your computer's local time ("today
+08:05", "yesterday 17:40", "28 Nov 09:12"), product, gauge, best-fitting causes and trust level;
+updates and what-ifs are listed under the run they came from, each said as what it is ("The same
+inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose
+name you left as the example's, with one or two numbers changed, shows them after its name
+("Worked example: battery foil (exit speed 700 m/min)"); the stored case keeps its name.
 
 **The cards of the add-on groups** (each only when its group is in use). Several results are ranges or not
 decided, and they look the same everywhere: one **range chart**, a bar from low to high, the
@@ -534,7 +679,9 @@ chart, caveat) on the one-page summary.
   limit): to the right the room left, to the left how far the pass goes past it, as a share of
   the limit up to 100 % each side (a "‹" marks more). Blue: within; orange with a diamond: within
   with less than 10 % to spare; purple outline: outside; a grey dash: not checked (the tooltip
-  says why, for example "not checked: no limit entered"). The tooltip gives the value, the limit
+  says why, for example "not checked: no limit entered"; the screw load of a pass the roll model
+  does not cover is a dash too, its tooltip "not formed for this pass (the roll model covers the
+  pass where the bands show)"). The tooltip gives the value, the limit
   and the margin of every check of the cell; the screw load gives both levels of the roll model.
   The takeaway counts the checked values outside the data sheet and names the furthest (on the
   example: "9 of the 41 checked values lie outside the mill's data sheet; the furthest: on the
@@ -542,7 +689,9 @@ chart, caveat) on the one-page summary.
   A route pass that is the pass where the bands show (same gauges, speed and tensions, and the
   same checked values) is shown once, as "(this pass)", and counted once.
   The details list the case-wide checks (roll diameters, strip width, gauges, coil, spools, the
-  bending for a flat strip, the tilt for a level strip) and what was not checked. What it can
+  bending for a flat strip, the tilt for a level strip, the two estimates named as on the rolls
+  card: "if strip tension acts strongly on the gauge" and "if strip tension acts weakly on the
+  gauge") and what was not checked. What it can
   say: whether a pass asks more (or, for a reel, less) than a limit you entered. What it cannot
   say: anything about a limit you did not enter, threading or speed changes, or whether your
   data sheet is right; at foil gauge the torque and power come from the experimental foil
@@ -558,12 +707,16 @@ chart, caveat) on the one-page summary.
   force; the bending a flat strip needs beside your data sheet's bending range (with the tilt
   for a level strip and the bender of the simulated flatness loop when they exist, "indicative
   only" when flagged); what would stop (or start) the touching; and the strip edge. On the
-  example: "The work rolls touch outside the strip with 54.4 to 61.1 kN in total (both
-  sides).", "A flat strip needs +111 to +114 kN of bending per chock; your data sheet allows −250
-  to +400.", "The rolls stop touching above about 27.6 to 29.5 kN of bending per chock, or with about
-  12 to 12.6 µm or more added work-roll crown (on the radius), or a strip wider than about
-  1.44 m." and "The model's strip edge comes out slack: outside what this linear model can say,
-  so no edge tension is given." (detailed run). The takeaway states
+  example: "At the bending in use on this pass, 0 kN per chock, the work rolls touch outside the
+  strip with 54.4 to 61.1 kN in total (both sides).", "The rolls stop touching above about 27.6
+  to 29.5 kN of bending per chock, or with about 12 to 12.6 µm or more added work-roll crown (on
+  the radius), or a strip wider than about 1.44 m.", "A flat strip needs +111 to +114 kN of
+  bending per chock; your data sheet allows −250 to +400. At that bending the rolls no longer
+  touch." and "The model's strip edge comes out slack: outside what this linear model can say,
+  so no edge tension is given." (detailed run). The bending of the first line is the one the
+  result's roll states were computed with (the bending in use you entered, 0 when none); the
+  last sentence of the third line is said only when both estimates found both bendings and they
+  agree. The takeaway states
   the range first ("Depending on how strongly strip tension acts, which nobody has measured for
   this case, the gauge at the strip centre is between 0.0557 and 0.522 µm thicker than 25 mm from
   the edge, and the work rolls touch outside the strip (the roll kiss) with 58.7 to 65.2 kN in
@@ -679,7 +832,7 @@ random 32-character id:
 | `result.json` | the engine's full result |
 | `report.html` | the full engineering report |
 | `summary.json` | the plain-language summary the page draws from (missing when it could not be built; `meta.json` then says why) |
-| `meta.json` | when it was made, its status, the kind of run, the run it came from (for updates and what-ifs), the engine version and the time it took |
+| `meta.json` | when it was made, its status, the kind of run, the run it came from (for updates and what-ifs), the engine version and the time it took (the expected time of the next run of the same kind comes from it) |
 
 When the app starts it lists the runs already in the folder and skips any it cannot read. A run
 that was still waiting or running when the app was closed is marked as interrupted. Delete a run
@@ -728,7 +881,15 @@ by deleting its folder while the app is stopped.
   Start it again and reload the page; your runs are still in the runs folder.
 - **No worked examples are offered.** The app was started from an installed wheel; the examples
   come with the source folder (`scenarios/`).
-- **A run takes long.** Detailed runs can take a few minutes; use the quick run first.
+- **A run takes long.** Detailed runs can take a few minutes; use the quick run first. A run that
+  has started cannot be stopped from the page: the engine runs inside the app, partly in helper
+  processes, and has no safe point at which it could be ended without leaving those processes
+  or a half-written run behind. To end one, stop the app (Ctrl-C or close its window): the run
+  is then listed as "interrupted" when the app starts again, and nothing else is lost.
+- **The answers came back after a reload, or did not.** Answers not yet run are kept for the
+  browser tab only; a closed tab, another browser, or session storage switched off starts empty.
+  The app's address carries its port, so after the app was restarted on another port the earlier
+  tab's answers are not offered either.
 
 ## 11. Checking a set-up
 
@@ -752,8 +913,8 @@ The set-up path has two steps, the existing ones with the same questions:
   sentence points), and at the end one more group: **What the product must meet**, folded, one
   line saying whether it is filled in. Its questions, each "Don't know"
   until answered: the thickness tolerance class on the order (a list of the classes the
-  catalogue gives for the chosen product, with the tolerance, the gauges it applies to, the
-  source and how it was read; "Don't know" compares with the tightest class that applies), your
+  catalogue gives for the chosen product: the standard and class with the tolerance and the
+  gauges it applies to; where it was read stays in the report; "Don't know" compares with the tightest class that applies), your
   own thickness tolerance (plus or minus, % of gauge; read as a local limit, the roll model's
   edge drop added), the flatness limit on the order (I-units) and how it is measured, the pinhole
   standard and grade (the coil group's own two questions, shown here on this path only), the
@@ -785,19 +946,28 @@ set-up path.
 ### 11.2 The result: the top of the page
 
 The product, a product-scope sentence and a doubled-pass sentence when they apply, the statement
-above, then one sentence: the margin closest to an entered or published limit on the last
-checked pass (on the worked example: thickness against the tolerance, 3.76 to 6.64 % against at
-most 3 %, published; outside the limit for each estimate, at a held screw position, no gauge
-control credited), the closest over the whole route when it lies on another pass, the route
-(checked passes, passes left out, whether the last pass is doubled, the rule the route follows),
-one line per checked pass with its closest margin (a link to that pass's table), the legend of
-the six status marks, and the kind of run with "Run in detail".
+above, then one short sentence in bold: the margin closest to an entered or published limit on
+the last checked pass, at most 20 words (on the worked example "F2 (30 → 18 µm): thickness 3.76
+to 6.64 % against at most 3 %: outside."), with its conditions on a small line below ("at a held
+screw position, no gauge control credited"); the full sentence is in the report and in the
+table's row. Then the closest over the whole route when it lies on another pass, the route as
+one line ("5 passes checked, 2 left out"; open it for the passes, those left out, whether the
+last pass is doubled and the rule the route follows), one line per checked pass with its
+closest margin (a link to that pass's table; outside a limit with the share of the limit, "(over
+100 % of the limit)" past 100 %, where the report gives none), "What the marks mean" (the six status marks,
+closed), and the kind of run with "Run in detail". Passes are named by their gauges in µm
+("S1, 260 → 135 µm") on both result pages. The second step is offered in one line ("Takes
+roughly 58 s to 3 minutes. Shows which settings move the closest limits and how far each can
+go."), with the counts behind "How it is computed"; the box "Two ends, each an assumption of
+the tool." is shown once, on the first card that needs it, and later cards point back to it.
 
 ### 11.3 How close each limit is, pass by pass
 
 One pass at a time, on desktop and phone alike: a row of buttons, one per checked pass in rolling
 order, each with the number of its rows within, close to and outside a limit (the last checked
-pass is open first). For the pass: its closest margin in one sentence, then one line per check
+pass is open first). The buttons are tabs: the arrow keys (Home, End) go to the next pass, and
+each button's tooltip and the name a screen reader hears give its counts in words, "S2: 7
+within, 1 close, 3 outside". For the pass: its closest margin in one sentence, then one line per check
 that has a margin, grouped "What the product must meet", "The pass and the mill" and "Marks and
 defects on the strip": the status (word, mark and colour from the same status, the words of the
 report), the name, a bar and the value against the limit with where the limit comes from
@@ -807,7 +977,8 @@ The bar is the margin as a share of the limit: the middle line is the limit, to 
 room left, to the left how far the value is past it, clipped at the whole limit with "‹" or "›";
 two estimates are one bar, solid where both are and light where only one reaches. A row without a
 share (a temperature margin in kelvin, the bending at which the work rolls stop touching) has no
-bar and says why. Hover, tap or tab to a bar for the value, the limit, its source and the status;
+bar and says why. Hover, tap or tab to a bar for the value, the limit, its source and the status
+(the bars of one pass are one Tab stop; the arrow keys go from bar to bar);
 "details" under each line gives the full sentence, the two estimates and the sources. The checks
 the tool cannot assess are one folded line per kind ("2 checks have no published limit", "5
 checks cannot be assessed on this pass", "6 checks have no model in the tool", "1 check is set
@@ -833,13 +1004,17 @@ roughly 74 s to 4 minutes, the table again included: an estimate from this run, 
 The button carries the same figure. The step ran 86 states and
 took 91 s in all on the development machine. It is a run of its own, kept under "Previous runs"
 beside the table it came from; the page can be left meanwhile, and "Back to the table" returns.
+Its waiting view shows the same range ("Roughly 75 s to 4 minutes, estimated from the time the
+table took.") until a second step of the same depth has run once; after that, the time that one
+took. When it is done it opens at "What moves the closest limits".
 
 - **What moves the closest limits**: per pass what is already outside at the operating point
   and what would bring it back (a linear estimate, not checked), the note on the friction ends,
   then for each margin at risk the three settings that move it most: an arrow (up: more room,
   down: less room) and a bar for raising the setting by the run's smaller step, the change in the
   margin's unit, and the settings not linked in the model or below what it resolves, folded.
-- **How far each setting can go**: one block per setting, stacked: a range bar (the range
+- **How far each setting can go**: one block per setting, one under the other on desktop and
+  phone alike: a range bar across the whole block (the range
   searched as a grey track, the setting now as a tick, each way only what the run holds: solid to
   where a margin is used up with an end mark, solid to the range end when none is used up, light
   where it is used up by an amount not known, nothing where there is no window), and for each way
@@ -910,11 +1085,16 @@ block: the statement "A screening of one coil run from the values entered: not a
 mill and not a verdict.", the ramp sentence, then the six lines of the report's top box (the
 coil; the roll gap at lower speed; the reels; the main drive; crown and bending; the tail), each
 a row with its status as word, mark and colour from one kind ("computed, no limit" for a line
-with nothing to compare with). A row opens to its details: the part's sentences, small tables
+with nothing to compare with). Closed, a row says one fact ("The main drive (the rolls): 61.3
+kW of 650 kW, 90.6 % left"; a row that is not assessed says what is missing, "The reels:
+Reel-drive limits not entered: the reel motors are not checked", and the slack strip the tool
+computed is in the opened row with its conditions); open, the report's whole sentence comes first, then the part's
+sentences, small tables
 (on a phone stacked blocks, the longer ones behind "The table, row by row"), the two readings
 (gauge held at the run gauge, screw held at its run position) always in separate tables, and a
 "Needs" line naming the question with "Go to this question" wherever a value is missing (no case
-key is shown). On a phone a closed row shows its first three lines.
+key is shown). A row with no fact (a part not computed) shows its first sentence, on a phone
+cut at three lines.
 
 Then the friction-ends box (each end an assumption of the tool, or your own law, with the steel
 sentence and its clause; an entered law is named "friction from the law you entered" with where
@@ -923,8 +1103,13 @@ it comes from) and three charts, each with a "how to read this" line, drawn from
 speed against time for the whole coil with the start and the end magnified on their own time
 axes; the bending for a flat strip of both roll-model estimates against time with the bender
 range end drawn where it is in sight (the other end stated with its distance) and the roll crown
-on its own panel; the tail's exit gauge change against the entry tension per gauge response with
-the linear estimate dotted and the tolerance line. One chart per friction end; an end that is
+on its own panel, and where its points lie close together at the start and at the end (closer
+than 16 units on its time axis) those spans drawn again below, magnified, each on its own time
+axis, so every point can be picked by touch; the tail's exit gauge change against the entry tension per gauge response with
+the linear estimate dotted and the tolerance line. On a wide screen the charts take the card's
+width (up to 1000 px) and name their lines at the right end ("if strip tension acts strongly on
+the gauge", "roll crown"); the key under each chart stays, and on a phone it alone names them.
+Each chart is one Tab stop with the arrow keys inside. One chart per friction end; an end that is
 not formed is named with its reason, never drawn, and no band is drawn over ends. At the end,
 visible, the out-of-scope statement (the head gauge at thread speed and tail pinching are not
 buildable without plant data; a span time simulation and a speed-dependent gauge loop are

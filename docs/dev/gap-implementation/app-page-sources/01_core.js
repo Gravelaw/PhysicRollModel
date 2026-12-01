@@ -17,7 +17,10 @@
     // what is drawn comes ONLY from the server's drawing model of the built case
     model: null, modelKey: null, modelStale: false, drawnKey: null,
     focusSel: null, editChain: null, busy: false,
-    rev: 0, ctx: 0, nav: 0, appliedRev: -1, defaultsReq: 0, openReq: 0
+    rev: 0, ctx: 0, nav: 0, appliedRev: -1, defaultsReq: 0, openReq: 0,
+    // interface review package 3: runs going on (the mark on "Previous runs"), a finished run
+    // whose result is not opened yet, and the browser history of the screens
+    active: {}, doneRun: null, popping: false, restoring: false, bannerSpot: null
   };
   var app = document.getElementById('app');
 
@@ -63,6 +66,194 @@
         'Start it again and reload this page.'}}};
     });
   }
+  // ------------------------------------------------------------------ unsent answers (package 3)
+  // finding 10: the answers not yet run and the screen are kept in the browser's session storage
+  // (this tab only, gone when it closes) and given back after a reload. Nothing else is stored;
+  // every access may fail (storage off, private mode): the page then works the same without it.
+  var STORE_KEY = 'physicroll-band-app-unsent-v1';
+  function ssGet() {
+    try { var t = window.sessionStorage.getItem(STORE_KEY); return t ? JSON.parse(t) : null; } catch (err) { return null; }
+  }
+  function ssSet(obj) { try { window.sessionStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (err) { /* no storage */ } }
+  function ssDel() { try { window.sessionStorage.removeItem(STORE_KEY); } catch (err) { /* no storage */ } }
+  var persistTimer = null;
+  function schedulePersist() {
+    if (S.restoring || !M) { return; }
+    if (persistTimer) { clearTimeout(persistTimer); }
+    persistTimer = setTimeout(persistNow, 250);
+  }
+  function persistNow() {
+    persistTimer = null;
+    if (S.restoring || !M) { return; }
+    var own = {}, origins = {};
+    Object.keys(S.touched).forEach(function (k) {
+      if (!Q[k]) { return; }
+      own[k] = S.answers.values[k] === undefined ? null : S.answers.values[k];
+      if (S.answers.origins[k]) { origins[k] = S.answers.origins[k]; }
+    });
+    var pid = S.presetId, ref = null;
+    try { ref = preset().ref || null; } catch (err) { ref = null; }
+    // pull request 12 review: the answers one answer sets (alloy_stated) are touched answers and
+    // saved as such; which of them were set that way, and the flow-stress estimate's mark as it
+    // is (true, false or not set: each draws differently), are kept with them
+    var pfe = S.answers.pass_flow_stress_estimated;
+    ssSet({v: 1, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+      values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
+      dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
+      flow_estimated: pfe === true || pfe === false ? pfe : null});
+  }
+  // a stored answer is put back only in a shape the question takes; the server then checks the
+  // whole as it checks typing, and an answer it refuses is dropped, not applied
+  function shapeOk(q, v) {
+    if (v === null) { return true; }
+    if (q.kind === 'number') { return isNum(v); }
+    if (q.kind === 'yesno') { return typeof v === 'boolean'; }
+    if (q.kind === 'choice') { return q.choices.some(function (c) { return same(c.value, v); }); }
+    if (q.kind === 'text') { return typeof v === 'string' && v.length <= 2000; }
+    if (q.kind === 'positions' || q.kind === 'numbers' || q.kind === 'nozzles') { return Array.isArray(v) && v.every(function (x) { return isNum(x) || (Array.isArray(x) && x.every(isNum)); }); }
+    if (q.kind === 'list') { return Array.isArray(v) && v.every(function (r) { return r && typeof r === 'object' && !Array.isArray(r); }); }
+    return false;
+  }
+  // (a promise of) {restored: n, dropped: [question words], lost_file: bool}, or null
+  function restoreUnsent(saved) {
+    if (!saved || saved.v !== 1 || typeof saved.values !== 'object' || !saved.values) { return Promise.resolve(null); }
+    S.restoring = true;
+    var info = {restored: 0, dropped: [], lost_file: false};
+    var start;
+    if (saved.preset === 'case_file') { info.lost_file = true; start = Promise.resolve(false); }
+    else if (saved.preset_run && /^[0-9a-f]{32}$/.test(String(saved.preset_run))) {
+      start = api('GET', '/api/runs/' + saved.preset_run + '/reopen').then(function (r) {
+        if (r.status !== 200) { return false; }
+        var ro = r.data;
+        if (ro.preset_info) { var inf = ro.preset_info; inf.id = 'run_' + saved.preset_run; inf.ref = ro.preset; S.presetsExtra.push(inf); setPreset(inf.id); }
+        else if (M.presets.some(function (p) { return p.id === ro.preset; })) { setPreset(ro.preset); }
+        else { return false; }
+        return true;
+      });
+    } else if (M.presets.some(function (p) { return p.id === saved.preset; })) { setPreset(saved.preset); start = Promise.resolve(true); }
+    else if (saved.preset === S.presetId) { start = Promise.resolve(true); }
+    else { info.lost_preset = true; start = Promise.resolve(false); }   // never put on another mill
+    return start.then(function (ok) {
+      if (!ok) { S.restoring = false; return info.lost_file || info.lost_preset ? info : null; }
+      var ids = [];
+      Object.keys(saved.values).forEach(function (k) {
+        var q = Q[k], v = saved.values[k];
+        if (!q || !shapeOk(q, v)) { info.dropped.push(q ? qWord(q) : k); return; }
+        S.answers.values[k] = v === null && q.origin_tracked ? clone(pv(k)) : v;
+        var o = saved.origins && saved.origins[k];
+        // a stored "preset" on a value other than the starting point's comes back "estimated"
+        if (q.origin_tracked) { S.answers.origins[k] = originFor(k, ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'); }
+        S.touched[k] = true; ids.push(k);
+      });
+      S.dependent = {};
+      (Array.isArray(saved.dependent) ? saved.dependent : []).forEach(function (k) { if (Q[k] && S.touched[k]) { S.dependent[k] = true; } });
+      if (typeof saved.name === 'string') { S.answers.name = saved.name.slice(0, 200); }
+      S.answers.own_mill = saved.own_mill === true;
+      if (saved.flow_estimated === true || saved.flow_estimated === false) { S.answers.pass_flow_stress_estimated = saved.flow_estimated; }
+      if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
+      if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
+      touch();
+      return dropRefused(ids, info, 0);
+    }).then(function (res) { S.restoring = false; S.banner = null; S.bannerBack = null; schedulePersist(); return res; },
+      function () { S.restoring = false; return null; });
+  }
+  function dropRefused(ids, info, n) {
+    // nothing restored to test (no answer of the person's in the store): no check is sent; the
+    // screen the address opens checks its own inputs (a step), or needs none (a run)
+    if (!ids.length) { info.restored = 0; return Promise.resolve(info); }
+    return api('POST', '/api/case/check', body()).then(function (r) {
+      var q = r.status === 400 && r.data.error ? r.data.error.question : null;
+      if (q && ids.indexOf(q) >= 0 && n < 40) {
+        // the server does not accept this stored answer: dropped, back to the starting point's
+        S.answers.values[q] = clone(pv(q));
+        if (Q[q].origin_tracked) { S.answers.origins[q] = 'preset'; }
+        delete S.touched[q]; ids.splice(ids.indexOf(q), 1); info.dropped.push(qWord(Q[q]));
+        touch();
+        return dropRefused(ids, info, n + 1);
+      }
+      info.restored = ids.filter(function (k) { return !(S.dependent && S.dependent[k]); }).length;   // answers the person gave
+      return info;
+    });
+  }
+  // a count of the answers the person gave that a change of starting point would replace: an
+  // answer they touched that differs from the starting point's own value (a typical mill keeps
+  // the answers of the first two steps)
+  function givenCount(targetKind) {
+    var p = preset(), n = 0;
+    Object.keys(S.touched).forEach(function (k) {
+      // an answer set by another answer (alloy_stated by the alloy) is not one more answer given
+      if (!Q[k] || (S.dependent && S.dependent[k])) { return; }
+      var a = S.answers.values[k], b = p.answers.values[k];
+      // package 4: a value marked "measured" (its origin changed, the value not) is an answer too
+      var oa = S.answers.origins[k] || 'preset', ob = (p.answers.origins || {})[k] || 'preset';
+      if (same(a === undefined ? null : a, b === undefined ? null : b) && (!Q[k].origin_tracked || oa === ob)) { return; }
+      if (targetKind === 'mill' && ['see', 'rolling'].indexOf(stepOf(k)) >= 0) { return; }
+      n += 1;
+    });
+    return n;
+  }
+
+  // ------------------------------------------------------------------ history (package 3)
+  // finding 10: one history entry for the front screen, each step and each result (by run id),
+  // so Back and Forward move one screen; the address reopens that screen after a reload
+  function stateUrl(st) {
+    return st.screen === 'run' ? '?run=' + st.id : st.screen === 'step' ? '?way=' + st.way + '&step=' + st.step : location.pathname;
+  }
+  function histSet(st) {
+    if (S.popping || !window.history || !history.pushState) { return; }
+    var cur = history.state;
+    try {
+      if (S.histInit && cur && cur.screen === st.screen && cur.id === st.id && cur.way === st.way && cur.step === st.step) { return; }
+      if (!S.histInit) { history.replaceState(st, '', stateUrl(st)); S.histInit = true; } else { history.pushState(st, '', stateUrl(st)); }
+    } catch (err) { /* history not available */ }
+  }
+  function stateFromUrl() {
+    var q = {};
+    String(location.search || '').replace(/^\?/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); } });
+    if (q.run && /^[0-9a-f]{32}$/.test(q.run)) { return {screen: 'run', id: q.run}; }
+    if (q.way && q.step) { return {screen: 'step', way: q.way, step: q.step}; }
+    return {screen: 'front'};
+  }
+  function goState(st) {
+    S.popping = true;
+    try {
+      if (st && st.screen === 'run' && st.id) { openRun(st.id); }
+      else if (st && st.screen === 'step' && M.ways_in.some(function (w) { return w.id === st.way; })) {
+        if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); scheduleCheck(); }
+        goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
+      } else { stopPoll(); renderFront(); }
+    } finally { S.popping = false; }
+  }
+  window.addEventListener('popstate', function (e) { if (M) { S.drawer = false; renderDrawer(); goState(e.state || stateFromUrl()); } });
+
+  // ------------------------------------------------------------------ a question first (package 3)
+  // a real dialog that takes the focus and gives it back to the control used; Escape or
+  // "Keep" answers no. Without dialog support the browser's own confirm is used.
+  function askFirst(text, yes, no, back) {
+    var ret = back || document.activeElement;
+    return new Promise(function (resolve) {
+      var dlg = document.createElement('dialog');
+      if (!dlg.showModal) { resolve(window.confirm(text)); return; }
+      dlg.className = 'ask'; dlg.setAttribute('role', 'alertdialog'); dlg.setAttribute('aria-labelledby', 'ask-t');
+      dlg.innerHTML = '<p id="ask-t">' + esc(text) + '</p><div class="askbtns"><button type="button" class="btn" data-ask-no="1">' + esc(no) + '</button>' +
+        '<button type="button" class="btn primary" data-ask-yes="1">' + esc(yes) + '</button></div>';
+      document.body.appendChild(dlg);
+      var done = false;
+      function finish(v) {
+        if (done) { return; } done = true;
+        if (dlg.open) { dlg.close(); } dlg.remove();
+        if (ret && ret.isConnected && ret.focus) { ret.focus({preventScroll: true}); }
+        resolve(v);
+      }
+      dlg.querySelector('[data-ask-yes]').addEventListener('click', function () { finish(true); });
+      dlg.querySelector('[data-ask-no]').addEventListener('click', function () { finish(false); });
+      dlg.addEventListener('cancel', function (e) { e.preventDefault(); finish(false); });
+      dlg.showModal();
+      dlg.querySelector('[data-ask-no]').focus();
+    });
+  }
+  function answersWord(n) { return n + ' answer' + (n === 1 ? '' : 's'); }
+
   function apiBlob(path) {
     return fetch(path, {headers: {'X-Band-App-Token': TOKEN}}).then(function (r) {
       if (!r.ok) { throw new Error('not available'); }
@@ -99,10 +290,17 @@
     }
     return false;
   }
+  // pull request 12 review: origin "preset" means "the starting point's value" (the case then
+  // takes that value whatever the field holds); on any other value it would make the run compute
+  // with the typical value while the field shows another, so there it is "estimated"
+  function originFor(id, o) {
+    return o === 'preset' && Q[id] && Q[id].origin_tracked && !same(val(id), pv(id)) ? 'estimated' : o;
+  }
   function setVal(id, v, opts) {
     var q = Q[id];
     opts = opts || {};
     S.touched[id] = true;
+    if (S.dependent) { delete S.dependent[id]; }        // answered by the person now
     delete S.suggested[id];
     // SPEC26 review: a flow stress typed on the pass question is the person's own (the
     // estimate's mark taken from a route row goes)
@@ -118,13 +316,23 @@
         S.answers.values[id] = v;
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
+        if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
       }
+      // the "where this value comes from" control of the field follows at once (it was drawn
+      // before the value changed; the side panel already counts the new origin)
+      paintProv(id);
+      paintTypical(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }
     if (id === 'alloy' || id === 'temper') {
       S.answers.values.alloy_stated = true;
       S.answers.origins.alloy_stated = 'estimated';
+      // pull request 12 review: a touched answer (saved, restored and sent like any other); set by
+      // the alloy or temper, so not counted as one more answer the person gave
+      S.dependent = S.dependent || {};
+      if (!S.touched.alloy_stated || S.dependent.alloy_stated) { S.dependent.alloy_stated = true; }
+      S.touched.alloy_stated = true;
     }
     touch();
     scheduleCheck();
@@ -162,6 +370,9 @@
   // SPEC24 package 10: the way in ("What do you want to solve?") and its steps
   function way() { return S.wayIn || 'causes'; }
   function isSetup() { return S.wayIn === 'setup'; }
+  // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
+  function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  function qWord(q) { var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording; }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
   // end of "What are you rolling?" (SPEC24 package 10 review)
@@ -191,13 +402,22 @@
   //  - S.nav counts navigation (a run opened, back to the answers, new screening): replies that
   //    change the view or the result state are dropped once the person has moved on.
   // Nothing here depends on the debounce timer or on timing.
-  function touch() { S.rev += 1; }
+  function touch() { S.rev += 1; schedulePersist(); }
   var checkTimer = null;
   function scheduleCheck() {
     if (checkTimer) { clearTimeout(checkTimer); }
-    checkTimer = setTimeout(runCheck, 450);
+    checkTimer = setTimeout(timedCheck, 450);
     updateSide();
   }
+  // a check due while a run is shown is held, not sent: the answers in the page are then not the
+  // run's (a result opened by its address starts from a blank form), and the result does not
+  // use the check; going back to the answers sends it (holdCheck, resumeCheck)
+  function timedCheck() {
+    if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
+    runCheck();
+  }
+  function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
+  function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
   // the one gate for /api/case/check and /api/case/edit replies: true = apply it
   function accept(rev) { return rev === S.rev; }
   function runCheck() {
@@ -318,7 +538,7 @@
     for (var i = 0; i < slots.length; i++) { slots[i].innerHTML = noticeHtml(slots[i].getAttribute('data-notice')); }
   }
   function staleNote() {
-    return S.modelStale ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
+    return staleShown() ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
   }
   function applyReconciled(data) {
     var notes = (data && data.reconciled) || [], patch = (data && data.answers_patch) || {};
@@ -331,11 +551,19 @@
     });
     return changed;
   }
+  // review round 2: the set-up path's one required answer (the product) left empty reads as a
+  // required answer, not as a mistake, until the person first tries to run; after that attempt
+  // it is marked in red as any other answer
+  function quietErr(id) { return isSetup() && id === 'product' && !val('product') && !S.runTried; }
+  function shownErr(id) { return quietErr(id) ? '' : (S.errors[id] || ''); }
+  function shownErrIds() { return Object.keys(S.errors).filter(function (k) { return !quietErr(k); }); }
+  // the drawing kept from before an answer that is not accepted: not said for a quiet one
+  function staleShown() { return S.modelStale && (!!S.generalError || shownErrIds().length > 0 || !Object.keys(S.errors).length); }
   function markErrors() {
     var nodes = app.querySelectorAll('.q');
     for (var i = 0; i < nodes.length; i++) {
       var id = nodes[i].getAttribute('data-q');
-      var bad = S.errors[id];
+      var bad = shownErr(id);
       nodes[i].classList.toggle('bad', !!bad);
       var slot = nodes[i].querySelector('.err');
       if (slot) { slot.textContent = bad || ''; }

@@ -664,6 +664,40 @@ class AddonGroupTest(unittest.TestCase):
         mill = bpl.addon_status(preset('example_mill_data')['case'])['model_choices']
         self.assertEqual(mill['summary'], 'roll model with the entry-tension term')
 
+    def test_a_group_not_filled_in_is_not_listed_as_added(self):
+        """UX review package 6, item 3: a heading whose group the person did not fill in (the
+        coil's product rules that the starting point checks) says so (``in_use`` false), for
+        every worked example; every other heading is a group in use in step 3."""
+        for pid, name in self.EXAMPLE_ARTIFACT.items():
+            p = preset(pid)
+            case = bpl.case_from_answers(bpl.answers_from_case(p['case']), p)
+            used = {g for g, v in bpl.addon_status(case).items() if v['filled']}
+            secs = bpl.plain_summary(artifact(name), case)['addon_sections']
+            with self.subTest(example=pid):
+                for sec in secs:
+                    self.assertEqual(sec['in_use'], sec['group'] in used, sec['group'])
+        p = preset('example_mill_data')
+        case = bpl.case_from_answers(bpl.answers_from_case(p['case']), p)
+        secs = bpl.plain_summary(artifact('mill-data-demo'), case)['addon_sections']
+        coil = next(x for x in secs if x['group'] == 'coil')
+        self.assertIs(coil['in_use'], False)
+        self.assertIn('the starting point checks the product rules',
+                      bpl.addon_status(case)['coil']['summary'])
+        # step 3's "6 of 14 in use" and the headings listed as added agree
+        self.assertEqual(sum(1 for x in secs if x['in_use']), 6)
+        self.assertEqual(sum(1 for v in bpl.addon_status(case).values() if v['filled']), 6)
+        # without the case's status (an older caller) the headings carry no such key
+        self.assertNotIn('in_use', bpl.addon_sections(
+            bpl.plain_summary(artifact('mill-data-demo'), case)['addon_cards'])[0])
+        # the page lists such a heading apart, under "From the starting point"
+        from physicroll import band_app_assets as assets
+        js = assets.APP_JS
+        idx = js[js.index('function addonSplit('):js.index('function addonStatusHtml(')]
+        self.assertIn("s.in_use === false", idx)
+        self.assertIn('From what you added:', idx)
+        self.assertIn('From the starting point:', idx)
+        self.assertIn("bar.push(['sec-' + asp.added[0].group, 'What you added'])", js)
+
     def test_one_changed_model_choice_is_named_and_counted(self):
         p = preset('example_battery_foil')
         for change, words in (
@@ -820,7 +854,7 @@ class CardPatternTest(unittest.TestCase):
                 self.assertEqual(found, [])
         s = bpl.plain_summary(artifact('battery-foil-demo'))
         self.assertEqual([r['label'] for r in s['heat_share_view']['rows']][:2],
-                         ['50 → 30 µm (this pass)', '0.26 → 0.135 mm'])
+                         ['50 → 30 µm (this pass)', '260 → 135 µm'])   # µm: review round 2
         self.assertIn('50 → 25 µm (alternative route)',
                       [r['label'] for r in s['heat_share_view']['rows']])
 
@@ -1440,6 +1474,446 @@ class SpanAlignmentPlainTest(unittest.TestCase):
         for flag in ('SPAN_TENSION_STIFFENING_NOT_NEGLIGIBLE',
                      'SPAN_SHORTER_THAN_WIDTH_BEAM_MODEL_INDICATIVE'):
             self.assertIn(flag, bpl.FLAGS)
+
+
+# internal source keys and read tags (interface review, plain bug 9): never in app text
+SOURCE_KEY = re.compile(r'\bread as (?:FT|EX|AB|VP|CIT|SN|LP|F|V|D|M|full_text|excerpt|'
+                        r'abstract_or_snippet|vendor_or_trade_page|computed|entered)\b|'
+                        r'\b[A-Z]{1,4}\d*-[A-Z]{0,6}\d+[a-z]?\b|\[[A-Z]{1,4}\d*-|'
+                        r'\[S\d+[\],]|limitations\.md')
+# summary fields that hold engine records (ids allowed, as in the JSON), not page text
+RAW_KEYS = ('criterion', 'observed', 'expected', 'observed_words', 'expected_words', 'sources',
+            'read_tag', 'engine_texts', 'basis')
+
+
+def display_texts(obj, where='summary'):
+    out = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k not in RAW_KEYS:
+                out += display_texts(v, f'{where}.{k}')
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            out += display_texts(v, f'{where}[{i}]')
+    elif isinstance(obj, str):
+        out.append((where, obj))
+    return out
+
+
+class ReviewPlainBugsTest(unittest.TestCase):
+    """Section 4 of the interface review (docs/dev/gap-implementation/ux-review-2026-11.md):
+    the plain bugs fixed in the plain layer."""
+
+    def test_no_source_keys_in_app_text(self):
+        """Bug 9 (and B5): every text the page shows of every committed result (both ways in),
+        the set-up input model and the questions, without source ids or read tags; the
+        provenance stays in plain words."""
+        for name, r in all_results().items():
+            found = display_texts(bpl.plain_summary(r), name)
+            if r.get('path') == 'setup' or r.get('setup_check'):
+                found += display_texts(bpl.setup_input_model(r['inputs']), name + '.input')
+            bad = [(w, t) for w, t in found if SOURCE_KEY.search(t)]
+            self.assertEqual(bad, [], name)
+        for q in bpl.QUESTIONS:
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help), q.id)
+        self.assertEqual(bpl.plain_sources('Catalogue: ±3 %. Sources: BF-S2, read as EX.'),
+                         'Catalogue: ±3 %. From an excerpt.')
+        self.assertEqual(bpl.plain_sources('limits [PT-T1, PT-T2].'), 'limits.')
+        self.assertEqual(bpl.plain_sources('(the published limits are for the coil, PT-T1)'),
+                         '(the published limits are for the coil)')
+        self.assertEqual(bpl.plain_sources('Passes S1, S2.'), 'Passes S1, S2.')
+        # a read tag inside the bracket, before or after the id, stays in words
+        self.assertEqual(bpl.plain_sources('reported for foil passes [V S3, S4] below 20 µm'),
+                         'reported for foil passes (from a cited source) below 20 µm')
+        self.assertEqual(bpl.plain_sources('six listings [P3 section 1.6 VP]; not this mill'),
+                         'six listings (from a vendor page); not this mill')
+        setup = bpl.setup_summary(artifact('setup-check-demo'))
+        txt = json.dumps(setup['setup_view'])
+        self.assertIn('from an excerpt', txt)
+
+    def test_class_options_carry_the_provenance_in_words(self):
+        m = bpl.setup_input_model(artifact('setup-check-demo')['inputs'])
+        self.assertTrue(m['thickness_classes'])
+        for c in m['thickness_classes']:
+            self.assertIn(c['provenance'], ('from the full text', 'from an excerpt',
+                                            'from an abstract', 'from a vendor page'))
+            self.assertTrue(c['sources'])                  # the ids stay in the JSON
+
+    def test_shortlist_details_in_plain_sentences(self):
+        """Bug 8: no raw true / false or list in the details; a band quoted from the strip edge,
+        as entered and as the drawing shows it."""
+        r = artifact('battery-foil-demo')
+        edge = bpl.strip_edge_m(r['inputs'])
+        s = bpl.plain_summary(r)
+        lines = [t for c in s['causes'] for k in ('fits_because', 'speaks_against', 'neutral')
+                 for e in c[k] for t in (e['seen_words'], e['model_words'], e['expects_words'])
+                 if t]
+        for t in lines:
+            self.assertNotRegex(t, r'\b(False|True)\b|multiples \[|\[\d')
+        entered = [round((x - edge) * 1000) for x in
+                   r['inputs']['observation']['band_positions_across_width_m']]
+        seen = [t for t in lines if t.startswith('You saw: Bands at')]
+        self.assertTrue(seen)
+        for t in seen:
+            self.assertIn('from the strip edge', t)
+            mm = int(re.search(r'at (\d+) mm', t).group(1))
+            self.assertIn(mm, entered, t)
+        self.assertIn('This cause expects the answer "No" (same place).', lines)
+        self.assertTrue(any('times the pitch' in t for t in lines))
+
+    def test_partial_answer_counted_as_a_match_says_why(self):
+        """A7: "Some always there, some come and go" against a cause that expects "Always there"
+        is a match in the engine; the line under "Matches" says why, in words."""
+        s = bpl.plain_summary(artifact('battery-foil-demo'))
+        found = [e for c in s['causes'] for e in c['fits_because'] if e.get('why_words')]
+        self.assertTrue(found)
+        for e in found:
+            self.assertEqual(e['seen_words'], 'You saw: Some always there, some come and go.')
+            self.assertEqual(e['expects_words'],
+                             'This cause expects: Always there, along the whole coil.')
+            self.assertEqual(e['why_words'], 'Counted as a match: some of your bands are always '
+                                             'there, as this cause expects.')
+        # an answer that is what the cause expects needs no reason
+        for c in s['causes']:
+            for e in c['fits_because'] + c['speaks_against']:
+                if e.get('why_words'):
+                    self.assertNotEqual(e['observed'], e['expected'])
+
+    def test_critical_speed_without_raw_beta(self):
+        """The critical speed with and without the roll-gap damping in words; the engine's own
+        text keeps its symbols."""
+        self.assertEqual(bpl.words('u_op >= u_crit(beta)'),
+                         'the operating speed >= the critical speed with roll-gap damping')
+        self.assertEqual(bpl.words('operating 16 m/s; u_crit(beta=0.5) = 13.27 m/s, '
+                                   'u_crit(0) = 4.83 m/s'),
+                         'operating 16 m/s; the critical speed with roll-gap damping (fraction '
+                         '0.5) = 13.27 m/s, the critical speed without roll-gap damping = 4.83 m/s')
+        s = bpl.plain_summary(artifact('thin-gauge-chatter-demo'))
+        ev = [e for c in s['causes'] for k in ('fits_because', 'speaks_against', 'neutral')
+              for e in c[k]]
+        texts = [t for e in ev for t in (e['seen_words'], e['model_words'], e['expects_words'],
+                                         e['observed_words'], e['expected_words']) if t]
+        self.assertTrue(any('critical speed' in t for t in texts))
+        self.assertFalse([t for t in texts if 'beta' in t or 'u_crit' in t])
+        self.assertTrue(any('u_crit(beta' in str(e['expected']) for e in ev))
+
+    def test_schedule_row_labelled_case_pass_keeps_the_pass_name(self):
+        """A schedule row labelled 'case pass' (another pass) never renames the pass under
+        study: in the engine's text 'case pass' is that pass (as the route friction rows, by
+        identity, not by label)."""
+        case = {'pass': {'entry_thickness_m': 50e-6, 'exit_thickness_m': 30e-6},
+                'schedule': [{'label': 'S1', 'entry_thickness_m': 260e-6,
+                              'exit_thickness_m': 135e-6},
+                             {'label': 'case pass', 'entry_thickness_m': 135e-6,
+                              'exit_thickness_m': 85e-6}]}
+        names, codes = bpl.pass_names(case)
+        self.assertEqual(names['case pass'], '50 → 30 µm (this pass)')
+        self.assertEqual(names['case'], '50 → 30 µm (this pass)')
+        self.assertEqual(names['S1'], '260 → 135 µm')
+        self.assertNotIn('case', codes)
+        out = bpl._rename_passes({'t': 'On the case pass the margin is small.'}, names, codes)
+        self.assertEqual(out['t'], 'On the 50 → 30 µm (this pass) the margin is small.')
+
+    def test_temperature_view_names_passes_by_gauge(self):
+        """Bugs 4 and 5: the chart's passes in one unit, from the pass's own gauges."""
+        r = artifact('battery-foil-demo')
+        s = bpl.plain_summary(r)
+        # the direction sentence names its two end passes in µm, as the charts do
+        self.assertTrue(s['gauge_view']['direction_text'].startswith(
+            'Direction for this case (model stripe, thick to thin, 260 → 135 µm to 30 → 18 µm)'),
+            s['gauge_view']['direction_text'])
+        tv = s['temperature_view']
+        self.assertTrue(tv['available'])
+        for row in tv['rows']:
+            self.assertIsInstance(row['exit_thickness_m'], float, row['label'])
+            self.assertIn('→', row['pass_name'])
+
+    def test_no_placeholder_alloy_and_setup_names(self):
+        """Bug 2: a typical mill's stand-in alloy is not shown as an alloy (and stays in the
+        case); finding 9: a set-up check without a name is named by its way in and product."""
+        p = preset('foil_mill')
+        a = bpl.answers_from_case(p['case'])
+        self.assertIsNone(a['values']['alloy'])
+        a['name'] = ''
+        c = bpl.case_from_answers(a, p)
+        self.assertEqual(c['material']['alloy'], p['case']['material']['alloy'])
+        self.assertEqual(c['name'], p['case']['name'])            # the causes path: as before
+        a['way_in'] = 'setup'
+        a['values']['product'] = 'battery_collector_foil'       # required on the set-up path
+        self.assertEqual(bpl.case_from_answers(a, p)['name'],
+                         'Set-up check, Li-ion cathode current-collector foil')
+
+    def test_setup_wordings_in_fields_and_errors(self):
+        """Finding 9: the pass under study, not the pass where the bands show, on the set-up
+        path, in the error texts too."""
+        p = preset('foil_mill')
+        a = bpl.answers_from_case(p['case'])
+        a['values'].update(exit_gauge=900.0)
+        a['origins']['exit_gauge'] = 'estimated'
+        causes = setup = None
+        try:
+            bpl.case_from_answers(a, p)
+        except ValueError as exc:
+            causes, setup = bpl.plain_error(exc), bpl.plain_error(exc, 'setup')
+        self.assertIn('Exit gauge of the pass where the bands show', causes['text'])
+        self.assertNotIn('where the bands show', setup['text'])
+        self.assertIn('Exit gauge of the pass under study', setup['text'])
+        self.assertEqual(set(bpl.SETUP_WORDS['wordings']), {'entry_gauge', 'exit_gauge'})
+
+
+class ScreenSentencesTest(unittest.TestCase):
+    """Interface review package 2 (docs/dev/gap-implementation/ux-review-2026-11.md, findings 2,
+    3, A6, A8): the shorter screen texts of the plain layer. The full texts stay in their keys
+    (the report and the printout keep them)."""
+
+    def test_trust_notes_merge_select_and_fold(self):
+        """Finding 2: the notes that say the same thing are one note; at most five notes that
+        ask for something are shown, ranked; the fold line counts the rest truthfully, in two
+        groups."""
+        for name in ('battery-foil-demo', 'setup-check-demo', 'lengthwise-bands-demo'):
+            r = artifact(name)
+            flags = bpl._flags_plain(r)
+            ns = bpl.trust_notes(flags)
+            notes = ns['shown'] + ns['folded']
+            # every flag is in exactly one note; no two notes say the same words
+            self.assertEqual(sorted(f for n in notes for f in n['flags']),
+                             sorted(f['flag'] for f in flags), name)
+            self.assertEqual(len({n['text'] for n in notes}), len(notes), name)
+            self.assertLessEqual(len(ns['shown']), bpl.NOTES_SHOWN_MAX)
+            self.assertTrue(all(n['action'] for n in ns['shown']), name)
+            self.assertEqual(ns['action'], sum(1 for n in notes if n['action']))
+            self.assertEqual(ns['folded'], ns['folded_action'] + ns['folded_quiet'])
+            self.assertTrue(all(n['action'] for n in ns['folded_action']))
+            self.assertFalse(any(n['action'] for n in ns['folded_quiet']))
+            a, q = len(ns['folded_action']), len(ns['folded_quiet'])
+            parts = ([f'{a} ' + ('asks' if a == 1 else 'ask') + ' for something'] if a else []) + \
+                ([f'{q} ' + ('needs' if q == 1 else 'need') + ' no action'] if q else [])
+            self.assertEqual(ns['fold_line'], f'{len(ns["folded"])} more note'
+                             + ('s' if len(ns['folded']) > 1 else '') + ' on this case: '
+                             + ', '.join(parts), name)
+            self.assertEqual(engine_token_problems([('n', n['text']) for n in notes
+                                                    if n['described']]), [])
+        # the three foil-model notes of the review are one note on the battery-foil example
+        ns = bpl.trust_notes(bpl._flags_plain(artifact('battery-foil-demo')))
+        foil = [n for n in ns['shown'] + ns['folded']
+                if 'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL' in n['flags']]
+        self.assertEqual(len(foil), 1)
+        self.assertTrue({'EXPERIMENTAL_MATTRESS_FOIL_MODEL',
+                         'DERIVED_BY_EXPERIMENTAL_MATTRESS_MODEL'} <= set(foil[0]['flags']))
+        self.assertIn('order of magnitude only', foil[0]['text'])
+        for t in ('The roll-gap numbers come from the experimental foil model.',
+                  'A roll-gap result was computed by the experimental foil model.'):
+            self.assertNotIn(t, [n['text'] for n in ns['shown'] + ns['folded']])
+        self.assertEqual(ns['fold_line'], '30 more notes on this case: 25 ask for something, '
+                                          '5 need no action')
+        # the summary carries the notes; flags_plain stays whole for the report
+        s = bpl.plain_summary(artifact('battery-foil-demo'))
+        self.assertEqual(s['notes_screen'], ns)
+        self.assertEqual(len(s['flags_plain']), ns['flags'])
+
+    def test_note_rank_pins_the_order(self):
+        """Review round 2: the notes that change how a shown result is read first, then the
+        checks and values to give, then the pointers to another part of the page; the result's
+        order kept inside a rank. Pinned on the battery-foil and the set-up example."""
+        ns = bpl.trust_notes(bpl._flags_plain(artifact('battery-foil-demo')))
+        self.assertEqual([n['flags'][0] for n in ns['shown']],
+                         ['BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+                          'CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT',
+                          'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED',
+                          'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL',
+                          'FOUNDATION_MODULUS_FROM_MEMORY_FORMULA'])
+        ranks = [n['rank'] for n in ns['shown'] + ns['folded_action']]
+        self.assertEqual(ranks, sorted(ranks))
+        self.assertEqual([n['flags'][0] for n in ns['folded_action'] if n['rank'] == 2],
+                         ['CONTROL_MADE_BAND'])
+        self.assertEqual(next(n for n in ns['folded_action']
+                              if n['flags'][0] == 'SYNTHETIC_INPUTS')['rank'], 1)
+        # inside a rank, the order of the result's flags
+        order = [f['flag'] for f in bpl._flags_plain(artifact('battery-foil-demo'))]
+        for k in (0, 1, 2):
+            got = [n['flags'][0] for n in ns['shown'] + ns['folded_action'] if n['rank'] == k]
+            self.assertEqual(got, sorted(got, key=order.index), k)
+        st = bpl.trust_notes(bpl._flags_plain(artifact('setup-check-demo')))
+        self.assertEqual([n['flags'][0] for n in st['shown']],
+                         ['BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+                          'CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT',
+                          'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED',
+                          'ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED',
+                          'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN'])
+        self.assertEqual([n['flags'][0] for n in st['folded_action'] if n['rank'] == 2],
+                         ['MILL_LIMITS_CHECKED', 'MILL_LIMIT_EXCEEDED_IN_A_PASS',
+                          'RECIPE_RULES_CHECKED', 'ROLL_KISS_IN_STACK_MODEL',
+                          'ROLL_STACK_COMPUTED', 'SET_UP_CHECKED', 'SET_UP_OUTSIDE_A_LIMIT'])
+        # the rule on single notes
+        def rk(todo, text='A note.'):
+            return bpl.note_rank({'action': True, 'what_to_do': todo, 'text': text})
+        self.assertEqual(rk('Do not lean on the chatter result.'), 0)
+        self.assertEqual(rk('Treat speed advice with caution at this gauge.'), 0)
+        self.assertEqual(rk('Check it.', 'Its numbers are order of magnitude only.'), 0)
+        self.assertEqual(rk('Enter the drive efficiency if it is known.'), 1)
+        self.assertEqual(rk('See the zone table for where and how long.'), 2)
+        self.assertEqual(rk('Read the set-up table; each row is a margin.'), 2)
+        self.assertEqual(bpl.note_rank({'action': False, 'what_to_do': 'No action.'}), 3)
+
+    def test_fold_line_words(self):
+        def flag(i, todo):
+            return {'flag': f'F{i}', 'text': f'Note {i}.', 'what_to_do': todo, 'described': True}
+        none = bpl.trust_notes([flag(i, 'No action.') for i in range(3)])
+        self.assertEqual((none['shown'], none['fold_line']),
+                         ([], '3 notes on this case: 3 need no action'))
+        mixed = bpl.trust_notes([flag(i, 'Check it.') for i in range(7)]
+                                + [flag(9, 'No action; a standing limit.'), flag(8, '')])
+        self.assertEqual([n['text'] for n in mixed['shown']], [f'Note {i}.' for i in range(5)])
+        self.assertEqual(mixed['fold_line'], '4 more notes on this case: 2 ask for something, '
+                                             '2 need no action')
+        one = bpl.trust_notes([flag(1, 'Check it.'), flag(2, 'No action.')])
+        self.assertEqual(one['fold_line'], '1 more note on this case: 1 needs no action')
+        six = bpl.trust_notes([flag(i, 'Check it.') for i in range(6)])
+        self.assertEqual(six['fold_line'], '1 more note on this case: 1 asks for something')
+        self.assertEqual(bpl.trust_notes([flag(1, 'Check it.')])['fold_line'], '')
+        # a rough-result note comes before a check, a pointer after it
+        ranked = bpl.trust_notes([flag(1, 'See the zone table.'), flag(2, 'Check it.'),
+                                  flag(3, 'Read it as rough.')])
+        self.assertEqual([n['text'] for n in ranked['shown']], ['Note 3.', 'Note 2.', 'Note 1.'])
+        # word for word the same note: one entry with both flags
+        same = bpl.trust_notes([flag(1, 'Check it.'), dict(flag(2, 'Check it.'), text='Note 1.')])
+        self.assertEqual([n['flags'] for n in same['shown']], [['F1', 'F2']])
+        # an undescribed flag is never shown as a note that asks for something
+        raw = bpl.trust_notes(bpl._flags_plain({'flags': ['NOT_A_KNOWN_FLAG']}))
+        self.assertEqual((raw['shown'], raw['fold_line']),
+                         ([], '1 note on this case: 1 needs no action'))
+
+    def test_signs_and_bare_units_in_words(self):
+        """Review round 2: comparison signs and a bare C after a temperature in words on the
+        screen; formulas, code names, arrows and hyphenated words stay."""
+        for raw, want in (
+                ('This cause expects: <= 0 (strong), < 0.005 (moderate); >= 0.02 contradicts.',
+                 'This cause expects: at most 0 (strong), below 0.005 (moderate); at least 0.02 '
+                 'contradicts.'),
+                ('limits are <= 75 C entering and <= 80 C leaving it (above 90 C it decays)',
+                 'limits are at most 75 °C entering and at most 80 °C leaving it (above 90 °C '
+                 'it decays)'),
+                ('against the 38-45 C window (battery foil 40-45 C)',
+                 'against the 38 to 45 °C window (battery foil 40 to 45 °C)'),
+                ('≥ 3 and ≤ 4.5 and > -5 C', 'at least 3 and at most 4.5 and above -5 °C'),
+                ('This cause expects: < 50 um.', 'This cause expects: below 50 µm.'),
+                ('15-30 um weak', '15 to 30 µm weak'),
+                ('The operating speed >= the critical speed(beta).',
+                 'The operating speed is at least the critical speed(beta).'),
+                ('model <= limit', 'model is at most limit')):
+            self.assertEqual(bpl.screen_signs(raw), want)
+        for same in ('h<=0.5 and T>=3', 'a -> b', 'x => 2', 'a C-frame of 5 C-frames',
+                     'passes ALT1-2 C', 'S2 C', 'pass C1', '75 °C', '3 C1', 'a > b',
+                     'the 2-3 roll stack', 'PT-T1 C', 'a drum of 5 umbrellas',
+                     '30 µm', 'a <= b', 'x >= 2y'):
+            self.assertEqual(bpl.screen_signs(same), same)
+        # on the battery-foil example: no sign and no bare C left in the shortlist details and
+        # the checks; the engine's records keep them
+        r = artifact('battery-foil-demo')
+        s = bpl.plain_summary(r)
+        shown = [c['text'] for c in s['next_checks']] + [
+            t for c in s['causes'] for k in ('fits_because', 'speaks_against', 'neutral')
+            for e in c[k] for t in (e['seen_words'], e['model_words'], e['expects_words']) if t]
+        for t in shown:
+            self.assertNotRegex(t, r'(<=|>=|(?<![-\w])[<>](?=\s?\d))|\d\s?(C|um)\b', t)
+        self.assertIn('at most 75 °C entering', ' '.join(shown))
+        self.assertTrue(any('<=' in str(e['expected']) for c in s['causes']
+                            for k in ('fits_because', 'speaks_against') for e in c[k]))
+        self.assertTrue(any('<= 75 C' in x for x in r['recommended_next_measurements']))
+
+    def test_passes_in_micrometres(self):
+        """Review round 2: a pass named by its gauges in µm on both result pages."""
+        self.assertEqual(bpl.gauge_words(0.26e-3, 0.135e-3), '260 → 135 µm')
+        self.assertEqual(bpl.gauge_words(2.2e-3, 1.2345e-3), '2200 → 1234 µm')
+        self.assertEqual(bpl.um_pass_words('on S1, 0.26 → 0.135 mm, rewind; F2, 30 → 18 µm'),
+                         'on S1, 260 → 135 µm, rewind; F2, 30 → 18 µm')
+        self.assertEqual(bpl.um_pass_words('a 13 mm band; 1.2 → 0.85 mm'),
+                         'a 13 mm band; 1200 → 850 µm')
+        for name in ('battery-foil-demo', 'setup-check-demo'):
+            r = artifact(name)
+            s = bpl.plain_summary(dict(r, path='setup') if name.startswith('setup') else r)
+            bad = [t for _, t in display_texts(s) if re.search(r'\d → [\d.]+ mm', t)]
+            self.assertEqual(bad, [], name)
+        sv = bpl.setup_summary(dict(artifact('setup-check-demo'), path='setup'))['setup_view']
+        self.assertTrue(sv['headline']['route_note'].startswith(
+            'Closest over the whole route: on S1, 260 → 135 µm, '), sv['headline']['route_note'])
+
+    def test_change_line_after_an_update(self):
+        """Finding 3: one line on what the update changed, from the run before and after."""
+        old = bpl.plain_summary(artifact('battery-foil-demo'))
+        self.assertEqual(bpl.change_line(old, copy.deepcopy(old)),
+                         'Nothing in the shortlist changed.')
+        new = copy.deepcopy(old)
+        by = {c['id']: c for c in new['causes']}
+        lead = next(c for c in new['causes'] if c['standing'] == 'CONSISTENT_LEADING')
+        fits = next(c for c in new['causes'] if c['standing'] == 'CONSISTENT'
+                    and c['id'] in new['shortlist_ids'])
+        lead['score'] += 2
+        fits.update(standing='CONTRADICTED', score=fits['score'] - 5)
+        line = bpl.change_line(old, new)
+        before = {c['id']: c for c in old['causes']}
+        self.assertTrue(line.startswith('What changed: '), line)
+        self.assertIn(f'{lead["name"]} {before[lead["id"]]["score"]} → {lead["score"]}', line)
+        self.assertIn(f'{fits["name"]} {before[fits["id"]]["score"]} → {fits["score"]}, '
+                      'no longer fits', line)
+        back = bpl.change_line(new, old)
+        self.assertIn(f'{fits["name"]} {fits["score"]} → {before[fits["id"]]["score"]}, '
+                      'now fits', back)
+        # a cause of the other kind that does not change whether it fits is not named
+        other = next(c for c in new['causes'] if c['id'] not in new['shortlist_ids']
+                     and c['standing'] not in bpl.FITS)
+        by[other['id']]['score'] -= 1
+        self.assertNotIn(other['name'], bpl.change_line(old, new))
+        # the trust level, when it moved
+        new['trust'] = dict(new['trust'], level='MODERATE')
+        self.assertTrue(bpl.change_line(old, new).endswith('Trust level low → moderate.'))
+        self.assertEqual(bpl.compare_summaries(old, new)['line'], bpl.change_line(old, new))
+
+    def test_headline_lead_and_rest(self):
+        """A6: the first sentence in bold, the rest in normal weight; the whole text kept."""
+        for name in ('battery-foil-demo', 'setup-check-demo', 'bearing-order-demo'):
+            h = bpl.plain_summary(artifact(name))['headline']
+            if h['kind'] == 'nothing_leads':
+                self.assertEqual(h['lead'], 'Nothing stands out yet.')
+                self.assertTrue(h['text'].startswith('Nothing stands out yet: '))
+                self.assertEqual(h['rest'][:1], h['rest'][:1].upper())
+                self.assertEqual(h['rest'][1:], h['text'][len('Nothing stands out yet: ') + 1:])
+            else:
+                self.assertEqual(h['lead'] + ' ' + h['rest'], h['text'])
+                self.assertEqual(h['rest'],
+                                 'This is a shortlist from a screening model, not a finding.')
+
+    def test_next_checks_answered_and_other(self):
+        """Finding 3 and A8: an item whose questions are all answered is marked; an item with
+        no question is not."""
+        r = artifact('battery-foil-demo')
+        s = bpl.plain_summary(r)
+        case, origins = r['inputs'], bpl.value_origins(r['inputs'])
+        seen = set()
+        for c in s['next_checks']:
+            want = bool(c['questions']) and all(
+                not bpl._empty(bpl._get(case, bpl.QUESTION_BY_ID[q].key))
+                and (not bpl.QUESTION_BY_ID[q].origin_tracked
+                     or origins.get(bpl.QUESTION_BY_ID[q].key, 'preset') != 'preset')
+                for q in c['questions'])
+            self.assertEqual(c['answered'], want, c['text'])
+            seen.add((c['mapped'], c['answered']))
+        self.assertEqual(seen, {(True, True), (True, False), (False, False)})
+        # a mill value left at the typical value is not an answer
+        self.assertFalse(bpl.check_answered(case, {}, ['gap_crown']))
+        self.assertFalse(bpl.check_answered(case, origins, []))
+
+    def test_more_you_can_add(self):
+        """A8: the groups that can add a card, one entry each, for the fold."""
+        for name in ('battery-foil-demo', 'bearing-order-demo'):
+            more = bpl.plain_summary(artifact(name))['addon_more']
+            self.assertEqual([g['group'] for g in more['groups']],
+                             list(dict.fromkeys(m['group'] for m in more['items'])))
+            for g in more['groups']:
+                self.assertIn(g['title'], more['text'])
+                self.assertEqual(g['what'], [m['what'] for m in more['items']
+                                             if m['group'] == g['group']])
+
 
 if __name__ == '__main__':
     unittest.main()

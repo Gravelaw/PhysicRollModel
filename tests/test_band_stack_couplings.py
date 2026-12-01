@@ -13,7 +13,6 @@ import copy
 import json
 from pathlib import Path
 import re
-import time
 from types import SimpleNamespace
 import unittest
 
@@ -24,6 +23,8 @@ from physicroll import foil_gauge as fg
 from physicroll import roll_stack as rs
 from physicroll.band_plain import FLAGS, FORBIDDEN
 from physicroll.limitations import FLAG_REGISTER
+from tests import run_time
+from tests.run_time import Reference
 from tests.json_close import first_difference
 from tests.test_band_flatness_loop import _section as short_section, _short
 from tests.test_band_lengthwise import COARSE
@@ -251,9 +252,9 @@ class DemoLoopTests(unittest.TestCase):
         raw['width_model']['roll_stack']['numerics'] = None
         off = copy.deepcopy(raw)
         raw['width_model']['flatness_control']['bending_from_roll_stack'] = True
-        t = time.perf_counter()
-        cls.on, cls.ctx = cls._run(raw)
-        cls.seconds = time.perf_counter() - t
+        with Reference('flatness loop with the stack bending') as ref:
+            cls.on, cls.ctx = cls._run(raw)
+        cls.seconds = ref.record()
         cls.off, _ = cls._run(off)
 
     @staticmethod
@@ -320,7 +321,7 @@ class DemoLoopTests(unittest.TestCase):
               f'{b["setting_start_n_per_chock"]:.5g} -> {b["setting_end_n_per_chock"]:.5g} N per '
               f'chock; order 2 taken {taken[0]:.4g} / {taken[1]:.4g} | without: '
               f'{off["status"]}, {off["valve_changes"]} changes, residual '
-              f'{off["final"]["max_abs_residual_i_units"]:.4g}; {self.seconds:.1f} s')
+              f'{off["final"]["max_abs_residual_i_units"]:.4g}; {self.seconds["seconds"]:.1f} s')
         self.assertEqual(on['status'], 'SETTLED')
         self.assertEqual(on['valve_changes'], 48)
         self.assertAlmostEqual(on['last_valve_change_s'], 456.0, delta=1e-6)
@@ -331,7 +332,8 @@ class DemoLoopTests(unittest.TestCase):
         self.assertAlmostEqual(lo['start']['before_fit_i_units'][2], -21.82, delta=0.01)
         self.assertAlmostEqual(lo['end']['after_fit_i_units'][2], -0.5037, delta=0.005)
         self.assertEqual(b['control_steps_at_range_limit'], 0)
-        self.assertLess(self.seconds, 3 * 8.0)
+        # record: the limit was 3 x 8 s; a ratio to a reference workload (tests/run_time.py)
+        run_time.check(self, 'flatness loop with the stack bending', self.seconds)
 
     def test_tangent_against_a_direct_re_solved_stack_step(self):
         """L9: the influence (a +10 kN secant at the base state) against the stack re-solved at
@@ -587,9 +589,9 @@ class EngineTests(unittest.TestCase):
         raw['width_model']['roll_stack']['numerics'] = dict(QUICK)
         raw['schedule'] = []
         raw['foil_gauge_control'] = dict(FGC, kiss_stiffness_n_m=2e10)
-        t = time.perf_counter()
-        cls.on = bd.diagnose(raw)
-        cls.seconds = time.perf_counter() - t
+        with Reference('foil gauge control with the kiss stiffness') as ref:
+            cls.on = bd.diagnose(raw)
+        cls.seconds = ref.record()
         off = copy.deepcopy(raw)
         del off['width_model']['roll_stack']
         cls.off = bd.diagnose(off)
@@ -609,7 +611,8 @@ class EngineTests(unittest.TestCase):
                                                              fg.FLAG_KISS_SET_CHANGED)]
         self.assertIsNone(first_difference(off, on, rel_tol=0.0, abs_tol=0.0))
         self.assertEqual(on['sensitivities']['kiss_stiffness_n_m'], 2e10)
-        self.assertLess(self.seconds, 3 * 12.0)
+        # record: the limit was 3 x 12 s; a ratio to a reference workload (tests/run_time.py)
+        run_time.check(self, 'foil gauge control with the kiss stiffness', self.seconds)
 
     def test_report_renders_the_beside_block(self):
         from physicroll.band_report import render_band_report

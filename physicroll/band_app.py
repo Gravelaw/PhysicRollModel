@@ -29,11 +29,14 @@ Routes (all JSON unless stated):
   POST /api/product-defaults     literature starter values for one product and gauge
   POST /api/runs                 start a run -> {id}
   GET  /api/runs                 the list for the "previous runs" drawer
-  GET  /api/runs/<id>            status, elapsed seconds, and the plain summary when done
+  GET  /api/runs/<id>            status, elapsed seconds, the expected time while it waits or
+                                 runs (from the app's own earlier runs), and the plain summary
+                                 when done
   GET  /api/runs/<id>/{answers.json,case.json,result.json,report.html}
   GET  /api/runs/<id>/reopen     starting point and answers to change this run's inputs
                                  (a named starting point, or {"run": id}: the run's own case)
-  POST /api/runs/<id>/variant    a what-if: the base run's case with a few changed answers
+  POST /api/runs/<id>/variant    a what-if (or, with "kind": "update", an update): the base
+                                 run's case with a few changed answers
   POST /api/runs/<id>/cancel     cancel a queued run
   POST /api/runs/<id>/rerun      the same inputs again (e.g. in detail after a quick run)
 
@@ -190,6 +193,14 @@ class RunStore:
             except (OSError, ValueError):
                 self.skipped += 1
                 continue
+            if meta.get('way_in') == 'setup' and 'along_coil' not in meta:
+                # a run stored before the key existed: read from its case, in memory only (its
+                # expected time is taken from runs of the same kind)
+                try:
+                    case = json.loads((item / 'case.json').read_text(encoding='utf-8'))
+                    meta['along_coil'] = bool(bpl.along_coil_asked(case))
+                except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                    meta['along_coil'] = False
             if meta.get('status') in ('queued', 'running'):
                 meta['status'] = 'interrupted'
                 meta['error'] = {'text': 'This run was interrupted: the app was closed before '
@@ -284,7 +295,8 @@ class RunStore:
             try:
                 new = bpl.apply_nozzle_edit(fixed, preset, edit)
             except (ValueError, TypeError, KeyError) as exc:
-                err = bpl.plain_error(exc)
+                way = (answers if isinstance(answers, dict) else {}).get('way_in')
+                err = bpl.plain_error(exc, way)
                 raise RequestError(400, err['text'], err['question'], err['step'])
         case, notices, patch = cls.build_case(new, preset)
         model, key = _drawing(case, preset)
@@ -306,16 +318,24 @@ class RunStore:
         try:
             return bpl.case_from_answers(fixed, preset), notices, patch
         except (ValueError, TypeError, KeyError) as exc:
-            err = bpl.plain_error(exc)
+            err = bpl.plain_error(exc, (answers or {}).get('way_in')
+                                  if isinstance(answers, dict) else None,
+                                  _form_values(fixed, preset))
             raise RequestError(400, err['text'], err['question'], err['step'],
                                extra={'reconciled': notices, 'answers_patch': patch})
 
     # ------------------------------------------------------------------ runs
     def submit(self, case, answers, preset, profile, base_run_id=None, changes=None,
-               kind=None, estimate=None):
+               kind=None, estimate=None, name_change=None, change_kind=None):
         if profile not in bpl.PROFILES:
             raise RequestError(400, 'Choose the quick or the detailed run.')
         way = way_in_of(answers)
+        # what the run's depth leaves out of this case, known before it runs (the same rule the
+        # run applies), so the waiting view never states a count the result contradicts
+        try:
+            _, left_out = bpl.apply_profile(case, profile)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            left_out = None
         run_id = uuid4().hex
         meta = {'id': run_id, 'created': _now(), 'base_run_id': base_run_id,
                 'status': 'queued', 'profile': profile,
@@ -326,7 +346,16 @@ class RunStore:
                 'exit_thickness_m': case['pass']['exit_thickness_m'],
                 'orientation': case['observation']['orientation'],
                 'synthetic': case['synthetic'], 'changes': changes or [],
-                'leaders': [], 'trust': None, 'error': None, 'way_in': way}
+                'leaders': [], 'trust': None, 'error': None, 'way_in': way,
+                # interface review package 3: what makes runs "of the same kind" for the
+                # expected time (a set-up check with "Along the coil" takes longer)
+                'along_coil': way == 'setup' and bool(bpl.along_coil_asked(case))}
+        if name_change:                               # A10: "exit speed 700 m/min"
+            meta['name_change'] = name_change
+        if left_out is not None:
+            meta['left_out'] = left_out
+        if change_kind:                               # 'rerun', 'update' or 'what_if'
+            meta['change_kind'] = change_kind
         if kind:                                      # SPEC24 package 10: 'sensitivity'
             meta['kind'] = kind
             meta['estimate'] = estimate
@@ -381,6 +410,31 @@ class RunStore:
             m.pop('started_monotonic', None)
         metas.sort(key=lambda m: m.get('created') or '', reverse=True)
         return metas
+
+    @staticmethod
+    def kind_of(meta):
+        """What makes two runs "of the same kind" for the expected time: the way in, the step
+        (the table or the second step), the depth (quick or detailed) and, on the set-up path,
+        whether "Along the coil" is computed."""
+        way = meta.get('way_in') or 'causes'
+        return (way, meta.get('kind') or 'table', meta.get('profile'),
+                bool(meta.get('along_coil')) if way == 'setup' else False)
+
+    def estimate(self, meta):
+        """The expected time of a waiting or running run (interface review package 3,
+        finding 4), from the app's own records only: the time the last finished run of the same
+        kind took; for the second step of a set-up check with no such run, the estimate its
+        offer formed from the table run; else no estimate."""
+        key = self.kind_of(meta)
+        for m in self.list():                         # newest first
+            if (m['id'] != meta['id'] and m.get('status') == 'done'
+                    and isinstance(m.get('elapsed_s'), (int, float)) and m['elapsed_s'] > 0
+                    and self.kind_of(m) == key):
+                return bpl.wait_estimate(m['elapsed_s'], 'last')
+        planned = (meta.get('estimate') or {}).get('seconds') if meta.get('kind') else None
+        if planned:
+            return bpl.wait_estimate(planned, 'plan')
+        return bpl.wait_estimate()
 
     def queue_position(self, run_id):
         with self.lock:
@@ -442,7 +496,7 @@ class RunStore:
             engine_s = time.monotonic() - t_engine
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             self.log_exception()
-            err = bpl.plain_error(exc)
+            err = bpl.plain_error(exc, 'setup' if setup else None)
             self._fail(run_id, {'text': 'The screening could not be run on these inputs. '
                                         + err['text'], 'question': err['question'],
                                 'step': err['step']})
@@ -519,6 +573,19 @@ def _drawing(case, preset):
     return model, hashlib.sha256(canon.encode()).hexdigest()[:20]
 
 
+def _form_values(answers, preset):
+    """The answers the form holds ({question id: value in its units}): the starting point's
+    with the given ones over them, for a message that names another answer's value (D1)."""
+    try:
+        out = dict(bpl.answers_from_case(preset['case'])['values'])
+    except (ValueError, TypeError, KeyError, AttributeError):
+        out = {}
+    vals = (answers or {}).get('values') if isinstance(answers, dict) else None
+    if isinstance(vals, dict):
+        out.update({k: v for k, v in vals.items() if v is not None})
+    return out
+
+
 def _answers_patch(before, after):
     """{question id: new value} for every answer that differs between two answer sets."""
     a = (before or {}).get('values') or {} if isinstance(before, dict) else {}
@@ -530,6 +597,19 @@ def _patched(answers, patch):
     out = copy.deepcopy(answers) if isinstance(answers, dict) else {}
     out.setdefault('values', {}).update(patch)
     return out
+
+
+def _example_change(preset, answers):
+    """A10: the changed value of a run of a worked example whose name was left as the
+    example's (shown with the name in "Previous runs"); None otherwise."""
+    if preset.get('kind') != 'example' or not isinstance(answers, dict):
+        return None
+    if (answers.get('name') or '') != preset.get('label'):
+        return None
+    try:
+        return bpl.example_change_words(bpl.answers_from_case(preset['case']), answers)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
 
 
 def _preset_info(p):
@@ -559,6 +639,10 @@ def page_meta(store):
                                               bpl.ADDON_SUBHEADINGS.get(g[0], ())]}
                              for g in bpl.ADDON_GROUPS],
             'sections': list(bpl.SECTIONS),
+            # interface review package 3 (finding 5): the worked examples under the front cards
+            'front_examples': [{'id': pid, 'words': words, 'way_in': store.presets[pid].get(
+                'way_in')} for pid, words in bpl.FRONT_EXAMPLES if pid in store.presets],
+            'front_examples_lead': bpl.FRONT_EXAMPLES_LEAD,
             # SPEC24 package 10: the front screen and the set-up path
             'ways_in': [{'id': w[0], 'title': w[1], 'sentence': w[2], 'first_step': w[3]}
                         for w in bpl.WAYS_IN],
@@ -761,6 +845,14 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
         def _status(self, run_id):
             meta = store.get(run_id)
             out = {'run': meta, 'queue_position': store.queue_position(run_id)}
+            if meta['status'] in ('queued', 'running'):
+                out['estimate'] = store.estimate(meta)
+            # the second step of a set-up check ("What moves it") started from this run: the
+            # result shows it as computed (or in progress) and links to it, never offers it again
+            out['sensitivity_runs'] = [
+                {k: m.get(k) for k in ('id', 'status', 'created', 'finished')}
+                for m in store.list()
+                if m.get('kind') == 'sensitivity' and m.get('base_run_id') == run_id]
             if meta['status'] == 'done' and not meta.get('summary_error'):
                 out['summary'] = store.read_json(run_id, 'summary.json')
             return out
@@ -799,8 +891,9 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     preset = store.preset(body)
                     answers = body.get('answers')
                     case, _, patch = store.build_case(answers, preset, for_run=True)
-                    run_id = store.submit(case, _patched(answers, patch), preset,
-                                          body.get('profile', 'quick'))
+                    answers = _patched(answers, patch)
+                    run_id = store.submit(case, answers, preset, body.get('profile', 'quick'),
+                                          name_change=_example_change(preset, answers))
                     self._json(202, {'id': run_id})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'variant':
                     self._json(202, {'id': self._variant(parts[2], body)})
@@ -872,7 +965,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             if meta.get('way_in') == 'setup':
                 base = None
             return store.submit(case, stored.get('answers'), preset, profile, base_run_id=base,
-                                changes=[f'{label} of the same inputs'] if base else [])
+                                changes=[f'{label} of the same inputs'] if base else [],
+                                change_kind='rerun')
 
         def _sensitivity(self, run_id):
             """SPEC24 package 10: "What moves it, and how far each setting can go" for a
@@ -922,8 +1016,11 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             case, _, patch = store.build_case(answers, preset, for_run=True)
             answers = _patched(answers, patch)
             words = [bpl.QUESTION_BY_ID[q].wording for q in changes if q in bpl.QUESTION_BY_ID]
+            # the page says which this is: an update of the answers ("What to check next") or a
+            # what-if tried beside the result
+            kind = 'update' if body.get('kind') == 'update' else 'what_if'
             return store.submit(case, answers, preset, body.get('profile', meta['profile']),
-                                base_run_id=base_id, changes=words)
+                                base_run_id=base_id, changes=words, change_kind=kind)
 
         do_HEAD = do_GET
 

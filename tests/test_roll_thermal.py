@@ -17,12 +17,13 @@ Analytic references (derived here, [D]):
 """
 import json
 import math
-import time
 import unittest
 
 from physicroll.roll_thermal import (
     RollThermalProperties, SprayHeader, ThermalSegment, history_metrics, local_stripes,
     simulate, steady_state)
+from tests import run_time
+from tests.run_time import Reference
 
 RHO, CP, K, ALPHA, NU = 7850.0, 470.0, 40.0, 11.7e-6, 0.3
 TC = 313.15
@@ -562,15 +563,15 @@ class PerformanceTests(unittest.TestCase):
     def test_performance_guard_default_grid_2m_barrel(self):
         roll = RollThermalProperties(radius_m=0.2, barrel_length_m=2.0)
         header = double_overlap_header()
-        t0 = time.perf_counter()
-        base = steady_state(roll, header, segment())
-        t_steady = time.perf_counter() - t0
+        # (record: the limits were 15 s and 20 s); ratios to a reference workload
+        with Reference('roll temperature, steady state, 2 m barrel') as ref:
+            base = steady_state(roll, header, segment())
+        t_steady = ref.record()
         self.assertTrue(base['solver']['converged'])
-        t0 = time.perf_counter()
-        simulate(roll, header, [segment(300.0)], initial=base, time_step_s=1.0)
-        t_transient = time.perf_counter() - t0
-        self.assertLess(t_steady, 15.0)
-        self.assertLess(t_transient, 20.0)
+        with Reference('roll temperature, 300 s transient, 2 m barrel') as ref:
+            simulate(roll, header, [segment(300.0)], initial=base, time_step_s=1.0)
+        run_time.check(self, 'roll temperature, steady state, 2 m barrel', t_steady)
+        run_time.check(self, 'roll temperature, 300 s transient, 2 m barrel', ref.record())
 
 
 class ControlledRunTests(unittest.TestCase):
@@ -657,10 +658,11 @@ class ControlledRunTests(unittest.TestCase):
         run = self.rt.ControlledRun(self.roll, self.hdr, self.seg(self.lv0, 1.0),
                                     initial='uniform_coolant')       # 5 mm, 16 radial cells
         run.advance(self.lv0, 1.0, 1.0)
-        t0 = time.perf_counter()
-        run.advance(self.lv1, 60.0, 1.0)
-        per_minute = time.perf_counter() - t0
-        self.assertLess(per_minute, 5.0)   # about 0.5 s per simulated minute here (60 steps)
+        # about 0.5 s per simulated minute here (60 steps; record: the limit was 5 s); a ratio
+        # to a reference workload (tests/run_time.py)
+        with Reference('controlled roll temperature run, one minute') as ref:
+            run.advance(self.lv1, 60.0, 1.0)
+        run_time.check(self, 'controlled roll temperature run, one minute', ref.record())
 
 
 class RollEndsDefaultTests(unittest.TestCase):

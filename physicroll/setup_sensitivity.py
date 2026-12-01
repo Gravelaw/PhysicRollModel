@@ -1609,7 +1609,8 @@ def _window(mctx, ent, s, head, beside, direction):
     reach = max(reach, 0.0)
     best, outside = _linear_end(head, direction, reach)
     bside, _ = _linear_end(beside, direction, reach)
-    w = {'label': ent['label'], 'pass_name': sc.pass_name(ent['label'], ent['p']['src']),
+    w = {'label': ent['label'], 'pass_name': sc.pass_name(ent['label'], ent['p']['src'],
+                                                          ent['p'].get('is_case_pass')),
          'setting': s['name'], 'direction': 'raise' if direction > 0 else 'lower',
          'value': x0, 'unit': s['unit'], 'range': [lo, hi], 'range_from': s['range_from'],
          'friction': s.get('friction'), 'held': 'one setting at a time, the others held',
@@ -2111,7 +2112,8 @@ def pass_statements(mctx, built):
         not_counted = [{'class_id': cid, 'plain_name': r['plain_name'],
                         'limit_origin': r['limit_origin'], 'reason': _plain_reason(r)}
                        for cid, r in rows.items() if _status(r) == 'NOT_ASSESSABLE']
-        st = {'label': lab, 'pass_name': sc.pass_name(lab, ent['p']['src']),
+        st = {'label': lab, 'pass_name': sc.pass_name(lab, ent['p']['src'],
+                                                      ent['p'].get('is_case_pass')),
               'already_outside': outside, 'not_counted': not_counted}
         fe = friction_ends_block(mctx, ent)
         if fe is not None:
@@ -2338,7 +2340,7 @@ def output(mctx, built, n_states, workers, states):
         e = {k: v for k, v in ent.items() if k not in ('p', 'next', 'sub', 'sub_next', 'base')
              and not k.startswith('_')}
         if ent.get('p') is not None:
-            e['pass_name'] = sc.pass_name(ent['label'], ent['p']['src'])
+            e['pass_name'] = sc.route_pass_name(ent['p'])
             e['next_label'] = ent['next']['label'] if ent['next'] is not None else None
         passes.append(e)
     counts = {}
@@ -2408,7 +2410,8 @@ def speed_terms(mctx, built):
         g = (ent['base'].get('gauge') or {}).get(lab) or {}
         forces = sc._get(ent.get('_base_state'), 'setup_gauge_forces')
         u, h1 = ent['sub']['pass']['exit_speed_m_s'], ent['sub']['pass']['exit_thickness_m']
-        entry = {'label': lab, 'pass_name': sc.pass_name(lab, ent['p']['src']),
+        entry = {'label': lab, 'pass_name': sc.pass_name(lab, ent['p']['src'],
+                                                         ent['p'].get('is_case_pass')),
                  'exit_speed_m_s': u, 'speed_steps_m_s': list(s['steps_si']),
                  'budget_own_elasticities': {e: (v or {}).get('exit_speed') for e, v in
                                              (g.get('elasticities') or {}).items()},

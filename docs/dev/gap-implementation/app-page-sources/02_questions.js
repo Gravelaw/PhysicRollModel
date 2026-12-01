@@ -17,15 +17,100 @@
     return String(v);
   }
 
-  function originMark(q, ctx) {
+  // interface review package 4 (finding 6): where a value comes from is one small control at
+  // the right of the unit, in place of three radios. It reads "typical" while the value is the
+  // starting point's, "estimated" once it is edited; one press marks it "measured", the next
+  // press takes that back. The stored origins are the same three ('preset', 'estimated',
+  // 'measured'); "Use the typical value" (on the typical-value line) sets a value back.
+  var PROV_WORD = {preset: 'typical', estimated: 'estimated', measured: 'measured'};
+  function provOf(id) { var o = S.answers.origins[id]; return PROV_WORD[o] ? o : 'preset'; }
+  function provLabel(o) { return 'Where this value comes from: ' + PROV_WORD[o] + (o === 'measured' ? '. Press to take back "measured".' : '. Press to mark it as measured.'); }
+  function provHtml(q, ctx) {
     if (!q.origin_tracked || !ctx.origin) { return ''; }
-    var o = S.answers.origins[q.id] || 'preset';
-    var opts = [['measured', 'Measured'], ['estimated', 'Estimated'], ['preset', 'Left at the typical value']];
-    return '<fieldset class="origin"><legend class="sr">Where this value comes from</legend>' +
-      opts.map(function (x) {
-        return '<label><input type="radio" name="' + ctx.prefix + '-o-' + q.id + '" value="' + x[0] +
-          '" data-origin="' + q.id + '"' + (o === x[0] ? ' checked' : '') + '>' + x[1] + '</label>';
-      }).join('') + '</fieldset>';
+    var o = provOf(q.id);
+    return '<button type="button" class="prov p-' + o + '" data-prov="' + q.id + '" aria-label="' + esc(provLabel(o)) + '" title="' + esc(provLabel(o)) + '">' + PROV_WORD[o] + '</button>';
+  }
+  // the control follows a typed value at once (package 1, bug 1: never a stale state)
+  function paintProv(id) {
+    var o = provOf(id);
+    app.querySelectorAll('[data-prov="' + id + '"]').forEach(function (b) {
+      b.className = 'prov p-' + o; b.textContent = PROV_WORD[o];
+      b.setAttribute('aria-label', provLabel(o)); b.setAttribute('title', provLabel(o));
+    });
+  }
+  // package 5: the "Typical value: ... · Use the typical value" line follows a typed value at
+  // once (it appears as soon as the value differs from the typical one, and goes when it is
+  // the same again), without drawing the step again
+  function paintTypical(id) {
+    var q = Q[id];
+    app.querySelectorAll('[data-tyslot="' + id + '"]').forEach(function (n) {
+      var h = typicalLine(q, FORM); if (n.innerHTML !== h) { n.innerHTML = h; }
+    });
+  }
+  // one line per step says what the control is, before the first one
+  function provHelp(q, ctx) {
+    ctx = ctx || FORM;
+    if (!q.origin_tracked || !ctx.origin || ctx.prefix !== 'f' || S.provSaid) { return ''; }
+    S.provSaid = true;
+    return '<p class="provhelp small soft">The small mark at the right of a value says where it comes from: "typical" until you change the value, then "estimated". Press it to mark a value as measured; press again to take that back.</p>';
+  }
+  // finding 6: fields that pair naturally sit two across on a wide screen (entry beside exit,
+  // unwind beside rewind, the smallest beside the largest); one across on a phone
+  var PAIRS = {ml_max_entry_gauge: 'ml_min_exit_gauge', valve_min_on: 'valve_min_off'};
+  function partnerOf(id) {
+    if (PAIRS[id]) { return PAIRS[id]; }
+    var m = /(^|_)entry(_|$)/.exec(id);
+    return m ? id.slice(0, m.index) + m[1] + 'exit' + m[2] + id.slice(m.index + m[0].length) : null;
+  }
+  // the questions of a list rendered, pairs side by side; sub = {question id: sub-heading}
+  function qsHtml(qs, sub, ctx) {
+    sub = sub || {};
+    var ids = qs.map(function (q) { return q.id; }), used = {}, h = '', heads = null;
+    qs.forEach(function (q) {
+      if (used[q.id]) { return; }
+      var pid = partnerOf(q.id), k = pid ? ids.indexOf(pid) : -1, p = k >= 0 ? qs[k] : null;
+      if (p && !used[p.id] && q.kind === 'number' && p.kind === 'number') {
+        used[q.id] = used[p.id] = true;
+        if (sub[q.id] && sub[p.id]) { heads = [sub[q.id], sub[p.id]]; h += '<div class="qpair qhead"><p class="subhead">' + esc(sub[q.id]) + '</p><p class="subhead">' + esc(sub[p.id]) + '</p></div>'; }
+        else if (sub[q.id]) { heads = null; h += '<p class="subhead">' + esc(sub[q.id]) + '</p>'; }
+        // package 5: under the column heads ("Unwind reel", "Rewind reel") a label does not
+        // repeat its head on a wide screen; the full label stays its accessible name and shows
+        // on a phone, where the heads are not shown
+        h += (provHelp(q, ctx) || provHelp(p, ctx)) + '<div class="qpair">' + renderQ(q, ctx, heads && heads[0]) + renderQ(p, ctx, heads && heads[1]) + '</div>';
+        return;
+      }
+      used[q.id] = true;
+      if (sub[q.id]) { heads = null; }
+      h += (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q, ctx);
+    });
+    return h;
+  }
+  // "More details": one closed fold per sub-group, its line saying its state
+  function changedQ(q) {
+    var v = val(q.id);
+    if (q.unknown === 'preset') { return !same(v, pv(q.id)); }
+    return !(v === null || v === undefined || (Array.isArray(v) && !v.length));
+  }
+  function groupStateHtml(ids) {
+    var qs = ids.map(function (id) { return Q[id]; }).filter(Boolean), n = qs.length;
+    var c = qs.filter(changedQ).length, typ = qs.every(function (q) { return q.unknown === 'preset'; });
+    var t = c ? c + ' of ' + n + ' changed' : n + ' value' + (n === 1 ? '' : 's') + (typ ? (n === 1 ? ', typical' : ', all typical') : ', none given');
+    return '<span class="g-state ' + (c ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (c ? '●' : '○') + '</span> ' + t + '</span>';
+  }
+  function moreGroups(key, rest) {
+    S.grpQs = S.grpQs || {};
+    return '<h3 class="morehead">More details <span class="small soft">(' + rest.length + ' more values)</span></h3>' + groupBy(rest).map(function (g) {
+      var k = key + ':' + g.group, open = S.openMore && S.openMore[k];
+      S.grpQs[k] = g.qs.map(function (q) { return q.id; });
+      return '<details class="addons setup-fold moregrp" data-more="' + esc(k) + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.group === 'More details' ? 'Other values' : g.group) +
+        '</span> <span data-grpstate="' + esc(k) + '">' + groupStateHtml(S.grpQs[k]) + '</span></summary>' + qsHtml(g.qs) + '</details>';
+    }).join('');
+  }
+  function paintGroupStates() {
+    app.querySelectorAll('[data-grpstate]').forEach(function (n) {
+      var ids = (S.grpQs || {})[n.getAttribute('data-grpstate')];
+      if (ids) { var h = groupStateHtml(ids); if (n.innerHTML !== h) { n.innerHTML = h; } }
+    });
   }
 
   // SPEC26 3.2: the pass's friction is backed out of its route pass's logged force
@@ -41,7 +126,9 @@
     var p = pv(q.id), out = '';
     var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
     if (pe && passEstHtml()) { return pe; }
-    if (p !== null && !same(p, ctx.get(q.id))) { out = 'Typical value: ' + esc(fmtVal(q, p)) + '. '; }
+    if (p !== null && !same(p, ctx.get(q.id))) {
+      out = 'Typical value: ' + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">Use the typical value</button> ' : '');
+    }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
@@ -58,7 +145,7 @@
 
   function chipGroup(q, ctx, choices, current, unknownLabel) {
     var name = ctx.prefix + '-' + q.id;
-    var h = '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>';
+    var h = '<fieldset class="chips"><legend class="sr">' + esc(qWord(q)) + '</legend>';
     choices.forEach(function (c, i) {
       h += '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i +
         '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '"' +
@@ -99,7 +186,7 @@
       return '<div class="numrow"><input type="number" step="any" inputmode="decimal" id="' + id +
         '" data-num="' + q.id + '" value="' + (isNum(v) ? esc(v) : '') + '" placeholder="' +
         (q.unknown === 'preset' ? 'typical value' : "Don't know") + '" aria-describedby="' + ctx.prefix +
-        '-h-' + q.id + '">' + unitText(q) + '</div>';
+        '-h-' + q.id + '">' + unitText(q) + provHtml(q, ctx) + '</div>';
     }
     if (q.kind === 'text') {
       return '<div class="numrow"><input type="text" class="wide" id="' + id + '" data-text="' + q.id +
@@ -127,7 +214,11 @@
   function listEditor(q, ctx) {
     var rows = Array.isArray(ctx.get(q.id)) ? ctx.get(q.id) : [];
     var route = q.id === 'route' && ctx.prefix === 'f', est = route ? routeEstimate() : null;
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"><thead><tr>';
+    // interface review A3: an empty list is only "Add ..." and its one-line hint
+    var add = '<button type="button" class="btn" data-list-add="' + q.id + '">Add ' + (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
+    if (!rows.length) { return add + ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
@@ -162,9 +253,7 @@
       }
       h += '<td class="ldel"><button type="button" class="btn" data-list-del="' + q.id + '" data-row="' + i + '" aria-label="Remove entry ' + (i + 1) + '" title="Remove"><span aria-hidden="true">✕</span><span class="rmw" aria-hidden="true"> Remove</span></button></td></tr>';
     });
-    h += '</tbody></table></div><button type="button" class="btn" data-list-add="' + q.id + '">Add ' +
-      (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
-    if (!rows.length) { h += ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    h += '</tbody></table></div>' + add;
     if (route) { h += '<div data-view="routeest">' + routeEstimateHtml() + '</div>' + routeHints(q); }
     return h;
   }
@@ -189,15 +278,18 @@
       }).join('') + '</dl><p class="small soft">No hint fills in a value.</p></details>';
   }
 
-  function renderQ(q, ctx) {
+  function renderQ(q, ctx, head) {
     ctx = ctx || FORM;
-    return '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
-      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : q.wording) +
-      (q.ask_first ? '' : '') + '</label>' +
-      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : q.help) + '</p>' +
+    var word = ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q), wh = esc(word);
+    var hb = head ? head.replace(/\s*\([^)]*\)\s*$/, '') : '';           // "Unwind reel (entry strip)" -> "Unwind reel"
+    if (hb && word.indexOf(hb + ': ') === 0) { wh = '<span class="qpre">' + esc(hb + ': ') + '</span><span class="qrest">' + esc(word.slice(hb.length + 2)) + '</span>'; }
+    return provHelp(q, ctx) + '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
+      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + wh + '</label>' +
+      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
-      widget(q, ctx) + typicalLine(q, ctx) + originMark(q, ctx) +
-      '<div class="err" role="alert">' + esc(S.errors[q.id] || '') + '</div></div>';
+      (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
+      widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
+      '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 
   function parseNums(text) {

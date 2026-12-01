@@ -2895,24 +2895,25 @@ def _route_friction_roll_contact(eff, result, back_out):
     if not isinstance(rf, dict) or not rf.get('rows'):
         return
     sc = result.get('setup_check') or {}
+    # keyed by pass identity (``row_index``; 0 the record of the pass under study), never by
+    # label: a schedule row may be labelled 'case pass' too
     done = {}
     for p in sc.get('passes') if isinstance(sc.get('passes'), list) else []:
         fs = p.get('friction_source') or {}
         if 'roll_contact' in fs:
-            done[p['label']] = fs['roll_contact']
+            done[p['row_index']] = fs['roll_contact']
             if p.get('is_case_pass'):
-                done.setdefault(setup_check.CASE_PASS_LABEL, fs['roll_contact'])
-    for r in rf['rows']:
+                done.setdefault(0, fs['roll_contact'])
+    for i, r in setup_check.route_friction_rows(result, eff).items():
         if r['friction_source'] != 'backed_out_of_logged_force':
             continue
-        if r['label'] not in done and r['is_case_pass']:
-            src = eff['pass'] if r['label'] == setup_check.CASE_PASS_LABEL else next(
-                (x for x in eff['schedule'] if x['label'] == r['label']), eff['pass'])
-            done[r['label']] = setup_check.roll_contact(
+        if i not in done and r['is_case_pass']:
+            src = eff['pass'] if i == 0 else eff['schedule'][i - 1]
+            done[i] = setup_check.roll_contact(
                 result, '', r['friction_used'], r['measured']['measured_roll_force_n'],
                 lambda f, src=src, m=r['back_out'].get('state_model'): back_out(src, f, m))
-        if r['label'] in done:
-            r['roll_contact'] = copy.deepcopy(done[r['label']])
+        if i in done:
+            r['roll_contact'] = copy.deepcopy(done[i])
             r['words'] = bp.route_friction_words(r)
 
 

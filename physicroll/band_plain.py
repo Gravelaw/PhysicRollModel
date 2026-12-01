@@ -339,6 +339,8 @@ def _product_choices():
     return tuple((p.id, f'{fam.get(p.family, p.family)}: {p.name}') for p in bprod.products())
 
 
+# the help of a yes/no question whose help says nothing else (interface review A1: the three chips
+# already say it, so the sentence is not repeated under every other yes/no question)
 YESNO_HELP = ' Answer yes, no, or leave it at "Don\'t know / not checked".'
 EDGE_HELP = ('Measure across the strip, in millimetres, from the strip edge nearest the first '
              'coolant nozzle (nozzle 1). If the strip does not run in the middle of the roll, set '
@@ -358,22 +360,22 @@ OBSERVATION_QUESTIONS = (
     _obs('positions_repeat', 'positions_repeat_across_coils', 'yesno',
          'Do the bands sit at the same places on the next coils?',
          'Compare three consecutive coils. Bands that stay put point to the mill (nozzle, roll); '
-         'bands that follow the mother coil point to the incoming strip.' + YESNO_HELP,
+         'bands that follow the mother coil point to the incoming strip.',
          ask_first=True, family='lengthwise', group='The marks'),
     _obs('positions_move_after_wr_change', 'positions_change_after_work_roll_change', 'yesno',
          'Did the bands move or go away after a work-roll change?',
          'Moving or vanishing points to the roll surface; staying put points to the coolant '
-         'header.' + YESNO_HELP, ask_first=True, family='lengthwise', group='The marks'),
+         'header.', ask_first=True, family='lengthwise', group='The marks'),
     _obs('zone_switching', 'changes_with_coolant_zone_switching', 'yesno',
          'Do the bands come and go when cooling zones switch?',
          'Log the flatness-control valve states against the times the bands appear and fade. '
-         'This is the strongest single test for short-lived bands.' + YESNO_HELP,
+         'This is the strongest single test for short-lived bands.',
          ask_first=True, family='lengthwise', group='The marks'),
     _obs('only_after_release', 'visible_only_after_tension_release', 'yesno',
          'Are the bands invisible in the mill and only seen on the coil, at the slitter or on '
          'the table?',
          'A band that is flat under strip tension and buckles once tension is removed is called '
-         'latent. Compare the strip in the mill with a sample laid flat.' + YESNO_HELP,
+         'latent. Compare the strip in the mill with a sample laid flat.',
          ask_first=True, family='lengthwise', group='The marks'),
     _obs('continuity', 'lengthwise_continuity', 'choice',
          'Are the bands always there or do they come and go?',
@@ -388,15 +390,15 @@ OBSERVATION_QUESTIONS = (
     _obs('worse_at_lower_tension', 'worse_at_lower_tension', 'yesno',
          'Do the bands fade when the exit tension is raised?',
          'Step the exit tension and note at which tension the bands fade. A latent heat stripe '
-         'also behaves like this, so the answer is useful but not decisive.' + YESNO_HELP,
+         'also behaves like this, so the answer is useful but not decisive.',
          ask_first=True, family='foil', group='Foil'),
     _obs('wiper_cleaning', 'changes_after_roll_wiper_cleaning', 'yesno',
          'Did the bands change or go after the roll wipers were cleaned?',
-         'Clean the wipers and watch the bands. "No" means they stayed.' + YESNO_HELP,
+         'Clean the wipers and watch the bands. "No" means they stayed.',
          ask_first=True, family='foil', group='Foil'),
     _obs('tracks_speed', 'tracks_speed_changes', 'yesno',
          'Do the bands appear, move or fade when the mill speed changes?',
-         'Note what the bands do during a speed change. "No" means they ignore it.' + YESNO_HELP,
+         'Note what the bands do during a speed change. "No" means they ignore it.',
          ask_first=True, family='foil', group='Foil'),
     # ---- transverse, ask first (section 5.2)
     _obs('pitch_observations', 'pitch_observations', 'list',
@@ -412,13 +414,11 @@ OBSERVATION_QUESTIONS = (
          'Does the exit thickness gauge show a repeating thickness change at the mark '
          'frequency?',
          'Check the exit gauge or X-ray trace. "No" means the gauge is clean at that '
-         'frequency.' + YESNO_HELP, ask_first=True, family='transverse', group='The marks'),
+         'frequency.', ask_first=True, family='transverse', group='The marks'),
     _obs('gone_after_wr_change', 'disappears_after_work_roll_change', 'yesno',
-         'Did the marks disappear after a work-roll change?', 'From a roll-change test.'
-         + YESNO_HELP, ask_first=True, family='transverse', group='The marks'),
+         'Did the marks disappear after a work-roll change?', 'From a roll-change test.', ask_first=True, family='transverse', group='The marks'),
     _obs('gone_after_bur_change', 'disappears_after_backup_roll_change', 'yesno',
-         'Did the marks or bands disappear after a backup-roll change?', 'From a roll-change test.'
-         + YESNO_HELP, ask_first=True, group='The marks'),
+         'Did the marks or bands disappear after a backup-roll change?', 'From a roll-change test.', ask_first=True, group='The marks'),
     _obs('faces', 'faces', 'choice', 'Are the marks on both strip faces or only one?',
          'Look at the top and bottom faces of the same sample.',
          choices=_choices(FACES_VALUES, FACES_WORDS), ask_first=True, family='transverse',
@@ -435,26 +435,25 @@ OBSERVATION_QUESTIONS = (
          'fading.', unit='s', family='lengthwise'),
     _obs('worse_outer_wraps', 'worse_toward_outer_wraps', 'yesno',
          'Is the band stronger toward the outside of the wound coil?', 'Compare inner and outer '
-         'wraps.' + YESNO_HELP, family='lengthwise'),
+         'wraps.', family='lengthwise'),
     _obs('changes_with_tension', 'changes_with_tension', 'yesno',
-         'Does changing the strip tension change the bands?', 'Vary the span tension and watch.'
-         + YESNO_HELP, family='lengthwise'),
+         'Does changing the strip tension change the bands?', 'Vary the span tension and watch.', family='lengthwise'),
     _obs('follows_previous_edges', 'follows_previous_strip_edges', 'yesno',
          'Do the band edges line up with the edges of narrower strip rolled earlier on the '
-         'same rolls?', 'Check the rolling sequence since the last roll change.' + YESNO_HELP,
+         'same rolls?', 'Check the rolling sequence since the last roll change.',
          family='lengthwise'),
     _obs('worse_at_higher_speed', 'worse_at_higher_speed', 'yesno',
          'Do the bands get worse as the mill speeds up?', YESNO_HELP.strip(),
          family='lengthwise'),
     _obs('ironing_roll', 'changes_with_ironing_roll_pressure', 'yesno',
          'Do the bands change when the ironing-roll pressure is changed?',
-         'Change the pressure one side at a time.' + YESNO_HELP, family='foil'),
+         'Change the pressure one side at a time.', family='foil'),
     _obs('air_blowoff', 'changes_with_exit_air_blowoff', 'yesno',
          'Do the bands change when the exit air blow-off is reduced or redirected?',
-         'Change the blow-off alone.' + YESNO_HELP, family='foil'),
+         'Change the blow-off alone.', family='foil'),
     _obs('after_narrower_coil', 'appeared_after_narrower_coil', 'yesno',
          'Did the bands start when a wider coil followed a narrower one?',
-         'Without a backup-roll change in between.' + YESNO_HELP, family='foil'),
+         'Without a backup-roll change in between.', family='foil'),
     _obs('worse_at_thinner_gauge', 'worse_at_thinner_gauge', 'yesno',
          'Are the marks more frequent or stronger at thinner exit gauge?', YESNO_HELP.strip()),
     _obs('first_seen', 'first_seen', 'choice', 'Where do the marks first appear?',
@@ -596,7 +595,7 @@ PASS_QUESTIONS = (
        unit='um', group='Material'),
     _p('doubled', 'material.final_pass_doubled', 'yesno',
        'Is the thinnest pass rolled doubled (two sheets in one roll gap)?',
-       'Only read for foil below 100 µm. The tool models one sheet in the gap.' + YESNO_HELP,
+       'Only read for foil below 100 µm. The tool models one sheet in the gap.',
        group='Material'),
     _p('route', 'schedule', 'list', 'The other passes of the route',
        'Add the other passes of the route. The tool uses them for the "thinner or thicker" '
@@ -1682,6 +1681,22 @@ def _target(id_, key, kind, wording, help_, **kw):
     return _q(id_, 'mill', SETUP_GROUP, key, kind, wording, help_, **kw)
 
 
+# where a figure was read, in plain words (the catalogue's read status and its short tag, as
+# ``setup_check.READ_TAGS`` writes it); the source ids stay in the report and in the JSON
+READ_WORDS = {'full_text': 'from the full text', 'FT': 'from the full text',
+              'excerpt': 'from an excerpt', 'EX': 'from an excerpt',
+              'abstract_or_snippet': 'from an abstract', 'AB': 'from an abstract',
+              'vendor_or_trade_page': 'from a vendor page', 'VP': 'from a vendor page',
+              'memory_unverified': 'from memory, not checked',
+              'from memory': 'from memory, not checked', 'computed': 'computed by the tool',
+              'entered': 'as entered', 'F': 'from the full text',
+              'SN': 'from a search snippet', 'LP': 'from a landing page',
+              'CIT': 'seen only as a citation in another source', 'V': 'from a cited source',
+              'D': 'worked out in this tool', 'M': 'from memory, not checked'}
+def _read_words(tag):
+    return READ_WORDS.get(tag.replace(' ', '_') if tag == 'full text' else tag, '')
+
+
 def _dist(id_, dkey, wording, help_):
     d = stg.DISTURBANCE_DEFAULTS.get(dkey)
     if d is None:
@@ -1690,7 +1705,7 @@ def _dist(id_, dkey, wording, help_):
     else:
         what = 'every product' if d['products'] == 'every' else 'foil products only'
         tail = (f' the tool uses the typical size of its sources, {_pct_words(d["value"])} '
-                f'({d["what"]}; {", ".join(d["sources"])}, read as {d["read_tag"]}; for '
+                f'({d["what"]}; {_read_words(d["read_tag"]) or "published"}; for '
                 f'{what}), and says so.')
     return _target(id_, 'setup_check.disturbances.' + dkey, 'number', wording,
                    help_ + DISTURBANCE_HELP + tail, unit='percent', lo_si=1e-9,
@@ -1924,7 +1939,7 @@ COIL_RUN_QUESTIONS = (
         choices=_choices(('last_checked', 'all'), AC_PASS_WORDS)),
     _ac('ac_thread_speed', 'thread_speed_m_s', 'number', 'Speed while threading',
         'The exit strip speed while the strip head is threaded to the rewind reel. One foil-mill '
-        'listing gives 10 to 20 m/min (TR-DHM, a vendor page).' + NOT_FILLED, unit='m_min',
+        'listing gives 10 to 20 m/min (from a vendor page).' + NOT_FILLED, unit='m_min',
         lo_si=1e-9, hi_si=5.0),
     _ac('ac_thread_length', 'thread_length_m', 'number',
         'Strip run at thread speed before the tension comes on',
@@ -2009,7 +2024,7 @@ REEL_DRIVE_QUESTIONS = tuple(_REEL) + (
     _ac('ac_compensation_error', 'inertia_compensation_error_fraction', 'number',
         'Both reels: tension error left by the inertia compensation while the speed changes',
         'As a share of the set tension. "Don\'t know": the band one foil-mill listing states, '
-        '3 % of the set tension (TR-DHM, a vendor page), shown as that listing\'s figure, not '
+        '3 % of the set tension (from a vendor page), shown as that listing\'s figure, not '
         'your mill. Used when the coil run is filled in.', unit='percent', lo_si=0.0,
         hi_si=1.0),
 )
@@ -2780,6 +2795,12 @@ def case_from_answers(answers, preset):
     _pass_estimate_mark(case, base, answers or {})
     _pass_force_rule(case, base, origin_by_key, (answers or {}).get('way_in'))
     # the person's identity of the case
+    # a set-up check without a name is named by its way in and product, never after the
+    # typical mill it started from ("default foil mill")
+    if not name and pre.get('kind') == 'mill' and (answers or {}).get('way_in') == 'setup':
+        pid = (case.get('material') or {}).get('product')
+        pname = next((p.name for p in bprod.products() if p.id == pid), None) if pid else None
+        name = 'Set-up check' + (f', {sentence_name(pname)}' if pname else '')
     case['name'] = name or base.get('name') or 'band app case'
     case['synthetic'] = not own
     counts = {o: sum(1 for v in origin_by_key.values() if v == o) for o in ORIGINS}
@@ -3300,6 +3321,8 @@ def answers_from_case(case):
         v = answer_from_si(q, _get(case, q.key), origin)
         if q.unknown == 'empty' and v == []:
             v = None
+        if q.id == 'alloy' and v == bsurvey.PLACEHOLDER_ALLOY:
+            v = None       # a default mill's stand-in: the field stays empty (kept in the case)
         values[q.id] = v
         if q.origin_tracked and v is not None:
             origins[q.id] = noted.get(q.key, 'preset')
@@ -3380,14 +3403,86 @@ def engine_message_words(text):
     return words(_KEY_RE.sub(key, str(text)))
 
 
-def plain_error(message):
+def plain_error(message, way_in=None, values=None):
     """A validation message in plain words: what happened and what to do, and the question
-    it concerns where that can be found."""
+    it concerns where that can be found (in the words of the way in, ``way_words``).
+    ``values`` ({question id: answer in the form's units}, optional) lets a comparison with
+    another answer name that answer's value ("below the entry gauge (50 µm)")."""
+    out = _plain_error(message, values)
+    return dict(out, text=way_words(out['text'], way_in))
+
+
+# Interface review package 4 (D1): an engine check of one value said in one short sentence that
+# names the field once: "<field> must not be negative", "... must be below the entry gauge
+# (50 µm)"; the threshold in the field's own unit. Other engine messages keep the longer form.
+_CHECK_RE = re.compile(r'^\s*(?P<key>[a-z_]+(?:\[\d+\])?(?:(?:\.|: )[a-z_0-9]+(?:\[\d+\])?)+) '
+                       r'must be (?:(?P<op>>=|<=|>|<) (?P<num>-?[0-9.eE+-]+)'
+                       r'|below (?P<other>[a-z_]+(?:\.[a-z_0-9]+)+))\s*$')
+# the other answer of a comparison, as the sentence names it
+_SHORT_NAMES = {'entry_gauge': 'the entry gauge', 'exit_gauge': 'the exit gauge'}
+
+
+def _question_of_key(key):
+    k = re.sub(r'\[\d+\]', '', key).replace(': ', '.')
+    while k:
+        if k in QUESTION_BY_KEY:
+            return QUESTION_BY_KEY[k]
+        k = k.rpartition('.')[0]
+    return None
+
+
+def _short_value(q, v):
+    if not _isnum(v) or isinstance(v, bool):
+        return None
+    unit = unit_label(q.unit)
+    return f'{v:.4g}' + (f' {unit}' if unit else '')
+
+
+def _check_sentence(q, text, values):
+    """The short sentence for an engine check of the question ``q`` (None: not a check of
+    that form)."""
+    m = _CHECK_RE.match(text)
+    if m is None or _question_of_key(m.group('key')) is not q:
+        return None
+    w = q.wording
+    head = f'The answer to "{w}"' if w.endswith('?') else w
+    if m.group('other'):
+        q2 = _question_of_key(m.group('other'))
+        if q2 is None:
+            return None
+        name = _SHORT_NAMES.get(q2.id) or f'"{q2.wording.rstrip("?")}"'
+        val = _short_value(q2, (values or {}).get(q2.id))
+        return f'{head} must be below {name}' + (f' ({val})' if val else '') + '.'
+    try:
+        x = float(m.group('num'))
+    except ValueError:
+        return None
+    if x == 0:
+        rule = {'>=': 'must not be negative', '>': 'must be more than 0',
+                '<=': 'must not be more than 0', '<': 'must be below 0'}[m.group('op')]
+        return f'{head} {rule}.'
+    if q.kind != 'number' or not q.unit:
+        return None
+    try:
+        shown = _short_value(q, answer_from_si(q, x))
+    except (ValueError, TypeError, KeyError):
+        return None
+    if shown is None:
+        return None
+    rule = {'>=': 'must be at least', '>': 'must be more than', '<=': 'must be at most',
+            '<': 'must be below'}[m.group('op')]
+    return f'{head} {rule} {shown}.'
+
+
+def _plain_error(message, values=None):
     qid = question_for_error(message)
     q = QUESTION_BY_ID.get(qid)
     text = str(message)
     if isinstance(message, AnswerError):
         return {'question': qid, 'step': q.step if q else None, 'text': text}
+    short = _check_sentence(q, text, values) if q is not None else None
+    if short:
+        return {'question': qid, 'step': q.step, 'text': short}
     if q is not None:
         return {'question': qid, 'step': q.step,
                 'text': f'The answer to "{q.wording}" is not accepted: '
@@ -3662,8 +3757,8 @@ def route_estimate(product_id):
     name = bprod.product(product_id).name
     mpa = from_si(est['value_pa'], 'mpa')
     if est['origin'] == 'published':
-        origin = f'published, read as {est["read_tag"].replace("_", " ")}'
-        basis = f'{est["basis"][:1].upper()}{est["basis"][1:]}; sources {", ".join(est["sources"])}.'
+        origin = f'published, {_read_words(est["read_tag"]) or "from a published source"}'
+        basis = plain_sources(f'{est["basis"][:1].upper()}{est["basis"][1:]}.')
     else:
         origin = 'assumed'
         basis = ('The catalogue publishes no as-rolled strength for this product: this is the '
@@ -5176,6 +5271,53 @@ _REWRITE = (('diagnoses', 'screenings'), ('diagnosis', 'screening'),
             ('confidence', 'certainty'), ('accuracy', 'exactness'), ('the cause', 'a cause'))
 
 
+# a source id ("BF-S2", "PQF-TZZB1203", "P3 section 1.6"); inside square brackets also the
+# short ids ("S27"), which outside them could be a pass code
+_SID = r'(?:[A-Z]{1,4}\d*-[A-Z]{0,6}\d+[a-z]?|P\d+ section [\d.]+)'
+_SID_LIST = _SID + r'(?:,\s*' + _SID + r')*'
+_SID_BRACKET = r'(?:' + _SID + r'|S\d{1,3}|P\d+)'
+_TAG = r'(full_text|excerpt|abstract_or_snippet|vendor_or_trade_page|memory_unverified|' \
+       r'from memory|computed|entered|FT|EX|AB|VP|CIT|SN|LP|F|V|D|M)\b'
+_BRACKET = re.compile(r'\s*\[([^\[\]]*)\]')
+
+
+def _bracket(m):
+    """A bracketed source list: left out; a read status in it kept in words."""
+    parts = [x.strip() for x in re.split(r'[,;]', m.group(1))]
+    tag = r'(?:FT|EX|AB|VP|CIT|SN|LP|F|V|D|M)'
+    # a source id with its read tag before or after it ("[V S3, S4]", "[P3 section 1.6 VP]")
+    if not any(re.fullmatch(f'(?:{tag} )?' + _SID_BRACKET + f'(?: {tag})?', x) for x in parts):
+        return m.group(0)
+    tags = [_read_words(w) for x in parts for w in ([x] + x.split())]
+    tags = [t for t in dict.fromkeys(tags) if t]
+    return f' ({", ".join(tags)})' if tags else ''
+
+
+def plain_sources(text):
+    """App text without internal source keys ("BF-S2", "PQF-TZZB1203", "[PT-T1, PT-T2]") and
+    read tags ("read as EX"): the provenance stays, in plain words ("from an excerpt"). The
+    written report keeps the ids in its reference lists, the JSON in its fields."""
+    if not isinstance(text, str) or not text:
+        return text
+    t = _BRACKET.sub(_bracket, text)
+    t = re.sub(r'\(\s*' + _SID_LIST + r',?\s*read as ' + _TAG + r'\)',
+               lambda m: f'({_read_words(m.group(1))})' if _read_words(m.group(1)) else '', t)
+    t = re.sub(r'Sources?:\s*' + _SID_LIST + r',?\s*read as ' + _TAG,
+               lambda m: _read_words(m.group(1))[:1].upper() + _read_words(m.group(1))[1:], t)
+    t = re.sub(_SID_LIST + r',?\s*read as ' + _TAG, lambda m: _read_words(m.group(1)), t)
+    t = re.sub(r'([;,]\s*)?read as ' + _TAG,
+               lambda m: ((m.group(1) or ' ').rstrip() + ' ' if _read_words(m.group(2)) != 'as entered'
+                          else '') + ('' if _read_words(m.group(2)) == 'as entered'
+                                      else _read_words(m.group(2))), t)
+    t = re.sub(r'\.?\s*Sources?: ' + _SID_LIST + r'(?=[.;,)]|$)', '', t)
+    t = re.sub(r'[;,]\s*' + _SID_LIST + r'(?=\s*[).;]|\s*$)', '', t)
+    t = re.sub(r'\(\s*' + _SID_LIST + r'\s*\)', '', t)
+    t = re.sub(r'\s+([.;,)])', r'\1', t)
+    t = re.sub(r'\(\s*\)', '', t)
+    t = re.sub(r'[ \t]{2,}', ' ', t)
+    return t.strip() if text.strip() == text else t
+
+
 def clean(text):
     """Plain wording rules applied to text taken from the engine (words only)."""
     if not isinstance(text, str):
@@ -5183,7 +5325,7 @@ def clean(text):
     out = text
     for a, b in _REWRITE:
         out = re.sub(r'\b' + re.escape(a) + r'\b', b, out, flags=re.IGNORECASE)
-    return out
+    return plain_sources(out)
 
 
 # engine tokens -> plain words (states, laws, statuses that appear inside evidence texts)
@@ -5326,6 +5468,12 @@ def words(text, question_ids=()):
                lambda m: (f'bearing {m.group(1)} {m.group(2)} '
                           f'{TOKEN_WORDS.get(m.group(3), m.group(3))}'), t)
     t = re.sub(r'deflector_roll:(\d+)', lambda m: f'deflector roll {int(m.group(1)) + 1}', t)
+    # the critical speed with and without the roll-gap damping heuristic ('u_crit(beta=0.5)',
+    # 'u_crit(beta)', 'u_crit(0)'): plain words, never the raw '(beta)' token
+    t = re.sub(r'\bu_crit\(beta=([^)]+)\)',
+               r'the critical speed with roll-gap damping (fraction \1)', t)
+    t = re.sub(r'\bu_crit\(beta\)', 'the critical speed with roll-gap damping', t)
+    t = re.sub(r'\bu_crit\(0\)', 'the critical speed without roll-gap damping', t)
     t = _SNAKE.sub(lambda m: _token(m.group(0), local), t)
     # booleans only (a value after "=" or ":"), never the word in prose ("the true shape")
     t = re.sub(r'^(true|True)$|([=:(]\s*)(true|True)\b',
@@ -5384,19 +5532,50 @@ def _sentence(text):
     return text[:1].upper() + text[1:] + '.' if text else ''
 
 
-def evidence_sentences(e, qids=()):
+_POS_M = re.compile(r'(?<![\w.])(' + _NUM + r')(\s?m)(?![\w/²³^·*])')
+# the engine's yes/no expectation with its reason: 'false (same place)'
+_YES_NO_EXPECT = re.compile(r'^(true|false) \((.+)\)$', re.I)
+# a spacing that matches the pitch: 'multiples [7]' (the gaps in pitches)
+_MULTIPLES = re.compile(r'; multiples \[([\d, ]+)\]')
+
+
+def _from_edge(text, edge_m):
+    """Positions on the barrel (``'0.623 m'``) as metres from the strip edge, so that a
+    sentence quotes a band in the origin the person entered it in and the drawing shows."""
+    def one(m):
+        try:
+            return f'{round(float(m.group(1)) - edge_m, 9):.9g}{m.group(2)}'
+        except ValueError:
+            return m.group(0)
+    return _POS_M.sub(one, text)
+
+
+def _multiples_words(m):
+    ks = [k.strip() for k in m.group(1).split(',') if k.strip()]
+    if len(ks) == 1:
+        return f'; the gap is {ks[0]} times the pitch'
+    return f'; the gaps are {_and_words(ks)} times the pitch'
+
+
+def evidence_sentences(e, qids=(), edge_m=None):
     """Plain sentences for one evidence item: a verdict, what the person saw, what the model
     computed (or which mill value was used) and what the cause expects. Built from the engine's
-    own fields; numbers are kept, metres are shown as millimetres."""
+    own fields; numbers are kept, metres are shown as millimetres. ``edge_m``: the strip edge
+    on the barrel (``strip_edge_m``); given, band positions are quoted from the strip edge, as
+    the person entered them and as the drawing shows them."""
     basis = e.get('basis', 'observation')
     crit, obs, exp = e['criterion'], str(e['observed']), str(e['expected'])
+    obs = _MULTIPLES.sub(_multiples_words, obs)
     seen, model = obs, None
     pos = re.match(r'observed (.+?) on (?:model|events) (.+?)(?: \((.+)\))?$', obs)
+    edge = '' if edge_m is None else ' from the strip edge'
     if '; model ' in obs:
         seen, model = obs.split('; model ', 1)
     elif pos:
-        seen = 'bands at ' + pos.group(1)
-        model = 'positions at ' + pos.group(2) + (f' ({pos.group(3)})' if pos.group(3) else '')
+        at = (lambda t: t) if edge_m is None else (lambda t: _from_edge(t, edge_m))
+        seen = 'bands at ' + at(pos.group(1)) + edge
+        model = ('positions at ' + at(pos.group(2)) + edge
+                 + (f' ({pos.group(3)})' if pos.group(3) else ''))
     if crit == MODEL_AT_POSITION or basis != 'observation':
         seen, model = None, obs
     seen_w = model_w = None
@@ -5421,14 +5600,34 @@ def evidence_sentences(e, qids=()):
                         text.strip(), text)
         text = re.sub(r'^(\d[\d.,]* mm): ', r'at \1, ', text)
         model_w = label + ': ' + _sentence(text)
-    expects = EXPECT_SENTENCES.get(crit) or 'This cause expects: ' + _sentence(words(exp, qids))
+    yn = _YES_NO_EXPECT.match(exp.strip())
+    if crit in EXPECT_SENTENCES:
+        expects = EXPECT_SENTENCES[crit]
+    elif yn:
+        # never the raw 'False (same place)': the answer this cause expects, and why
+        expects = (f'This cause expects the answer "{"Yes" if yn.group(1).lower() == "true" else "No"}"'
+                   f' ({words(yn.group(2), qids)}).')
+    else:
+        expects = 'This cause expects: ' + _sentence(words(exp, qids))
     verdict = VERDICT_WORDS.get((e['verdict'], e['weight'])) or \
         OTHER_VERDICT_WORDS.get(e['verdict'], 'Counted')
-    return {'verdict_words': verdict, 'seen_words': seen_w, 'model_words': model_w,
-            'expects_words': expects}
+    out = {'verdict_words': verdict, 'seen_words': screen_signs(seen_w),
+           'model_words': screen_signs(model_w), 'expects_words': screen_signs(expects)}
+    # interface review A7: a partial answer the engine counts as a match says why, in words
+    why = PARTIAL_MATCH_WHY.get((crit, obs.strip(), exp.strip()))
+    if why and e['verdict'] == 'SUPPORTS':
+        out['why_words'] = why
+    return out
 
 
-def _evidence_item(e):
+# (criterion, observed, expected) of an answer that differs from what the cause expects and is
+# still counted as a match by the engine (band_width._choice mappings), with the reason
+PARTIAL_MATCH_WHY = {
+    ('continuity', 'both', 'continuous'):
+        'Counted as a match: some of your bands are always there, as this cause expects.'}
+
+
+def _evidence_item(e, edge_m=None):
     label, qids = CRITERIA.get(e['criterion'], (e['criterion'], []))
     out = {'criterion': e['criterion'], 'label': words(label),
            'observed': e['observed'], 'expected': e['expected'],
@@ -5439,11 +5638,11 @@ def _evidence_item(e):
            'basis': e.get('basis', 'observation'),
            'basis_words': BASIS_WORDS.get(e.get('basis', 'observation'), e.get('basis')),
            'questions': [q for q in qids if q in QUESTION_BY_ID]}
-    out.update(evidence_sentences(e, qids))
+    out.update(evidence_sentences(e, qids, edge_m))
     return out
 
 
-def _cause(h):
+def _cause(h, edge_m=None):
     name, desc, picto = CAUSES[h['id']]
     ev = h['evidence']
     nl = []
@@ -5463,9 +5662,11 @@ def _cause(h):
             'score': h['score'], 'standing': h['standing'],
             'standing_words': STANDING_WORDS[h['standing']],
             'leading': h['standing'] == 'CONSISTENT_LEADING',
-            'fits_because': [_evidence_item(e) for e in ev if e['verdict'] == 'SUPPORTS'],
-            'speaks_against': [_evidence_item(e) for e in ev if e['verdict'] == 'CONTRADICTS'],
-            'neutral': [_evidence_item(e) for e in ev if e['verdict'] == 'NEUTRAL'],
+            'fits_because': [_evidence_item(e, edge_m) for e in ev
+                             if e['verdict'] == 'SUPPORTS'],
+            'speaks_against': [_evidence_item(e, edge_m) for e in ev
+                               if e['verdict'] == 'CONTRADICTS'],
+            'neutral': [_evidence_item(e, edge_m) for e in ev if e['verdict'] == 'NEUTRAL'],
             'not_looked_at': nl, 'how_to_check': words(h['confirming_test']),
             'levers': [clean(x) for x in h.get('levers', [])],
             'candidate_pitch': _candidate_pitch(h)}
@@ -5510,7 +5711,16 @@ def _headline(result, causes, missing_first):
         text += (' The roll-gap model could not compute the pass where the bands show, so the '
                  'parts of the screening that need it are missing (see "What could not be '
                  'assessed").')
-    return {'text': text, 'kind': kind, 'leaders': [c['id'] for c in leaders]}
+    # interface review package 2 (A6): the screen shows the first sentence in bold and the rest
+    # in normal weight; ``text`` stays whole for the report and the stored runs
+    if kind == 'nothing_leads':
+        lead, rest = 'Nothing stands out yet.', text[len('Nothing stands out yet: '):]
+        rest = rest[:1].upper() + rest[1:]
+    else:
+        lead, sep, rest = text.partition('. ')
+        lead = lead + '.' if sep else text
+    return {'text': text, 'kind': kind, 'leaders': [c['id'] for c in leaders],
+            'lead': lead, 'rest': rest.strip()}
 
 
 TRUST_LEVELS = ('LOW', 'MODERATE', 'FAIR')
@@ -5762,6 +5972,7 @@ def _gauge_view(result):
         direction = band_report.gauge_direction(g)        # the report's own sentence
     except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError):
         direction = None
+    direction = _direction_in_um(direction, rows)
     return {'available': True, 'order': 'thickest to thinnest (thinnest on the right)',
             'quantities': [{'key': k, 'label': lab, 'unit': u, 'unit_label': unit_label(u),
                             'reading': rd} for k, lab, u, rd in GAUGE_QUANTITIES],
@@ -5769,14 +5980,45 @@ def _gauge_view(result):
             'engine_text': clean(g.get('text')), 'bite_free_text': clean(g.get('bite_free_text'))}
 
 
+def _direction_in_um(direction, rows):
+    """The report's direction sentence with its two end passes in one unit, µm, as the charts
+    beside it (review round 2: "0.26 → 0.135 mm to 30 → 18 µm" mixed mm and µm in one range);
+    the passes by their own gauges, found by label."""
+    if not isinstance(direction, str):
+        return direction
+    um = {r.get('label'): f'{_f3(round(r["entry_thickness_m"] * 1e6, 6))} → '
+                          f'{_f3(round(r["exit_thickness_m"] * 1e6, 6))} µm'
+          for r in rows if _isnum(r.get('entry_thickness_m')) and _isnum(r.get('exit_thickness_m'))}
+    head = 'Direction for this case (model stripe, thick to thin, '
+    for a, wa in um.items():
+        for b, wb in um.items():
+            old = f'{head}{a} to {b})'
+            if a != b and direction.startswith(old):
+                return f'{head}{wa} to {wb})' + direction[len(old):]
+    return direction
+
+
 def _temperature_view(result):
     tc = result.get('thermal_check')
     if not isinstance(tc, dict) or not tc.get('strip_exit_temperatures'):
         return {'available': False}
+    # the pass's gauges by its row index (0 the pass under study, i the schedule row i-1), so
+    # that the chart names each pass by its exit gauge in one unit
+    inp = result.get('inputs') or {}
+    srcs = [inp.get('pass') or {}] + list(inp.get('schedule') or [])
+
+    def src(r):
+        i = r.get('row_index')
+        return srcs[i] if isinstance(i, int) and 0 <= i < len(srcs) and isinstance(
+            srcs[i], dict) else {}
     rows = [{'label': r.get('label'), 'value_c': r.get('value'), 'unit': r.get('unit'),
              'published_high_c': r.get('published_high'),
              'published_low_c': r.get('published_low'), 'verdict': r.get('verdict'),
-             'is_final_pass': r.get('is_final_pass'), 'basis': clean(r.get('basis'))}
+             'is_final_pass': r.get('is_final_pass'), 'basis': clean(r.get('basis')),
+             'entry_thickness_m': src(r).get('entry_thickness_m'),
+             'exit_thickness_m': src(r).get('exit_thickness_m'),
+             'pass_name': gauge_words(src(r).get('entry_thickness_m'),
+                                      src(r).get('exit_thickness_m')) or r.get('label')}
             for r in tc['strip_exit_temperatures'] if r.get('value') is not None]
     return {'available': bool(rows), 'rows': rows, 'coil_limits_c': tc.get('coil_limits_c'),
             'battery_limits_apply': tc.get('battery_coil_limits_apply'),
@@ -6187,18 +6429,31 @@ def _route_friction_view(result):
     rf = (result.get('process') or {}).get('route_friction')
     if not _good(rf) or not isinstance(rf.get('rows'), list) or not rf['rows']:
         return {'available': False}
-    rows = rf['rows']
-    names, _ = pass_names(result.get('inputs') or {})
+    inputs = result.get('inputs') or {}
+    names, _ = pass_names(inputs)
+    # by pass identity (0: the engine's record of the pass under study), never by label: a
+    # route row may be labelled 'case pass' too
+    by_index = scheck.route_friction_rows(result)
+    sched = inputs.get('schedule') or []
+    this = gauge_words((inputs.get('pass') or {}).get('entry_thickness_m'),
+                       (inputs.get('pass') or {}).get('exit_thickness_m'))
+    this = (this + ' (this pass)') if this else 'this pass'
     # the pass under study once: the engine's own record of it; a route row that is the same
     # pass (one back-out, the same friction) is not repeated
-    has_pass = any(r.get('label') == scheck.CASE_PASS_LABEL for r in rows)
+    has_pass = 0 in by_index
     out = []
-    for r in rows:
-        if has_pass and r.get('is_case_pass') and r.get('label') != scheck.CASE_PASS_LABEL:
+    for i, r in sorted(by_index.items()):
+        if has_pass and r.get('is_case_pass') and i != 0:
             continue
         # passes named by their gauges, as every view of this path names them
-        name = (names.get(scheck.CASE_PASS_LABEL) if r.get('is_case_pass')
-                else names.get(r.get('label'), r.get('label')))
+        row = sched[i - 1] if 0 < i <= len(sched) and isinstance(sched[i - 1], dict) else {}
+        if r.get('is_case_pass'):
+            name = this
+        elif r.get('label') == scheck.CASE_PASS_LABEL:      # its own gauges, not the pass's
+            name = (gauge_words(row.get('entry_thickness_m'), row.get('exit_thickness_m'))
+                    or r['label'])
+        else:
+            name = names.get(r.get('label'), r.get('label'))
         fl = friction_lines(r, marks=False)
         ends = (r.get('flow_stress_ends') or {})
         e = [x.get('value') for x in (ends.get('lower') or {}, ends.get('higher') or {})
@@ -7002,7 +7257,9 @@ def _mill_limits_view(result):
                               f'sheet\'s {_qty(lo[0]["limit"], lo[0]["unit"])} to '
                               f'{_qty(hi[0]["limit"], hi[0]["unit"])}.')
         else:
-            case_lines += [_ml_check_words(c, cap) + '.' for c in cs]
+            # the two estimates named as on the rolls card (the engine's level names stay in
+            # the report)
+            case_lines += [_ml_check_words(c, cap, plain) + '.' for c in cs]
         case_ev += [(None, None, what, c, _ml_class(c)) for c in cs
                     if _ml_class(c) != 'not_checked']
     case_unchecked = list(dict.fromkeys(
@@ -7193,6 +7450,43 @@ def _um_gauge(x):
     return f'{_res(x * 1e6, STEP_UM_GAUGE)} µm'
 
 
+def _kiss_bending(sec, states, ok):
+    """The bending per chock (N) each formed state was computed with, read from the result: the
+    half model's state carries its own; a full-length state was formed at the section's bending
+    in use. [] when the result does not hold it for every formed state."""
+    out = []
+    for n in ok:
+        kind, st = states[n]
+        b = st.get('bending_n_per_chock') if kind == 'half' else None
+        if b is None:
+            b = sec.get('bending_in_use_n_per_chock')
+        if not isinstance(b, (int, float)) or isinstance(b, bool):
+            return []
+        out.append(b)
+    return out
+
+
+def _flat_touch_words(lv, ok, bf):
+    """' At that bending the rolls no longer touch.' (or ' still touch.') when, at both levels,
+    the bending for a flat strip and the bending where the touching stops were both found and
+    put the flat strip on the same side; '' otherwise (nothing said that the result does not
+    hold)."""
+    if len(ok) != 2 or not bf or not all(b.get('status') == 'FOUND' for b in bf):
+        return ''
+    sides = set()
+    for n, b in zip(ok, bf):
+        o = (lv[n].get('kiss_onset') or {}).get('bending') or {}
+        v, side, x = o.get('value'), o.get('rolls_touch'), b.get('bending_n_per_chock')
+        if o.get('status') != 'FOUND' or side not in ('below', 'above') or \
+                not isinstance(v, (int, float)) or not isinstance(x, (int, float)):
+            return ''
+        sides.add(x < v if side == 'below' else x > v)
+    if len(sides) != 1:
+        return ''
+    return (' At that bending the rolls still touch.' if sides.pop() else
+            ' At that bending the rolls no longer touch.')
+
+
 def _roll_stack_view(result):
     """SPEC23 packages 3, 4, 6-8 in plain words: the gauge across the width at both feedback
     levels (always together), the roll kiss, the onsets, bending and tilt, the edge."""
@@ -7243,16 +7537,23 @@ def _roll_stack_view(result):
                  + ').')
     if missing:
         text += ' ' + miss_words[:1].upper() + miss_words[1:] + '.'
-    # what this means for the mill: at most four lines, each a range over the two levels
+    # what this means for the mill: at most four lines, each a range over the two levels; the
+    # touching first, at the bending the states were computed with (the result's own value),
+    # then where it stops, then the bending for a flat strip
     meaning = []
+    bend = _kiss_bending(sec, states, ok)
+    at = (f'At the bending in use on this pass, '
+          f'{_span([b / 1e3 for b in bend], _signed_fmt(STEP_KN))} kN per chock, the work rolls '
+          if bend else 'The work rolls ')
     if all(touch):
-        meaning.append(f'The work rolls touch outside the strip with '
+        meaning.append(f'{at}touch outside the strip with '
                        f'{_span([k / 1e3 for k in kiss], _res_fmt(STEP_KN))} kN in total (both '
                        'sides).')
     elif not any(touch):
-        meaning.append('The work rolls stay apart outside the strip.')
+        meaning.append(f'{at}stay apart outside the strip.')
     else:
-        meaning.append('The work rolls touch outside the strip in one estimate only.')
+        meaning.append(f'{at}touch outside the strip in one estimate only.')
+    onset_at = len(meaning)
     bf = [lv[n].get('bending_for_flat_low_order') or {} for n in ok]
     bline = None
     if len(ok) == 2 and all(b.get('status') == 'FOUND' for b in bf):
@@ -7289,7 +7590,7 @@ def _roll_stack_view(result):
                   if tc.get('status') == 'ABOVE_THRESHOLD' else ''))
         bline = (bline + '; ' + lw_) if bline else lw_[:1].upper() + lw_[1:]
     if bline:
-        meaning.append(bline + '.')
+        meaning.append(bline + '.' + _flat_touch_words(lv, ok, bf))
     if len(ok) == 2:
         ons = [x for x in (_onset_words(k, (lv[ok[0]].get('kiss_onset') or {}).get(k),
                                         (lv[ok[1]].get('kiss_onset') or {}).get(k), all(touch))
@@ -7303,7 +7604,7 @@ def _roll_stack_view(result):
             if none_:
                 tail = '; '.join(none_)
                 line = (line + '; ' + tail) if line else tail[:1].upper() + tail[1:]
-            meaning.append(line + sym + '.')
+            meaning.insert(onset_at, line + sym + '.')       # before the bending for flat
     # the edge of the state the pass runs in: the full-length one when that model is in use
     et = [((lv[n].get('full_length') or {}).get('edge_tension') if states[n][0] == 'full'
            else lv[n].get('edge_tension')) or {} for n in ok]
@@ -8254,12 +8555,19 @@ def _cards_and_more(views, result, case=None):
              f'further choices in "{GROUP_TITLES[g]}"' for g in groups]
     text = ('More cards are possible with what you can add in step 3: ' + ', '.join(words)
             + '.') if more else ''
-    return cards, {'items': more, 'text': text}
+    # interface review package 2 (A8): the same, one entry per group, for a closed fold
+    by_group = [{'group': g, 'title': GROUP_TITLES[g],
+                 'in_use': bool((status.get(g) or {}).get('filled')),
+                 'what': [m['what'] for m in more if m['group'] == g]} for g in groups]
+    return cards, {'items': more, 'text': text, 'groups': by_group}
 
 
-def addon_sections(cards):
+def addon_sections(cards, status=None):
     """The add-on cards under one heading per input group (in the order of the groups), each
-    with a one-line summary: the takeaway of its first card."""
+    with a one-line summary: the takeaway of its first card. ``status`` (``addon_status`` of
+    the case): each heading says whether its group is one the person filled in (``in_use``);
+    a group left empty whose cards show because the starting point carries the data (the coil's
+    product rules of a worked example) is not something they added."""
     out = []
     home = {sp[0]: sp[2] for sp in CARD_SPECS}
     for gid, title, _, _ in ADDON_GROUPS:
@@ -8268,8 +8576,11 @@ def addon_sections(cards):
                     key=lambda c: home.get(c['id'], gid) != gid)
         if cs:
             real = [c for c in cs if not c.get('left_out')]
-            out.append({'group': gid, 'title': title, 'cards': [c['id'] for c in cs],
-                        'summary': (real or cs)[0]['takeaway']})
+            sec = {'group': gid, 'title': title, 'cards': [c['id'] for c in cs],
+                   'summary': (real or cs)[0]['takeaway']}
+            if status is not None:
+                sec['in_use'] = bool((status.get(gid) or {}).get('filled'))
+            out.append(sec)
     return out
 
 
@@ -8486,7 +8797,9 @@ def setup_input_model(case):
                       else '')
                 classes.append({'name': c['name'], 'plus_minus': ('±' + pm) if pm else '',
                                 'gauges': where, 'sources': list(c.get('sources') or []),
-                                'read_tag': c.get('read_tag') or ''})
+                                'read_tag': c.get('read_tag') or '',
+                                # where it was read, in plain words (the ids stay in the JSON)
+                                'provenance': _read_words(c.get('read_tag') or '')})
         except (ValueError, KeyError, TypeError):
             classes = []
     out = {'product_targets': {'filled': line is not None, 'summary': line or 'not filled in: '
@@ -8545,10 +8858,14 @@ def coil_run_input_model(case):
                  f'about {ALONG_COIL_ADDED_S["detailed"]} s to a detailed one'
                  + (' per pass' if each else '') + ' (measured on the development machine; '
                  'an estimate, not a promise).')
+        # the run bar's one line (finding 9): per kind of run, the seconds it adds
+        short = {k: f'Includes "Along the coil" (about {v} s more'
+                    + (' per pass' if each else '') + ').'
+                 for k, v in ALONG_COIL_ADDED_S.items()}
     else:
         coil = {'filled': False, 'needs': [],
                 'summary': 'not filled in: "Along the coil" is not computed'}
-        ready = ''
+        ready, short = '', {}
     ml_ = case.get('mill_limits') if isinstance(case.get('mill_limits'), dict) else {}
     bits = []
     for k, name in (('entry_reel_drive', 'unwind'), ('exit_reel_drive', 'rewind')):
@@ -8571,7 +8888,7 @@ def coil_run_input_model(case):
         speed = {'filled': False, 'summary': 'not filled in: the tool\'s own two friction ends '
                                              'only'}
     return {'coil_run': coil, 'reel_drives': reels, 'speed_law': speed,
-            'along_coil_ready': ready}
+            'along_coil_ready': ready, 'along_coil_ready_short': short}
 
 
 SECTION_WORDS = {'chatter': 'Chatter (roll-stack vibration) checks',
@@ -8675,12 +8992,85 @@ PASS_CODE = re.compile(r'[A-Z]{1,4}\d{1,2}')
 
 
 def gauge_words(entry_m, exit_m):
-    """'50 → 30 µm' below 0.1 mm, '2.2 → 1.4 mm' above."""
+    """'50 → 30 µm', '260 → 135 µm': a pass by its gauges, always in µm, as the charts and the
+    set-up views name it (review round 2 of package 2: one unit on a page)."""
     if entry_m is None or exit_m is None:
         return None
-    if max(entry_m, exit_m) < 1e-4:
-        return f'{_f3(round(entry_m * 1e6, 6))} → {_f3(round(exit_m * 1e6, 6))} µm'
-    return f'{_f3(round(entry_m * 1e3, 6))} → {_f3(round(exit_m * 1e3, 6))} mm'
+    return f'{_um_words(entry_m * 1e6)} → {_um_words(exit_m * 1e6)} µm'
+
+
+def _um_words(x):
+    """A gauge in µm: three significant figures, four from 1,000 µm (no digit of a mm gauge
+    such as 1.234 mm is lost)."""
+    x = round(x, 6)
+    return _fixed(x, 4 if abs(x) >= 1000 else 3)
+
+
+_MM_PASS = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?) → (\d+(?:\.\d+)?) mm\b')
+
+
+def um_pass_words(text):
+    """A pass named by its gauges in mm inside a sentence ('S1, 0.26 → 0.135 mm') in µm
+    ('S1, 260 → 135 µm'), each number with the significant figures it was written with."""
+    if not isinstance(text, str) or ' mm' not in text:
+        return text
+
+    def one(t):
+        return _fixed(round(float(t) * 1000, 6), max(1, _sig_digits(t)))
+    return _MM_PASS.sub(lambda m: f'{one(m.group(1))} → {one(m.group(2))} µm', text)
+
+
+# review round 2 of package 2: comparison signs and a bare "C" written after a temperature, in
+# words on the screen (the engine's text and the report keep them)
+_NUM_ = r'[+-]?\d+(?:\.\d+)?'
+_SIGN_WORDS = {'<=': 'at most', '≤': 'at most', '>=': 'at least', '≥': 'at least',
+               '<': 'below', '>': 'above'}
+# a sign that stands alone before a number: not inside a formula or a code name ("h<=0.5",
+# "T>=3"), not part of an arrow ("->", "=>", "<-")
+_SIGN = re.compile(r'(?<![\w<>=\-])(<=|>=|≤|≥|<|>)(?![=>\-])\s?(?=' + _NUM_ + r'(?![\w-]))')
+# "speed >= the critical speed": a two-character sign standing as a word between two words
+# (two letters at least on each side: "a <= b" stays a formula)
+_SIGN_WORD = re.compile(r'(?<=[a-z]{2} )(<=|>=|≤|≥) (?=[a-z]{2})')
+# "38-45 C" (a range of temperatures): a hyphen between two plain numbers, a bare C after them
+_C_RANGE = re.compile(r'(?<![\w.\-])(\d+(?:\.\d+)?)\s?[-–]\s?(\d+(?:\.\d+)?)\s?(C|um)(?![\w\-])')
+# "75 C": a plain number (not part of a code such as "S2" or "PT-T1") and a C that is a word
+# of its own (not "C1", not "C-frame", not "°C")
+_C_ONE = re.compile(r'(?<![\w.\-])(' + _NUM_ + r')\s?C(?![\w\-])')
+# "50 um": micrometres written without the µ sign
+_UM = re.compile(r'(?<![\w.\-])(' + _NUM_ + r')\s?um(?![\w\-])')
+
+
+def screen_signs(text):
+    """Text for the screen with "<= 75 C" as "at most 75 °C", "> 0.02" as "above 0.02",
+    "38-45 C" as "38 to 45 °C" and "50 um" as "50 µm". Only a sign standing before a number and a C standing after a
+    number are changed; formulas, code names, arrows and hyphenated words stay as written."""
+    if not isinstance(text, str):
+        return text
+    out = _C_RANGE.sub(lambda m: f'{m.group(1)} to {m.group(2)} '
+                       + ('°C' if m.group(3) == 'C' else 'µm'), text)
+    out = _C_ONE.sub(lambda m: f'{m.group(1)} °C', out)
+    out = _UM.sub(lambda m: f'{m.group(1)} µm', out)
+    out = _SIGN_WORD.sub(lambda m: 'is ' + _SIGN_WORDS[m.group(1)] + ' ', out)
+    return _SIGN.sub(lambda m: _SIGN_WORDS[m.group(1)] + ' ', out)
+
+
+def screen_text(text):
+    """Every on-screen string of a summary: passes in µm, signs and bare units in words."""
+    return screen_signs(um_pass_words(text))
+
+
+SCREEN_RAW_KEYS = ('observed', 'expected', 'criterion', 'engine_text', 'engine_texts',
+                   'engine_limitations', 'sources', 'read_tag')
+
+
+def _screen_walk(obj, fn):
+    """The same structure with ``fn`` applied to every string the page shows (engine records
+    and source ids left as they are)."""
+    if isinstance(obj, dict):
+        return {k: (v if k in SCREEN_RAW_KEYS else _screen_walk(v, fn)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_screen_walk(v, fn) for v in obj]
+    return fn(obj) if isinstance(obj, str) else obj
 
 
 def pass_names(case):
@@ -8693,6 +9083,11 @@ def pass_names(case):
     for r in case.get('schedule') or []:
         lab = r.get('label')
         if not lab:
+            continue
+        if lab in CASE_PASS_LABELS:
+            # by pass identity, never by label (as the route friction rows): in the engine's
+            # text 'case pass' is the pass under study, so a schedule row labelled the same way
+            # never renames it; that row is named by its own gauges where it is listed by index
             continue
         w = gauge_words(r.get('entry_thickness_m'), r.get('exit_thickness_m')) or lab
         if ALTERNATIVE.search(lab):
@@ -8763,7 +9158,38 @@ SETUP_EXAMPLES = (
      'opens at once; a quick check took about 20 s and a detailed one about 43 s on the '
      'development machine.'),
 )
+# Interface review package 3 (finding 5): the line under the two cards of the front screen; each
+# link opens its worked example on its own way in (shown only when the example is available)
+FRONT_EXAMPLES_LEAD = 'or look at a worked example:'
+FRONT_EXAMPLES = (('example_battery_foil', 'bands on battery foil'),
+                  ('example_setup_check', 'checking the battery-foil route'),
+                  ('example_along_coil', 'following the battery-foil pass along its coil'))
+# SPEC24 package 10 review (finding 9): the questions of the pass that say "where the bands show"
+# are worded for the set-up path there, in the fields and in their error texts
+SETUP_WORDINGS = {'entry_gauge': 'Entry gauge of the pass under study',
+                  'exit_gauge': 'Exit gauge of the pass under study'}
+
+
+def way_words(text, way_in):
+    """An error or notice text in the words of the way in: on the set-up path the questions of
+    ``SETUP_WORDINGS`` are named as the set-up path names them."""
+    if way_in != 'setup' or not isinstance(text, str):
+        return text
+    for qid, w in SETUP_WORDINGS.items():
+        text = text.replace(QUESTION_BY_ID[qid].wording, w)
+    return text
+
+
+# and the key mill values whose help speaks of bands' stripes, said for a set-up check
+SETUP_HELPS = {
+    'spray_htc': 'Not pinned down in the literature: 2500-4300 W/(m²·K) simulated for kerosene '
+                 'on a work roll. The roll\'s temperature differences across the width fall as it '
+                 'rises.',
+    'strip_heat_share': 'An assumption unless measured; the only measured foil-mill value is '
+                        '11-33 %. The roll\'s temperature differences across the width scale '
+                        'with the heat going into the rolls.'}
 SETUP_WORDS = {
+    'wordings': SETUP_WORDINGS, 'helps': SETUP_HELPS,
     'route_help': 'The passes in rolling order; the last one makes the product. Each pass is '
                   'checked as its own case.',
     'route_wording': 'The passes of the route, in rolling order',
@@ -8903,7 +9329,7 @@ def _row_view(row, sc_, label, names, weakest=None):
                        + (f'. Sources: {", ".join(src["sources"])}' if src.get('sources') else '')
                        + (f', read as {src["read_tag"]}' if src.get('read_tag') else '') + '.')
     name = row.get('plain_name') or row.get('name') or ''
-    margin = breport._sc_margin(row)
+    margin = _sc_margin_plain(row)
     value, limit = _value_words(row), _limit_words(row)
     og = breport.SC_ORIGIN_WORDS.get(origin or '', '')
     tip = (f'{name}: {value}; limit {limit}' + (f' ({og}' + (f': {source}' if source else '')
@@ -9026,6 +9452,33 @@ def friction_lines(fs, rf_row=None, preset_pass=False, marks=True):
             'details': [clean(d) for d in details if d]}
 
 
+def _sc_margin_plain(row):
+    """The report's margin words of a set-up row ('outside by 3.19 kN (19 % of the limit)'). The
+    report gives the share only up to 100 % of the limit; past that the page says so in the
+    same place ('(over 100 % of the limit)'), so a line without a share never reads as one left
+    out by mistake. Outside a single limit only (room and a range of limits keep the report's
+    words); the share is the result's own ``margin_fraction``; a bending (the roll kiss) has
+    none."""
+    m = breport._sc_margin(row)
+    if not m.startswith('outside by ') or '% of the limit' in m or \
+            row.get('class_id') in breport.SC_KISS or row.get('limit_range'):
+        return m
+    mr = row.get('margin_range')
+    if mr and mr[0] != mr[1]:
+        fr = row.get('margin_fraction_range') or []
+        a, b = sorted(mr[:2])
+        if len(fr) == 2 and a * b > 0 and all(breport._ok(x) for x in fr) and \
+                any(abs(x) > 1 for x in fr):
+            lo = min(abs(x) for x in fr)
+            return m + (' (over 100 % of the limit)' if lo > 1 else
+                        f' ({breport._g3(100 * lo)} % to over 100 % of the limit)')
+        return m
+    f = row.get('margin_fraction')
+    if row.get('margin') and breport._ok(f) and abs(f) > 1:
+        return m + ' (over 100 % of the limit)'
+    return m
+
+
 def _ends_lines(row):
     """A row whose status differs between the two ends of the friction range (SPEC26 A5 (c)):
     one short line per end, the friction, the status and the margin there."""
@@ -9036,7 +9489,7 @@ def _ends_lines(row):
     for e in fr['ends']:
         er = dict(e.get('row') or {}, class_id=row.get('class_id'))
         kind, w = _sv_kind_words(er)
-        m = breport._sc_margin(er) or ('by an amount not known'
+        m = _sc_margin_plain(er) or ('by an amount not known'
                                        if er.get('margin_outside_amount_not_known') else '')
         out.append({'kind': kind, 'friction': _fric(e.get('friction')),
                     'text': clean(f'At friction {_fric(e.get("friction"))}: {w}'
@@ -9067,6 +9520,17 @@ def _counts(rows):
 
 def _takeaway(row, sc_, label, names):
     kind, t = breport._sc_takeaway(row, sc_, label, names)
+    # the share past 100 % of the limit, said where the report's sentence gives the margin (the
+    # same words as the row's margin on the page)
+    m0, m1 = breport._sc_margin(row), _sc_margin_plain(row)
+    if m1 != m0 and m1.startswith(m0):
+        tail = m0[len('outside by '):] if m0.startswith('outside by ') else m0
+        for lead in (', by ', ', '):
+            i = t.find(lead + tail)
+            if i >= 0:
+                j = i + len(lead + tail)
+                t = t[:j] + m1[len(m0):] + t[j:]
+                break
     return kind, clean(t)
 
 
@@ -9092,6 +9556,7 @@ def setup_view(result):
     origins = (value_origins(result['inputs'])
                if any(isinstance(n, str) and n.startswith(ORIGIN_NOTE) for n in notes) else {})
     rf_rows = scheck.route_friction_rows(result)
+    closest_rows = {}
     for p in sc_.get('passes') or []:
         names = breport._sc_names(sc_, p['label'], result)
         w = p.get('weakest') or {}
@@ -9102,7 +9567,7 @@ def setup_view(result):
         fric = None
         if isinstance(fs, dict):
             fric = friction_lines(
-                fs, scheck._rf_row(rf_rows, {'label': p['label'],
+                fs, scheck._rf_row(rf_rows, {'label': p['label'], 'row_index': p.get('row_index'),
                                              'is_case_pass': bool(p.get('is_case_pass'))}),
                 preset_pass=bool(p.get('is_case_pass')) and fs.get('source') == 'entered'
                 and origins.get('pass.friction_coefficient') == 'preset')
@@ -9117,10 +9582,12 @@ def setup_view(result):
                     None)
         closest = None
         if wrow is not None:
+            closest_rows[p['label']] = next(
+                (rv for rv, r in zip(rows, p.get('rows') or []) if r is wrow), None)
             k, t = _takeaway(wrow, sc_, p['label'], names)
             closest = {'kind': k, 'words': breport.SC_KINDS[k], 'text': t,
                        'name': clean(wrow.get('plain_name') or ''),
-                       'margin': clean(breport._sc_margin(wrow))}
+                       'margin': clean(_sc_margin_plain(wrow))}
         mr = p.get('model_range') or {}
         doubt = ('Doubtful: ' + '; '.join(mr.get('reasons') or []) + '.'
                  if mr.get('status') == 'OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL' else '')
@@ -9180,6 +9647,8 @@ def setup_view(result):
                       f'{rw["closest"]["name"][:1].lower()}{rw["closest"]["name"][1:]}, '
                       f'{rw["closest"]["margin"]}.')
     left = rt.get('left_out') or []
+    screen = setup_screen_headline(final, closest_rows.get(final['label']) if final else None,
+                                   head)
     return _no_verdict_words({
         'available': True, 'statement': SETUP_STATEMENT,
         'product': {'id': pr.get('id'), 'name': pr.get('name') or ''},
@@ -9190,8 +9659,10 @@ def setup_view(result):
                   else None, 'left_out': [_short(x) for x in left],
                   'rule': ('the route as entered' if 'route_labels' in (rt.get('rule') or '')
                            else clean(rt.get('rule') or '')),
-                  'doubled_words': (dbl[:1].upper() + dbl[1:] + '.') if dbl else ''},
+                  'doubled_words': (dbl[:1].upper() + dbl[1:] + '.') if dbl else '',
+                  'line': route_count_line(len(rt.get('checked_labels') or []), len(left))},
         'headline': {'text': head, 'route_note': route_note,
+                     'short': screen['short'], 'conditions': screen['conditions'],
                      'kind': final['closest']['kind'] if final and final['closest']
                      else 'no_comparison'},
         'passes': passes, 'default_pass': final['label'] if final else None,
@@ -9317,7 +9788,7 @@ def _moves_view(sv, sc_, result):
             items.append({'name': clean(m.get('plain_name') or ''), 'pass_name':
                           m.get('pass_name') or '', 'short': _short(m.get('label')),
                           'kind': kind, 'status_words': w_,
-                          'margin': clean(breport._sc_margin(row)) if row else '',
+                          'margin': clean(_sc_margin_plain(row)) if row else '',
                           'moved_by': by, 'apart': [clean(g) for g in gaps],
                           'sentence': clean(breport.sc_plain(m.get('sentence') or '', names))})
         if items:
@@ -9952,8 +10423,11 @@ def along_coil_view(result):
             sents, n2 = _ac_texts((part or {}).get('sentences') if isinstance(part, dict)
                                   else [])
             needs += [x for x in n2 if x['question'] not in [y['question'] for y in needs]]
+            part_ = ((p.get('reels') or {}).get('main_drive') if key == 'main_drive'
+                     else p.get(key))
             lines.append({'id': key, 'title': breport.AC_TITLES[key], 'kind': kind,
                           'words': breport.AC_KINDS[kind], 'text': breport._cap(t),
+                          'fact': ac_fact(key, kind, part_ if isinstance(part_, dict) else {}),
                           'needs': needs, 'sentences': sents,
                           'blocks': AC_LINE_DETAILS[key](p)})
         st = p.get('speed_states') or {}
@@ -10026,7 +10500,8 @@ def sensitivity_plan(case, result, passes='last_checked'):
             other += 4 * (len(ends) - 1)
             checks += 2 * len(ends) * (nxt if s['name'] == 'reduction' else 1)
     first = len(jobs)
-    return {'passes': [scheck.pass_name(e['label'], e['p']['src']) if e.get('p') else e['label']
+    return {'passes': [scheck.pass_name(e['label'], e['p']['src'],
+                                        e['p'].get('is_case_pass')) if e.get('p') else e['label']
                        for e in ents],
             'first': first, 'other_ends': other, 'checks_at_most': checks,
             'low': first + other, 'high': first + other + checks,
@@ -10045,6 +10520,55 @@ def _span_time(lo, hi):
         return f'{int(round(lo))} s to {max(2, int(round(hi / 60)))} minutes'
     a, b = max(1, int(round(lo / 60))), max(2, int(round(hi / 60)))
     return f'{a} to {max(a + 1, b)} minutes'
+
+
+# Interface review package 3 (finding 4): the expected time of a run on its waiting view, from
+# the app's own records only: the time the last finished run of the same kind and depth took,
+# or, for the second step of a set-up check with no such run yet, the estimate its offer formed
+# from the time the table took. ``full_s`` is where the page's bar is full; past it the bar
+# holds short of full and the page shows ``late``.
+def wait_estimate(seconds=None, basis=None):
+    if basis == 'last' and _isnum(seconds) and seconds > 0:
+        return {'full_s': float(seconds), 'basis': 'last',
+                'text': f'About {_seconds(seconds)} on the last run of this kind.',
+                'late': 'Taking longer than last time.'}
+    if (basis == 'plan' and isinstance(seconds, (list, tuple)) and len(seconds) == 2
+            and all(_isnum(x) and x > 0 for x in seconds)):
+        lo, hi = sorted(float(x) for x in seconds)
+        return {'full_s': hi, 'basis': 'plan',
+                'text': f'Roughly {_span_time(lo, hi)}, estimated from the time the table took.',
+                'late': 'Taking longer than estimated.'}
+    return {'full_s': None, 'basis': None, 'text': 'First run of this kind: no estimate yet.',
+            'late': None}
+
+
+def _answer_words(q, v):
+    """A short value of one answer for a run's name ("exit speed 700 m/min"); None when it has
+    no short form (a choice or yes/no, whose wording is a question; a list, a text, positions)."""
+    if q.kind == 'number' and _isnum(v) and not isinstance(v, bool):
+        return f'{v:.4g}' + (f' {unit_label(q.unit)}' if unit_label(q.unit) else '')
+    return None
+
+
+def example_change_words(example_answers, answers, at_most=2):
+    """Interface review package 3 (A10): what a run of a worked example changed, for its name in
+    "Previous runs" ("exit speed 700 m/min"): the questions whose answer differs from the
+    example's own, when there are one to ``at_most`` of them and each is a number; else None
+    (the app cannot say it in a few words, or nothing changed)."""
+    a = (example_answers or {}).get('values') or {}
+    b = (answers or {}).get('values') or {} if isinstance(answers, dict) else {}
+    # an answer left out of the set is the example's own (the case keeps its value)
+    changed = [qid for qid in sorted(b) if qid in QUESTION_BY_ID and a.get(qid) != b[qid]]
+    if not changed or len(changed) > at_most:
+        return None
+    out = []
+    for qid in changed:
+        q = QUESTION_BY_ID[qid]
+        w = _answer_words(q, b.get(qid))
+        if w is None:
+            return None
+        out.append(q.wording[:1].lower() + q.wording[1:] + ' ' + w)
+    return ', '.join(out)
 
 
 def sensitivity_offer(result, case, elapsed_s):
@@ -10089,13 +10613,389 @@ def sensitivity_offer(result, case, elapsed_s):
             f'At that pace the whole step takes roughly {total}, the table again included: an '
             'estimate from this run, not a promise. You can leave the page; the run stays under '
             'Previous runs.')
-    return {'passes': plan['passes'], 'states_low': plan['low'], 'states_high': plan['high'],
+    text = um_pass_words(text)
+    return {'passes': [um_pass_words(x) for x in plan['passes']],
+            'states_low': plan['low'], 'states_high': plan['high'],
             'first': plan['first'], 'other_ends': plan['other_ends'],
             'checks_at_most': plan['checks_at_most'], 'workers': w,
             'table_s': elapsed_s, 'table_passes': n_table,
             'estimate_s': [elapsed_s + lo_s, elapsed_s + hi_s],
             'extra_s': [lo_s, hi_s], 'text': text,
-            'total': total, 'button': f'Compute what moves it (roughly {total})'}
+            'total': total, 'button': f'Compute what moves it (roughly {total})',
+            'short': offer_short(total)}
+
+
+# ============================================================================= screen sentences
+# Interface review package 2 (docs/dev/gap-implementation/ux-review-2026-11.md, findings 2, 3, 7,
+# A6, A8, B3, C1): shorter sentences for the screen, formed here from the same values as the full
+# ones. The full sentences stay in their keys: the engineering report, the printout and the
+# stored runs keep them; nothing in the engine result changes.
+NOTES_SHOWN_MAX = 5
+# notes that say the same thing in other words: shown as one note on the screen (each flag stays
+# in the result and in the report); [D, review package 2: analyst choice of the groups]
+FLAG_MERGES = (
+    (('EXPERIMENTAL_MATTRESS_FOIL_MODEL', 'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+      'DERIVED_BY_EXPERIMENTAL_MATTRESS_MODEL', 'MATTRESS_REGIME_FOIL'),
+     'At this foil gauge the roll gap comes from the experimental foil model, which has no '
+     'benchmark: its numbers (roll force, forward slip and what is computed from them) are '
+     'order of magnitude only.',
+     'Treat the model parts of the result as rough; lean on the observations.'),
+)
+
+
+def needs_action(what_to_do):
+    """True when a note asks the reader to do or avoid something (not "No action ...")."""
+    t = (what_to_do or '').strip().lower()
+    return bool(t) and not t.startswith('no action')
+
+
+def _plural(n, one, many=None):
+    return f'{n} {one if n == 1 else (many or one + "s")}'
+
+
+# review round 2 of package 2: the order of the notes that ask for something. The engine's flags
+# carry no severity, level or kind (``band_diagnosis`` gives a name only), so the rank is read
+# from the note's own words, one rule for both ways in.
+NOTE_RANK_WORDS = (
+    # 0: the note says a shown result is unreliable or rough: read it differently
+    (0, re.compile(r'\bdo not (lean|use|act|read|rely)\b|\brough\b|order of magnitude|'
+                   r'\bwith caution\b|\bnot (modelled|modeled|reliable)\b|\bsign only\b|'
+                   r'\bsigns of the parts\b|several times larger|\bas indicative\b|'
+                   r'\bas a range\b|\bas open-gap values\b|\bnot as this mill\b', re.I)),
+    # 2: the note points to another part of the page
+    (2, re.compile(r'^(see |look at the rows|read the [\w -]+ table\b|read\b[^;]*\bin the '
+                   r'[\w -]+ table\b)', re.I)),
+)
+NOTE_RANK_WORDS_ON = ('what_to_do', 'text')       # where rank 0 is looked for; rank 2: what to do
+NOTE_RANKS = {0: 'a result to read differently', 1: 'a check or a value to give',
+              2: 'a pointer to another part of the page'}
+
+
+def note_rank(note):
+    """The rank of a note that asks for something: 0 when it tells the user that a result is
+    unreliable or rough ("Do not lean on ...", "Treat ... as rough / with caution", "order of
+    magnitude only", "not modelled / not reliable"), 2 when it only points to another part of
+    the page ("See the zone table ...", "Read the set-up table ..."), 1 for the rest (a check
+    to make or a value to give). A note that asks for nothing ranks 3."""
+    if not note.get('action'):
+        return 3
+    todo = note.get('what_to_do') or ''
+    if NOTE_RANK_WORDS[0][1].search(todo) or NOTE_RANK_WORDS[0][1].search(note.get('text') or ''):
+        return 0
+    if NOTE_RANK_WORDS[1][1].search(todo.strip()):
+        return 2
+    return 1
+
+
+def trust_notes(flags_plain):
+    """The notes of "How far to trust this" for the screen: notes that say the same thing merged
+    into one; the notes that ask for something ranked by ``note_rank`` (the result's order kept
+    inside a rank), at most ``NOTES_SHOWN_MAX`` of them shown; the rest behind one fold line that
+    counts them truthfully, in two groups: those that ask for something (ranked) and those that
+    need no action. Each note keeps the flags it stands for and its rank."""
+    notes, seen = [], {}
+    merged_of = {f: i for i, (fs, _, _) in enumerate(FLAG_MERGES) for f in fs}
+    present = {f['flag'] for f in flags_plain}
+    for f in flags_plain:
+        gi = merged_of.get(f['flag'])
+        if gi is not None and len(present & set(FLAG_MERGES[gi][0])) > 1:
+            key = ('merge', gi)
+            if key in seen:
+                notes[seen[key]]['flags'].append(f['flag'])
+                continue
+            seen[key] = len(notes)
+            notes.append({'text': FLAG_MERGES[gi][1], 'what_to_do': FLAG_MERGES[gi][2],
+                          'flags': [f['flag']], 'described': True})
+            continue
+        key = ('text', f['text'], f['what_to_do'])
+        if f.get('described', True) and key in seen:          # word for word the same note
+            notes[seen[key]]['flags'].append(f['flag'])
+            continue
+        seen[key] = len(notes)
+        notes.append({'text': f['text'], 'what_to_do': f['what_to_do'], 'flags': [f['flag']],
+                      'described': f.get('described', True)})
+    for n in notes:
+        n['action'] = bool(n['described']) and needs_action(n['what_to_do'])
+        n['rank'] = note_rank(n)
+    ranked = sorted(notes, key=lambda n: n['rank'])            # stable: the result's order kept
+    act = [n for n in ranked if n['action']]
+    shown = act[:NOTES_SHOWN_MAX]
+    folded_action = act[NOTES_SHOWN_MAX:]
+    folded_quiet = [n for n in ranked if not n['action']]
+    folded = folded_action + folded_quiet
+    line = ''
+    if folded:
+        head = _plural(len(folded), 'more note' if shown else 'note') + ' on this case'
+        parts = []
+        if folded_action:
+            parts.append(f'{len(folded_action)} '
+                         + ('asks' if len(folded_action) == 1 else 'ask') + ' for something')
+        if folded_quiet:
+            parts.append(f'{len(folded_quiet)} '
+                         + ('needs' if len(folded_quiet) == 1 else 'need') + ' no action')
+        line = f'{head}: ' + ', '.join(parts)
+    return {'shown': shown, 'folded': folded, 'folded_action': folded_action,
+            'folded_quiet': folded_quiet, 'fold_line': line, 'total': len(notes),
+            'flags': len(flags_plain), 'action': len(act)}
+
+
+FITS = ('CONSISTENT_LEADING', 'CONSISTENT')
+CHANGE_LINE_MAX = 4
+
+
+def change_line(old, new):
+    """One line on what changed in the shortlist between two summaries of the same case (the
+    run before and after an update): scores that moved and causes that newly fit or no longer
+    fit, in the new order; "Nothing in the shortlist changed." when nothing did."""
+    before = {c['id']: c for c in old['causes']}
+    short = set(new.get('shortlist_ids') or [c['id'] for c in new['causes']])
+    parts = []
+    for c in sorted(new['causes'], key=lambda x: x['rank']):
+        b = before.get(c['id'])
+        if b is None:
+            continue
+        was, now = b['standing'] in FITS, c['standing'] in FITS
+        if c['id'] not in short and was == now:
+            continue
+        bits = []
+        if b['score'] != c['score']:
+            bits.append(f'{b["score"]} → {c["score"]}')
+        if was and not now:
+            bits.append('no longer fits')
+        elif now and not was:
+            bits.append('now fits best' if c['standing'] == 'CONSISTENT_LEADING'
+                        else 'now fits')
+        elif c['standing'] == 'CONSISTENT_LEADING' != b['standing']:
+            bits.append('now fits best')
+        elif b['standing'] == 'CONSISTENT_LEADING' != c['standing']:
+            bits.append('no longer fits best')
+        if bits:
+            parts.append(f'{c["name"]} ' + ', '.join(bits))
+    if not parts:
+        out = 'Nothing in the shortlist changed.'
+    else:
+        more = len(parts) - CHANGE_LINE_MAX
+        out = ('What changed: ' + '; '.join(parts[:CHANGE_LINE_MAX])
+               + (f'; and {_plural(more, "more cause")}' if more > 0 else '') + '.')
+    lv = {'LOW': 'low', 'MODERATE': 'moderate', 'FAIR': 'fair'}
+    if old['trust']['level'] != new['trust']['level']:
+        out += (f' Trust level {lv.get(old["trust"]["level"], "")} → '
+                f'{lv.get(new["trust"]["level"], "")}.')
+    return out
+
+
+def check_answered(case, origins, qids):
+    """True when every question of a "what to check next" item already has an answer in the
+    case (a mill value only when it is the person's own, not the typical value)."""
+    if not qids:
+        return False
+    for qid in qids:
+        q = QUESTION_BY_ID.get(qid)
+        if q is None or _empty(_get(case, q.key)):
+            return False
+        if q.origin_tracked and (origins or {}).get(q.key, 'preset') == 'preset':
+            return False
+    return True
+
+
+SCREEN_HEADLINE_WORDS = 20      # the bold set-up headline on the screen: at most this many words
+
+
+def _pass_words(pass_name):
+    a, sep, b = (pass_name or '').partition(', ')
+    return f'{a} ({b})' if sep and b else (pass_name or '')
+
+
+def _row_short_name(name):
+    n = (name or '').split(' (')[0].split(' against ')[0].strip()
+    return n[:1].lower() + n[1:] if n[1:2].islower() else n
+
+
+def word_count(text):
+    return len((text or '').split())
+
+
+def setup_screen_headline(final, rv, head):
+    """The set-up headline for the screen: one short sentence (at most
+    ``SCREEN_HEADLINE_WORDS`` words) naming the pass, the closest row, its value against its
+    limit and the status word; the row's conditions on their own line. Formed from the row
+    the table shows (the same words and numbers)."""
+    if not final:
+        return {'short': head.split('. ')[0].rstrip('.') + '.', 'conditions': ''}
+    pw = _pass_words(final['pass_name'])
+    c = final.get('closest')
+    if not c:
+        t = f'{pw}: no margin against an entered or published limit.'
+        return {'short': t if word_count(t) <= SCREEN_HEADLINE_WORDS else
+                f'{final["short"]}: no margin against a limit.', 'conditions': ''}
+    nm = _row_short_name(c['name'])
+    cands = []
+    if rv and re.search(r'\d', rv.get('value') or '') and rv.get('limit'):
+        cands.append(f'{pw}: {nm} {rv["value"]} against {rv["limit"]}: {c["words"]}.')
+    cands += [f'{pw}: {nm}: {c["words"]}.', f'{final["short"]}: {nm}: {c["words"]}.',
+              f'{final["short"]}: {c["words"]}.']
+    short = next(t for t in cands if word_count(t) <= SCREEN_HEADLINE_WORDS)
+    return {'short': short, 'conditions': (rv or {}).get('condition') or ''}
+
+
+def route_count_line(checked, left_out):
+    """'5 passes checked, 2 left out' (the route line of the set-up result's top)."""
+    t = _plural(checked, 'pass', 'passes') + ' checked'
+    return t + (f', {left_out} left out' if left_out else '')
+
+
+OFFER_SHORT = ('Takes roughly {total}. Shows which settings move the closest limits and how far '
+               'each can go.')
+
+
+def offer_short(total):
+    return OFFER_SHORT.format(total=total)
+
+
+def _minutes(t):
+    return f'{scheck._g(t / 60.0)} min' if t > 120.0 else f'{scheck._g(t)} s'
+
+
+def _ac_fact_timeline(part, kind):
+    from . import coil_course as cc
+    if part.get('status') not in cc.TIMELINE_STATUSES:
+        return ''
+    t = f'{_minutes(part["total_time_s"])} in all'
+    steady = next((p for p in part.get('phases') or [] if p.get('phase') == 'steady'), None)
+    if steady and part.get('status') == 'COMPUTED':
+        return (t + f', {scheck.q(steady["exit_length_share"], "fraction")} of the strip at '
+                f'{scheck._g(part["run_speed_m_s"])} m/s')
+    if part.get('peak_exit_speed_m_s') is not None:
+        return t + ', the run speed is not reached'
+    return t
+
+
+def _ac_fact_states(part, kind):
+    from . import coil_states as cs
+    if part.get('status') != 'COMPUTED':
+        return ''
+    ends = part.get('ends') or []
+    held = [e for e in ends if e == 'friction_held' and cs.held_end_sentence(part) is not None]
+    other = [e for e in ends if e not in held]
+    for end in other:
+        ok = [x for x in (part.get('states') or {}).get(end) or [] if breport._ac_ok(x)]
+        if not ok:
+            continue
+        lo = ok[0]
+        g = (lo.get('held_screw') or {}).get('gap_open') or {}
+        tail = ', under one of the friction assumptions' if len(ends) > 1 else ''
+        if g.get('status') == 'COMPUTED' and lo['exit_speed_m_s'] < part['run_speed_m_s']:
+            return (f'At {scheck._g(lo["exit_speed_m_s"])} m/s the strip comes out '
+                    f'{cs.change_words(g["change_fraction"])} with the gap open{tail}')
+        return f'Lowest speed with a state: {scheck._g(lo["exit_speed_m_s"])} m/s{tail}'
+    if held and not other:
+        return 'Friction held: nothing changes with speed'
+    return 'No state below the run speed' if other else ''
+
+
+def _ac_fact_reels(part, kind):
+    from . import mill_limits as ml
+    from . import reel_budget as rbm
+    if part.get('status') != 'COMPUTED':
+        return ''
+    ev = []
+    for name in ('unwind', 'rewind'):
+        r = (part.get('reels') or {}).get(name) or {}
+        if r.get('status') != 'COMPUTED':
+            continue
+        for pt in r.get('points') or []:
+            ev += [(c, name) for c in pt.get('checks') or [] if c['status'] in rbm.EVALUATED]
+    if ev:
+        c, name = min(ev, key=lambda x: (x[0]['margin_fraction'] if x[0]['margin_fraction']
+                                         is not None else math.inf))
+        what = rbm.LIMIT_WORDS.get(c['check'], 'limit')
+        t = (f'{name[:1].upper()}{name[1:]} reel, {what}: {scheck.q(c["value"], c["unit"])} '
+             f'of {scheck.q(c["limit"], c["unit"])}')
+        if c['status'] == ml.WITHIN:
+            return t + ', ' + (f'{scheck.q(abs(c["margin_fraction"]), "fraction")} left'
+                               if c.get('margin_fraction') is not None else
+                               f'{scheck.q(abs(c["margin"]), c["unit"])} left')
+        return t + f', outside by {scheck.q(abs(c["margin"]), c["unit"])}'
+    # nothing was checked against a reel-drive limit: the row's status says "not assessed", so
+    # the fact says what is missing; a slack strip the tool computed stays in the opened row,
+    # with its conditions (without inertia compensation, the phase)
+    return 'Reel-drive limits not entered: the reel motors are not checked'
+
+
+def _ac_fact_main(part, kind):
+    from . import mill_limits as ml
+    if part.get('status') != 'COMPUTED':
+        return ''
+    ev = [c for rows in (part.get('ends') or {}).values() for r in rows
+          for c in r.get('checks') or [] if c['status'] in (ml.WITHIN, ml.OUTSIDE)]
+    if not ev:
+        return 'No entered limit checked'
+    c = min(ev, key=lambda x: (x['margin_fraction'] if x['margin_fraction'] is not None
+                               else math.inf))
+    t = f'{scheck.q(c["value"], c["unit"])} of {scheck.q(c["limit"], c["unit"])}'
+    if c['status'] == ml.WITHIN:
+        return t + ', ' + (f'{scheck.q(abs(c["margin_fraction"]), "fraction")} left'
+                           if c.get('margin_fraction') is not None else
+                           f'{scheck.q(abs(c["margin"]), c["unit"])} left')
+    return t + f', outside by {scheck.q(abs(c["margin"]), c["unit"])}'
+
+
+def _ac_fact_crown(part, kind):
+    if part.get('status') != 'COMPUTED':
+        return ''
+    rng = part.get('range_n_per_chock')
+    if kind in ('within', 'close'):
+        cs_ = []
+        for e in (part.get('by_end') or {}).values():
+            if e.get('status') != 'COMPUTED':
+                continue
+            for lv in (e.get('levels') or {}).values():
+                k, ca = breport._ac_crown_level(lv, rng)
+                if ca and ca.get('margin_n_per_chock') is not None:
+                    cs_.append(ca)
+        if cs_:
+            ca = min(cs_, key=lambda x: abs(x['margin_n_per_chock']))
+            return (f'Within the bender range; closest '
+                    f'{scheck.q(abs(ca["margin_n_per_chock"]), "N")} per chock from its '
+                    f'{ca["nearer_end"]} end')
+        return 'Within the bender range'
+    if kind == 'outside':
+        return 'Outside the bender range at some times'
+    if kind == 'depends':
+        return 'Within or outside the bender range, depending on the friction'
+    return 'No bender range entered' if not rng else 'Not assessed at some times'
+
+
+def _ac_fact_tail(part, kind):
+    if part.get('status') != 'COMPUTED':
+        return ''
+    tol = part.get('tolerance') or {}
+    if kind in ('within', 'close', 'outside', 'depends') and \
+            tol.get('limit_fraction') is not None:
+        lim = '±' + scheck.q(tol['limit_fraction'], 'fraction')
+        return {'within': f'The gauge stays within {lim} at the tail',
+                'close': f'The gauge stays within {lim} at the tail, with little to spare',
+                'outside': f'The gauge leaves {lim} at the tail',
+                'depends': f'Within or outside {lim} at the tail, depending on the '
+                           'friction and the estimate'}[kind]
+    t = breport.AC_TAIL_NOT_COMPARED.get(tol.get('status'), 'not compared with the tolerance')
+    return t[:1].upper() + t[1:]
+
+
+AC_FACTS = {'timeline': _ac_fact_timeline, 'speed_states': _ac_fact_states,
+            'reels': _ac_fact_reels, 'main_drive': _ac_fact_main, 'crown': _ac_fact_crown,
+            'tail': _ac_fact_tail}
+
+
+def ac_fact(key, kind, part):
+    """One fact for the closed row of "Along the coil" (C1), from the values of the row's own
+    part (the long sentence stays in the opened row); '' when the part is not computed (the
+    row then shows its own first sentence: what it needs)."""
+    try:
+        t = AC_FACTS[key](part or {}, kind)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+        return ''
+    return clean(t) if t else ''
 
 
 SETUP_FLAGS = scheck.TOP_FLAGS + (ssens.STATE_FAILED_FLAG, ssens.LINK_FLAG, ssens.HEATERS_FLAG,
@@ -10124,12 +11024,14 @@ def setup_summary(result, case=None):
            'setup_view': sv, 'setup_sensitivity_view': setup_sensitivity_view(result),
            'along_coil_view': along_coil_view(result),
            'flags_plain': _flags_plain(result),
+           'notes_screen': trust_notes(_flags_plain(result)),
            'limitations': list(SETUP_STANDING),
            'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
                                                              'exit_thickness_m', 'width_m',
                                                              'exit_speed_m_s')},
            'product': result['inputs']['material'].get('product'),
            'roll_gap_failed': bool(result.get('bite_error'))}
+    out = _screen_walk(out, screen_text)
     json.dumps(out, allow_nan=False)
     return out
 
@@ -10146,7 +11048,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     case = case if case is not None else result['inputs']
     origins = value_origins_ if value_origins_ is not None else value_origins(case)
     own = (not case.get('synthetic', True)) if own_mill is None else own_mill
-    causes = [_cause(h) for h in result['hypotheses']]
+    edge = strip_edge_m(result['inputs'])
+    causes = [_cause(h, edge) for h in result['hypotheses']]
     names = {c['id']: c['name'] for c in causes}
     obs = result['inputs']['observation']
     fam = _observed_family(result)
@@ -10174,7 +11077,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         for key, ids in NEXT_CHECK_MAP:
             if key in line:
                 qs += [q for q in ids if q not in qs]
-        checks.append({'text': words(line), 'questions': qs, 'mapped': bool(qs)})
+        checks.append({'text': screen_signs(words(line)), 'questions': qs, 'mapped': bool(qs),
+                       'answered': check_answered(case, origins, qs)})
     out = {
         'schema': SCHEMA, 'status': result['status'],
         'status_words': 'Screening result from a model that has not been compared with plant '
@@ -10193,6 +11097,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'trust': _trust(result, causes, origins, own, asked, answered),
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
         'flags_plain': _flags_plain(result),
+        'notes_screen': trust_notes(_flags_plain(result)),
         'strip_view': _strip_view(result),
         'along_view': _along_view(result, names),
         'gauge_view': _gauge_view(result),
@@ -10232,7 +11137,12 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     for k in PASS_VIEWS:
         out[k] = _rename_passes(out[k], names, codes)
     out['addon_cards'], out['addon_more'] = _cards_and_more(out, result, case)
-    out['addon_sections'] = addon_sections(out['addon_cards'])
+    try:
+        status = addon_status(case if case is not None else result['inputs'])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        status = None
+    out['addon_sections'] = addon_sections(out['addon_cards'], status)
+    out = _screen_walk(out, screen_text)
     json.dumps(out, allow_nan=False)
     return out
 
@@ -10263,4 +11173,5 @@ def compare_summaries(old, new):
         trust = f'Trust level {old["trust"]["level"]} -> {new["trust"]["level"]}'
     return {'changes': changes, 'trust': trust,
             'text': ('; '.join(x['text'] for x in changes[:6]) if changes
-                     else 'The shortlist did not change.')}
+                     else 'The shortlist did not change.'),
+            'line': change_line(old, new)}

@@ -4,10 +4,18 @@
   var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
     causes: 'Shortlist of causes from a screening model, not compared with plant data',
     setup: 'Margins from a screening model against published limits: not a verdict'};
-  function setTopbar() {
-    var sm = document.querySelector('.topbar .brand small');
-    if (sm) { sm.textContent = TOPBAR_SUB[S.view === 'front' ? 'front' : way()]; }
+  // the app's title by way in (finding 9): a set-up check is not a band screening
+  var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
+  function setTopbar(kind) {
+    var k = kind || (S.view === 'front' ? 'front' : way());
+    var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
+    if (sm) { sm.textContent = TOPBAR_SUB[k]; }
+    if (t) { t.textContent = TOPBAR_TITLE[k]; }
+    S.titleKind = k;
+    paintTitle();
   }
+  // interface review package 3: "Done - ..." in the tab title until a finished run is opened
+  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[S.titleKind || 'front']; }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
     within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
@@ -42,7 +50,7 @@
     var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qs.map(function (q) { return renderQ(q); }).join('') + '</details>';
+      qsHtml(qs) + '</details>';
   }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
@@ -51,7 +59,9 @@
     var known = cs.some(function (c) { return c.name === v; });
     return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
       cs.map(function (c) {
-        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.sources.length ? ' — ' + c.sources.join(', ') + (c.read_tag ? ', read as ' + c.read_tag : '') : '');
+        // interface review B5: standard, class and tolerance only (where it was read stays in
+        // the report and the result's source line)
+        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '');
         return '<option value="' + esc(JSON.stringify(c.name)) + '"' + (c.name === v ? ' selected' : '') + '>' + esc(lab) + '</option>';
       }).join('') + (v && !known ? '<option value="' + esc(JSON.stringify(v)) + '" selected>' + esc(v) + ' (not a class of this product)</option>' : '') + '</select>';
   }
@@ -141,17 +151,29 @@
     return cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0; })
       .map(function (c) { return '<span class="cnt k-' + c.kind + '">' + scMark(c.kind) + c.count + '</span>'; }).join('');
   }
+  // the counts of a pass in words, the same kinds as its marks (the counts' own short status
+  // words: "7 within, 1 close, 3 outside")
+  function countsWords(cs) {
+    var parts = cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0 && c.count; })
+      .map(function (c) { return c.count + ' ' + c.words; });
+    return parts.length ? parts.join(', ') : 'no row within, close to or outside a limit';
+  }
   function passCard(v) {
     var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
     var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
     if (!p) { return ''; }
     // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
-    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x) {
-      var on = x.label === p.label;
-      return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '">' +
-        '<span class="pt">' + esc(x.short) + (x.is_case_pass ? '<span class="sr"> (pass under study)</span>' : '') + '</span>' +
-        '<span class="pc">' + countsHtml(x.counts) + '</span></button>';
+    // interface review package 5 (B1, E4): real tabs (the arrow keys, Home and End move between
+    // them; the selected one is the tab stop), each named with its counts in the page's own
+    // status words, which are its tooltip too ("7 within, 1 close, 3 outside")
+    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x, i) {
+      var on = x.label === p.label, cw = countsWords(x.counts);
+      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '"' +
+        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + ': ' + cw) + '">' +
+        '<span class="pt">' + esc(x.short) + '</span>' +
+        '<span class="pc" aria-hidden="true">' + countsHtml(x.counts) + '</span></button>';
     }).join('') + '</div>';
+    var selIx = v.passes.indexOf(p);
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
@@ -164,7 +186,7 @@
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
-      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel">' + body + '</div>' +
+      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + body + '</div>' +
       (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
         v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
@@ -180,16 +202,20 @@
     if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
     if (v.estimate_note) { h += '<div class="banner estbanner"><p>' + esc(v.estimate_note.text) + '</p>' + (v.estimate_note.thickness ? '<p>' + esc(v.estimate_note.thickness) + '</p>' : '') + '</div>'; }
-    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.text) + '</p>';
+    // interface review package 2 (finding 7, B3): one short sentence in bold, its conditions on
+    // the line below; the full sentence stays in the report and in the table's row
+    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.short || v.headline.text) + '</p>';
+    if (v.headline.short && v.headline.conditions) { h += '<p class="cond hcond">' + esc(v.headline.conditions) + '</p>'; }
     if (v.headline.route_note) { h += '<p>' + esc(v.headline.route_note) + '</p>'; }
-    h += '<p class="route small">Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
-      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.</p>';
+    var routeText = 'Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
+      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.';
+    h += rt.line ? '<details class="route rtl small"><summary>' + esc(rt.line) + '</summary><p>' + routeText + '</p></details>' : '<p class="route small">' + routeText + '</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
-    h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
+    h += '<details class="marks small"><summary>What the marks mean</summary><p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p></details>';
     h += profileLine(sum, run) + '</section>';
     return h;
   }
@@ -198,6 +224,20 @@
   function offerCard(sum, run) {
     var o = sum.sensitivity_offer;
     if (!o) { return ''; }
+    // its run already exists (newest first): computed, or being computed; linked, not offered
+    var done = (S.sensRuns || []).filter(function (r) { return r.status === 'done'; })[0];
+    var going = (S.sensRuns || []).filter(function (r) { return r.status === 'queued' || r.status === 'running'; })[0];
+    if (done || going) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">' + (done ? 'Computed: it is its own run, made from this one.' : 'Being computed now, as its own run made from this one.') + '</p>' +
+        '<p><button type="button" class="btn primary" data-open-run="' + esc((done || going).id) + '">' + (done ? 'Open "What moves it"' : 'Show its progress') + '</button></p></section>';
+    }
+    if (o.short) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">Not computed yet. ' + esc(o.short) + '</p>' +
+        '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p>' +
+        '<details class="more"><summary>How it is computed</summary><p class="small">' + esc(o.text) + '</p></details></section>';
+    }
     return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
       '<p class="takeaway-line">Not computed yet: it is its own step, because it takes minutes.</p><p>' + esc(o.text) + '</p>' +
       '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p></section>';
@@ -212,8 +252,15 @@
     var mid = 60, ln = (mid - 3) * x.share, a = x.change > 0 ? mid : mid - ln;
     return '<svg class="mvbar" viewBox="0 0 120 12" aria-hidden="true"><rect class="' + (x.change > 0 ? 'more' : 'less') + '" x="' + a.toFixed(1) + '" y="1" width="' + ln.toFixed(1) + '" height="10"/><path class="lim" d="M60 0V12"/></svg>';
   }
+  var ENDS = {shown: false};
+  function endsRef() {
+    return '<p class="small soft endsref">' + 'Two ends of friction, each an assumption of the tool: see <a href="#friction-ends" data-jump="friction-ends">the box above</a>.</p>';
+  }
   function frictionBox(st) {
-    return st.friction_ends ? '<div class="ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>' : '';
+    if (!st.friction_ends) { return ''; }
+    if (ENDS.shown) { return endsRef(); }
+    ENDS.shown = true;
+    return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>';
   }
   function movesCard(sv) {
     var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2><p class="small soft">' + esc(sv.intro) + '</p>';
@@ -248,16 +295,18 @@
     var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts);
     if (!(hi > lo)) { return ''; }
     function X(t) { return WB.x0 + (WB.x1 - WB.x0) * (t - lo) / (hi - lo); }
-    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
+    // package 5 (B4): the bar takes the block's full width (stretched across; its lines keep
+    // their width)
+    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="none" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
       '<rect class="track" x="' + X(b.low).toFixed(1) + '" y="11" width="' + (X(b.high) - X(b.low)).toFixed(1) + '" height="4"/>';
     row.directions.forEach(function (d) {
       var g = d.segment; if (!g) { return; }
       var sg = d.dir === 'up' ? 1 : -1, a = X(b.value), e = X(b.value + sg * g.near);
       s += '<rect class="seg ' + g.kind + '" data-dir="' + d.dir + '" data-kind="' + g.kind + '" x="' + Math.min(a, e).toFixed(1) + '" y="8" width="' + Math.abs(e - a).toFixed(1) + '" height="10"/>';
       if (g.kind === 'bracket' && g.far > g.near) { var e2 = X(b.value + sg * g.far); s += '<rect class="seg bracket2" data-dir="' + d.dir + '" data-kind="bracket_unknown" x="' + Math.min(e, e2).toFixed(1) + '" y="8" width="' + Math.abs(e2 - e).toFixed(1) + '" height="10"/>'; }
-      if (g.kind === 'end') { s += '<path class="stop" d="M' + e.toFixed(1) + ' 3V23"/>'; }
+      if (g.kind === 'end') { s += '<path class="stop" vector-effect="non-scaling-stroke" d="M' + e.toFixed(1) + ' 3V23"/>'; }
     });
-    return s + '<path class="now" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
+    return s + '<path class="now" vector-effect="non-scaling-stroke" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
   }
   function windowRow(row, two) {
     var dirs = row.directions.slice().sort(function (a, b) { return a.dir === 'down' ? -1 : 1; });
@@ -295,9 +344,16 @@
     var sum = st.summary, run = st.run, v = sum.setup_view;
     S.summary = sum;
     S.resultGeometry = null;
-    setTopbar();
+    setTopbar('setup');
     resetGloss();
-    var h = '<div class="wrap setup-result">';
+    ENDS.shown = false;
+    var sv0 = sum.setup_sensitivity_view, av = sum.along_coil_view;
+    var bar = [['setup-table', 'Table']];
+    if (v.available && sv0 && sv0.available) { bar.push(['setup-moves', 'What moves it']); }
+    else if (v.available && run.kind !== 'sensitivity' && sum.sensitivity_offer) { bar.push(['setup-offer', 'What moves it']); }
+    if (v.available && av && av.available) { bar.push(['along-coil', 'Along the coil']); }
+    bar.push(['trust', 'Trust']);
+    var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
@@ -308,13 +364,15 @@
       else { h += offerCard(sum, run); }
       h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
     }
-    h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p><ul class="flags">' +
-      sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') +
-      '</ul><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
+      notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
       (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
       (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
+    barFade();
+    chartStops();
+    if (fitDrawings()) { renderSetupResult(st); }
   }

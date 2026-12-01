@@ -17,11 +17,14 @@ outputs included) and the same derivation count (26), so ten times that is 0: th
 is exact, and a difference would mean the derivation order changed (a defect, not a tolerance).
 
 Run time, development machine, one process alone: the battery-foil fixture 16.2 s full, 9.5 s
-set-up, 5.5 s lean; the wall-clock assertions allow three times that (lesson 11)."""
+set-up, 5.5 s lean (lesson 11). The run-time guard is a ratio, not seconds
+(``tests/run_time.py``): each state is timed together with a fixed reference workload in its
+own process, just before and after it, so a busy runner does not fail it (a CI run with the
+whole suite at 1.5 times its usual time read 29.6 s against the earlier limit of 28.5 s, three
+times 9.5 s)."""
 import json
 import multiprocessing
 import pickle
-import time
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
@@ -33,10 +36,17 @@ from tests.test_band_halfspace import coarse_battery
 from tests.test_band_lengthwise import COARSE, SCEN
 from tests.test_band_roll_stack import QUICK, _inputs
 from tests.test_band_sensors_gauge import G as GAUGE
+from tests import run_time
+from tests.run_time import Reference
 from physicroll.band_plain import as_v2
 
 MARK = bp.not_computed_setup()
-SETUP_S, LEAN_S = 9.5, 5.5                 # development machine, one process alone
+SETUP_S, LEAN_S = 9.5, 5.5                 # development machine, one process alone (record)
+# the state's seconds over the reference workload's, in the same process (tests/run_time.py);
+# measured on the development machine (4 cores, Python 3.12, the seven states in four processes
+# as setUpModule runs them), three runs (the set-up state 7.3 to 8.7 s, the reference 0.17 to
+# 0.22 s); the limit is twice the largest, so a set-up or lean path three times slower fails
+# (the ratios and the limits: tests/run_time.py GUARDS, 'set-up path' and 'lean set-up path')
 # reported, not compared: a count of derivations; flags and limitations are checked apart
 NOT_COMPARED = ('bite_derivations', 'flags', 'limitations', 'hypotheses', 'leading_hypotheses',
                 'path', 'hypotheses_status', 'hypotheses_reason')
@@ -80,9 +90,9 @@ def _run(which, mode):
         which, lambda: coarse_battery('half_space'))()
     kw = {'diagnosis': {}, 'setup': {'path': 'setup'},
           'lean': {'path': 'setup', 'lean': True}}[mode]
-    t = time.perf_counter()
-    r = bd.diagnose(case, **kw)
-    return json.loads(bd.result_json(r)), time.perf_counter() - t
+    with Reference() as ref:
+        r = bd.diagnose(case, **kw)
+    return json.loads(bd.result_json(r)), ref.record()
 
 
 def _job(runs):
@@ -212,9 +222,11 @@ class SetupPathIdentityTests(unittest.TestCase):
             self.assertEqual(res['status'], bd.STATUS)
 
     def test_run_time(self):
-        """Three times the development-machine time (lesson 11); one state each."""
-        self.assertLess(self.setup_s, 3 * SETUP_S)
-        self.assertLess(self.lean_s, 3 * LEAN_S)
+        """Not several times slower than designed: the state's seconds over the reference
+        workload's in the same process, against twice the largest ratio measured on the
+        development machine; one state each."""
+        run_time.check(self, 'set-up path', self.setup_s)
+        run_time.check(self, 'lean set-up path', self.lean_s)
 
 
 class HalfSpaceSetupPathTests(unittest.TestCase):

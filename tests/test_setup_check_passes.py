@@ -20,7 +20,6 @@ import json
 import multiprocessing
 import pickle
 import re
-import time
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
@@ -32,6 +31,8 @@ from physicroll import band_width as bw
 from physicroll import reject_register as rr
 from physicroll import setup_check as sc
 from physicroll.band_plain import FORBIDDEN
+from tests import run_time
+from tests.run_time import Reference
 from tests.test_band_lengthwise import COARSE
 from tests.test_band_roll_stack import QUICK
 
@@ -42,7 +43,9 @@ BAD_WORDS = re.compile(r'\b(n/a|None|null|nan|inf)\b|setup_check\.|_m\b|_pa\b|\[
 PCT = re.compile(r'([\d.]+) % of the limit')
 # measured on the development machine (4 cores, Python 3.12), alone: the two sub-states of the
 # fixture with a pool of two 4.2 to 4.5 s (starting the spawned processes included), in one
-# process 7.2 s (R11: the budget is three times the pooled time)
+# process 7.2 s (record: R11 set a budget of three times the pooled time, 13.5 s). The guard is a
+# ratio to a reference workload, not seconds: tests/run_time.py, GUARDS['sub-states with a pool
+# of two'].
 SUB_STATES_S = 4.5
 # keys a row read from a sub-state carries beside the case-pass row of the same pass
 # (and, for a row that lacks an input of the pass under study, the reason: on another pass it
@@ -91,9 +94,9 @@ def setUpModule():
     orig = sc.run_sub_states
 
     def run_timed(subs, workers):
-        t = time.perf_counter()
-        out = orig(subs, workers)
-        timed.append(time.perf_counter() - t)
+        with Reference('sub-states with a pool of two') as ref:
+            out = orig(subs, workers)
+        timed.append(ref.record())
         return out
     try:
         with ProcessPoolExecutor(max_workers=len(JOBS), mp_context=ctx) as ex:
@@ -105,7 +108,7 @@ def setUpModule():
         with mock.patch.object(sc, 'run_sub_states', run_timed):
             R['pooled'] = _json(bd.diagnose(fixture(workers=2), path='setup'))
         out = [_run(j) for j in JOBS]
-    R['sub_states_s'] = timed[0]
+    R['sub_states'] = timed[0]
     R.update(zip(('serial', 'S3_case', 'F1_state'), out))
 
 
@@ -224,7 +227,7 @@ class EveryPassTests(unittest.TestCase):
             sc.sub_case(effective(), {'src': fixture()['schedule'][2], 'is_case_pass': False})))
 
     def test_wall_clock(self):
-        self.assertLess(R['sub_states_s'], 3 * SUB_STATES_S)
+        run_time.check(self, 'sub-states with a pool of two', R['sub_states'])
 
     def test_rows_outside_the_sub_states_are_unchanged(self):
         """Additive: with the other passes computed, every row that does not read a sub-state

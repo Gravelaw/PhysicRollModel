@@ -422,6 +422,9 @@ def load_mill_file(path, kind):
     return case, _describe(case, kind, f'user mill from {path.name}', path.name, True)
 
 
+# the alloy of a default mill case before a product is chosen: a placeholder, never shown to a
+# person as an alloy (``band_plain.answers_from_case`` leaves the field empty)
+PLACEHOLDER_ALLOY = 'placeholder'
 # placeholder product side of a default mill case (every value is replaced per product)
 _PLACEHOLDER_PASS = {
     'foil': {'entry_thickness_m': 5e-05, 'exit_thickness_m': 3e-05,
@@ -442,7 +445,7 @@ def default_mill_case(kind):
         'provenance': f'machine of the demo scenario {MILLS[kind]["scenario"]} (packaged)',
         'pass': dict(m['pass'], exit_speed_m_s=MILLS[kind]['default_speed_m_s'],
                      **_PLACEHOLDER_PASS[kind]),
-        'material': {'alloy': 'placeholder', 'temper': 'H18',
+        'material': {'alloy': PLACEHOLDER_ALLOY, 'temper': 'H18',
                      'yield_stress_pa': _PLACEHOLDER_PASS[kind]['mean_flow_stress_pa'],
                      'youngs_modulus_pa': ss.ALUMINIUM_E_PA, 'luders_strain': None,
                      'magnesium_wt_pct': None, 'grain_size_m': None},

@@ -98,6 +98,7 @@ padding:10px 16px;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .q .help{font-size:.88rem;color:var(--soft);margin:.1rem 0 .4rem}
 .q.bad{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
 .q .err{color:var(--red);font-weight:600;font-size:.9rem}
+#bp-err:empty{display:none}
 .q.flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%{background:var(--panel)}100%{background:transparent}}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;border:0;margin:0;padding:0}
@@ -119,6 +120,8 @@ border:1px solid currentColor}
 .origin{display:inline-flex;flex-wrap:wrap;gap:.2rem .6rem;font-size:.85rem;border:0;margin:.3rem 0 0;padding:0}
 .origin label{display:inline-flex;gap:.25rem;align-items:center}
 select{padding:.4rem;border:1px solid var(--line);border-radius:5px;background:var(--card);max-width:100%}
+/* the product search: as wide as its placeholder needs, never wider than the screen */
+.prodsearch{width:min(24rem,100%);padding:.4rem;border:1px solid var(--line);border-radius:5px;background:var(--card)}
 details.more{border:1px solid var(--line);border-radius:8px;padding:.4rem .8rem;margin:.8rem 0;
 background:var(--paper)}
 details.more>summary{cursor:pointer;font-weight:700;padding:.3rem 0}
@@ -160,6 +163,7 @@ svg .rolldir text{fill:var(--ink)}
 svg .band{fill:var(--ink);opacity:.82;cursor:grab}
 svg .band:focus{outline:none;stroke:var(--orange);stroke-width:4;opacity:1}
 svg .band.drag{cursor:grabbing}
+svg .bandnum circle{fill:var(--ink);stroke:var(--card);stroke-width:1.5}svg .bandnum text{fill:var(--card)}
 svg .tick{stroke:var(--soft);stroke-width:1}
 svg .noz{cursor:pointer}
 svg .noz circle{stroke:var(--ink);stroke-width:1.5}
@@ -179,7 +183,7 @@ svg .mark:focus{outline:none}
 svg .mark:focus>*:first-child{stroke:var(--ink);stroke-width:3}
 .legend{list-style:none;padding:0;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.88rem}
 .legend li{display:flex;align-items:center;gap:.35rem}
-.legend svg{width:30px;height:16px;flex:none}
+.legend svg,.fig .legend svg{width:30px;height:16px;flex:none}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);
 padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
 .poslist{list-style:none;padding:0;margin:.3rem 0}
@@ -405,6 +409,7 @@ svg .axis-title{fill:var(--ink)}
 .valve-bracket{fill:none;stroke:var(--soft);stroke-width:1.4}
 .valve-change{stroke:var(--ink);stroke-width:1;opacity:.55}
 .headline .addon-index{margin:.6rem 0 0}
+.addon-index .ai-row{margin:0}
 @media print{.lpprint{display:block!important;clear:both;margin-top:4px}.lpprint svg{width:60%;height:auto}}
 .valve-outline{fill:none;stroke:var(--blue);stroke-opacity:.35;stroke-width:.5}
 @media print{.checklist .row{display:flex;flex-wrap:wrap;justify-content:space-between}}
@@ -440,6 +445,7 @@ padding:14px;background:var(--card);min-height:100%}
 .wayline{margin:0 0 .4rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline}
 .need{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--out);
 border:1px solid currentColor;border-radius:4px;padding:0 .35rem}
+.need.quiet{color:var(--soft);font-weight:600}
 .setup-targets{border-width:2px}
 .st,.cnt,.ws{display:inline-flex;align-items:center;gap:.3em;font-size:.8rem;line-height:1.25;
 padding:.08rem .4rem;border-radius:4px;border:1px solid currentColor;margin:0 .35rem .15rem 0;
@@ -585,10 +591,10 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .actab th,.actab td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
 .actab th{font-size:.78rem;color:var(--soft);font-weight:600}
 .acch{margin:1.1rem 0 .3rem}
-.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:720px}
-.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:352px}
-.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:11.5px}.acs .acat{font-size:12px}
-.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:11.5px}
+.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:1000px}
+.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px;max-width:1000px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:none}
+.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:12px}.acs .acat{font-size:12px}
+.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:12px}.acs .aclab{font-size:12px;font-weight:600}
 .acs .acfr{fill:none;stroke:var(--line)}.acs .acgl{stroke:var(--line);stroke-opacity:.6}.acs .acax{stroke:var(--soft)}
 .acs .acpb{stroke:var(--soft);stroke-dasharray:3 3;stroke-opacity:.7}
 .acs .acmag{fill:var(--cl-bg);stroke:var(--cl);stroke-width:.8}
@@ -637,6 +643,189 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 }
 .fric .rdet p{font-size:.88rem;margin:.3rem 0}
 @media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}
+/* interface review package 2: the result's sticky bar (one row; on a phone 44 px, its chips scroll
+   sideways, never the page), the trust panel after the shortlist on a phone, the shorter screen
+   sentences and their folds; print opens the notes */
+.resbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:.5rem;background:var(--card);
+border:1px solid var(--line);border-top:0;border-bottom:2px solid var(--ink);border-radius:0 0 8px 8px;
+padding:6px 8px;margin:-16px 0 16px;min-height:54px}
+.rb-chips{display:flex;align-items:center;gap:.4rem;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px}
+.rb-chip{display:inline-flex;align-items:center;flex:none;white-space:nowrap;min-height:40px;padding:.3rem .85rem;
+border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--paper);font-size:.92rem}
+.rb-chip:hover{border-color:var(--soft);background:var(--panel)}
+.rb-chip:focus-visible{outline-offset:-4px}
+.resbar .btn{flex:none;white-space:nowrap}
+.result section[id],.result details[id],.result li[id],.result #friction-ends{scroll-margin-top:70px}
+.result h2[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+.trust-phone{display:none}
+.headline .hrest{font-size:1rem;font-weight:400;line-height:1.45;margin:.2rem 0 .5rem}
+.tag.done{color:var(--ok);background:var(--ok-bg);border-color:currentColor;font-weight:600}
+.checklist li.answered .row>span:first-child{color:var(--soft)}
+.inline-q .pending{margin:.5rem 0 .3rem}.pending .pbtns{display:flex;flex-wrap:wrap;gap:.5rem}
+.pending.idle{background:none;padding:.2rem 0}
+.change .cline{margin:.1rem 0 .2rem}.change .cmore{margin:.2rem 0 .4rem}.change .cmore>summary{cursor:pointer;color:var(--blue)}
+.setup-top .hcond{margin:-.3rem 0 .5rem}
+.setup-top details.rtl,.setup-top details.marks{margin:.35rem 0}
+.setup-top details.rtl>summary,.setup-top details.marks>summary{cursor:pointer;color:var(--soft);font-weight:600}
+.notesfold>summary,.rtl>summary,.marks>summary,.cmore>summary,[data-more-add]>summary,.offer details>summary,.along details.more>summary{min-height:40px;padding:.45rem 0}
+.acbody .aclong{margin:.35rem 0 .2rem;font-size:.92rem}
+.endsref{margin:.4rem 0}
+.banner .backres{margin-left:.4rem}
+@media (max-width:860px){
+.resbar{margin:-12px -12px 12px;border-radius:0;border-left:0;border-right:0;padding:2px 6px;height:44px;min-height:44px;gap:.3rem}
+.resbar .btn{min-height:40px;padding:.25rem .55rem;font-size:.88rem}
+.rb-chip{min-height:40px;padding:.2rem .65rem;font-size:.88rem}
+.rb-chips{gap:.3rem;padding:0}
+.result section[id],.result details[id],.result li[id],.result #friction-ends{scroll-margin-top:56px}
+.trustwrap.trust-top{display:none}.trust-phone{display:block}
+}
+@media print{.resbar,.trust-phone{display:none!important}details.notesfold:not([open])>*:not(summary){display:block!important}}
+/* review round 2 of package 2: the chip strip fades out at its right edge while more chips
+   follow (a mask: the same in both themes; "Report" stays outside it); the notes fold's groups */
+.rb-chips.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);
+mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.notesfold .nfh{margin:.7rem 0 .1rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+/* interface review package 3: waiting for a run (expected time, bar, folded detail), the mark on
+   "Previous runs" and the notice when a run is done, the worked examples under the front cards,
+   the starting point as one line, the question asked before answers are replaced, the red mark
+   on a step, "Next" as the main action of the run bar */
+.waitbar{height:12px;max-width:520px;margin:.2rem 0 .3rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.waitbar .wb-fill{height:100%;width:0;background:var(--orange);transition:width .7s linear}
+.waitbar.late .wb-fill{background:var(--amber)}
+.wb-text{margin:.1rem 0 .7rem;font-size:.95rem}
+.lofold{margin:.3rem 0 .6rem}.lofold>summary{cursor:pointer;color:var(--soft);font-weight:600;min-height:40px;padding:.45rem 0}
+.lofold ul{margin:.2rem 0 .4rem;padding-left:1.2rem}
+.prevbtn .runmark{margin-left:.15rem;font-size:.78rem;font-weight:600;line-height:1.2;padding:.1rem .5rem;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.prevbtn .runmark.on{color:var(--orange-text);background:var(--cl-bg)}
+.prevbtn .runmark.done{color:var(--ok);background:var(--ok-bg)}
+.donenote{display:none;position:fixed;right:16px;z-index:40;max-width:440px;background:var(--card);color:var(--ink);
+border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:.6rem .8rem;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.donenote.on{display:block}
+.donenote p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
+.donenote .nbtns{display:flex;gap:.5rem;flex-wrap:wrap}
+.front-ex{margin:.2rem 0 1rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .4rem}
+.front-ex .exlink{min-height:40px;padding:.2rem .15rem;font-size:1rem;text-align:left}
+.front-ex .exlink:focus-visible{outline-offset:-2px}
+.front-ex .exlist{flex:1 1 18rem;min-width:0;overflow-x:clip}
+.front-ex .exrow{display:flex;flex-wrap:wrap;align-items:center;margin-left:-1.4em}
+.front-ex .exitem{display:inline-flex;align-items:center;min-width:0}
+.front-ex .exitem::before{content:'·';content:'·' / '';flex:none;width:1.4em;text-align:center;color:var(--soft)}
+.startline{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;margin:.2rem 0 .6rem}
+.startline .w{font-weight:700}
+.startline select{min-height:40px;padding:.3rem .5rem;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:100%}
+dialog.ask{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:8px;
+padding:1rem 1.1rem;max-width:min(440px,calc(100% - 32px))}
+dialog.ask::backdrop{background:rgba(0,0,0,.45)}
+dialog.ask p{margin:0 0 .9rem;font-weight:600}
+dialog.ask .askbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+.progress li.bad button{border-top-color:var(--red);color:var(--ink)}
+.progress .stepbad{display:inline-flex;align-items:center;justify-content:center;margin-left:.35rem;width:1.2em;height:1.2em;
+border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-weight:700;vertical-align:.05em}
+.progress .stepbad[hidden]{display:none}
+.runbar .nx-short{display:none}
+.runbar .msg .errlink{color:var(--red);font-weight:600;padding:0;min-height:0}
+@media (max-width:860px){
+.runbar .nx-long{display:none}.runbar .nx-short{display:inline}
+.donenote{left:12px;right:12px;max-width:none}
+.runbar{gap:.4rem .4rem}.runbar .seg label{padding:.3rem .4rem}
+.runbar .nextbtn,.runbar #runbtn{padding:.45rem .55rem}
+.front-ex{font-size:.95rem}
+}
+@media print{.donenote,.prevbtn .runmark{display:none!important}}
+/* interface review package 4: the input steps. Where a value comes from as one small control at
+   the right of the unit; fields that pair two across on a wide screen; "More details" as one
+   closed fold per sub-group; an empty list as its "Add" button only; the drawing as one tab
+   stop (a band being moved is outlined); the hint under a field spaced on a phone */
+.prov{display:inline-flex;align-items:center;min-height:32px;padding:.1rem .65rem;border-radius:999px;border:1px solid var(--line);
+background:var(--paper);color:var(--soft);font-size:.82rem;font-weight:600;line-height:1.2;white-space:nowrap}
+.prov:hover{border-color:var(--soft)}
+.prov.p-estimated{color:var(--cl);background:var(--cl-bg);border-color:currentColor}
+.prov.p-measured{color:var(--ok);background:var(--ok-bg);border-color:currentColor}
+.provrow{margin:.35rem 0 0}
+.provhelp{margin:.4rem 0 .2rem;padding:.3rem .6rem;border-left:3px solid var(--line)}
+.typical{margin-top:.3rem}
+.typical .provreset{font-size:inherit;padding:0 .1rem;min-height:0}
+.qpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+.qpair.qhead .subhead{margin-bottom:0}
+.morehead{margin:1.2rem 0 .2rem}
+.moregrp{margin:.45rem 0}
+.moregrp>summary{min-height:40px}
+svg .band.moving{stroke:var(--orange);stroke-width:4;stroke-dasharray:5 3;opacity:1}
+@media (max-width:860px){
+.qpair{grid-template-columns:minmax(0,1fr)}
+.qpair.qhead{display:none}
+.prov{min-height:40px;padding:.2rem .8rem}
+.typical{margin-top:.5rem;line-height:1.45}
+.typical .provreset{min-height:40px}
+.front-ex{flex-direction:column;align-items:flex-start}
+.front-ex .exlist{flex:none;width:100%}
+.front-ex .exrow{flex-direction:column;align-items:flex-start;margin-left:0}
+.front-ex .exitem::before{display:none}
+.sum .btn.link{display:inline-flex;align-items:center;min-height:40px}
+}
+@media (min-width:861px){
+.routeedit thead tr,.routeedit tbody tr{display:grid;grid-template-columns:repeat(var(--nf),minmax(0,1fr)) minmax(7rem,auto) 2.8rem;gap:.25rem;align-items:end}
+.routeedit tbody tr{border-top:1px solid var(--line);padding:.35rem 0 .15rem;align-items:center}
+.routeedit th:first-child{display:none}
+.routeedit td.lname{grid-column:1/-1;min-width:0}
+.routeedit td.lname input{width:100%;min-width:0;font-weight:700}
+.routeedit th,.routeedit td{padding:0}
+.routeedit td.lact{grid-column:auto}
+}
+
+/* interface review package 5: chart text 12 px or more on screen */
+svg .onbar{fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+svg .colkey{fill:var(--ink)}
+/* B4: "How far each setting can go", one block per row, the bar across the block */
+.wsets{grid-template-columns:minmax(0,1fr)}
+.wfig,.wbar2,.wscale{max-width:none}
+.wbar2{width:100%;height:26px}
+/* the input steps: a pair of fields two across sits on one line with one rule above it; under
+   the column heads ("Unwind reel", "Rewind reel") a label does not repeat its head */
+.qpair{border-top:1px solid var(--line)}
+.qpair>.q{border-top:0}
+.qpair.qhead,.qhead+.qpair{border-top:0}
+@media (min-width:861px){
+.qpair .qpre{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qpair .qrest{display:inline-block}.qpair .qrest::first-letter{text-transform:uppercase}
+}
+@media (max-width:860px){.qpair{border-top:0}.qpair>.q{border-top:1px solid var(--line)}}
+/* B6: one fold style for groups (a bordered box, its title bold) and one for row details (a
+   blue line); the triangle is always in front of the words */
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'\25B8';display:inline-block;width:1.1em;flex:none;color:var(--soft);font-weight:400;text-decoration:none}
+details[open]>summary::before{content:'\25BE'}
+details.more,details.addons{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:.2rem .8rem;margin:.8rem 0}
+details.more>summary,details.addons>summary{font-weight:700;padding:.5rem 0;min-height:40px}
+details.addons details.more{background:var(--paper)}
+.rdet>summary,.cs>summary,.apart>summary,.actd>summary,details.inline>summary,.cmore>summary,.marks>summary,.rtl>summary,
+details.small>summary,.profile details>summary,.stripcard details:not(.more)>summary,.trust details>summary,.lofold>summary,.fric details>summary{color:var(--blue-text);font-weight:600;font-size:.9rem;text-decoration:none}
+.rdet>summary::before,.cs>summary::before,.apart>summary::before,.actd>summary::before,details.inline>summary::before,.cmore>summary::before,
+.marks>summary::before,.rtl>summary::before,details.small>summary::before,.profile details>summary::before,.trust details>summary::before,.lofold>summary::before{color:var(--blue-text)}
+.acdet>summary::before{content:none}
+.acdet>summary .acs1 b::after{content:none}
+.acdet>summary .acs1 b::before{content:'\25B8';display:inline-block;width:1.1em;color:var(--blue-text);font-weight:400}
+.acdet[open]>summary .acs1 b::before{content:'\25BE'}
+/* B2: a row's "details" on a phone is a 44 px target across the row */
+@media (max-width:860px){.srow .rdet>summary,.fric .rdet>summary{display:flex;align-items:center;min-height:44px;width:100%}}
+/* A6: on a wide screen the trust level sits under the headline across the card: the meter at
+   the left, "Why not higher?" beside it in two columns, so no tall empty area is left */
+@media screen and (min-width:861px){
+.headline{grid-template-columns:minmax(0,1fr)}
+.trustwrap.trust-top .trust{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:.2rem 28px;align-items:start}
+.trustwrap.trust-top .trust>strong,.trustwrap.trust-top .trust>.meter,.trustwrap.trust-top .trust>p{grid-column:1}
+.trustwrap.trust-top .trust>details{grid-column:2;grid-row:1/span 3;margin:0}
+.trustwrap.trust-top .trust>details>ul{columns:2;column-gap:28px;margin:.2rem 0}
+.trustwrap.trust-top .trust>details>ul>li{break-inside:avoid}
+}
+/* A7: why a partial answer counts as a match */
+.evsub .why{font-weight:600}
+/* E5: blue words on a tinted background (the badge "computed, no limit", the word "fits" on an
+   opened shortlist bar) at 4.5 : 1 or more in the light theme */
+:root{--blue-text:#245A86}
+@media (prefers-color-scheme:dark){:root{--blue-text:var(--blue)}}
+.k-computed,.stand.s-fits{color:var(--blue-text)}
 '''
 
 APP_JS = r''''use strict';
@@ -658,7 +847,10 @@ APP_JS = r''''use strict';
     // what is drawn comes ONLY from the server's drawing model of the built case
     model: null, modelKey: null, modelStale: false, drawnKey: null,
     focusSel: null, editChain: null, busy: false,
-    rev: 0, ctx: 0, nav: 0, appliedRev: -1, defaultsReq: 0, openReq: 0
+    rev: 0, ctx: 0, nav: 0, appliedRev: -1, defaultsReq: 0, openReq: 0,
+    // interface review package 3: runs going on (the mark on "Previous runs"), a finished run
+    // whose result is not opened yet, and the browser history of the screens
+    active: {}, doneRun: null, popping: false, restoring: false, bannerSpot: null
   };
   var app = document.getElementById('app');
 
@@ -704,6 +896,194 @@ APP_JS = r''''use strict';
         'Start it again and reload this page.'}}};
     });
   }
+  // ------------------------------------------------------------------ unsent answers (package 3)
+  // finding 10: the answers not yet run and the screen are kept in the browser's session storage
+  // (this tab only, gone when it closes) and given back after a reload. Nothing else is stored;
+  // every access may fail (storage off, private mode): the page then works the same without it.
+  var STORE_KEY = 'physicroll-band-app-unsent-v1';
+  function ssGet() {
+    try { var t = window.sessionStorage.getItem(STORE_KEY); return t ? JSON.parse(t) : null; } catch (err) { return null; }
+  }
+  function ssSet(obj) { try { window.sessionStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (err) { /* no storage */ } }
+  function ssDel() { try { window.sessionStorage.removeItem(STORE_KEY); } catch (err) { /* no storage */ } }
+  var persistTimer = null;
+  function schedulePersist() {
+    if (S.restoring || !M) { return; }
+    if (persistTimer) { clearTimeout(persistTimer); }
+    persistTimer = setTimeout(persistNow, 250);
+  }
+  function persistNow() {
+    persistTimer = null;
+    if (S.restoring || !M) { return; }
+    var own = {}, origins = {};
+    Object.keys(S.touched).forEach(function (k) {
+      if (!Q[k]) { return; }
+      own[k] = S.answers.values[k] === undefined ? null : S.answers.values[k];
+      if (S.answers.origins[k]) { origins[k] = S.answers.origins[k]; }
+    });
+    var pid = S.presetId, ref = null;
+    try { ref = preset().ref || null; } catch (err) { ref = null; }
+    // pull request 12 review: the answers one answer sets (alloy_stated) are touched answers and
+    // saved as such; which of them were set that way, and the flow-stress estimate's mark as it
+    // is (true, false or not set: each draws differently), are kept with them
+    var pfe = S.answers.pass_flow_stress_estimated;
+    ssSet({v: 1, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+      values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
+      dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
+      flow_estimated: pfe === true || pfe === false ? pfe : null});
+  }
+  // a stored answer is put back only in a shape the question takes; the server then checks the
+  // whole as it checks typing, and an answer it refuses is dropped, not applied
+  function shapeOk(q, v) {
+    if (v === null) { return true; }
+    if (q.kind === 'number') { return isNum(v); }
+    if (q.kind === 'yesno') { return typeof v === 'boolean'; }
+    if (q.kind === 'choice') { return q.choices.some(function (c) { return same(c.value, v); }); }
+    if (q.kind === 'text') { return typeof v === 'string' && v.length <= 2000; }
+    if (q.kind === 'positions' || q.kind === 'numbers' || q.kind === 'nozzles') { return Array.isArray(v) && v.every(function (x) { return isNum(x) || (Array.isArray(x) && x.every(isNum)); }); }
+    if (q.kind === 'list') { return Array.isArray(v) && v.every(function (r) { return r && typeof r === 'object' && !Array.isArray(r); }); }
+    return false;
+  }
+  // (a promise of) {restored: n, dropped: [question words], lost_file: bool}, or null
+  function restoreUnsent(saved) {
+    if (!saved || saved.v !== 1 || typeof saved.values !== 'object' || !saved.values) { return Promise.resolve(null); }
+    S.restoring = true;
+    var info = {restored: 0, dropped: [], lost_file: false};
+    var start;
+    if (saved.preset === 'case_file') { info.lost_file = true; start = Promise.resolve(false); }
+    else if (saved.preset_run && /^[0-9a-f]{32}$/.test(String(saved.preset_run))) {
+      start = api('GET', '/api/runs/' + saved.preset_run + '/reopen').then(function (r) {
+        if (r.status !== 200) { return false; }
+        var ro = r.data;
+        if (ro.preset_info) { var inf = ro.preset_info; inf.id = 'run_' + saved.preset_run; inf.ref = ro.preset; S.presetsExtra.push(inf); setPreset(inf.id); }
+        else if (M.presets.some(function (p) { return p.id === ro.preset; })) { setPreset(ro.preset); }
+        else { return false; }
+        return true;
+      });
+    } else if (M.presets.some(function (p) { return p.id === saved.preset; })) { setPreset(saved.preset); start = Promise.resolve(true); }
+    else if (saved.preset === S.presetId) { start = Promise.resolve(true); }
+    else { info.lost_preset = true; start = Promise.resolve(false); }   // never put on another mill
+    return start.then(function (ok) {
+      if (!ok) { S.restoring = false; return info.lost_file || info.lost_preset ? info : null; }
+      var ids = [];
+      Object.keys(saved.values).forEach(function (k) {
+        var q = Q[k], v = saved.values[k];
+        if (!q || !shapeOk(q, v)) { info.dropped.push(q ? qWord(q) : k); return; }
+        S.answers.values[k] = v === null && q.origin_tracked ? clone(pv(k)) : v;
+        var o = saved.origins && saved.origins[k];
+        // a stored "preset" on a value other than the starting point's comes back "estimated"
+        if (q.origin_tracked) { S.answers.origins[k] = originFor(k, ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'); }
+        S.touched[k] = true; ids.push(k);
+      });
+      S.dependent = {};
+      (Array.isArray(saved.dependent) ? saved.dependent : []).forEach(function (k) { if (Q[k] && S.touched[k]) { S.dependent[k] = true; } });
+      if (typeof saved.name === 'string') { S.answers.name = saved.name.slice(0, 200); }
+      S.answers.own_mill = saved.own_mill === true;
+      if (saved.flow_estimated === true || saved.flow_estimated === false) { S.answers.pass_flow_stress_estimated = saved.flow_estimated; }
+      if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
+      if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
+      touch();
+      return dropRefused(ids, info, 0);
+    }).then(function (res) { S.restoring = false; S.banner = null; S.bannerBack = null; schedulePersist(); return res; },
+      function () { S.restoring = false; return null; });
+  }
+  function dropRefused(ids, info, n) {
+    // nothing restored to test (no answer of the person's in the store): no check is sent; the
+    // screen the address opens checks its own inputs (a step), or needs none (a run)
+    if (!ids.length) { info.restored = 0; return Promise.resolve(info); }
+    return api('POST', '/api/case/check', body()).then(function (r) {
+      var q = r.status === 400 && r.data.error ? r.data.error.question : null;
+      if (q && ids.indexOf(q) >= 0 && n < 40) {
+        // the server does not accept this stored answer: dropped, back to the starting point's
+        S.answers.values[q] = clone(pv(q));
+        if (Q[q].origin_tracked) { S.answers.origins[q] = 'preset'; }
+        delete S.touched[q]; ids.splice(ids.indexOf(q), 1); info.dropped.push(qWord(Q[q]));
+        touch();
+        return dropRefused(ids, info, n + 1);
+      }
+      info.restored = ids.filter(function (k) { return !(S.dependent && S.dependent[k]); }).length;   // answers the person gave
+      return info;
+    });
+  }
+  // a count of the answers the person gave that a change of starting point would replace: an
+  // answer they touched that differs from the starting point's own value (a typical mill keeps
+  // the answers of the first two steps)
+  function givenCount(targetKind) {
+    var p = preset(), n = 0;
+    Object.keys(S.touched).forEach(function (k) {
+      // an answer set by another answer (alloy_stated by the alloy) is not one more answer given
+      if (!Q[k] || (S.dependent && S.dependent[k])) { return; }
+      var a = S.answers.values[k], b = p.answers.values[k];
+      // package 4: a value marked "measured" (its origin changed, the value not) is an answer too
+      var oa = S.answers.origins[k] || 'preset', ob = (p.answers.origins || {})[k] || 'preset';
+      if (same(a === undefined ? null : a, b === undefined ? null : b) && (!Q[k].origin_tracked || oa === ob)) { return; }
+      if (targetKind === 'mill' && ['see', 'rolling'].indexOf(stepOf(k)) >= 0) { return; }
+      n += 1;
+    });
+    return n;
+  }
+
+  // ------------------------------------------------------------------ history (package 3)
+  // finding 10: one history entry for the front screen, each step and each result (by run id),
+  // so Back and Forward move one screen; the address reopens that screen after a reload
+  function stateUrl(st) {
+    return st.screen === 'run' ? '?run=' + st.id : st.screen === 'step' ? '?way=' + st.way + '&step=' + st.step : location.pathname;
+  }
+  function histSet(st) {
+    if (S.popping || !window.history || !history.pushState) { return; }
+    var cur = history.state;
+    try {
+      if (S.histInit && cur && cur.screen === st.screen && cur.id === st.id && cur.way === st.way && cur.step === st.step) { return; }
+      if (!S.histInit) { history.replaceState(st, '', stateUrl(st)); S.histInit = true; } else { history.pushState(st, '', stateUrl(st)); }
+    } catch (err) { /* history not available */ }
+  }
+  function stateFromUrl() {
+    var q = {};
+    String(location.search || '').replace(/^\?/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); } });
+    if (q.run && /^[0-9a-f]{32}$/.test(q.run)) { return {screen: 'run', id: q.run}; }
+    if (q.way && q.step) { return {screen: 'step', way: q.way, step: q.step}; }
+    return {screen: 'front'};
+  }
+  function goState(st) {
+    S.popping = true;
+    try {
+      if (st && st.screen === 'run' && st.id) { openRun(st.id); }
+      else if (st && st.screen === 'step' && M.ways_in.some(function (w) { return w.id === st.way; })) {
+        if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); scheduleCheck(); }
+        goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
+      } else { stopPoll(); renderFront(); }
+    } finally { S.popping = false; }
+  }
+  window.addEventListener('popstate', function (e) { if (M) { S.drawer = false; renderDrawer(); goState(e.state || stateFromUrl()); } });
+
+  // ------------------------------------------------------------------ a question first (package 3)
+  // a real dialog that takes the focus and gives it back to the control used; Escape or
+  // "Keep" answers no. Without dialog support the browser's own confirm is used.
+  function askFirst(text, yes, no, back) {
+    var ret = back || document.activeElement;
+    return new Promise(function (resolve) {
+      var dlg = document.createElement('dialog');
+      if (!dlg.showModal) { resolve(window.confirm(text)); return; }
+      dlg.className = 'ask'; dlg.setAttribute('role', 'alertdialog'); dlg.setAttribute('aria-labelledby', 'ask-t');
+      dlg.innerHTML = '<p id="ask-t">' + esc(text) + '</p><div class="askbtns"><button type="button" class="btn" data-ask-no="1">' + esc(no) + '</button>' +
+        '<button type="button" class="btn primary" data-ask-yes="1">' + esc(yes) + '</button></div>';
+      document.body.appendChild(dlg);
+      var done = false;
+      function finish(v) {
+        if (done) { return; } done = true;
+        if (dlg.open) { dlg.close(); } dlg.remove();
+        if (ret && ret.isConnected && ret.focus) { ret.focus({preventScroll: true}); }
+        resolve(v);
+      }
+      dlg.querySelector('[data-ask-yes]').addEventListener('click', function () { finish(true); });
+      dlg.querySelector('[data-ask-no]').addEventListener('click', function () { finish(false); });
+      dlg.addEventListener('cancel', function (e) { e.preventDefault(); finish(false); });
+      dlg.showModal();
+      dlg.querySelector('[data-ask-no]').focus();
+    });
+  }
+  function answersWord(n) { return n + ' answer' + (n === 1 ? '' : 's'); }
+
   function apiBlob(path) {
     return fetch(path, {headers: {'X-Band-App-Token': TOKEN}}).then(function (r) {
       if (!r.ok) { throw new Error('not available'); }
@@ -740,10 +1120,17 @@ APP_JS = r''''use strict';
     }
     return false;
   }
+  // pull request 12 review: origin "preset" means "the starting point's value" (the case then
+  // takes that value whatever the field holds); on any other value it would make the run compute
+  // with the typical value while the field shows another, so there it is "estimated"
+  function originFor(id, o) {
+    return o === 'preset' && Q[id] && Q[id].origin_tracked && !same(val(id), pv(id)) ? 'estimated' : o;
+  }
   function setVal(id, v, opts) {
     var q = Q[id];
     opts = opts || {};
     S.touched[id] = true;
+    if (S.dependent) { delete S.dependent[id]; }        // answered by the person now
     delete S.suggested[id];
     // SPEC26 review: a flow stress typed on the pass question is the person's own (the
     // estimate's mark taken from a route row goes)
@@ -759,13 +1146,23 @@ APP_JS = r''''use strict';
         S.answers.values[id] = v;
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
+        if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
       }
+      // the "where this value comes from" control of the field follows at once (it was drawn
+      // before the value changed; the side panel already counts the new origin)
+      paintProv(id);
+      paintTypical(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
     }
     if (id === 'alloy' || id === 'temper') {
       S.answers.values.alloy_stated = true;
       S.answers.origins.alloy_stated = 'estimated';
+      // pull request 12 review: a touched answer (saved, restored and sent like any other); set by
+      // the alloy or temper, so not counted as one more answer the person gave
+      S.dependent = S.dependent || {};
+      if (!S.touched.alloy_stated || S.dependent.alloy_stated) { S.dependent.alloy_stated = true; }
+      S.touched.alloy_stated = true;
     }
     touch();
     scheduleCheck();
@@ -803,6 +1200,9 @@ APP_JS = r''''use strict';
   // SPEC24 package 10: the way in ("What do you want to solve?") and its steps
   function way() { return S.wayIn || 'causes'; }
   function isSetup() { return S.wayIn === 'setup'; }
+  // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
+  function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  function qWord(q) { var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording; }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
   // end of "What are you rolling?" (SPEC24 package 10 review)
@@ -832,13 +1232,22 @@ APP_JS = r''''use strict';
   //  - S.nav counts navigation (a run opened, back to the answers, new screening): replies that
   //    change the view or the result state are dropped once the person has moved on.
   // Nothing here depends on the debounce timer or on timing.
-  function touch() { S.rev += 1; }
+  function touch() { S.rev += 1; schedulePersist(); }
   var checkTimer = null;
   function scheduleCheck() {
     if (checkTimer) { clearTimeout(checkTimer); }
-    checkTimer = setTimeout(runCheck, 450);
+    checkTimer = setTimeout(timedCheck, 450);
     updateSide();
   }
+  // a check due while a run is shown is held, not sent: the answers in the page are then not the
+  // run's (a result opened by its address starts from a blank form), and the result does not
+  // use the check; going back to the answers sends it (holdCheck, resumeCheck)
+  function timedCheck() {
+    if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
+    runCheck();
+  }
+  function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
+  function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
   // the one gate for /api/case/check and /api/case/edit replies: true = apply it
   function accept(rev) { return rev === S.rev; }
   function runCheck() {
@@ -959,7 +1368,7 @@ APP_JS = r''''use strict';
     for (var i = 0; i < slots.length; i++) { slots[i].innerHTML = noticeHtml(slots[i].getAttribute('data-notice')); }
   }
   function staleNote() {
-    return S.modelStale ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
+    return staleShown() ? '<p class="stale-note" role="status">Not updated: an answer is not accepted (marked in red). This shows the last accepted inputs.</p>' : '';
   }
   function applyReconciled(data) {
     var notes = (data && data.reconciled) || [], patch = (data && data.answers_patch) || {};
@@ -972,11 +1381,19 @@ APP_JS = r''''use strict';
     });
     return changed;
   }
+  // review round 2: the set-up path's one required answer (the product) left empty reads as a
+  // required answer, not as a mistake, until the person first tries to run; after that attempt
+  // it is marked in red as any other answer
+  function quietErr(id) { return isSetup() && id === 'product' && !val('product') && !S.runTried; }
+  function shownErr(id) { return quietErr(id) ? '' : (S.errors[id] || ''); }
+  function shownErrIds() { return Object.keys(S.errors).filter(function (k) { return !quietErr(k); }); }
+  // the drawing kept from before an answer that is not accepted: not said for a quiet one
+  function staleShown() { return S.modelStale && (!!S.generalError || shownErrIds().length > 0 || !Object.keys(S.errors).length); }
   function markErrors() {
     var nodes = app.querySelectorAll('.q');
     for (var i = 0; i < nodes.length; i++) {
       var id = nodes[i].getAttribute('data-q');
-      var bad = S.errors[id];
+      var bad = shownErr(id);
       nodes[i].classList.toggle('bad', !!bad);
       var slot = nodes[i].querySelector('.err');
       if (slot) { slot.textContent = bad || ''; }
@@ -1001,15 +1418,100 @@ APP_JS = r''''use strict';
     return String(v);
   }
 
-  function originMark(q, ctx) {
+  // interface review package 4 (finding 6): where a value comes from is one small control at
+  // the right of the unit, in place of three radios. It reads "typical" while the value is the
+  // starting point's, "estimated" once it is edited; one press marks it "measured", the next
+  // press takes that back. The stored origins are the same three ('preset', 'estimated',
+  // 'measured'); "Use the typical value" (on the typical-value line) sets a value back.
+  var PROV_WORD = {preset: 'typical', estimated: 'estimated', measured: 'measured'};
+  function provOf(id) { var o = S.answers.origins[id]; return PROV_WORD[o] ? o : 'preset'; }
+  function provLabel(o) { return 'Where this value comes from: ' + PROV_WORD[o] + (o === 'measured' ? '. Press to take back "measured".' : '. Press to mark it as measured.'); }
+  function provHtml(q, ctx) {
     if (!q.origin_tracked || !ctx.origin) { return ''; }
-    var o = S.answers.origins[q.id] || 'preset';
-    var opts = [['measured', 'Measured'], ['estimated', 'Estimated'], ['preset', 'Left at the typical value']];
-    return '<fieldset class="origin"><legend class="sr">Where this value comes from</legend>' +
-      opts.map(function (x) {
-        return '<label><input type="radio" name="' + ctx.prefix + '-o-' + q.id + '" value="' + x[0] +
-          '" data-origin="' + q.id + '"' + (o === x[0] ? ' checked' : '') + '>' + x[1] + '</label>';
-      }).join('') + '</fieldset>';
+    var o = provOf(q.id);
+    return '<button type="button" class="prov p-' + o + '" data-prov="' + q.id + '" aria-label="' + esc(provLabel(o)) + '" title="' + esc(provLabel(o)) + '">' + PROV_WORD[o] + '</button>';
+  }
+  // the control follows a typed value at once (package 1, bug 1: never a stale state)
+  function paintProv(id) {
+    var o = provOf(id);
+    app.querySelectorAll('[data-prov="' + id + '"]').forEach(function (b) {
+      b.className = 'prov p-' + o; b.textContent = PROV_WORD[o];
+      b.setAttribute('aria-label', provLabel(o)); b.setAttribute('title', provLabel(o));
+    });
+  }
+  // package 5: the "Typical value: ... · Use the typical value" line follows a typed value at
+  // once (it appears as soon as the value differs from the typical one, and goes when it is
+  // the same again), without drawing the step again
+  function paintTypical(id) {
+    var q = Q[id];
+    app.querySelectorAll('[data-tyslot="' + id + '"]').forEach(function (n) {
+      var h = typicalLine(q, FORM); if (n.innerHTML !== h) { n.innerHTML = h; }
+    });
+  }
+  // one line per step says what the control is, before the first one
+  function provHelp(q, ctx) {
+    ctx = ctx || FORM;
+    if (!q.origin_tracked || !ctx.origin || ctx.prefix !== 'f' || S.provSaid) { return ''; }
+    S.provSaid = true;
+    return '<p class="provhelp small soft">The small mark at the right of a value says where it comes from: "typical" until you change the value, then "estimated". Press it to mark a value as measured; press again to take that back.</p>';
+  }
+  // finding 6: fields that pair naturally sit two across on a wide screen (entry beside exit,
+  // unwind beside rewind, the smallest beside the largest); one across on a phone
+  var PAIRS = {ml_max_entry_gauge: 'ml_min_exit_gauge', valve_min_on: 'valve_min_off'};
+  function partnerOf(id) {
+    if (PAIRS[id]) { return PAIRS[id]; }
+    var m = /(^|_)entry(_|$)/.exec(id);
+    return m ? id.slice(0, m.index) + m[1] + 'exit' + m[2] + id.slice(m.index + m[0].length) : null;
+  }
+  // the questions of a list rendered, pairs side by side; sub = {question id: sub-heading}
+  function qsHtml(qs, sub, ctx) {
+    sub = sub || {};
+    var ids = qs.map(function (q) { return q.id; }), used = {}, h = '', heads = null;
+    qs.forEach(function (q) {
+      if (used[q.id]) { return; }
+      var pid = partnerOf(q.id), k = pid ? ids.indexOf(pid) : -1, p = k >= 0 ? qs[k] : null;
+      if (p && !used[p.id] && q.kind === 'number' && p.kind === 'number') {
+        used[q.id] = used[p.id] = true;
+        if (sub[q.id] && sub[p.id]) { heads = [sub[q.id], sub[p.id]]; h += '<div class="qpair qhead"><p class="subhead">' + esc(sub[q.id]) + '</p><p class="subhead">' + esc(sub[p.id]) + '</p></div>'; }
+        else if (sub[q.id]) { heads = null; h += '<p class="subhead">' + esc(sub[q.id]) + '</p>'; }
+        // package 5: under the column heads ("Unwind reel", "Rewind reel") a label does not
+        // repeat its head on a wide screen; the full label stays its accessible name and shows
+        // on a phone, where the heads are not shown
+        h += (provHelp(q, ctx) || provHelp(p, ctx)) + '<div class="qpair">' + renderQ(q, ctx, heads && heads[0]) + renderQ(p, ctx, heads && heads[1]) + '</div>';
+        return;
+      }
+      used[q.id] = true;
+      if (sub[q.id]) { heads = null; }
+      h += (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q, ctx);
+    });
+    return h;
+  }
+  // "More details": one closed fold per sub-group, its line saying its state
+  function changedQ(q) {
+    var v = val(q.id);
+    if (q.unknown === 'preset') { return !same(v, pv(q.id)); }
+    return !(v === null || v === undefined || (Array.isArray(v) && !v.length));
+  }
+  function groupStateHtml(ids) {
+    var qs = ids.map(function (id) { return Q[id]; }).filter(Boolean), n = qs.length;
+    var c = qs.filter(changedQ).length, typ = qs.every(function (q) { return q.unknown === 'preset'; });
+    var t = c ? c + ' of ' + n + ' changed' : n + ' value' + (n === 1 ? '' : 's') + (typ ? (n === 1 ? ', typical' : ', all typical') : ', none given');
+    return '<span class="g-state ' + (c ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (c ? '●' : '○') + '</span> ' + t + '</span>';
+  }
+  function moreGroups(key, rest) {
+    S.grpQs = S.grpQs || {};
+    return '<h3 class="morehead">More details <span class="small soft">(' + rest.length + ' more values)</span></h3>' + groupBy(rest).map(function (g) {
+      var k = key + ':' + g.group, open = S.openMore && S.openMore[k];
+      S.grpQs[k] = g.qs.map(function (q) { return q.id; });
+      return '<details class="addons setup-fold moregrp" data-more="' + esc(k) + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.group === 'More details' ? 'Other values' : g.group) +
+        '</span> <span data-grpstate="' + esc(k) + '">' + groupStateHtml(S.grpQs[k]) + '</span></summary>' + qsHtml(g.qs) + '</details>';
+    }).join('');
+  }
+  function paintGroupStates() {
+    app.querySelectorAll('[data-grpstate]').forEach(function (n) {
+      var ids = (S.grpQs || {})[n.getAttribute('data-grpstate')];
+      if (ids) { var h = groupStateHtml(ids); if (n.innerHTML !== h) { n.innerHTML = h; } }
+    });
   }
 
   // SPEC26 3.2: the pass's friction is backed out of its route pass's logged force
@@ -1025,7 +1527,9 @@ APP_JS = r''''use strict';
     var p = pv(q.id), out = '';
     var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
     if (pe && passEstHtml()) { return pe; }
-    if (p !== null && !same(p, ctx.get(q.id))) { out = 'Typical value: ' + esc(fmtVal(q, p)) + '. '; }
+    if (p !== null && !same(p, ctx.get(q.id))) {
+      out = 'Typical value: ' + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">Use the typical value</button> ' : '');
+    }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
@@ -1042,7 +1546,7 @@ APP_JS = r''''use strict';
 
   function chipGroup(q, ctx, choices, current, unknownLabel) {
     var name = ctx.prefix + '-' + q.id;
-    var h = '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>';
+    var h = '<fieldset class="chips"><legend class="sr">' + esc(qWord(q)) + '</legend>';
     choices.forEach(function (c, i) {
       h += '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i +
         '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '"' +
@@ -1083,7 +1587,7 @@ APP_JS = r''''use strict';
       return '<div class="numrow"><input type="number" step="any" inputmode="decimal" id="' + id +
         '" data-num="' + q.id + '" value="' + (isNum(v) ? esc(v) : '') + '" placeholder="' +
         (q.unknown === 'preset' ? 'typical value' : "Don't know") + '" aria-describedby="' + ctx.prefix +
-        '-h-' + q.id + '">' + unitText(q) + '</div>';
+        '-h-' + q.id + '">' + unitText(q) + provHtml(q, ctx) + '</div>';
     }
     if (q.kind === 'text') {
       return '<div class="numrow"><input type="text" class="wide" id="' + id + '" data-text="' + q.id +
@@ -1111,7 +1615,11 @@ APP_JS = r''''use strict';
   function listEditor(q, ctx) {
     var rows = Array.isArray(ctx.get(q.id)) ? ctx.get(q.id) : [];
     var route = q.id === 'route' && ctx.prefix === 'f', est = route ? routeEstimate() : null;
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"><thead><tr>';
+    // interface review A3: an empty list is only "Add ..." and its one-line hint
+    var add = '<button type="button" class="btn" data-list-add="' + q.id + '">Add ' + (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
+    if (!rows.length) { return add + ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
@@ -1146,9 +1654,7 @@ APP_JS = r''''use strict';
       }
       h += '<td class="ldel"><button type="button" class="btn" data-list-del="' + q.id + '" data-row="' + i + '" aria-label="Remove entry ' + (i + 1) + '" title="Remove"><span aria-hidden="true">✕</span><span class="rmw" aria-hidden="true"> Remove</span></button></td></tr>';
     });
-    h += '</tbody></table></div><button type="button" class="btn" data-list-add="' + q.id + '">Add ' +
-      (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
-    if (!rows.length) { h += ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
+    h += '</tbody></table></div>' + add;
     if (route) { h += '<div data-view="routeest">' + routeEstimateHtml() + '</div>' + routeHints(q); }
     return h;
   }
@@ -1173,15 +1679,18 @@ APP_JS = r''''use strict';
       }).join('') + '</dl><p class="small soft">No hint fills in a value.</p></details>';
   }
 
-  function renderQ(q, ctx) {
+  function renderQ(q, ctx, head) {
     ctx = ctx || FORM;
-    return '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
-      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + esc(ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : q.wording) +
-      (q.ask_first ? '' : '') + '</label>' +
-      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : q.help) + '</p>' +
+    var word = ctx.wording && ctx.wording[q.id] ? ctx.wording[q.id]() : qWord(q), wh = esc(word);
+    var hb = head ? head.replace(/\s*\([^)]*\)\s*$/, '') : '';           // "Unwind reel (entry strip)" -> "Unwind reel"
+    if (hb && word.indexOf(hb + ': ') === 0) { wh = '<span class="qpre">' + esc(hb + ': ') + '</span><span class="qrest">' + esc(word.slice(hb.length + 2)) + '</span>'; }
+    return provHelp(q, ctx) + '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
+      '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + wh + '</label>' +
+      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
-      widget(q, ctx) + typicalLine(q, ctx) + originMark(q, ctx) +
-      '<div class="err" role="alert">' + esc(S.errors[q.id] || '') + '</div></div>';
+      (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
+      widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
+      '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 
   function parseNums(text) {
@@ -1194,7 +1703,20 @@ APP_JS = r''''use strict';
   // One drawing for input (place bands, mark nozzles) and for the result (what fits where).
   var W = 1000, ML = 14, MR = 14;
   // drawings are laid out at about their on-screen width, so 12 px text stays 12 px
-  function drawW() { return window.innerWidth < 860 ? Math.max(300, window.innerWidth - 70) :  Math.round(Math.max(320, Math.min(1120, (app.clientWidth || window.innerWidth) - (window.innerWidth < 860 ? 70 : 120)))); }
+  // package 5: a drawing (an input drawing, a chart of a result card) is drawn again at the width
+  // it is shown at when it is shown narrower than drawn (the column beside the side panel, a
+  // fold, a card inside a card), so its text is its size on the screen
+  function drawW(key) { var f = key && S.dwFix && S.dwFix[key]; return f || drawW0(); }
+  function fitDrawings() {
+    var again = false;
+    app.querySelectorAll('svg[data-dwkey]').forEach(function (sv) {
+      var k = sv.getAttribute('data-dwkey'), want = Number(sv.getAttribute('data-dw')), got = Math.round(sv.getBoundingClientRect().width);
+      if (got > 200 && (want - got) / want > 0.01) { S.dwFix = S.dwFix || {}; if (S.dwFix[k] !== got) { S.dwFix[k] = got; again = true; } }
+    });
+    return again;
+  }
+  function dwAttr(key, w) { return key ? ' data-dwkey="' + key + '" data-dw="' + Math.round(w) + '"' : ''; }
+  function drawW0() { return window.innerWidth < 860 ? Math.max(300, window.innerWidth - 70) :  Math.round(Math.max(320, Math.min(1112, (app.clientWidth || window.innerWidth) - (window.innerWidth < 860 ? 70 : 120)))); }
   var KIND_STYLE = {   // dash pattern + letter: never colour alone
     steady_stripes: {dash: '', letter: 'S', colour: 'var(--orange)'},
     blocked_or_low_level_nozzles: {dash: '6 3', letter: 'N', colour: 'var(--blue)'},
@@ -1204,10 +1726,10 @@ APP_JS = r''''use strict';
     two_tone: {dash: '1 2', letter: 'T', colour: 'var(--soft)'}
   };
 
-  var LETTER_ROWS = 4, LETTER_STEP = 13;   // at most four candidate letters stacked over one place
+  var LETTER_ROWS = 4, LETTER_STEP = 15;   // at most four candidate letters stacked over one place
 
   function drawStrip(o) {
-    W = o.compact ? Math.max(320, Math.round(drawW() / 2 - 30)) : drawW();
+    W = o.compact ? Math.max(320, Math.round(drawW() / 2 - 30)) : drawW(o.id);
     var barrel = o.barrel || (o.edge * 2 + o.width) || 1.5;
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
@@ -1218,13 +1740,22 @@ APP_JS = r''''use strict';
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
     // first, so the strip moves down by the rows actually used and no letter sits on the roll bar
-    var letters = [], rowsUsed = 0;
+    // package 5 (A9): rows 15 units apart so stacked letters never touch; on a phone at most two
+    // fixed rows; a letter already shown at the same place is not repeated (its box keeps its
+    // dash pattern, its tooltip says the letter, the legend explains it); a letter with no free
+    // row at its place is left out the same way, never drawn over another
+    var letters = [], rowsUsed = 0, maxRows = narrow ? 2 : LETTER_ROWS;
     if (res && res.predicted) {
       res.predicted.forEach(function (p) {
+        var lt = (KIND_STYLE[p.kind] || {letter: '?'}).letter;
         p.positions_m.forEach(function (x) {
           var lx = X(x), row = 0;
-          while (row < LETTER_ROWS - 1 && letters.some(function (q) { return q.r === row && Math.abs(q.x - lx) < 11; })) { row += 1; }
-          letters.push({x: lx, r: row});
+          if (letters.some(function (q) { return !q.skip && q.l === lt && Math.abs(q.x - lx) < 11; })) { letters.push({x: lx, r: 0, l: lt, skip: true}); return; }
+          var taken = function (rw) { return letters.some(function (q) { return !q.skip && q.r === rw && Math.abs(q.x - lx) < 11; }); };
+          while (row < maxRows - 1 && taken(row)) { row += 1; }
+          // every row taken at this place: the letter is left out rather than drawn over another
+          if (taken(row)) { letters.push({x: lx, r: 0, l: lt, skip: true}); return; }
+          letters.push({x: lx, r: row, l: lt});
           rowsUsed = Math.max(rowsUsed, row + 1);
         });
       });
@@ -1232,7 +1763,7 @@ APP_JS = r''''use strict';
     var yN = 38 + off, yRoll = (hasTh ? 146 : 92) + off, RH = 14;
     var yTop = yRoll + RH + 20 + LETTER_STEP * Math.max(0, rowsUsed - 1), yBot = yTop + 84, yRul = yBot + 8, H = yRul + 44 + (narrow ? 16 : 0);
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.label) + '"' +
-      (o.id ? ' id="' + o.id + '"' : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
+      (o.id ? ' id="' + o.id + '"' + dwAttr(o.id, W) : '') + ' data-barrel="' + barrel + '" data-edge="' + o.edge +
       '" data-width="' + o.width + '" data-ml="' + ML + '" data-sx="' + sx + '">';
     s += '<defs><pattern id="half" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="var(--card)"/>' +
       '<path d="M0 4L4 0" stroke="var(--ink)" stroke-width="1.4"/></pattern>' +
@@ -1244,8 +1775,18 @@ APP_JS = r''''use strict';
       s += '<text x="' + X(0) + '" y="' + (28 + 15 * k) + '" font-size="12" class="softtext drawcap">' + esc(line) + '</text>';
     });
     s += '<rect class="workroll" x="' + X(0) + '" y="' + yRoll + '" width="' + (barrel * sx) + '" height="' + RH + '" rx="3"/>';
-    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="11" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
+    s += '<text x="' + (X(0) + 6) + '" y="' + (yRoll + 11) + '" font-size="12" class="softtext" style="pointer-events:none">work roll, barrel ' + mmInt(barrel) + '</text>';
     var noz = o.nozzles || [];
+    // interface review E1: an input drawing is ONE tab stop (a roving tab stop over its nozzles
+    // and bands, in their order across the strip); arrow keys move inside, Escape leaves
+    var inter = !!o.interactive, rvItems = [];
+    if (inter) {
+      noz.forEach(function (n) { rvItems.push({k: 'n' + n.index, x: n.pos}); });
+      (o.bands || []).forEach(function (b, i) { rvItems.push({k: 'b' + i, x: b.x}); });
+      rvItems.sort(function (a, b) { return a.x - b.x; });
+    }
+    var rvOn = inter && rvItems.length ? (S.rv && S.rv[o.id] && rvItems.some(function (it) { return it.k === S.rv[o.id]; }) ? S.rv[o.id] : rvItems[0].k) : null;
+    function rvAttr(k, x) { return ' tabindex="' + (k === rvOn ? '0' : '-1') + '" data-rvk="' + k + '" data-x="' + x.toFixed(1) + '"'; }
     var pitch = noz.length > 1 ? (noz[1].pos - noz[0].pos) * sx : 30;
     var r = Math.max(4, Math.min(10, pitch * 0.32));
     // the spray valves of the flatness control (the engine's grouping), as brackets
@@ -1264,8 +1805,8 @@ APP_JS = r''''use strict';
       var st = n.level === null || n.level === undefined ? 'healthy' : n.level <= 0 ? 'blocked' : n.level >= 1 ? 'healthy' : 'weak';
       var words = 'Nozzle ' + n.number + ': ' + (n.unknown ? 'not checked (the model uses full flow)' : st === 'healthy' ? 'healthy' : st === 'weak' ? 'weak (flow ' + sig(n.level, 2) + ')' : 'blocked') +
         ', at ' + mmInt(n.pos - o.edge) + ' from the strip edge' + (n.events ? '; ' + n.events : '');
-      var focus = o.interactive === 'nozzles' ? ' tabindex="0" role="button" data-noz="' + n.index + '"' : ' tabindex="0" class="mark"';
-      s += '<g class="noz ' + st + (o.interactive === 'nozzles' ? '' : ' mark') + '"' + focus + ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
+      var focus = o.interactive === 'nozzles' ? rvAttr('n' + n.index, X(n.pos)) + ' role="button" data-noz="' + n.index + '"' : inter ? rvAttr('n' + n.index, X(n.pos)) : ' tabindex="0"';
+      s += '<g class="noz ' + st + (o.interactive === 'nozzles' ? '' : ' mark') + (inter ? ' rv' : '') + '"' + focus + ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
         '<circle cx="' + X(n.pos) + '" cy="' + yN + '" r="' + r + '"/>' +
         (st === 'blocked' ? '<path d="M' + (X(n.pos) - r * .6) + ' ' + (yN - r * .6) + 'L' + (X(n.pos) + r * .6) + ' ' + (yN + r * .6) +
           'M' + (X(n.pos) + r * .6) + ' ' + (yN - r * .6) + 'L' + (X(n.pos) - r * .6) + ' ' + (yN + r * .6) + '" stroke="var(--card)" stroke-width="2"/>' : '') +
@@ -1310,12 +1851,12 @@ APP_JS = r''''use strict';
         p.positions_m.forEach(function (x) {
           var words = p.label + ' at ' + mmInt(x - o.edge) + ' from the strip edge (marked ' + st.letter + ')';
           // letters stacked when marks are close, so none hides another (laid out above)
-          var lx = letters[li].x, row = letters[li].r;
+          var lx = letters[li].x, row = letters[li].r, skip = letters[li].skip;
           li += 1;
           s += '<g class="mark" tabindex="0" aria-label="' + esc(words) + '" data-tip="' + esc(words) + '">' +
             '<rect class="pred" x="' + (X(x - tol)) + '" y="' + (yTop + 4) + '" width="' + Math.max(4, 2 * tol * sx) + '" height="' + (yBot - yTop - 8) +
             '" stroke="' + st.colour + '" stroke-dasharray="' + st.dash + '"/>' +
-            '<text x="' + lx + '" y="' + (yTop - 4 - LETTER_STEP * row) + '" font-size="12" font-weight="700" text-anchor="middle" class="predletter">' + st.letter + '</text></g>';
+            (skip ? '' : '<text x="' + lx + '" y="' + (yTop - 4 - LETTER_STEP * row) + '" font-size="12" font-weight="700" text-anchor="middle" class="predletter">' + st.letter + '</text>') + '</g>';
         });
       });
     }
@@ -1324,12 +1865,12 @@ APP_JS = r''''use strict';
     bands.forEach(function (b, i) {
       var w = Math.max(5, (b.w || 0.008) * sx);
       var words = 'Band ' + (i + 1) + ' (what you saw) at ' + mmInt(b.x - o.edge) + ' from the strip edge';
-      var inter = o.interactive === 'bands';
-      s += '<rect class="band' + (inter ? '' : ' mark') + '" tabindex="0"' + (inter ? ' role="slider" aria-valuemin="0" aria-valuemax="' +
+      var inter = o.interactive === 'bands', rv = !!o.interactive;
+      if (inter) { words += '. Enter: move it with the arrow keys'; }
+      s += '<rect class="band' + (inter ? ' rv' : rv ? ' mark rv' : ' mark') + (inter && S.bandMove === i ? ' moving' : '') + '"' + (rv ? rvAttr('b' + i, X(b.x)) : ' tabindex="0"') + (inter ? ' role="slider" aria-valuemin="0" aria-valuemax="' +
         Math.round(o.width * 1000) + '" aria-valuenow="' + Math.round((b.x - o.edge) * 1000) + '" data-band="' + i + '"' : '') +
         ' aria-label="' + esc(words) + '" data-tip="' + esc(words) + '" x="' + (X(b.x) - w / 2) + '" y="' + (yTop + 2) +
         '" width="' + w + '" height="' + (yBot - yTop - 4) + '"/>';
-      s += '<text x="' + X(b.x) + '" y="' + (yBot - 8) + '" font-size="12" font-weight="700" text-anchor="middle" fill="var(--card)" style="fill:var(--card);pointer-events:none">' + (i + 1) + '</text>';
     });
     // matches (result)
     if (res && res.matches) {
@@ -1348,6 +1889,13 @@ APP_JS = r''''use strict';
         });
       });
     }
+    // the band numbers last, each in a round badge on top of the band, the candidate boxes and
+    // the match lines, so none of them hides a number
+    bands.forEach(function (b, i) {
+      var yb = yBot - 13;
+      s += '<g class="bandnum" aria-hidden="true" style="pointer-events:none"><circle cx="' + X(b.x) + '" cy="' + yb + '" r="8"/>' +
+        '<text x="' + X(b.x) + '" y="' + (yb + 4) + '" font-size="12" font-weight="700" text-anchor="middle">' + (i + 1) + '</text></g>';
+    });
     // ruler in mm from the strip edge on the header-start side
     var widthMm = o.width * 1000, pxPerMm = o.width * sx / widthMm;
     var step = [50, 100, 200, 250, 500].filter(function (st) { return st * pxPerMm >= 28; })[0] || 500;
@@ -1389,7 +1937,7 @@ APP_JS = r''''use strict';
   function legKind(k, label) {
     var st = KIND_STYLE[k] || {dash: '3 3', letter: '?', colour: 'var(--soft)'};
     return {icon: '<rect x="2" y="2" width="26" height="12" fill="none" stroke="' + st.colour + '" stroke-width="2" stroke-dasharray="' + st.dash + '"/>' +
-      '<text x="15" y="12" font-size="10" font-weight="700" text-anchor="middle">' + st.letter + '</text>', text: st.letter + ': ' + label};
+      '<text x="15" y="12.5" font-size="12" font-weight="700" text-anchor="middle">' + st.letter + '</text>', text: st.letter + ': ' + label};
   }
 
   // nozzles and bands exactly as the server's drawing model has them (effective levels)
@@ -1427,7 +1975,7 @@ APP_JS = r''''use strict';
     var m = model();
     var pos = m.bands.from_edge_mm;
     var a = stripArgs(m);
-    var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it; with the keyboard use the arrow keys on a band, Delete removes it.',
+    var svg = drawStrip({id: 'strip-input', label: 'Top view of the strip. Click or tap on the strip to add a band; drag a band to move it. With the keyboard the drawing is one stop: the arrow keys go from mark to mark, Enter on a band moves it with the arrow keys, Delete removes it, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, true), interactive: 'bands', zones: zonesOf(m), rows: rowCount(m)});
     var list = '<ol class="poslist" aria-label="Band positions">' + pos.map(function (mm, i) {
@@ -1435,10 +1983,10 @@ APP_JS = r''''use strict';
         '" value="' + esc(mm) + '"><span class="unit">mm</span><button type="button" class="btn" data-band-del="' + i +
         '" aria-label="Delete band ' + (i + 1) + '">Delete</button></li>';
     }).join('') + '</ol>';
-    return staleNote() + '<div class="drawing' + (S.modelStale ? ' stale' : '') + '"><div>' + svg + legend([LEG_BAND, {icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)"/>', text: 'Coolant nozzle (for orientation)'}]) +
+    return staleNote() + '<div class="drawing' + (staleShown() ? ' stale' : '') + '"><div>' + svg + legend([LEG_BAND, {icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)"/>', text: 'Coolant nozzle (for orientation)'}]) +
       '</div><div class="side">' + (pos.length ? list : '<p class="empty">No bands placed yet. Click on the strip, or add one here.</p>') +
-      '<div class="numrow"><label class="sr" for="bp-new">New band position in mm</label><input type="number" step="1" id="bp-new" placeholder="mm from edge">' +
-      '<button type="button" class="btn" data-band-add="1">Add band</button></div>' +
+      '<div class="numrow"><label class="sr" for="bp-new">New band position in mm</label><input type="number" step="1" id="bp-new" placeholder="mm from edge" aria-describedby="bp-err">' +
+      '<button type="button" class="btn" data-band-add="1">Add band</button></div><p class="err" id="bp-err" role="alert">' + esc(S.bandErr || '') + '</p>' +
       '<p class="small soft">Strip ' + mmInt(m.strip.width_m) + ' wide. ' + (pos.length ? '<button type="button" class="btn link" data-band-clear="1">Clear all ("Don\'t know")</button>' : '') + '</p></div></div>';
   }
 
@@ -1449,7 +1997,7 @@ APP_JS = r''''use strict';
       return '<p class="empty">This starting point has no spray header model, so nozzles cannot be marked here.</p>';
     }
     var a = stripArgs(m);
-    var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked; with the keyboard press Enter or Space on a nozzle.',
+    var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
       valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});
@@ -1463,9 +2011,9 @@ APP_JS = r''''use strict';
     var ev = m.valve_events.length ? '<p class="small">Valve events (dotted ring on the drawing): ' + esc(m.valve_events.map(function (e) {
       return 'nozzle' + (e.numbers.length > 1 ? 's ' : ' ') + e.numbers.join(', ') + ' at flow ' + sig(e.level, 2) + ' for ' + sig(e.duration_s, 3) + ' s';
     }).join('; ')) + '.</p>' : '';
-    return staleNote() + '<div class="' + (S.modelStale ? 'stale' : '') + '">' + svg + legend([{icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>', text: 'Healthy'},
+    return staleNote() + '<div class="' + (staleShown() ? 'stale' : '') + '">' + svg + legend([{icon: '<circle cx="15" cy="8" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>', text: 'Healthy'},
       {icon: '<circle cx="15" cy="8" r="6" fill="url(#half)" stroke="var(--ink)" stroke-width="1.5"/>', text: 'Weak (flow ' + M.weak_nozzle_level + ')'},
-      {icon: '<circle cx="15" cy="8" r="6" fill="var(--ink)" stroke="var(--ink)"/>', text: 'Blocked'}, LEG_BAND].concat(m.valve_events.length ? [{icon: '<circle cx="15" cy="8" r="6" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="2 2"/>', text: 'Valve event'}] : [])) +
+      {icon: '<circle cx="15" cy="8" r="6" fill="var(--ink)" stroke="var(--ink)"/>', text: 'Blocked'}].concat(isSetup() ? [] : [LEG_BAND]).concat(m.valve_events.length ? [{icon: '<circle cx="15" cy="8" r="6" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="2 2"/>', text: 'Valve event'}] : [])) +
       '<p class="small" aria-live="polite" data-nozstatus="1">' + (known ? (h.weak + ' weak, ' + h.blocked + ' blocked of ' + h.nozzles.length +
       ' nozzles. <button type="button" class="btn link" data-noz-reset="1">Set back to "Don\'t know"</button>') :
       'Nozzle state: "Don\'t know" (nobody has checked; the model uses full flow). Click a nozzle to mark it; the others then count as healthy.') + '</p>' +
@@ -1521,10 +2069,10 @@ APP_JS = r''''use strict';
   function rowsView() {
     var m = model(), sr = m.spray_rows;
     if (!sr || !sr.rows.length) { return ''; }
-    var a = stripArgs(m), w = drawW(), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
+    var a = stripArgs(m), w = drawW('rows'), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
     function X(z) { return ML + z * sx; }
     var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
     s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
     sr.rows.forEach(function (r, k) {
       var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
@@ -1538,7 +2086,7 @@ APP_JS = r''''use strict';
     });
     var yb = 22 + rowH * sr.rows.length + 4;
     s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
-    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="11" class="softtext">the strip</text></svg>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="12" class="softtext">the strip</text></svg>';
     return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
   }
 
@@ -1547,15 +2095,15 @@ APP_JS = r''''use strict';
   function rollOutlineView() {
     var o = model().roll_outline;
     if (!o) { return ''; }
-    var w = Math.min(760, drawW()), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
+    var w = Math.min(760, drawW('rolloutline')), span = Math.max(o.bearing_centres_m, o.bending_centres_m, o.work_barrel_m, o.backup_barrel_m) * 1.08;
     var sx = (w - 20) / span, cx = w / 2;
     function X(dx) { return cx + dx * sx; }
     var yb = 34, hb = 34, yw = yb + hb + 6, hw = 18, ys = yw + hw + 4, H = ys + 58;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rolloutline', w) + ' role="group" aria-label="Roll outline of the roll model: barrels, bearing centres and bending cylinders">';
     s += '<rect class="roll" x="' + X(-o.backup_barrel_m / 2) + '" y="' + yb + '" width="' + (o.backup_barrel_m * sx) + '" height="' + hb + '"/>';
     s += '<rect class="roll" x="' + X(-o.work_barrel_m / 2) + '" y="' + yw + '" width="' + (o.work_barrel_m * sx) + '" height="' + hw + '"/>';
-    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
-    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="11" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yb + hb / 2 + 4) + '" font-size="12" text-anchor="middle" class="softtext">backup roll, barrel ' + mmInt(o.backup_barrel_m) + '</text>';
+    s += '<text x="' + X(0) + '" y="' + (yw + hw / 2 + 4) + '" font-size="12" text-anchor="middle" class="softtext">work roll, barrel ' + mmInt(o.work_barrel_m) + '</text>';
     [-1, 1].forEach(function (sd) {
       var xb = X(sd * o.bearing_centres_m / 2), xj = X(sd * o.bending_centres_m / 2);
       var tb = 'Backup-roll bearing centre: ' + mmInt(o.bearing_centres_m / 2) + ' from the mill centre (' + mmInt(o.bearing_centres_m) + ' apart)';
@@ -1566,7 +2114,7 @@ APP_JS = r''''use strict';
     s += '<text x="' + X(0) + '" y="' + (yb - 10) + '" font-size="12" text-anchor="middle">bearing centres ' + mmInt(o.bearing_centres_m) + ' apart (triangles)</text>';
     s += '<line class="tick" x1="' + X(-o.bending_centres_m / 2) + '" x2="' + X(o.bending_centres_m / 2) + '" y1="' + (ys + 18) + '" y2="' + (ys + 18) + '"/>';
     s += '<text x="' + X(0) + '" y="' + (ys + 34) + '" font-size="12" text-anchor="middle">bending cylinders ' + mmInt(o.bending_centres_m) + ' apart (crosses)</text>';
-    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="11" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
+    s += '<text x="' + X(0) + '" y="' + (ys + 50) + '" font-size="12" text-anchor="middle" class="softtext">bending in use ' + sig(o.bending_n_per_chock / 1e3, 3) + ' kN per chock</text></svg>';
     return '<div class="fig">' + s + '</div>';
   }
 
@@ -1703,10 +2251,26 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ thinner or thicker
   function shortLabel(l) { return String(l || '').split(' ')[0]; }
+  // the pass code of a route label ("S1 0.260->0.135 mm" -> "S1"), or '' when it has none
+  function passCode(l) { var c = shortLabel(l); return /^[A-Z]{1,4}\d{1,2}$/.test(c) ? c : ''; }
+  // a gauge for an axis label: always µm, so that one axis never mixes mm and µm
+  function um(m) { return isNum(m) ? sig(m * 1e6, 3) : '–'; }
+  var HATCH = '<pattern id="mh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--soft)"/></pattern>';
+  var HATCH_WORDS = {not_credible: 'not credible, left out', outside_model_range: 'outside the model\'s range, left out', no_bite: 'no roll-gap result, left out'};
+  function hatchKind(p) { return p.not_credible ? 'not_credible' : p.outside_model_range ? 'outside_model_range' : p.no_bite ? 'no_bite' : null; }
   function multiples(gv) {
+    var ps = gv.passes, n = ps.length;
+    var codes = ps.some(function (p) { return passCode(p.label); });
+    var kinds = []; ps.forEach(function (p) { var k = hatchKind(p); if (k && kinds.indexOf(k) < 0) { kinds.push(k); } });
+    // the hatched passes once, under the charts (never as text inside the narrow hatched band)
+    var leg = kinds.length ? legend(kinds.map(function (k) {
+      return {icon: '<defs>' + HATCH + '</defs><rect x="8" y="1" width="14" height="14" fill="url(#mh)"/>', text: 'Hatched pass: ' + HATCH_WORDS[k]};
+    })) : '';
     return '<div class="multiples">' + gv.quantities.map(function (qt) {
       var f = qt.unit === 'um' ? 1e6 : qt.unit === 'mpa' ? 1e-6 : 1;
-      var ps = gv.passes, n = ps.length, w = 300, h = 170, l = 46, r = 12, t = 16, b = 46;
+      // text 13 units in a 300-unit drawing on a phone (about 14 px there); 15 units on a wide
+      // screen, where four charts share a row and each is drawn smaller (package 5: 12 px or more)
+      var fs = window.innerWidth < 860 ? 13 : 15, w = 300, h = 176 + (codes ? fs + 2 : 0) + (fs - 13) * 2, l = 50, r = 14, t = 14, b = 44 + (codes ? fs + 2 : 0) + (fs - 13) * 2;
       var vals = ps.map(function (p) { var v = p.values[qt.key]; return isNum(v) && !p.not_credible ? v * f : null; });
       var ok = vals.filter(isNum);
       var lo = Math.min.apply(null, ok.concat([0])), hi = Math.max.apply(null, ok.concat([0]));
@@ -1714,53 +2278,70 @@ APP_JS = r''''use strict';
       function X(i) { return l + (n === 1 ? (w - l - r) / 2 : i * (w - l - r) / (n - 1)); }
       function Y(v) { return t + (hi - v) / (hi - lo) * (h - t - b); }
       var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(qt.label + ' for each pass, thickest on the left, thinnest on the right') + '">';
+      s += '<defs>' + HATCH + '</defs>';
       ps.forEach(function (p, i) {
-        if (p.not_credible || p.no_bite || p.outside_model_range) {
-          s += '<rect x="' + (X(i) - 14) + '" y="' + t + '" width="28" height="' + (h - t - b) + '" fill="url(#mh)" opacity=".7"/>' +
-            '<text x="' + X(i) + '" y="' + (t + 12) + '" font-size="9" text-anchor="middle">' + (p.not_credible ? 'not credible' : p.outside_model_range ? 'outside range' : 'no result') + '</text>';
-        }
+        if (hatchKind(p)) { s += '<rect x="' + (X(i) - 12) + '" y="' + t + '" width="24" height="' + (h - t - b) + '" fill="url(#mh)" opacity=".7"/>'; }
       });
-      s += '<defs><pattern id="mh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--soft)"/></pattern></defs>';
       s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
-      s += '<text x="' + (l - 4) + '" y="' + (Y(hi) + 4) + '" font-size="10" text-anchor="end" class="softtext">' + sig(hi, 3) + '</text>';
-      s += '<text x="' + (l - 4) + '" y="' + (Y(lo) + 4) + '" font-size="10" text-anchor="end" class="softtext">' + sig(lo, 3) + '</text>';
+      s += '<text x="' + (l - 5) + '" y="' + (Y(hi) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(hi, 3) + '</text>';
+      s += '<text x="' + (l - 5) + '" y="' + (Y(lo) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(lo, 3) + '</text>';
       var pts = [];
       vals.forEach(function (v, i) { if (isNum(v)) { pts.push(X(i) + ',' + Y(v)); } });
       if (pts.length > 1) { s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--blue)" stroke-width="2"/>'; }
+      var yl = h - b + 18;
       vals.forEach(function (v, i) {
         if (isNum(v)) {
           var words = ps[i].label + ': ' + sig(v, 3) + ' ' + qt.unit_label + ' (' + ps[i].credibility_words + ')';
           s += '<g class="mark" tabindex="0" data-tip="' + esc(words) + '" aria-label="' + esc(words) + '"><circle cx="' + X(i) + '" cy="' + Y(v) + '" r="4.5" fill="var(--blue)"/></g>';
         }
-        s += '<text x="' + X(i) + '" y="' + (h - b + 16) + '" font-size="10" text-anchor="middle">' + esc(shortLabel(ps[i].label)) + '</text>';
-        s += '<text x="' + X(i) + '" y="' + (h - b + 29) + '" font-size="9" text-anchor="middle" class="softtext">' + esc(gauge(ps[i].exit_thickness_m)) + '</text>';
+        if (codes) { s += '<text x="' + X(i) + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(ps[i].label)) + '</text>'; }
+        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? fs + 2 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
       });
-      s += '<text x="' + (w - r) + '" y="' + (h - 4) + '" font-size="9" text-anchor="end" class="softtext">thinner →</text>';
+      s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge, µm; thinner →</text>';
       return '<figure><figcaption>' + esc(qt.label) + ' (' + esc(qt.unit_label) + ')</figcaption>' + s + '</svg><p class="small soft">' + esc(qt.reading) + '</p></figure>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + leg;
   }
 
   // ------------------------------------------------------------------ temperature
+  // its own phone layout (drawn at the width it is shown, as the strip drawing): text 13 units
+  // at about one screen pixel each; passes named by code or exit gauge, always in µm; the limit
+  // and the two bar shades explained in the legend under it, value labels kept clear of the line
   function tempSvg(tv) {
-    var rows = tv.rows, n = rows.length, w = 640, h = 220, l = 46, r = 16, t = 20, b = 50;
+    // thickest to thinnest exit gauge, as the "Thinner or thicker" charts beside it; passes of
+    // the same exit gauge (or none known) keep their schedule order
+    var rows = tv.rows.map(function (x, i) { return {x: x, i: i}; }).sort(function (a, b) {
+      var ga = isNum(a.x.exit_thickness_m) ? a.x.exit_thickness_m : -1, gb = isNum(b.x.exit_thickness_m) ? b.x.exit_thickness_m : -1;
+      return gb - ga || a.i - b.i;
+    }).map(function (o) { return o.x; });
+    var n = rows.length, narrow = window.innerWidth < 600;
+    var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;
+    var codes = rows.some(function (x) { return passCode(x.label); });
+    var h = 230 + (codes ? 16 : 0), l = 12, r = 12, t = 20, b = 44 + (codes ? 16 : 0);
     var lim = tv.battery_limits_apply && tv.coil_limits_c ? tv.coil_limits_c.leaving_final_pass : null;
     var hi = Math.max.apply(null, rows.map(function (x) { return x.value_c; }).concat([lim || 0, 100]));
     function Y(v) { return t + (1 - v / hi) * (h - t - b); }
-    var bw = Math.min(60, (w - l - r) / n * 0.6);
+    var bw = Math.min(60, (w - l - r) / n * 0.7);
     var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Modelled strip exit temperature per pass' + (lim ? ' against the published coil limit of ' + lim + ' °C' : '') + '">';
     s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
+    if (lim) { s += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>'; }
     rows.forEach(function (x, i) {
-      var cx = l + (i + 0.5) * (w - l - r) / n;
-      s += '<g class="mark" tabindex="0" data-tip="' + esc(x.label + ': ' + degc(x.value_c)) + '" aria-label="' + esc(x.label + ': ' + degc(x.value_c)) + '">' +
+      var cx = l + (i + 0.5) * (w - l - r) / n, name = x.pass_name || x.label;
+      var tip = name + ': ' + degc(x.value_c) + (x.is_final_pass ? ' (final pass)' : '');
+      s += '<g class="mark" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
         '<rect x="' + (cx - bw / 2) + '" y="' + Y(x.value_c) + '" width="' + bw + '" height="' + (Y(0) - Y(x.value_c)) + '" fill="' + (x.is_final_pass ? 'var(--ink)' : 'var(--soft)') + '"/></g>';
-      s += '<text x="' + cx + '" y="' + (Y(x.value_c) - 4) + '" font-size="11" text-anchor="middle">' + degc(x.value_c) + '</text>';
-      s += '<text x="' + cx + '" y="' + (h - b + 16) + '" font-size="10" text-anchor="middle">' + esc(shortLabel(x.label)) + (x.is_final_pass ? ' (final)' : '') + '</text>';
+      // the value above its bar; inside the bar's top when the limit line runs there
+      var above = Y(x.value_c) - 5, inside = lim && Math.abs(above - 4 - Y(lim)) < fs + 2;
+      s += '<text x="' + cx + '" y="' + (inside ? Y(x.value_c) + fs + 3 : above) + '" font-size="' + fs + '" text-anchor="middle"' + (inside ? ' style="fill:var(--card)"' : '') + '>' + esc(narrow ? String(Math.round(x.value_c)) : degc(x.value_c)) + '</text>';
+      var yl = h - b + 18;
+      if (codes) { s += '<text x="' + cx + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(x.label)) + '</text>'; }
+      s += '<text x="' + cx + '" y="' + (yl + (codes ? 16 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(x.exit_thickness_m)) + '</text>';
     });
-    if (lim) {
-      s += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>' +
-        '<text x="' + (w - r) + '" y="' + (Y(lim) - 5) + '" font-size="11" text-anchor="end">published coil limit leaving the final pass: ' + lim + ' °C</text>';
-    }
-    return s + '</svg>';
+    s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge of each pass, µm; thinner →</text>';
+    if (narrow) { s += '<text x="' + l + '" y="' + (t - 6) + '" font-size="' + fs + '" class="softtext">values in °C</text>'; }
+    var items = [{icon: '<rect x="8" y="1" width="14" height="14" fill="var(--ink)"/>', text: 'Final pass of a route'},
+      {icon: '<rect x="8" y="1" width="14" height="14" fill="var(--soft)"/>', text: 'Other passes'}];
+    if (lim) { items.push({icon: '<line x1="1" x2="29" y1="8" y2="8" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>', text: 'Published coil limit leaving the final pass: ' + lim + '\u00a0°C'}); }
+    return s + '</svg>' + legend(items);
   }
   // ------------------------------------------------------------------ front screen
   // SPEC24 package 10: "What do you want to solve?", one card per way in (band_plain.WAYS_IN)
@@ -1782,10 +2363,23 @@ APP_JS = r''''use strict';
       M.ways_in.map(function (w) {
         return '<button type="button" class="way" data-way="' + esc(w.id) + '"' + (S.wayIn === w.id ? ' aria-current="true"' : '') + '>' + (WAY_ART[w.id] || '') +
           '<span class="t">' + esc(w.title) + '</span><span class="s">' + esc(w.sentence) + '</span></button>';
-      }).join('') + '</div><p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
+      }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
     renderDrawer();
+    histSet({screen: 'front'}); schedulePersist();
     var q = app.querySelector('.front-q'); if (q) { q.setAttribute('tabindex', '-1'); q.focus({preventScroll: true}); }
     window.scrollTo(0, 0);
+  }
+  // interface review package 3 (finding 5): one line of links under the two cards, each opening
+  // a worked example on its own way in (no third card)
+  function frontExamples() {
+    var ex = M.front_examples || [];
+    if (!ex.length) { return ''; }
+    // package 6 fix: each link carries its own separator (a "·" before it, drawn by the style
+    // sheet); the separator of a link that starts a line falls in the clipped margin of the list,
+    // so no line starts or ends with a dot however the line wraps
+    return '<p class="front-ex"><span class="soft exlead">' + esc(M.front_examples_lead) + '</span> <span class="exlist"><span class="exrow">' + ex.map(function (x) {
+      return '<span class="exitem"><button type="button" class="btn link exlink" data-example="' + esc(x.id) + '">' + esc(x.words) + '</button></span>';
+    }).join('') + '</span></span></p>';
   }
   // the presets a way in offers: the typical mills on both, the worked examples of its own way,
   // and whatever starting point is chosen now (never dropped silently)
@@ -1801,7 +2395,7 @@ APP_JS = r''''use strict';
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
   var PICK_DIR = '<g class="rolldir"><path d="M86 72V10M81 16l5-6 5 6"/>' +
-    '<text x="94" y="38" font-size="13">rolling</text><text x="94" y="54" font-size="13">direction</text></g>';
+    '<text x="91" y="38" font-size="14">rolling</text><text x="91" y="54" font-size="14">direction</text></g>';
   var PICK_STRIP = '<rect x="6" y="4" width="68" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>';
   var PICK_ART = {
     longitudinal: '<svg viewBox="0 0 160 80" aria-hidden="true">' + PICK_STRIP +
@@ -1862,9 +2456,9 @@ APP_JS = r''''use strict';
   function productBlock() {
     var q = Q.product, v = val('product');
     var help = isSetup() ? M.setup_words.product_help : q.help;
-    var need = isSetup() && !v ? '<span class="need">needed</span>' : '';
-    var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(q.wording) + need + '</label>' +
-      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" placeholder="Type to search, for example battery" value="' +
+    var need = isSetup() && !v ? '<span class="need' + (quietErr('product') ? ' quiet' : '') + '">needed</span>' : '';
+    var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(qWord(q)) + need + '</label>' +
+      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" class="prodsearch" placeholder="Search products, for example battery" value="' +
       esc(S.prodFilter || '') + '" aria-controls="f-in-product"></div><div class="numrow" style="margin-top:.4rem"><select id="f-in-product" data-select="product"><option value="null">Not chosen</option>';
     var filt = (S.prodFilter || '').toLowerCase();
     M.products.forEach(function (g) {
@@ -1876,18 +2470,19 @@ APP_JS = r''''use strict';
     });
     h += '</select><button type="button" class="btn" data-defaults="1"' + (v ? '' : ' disabled') + '>Fill in typical values for this product</button></div>';
     if (S.productInfo) { h += '<div class="banner small" role="status">' + S.productInfo + '</div>'; }
-    return h + '<div class="err" role="alert">' + esc(S.errors.product || '') + '</div></div>';
+    return h + '<div class="err" role="alert">' + esc(shownErr('product')) + '</div></div>';
   }
 
   function stepRolling() {
     var n = stepIds().indexOf('rolling') + 1;
     var h = '<h2>' + n + '. What are you rolling?</h2>';
-    var passQs = ['entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed'].filter(function (id) { return shown(Q[id]); }).map(function (id) { return renderQ(Q[id]); }).join('');
+    var passQs = qsHtml(['entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed'].filter(function (id) { return shown(Q[id]); }).map(function (id) { return Q[id]; }));
     if (isSetup()) {
-      // SPEC24 package 10: the route on top (the passes in rolling order), the product required
-      h += '<p class="howto">The passes of the route, the product they make and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
-      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
+      // SPEC24 package 10: the route (the passes in rolling order) and the product, required;
+      // finding 9: the one required answer first, so that a phone does not hide it below the route
+      h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
       h += productBlock();
+      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
       h += '<h3>' + esc(M.setup_words.pass_heading) + '</h3><p class="howto">' + esc(M.setup_words.pass_howto) + '</p>' + passQs;
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += setupGroupArea();
@@ -1901,33 +2496,33 @@ APP_JS = r''''use strict';
     var rest = M.questions.filter(function (q) {
       return q.step === 'rolling' && !q.ask_first && !q.addon_group && ['product', 'alloy', 'temper', 'route'].indexOf(q.id) < 0 && visible(q);
     });
-    h += '<details class="more" data-more="rolling"' + (S.openMore && S.openMore.rolling ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
-      groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
+    h += moreGroups('rolling', rest);       // package 4: each sub-group its own fold
     return h;
   }
 
   function stepMill() {
     var p = preset();
-    var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Pick a starting point, then replace the values that matter most with your own and say where each comes from.</p>';
-    h += '<fieldset style="border:0;padding:0;margin:0"><legend class="w" style="font-weight:700">Starting point</legend><div class="presets">';
-    presetsOfWay().forEach(function (x) {
-      h += '<label class="preset"><input type="radio" name="preset" data-preset="' + esc(x.id) + '"' + (x.id === S.presetId ? ' checked' : '') + '>' +
-        '<span class="t">' + esc(x.label.charAt(0).toUpperCase() + x.label.slice(1)) + '</span><span class="small soft">' + esc(x.description) + '</span></label>';
-    });
-    h += '<label class="preset" for="casefile"><span class="t">Open a case file</span><span class="small soft">A band case JSON file from this tool or the template. It is checked, not stored.</span>' +
-      '<input type="file" id="casefile" accept=".json,application/json" style="margin-top:.4rem;max-width:100%"></label></div></fieldset>';
+    var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Replace the values that matter most with your own and say where each comes from.</p>';
+    // interface review package 3 (finding 5): the starting point is one line with a select; the
+    // worked examples and "Open a case file" stay in it
+    h += '<div class="startline"><label for="f-preset" class="w">Start from:</label> ' + presetSelect() +
+      '<input type="file" id="casefile" class="hidden" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>';
+    if (S.banner && S.bannerSpot === 'mill') { h += '<p class="banner" role="status" id="loaded-here">' + esc(S.banner) + '</p>'; }
     if (!M.worked_examples_available) { h += '<p class="small soft">Worked examples are not available in this installation (they come with the source folder).</p>'; }
-    if (p.generated_by_model) { h += '<p class="banner">Worked example: its observations were generated by the model, not seen on a plant.</p>'; }
+    if (p.generated_by_model && !(S.banner && S.bannerSpot === 'mill')) { h += '<p class="banner">Worked example: its observations were generated by the model, not seen on a plant.</p>'; }
     if (p.kind === 'run') { h += '<p class="banner" role="status"><strong>Starting point: ' + esc(p.label) + '.</strong> Values you do not change stay as they were in that run.</p>'; }
     h += '<div class="q" data-q="own_mill"><label class="chip"><input type="checkbox" id="ownmill"' + (S.answers.own_mill ? ' checked' : '') +
       '> These are my mill\'s real values</label><p class="help">Tick this only when the mill values below are your mill\'s. Without it the case counts as synthetic and the trust level stays low.</p></div>';
     h += '<h3>The key mill values</h3>';
-    h += M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); })
-      .map(function (q) { return renderQ(q); }).join('');
-    h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+    h += qsHtml(M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); }));
+    // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
+    if (isSetup()) {
+      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + renderQ(Q.nozzle_levels) + '</details>';
+    } else {
+      h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+    }
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
-    h += '<details class="more" data-more="mill"' + (S.openMore && S.openMore.mill ? ' open' : '') + '><summary>More details (' + rest.length + ' more values)</summary>' +
-      groupBy(rest).map(function (g) { return '<h4>' + esc(g.group) + '</h4>' + g.qs.map(function (q) { return renderQ(q); }).join(''); }).join('') + '</details>';
+    h += moreGroups('mill', rest);          // package 4: each sub-group its own fold
     if (isSetup()) { h += setupMillFolds(); }       // SPEC25 package 9: own folds, set-up path only
     h += addonArea();
     h += '<div class="q"><label class="w" for="casename">Name for this case</label><input type="text" class="wide" id="casename" value="' + esc(S.answers.name || '') +
@@ -1935,6 +2530,17 @@ APP_JS = r''''use strict';
     return h;
   }
 
+  function presetSelect() {
+    var groups = [['mill', 'Typical mills'], ['example', 'Worked examples'], ['run', 'Earlier run'], ['file', 'Case file']];
+    var list = presetsOfWay();
+    function name(x) { return x.label.charAt(0).toUpperCase() + x.label.slice(1); }
+    return '<select id="f-preset" data-preset-select="1">' + groups.map(function (g) {
+      var items = list.filter(function (x) { return x.kind === g[0]; });
+      return items.length ? '<optgroup label="' + g[1] + '">' + items.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (x.id === S.presetId ? ' selected' : '') + '>' + esc(name(x)) + '</option>';
+      }).join('') + '</optgroup>' : '';
+    }).join('') + '<option value="__file">Open a case file…</option></select>';
+  }
   // the side panel states what the tool has, from the built case (the drawing model)
   function sideText() {
     var sd = model().side, parts = [];
@@ -1973,20 +2579,34 @@ APP_JS = r''''use strict';
     var box = document.getElementById('side');
     if (!box) { return; }
     var a = askFirstUnknown();
-    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
+    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
-      Object.keys(S.errors).length ? '<p class="err" role="alert">One answer needs a look: ' + esc(Object.keys(S.errors).map(function (k) { return Q[k] ? Q[k].wording : k; }).join(', ')) + '</p>' :
-      S.check ? '<p class="small">The tool accepts these inputs.</p>' : '<p class="small soft">Checking the inputs…</p>';
-    box.innerHTML = '<h2>What the tool has so far</h2>' + (S.modelStale ? '<p class="small soft">As last accepted:</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
+      S.check ? '<p class="small">No problems found.</p>' : '<p class="small soft">Checking the inputs…</p>';
+    // interface review A2: the summary is from before the answer that is not accepted
+    box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">' + (shownErrIds().length ? 'Before the answer marked in red:' : 'Before the problem shown below:') + '</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       askLine + st;
     var rb = document.getElementById('runmsg');
     if (rb) {
-      var bad = S.generalError || Object.keys(S.errors).length;
+      var bad = S.generalError || shownErrIds().length, firstBad = shownErrIds().filter(function (k) { return Q[k]; })[0];
       rb.className = 'msg' + (bad ? ' err' : '');
-      rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready to check.' + alongReadyLine() + ' What moves it is offered on the result, as its own step.' : 'Choose the product before checking.') :
+      // interface review D2: the message leads to the answer marked in red
+      if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
+      else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
+    markStepErrors(); paintGroupStates();
+  }
+  // interface review D2: a step with an answer marked in red carries a red mark on its button
+  function markStepErrors() {
+    var bad = {};
+    shownErrIds().forEach(function (k) { if (Q[k]) { bad[stepOf(k)] = true; } });
+    app.querySelectorAll('.progress li[data-stepid]').forEach(function (li) {
+      var on = !!bad[li.getAttribute('data-stepid')];
+      li.classList.toggle('bad', on);
+      var m = li.querySelector('.stepbad'); if (m) { m.hidden = !on; }
+    });
   }
 
   function renderInput() {
@@ -1996,14 +2616,19 @@ APP_JS = r''''use strict';
     var steps = ids.map(function (id) { return M.steps.filter(function (s) { return s.id === id; })[0]; });
     setTopbar();
     var prog = '<ol class="progress">' + steps.map(function (s, k) {
-      return '<li class="' + (k < i ? 'done' : k === i ? 'current' : '') + '"><button type="button" data-step="' + s.id + '"' +
-        (k === i ? ' aria-current="step"' : '') + '><span class="n">' + (k + 1) + '.</span><span class="lab">' + esc(s.label) + '</span><span class="short" aria-hidden="true">' + STEP_SHORT[s.id] + '</span></button></li>';
+      return '<li data-stepid="' + s.id + '" class="' + (k < i ? 'done' : k === i ? 'current' : '') + '"><button type="button" data-step="' + s.id + '"' +
+        (k === i ? ' aria-current="step"' : '') + '><span class="n">' + (k + 1) + '.</span><span class="lab">' + esc(s.label) + '</span><span class="short" aria-hidden="true">' + STEP_SHORT[s.id] + '</span>' +
+        '<span class="stepbad" hidden><span aria-hidden="true">!</span><span class="sr"> (an answer here is marked in red)</span></span></button></li>';
     }).join('') + '</ol>';
+    S.provSaid = false; S.grpQs = {};
     var stepHtml = S.step === 'see' ? stepSee() : S.step === 'rolling' ? stepRolling() : stepMill();
     var nav = '<div class="numrow noprint" style="justify-content:space-between;margin-top:1rem">' +
       (i > 0 ? '<button type="button" class="btn" data-step="' + ids[i - 1] + '">Back: ' + esc(steps[i - 1].label) + '</button>' : '<span></span>') +
       (i < ids.length - 1 ? '<button type="button" class="btn" data-step="' + ids[i + 1] + '">Next: ' + esc(steps[i + 1].label) + '</button>' : '') + '</div>';
-    var ban = S.banner ? '<p class="banner" role="status">' + esc(S.banner) + '</p>' : '';
+    // finding 10: the notice of a reopened run leads back to its result without running again
+    var ban = S.banner && !(S.bannerSpot === 'mill' && S.step === 'mill') ? '<p class="banner" role="status">' + esc(S.banner) +
+      // package 3 fix: while that run is still going the button leads back to the run
+      (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '"' + (S.active[S.bannerBack.id] ? '>Back to the run</button>' : '>Back to the result</button>') : '') + '</p>' : '';
     var wayName = M.ways_in.filter(function (w) { return w.id === way(); })[0];
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + stepHtml + nav +
@@ -2012,34 +2637,95 @@ APP_JS = r''''use strict';
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
-      }).join('') + '</div><button type="button" class="btn primary" id="runbtn" data-run="1">' + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
+      }).join('') + '</div>' +
+      // interface review A11: until the last step "Next: ..." is the main action; running stays
+      // available as the second button
+      (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
+      '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1">' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
     updateSide();
+    if (fitDrawings()) { refreshViews(true); }
   }
   // ------------------------------------------------------------------ running view
+  // interface review package 3 (finding 4): the expected time from the app's own records of
+  // earlier runs (sent by the server), a bar of the time gone against it that never fills before
+  // the run ends, no step list (the server does not know which step the engine is in), what a
+  // quick run leaves out behind one fold
+  // what a run that comes from another is: the same inputs run again ('rerun'), the answers
+  // updated from "What to check next" ('update'), a what-if tried beside a result ('what_if') or
+  // the second step of a set-up check ('sensitivity'); '' for a run of its own. The server says
+  // so (change_kind); a run stored before that is read from its changes and name.
+  function changeKind(run) {
+    if (run.kind === 'sensitivity') { return 'sensitivity'; }
+    if (run.change_kind) { return run.change_kind; }
+    var ch = run.changes || [];
+    if (ch.length === 1 && / of the same inputs$/.test(ch[0])) { return 'rerun'; }
+    if (/ \(updated\)$/.test(run.name || '')) { return 'update'; }
+    return ch.length ? 'what_if' : '';
+  }
+  // the waiting view's line: "Detailed run of the same inputs.", "Quick run of your updated
+  // answers (…).", "Quick run of a what-if (…)."
+  function runKindLine(run, prof) {
+    var k = changeKind(run), ch = esc((run.changes || []).join(', '));
+    if (k === 'rerun') { return esc(prof.label) + ' run of the same inputs.'; }
+    if (k === 'update') { return esc(prof.label) + ' run of your updated answers' + (ch ? ' (' + ch + ')' : '') + '.'; }
+    if (k === 'what_if') { return esc(prof.label) + ' run of a what-if (' + ch + ').'; }
+    return esc(prof.label) + ' run.';
+  }
   function renderRunning(st) {
     var run = st.run;
     var prof = M.profiles[run.profile] || {label: run.profile, left_out: []};
     var queued = run.status === 'queued';
-    var el_ = run.elapsed_s;
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
-    var stages = sens ? M.sensitivity_stages : setup ? M.setup_stages : M.stages;
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
-    var what = sens ? esc(run.estimate ? run.estimate.text : '') :
-      setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' :
-      'A quick run takes about 5 to 20 seconds on the demo cases, a detailed run up to a few minutes.';
-    var leftOut = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
-    app.innerHTML = '<div class="wrap"><section class="card running" aria-live="polite"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
-      '<h2>' + title + '</h2><p class="soft">' + esc(prof.label) + ' run' +
-      (run.changes && run.changes.length && !sens ? ' of a what-if (' + esc(run.changes.join(', ')) + ')' : '') + '.' +
-      (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</p></div></div>' +
-      '<p class="elapsed num" id="elapsed">' + (isNum(el_) ? Math.round(el_) + ' s' : '0 s') + '</p>' +
-      '<p>The tool works through these steps (one run at a time on this computer):</p><ol class="stages">' +
-      stages.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
-      (leftOut.length && !setup ? '<p class="small soft">This quick run leaves out: ' + esc(leftOut.join('; ')) + '.</p>' : '') +
-      '<p class="small soft">' + what + '</p>' +
-      (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
-      (sens && run.base_run_id ? ' <button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
-      ' <button type="button" class="btn" data-back-input="1">Back to the answers</button></section></div>';
+    var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
+    app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+      '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
+      '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
+      '<p class="elapsed num" id="elapsed">0 s</p>' +
+      '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
+      '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
+      (!setup ? leftOutLine(run, prof, setup) : '') +
+      (what ? '<p class="small soft">' + what + '</p>' : '') +
+      (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
+      '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
+      '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
+      (sens && run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
+      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+    updateRunning(st);
+  }
+  // each poll: the seconds, the bar and its line; the bar holds short of full past the estimate
+  function updateRunning(st) {
+    var run = st.run, est = st.estimate || {}, el_ = isNum(run.elapsed_s) ? run.elapsed_s : 0;
+    var e = document.getElementById('elapsed'); if (!e) { return; }
+    var rs = runSeconds(run.id);                       // the same clock as the mark (package 3 fix)
+    e.textContent = (rs === null ? Math.round(el_) : rs) + ' s';
+    var bar = document.getElementById('waitbar'), fill = document.getElementById('wb-fill'), tx = document.getElementById('wb-text');
+    var q = document.getElementById('run-queue'), queued = run.status === 'queued';
+    if (q) { q.textContent = queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : ''; }
+    var full = isNum(est.full_s) && est.full_s > 0 ? est.full_s : null;
+    var late = !!full && !queued && el_ > full;
+    bar.hidden = !full;
+    if (full) {
+      var f = queued ? 0 : Math.min(el_ / full, 1) * 0.94;     // never full while it runs
+      fill.style.width = (f * 100).toFixed(1) + '%';
+      bar.classList.toggle('late', late);
+    }
+    var text = (est.text || '') + (late && est.late ? ' ' + est.late : '');
+    if (tx.textContent !== text) { tx.textContent = text; }
+    var live = document.getElementById('wb-live'), say = queued ? 'Waiting to start.' : late ? (est.late || '') : 'Running.';
+    if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
+    var t = document.getElementById('run-title');
+    if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
+  }
+
+  // the count of what a quick run leaves out: the run's own list when the server sent it (the
+  // same rule the run applies, so the result shows the same count), else "up to" the profile's
+  function leftOutLine(run, prof, setup) {
+    var own = Array.isArray(run.left_out), all = (prof.left_out || []).filter(function (x) { return setup || x.indexOf('sensitivity run of the set-up check') < 0; });
+    var list = own ? run.left_out : all, n = list.length;
+    if (!n) { return ''; }
+    return '<details class="lofold small"><summary>A quick run leaves out ' + (own ? n + (n === 1 ? ' part of this case: what it is' : ' parts of this case: what they are') : 'up to ' + n + ' parts: what they are') + '</summary><ul>' +
+      list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
   }
 
   function renderFailed(st) {
@@ -2048,7 +2734,7 @@ APP_JS = r''''use strict';
     var title = run.status === 'cancelled' ? 'This run was cancelled' : run.status === 'interrupted' ? 'This run was interrupted' : 'The screening could not be run';
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
-      (q ? '<p>The answer to look at: <strong>' + esc(q.wording) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
+      (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
       '<button type="button" class="btn" data-rerun="' + run.id + '" data-profile="' + run.profile + '">Run the same inputs again</button></section></div>';
   }
@@ -2092,15 +2778,20 @@ APP_JS = r''''use strict';
     return h + '</div>';
   }
 
-  function evidList(items, empty) {
+  // interface review A7: the first three lines open, the rest under one fold; a partial answer
+  // counted as a match says why (why_words, from the plain layer)
+  function evidList(items, empty, more) {
     if (!items.length) { return '<p class="empty">' + esc(empty) + '</p>'; }
-    return '<ul class="evid">' + items.map(function (e) {
+    function li(e) {
       var good = e.verdict === 'SUPPORTS';
       return '<li><span class="vw ' + (good ? 'ok' : 'no') + '"><span aria-hidden="true">' + (good ? '✓' : '✕') + '</span> ' + esc(e.verdict_words) +
         '</span> <span class="w">(' + esc(e.weight_words) + ')</span>: <span class="lab">' + esc(e.label) + '</span>' +
         '<ul class="evsub small">' + (e.seen_words ? '<li>' + esc(e.seen_words) + '</li>' : '') + (e.model_words ? '<li>' + esc(e.model_words) + '</li>' : '') +
-        '<li>' + esc(e.expects_words) + '</li></ul></li>';
-    }).join('') + '</ul>';
+        '<li>' + esc(e.expects_words) + '</li>' + (e.why_words ? '<li class="why">' + esc(e.why_words) + '</li>' : '') + '</ul></li>';
+    }
+    var rest = items.slice(3);
+    return '<ul class="evid">' + items.slice(0, 3).map(li).join('') + '</ul>' +
+      (rest.length ? '<details class="more evmore"><summary>' + rest.length + ' more ' + esc(more) + '</summary><ul class="evid">' + rest.map(li).join('') + '</ul></details>' : '');
   }
 
   function causeDetail(c) {
@@ -2111,8 +2802,8 @@ APP_JS = r''''use strict';
     }).join('') + '</ul>' : '<p class="empty">Everything this cause looks at has an answer.</p>';
     return '<div class="detail" id="detail-' + c.id + '"><div class="top"><div>' + picto(c.pictogram, true) + '</div><div><h3>' + esc(c.name) + '</h3>' +
       '<p>' + esc(c.description) + '</p><p>' + standWords(c) + ' <span class="num small">score ' + c.score + ', place ' + c.rank + ' of 20</span></p></div></div>' +
-      '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.') + '</div>' +
-      '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.') + '</div></div>' +
+      '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.', c.fits_because.length - 3 === 1 ? 'line that fits' : 'lines that fit') + '</div>' +
+      '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
       '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
@@ -2122,21 +2813,24 @@ APP_JS = r''''use strict';
     if (Object.prototype.hasOwnProperty.call(S.pending, id)) { return S.pending[id]; }
     var v = S.runAnswers ? S.runAnswers.values[id] : null; return v === undefined ? null : v;
   }, prefix: 'p', origin: false};
+  // interface review package 2 (finding 3): "Update the result" and "Discard" sit directly under
+  // the answer they belong to, inside the opened block
   function inlineQs(ids) {
+    var drawn = ids.filter(function (id) { return Q[id].kind !== 'positions' && Q[id].kind !== 'nozzles'; });
     return '<div class="inline-q">' + ids.map(function (id) {
       return Q[id].kind === 'positions' || Q[id].kind === 'nozzles' ? '<p class="small">Change this one in the answers (it needs the drawing): <button type="button" class="btn link" data-goto="' + id + '">open the question</button></p>' : renderQ(Q[id], PEND);
-    }).join('') + '</div>';
+    }).join('') + (drawn.length ? pendingBar() : '') + '</div>';
   }
   function pendingBar() {
     var ids = Object.keys(S.pending);
-    if (!ids.length) { return ''; }
-    return '<div class="pending noprint" role="status"><span>Changed answers: ' + esc(ids.map(function (i) { return Q[i].wording + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
-      '</span><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard the changes</button></div>';
+    if (!ids.length) { return '<div class="pending idle noprint" role="status"><span class="small soft">Choose an answer above, then update the result.</span></div>'; }
+    return '<div class="pending noprint" role="status"><span>Changed: ' + esc(ids.map(function (i) { return qWord(Q[i]) + ' → ' + fmtVal(Q[i], S.pending[i]); }).join('; ')) +
+      '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
-  function trustBox(t) {
+  function trustBox(t, where) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
-    return '<div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
+    return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
       '<div class="meter" role="img" aria-label="Trust level ' + words[t.level] + ', step ' + t.step + ' of 3">' +
       t.levels.map(function (l) { return '<span class="' + (l === t.level ? 'on' : '') + '">' + words[l] + '</span>'; }).join('') + '</div>' +
       (t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
@@ -2146,7 +2840,7 @@ APP_JS = r''''use strict';
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
       '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
-      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations that comes with the tool (limitations.md).</p>';
+      '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p></div>';
   }
 
   function profileLine(sum, run) {
@@ -2162,14 +2856,16 @@ APP_JS = r''''use strict';
     if (!cmp) { return ''; }
     var main = cmp.changes.filter(function (c) { return c.standing_before !== c.standing_after || c.score_before !== c.score_after; });
     var moved = cmp.changes.length - main.length;
-    return '<div class="change" role="status"><strong>What changed since the earlier result</strong> (' + esc((S.run.changes || []).join(', ')) + ')' +
+    var line = cmp.line ? '<p class="cline"><strong>' + esc(cmp.line) + '</strong> <span class="small soft">(' + esc((S.run.changes || []).join(', ')) + ')</span></p>' :
+      '<strong>What changed since the earlier result</strong> (' + esc((S.run.changes || []).join(', ')) + ')';
+    return '<div class="change" role="status" id="changeline">' + line + (cmp.line ? '<details class="cmore"><summary>Cause by cause</summary>' : '') +
       (main.length ? '<ul>' + main.map(function (c) {
         return '<li><strong>' + esc(c.name) + '</strong>: ' + (c.standing_before !== c.standing_after ? esc(standingWordsOf(c.standing_before)) + ' → <strong>' + esc(standingWordsOf(c.standing_after)) + '</strong>, ' : esc(standingWordsOf(c.standing_after)) + ', ') +
           'score ' + c.score_before + ' → ' + c.score_after + ', place ' + c.rank_before + ' → ' + c.rank_after + '</li>';
       }).join('') + '</ul>' : '<p>No cause changed its standing or score.</p>') +
       (moved ? '<p class="small">' + moved + ' other cause' + (moved > 1 ? 's' : '') + ' moved place only because of the change above.</p>' : '') +
       (cmp.trust ? '<p>' + esc(cmp.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>';
+      (cmp.line ? '</details>' : '') + '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>';
   }
   function standingWordsOf(s) { return M.standing_words[s] || s; }
 
@@ -2204,7 +2900,7 @@ APP_JS = r''''use strict';
   // On the screen (spec = the card's chart) with its legend and axis titles; on the printed page
   // (print) at its earlier size, the caption above it saying the same.
   function shapemeterSvg(v, print, spec) {
-    W = drawW();
+    W = print ? drawW() : chartWidth();
     var barrel = v.barrel_length_m || (v.strip_end_m + v.strip_start_m);
     var sx = (W - ML - MR) / barrel;
     function X(m) { return ML + m * sx; }
@@ -2235,7 +2931,7 @@ APP_JS = r''''use strict';
     v.profile.z_m.forEach(function (z, i) { pts.push(X(z).toFixed(1) + ',' + Y(v.profile.i_units[i]).toFixed(1)); });
     if (pts.length) { s += lineOf(mp, pts); }
     var yb = top + hh;
-    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
     var label = 'What each shapemeter zone would read, with the modelled flatness as a line';
     if (print) {
       s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 32) + '" font-size="12" class="softtext">mm from the strip edge nearest nozzle 1; up = longer (loose), down = shorter (tight)</text>';
@@ -2269,17 +2965,25 @@ APP_JS = r''''use strict';
         (c.chart ? chartSvg(c.chart) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
     }).join('') + '</section>';
   }
+  // interface review package 2 (finding 3, A8): the items still to do first, the answered ones
+  // after them (marked), the items without a question under "Other checks" at the end
   function nextChecks(sum) {
     if (!sum.next_checks.length) { return '<p class="empty">No further checks listed.</p>'; }
-    var more = sum.next_checks.length - 3;
-    return '<ul class="checklist">' + sum.next_checks.map(function (c, i) {
-      var qs = c.questions.filter(function (q) { return Q[q]; });
-      var key = 'nc-' + i;
-      var open = S.openChecks[key];
-      return '<li' + (i >= 3 ? ' class="pr-hide"' : '') + '><div class="row"><span>' + esc(c.text) + '</span>' + (qs.length ? '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(qs.join(',')) +
-        '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : 'I have checked this') + '</button>' : '<span class="small soft">(no question in the form for this)</span>') + '</div>' +
-        (open ? inlineQs(qs) : '') + '</li>';
+    var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
+    var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
+    var other = all.filter(function (x) { return !x.qs.length; });
+    var list = todo.concat(done), more = list.length - 3;
+    var h = '<ul class="checklist">' + list.map(function (x, k) {
+      var key = 'nc-' + x.i, open = S.openChecks[key];
+      return '<li id="' + key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><span>' + (x.c.answered ? '<span class="tag done"><span aria-hidden="true">✓</span> answered</span> ' : '') + esc(x.c.text) + '</span>' +
+        '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button></div>' +
+        (open ? inlineQs(x.qs) : '') + '</li>';
     }).join('') + '</ul>' + (more > 0 ? '<p class="printonly small">… and ' + more + ' more (see the app).</p>' : '');
+    if (other.length) {
+      h += '<h3 class="grp noprint">Other checks</h3><p class="small soft noprint">No question in the form for ' + (other.length > 1 ? 'these' : 'this one') + ': note what you find.</p><ul class="checklist noprint">' +
+        other.map(function (x) { return '<li><div class="row"><span>' + esc(x.c.text) + '</span></div></li>'; }).join('') + '</ul>';
+    }
+    return h;
   }
 
   function whatIfCard() {
@@ -2315,6 +3019,28 @@ APP_JS = r''''use strict';
       '<p>' + esc(cmp.diff) + '</p><div class="compare">' + col('This run', cmp.before) + col('What-if', cmp.after) + '</div>' +
       '<button type="button" class="btn" data-open-run="' + cmp.afterId + '">Open the what-if result</button></div>';
   }
+  function notesHtml(sum) {
+    function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
+    var ns = sum.notes_screen;
+    if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
+    return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
+      (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
+        (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
+          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
+        }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
+  }
+  // interface review package 2 (finding 1): the result's own sticky bar: back to the answers, a
+  // chip per card that is on this result, the report
+  function resultBar(items, run) {
+    return '<nav class="resbar noprint" aria-label="This result"><button type="button" class="btn rb-back" data-back-input="1">Change the answers</button>' +
+      '<div class="rb-chips">' + items.map(function (it) { return '<a class="rb-chip" href="#' + it[0] + '" data-jump="' + it[0] + '">' + esc(it[1]) + '</a>'; }).join('') + '</div>' +
+      (run.report_available !== false ? '<button type="button" class="btn rb-rep" data-report="' + run.id + '">Report</button>' : '') + '</nav>';
+  }
+  // review round 2: the chip strip fades at its right edge while more chips follow (a phone)
+  function barFade() {
+    var c = app.querySelector('.rb-chips');
+    if (c) { c.classList.toggle('more', c.scrollWidth - c.clientWidth - c.scrollLeft > 2); }
+  }
   function gaugeTable(sum) {
     var gv = sum.gauge_view;
     if (!gv.available) { return ''; }
@@ -2328,32 +3054,42 @@ APP_JS = r''''use strict';
   function renderResult(st) {
     var sum = st.summary, run = st.run;
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
+    setTopbar('causes');
     S.summary = sum;
     S.resultGeometry = sum.strip_view.available ? {nozzles: sum.strip_view.nozzles, strip_start_m: sum.strip_view.strip_start_m} : null;
     var fam = sum.family.observed;
     var shortIds = sum.shortlist_ids, otherIds = sum.other_family_ids;
     var note = '<p class="screening-note">A shortlist from a screening model that has not been compared with plant data, not a finding.</p>';
-    var h = '<div class="wrap"><p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
-    h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>' + esc(sum.family.text) + '</p>' +
-      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust) + '</div></section>';
+    var transverse = fam === 'transverse' || (!sum.strip_view.available && sum.along_view.available);
+    var bar = [['shortlist', 'Shortlist'], ['where', transverse ? 'Along the strip' : 'Where'], ['checknext', 'Check next']];
+    var asp = addonSplit(sum);
+    if (asp.added.length) { bar.push(['sec-' + asp.added[0].group, 'What you added']); }
+    else if (asp.start.length) { bar.push(['sec-' + asp.start[0].group, 'From the starting point']); }
+    bar.push(['trust', 'Trust']);
+    var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
+    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
+    h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
+      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
     var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
     if (sum.roll_gap_failed && missing.length) {
       h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
         '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
     }
-    h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed_words) +
-      '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note + changeBox(sum) +
+    h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
+      '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
       barsHtml(sum, shortIds, {old: S.baseSummary}) +
       (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
-      pendingBar() + '</section>';
-    if (fam === 'transverse' || (!sum.strip_view.available && sum.along_view.available)) {
-      h += '<section class="card"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
+      '</section>';
+    // on a phone the trust panel follows the shortlist (it sits beside the headline on a wide screen)
+    h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>';
+    if (transverse) {
+      h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
         (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
     } else {
-      h += '<section class="card stripcard"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
+      h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
         shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
     }
-    h += '<section class="card"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Tick one you have done, answer it, and update the result.</p>' + nextChecks(sum) + pendingBar() + '</section>';
+    h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>';
     resetGloss();
     h += addonCards(sum);
     h += phase3aPrint(sum);
@@ -2368,15 +3104,18 @@ APP_JS = r''''use strict';
       h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
         '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
     }
-    h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-      '<div class="noprint"><h3>Notes on this case</h3><ul class="flags">' + sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') + '</ul>' +
+    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
+      '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
       '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
       '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
       '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
+    barFade();
     animateBars();
+    chartStops();
+    if (fitDrawings()) { renderResult(st); }
   }
 
   function animateBars() {
@@ -2397,19 +3136,38 @@ APP_JS = r''''use strict';
     S.runs.forEach(function (r) { if (r.base_run_id && !ids[r.base_run_id]) { roots.push(r); } });
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
-      var when = (r.created || '').replace('T', ' ').slice(0, 16);
+      var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
       var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
-      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + '</strong><br><span class="small">' + esc(when) + ' UTC · ' + esc(kindW) +
+      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
-        (r.changes && r.changes.length ? '<br>What-if: ' + esc(r.changes.join(', ')) : '') + '</span></button>';
+        drawerChange(r) + '</span></button>';
+    }
+    // what the run is beside the one it comes from, in its own words (the second step of a
+    // set-up check is named by kindW above)
+    function drawerChange(r) {
+      var k = changeKind(r), ch = esc((r.changes || []).join(', '));
+      return k === 'rerun' ? '<br>The same inputs, run again' : k === 'update' ? '<br>Updated: ' + ch : k === 'what_if' ? '<br>What-if: ' + ch : '';
     }
     function tree(list) {
       return '<ul class="runs">' + list.map(function (r) { return '<li>' + item(r) + (kids[r.id] ? tree(kids[r.id]) : '') + '</li>'; }).join('') + '</ul>';
     }
     d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
       (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>');
+  }
+  // interface review A10: the time a run was started in local time ("today 08:05")
+  function whenWords(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) { return ''; }
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    var hm = two(d.getHours()) + ':' + two(d.getMinutes()), now = new Date();
+    var day = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff === 0) { return 'today ' + hm; }
+    if (diff === 1) { return 'yesterday ' + hm; }
+    var mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    return d.getDate() + ' ' + mon + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '') + ' ' + hm;
   }
   function productName(id) {
     var n = id; M.products.forEach(function (g) { g.products.forEach(function (p) { if (p.id === id) { n = p.name; } }); }); return n;
@@ -2501,9 +3259,9 @@ APP_JS = r''''use strict';
   }
   function refLine(x1, y1, x2, y2, id) { return '<line class="ref" data-ref="' + esc(id) + '" x1="' + x1 + '" x2="' + x2 + '" y1="' + y1 + '" y2="' + y2 + '"/>'; }
   function refArea(x, y, w, h, id) { return '<rect class="ref-area" data-ref="' + esc(id) + '" x="' + x + '" y="' + y + '" width="' + Math.max(1, w) + '" height="' + h + '"/>'; }
-  function refText(x, y, text, anchor) { return '<text class="ref-label" x="' + x + '" y="' + y + '" font-size="11"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(text) + '</text>'; }
+  function refText(x, y, text, anchor) { return '<text class="ref-label" x="' + x + '" y="' + y + '" font-size="12"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(text) + '</text>'; }
   function refLabel(c, id) { var r = ((c && c.references) || []).filter(function (x) { return x.id === id; })[0]; return r ? r.label : id; }
-  function svgOpen(w, h, label) { return '<svg viewBox="0 0 ' + w + ' ' + Math.ceil(h) + '" role="group" aria-label="' + esc(label) + '">'; }
+  function svgOpen(w, h, label) { return '<svg viewBox="0 0 ' + w + ' ' + Math.ceil(h) + '"' + dwAttr(CUR_KEY, w) + ' role="group" aria-label="' + esc(label) + '">'; }
   function niceRange(lo, hi) {
     if (lo === hi) { lo -= 1; hi += 1; }
     var pad = (hi - lo) * 0.08; return [lo - pad, hi + pad];
@@ -2514,7 +3272,8 @@ APP_JS = r''''use strict';
     var out = []; for (var t = Math.ceil(lo / step) * step; t <= hi + 1e-12; t += step) { out.push(Number(t.toFixed(10))); }
     return out;
   }
-  function chartWidth() { return drawW(); }
+  var CUR_KEY = null;                          // the card a chart is drawn for (its width key)
+  function chartWidth() { return drawW(CUR_KEY); }
   // words in a chart, broken into lines that fit maxW (about 6.4 px a character at 12 px)
   function wrapLines(text, maxW, px) {
     var n = Math.max(8, Math.floor(maxW / ((px || 12) * 0.54))), out = [], cur = '';
@@ -2546,7 +3305,7 @@ APP_JS = r''''use strict';
   }
   // a horizontal value axis under rows: ticks and their numbers
   function xTicks(tk, X, yTop, yBot, fmt) {
-    return tk.map(function (t) { return '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + yTop + '" y2="' + yBot + '"/><text x="' + X(t) + '" y="' + (yBot + 14) + '" font-size="11" text-anchor="middle">' + (fmt ? fmt(t) : sig(t, 3)) + '</text>'; }).join('');
+    return tk.map(function (t) { return '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + yTop + '" y2="' + yBot + '"/><text x="' + X(t) + '" y="' + (yBot + 14) + '" font-size="12" text-anchor="middle">' + (fmt ? fmt(t) : sig(t, 3)) + '</text>'; }).join('');
   }
 
   // a profile across the strip, on the strip picture's horizontal scale (lines labelled on the chart)
@@ -2561,7 +3320,7 @@ APP_JS = r''''use strict';
     var s = lg.s + yTitle(c, 4, top - 10);
     s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
     ticks(r[0], r[1], 4).forEach(function (t) {
-      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="11" class="softtext">' + sig(t, 3) + '</text>';
+      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="12" class="softtext">' + sig(t, 3) + '</text>';
     });
     s += '<line class="tick" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
     c.series.forEach(function (ser, k) {
@@ -2575,7 +3334,7 @@ APP_JS = r''''use strict';
       s += labelText(m, right ? x - 8 : x + 8, y + (k ? 16 : -8), right ? 'end' : null);
     });
     var yb = top + hh;
-    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Profile across the strip in ' + c.unit) + s + xt.s + '</svg>';
   }
@@ -2596,8 +3355,8 @@ APP_JS = r''''use strict';
       var y = top + rl.tops[i], rowH = rl.hs[i], bh = Math.min(rowH - 8, 18);
       s += rowLabel(rl.lines[i], lw - 8, y + rowH / 2);
       s += markG(barRect(m, X(lo), y + (rowH - bh) / 2, X(r.value) - X(lo), bh), r.tip || (r.label + ': ' + fmt(r.value)));
-      var inside = X(r.value) + 4 + fmt(r.value).length * 6.2 > w;     // no room on the right: in the bar
-      s += '<text x="' + (inside ? X(r.value) - 4 : X(r.value) + 4) + '" y="' + (y + rowH / 2 + 4) + '" font-size="11"' + (inside ? ' text-anchor="end" class="inbar"' : '') + '>' + fmt(r.value) + '</text>';
+      var inside = X(r.value) + 4 + fmt(r.value).length * 6.8 > w;     // no room on the right: in the bar
+      s += '<text x="' + (inside ? X(r.value) - 4 : X(r.value) + 4) + '" y="' + (y + rowH / 2 + 4) + '" font-size="12"' + (inside ? ' text-anchor="end" class="inbar"' : '') + '>' + fmt(r.value) + '</text>';
     });
     s += refLine(X(c.line), top - 4, X(c.line), yb, (c.references[0] || {}).id || 'line') + refText(X(c.line) + 4, top - 8, c.line_label);
     var xt = xTitle(c, yb + 32, w);
@@ -2694,7 +3453,7 @@ APP_JS = r''''use strict';
     var w = Math.min(860, chartWidth()), l = 34, r = Math.round(Math.min(170, w * 0.3)), hh = 170;
     // labels at the line ends where each fits on one line; otherwise (a phone) the legend lists
     // the same marks, drawn the same way, and the plot takes the whole width
-    var fits = c.series.every(function (ser, k) { return wrapLines(markOf(c, 's' + k).label, r - 10, 11).length === 1; });
+    var fits = c.series.every(function (ser, k) { return wrapLines(markOf(c, 's' + k).label, r - 10, 12).length === 1; });
     if (!fits) { c = Object.assign({}, c, {legend: c.series.map(function (ser, k) { return 's' + k; })}); r = 14; }
     var lg = chartLegend(c, w, 0), top = lg.h + 26;
     var labs = [], all = []; c.series.forEach(function (s) { all = all.concat(s.temperature_k); });
@@ -2702,8 +3461,8 @@ APP_JS = r''''use strict';
     function X(a) { return l + a / 360 * (w - l - r); }
     function Y(tc) { return top + (rg[1] - tc) / (rg[1] - rg[0]) * hh; }
     var s = lg.s + yTitle(c, 4, top - 12);
-    ticks(rg[0], rg[1], 5).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="11" text-anchor="end">' + sig(t, 3) + '</text>'; });
-    [0, 90, 180, 270, 360].forEach(function (a) { s += '<text x="' + X(a) + '" y="' + (top + hh + 15) + '" font-size="11" text-anchor="middle">' + a + '</text>'; });
+    ticks(rg[0], rg[1], 5).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end">' + sig(t, 3) + '</text>'; });
+    [0, 90, 180, 270, 360].forEach(function (a) { s += '<text x="' + X(a) + '" y="' + (top + hh + 15) + '" font-size="12" text-anchor="middle">' + a + '</text>'; });
     c.series.forEach(function (ser, k) {
       var m = markOf(c, 's' + k);
       // unwrap the angle so the line runs 0..360 from the roll gap exit
@@ -2716,16 +3475,16 @@ APP_JS = r''''use strict';
     // labels beside the line ends, pushed apart and kept inside the plot
     labs.sort(function (a, b) { return a.y - b.y; });
     var prev = top + 4;
-    labs.forEach(function (lb) { lb.ls = wrapLines(lb.m.label, r - 10, 11); lb.y = Math.max(lb.y, prev); prev = lb.y + lb.ls.length * 13.2 + 3; });
+    labs.forEach(function (lb) { lb.ls = wrapLines(lb.m.label, r - 10, 12); lb.y = Math.max(lb.y, prev); prev = lb.y + lb.ls.length * 14.4 + 3; });
     var floor = top + hh;
     for (var j = labs.length - 1; j >= 0; j--) {
-      var lim = j === labs.length - 1 ? floor - (labs[j].ls.length - 1) * 13.2 : labs[j + 1].y - labs[j].ls.length * 13.2 - 3;
+      var lim = j === labs.length - 1 ? floor - (labs[j].ls.length - 1) * 14.4 : labs[j + 1].y - labs[j].ls.length * 14.4 - 3;
       if (labs[j].y > lim) { labs[j].y = lim; }
     }
     if (!fits) { labs = []; }
     labs.forEach(function (lb) {
       var x = w - r + 8;
-      s += '<text x="' + x + '" y="' + lb.y + '" font-size="11" style="fill:' + TEXTCOL[lb.m.colour] + '" class="dlab" data-mark="' + esc(lb.m.id) + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 13.2 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+      s += '<text x="' + x + '" y="' + lb.y + '" font-size="12" style="fill:' + TEXTCOL[lb.m.colour] + '" class="dlab" data-mark="' + esc(lb.m.id) + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 14.4 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
     });
     var yb = top + hh, xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Roll surface temperature over one turn at three places') + s + xt.s + '</svg>';
@@ -2765,12 +3524,12 @@ APP_JS = r''''use strict';
     s += refText(X(c.published), y + 30, refLabel(c, 'published'), 'middle');
     var fam = refLabel(c, 'family') + ': ' + Math.round(c.range[0]) + ' to ' + Math.round(c.range[1]), fx = X(c.range[0]);
     s += refText(fx + fam.length * 5.8 > w ? w - 2 : fx, y + 46, fam, fx + fam.length * 5.8 > w ? 'end' : null);
-    s += ticks(lo, hi, 5).map(function (t) { return '<text x="' + X(t) + '" y="' + (y + 64) + '" font-size="11" text-anchor="middle">' + sig(t, 3) + '</text>'; }).join('');
+    s += ticks(lo, hi, 5).map(function (t) { return '<text x="' + X(t) + '" y="' + (y + 64) + '" font-size="12" text-anchor="middle">' + sig(t, 3) + '</text>'; }).join('');
     // the first model's label above the line, the second's below it: they never meet
     c.points.forEach(function (p, k) {
       var m = markOf(c, p.id), xl = X(p.value), left = xl < w * 0.6;
       s += markG(glyph(m, xl, y), p.label + ': a load of ' + Math.round(p.value) + ' (no unit) on the published foil case');
-      s += labelText({id: m.id, label: p.label + ' ' + Math.round(p.value), colour: m.colour}, left ? Math.max(2, xl - 6) : Math.min(w - 2, xl + 6), k ? y + 30 : y - 18, left ? null : 'end', 11);
+      s += labelText({id: m.id, label: p.label + ' ' + Math.round(p.value), colour: m.colour}, left ? Math.max(2, xl - 6) : Math.min(w - 2, xl + 6), k ? y + 30 : y - 18, left ? null : 'end', 12);
     });
     var xt = xTitle(c, y + 84, w);
     return svgOpen(w, y + 74 + xt.h, 'Loads on the one published foil case') + s + xt.s + '</svg>';
@@ -2822,7 +3581,7 @@ APP_JS = r''''use strict';
   // under it the largest zone error the flatness roll would read
   function valveMap(c) {
     var w = chartWidth(), l = 34, r = 8, mv = markOf(c, 'level'), me = markOf(c, 'error');
-    var n = (c.levels[0] || []).length, rowH = Math.max(5, Math.min(12, Math.floor(160 / Math.max(1, n))));
+    var n = (c.levels[0] || []).length, rowH = Math.max(5, Math.min(14, Math.floor(190 / Math.max(1, n))));
     var lg = chartLegend(c, w, 0), top = lg.h + 22, mapH = n * rowH, gap = 30, errH = 70;
     var t0 = 0, t1 = c.time_s[c.time_s.length - 1] || 1;
     function X(t) { return l + (t - t0) / (t1 - t0) * (w - l - r); }
@@ -2842,20 +3601,23 @@ APP_JS = r''''use strict';
           k0 = k;
         }
       }
-      if (w >= 600 || z % Math.max(1, Math.ceil(n / 7)) === 0) { s += '<text x="' + (l - 4) + '" y="' + (top + z * rowH + rowH - 1) + '" font-size="10" text-anchor="end">' + (z + 1) + '</text>'; }
-      if (dead) { s += '<text x="' + (l + 4) + '" y="' + (top + z * rowH + rowH - 2) + '" font-size="' + Math.min(10, rowH - 1) + '">no authority (blocked)</text>'; }
+      // valve numbers at 12 px: every row where a row is tall enough, else every second (a
+      // phone: about seven numbers)
+      var every = w < 600 ? Math.max(1, Math.ceil(n / 7)) : rowH >= 13 ? 1 : 2;
+      if (z % every === 0) { s += '<text x="' + (l - 4) + '" y="' + (top + z * rowH + rowH / 2 + 4) + '" font-size="12" text-anchor="end">' + (z + 1) + '</text>'; }
+      if (dead) { s += '<text x="' + (l + 4) + '" y="' + (top + z * rowH + rowH / 2 + 4) + '" font-size="12" class="onbar">no authority (blocked)</text>'; }
     }
     var e = c.error || {}, ey = top + mapH + gap, emax = Math.max.apply(null, (e.i_units || [1]).concat([1]));
     function Y(v) { return ey + errH - v / emax * errH; }
     s += '<text x="4" y="' + (ey - 8) + '" font-size="12" class="axis-title" data-axis="y2">' + esc(me.label) + '</text>';
-    s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/><text x="' + (l - 4) + '" y="' + (Y(emax) + 4) + '" font-size="10" text-anchor="end">' + sig(emax, 2) + '</text><text x="' + (l - 4) + '" y="' + (Y(0) + 4) + '" font-size="10" text-anchor="end">0</text>';
+    s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/><text x="' + (l - 4) + '" y="' + (Y(emax) + 4) + '" font-size="12" text-anchor="end">' + sig(emax, 2) + '</text><text x="' + (l - 4) + '" y="' + (Y(0) + 4) + '" font-size="12" text-anchor="end">0</text>';
     if (e.time_s && e.time_s.length) {
       s += lineOf(me, e.time_s.map(function (t, i) { return X(t).toFixed(1) + ',' + Y(e.i_units[i]).toFixed(1); }));
       var ip = 0; e.i_units.forEach(function (v, i) { if (v > e.i_units[ip]) { ip = i; } });
       s += markG(glyph({id: me.id, shape: 'circle', fill: 'solid', colour: me.colour}, X(e.time_s[ip]), Y(e.i_units[ip])), 'Largest zone error ' + sig(e.i_units[ip], 3) + ' I-units at ' + Math.round(e.time_s[ip]) + ' s');
     }
     var yb = ey + errH;
-    s += ticks(t0, t1, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
+    s += ticks(t0, t1, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Valve levels over time and the largest zone error') + s + xt.s + '</svg>';
   }
@@ -2863,7 +3625,7 @@ APP_JS = r''''use strict';
   // the zone step test: what the flatness roll zone would read after the zone was closed
   function stepResponse(c) {
     var w = Math.min(860, chartWidth()), l = 40, r = Math.round(Math.min(170, w * 0.3)), hh = 150;
-    var fits = c.curves.every(function (cv, k) { return wrapLines(markOf(c, 'c' + k).label, r - 10, 11).length === 1; });
+    var fits = c.curves.every(function (cv, k) { return wrapLines(markOf(c, 'c' + k).label, r - 10, 12).length === 1; });
     if (!fits) { c = Object.assign({}, c, {legend: c.curves.map(function (cv, k) { return 'c' + k; })}); r = 12; }
     var lg = chartLegend(c, w, 0), top = lg.h + 26, all = [0], tmax = 0;
     c.curves.forEach(function (cv) { all = all.concat(cv.i_units); tmax = Math.max(tmax, cv.time_s[cv.time_s.length - 1]); });
@@ -2871,7 +3633,7 @@ APP_JS = r''''use strict';
     function X(t) { return l + t / tmax * (w - l - r); }
     function Y(v) { return top + (rg[1] - v) / (rg[1] - rg[0]) * hh; }
     var s = lg.s + yTitle(c, 4, top - 12);
-    ticks(rg[0], rg[1], 4).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="11" text-anchor="end">' + sig(t, 3) + '</text>'; });
+    ticks(rg[0], rg[1], 4).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end">' + sig(t, 3) + '</text>'; });
     (c.references || []).forEach(function (x) {
       if (!isNum(x.value)) { return; }
       s += markG(refLine(X(x.value), top, X(x.value), top + hh, x.id), x.tip || (x.label + ': ' + sig(x.value, 3) + ' s'));
@@ -2882,10 +3644,10 @@ APP_JS = r''''use strict';
       s += lineOf(m, cv.time_s.filter(function (t, i) { return i % step === 0; }).map(function (t, j) { var i = j * step; return X(t).toFixed(1) + ',' + Y(cv.i_units[i]).toFixed(1); }));
       var e = cv.time_s.length - 1;
       s += markG(glyph({id: m.id, shape: 'circle', fill: 'solid', colour: m.colour}, X(cv.time_s[e]), Y(cv.i_units[e])), cv.label + ': ' + sig(cv.i_units[e], 3) + ' I-units after ' + Math.round(cv.time_s[e]) + ' s');
-      if (fits) { s += labelText({id: m.id, label: cv.label, colour: m.colour}, w - r + 6, Y(cv.i_units[e]) + 4 + (k - 1) * 13, null, 11); }
+      if (fits) { s += labelText({id: m.id, label: cv.label, colour: m.colour}, w - r + 6, Y(cv.i_units[e]) + 4 + (k - 1) * 14, null, 12); }
     });
     var yb = top + hh;
-    s += ticks(0, tmax, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
+    s += ticks(0, tmax, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Zone step test: flatness roll reading over time') + s + xt.s + '</svg>';
   }
@@ -2897,18 +3659,30 @@ APP_JS = r''''use strict';
     var w = Math.min(860, chartWidth()), lw = Math.round(Math.min(200, Math.max(96, w * 0.27)));
     var n = c.columns.length, cw = (w - lw - 6) / Math.max(1, n);
     var rl = rowLabels(c.rows, lw, 30);
-    // narrow columns (a phone): smaller words, every second column one line lower
-    var px = cw < 56 ? 10 : 11, narrow = c.columns.some(function (col) { return col.short.split(' ').some(function (wd) { return wd.length * px * 0.56 > cw - 2; }); });
-    var hdr = c.columns.map(function (col) { return wrapLines(col.short, cw - 2, px); });
-    var hh = 8 + 13 * (Math.max.apply(null, hdr.map(function (l) { return l.length; }).concat([1])) + (narrow ? 1 : 0));
+    // package 5: column heads at 12 px; where a word of a head does not fit its column (a
+    // phone), the heads are numbers and the key under the chart names them (direct labels
+    // otherwise)
+    var px = 12, narrow = c.columns.some(function (col) { return col.short.split(' ').some(function (wd) { return wd.length * px * 0.56 > cw - 2; }); });
+    var hdr = c.columns.map(function (col, j) { return narrow ? [String(j + 1)] : wrapLines(col.short, cw - 2, px); });
+    var hh = 8 + 14 * Math.max.apply(null, hdr.map(function (l) { return l.length; }).concat([1]));
     var lg = chartLegend(c, w, 0), top = lg.h + 12 + hh, yb = top + rl.total;
     var s = lg.s, mk = {};
     ['within', 'close', 'outside'].forEach(function (k) { mk[k] = markOf(c, k); });
     c.columns.forEach(function (col, j) {
       var xm = lw + j * cw + cw / 2;
-      s += '<text x="' + xm + '" y="' + (lg.h + 20 + (narrow && j % 2 ? 13 : 0)) + '" font-size="' + px + '" text-anchor="middle" class="colhead">' + hdr[j].map(function (t, i) { return '<tspan x="' + xm + '" dy="' + (i ? 13 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
-      s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + (top - 4) + '" y2="' + yb + '"/>';
-      if (!narrow || j === 0) { s += '<text x="' + xm + '" y="' + (yb + 13) + '" font-size="10" text-anchor="middle" class="softtext">limit</text>'; }
+      s += '<text x="' + xm + '" y="' + (lg.h + 20) + '" font-size="' + px + '" text-anchor="middle" class="colhead"' + (narrow ? ' font-weight="700"' : '') + '>' + hdr[j].map(function (t, i) { return '<tspan x="' + xm + '" dy="' + (i ? 14 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+      // the column's limit line, broken behind the dash of a cell with no value (package 6 fix:
+      // never "-|-"); a column where every row has a value keeps one continuous line
+      var y0 = top - 4;
+      c.rows.forEach(function (r, i) {
+        var cell = r.cells[j];
+        if (!cell || (cell['class'] !== 'none' && cell['class'] !== 'not_checked')) { return; }
+        var yc = top + rl.tops[i] + rl.hs[i] / 2;
+        if (yc - 9 > y0) { s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + y0 + '" y2="' + (yc - 9) + '"/>'; }
+        y0 = yc + 9;
+      });
+      if (yb > y0) { s += '<line class="tick" x1="' + xm + '" x2="' + xm + '" y1="' + y0 + '" y2="' + yb + '"/>'; }
+      if (!narrow || j === 0) { s += '<text x="' + xm + '" y="' + (yb + 14) + '" font-size="12" text-anchor="' + (narrow ? 'start' : 'middle') + '" class="softtext">' + (narrow ? 'middle line: the limit' : 'limit') + '</text>'; }
     });
     c.rows.forEach(function (r, i) {
       var y = top + rl.tops[i] + rl.hs[i] / 2;
@@ -2916,8 +3690,10 @@ APP_JS = r''''use strict';
       s += rowLabel(rl.lines[i], lw - 8, y);
       r.cells.forEach(function (cell, j) {
         var xm = lw + j * cw + cw / 2, half = cw / 2 - 5;
-        if (cell['class'] === 'none') { return; }
-        if (cell['class'] === 'not_checked') {
+        // a value not formed for this pass (the screw load outside the pass where the bands
+        // show) is not checked either: the dash the note under the chart promises, with the
+        // reason in its tooltip
+        if (cell['class'] === 'not_checked' || cell['class'] === 'none') {
           s += markG(refLine(xm - 7, y, xm + 7, y, 'not_checked'), cell.tip);
           return;
         }
@@ -2925,12 +3701,21 @@ APP_JS = r''''use strict';
         var len = Math.max(3, Math.abs(f) * half), bx = f >= 0 ? xm : xm - len;
         var inner = barRect({id: m.id, shape: 'bar', fill: m.shape === 'diamond' ? 'solid' : m.fill, colour: m.colour}, bx, y - 6, len, 12);
         if (cell['class'] === 'close') { inner += glyph(m, xm + len, y); }
-        if (isNum(cell.fraction) && cell.fraction < -1) { inner += '<text x="' + (xm - half - 2) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" class="softtext" aria-hidden="true">‹</text>'; }
+        if (isNum(cell.fraction) && cell.fraction < -1) { inner += '<text x="' + (xm - half - 2) + '" y="' + (y + 4) + '" font-size="12" text-anchor="end" class="softtext" aria-hidden="true">‹</text>'; }
         s += markG(inner, cell.tip);
       });
     });
-    var xt = xTitle(c, yb + 30, w);
-    return svgOpen(w, yb + 20 + xt.h, 'Every pass against the mill data sheet: room to each limit') + s + xt.s + '</svg>';
+    var xt = xTitle(c, yb + 32, w), kh = 0;
+    if (narrow) {
+      // the key of the numbered columns, one per line under the chart
+      var ky = yb + 32 + xt.h + 6;
+      c.columns.forEach(function (col, j) {
+        s += wrapText(4, ky + kh, (j + 1) + ': ' + col.short, w - 8, 'class="colkey"');
+        kh += wrapLines((j + 1) + ': ' + col.short, w - 8).length * 14.4;
+      });
+      kh += 6;
+    }
+    return svgOpen(w, yb + 22 + xt.h + kh, 'Every pass against the mill data sheet: room to each limit') + s + xt.s + '</svg>';
   }
 
   // the exit gauge across the strip at the two feedback levels of the roll model (SPEC23 package
@@ -2942,12 +3727,13 @@ APP_JS = r''''use strict';
     var all = []; c.series.forEach(function (ser) { all = all.concat(ser.values); });
     var r = niceRange(Math.min.apply(null, all), Math.max.apply(null, all));
     r[1] += (r[1] - r[0]) * 0.14;               // headroom for the label above the upper line
-    var lg = chartLegend(c, w, 0), top = lg.h + 26, hh = 170;
+    // on a phone the note on the shading stands one line above the axis title, not on it
+    var nb = w < 500, lg = chartLegend(c, w, 0), top = lg.h + (nb ? 40 : 26), hh = 170;
     function Y(v) { return top + (r[1] - v) / (r[1] - r[0]) * hh; }
     var s = lg.s + yTitle(c, 4, top - 12);
     s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
     ticks(r[0], r[1], 4).forEach(function (t) {
-      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="11" class="softtext">' + sig(t, 4) + '</text>';
+      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="12" class="softtext">' + sig(t, 4) + '</text>';
     });
     var a = c.series[0], b = c.series[1];
     if (b && a.z_m.length === b.z_m.length) {
@@ -2966,19 +3752,41 @@ APP_JS = r''''use strict';
         s += markG(glyph({id: m.id, shape: 'circle', fill: q === 1 ? 'solid' : 'open', colour: m.colour}, X(ser.z_m[i]), Y(ser.values[i])), tip);
       });
     });
-    // labels a fifth of the way in, where the lines are apart: the higher one above its line,
-    // the lower one below it
+    // labels clear of every line and dot: the label of the higher line above all lines over
+    // the width of its text, the other below them; each where it fits nearest a fifth of the
+    // way in (the lines are apart there), otherwise at that place, kept inside the plot
     var at = Math.floor(a.z_m.length * 0.2);
     var ys = c.series.map(function (ser) { return Y(ser.values[Math.min(at, ser.values.length - 1)]); });
+    var xl = X(c.strip_start_m), xr = X(c.strip_end_m);
+    function span(x0, x1) {                    // the highest and lowest pixel of the lines in [x0, x1]
+      var lo = Infinity, hi = -Infinity;
+      c.series.forEach(function (ser) {
+        ser.z_m.forEach(function (z, i) {
+          var x = X(z), xn = i + 1 < ser.z_m.length ? X(ser.z_m[i + 1]) : x;
+          if (Math.max(x, xn) >= x0 - 6 && Math.min(x, xn) <= x1 + 6) {
+            lo = Math.min(lo, Y(ser.values[i]) - 6); hi = Math.max(hi, Y(ser.values[i]) + 6);
+            if (i + 1 < ser.z_m.length) { lo = Math.min(lo, Y(ser.values[i + 1]) - 6); hi = Math.max(hi, Y(ser.values[i + 1]) + 6); }
+          }
+        });
+      });
+      return [lo, hi];
+    }
     c.series.forEach(function (ser, k) {
       var m = markOf(c, ser.id), other = ys.length > 1 ? ys[1 - k] : ys[k] + 1;
-      var above = ys[k] <= other, ly = above ? ys[k] - 8 : ys[k] + 17;
-      ly = Math.max(top + 11, Math.min(top + hh - 4, ly));
-      s += labelText(m, X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), ly, 'start', 12);
+      var above = ys[k] <= other, tw = String(m.label).length * 12 * 0.56;
+      var want = X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), best = null;
+      for (var x0 = xl; x0 + tw <= xr + 0.5 || x0 === xl; x0 += 4) {
+        var sp = span(x0, x0 + tw), ly = above ? sp[0] - 3 : sp[1] + 11;
+        var fits = above ? ly - 11 >= top : ly + 2 <= top + hh;
+        if (fits && (!best || Math.abs(x0 - want) < Math.abs(best.x - want))) { best = {x: x0, y: ly}; }
+        if (x0 + tw > xr) { break; }
+      }
+      if (!best) { var ly0 = above ? ys[k] - 8 : ys[k] + 17; best = {x: want, y: Math.max(top + 11, Math.min(top + hh - 4, ly0))}; }
+      s += labelText(m, best.x, best.y, 'start', 12);
     });
     var yb = top + hh;
-    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="11" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
-    if (b) { s += refText(X(c.strip_end_m), top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
+    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
+    if (b) { s += refText(nb ? w - 4 : X(c.strip_end_m), nb ? top - 28 : top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
     var xt = xTitle(c, yb + 32, w);
     return svgOpen(w, yb + 22 + xt.h, 'Exit gauge across the strip at the two levels of the roll model') + s + xt.s + '</svg>';
   }
@@ -3003,13 +3811,13 @@ APP_JS = r''''use strict';
   }
 
   // ------------------------------------------------------------------ the one add-on card pattern
-  function addonCard(card) {
+  function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
     h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>';
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
-    if (card.chart) { h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; }
+    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; CUR_KEY = null; }
     if (card.lines && card.lines.length) {
       // SPEC26 package 3: per pass the friction used and where it came from, one short line each
       h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';
@@ -3020,7 +3828,7 @@ APP_JS = r''''use strict';
     h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
-    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
+    return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : fromStart ? 'From the starting point: "' + esc(card.group_title) + '" in step 3 is not filled in.' : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
   }
   // the short "what this means for the mill" block of the roll-model card (at most four lines)
   function meaningBlock(card) {
@@ -3030,23 +3838,41 @@ APP_JS = r''''use strict';
   function addonCards(sum) {
     var cards = sum.addon_cards || [], by = {};
     cards.forEach(function (c) { by[c.id] = c; });
-    var h = (sum.addon_sections || []).map(function (sec) {
-      var open = S.openSections && S.openSections[sec.group];
-      return '<details class="addon-section card noprint" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
-        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
-        sec.cards.map(function (id) { return addonCard(by[id]); }).join('') + '</details>';
+    // a group the person did not fill in, whose cards show because the starting point carries
+    // the data, comes after what they added and says where it comes from
+    var h = addonSplit(sum).added.concat(addonSplit(sum).start).map(function (sec) {
+      var open = S.openSections && S.openSections[sec.group], start = sec.in_use === false;
+      return '<details class="addon-section card noprint' + (start ? ' from-start' : '') + '" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
+        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
+        sec.cards.map(function (id) { return addonCard(by[id], start); }).join('') + '</details>';
     }).join('');
-    if (sum.addon_more && sum.addon_more.text) { h += '<p class="small soft quietline noprint">' + esc(sum.addon_more.text) + '</p>'; }
+    // interface review package 2 (A8): what more can be added, as one closed fold
+    var mg = sum.addon_more && sum.addon_more.groups;
+    if (mg && mg.length) {
+      h += '<details class="more quietline noprint" data-more-add="1"><summary>More you can add (' + mg.length + ')</summary><p class="small">Each adds its card to the result when you fill it in under "Add what else you have" in step 3.</p><ul class="small">' +
+        mg.map(function (g) { return '<li><b>' + esc(g.title) + '</b>' + (g.in_use ? ' (further choices)' : '') + ': ' + esc(g.what.join('; ')) + '</li>'; }).join('') + '</ul></details>';
+    } else if (sum.addon_more && sum.addon_more.text) { h += '<p class="small soft quietline noprint">' + esc(sum.addon_more.text) + '</p>'; }
     return h;
   }
 
-  // the index near the top: one link per heading (nothing when nothing was added)
-  function addonIndex(sum) {
+  // the headings of the add-on cards: those of the groups the person filled in, and those shown
+  // only because the starting point carries the data (``in_use`` false; a summary stored before
+  // the key existed counts every heading as added)
+  function addonSplit(sum) {
     var secs = sum.addon_sections || [];
-    if (!secs.length) { return ''; }
-    return '<nav class="addon-index noprint" aria-label="From what you added"><span class="small">From what you added:</span> ' + secs.map(function (sec) {
-      return '<a href="#sec-' + sec.group + '" data-open-section="' + sec.group + '">' + esc(sec.title) + '</a>';
-    }).join('<span class="sep" aria-hidden="true"> · </span>') + '</nav>';
+    return {added: secs.filter(function (s) { return s.in_use !== false; }), start: secs.filter(function (s) { return s.in_use === false; })};
+  }
+  // the index near the top: one link per heading (nothing when there is no heading), under
+  // "From what you added" and, apart from it, "From the starting point"
+  function addonIndex(sum) {
+    var sp = addonSplit(sum);
+    function links(secs) {
+      return secs.map(function (sec) { return '<a href="#sec-' + sec.group + '" data-open-section="' + sec.group + '">' + esc(sec.title) + '</a>'; }).join('<span class="sep" aria-hidden="true"> · </span>');
+    }
+    if (!sp.added.length && !sp.start.length) { return ''; }
+    return '<nav class="addon-index noprint" aria-label="The add-on cards">' +
+      (sp.added.length ? '<p class="ai-row"><span class="small">From what you added:</span> ' + links(sp.added) + '</p>' : '') +
+      (sp.start.length ? '<p class="ai-row"><span class="small">From the starting point:</span> ' + links(sp.start) + '</p>' : '') + '</nav>';
   }
 
   // ------------------------------------------------------------------ the add-on area of step 3
@@ -3101,10 +3927,18 @@ APP_JS = r''''use strict';
   var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
     causes: 'Shortlist of causes from a screening model, not compared with plant data',
     setup: 'Margins from a screening model against published limits: not a verdict'};
-  function setTopbar() {
-    var sm = document.querySelector('.topbar .brand small');
-    if (sm) { sm.textContent = TOPBAR_SUB[S.view === 'front' ? 'front' : way()]; }
+  // the app's title by way in (finding 9): a set-up check is not a band screening
+  var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
+  function setTopbar(kind) {
+    var k = kind || (S.view === 'front' ? 'front' : way());
+    var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
+    if (sm) { sm.textContent = TOPBAR_SUB[k]; }
+    if (t) { t.textContent = TOPBAR_TITLE[k]; }
+    S.titleKind = k;
+    paintTitle();
   }
+  // interface review package 3: "Done - ..." in the tab title until a finished run is opened
+  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[S.titleKind || 'front']; }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
     within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
@@ -3139,7 +3973,7 @@ APP_JS = r''''use strict';
     var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qs.map(function (q) { return renderQ(q); }).join('') + '</details>';
+      qsHtml(qs) + '</details>';
   }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
@@ -3148,7 +3982,9 @@ APP_JS = r''''use strict';
     var known = cs.some(function (c) { return c.name === v; });
     return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
       cs.map(function (c) {
-        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '') + (c.sources.length ? ' — ' + c.sources.join(', ') + (c.read_tag ? ', read as ' + c.read_tag : '') : '');
+        // interface review B5: standard, class and tolerance only (where it was read stays in
+        // the report and the result's source line)
+        var lab = c.name + (c.plus_minus ? ' (' + c.plus_minus + (c.gauges ? ', ' + c.gauges : '') + ')' : '');
         return '<option value="' + esc(JSON.stringify(c.name)) + '"' + (c.name === v ? ' selected' : '') + '>' + esc(lab) + '</option>';
       }).join('') + (v && !known ? '<option value="' + esc(JSON.stringify(v)) + '" selected>' + esc(v) + ' (not a class of this product)</option>' : '') + '</select>';
   }
@@ -3238,17 +4074,29 @@ APP_JS = r''''use strict';
     return cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0; })
       .map(function (c) { return '<span class="cnt k-' + c.kind + '">' + scMark(c.kind) + c.count + '</span>'; }).join('');
   }
+  // the counts of a pass in words, the same kinds as its marks (the counts' own short status
+  // words: "7 within, 1 close, 3 outside")
+  function countsWords(cs) {
+    var parts = cs.filter(function (c) { return ['within', 'close', 'outside', 'depends'].indexOf(c.kind) >= 0 && c.count; })
+      .map(function (c) { return c.count + ' ' + c.words; });
+    return parts.length ? parts.join(', ') : 'no row within, close to or outside a limit';
+  }
   function passCard(v) {
     var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
     var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
     if (!p) { return ''; }
     // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
-    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x) {
-      var on = x.label === p.label;
-      return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '">' +
-        '<span class="pt">' + esc(x.short) + (x.is_case_pass ? '<span class="sr"> (pass under study)</span>' : '') + '</span>' +
-        '<span class="pc">' + countsHtml(x.counts) + '</span></button>';
+    // interface review package 5 (B1, E4): real tabs (the arrow keys, Home and End move between
+    // them; the selected one is the tab stop), each named with its counts in the page's own
+    // status words, which are its tooltip too ("7 within, 1 close, 3 outside")
+    var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x, i) {
+      var on = x.label === p.label, cw = countsWords(x.counts);
+      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '"' +
+        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + ': ' + cw) + '">' +
+        '<span class="pt">' + esc(x.short) + '</span>' +
+        '<span class="pc" aria-hidden="true">' + countsHtml(x.counts) + '</span></button>';
     }).join('') + '</div>';
+    var selIx = v.passes.indexOf(p);
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
@@ -3261,7 +4109,7 @@ APP_JS = r''''use strict';
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
-      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel">' + body + '</div>' +
+      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + body + '</div>' +
       (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
         v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
@@ -3277,16 +4125,20 @@ APP_JS = r''''use strict';
     if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
     if (v.estimate_note) { h += '<div class="banner estbanner"><p>' + esc(v.estimate_note.text) + '</p>' + (v.estimate_note.thickness ? '<p>' + esc(v.estimate_note.thickness) + '</p>' : '') + '</div>'; }
-    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.text) + '</p>';
+    // interface review package 2 (finding 7, B3): one short sentence in bold, its conditions on
+    // the line below; the full sentence stays in the report and in the table's row
+    h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.short || v.headline.text) + '</p>';
+    if (v.headline.short && v.headline.conditions) { h += '<p class="cond hcond">' + esc(v.headline.conditions) + '</p>'; }
     if (v.headline.route_note) { h += '<p>' + esc(v.headline.route_note) + '</p>'; }
-    h += '<p class="route small">Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
-      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.</p>';
+    var routeText = 'Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
+      (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.';
+    h += rt.line ? '<details class="route rtl small"><summary>' + esc(rt.line) + '</summary><p>' + routeText + '</p></details>' : '<p class="route small">' + routeText + '</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
-    h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
+    h += '<details class="marks small"><summary>What the marks mean</summary><p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p></details>';
     h += profileLine(sum, run) + '</section>';
     return h;
   }
@@ -3295,6 +4147,20 @@ APP_JS = r''''use strict';
   function offerCard(sum, run) {
     var o = sum.sensitivity_offer;
     if (!o) { return ''; }
+    // its run already exists (newest first): computed, or being computed; linked, not offered
+    var done = (S.sensRuns || []).filter(function (r) { return r.status === 'done'; })[0];
+    var going = (S.sensRuns || []).filter(function (r) { return r.status === 'queued' || r.status === 'running'; })[0];
+    if (done || going) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">' + (done ? 'Computed: it is its own run, made from this one.' : 'Being computed now, as its own run made from this one.') + '</p>' +
+        '<p><button type="button" class="btn primary" data-open-run="' + esc((done || going).id) + '">' + (done ? 'Open "What moves it"' : 'Show its progress') + '</button></p></section>';
+    }
+    if (o.short) {
+      return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
+        '<p class="takeaway-line">Not computed yet. ' + esc(o.short) + '</p>' +
+        '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p>' +
+        '<details class="more"><summary>How it is computed</summary><p class="small">' + esc(o.text) + '</p></details></section>';
+    }
     return '<section class="card setup-card offer" id="setup-offer"><h2>What moves it, and how far each setting can go</h2>' +
       '<p class="takeaway-line">Not computed yet: it is its own step, because it takes minutes.</p><p>' + esc(o.text) + '</p>' +
       '<p><button type="button" class="btn primary" data-sens="' + esc(run.id) + '">' + esc(o.button) + '</button> <span class="small soft">or leave it: the table above stands on its own.</span></p></section>';
@@ -3309,8 +4175,15 @@ APP_JS = r''''use strict';
     var mid = 60, ln = (mid - 3) * x.share, a = x.change > 0 ? mid : mid - ln;
     return '<svg class="mvbar" viewBox="0 0 120 12" aria-hidden="true"><rect class="' + (x.change > 0 ? 'more' : 'less') + '" x="' + a.toFixed(1) + '" y="1" width="' + ln.toFixed(1) + '" height="10"/><path class="lim" d="M60 0V12"/></svg>';
   }
+  var ENDS = {shown: false};
+  function endsRef() {
+    return '<p class="small soft endsref">' + 'Two ends of friction, each an assumption of the tool: see <a href="#friction-ends" data-jump="friction-ends">the box above</a>.</p>';
+  }
   function frictionBox(st) {
-    return st.friction_ends ? '<div class="ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>' : '';
+    if (!st.friction_ends) { return ''; }
+    if (ENDS.shown) { return endsRef(); }
+    ENDS.shown = true;
+    return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>';
   }
   function movesCard(sv) {
     var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2><p class="small soft">' + esc(sv.intro) + '</p>';
@@ -3345,16 +4218,18 @@ APP_JS = r''''use strict';
     var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts);
     if (!(hi > lo)) { return ''; }
     function X(t) { return WB.x0 + (WB.x1 - WB.x0) * (t - lo) / (hi - lo); }
-    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
+    // package 5 (B4): the bar takes the block's full width (stretched across; its lines keep
+    // their width)
+    var s = '<svg class="wbar2" viewBox="0 0 ' + WB.w + ' ' + WB.h + '" preserveAspectRatio="none" role="img" aria-label="' + esc('range searched ' + b.low_words + ' to ' + b.high_words + ', now ' + b.value_words) + '">' +
       '<rect class="track" x="' + X(b.low).toFixed(1) + '" y="11" width="' + (X(b.high) - X(b.low)).toFixed(1) + '" height="4"/>';
     row.directions.forEach(function (d) {
       var g = d.segment; if (!g) { return; }
       var sg = d.dir === 'up' ? 1 : -1, a = X(b.value), e = X(b.value + sg * g.near);
       s += '<rect class="seg ' + g.kind + '" data-dir="' + d.dir + '" data-kind="' + g.kind + '" x="' + Math.min(a, e).toFixed(1) + '" y="8" width="' + Math.abs(e - a).toFixed(1) + '" height="10"/>';
       if (g.kind === 'bracket' && g.far > g.near) { var e2 = X(b.value + sg * g.far); s += '<rect class="seg bracket2" data-dir="' + d.dir + '" data-kind="bracket_unknown" x="' + Math.min(e, e2).toFixed(1) + '" y="8" width="' + Math.abs(e2 - e).toFixed(1) + '" height="10"/>'; }
-      if (g.kind === 'end') { s += '<path class="stop" d="M' + e.toFixed(1) + ' 3V23"/>'; }
+      if (g.kind === 'end') { s += '<path class="stop" vector-effect="non-scaling-stroke" d="M' + e.toFixed(1) + ' 3V23"/>'; }
     });
-    return s + '<path class="now" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
+    return s + '<path class="now" vector-effect="non-scaling-stroke" d="M' + X(b.value).toFixed(1) + ' 2V24"/></svg><span class="wscale small soft"><span>' + esc(b.low_words) + '</span><span>' + esc(b.high_words) + '</span></span>';
   }
   function windowRow(row, two) {
     var dirs = row.directions.slice().sort(function (a, b) { return a.dir === 'down' ? -1 : 1; });
@@ -3392,9 +4267,16 @@ APP_JS = r''''use strict';
     var sum = st.summary, run = st.run, v = sum.setup_view;
     S.summary = sum;
     S.resultGeometry = null;
-    setTopbar();
+    setTopbar('setup');
     resetGloss();
-    var h = '<div class="wrap setup-result">';
+    ENDS.shown = false;
+    var sv0 = sum.setup_sensitivity_view, av = sum.along_coil_view;
+    var bar = [['setup-table', 'Table']];
+    if (v.available && sv0 && sv0.available) { bar.push(['setup-moves', 'What moves it']); }
+    else if (v.available && run.kind !== 'sensitivity' && sum.sensitivity_offer) { bar.push(['setup-offer', 'What moves it']); }
+    if (v.available && av && av.available) { bar.push(['along-coil', 'Along the coil']); }
+    bar.push(['trust', 'Trust']);
+    var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
@@ -3405,15 +4287,17 @@ APP_JS = r''''use strict';
       else { h += offerCard(sum, run); }
       h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
     }
-    h += '<section class="card"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p><ul class="flags">' +
-      sum.flags_plain.map(function (f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }).join('') +
-      '</ul><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
+      notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
       (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
       (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
     app.innerHTML = h;
+    barFade();
+    chartStops();
+    if (fitDrawings()) { renderSetupResult(st); }
   }
   // ------------------------------------------------------------------ along the coil (SPEC25 package 9)
   // Inputs: three folds of "Your mill" on the set-up path only (outside the add-on group list).
@@ -3430,7 +4314,7 @@ APP_JS = r''''use strict';
     var v = val(q.id);
     if (!Array.isArray(v)) { return null; }
     var name = 'f-' + q.id;
-    return '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+    return '<fieldset class="chips"><legend class="sr">' + esc(qWord(q)) + '</legend>' + q.choices.map(function (c, i) {
       return '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-' + i + '" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(c.value)) + '">' + esc(c.label) + '</label>';
     }).join('') + '<label class="chip"><input type="radio" name="' + name + '" id="' + name + '-l" data-chip="' + q.id + '" data-v="' + esc(JSON.stringify(v)) + '" checked>The passes the case file names: ' + esc(v.join(', ')) + '</label></fieldset>';
   }
@@ -3445,14 +4329,44 @@ APP_JS = r''''use strict';
       });
       return '<details class="addons setup-targets setup-fold" data-more="fold_' + g.id + '" id="fold-' + g.id + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
         '</span> <span data-view="fold_' + g.id + '">' + foldLineHtml(g.id) + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-        qs.map(function (q) { return (sub[q.id] ? '<p class="subhead">' + esc(sub[q.id]) + '</p>' : '') + renderQ(q); }).join('') + '</details>';
+        qsHtml(qs, sub) + '</details>';
     }).join('');
   }
-  function alongReadyLine() { var t = (model().setup || {}).along_coil_ready; return t ? ' ' + t : ''; }
+  // the run bar's line: one short sentence for the kind of run chosen (the side panel keeps the
+  // whole sentence with its caveat)
+  function alongReadyLine() { var t = ((model().setup || {}).along_coil_ready_short || {})[S.profile] || ''; return t ? ' ' + t : ''; }
 
   // ------------------------------------------------------------------ the card's charts
   var AC_COL = ['var(--more)', 'var(--less)'], AC_DASH = ['', '6 3'];
-  function acW() { return Math.min(720, drawW()); }
+  // package 5 (C3): on a wide screen the charts take the card's width (up to 1000 units) and
+  // name their lines at the right end (the key under them stays); on a phone the key alone
+  function acW() { return Math.min(1000, drawW('along')); }
+  function acR(W) { return W >= 600 ? 178 : 22; }
+  // labels at the right ends of lines: [{text, y, col}] pushed apart, kept inside top..bottom
+  function acEndLabels(labs, x, top, bottom, maxW) {
+    labs.forEach(function (lb) { lb.ls = wrapLines(lb.text, maxW, 12); });
+    labs.sort(function (a, b) { return a.y - b.y; });
+    var prev = top + 4;
+    labs.forEach(function (lb) { lb.y = Math.max(lb.y + 4, prev); prev = lb.y + lb.ls.length * 14 + 4; });
+    for (var j = labs.length - 1; j >= 0; j--) {
+      var lim = j === labs.length - 1 ? bottom - (labs[j].ls.length - 1) * 14 : labs[j + 1].y - labs[j].ls.length * 14 - 4;
+      if (labs[j].y > lim) { labs[j].y = lim; }
+    }
+    return labs.map(function (lb) {
+      return '<text class="aclab" x="' + x + '" y="' + lb.y.toFixed(1) + '" style="fill:' + lb.col + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 14 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+    }).join('');
+  }
+  // C2: where the points of the bending chart crowd (closer than 16 units on its time axis) at
+  // the start and at the end, the span is drawn again, magnified, with its own time axis
+  function crowdWindows(times, t1, plotW) {
+    var ts = times.slice().sort(function (a, b) { return a - b; }), n = ts.length, k = function (d) { return d * plotW / (t1 || 1); }, out = [];
+    if (n < 3) { return out; }
+    var a = 0; while (a + 1 < n && k(ts[a + 1] - ts[a]) < 16) { a += 1; }
+    var b = n - 1; while (b - 1 > a && k(ts[b] - ts[b - 1]) < 16) { b -= 1; }
+    if (a > 0) { out.push([ts[0], ts[a] + Math.max(0.08 * (ts[a] - ts[0]), 1e-6), 'start']); }
+    if (b < n - 1) { out.push([ts[b] - Math.max(0.08 * (ts[n - 1] - ts[b]), 1e-6), ts[n - 1], 'end']); }
+    return out;
+  }
   function acFrame(p, xt, yt, xl, yl, xfmt, ylY) {
     var s = '<rect class="acfr" x="' + p.l + '" y="' + p.t + '" width="' + p.w + '" height="' + p.h + '"/>';
     yt.forEach(function (v) { var y = p.y(v); s += '<line class="acgl" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actk" x="' + (p.l - 5) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + esc(sig(v, 3)) + '</text>'; });
@@ -3522,23 +4436,26 @@ APP_JS = r''''use strict';
     if (!c) { return ''; }
     var W = acW(), whole = speedPanel(c, 0, c.total_s, W, 'The whole coil: ' + c.total_words, 'whole', c.windows || []);
     if (!c.windows) { return '<div class="acfig" data-chart="timeline">' + whole + '</div>'; }
-    var w2 = window.innerWidth < 860 ? W : Math.floor((W - 16) / 2);
+    var w2 = W < 600 ? W : Math.floor((W - 16) / 2);
     return '<div class="acfig" data-chart="timeline">' + whole + '<p class="small soft">The shaded strips are drawn again below, magnified, each with its own time axis: ' + esc(c.window_words.join(' and ')) + '.</p><div class="acpair">' +
       speedPanel(c, c.windows[0][0], c.windows[0][1], w2, 'Start, magnified: ' + c.window_words[0], 'start') +
       speedPanel(c, c.windows[1][0], c.windows[1][1], w2, 'End, magnified: ' + c.window_words[1], 'end') + '</div></div>';
   }
   function crownChart(e) {
     if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not formed, not drawn: ' + esc(e.reason) + '.</p>'; }
-    var W = acW(), L = 50, top = 74, H = 160, t1 = e.t_end || 1;
-    var p = acPlot(0, t1, e.span_kn[0], e.span_kn[1], L, top, W - L - 22, H);
+    var W = acW(), R = acR(W), L = 50, top = 74, H = 160, t1 = e.t_end || 1;
+    var p = acPlot(0, t1, e.span_kn[0], e.span_kn[1], L, top, W - L - R, H);
+    var times = []; e.levels.forEach(function (lv) { lv.points.forEach(function (q) { if (q.v !== null && times.indexOf(q.t) < 0) { times.push(q.t); } }); });
+    var wins = crowdWindows(times, t1, p.w);
     var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
+    wins.forEach(function (m) { s += '<rect class="acmag" x="' + p.x(m[0]).toFixed(1) + '" y="' + p.t + '" width="' + Math.max(3, p.x(m[1]) - p.x(m[0])).toFixed(1) + '" height="' + p.h + '"/>'; });
     s += acFrame(p, [], ticks(e.span_kn[0], e.span_kn[1], 4), null, 'bending for a flat strip, kN per chock', null, 33);
     s += acPhaseMarks(p, e.phases, 0, t1, 52, true);
     e.range_drawn.forEach(function (r) {
       var y = p.y(r.kn);
       s += '<line class="acrg" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="acrgt" x="' + (p.l + p.w - 4) + '" y="' + (y + (r.which === 'upper' ? 14 : -5)).toFixed(1) + '" text-anchor="end">' + esc(r.which + ' end of the bender range, ' + sig(r.kn, 3) + ' kN') + '</text>';
     });
-    var key = [];
+    var key = [], labs = [];
     e.levels.forEach(function (lv, i) {
       var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle', run = [], runs = [];
       lv.points.forEach(function (q) { if (q.v === null) { runs.push(run); run = []; return; } run.push(q); });
@@ -3547,19 +4464,48 @@ APP_JS = r''''use strict';
         s += acLine(r.map(function (q) { return [p.x(q.t), p.y(q.v / 1e3)]; }), col, AC_DASH[i % 2]);
         r.forEach(function (q) { s += acDot(p.x(q.t), p.y(q.v / 1e3), col, q.tip, {t: q.t, v: q.v, s: lv.id}, sh); });
       });
+      var last = lv.points.filter(function (q) { return q.v !== null; }).pop();
+      if (last) { labs.push({text: lv.name, y: p.y(last.v / 1e3), col: col}); }
       key.push({label: 'bending for a flat strip, ' + lv.name, col: col, dash: AC_DASH[i % 2], shape: sh});
     });
+    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
     // the crown on its own small panel
     var cv = e.crown_line.map(function (q) { return q.v * 1e6; }), chi = Math.max.apply(null, cv.concat([0])) * 1.1 || 1;
-    var cp = acPlot(0, t1, Math.min.apply(null, cv.concat([0])), chi, L, top + H + 26, W - L - 22, 64);
+    var cp = acPlot(0, t1, Math.min.apply(null, cv.concat([0])), chi, L, top + H + 26, W - L - R, 64);
     e.phases.forEach(function (ph) { if (ph.start > 0) { var x = cp.x(ph.start); s += '<line class="acpb" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + cp.t + '" y2="' + (cp.t + cp.h) + '"/>'; } });
     s += acFrame(cp, ticks(0, t1, W < 420 ? 3 : 5), ticks(0, chi, 2), 'time from the start of threading, s', 'roll crown, µm', function (v) { return sig(v, 4); }, cp.t - 7);
     s += acLine(e.crown_line.map(function (q) { return [cp.x(q.t), cp.y(q.v * 1e6)]; }), 'var(--free)', '', 'accrl', 1.6);
     e.crown_points.forEach(function (q) { s += acDot(cp.x(q.t), cp.y(q.v * 1e6), 'var(--free)', q.tip, {t: q.t, v: q.v, s: 'crown'}); });
+    if (R > 100) { var lc = e.crown_line[e.crown_line.length - 1]; if (lc) { s += acEndLabels([{text: 'roll crown', y: cp.y(lc.v * 1e6), col: 'var(--free)'}], cp.l + cp.w + 8, cp.t, cp.t + cp.h, R - 14); } }
     key.push({label: 'roll crown (line: every recorded time; points: the times of the table)', col: 'var(--free)', shape: 'circle'});
     if (e.range_drawn.length) { key.push({label: 'the bender range you entered, where it is in sight', col: 'var(--ink)', dash: '8 3'}); }
-    return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (cp.t + cp.h + 40) + '" role="group" aria-label="' + esc('bending for a flat strip and roll crown against time, ' + e.end_words) + '">' + s + '</svg>' + acKey(key) +
+    var mag = '';
+    if (wins.length) {
+      var w2 = W < 600 ? W : Math.floor((W - 16) / 2);
+      mag = '<p class="small soft">The shaded strips, where the points lie close together, are drawn again below, magnified, each with its own time axis.</p><div class="acpair">' +
+        wins.map(function (m) { return crownMag(e, m, w2); }).join('') + '</div>';
+    }
+    return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (cp.t + cp.h + 40) + '" role="group" aria-label="' + esc('bending for a flat strip and roll crown against time, ' + e.end_words) + '">' + s + '</svg>' + mag + acKey(key) +
       (e.range_stated.length ? '<p class="small soft">' + esc(e.range_stated.join(' ')) + '</p>' : '') + '</div>';
+  }
+  // one magnified span of the bending chart: both estimates, the same points, their own time axis
+  function crownMag(e, m, W) {
+    var t0 = m[0], t1 = m[1], L = 50, top = 40, H = 120;
+    var vals = [];
+    e.levels.forEach(function (lv) { lv.points.forEach(function (q) { if (q.v !== null && q.t >= t0 && q.t <= t1) { vals.push(q.v / 1e3); } }); });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    var pad = (hi - lo) * 0.12, p = acPlot(t0, t1, lo - pad, hi + pad, L, top, W - L - 22, H);
+    var title = (m[2] === 'start' ? 'Start, magnified: ' : 'End, magnified: ') + sig(t0, 4) + ' to ' + sig(t1, 4) + ' s';
+    var s = '<text class="acttl" x="4" y="15">' + esc(title) + '</text>';
+    s += acFrame(p, ticks(t0, t1, W < 420 ? 3 : 4), ticks(lo - pad, hi + pad, 3), 'time from the start of threading, s', 'kN per chock', function (v) { return sig(v, 4); }, 31);
+    e.levels.forEach(function (lv, i) {
+      var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle', seg = [];
+      lv.points.forEach(function (q) { if (q.v !== null && q.t >= t0 && q.t <= t1) { seg.push(q); } });
+      s += acLine(seg.map(function (q) { return [p.x(q.t), p.y(q.v / 1e3)]; }), col, AC_DASH[i % 2]);
+      seg.forEach(function (q) { s += acDot(p.x(q.t), p.y(q.v / 1e3), col, q.tip, {t: q.t, v: q.v, s: lv.id, w: m[2]}, sh); });
+    });
+    return '<svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc('bending for a flat strip, ' + title + ', ' + e.end_words) + '">' + s + '</svg>';
   }
   function tailChart(e) {
     if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not drawn, ' + esc(e.reason) + '.</p>'; }
@@ -3567,21 +4513,24 @@ APP_JS = r''''use strict';
     e.responses.forEach(function (r) { r.points.concat(r.linear).forEach(function (q) { vals.push(100 * q.v); }); });
     if (e.tolerance_fraction) { vals.push(100 * e.tolerance_fraction); }
     var hi = Math.max.apply(null, vals) * 1.12 || 1, lo = Math.min.apply(null, vals);
-    var W = acW(), L = 46, top = 46, H = 160, p = acPlot(0, 100, lo, hi, L, top, W - L - 22, H);
+    var W = acW(), R = acR(W), L = 46, top = 46, H = 160, p = acPlot(0, 100, lo, hi, L, top, W - L - R, H);
     var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
     s += acFrame(p, [0, 25, 50, 75, 100], ticks(lo, hi, 4), 'entry tension, % of its run value', 'exit gauge change, % (thicker above 0)', null, 33);
     if (e.tolerance_fraction) {
       var y = p.y(100 * e.tolerance_fraction);
       s += '<line class="actol" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actolt" x="' + (p.l + p.w - 4) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="end">' + esc(e.tolerance_words) + '</text>';
     }
-    var key = [];
+    var key = [], labs = [];
     e.responses.forEach(function (r, i) {
       var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle';
       s += acLine(r.points.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col);
       s += acLine(r.linear.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col, '2 3', 'aclin', 1.3);
       r.points.forEach(function (q) { s += acDot(p.x(100 * q.f), p.y(100 * q.v), col, q.tip, {f: q.f, v: q.v, s: r.id}, sh); });
+      var last = r.points.reduce(function (a, q) { return !a || q.f > a.f ? q : a; }, null);
+      if (last) { labs.push({text: r.name, y: p.y(100 * last.v), col: col}); }
       key.push({label: 're-solved, ' + r.name, col: col, shape: sh});
     });
+    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
     if (e.responses.some(function (r) { return r.linear.length; })) { key.push({label: 'dotted: the gauge budget\'s linear estimate, in the colour of its response', col: 'var(--soft)', dash: '2 3'}); }
     if (e.tolerance_fraction) { key.push({label: 'the product\'s thickness tolerance', col: 'var(--out)', dash: '8 3'}); }
     return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc('tail: exit gauge change against the entry tension, ' + e.end_words) + '">' + s + '</svg>' + acKey(key) + '</div>';
@@ -3607,8 +4556,10 @@ APP_JS = r''''use strict';
   }
   function acLineHtml(l, pass) {
     var open = S.acOpen && S.acOpen[pass + ':' + l.id];
+    // interface review package 2 (C1): the closed row says one fact; the whole sentence opens
+    // with the row
     return '<li class="acrow r-' + l.kind + '" data-line="' + esc(l.id) + '"><details class="acdet" data-acline="' + esc(pass + ':' + l.id) + '"' + (open ? ' open' : '') + '><summary><span class="acs1">' + chip(l.kind, l.words) + '<b>' + esc(l.title) + '</b></span>' +
-      '<span class="act">' + esc(l.text) + '</span></summary><div class="acbody">' + needsHtml(l.needs) +
+      '<span class="act' + (l.fact ? ' fact' : '') + '">' + esc(l.fact || l.text) + '</span></summary><div class="acbody">' + (l.fact ? '<p class="aclong">' + esc(l.text) + '</p>' : '') + needsHtml(l.needs) +
       (l.sentences.length ? '<ul class="small">' + l.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       l.blocks.map(acBlock).join('') + '</div></details></li>';
   }
@@ -3624,8 +4575,12 @@ APP_JS = r''''use strict';
       h += '<ul class="acl">' + p.lines.map(function (l) { return acLineHtml(l, p.label); }).join('') + '</ul>';
     });
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
-    if (v.ends_note) {
-      h += '<div class="ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
+    if (v.ends_note && ENDS.shown) {
+      // the box is on the page already (finding 7): one line here, this card's own note folded
+      h += endsRef() + '<details class="more"><summary>Friction against speed, on this card</summary><p class="small">' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p class="small">' + esc(v.entered_law) + '</p>' : '') + '</details>';
+    } else if (v.ends_note) {
+      ENDS.shown = true;
+      h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
     }
     v.passes.forEach(function (p) {
       var c = p.charts, pre = many ? p.short + ': ' : '';
@@ -3645,7 +4600,7 @@ APP_JS = r''''use strict';
     var y = window.scrollY;
     if (S.view === 'front') { renderFront(); return; }
     if (S.view === 'input') { renderInput(); S.drawnKey = drawnState(); }
-    renderDrawer();
+    renderDrawer(); positionNote();
     if (active) { var a = document.getElementById(active); if (a) { a.focus({preventScroll: true}); } }
     restoreFocus();
     markBusy();
@@ -3653,8 +4608,9 @@ APP_JS = r''''use strict';
   }
   function goStep(step, qid) {
     S.view = 'input'; S.step = step;
-    stopPoll();
+    stopPoll(); resumeCheck();
     renderInput(); renderDrawer(); S.drawnKey = drawnState();
+    histSet({screen: 'step', way: way(), step: S.step}); schedulePersist(); positionNote();
     if (qid) {
       var node = document.getElementById('f-q-' + qid);
       if (node) {
@@ -3670,8 +4626,9 @@ APP_JS = r''''use strict';
   function openRun(id, opts) {
     stopPoll();
     S.drawer = false; renderDrawer();
-    S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null;
-    S.view = 'run';
+    S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
+    S.view = 'run'; holdCheck();
+    histSet({screen: 'run', id: id}); positionNote();
     poll(id, true);
   }
   function poll(id, first) {
@@ -3681,12 +4638,16 @@ APP_JS = r''''use strict';
       if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'This run cannot be opened.') + '</p><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
       var st = r.data, run = st.run;
       S.run = run;
+      watchUpdate(run);
       if (run.status === 'queued' || run.status === 'running') {
         if (first || !document.getElementById('elapsed')) { renderRunning(st); }
-        else { document.getElementById('elapsed').textContent = (isNum(run.elapsed_s) ? Math.round(run.elapsed_s) : 0) + ' s'; }
+        else { updateRunning(st); }
         S.poll = setTimeout(function () { poll(id, false); }, 700);
         return;
       }
+      S.poll = null;
+      var fromWaiting = !!document.getElementById('elapsed');
+      if (S.doneRun && S.doneRun.id === run.id && !document.hidden) { clearDone(); }
       if (run.status === 'done' && run.summary_error) { renderSummaryError(st); return; }
       if (run.status !== 'done') {
         api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
@@ -3697,11 +4658,26 @@ APP_JS = r''''use strict';
         if (nav !== S.nav) { return; }
         S.runAnswers = res[0].status === 200 ? res[0].data.answers : null;
         S.baseSummary = res[1] && res[1].status === 200 && res[1].data.summary ? res[1].data.summary : null;
+        S.sensRuns = st.sensitivity_runs || [];
         if (st.summary && st.summary.way_in === 'setup' && S.wayIn !== 'setup') { S.wayIn = 'setup'; }
         renderResult(st);
-        if (first) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
+        // after "Update the result" the result opens at the shortlist, its change line on top
+        if (S.afterUpdate === run.id && document.getElementById('shortlist')) { S.afterUpdate = null; window.scrollTo(0, 0); jumpTo('shortlist'); }
+        // package 3 (finding 4): a finished second step opens at "What moves the closest limits"
+        else if ((first || fromWaiting) && run.kind === 'sensitivity' && document.getElementById('setup-moves')) { window.scrollTo(0, 0); jumpTo('setup-moves'); }
+        else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
       });
     });
+  }
+  // a chip of the result bar: the card's heading lands below the bar (its scroll margin) and
+  // takes the focus
+  function jumpTo(id) {
+    var sec = document.getElementById(id);
+    if (!sec) { return; }
+    var hd = sec.matches('h2, summary') ? sec : sec.querySelector('h2, :scope > summary') || sec;
+    if (hd.tagName !== 'SUMMARY' && !hd.hasAttribute('tabindex')) { hd.setAttribute('tabindex', '-1'); }
+    sec.scrollIntoView({block: 'start'});
+    hd.focus({preventScroll: true});
   }
   function rerenderResult() {
     var y = window.scrollY, active = document.activeElement && document.activeElement.id;
@@ -3717,9 +4693,11 @@ APP_JS = r''''use strict';
     settle().then(startRunNow);
   }
   function startRunNow() {
+    S.runTried = true;       // from now on an empty product is marked as any other answer
     if (S.generalError || Object.keys(S.errors).length) {
       var first = Object.keys(S.errors)[0];
       if (first && Q[first]) { goStep(stepOf(first), first); }
+      markErrors(); updateSide();
       return;
     }
     var b = body(), rev = S.rev, nav = S.nav; b.profile = S.profile;
@@ -3745,12 +4723,15 @@ APP_JS = r''''use strict';
 
   function setPreset(id, info) {
     var keepSteps = ['see', 'rolling'];
+    S.bannerBack = null; S.bannerSpot = null;
     touch(); S.ctx += 1;
     S.presetId = id;
     var p = preset();
     var keepVals = {}, keepOr = {};
     if (p.kind === 'mill') {
-      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
+      // pull request 12 review: an answer left at the old mill's typical value ("preset") takes
+      // the new mill's typical value; only the person's own values are kept
+      Object.keys(S.touched).forEach(function (k) { if (Q[k] && keepSteps.indexOf(stepOf(k)) >= 0 && !(Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset')) { keepVals[k] = S.answers.values[k]; keepOr[k] = S.answers.origins[k]; } });
     }
     S.answers.values = clone(p.answers.values);
     S.answers.origins = clone(p.answers.origins);
@@ -3759,7 +4740,9 @@ APP_JS = r''''use strict';
       Object.keys(keepVals).forEach(function (k) { S.answers.values[k] = keepVals[k]; if (keepOr[k]) { S.answers.origins[k] = keepOr[k]; } });
       var t = {}; Object.keys(keepVals).forEach(function (k) { t[k] = true; }); S.touched = t;
     }
-    S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null;
+    var dep = {}; Object.keys(S.dependent || {}).forEach(function (k) { if (S.touched[k]) { dep[k] = true; } }); S.dependent = dep;
+    if (S.provBack) { S.provBack = {}; }
+    S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null; S.productInfo = null; S.runTried = false;
     S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
     S.banner = p.kind === 'example' && p.way_in === 'setup' ? 'Loaded "' + p.label + '". Its mill values are synthetic, not your mill.' :
       p.kind === 'example' ? 'Loaded "' + p.label + '". Its observations were generated by the model, not seen on a plant.' :
@@ -3790,6 +4773,18 @@ APP_JS = r''''use strict';
     live.textContent = t;
   }
 
+  // a typed band position outside the strip is refused at the field with a plain message (it
+  // was moved to the edge without a word); clicks, drags and arrow keys stay on the strip
+  function bandInRange(mm, node) {
+    var wmm = Math.round(model().strip.width_m * 1000);
+    var bad = !(mm >= 0 && mm <= wmm);
+    S.bandErr = bad ? mm.toLocaleString('en-GB') + ' mm is not on the strip: it is ' + wmm.toLocaleString('en-GB') +
+      ' mm wide. Enter a position from 0 to ' + wmm.toLocaleString('en-GB') + ' mm from the strip edge.' : null;
+    var box = document.getElementById('bp-err');
+    if (box) { box.textContent = S.bandErr || ''; }
+    if (node) { node.setAttribute('aria-invalid', bad ? 'true' : 'false'); }
+    return !bad;
+  }
   function setBands(list, focusIndex) {
     var wmm = Math.round(model().strip.width_m * 1000);
     list = list.map(function (x) { return Math.max(0, Math.min(wmm, Math.round(x))); });
@@ -3816,7 +4811,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -3837,9 +4832,9 @@ APP_JS = r''''use strict';
     else if (d.check) { S.openChecks[d.check] = !S.openChecks[d.check]; rerenderResult(); }
     else if (d.update) {
       var navU = S.nav;
-      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
+      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
         if (navU !== S.nav) { return; }
-        if (r.status === 202) { openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
+        if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
       });
     }
     else if (d.discard) { S.pending = {}; S.openChecks = {}; rerenderResult(); }
@@ -3856,7 +4851,10 @@ APP_JS = r''''use strict';
       });
     }
     else if (d.print) { window.print(); }
-    else if (d.drawer !== undefined) { S.drawer = d.drawer === '1'; refreshRuns(); }
+    else if (d.drawer !== undefined) {
+      S.drawer = d.drawer === '1'; refreshRuns();
+      if (!S.drawer) { var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+    }
     else if (d.trywhatif) { tryWhatIf(); }
     else if (d.wstep) {
       var inp = document.getElementById('wi-' + d.wstep); var v = Number(inp.value) + Number(d.d);
@@ -3900,7 +4898,7 @@ APP_JS = r''''use strict';
         setVal('route', rs); render(); checkNow();
       }
     }
-    else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
+    else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv) && bandInRange(nv, nb)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
     else if (d.bandDel !== undefined) { var bl = bandsList().slice(); bl.splice(Number(d.bandDel), 1); setBands(bl); }
     else if (d.bandClear) { setBands([]); }
     else if (d.noz !== undefined && !t.closest('svg').dataset.dragging) { cycleNozzle(Number(d.noz)); }
@@ -3913,9 +4911,37 @@ APP_JS = r''''use strict';
       var sec = document.getElementById('sec-' + d.openSection);
       if (sec) { sec.open = true; sec.scrollIntoView({block: 'start'}); sec.querySelector('summary').focus({preventScroll: true}); }
     }
-    else if (d.new) { newScreening(); }
+    else if (d.new) { newScreening(t); }
+    else if (d.example) { loadExample(d.example, t); }
+    else if (d.prov) { toggleProv(d.prov); }
+    else if (d.provReset) { resetProv(d.provReset); }
+    else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
   });
 
+  // package 4 (finding 6): the origin control. One press marks the value "measured"; the next
+  // press gives back what it was ("typical" when the value is the starting point's, else
+  // "estimated"); "Use the typical value" sets the value and its origin back
+  function toggleProv(id) {
+    if (!Q[id]) { return; }
+    var o = provOf(id), n;
+    S.provBack = S.provBack || {};
+    if (o === 'measured') { n = S.provBack[id] && S.provBack[id] !== 'measured' ? S.provBack[id] : (same(val(id), pv(id)) ? 'preset' : 'estimated'); }
+    else { S.provBack[id] = o; n = 'measured'; }
+    // pull request 12 review: never "typical" on a value that is not the typical one
+    n = originFor(id, n);
+    S.answers.origins[id] = n; S.touched[id] = true;
+    touch(); paintProv(id); scheduleCheck();
+    announce('Where this value comes from: ' + PROV_WORD[n]);
+  }
+  function resetProv(id) {
+    if (!Q[id]) { return; }
+    if (id === 'flow_stress') { delete S.answers.pass_flow_stress_estimated; }
+    S.answers.values[id] = clone(pv(id)); S.answers.origins[id] = 'preset'; S.touched[id] = true;
+    if (S.provBack) { delete S.provBack[id]; }
+    touch(); scheduleCheck();
+    S.focusSel = '[data-prov="' + id + '"]'; render();
+    announce(qWord(Q[id]) + ': back to the typical value');
+  }
   function alertBox(t) { announce(t || ''); window.alert(t || 'Something went wrong.'); }
 
   function reopenRun(runId, gotoQ) {
@@ -3936,10 +4962,17 @@ APP_JS = r''''use strict';
       // SPEC24 package 10: a run reopens on its own way in (an older run: the cause-finding path)
       S.wayIn = ro.way_in || a.way_in || 'causes';
       S.touched = {}; Object.keys(S.answers.values).forEach(function (k) { S.touched[k] = true; });
+      S.dependent = {}; S.provBack = {};
+      // pull request 12 review: a stored "preset" on a value other than the starting point's
+      // (possible in runs made before this fix) shows the value that run computed with
+      Object.keys(S.answers.values).forEach(function (k) {
+        if (Q[k] && Q[k].origin_tracked && (S.answers.origins[k] || 'preset') === 'preset' && !same(val(k), pv(k))) { S.answers.values[k] = clone(pv(k)); }
+      });
       S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null;
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
+      S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
     });
@@ -3956,19 +4989,26 @@ APP_JS = r''''use strict';
 
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.chip) { var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t); if (ctxOf(t) === 'f') { render(); } }
+    if (d.chip) {
+      var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t);
+      // the step is drawn again: focus goes back to the choice just made, not to the page start
+      if (ctxOf(t) === 'f') { if (t.name) { S.focusSel = 'input[name="' + t.name + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(d.v) : d.v) + '"]'; } render(); }
+    }
     else if (d.select) {
       if (d.select === 'product' && Object.keys(S.suggested).length) {
         S.productInfo = 'You chose another product. The typical values filled in before were for the previous product: fill them in again for this one, or keep and check them.';
       }
       store(d.select, JSON.parse(t.value), t); if (ctxOf(t) === 'f') { render(); }
     }
-    else if (d.origin) { if (d.origin === 'flow_stress' && t.value === 'preset') { delete S.answers.pass_flow_stress_estimated; } S.answers.origins[d.origin] = t.value; if (t.value === 'preset') { S.answers.values[d.origin] = clone(pv(d.origin)); } S.touched[d.origin] = true; touch(); scheduleCheck(); render(); }
-    else if (d.preset) { setPreset(d.preset); render(); }
-    else if (d.profile) { S.profile = d.profile; }
+    else if (d.presetSelect) {
+      var pv_ = t.value; t.value = S.presetId;       // shown as chosen once it is applied
+      if (pv_ === '__file') { var cf = document.getElementById('casefile'); if (cf) { cf.click(); } }
+      else { pickPreset(pv_, t); }
+    }
+    else if (d.profile) { S.profile = d.profile; updateSide(); }
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
-    else if (t.id === 'casefile') { openCaseFile(t.files[0]); }
+    else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
     else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow(); } }   // drawings follow the model
     else if (d.bandpos !== undefined) { checkNow(); }
     else if (d.nozlevel !== undefined) {
@@ -3990,9 +5030,14 @@ APP_JS = r''''use strict';
     if (t.dataset && t.dataset.other) { S.otherOpen = t.open; }
     if (t.dataset && t.dataset.acline) { S.acOpen = S.acOpen || {}; S.acOpen[t.dataset.acline] = t.open; }
     if (t.dataset && t.dataset.trust) { S.trustOpen = t.open; }
+    if (t.dataset && t.dataset.notes) { S.notesOpen = t.open; }
     if (t.dataset && t.dataset.nozlist) { S.nozListOpen = t.open; }
     if (t.dataset && t.dataset.group) { S.openGroups = S.openGroups || {}; S.openGroups[t.dataset.group] = t.open; }
     if (t.dataset && t.dataset.section) { S.openSections = S.openSections || {}; S.openSections[t.dataset.section] = t.open; }
+    // a drawing in a fold just opened is drawn at the width it is shown at (package 5)
+    if (t.open && t.querySelector && t.querySelector('svg[data-dwkey]') && fitDrawings()) {
+      if (S.view === 'input') { refreshViews(true); } else if (app.querySelector('.result') && S.summary) { rerenderResult(); }
+    }
   }, true);
   document.addEventListener('input', function (e) {
     var t = e.target, d = t.dataset;
@@ -4018,7 +5063,7 @@ APP_JS = r''''use strict';
       if (q.id === 'route' && d.field === 'measured_roll_force_n') { ['measured_provenance', 'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'].forEach(function (k) { delete row[k]; }); }
       storeQuiet(q.id, cur, t);
     }
-    else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '') { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
+    else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '' && bandInRange(Number(t.value), t)) { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
   });
   function storeQuiet(id, v, node) {
     if (ctxOf(node) === 'p') { S.pending[id] = v; var pb = app.querySelectorAll('.pending'); if (!pb.length) { rerenderResult(); } else { var html = pendingBar(); for (var i = 0; i < pb.length; i++) { pb[i].outerHTML = html; } } return; }
@@ -4026,19 +5071,132 @@ APP_JS = r''''use strict';
   }
 
   // keyboard on drawing marks
+  // interface review E1: inside an input drawing the arrow keys go from mark to mark (in their
+  // order across the strip), Home and End to the first and last; Enter on a band starts moving
+  // it (arrow keys move it, Enter or Escape ends); Escape leaves the drawing
+  function rvMove(t, how) {
+    var svg = t.closest('svg'), items = Array.prototype.slice.call(svg.querySelectorAll('.rv'));
+    items.sort(function (a, b) { return Number(a.getAttribute('data-x')) - Number(b.getAttribute('data-x')); });
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    rvFocus(items[n]);
+  }
+  function rvFocus(el) {
+    var svg = el.closest('svg');
+    svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === el ? '0' : '-1'); });
+    S.rv = S.rv || {}; S.rv[svg.id] = el.getAttribute('data-rvk');
+    el.focus({preventScroll: true});
+  }
+  function leaveDrawing(svg) {
+    S.bandMove = null; hideTip();
+    var all = Array.prototype.slice.call(app.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not(.hidden),select,textarea,summary,[tabindex="0"]'));
+    var next = all.filter(function (x) { return !svg.contains(x) && x.getClientRects().length && (svg.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); })[0];
+    if (next) { next.focus(); }
+  }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('rv'))) { S.bandMove = null; }
+    if (t.classList && t.classList.contains('rv')) { var svg = t.closest('svg'); S.rv = S.rv || {}; S.rv[svg.id] = t.getAttribute('data-rvk'); svg.querySelectorAll('.rv').forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
   document.addEventListener('keydown', function (e) {
     var t = e.target;
-    if (t.dataset && t.dataset.band !== undefined) {
+    var isRv = t.classList && t.classList.contains('rv');
+    if (isRv && t.dataset.band !== undefined && S.bandMove === Number(t.dataset.band)) {
       var i = Number(t.dataset.band), bl = bandsList().slice(), step = e.shiftKey ? 10 : 1;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { bl[i] -= step; setBands(bl, i); e.preventDefault(); }
       else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { bl[i] += step; setBands(bl, i); e.preventDefault(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') { bl.splice(i, 1); setBands(bl); e.preventDefault(); }
-    } else if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { S.bandMove = null; t.classList.remove('moving'); announce('Band ' + (i + 1) + ' placed'); e.preventDefault(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { S.bandMove = null; bl.splice(i, 1); setBands(bl); e.preventDefault(); }
+      return;
+    }
+    if (isRv) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { rvMove(t, 1); e.preventDefault(); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { rvMove(t, -1); e.preventDefault(); return; }
+      if (e.key === 'Home' || e.key === 'End') { rvMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); return; }
+      if (e.key === 'Escape') { leaveDrawing(t.closest('svg')); e.preventDefault(); return; }
+      if (t.dataset.band !== undefined) {
+        var j = Number(t.dataset.band);
+        if (e.key === 'Enter' || e.key === ' ') { S.bandMove = j; t.classList.add('moving'); announce('Moving band ' + (j + 1) + ': the arrow keys move it by 1 mm, with Shift by 10 mm; Enter or Escape places it.'); e.preventDefault(); return; }
+        if (e.key === 'Delete' || e.key === 'Backspace') { var bl2 = bandsList().slice(); bl2.splice(j, 1); setBands(bl2); e.preventDefault(); return; }
+      }
+    }
+    if (t.dataset && t.dataset.noz !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       cycleNozzle(Number(t.dataset.noz)); e.preventDefault();
     } else if (t.id === 'bp-new' && e.key === 'Enter') {
-      var nv = Number(t.value); if (t.value !== '' && isFinite(nv)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
+      var nv = Number(t.value); if (t.value !== '' && isFinite(nv) && bandInRange(nv, t)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
       e.preventDefault();
-    } else if (e.key === 'Escape') { hideTip(); if (S.drawer) { S.drawer = false; renderDrawer(); } }
+    } else if (e.key === 'Escape') {
+      hideTip();
+      // closing "Previous runs" puts focus back on the button that opened it
+      if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+    }
+  });
+  // interface review package 5 (E2, C2): each chart of a result is ONE tab stop; inside it the
+  // arrow keys go from point to point (Home and End to the first and last), Escape leaves it.
+  // The margin bars of one pass of the set-up table are one stop the same way. A tap on a
+  // chart that misses a point picks the nearest point within reach (its value shows).
+  function cgItems(g) { return Array.prototype.slice.call(g.querySelectorAll('.cg-i')); }
+  function chartStops(root) {
+    root = root || app;
+    var groups = Array.prototype.slice.call(root.querySelectorAll('.result svg')).filter(function (s) { return !s.parentElement.closest('svg') && !s.querySelector('.rv'); });
+    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody')));
+    groups.forEach(function (g) {
+      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : '.s2.mark[data-tip]'));
+      if (!it.length) { return; }
+      g.setAttribute('data-cg', it.length);
+      it.forEach(function (x, i) { x.classList.add('cg-i'); x.setAttribute('tabindex', i ? '-1' : '0'); });
+      // the stop says how to move inside it (screen readers read it with the first point)
+      var first = it[0];
+      if (it.length > 1 && !first.getAttribute('data-cg-said')) {
+        first.setAttribute('data-cg-said', '1');
+        first.setAttribute('aria-label', (first.getAttribute('aria-label') || first.getAttribute('data-tip') || '') + ' (point 1 of ' + it.length + '; the arrow keys go to the others)');
+      }
+    });
+  }
+  function cgMove(t, how) {
+    var g = t.closest('[data-cg]'), items = cgItems(g);
+    var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
+    items.forEach(function (x) { x.setAttribute('tabindex', x === items[n] ? '0' : '-1'); });
+    items[n].focus({preventScroll: true});
+    var r = items[n].getBoundingClientRect();
+    if (r.top < 60 || r.bottom > window.innerHeight - 10) { items[n].scrollIntoView({block: 'nearest'}); }
+  }
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('cg-i'))) { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { cgMove(t, 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { cgMove(t, -1); e.preventDefault(); }
+    else if (e.key === 'Home' || e.key === 'End') { cgMove(t, e.key === 'Home' ? 'home' : 'end'); e.preventDefault(); }
+    else if (e.key === 'Escape') { var g = t.closest('[data-cg]'); leaveDrawing(g); e.preventDefault(); e.stopPropagation(); }
+  });
+  // E4: the pass buttons are tabs: the arrow keys (Home, End) select the next pass and keep
+  // the focus on its tab
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('ptab'))) { return; }
+    var tabs = Array.prototype.slice.call(t.parentNode.querySelectorAll('.ptab')), k = tabs.indexOf(t), n = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { n = (k + 1) % tabs.length; }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { n = (k - 1 + tabs.length) % tabs.length; }
+    else if (e.key === 'Home') { n = 0; } else if (e.key === 'End') { n = tabs.length - 1; }
+    if (n < 0) { return; }
+    e.preventDefault();
+    var pass = tabs[n].getAttribute('data-pass');
+    S.setupPass = pass; rerenderResult();
+    var nt = app.querySelector('.ptab[data-pass="' + pass.replace(/"/g, '\\"') + '"]'); if (nt) { nt.focus({preventScroll: true}); }
+  });
+  // the stop of a chart is the point last visited in it
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains('cg-i')) { cgItems(t.closest('[data-cg]')).forEach(function (x) { x.setAttribute('tabindex', x === t ? '0' : '-1'); }); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var svg = e.target.closest && e.target.closest('svg[data-cg]');
+    if (!svg || e.target.closest('.cg-i')) { return; }
+    var best = null, bd = 30;
+    cgItems(svg).forEach(function (x) {
+      var r = x.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      var d = Math.sqrt(dx * dx + dy * dy); if (d < bd) { bd = d; best = x; }
+    });
+    if (best) { e.preventDefault(); best.focus({preventScroll: true}); showTip(best); }
   });
   document.addEventListener('focusin', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-tip')) { showTip(e.target); } });
   document.addEventListener('focusout', hideTip);
@@ -4094,10 +5252,14 @@ APP_JS = r''''use strict';
         if (req !== S.openReq) { return; }                // a later file was chosen
         if (rev !== S.rev) { S.banner = 'The case file was not opened: the answers changed while it was being checked. Open it again if you still want it.'; if (S.view === 'input') { render(); } return; }
         if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file is not accepted.'); return; }
-        S.caseFile = c;
-        var info = r.data.preset; info.id = 'case_file';
-        S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
-        setPreset('case_file'); render();
+        var n = givenCount('file');
+        (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', document.getElementById('f-preset')) : Promise.resolve(true)).then(function (ok) {
+          if (!ok || rev !== S.rev) { return; }
+          S.caseFile = c;
+          var info = r.data.preset; info.id = 'case_file';
+          S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
+          setPreset('case_file'); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+        });
       });
     };
     reader.readAsText(file);
@@ -4152,19 +5314,22 @@ APP_JS = r''''use strict';
     if (S.whatifError) { rerenderResult(); return; }
     var words = Object.keys(ch).map(function (k) {
       return k === 'nozzle_levels' ? 'nozzle ' + (Number(nozSel.value) + 1) + ' ' + document.getElementById('wi-nozstate').value :
-        Q[k].wording + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
+        qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
-    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
+    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
       if (nav !== S.nav) { return; }                     // another run or view opened since
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
       var id = r.data.id;
+      S.inlineRun = id;
       var sec = app.querySelector('[data-trywhatif]'); if (sec) { sec.disabled = true; sec.textContent = 'Running the what-if…'; }
       (function wait() {
         api('GET', '/api/runs/' + id).then(function (s) {
-          if (nav !== S.nav) { return; }                 // the what-if stays in "Previous runs"
+          if (nav !== S.nav) { if (S.inlineRun === id) { S.inlineRun = null; } return; }   // the what-if stays in "Previous runs"
+          watchUpdate(s.data.run, true);
           var st = s.data.run.status;
           if (st === 'queued' || st === 'running') { setTimeout(wait, 700); if (sec) { sec.textContent = 'Running the what-if… ' + Math.round(s.data.run.elapsed_s || 0) + ' s'; } return; }
+          if (S.inlineRun === id) { S.inlineRun = null; }
           if (st !== 'done') { S.whatifError = (s.data.run.error || {}).text || 'The what-if did not finish.'; rerenderResult(); return; }
           var after = s.data.summary;
           S.compare = {before: before, after: after, afterId: id, changes: words, diff: after.compared_with_base ? after.compared_with_base.text : ''};
@@ -4177,10 +5342,54 @@ APP_JS = r''''use strict';
   function refreshRuns() {
     api('GET', '/api/runs').then(function (r) { if (r.status === 200) { S.runs = r.data.runs; } renderDrawer(); var c = document.querySelector('#drawer button'); if (c && S.drawer) { c.focus(); } });
   }
-  function newScreening() {
+  // package 3 (finding 5): a starting point or worked example replaces answers only after asking
+  // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
+  function pickPreset(id, sel) {
+    var tgt = M.presets.concat(S.presetsExtra).filter(function (x) { return x.id === id; })[0];
+    if (!tgt || id === S.presetId) { return; }
+    var n = givenCount(tgt.kind);
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', sel) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      setPreset(id); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
+      var s2 = document.getElementById('f-preset'); if (s2) { s2.focus({preventScroll: true}); }
+    });
+  }
+  // the "Loaded ..." notice where the person is looking: under the select, brought into view
+  // when it is off the screen (finding 5, bug 11)
+  function showLoaded() {
+    var bn = S.banner && (document.getElementById('loaded-here') || app.querySelector('.banner[role=status]'));
+    if (!bn) { return; }
+    var rb = document.querySelector('.runbar'), r = bn.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight - (rb ? rb.offsetHeight : 0)) { bn.scrollIntoView({block: 'start'}); }
+  }
+  // a link under the front cards: the example on its own way in, at its first step, ready to run
+  function loadExample(id, btn) {
+    var p = M.presets.filter(function (x) { return x.id === id; })[0];
+    if (!p) { return; }
+    var n = givenCount('example');
+    (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', btn) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { return; }
+      S.wayIn = p.way_in || 'causes'; touch();
+      setPreset(id);
+      goStep(stepIds()[0]);
+      var bn = app.querySelector('.banner[role=status]');
+      if (bn) { bn.setAttribute('tabindex', '-1'); bn.focus({preventScroll: true}); }
+    });
+  }
+  function newScreening(btn) {
+    // finding 10: asked first when answers would be lost
+    var n = givenCount('example');
+    if (n) {
+      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } });
+      return;
+    }
+    newScreeningNow();
+  }
+  function newScreeningNow() {
+    S.bannerBack = null;
     S.answers = {values: {}, origins: {}, own_mill: false, name: ''}; S.touched = {}; S.presetId = 'foil_mill';
-    setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.step = 'see'; S.wayIn = null; S.setupPass = null;
-    stopPoll(); renderFront();
+    setPreset('foil_mill'); S.banner = null; S.runAnswers = null; S.runTried = false; S.step = 'see'; S.wayIn = null; S.setupPass = null;
+    stopPoll(); renderFront(); ssDel(); schedulePersist();
   }
   // SPEC24 package 10: a card of the front screen opens the first step of its way in; the answers
   // given so far are kept ("Change what you want to solve" never loses them)
@@ -4193,12 +5402,15 @@ APP_JS = r''''use strict';
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
 
+  document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
+  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
+  window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {
     if (Math.abs(window.innerWidth - lastW) < 40) { return; }
     lastW = window.innerWidth;
     clearTimeout(S.resizeT);
-    S.resizeT = setTimeout(function () { if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
+    S.resizeT = setTimeout(function () { S.dwFix = null; if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
   });
 
   // ------------------------------------------------------------------ start
@@ -4206,8 +5418,124 @@ APP_JS = r''''use strict';
     var bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
-      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button>';
+      '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
+      '<span class="sr" id="runmark-live" aria-live="polite"></span>';
     document.body.insertBefore(bar, app);
+    var note = document.createElement('div');
+    note.id = 'donenote'; note.className = 'donenote'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
+    note.addEventListener('click', function (e) { if (e.target.closest('[data-note-close]')) { hideNote(); var b = document.querySelector('[data-drawer="1"]'); if (b) { b.focus({preventScroll: true}); } } });
+    document.body.appendChild(note);
+  }
+
+  // ------------------------------------------------------------------ runs going on (package 3)
+  // finding 4: while any run is going, a small "running, 45 s" mark on "Previous runs" on every
+  // screen; when it ends where the person is not looking, the mark says "done", the tab title
+  // starts with "Done - " and a notice offers "Open the result", all until the result is opened.
+  // Each is announced politely; nothing takes the focus.
+  var watchT = null;
+  function watchUpdate(run, silent) {
+    if (!run || !run.id) { return; }
+    var was = S.active[run.id], going = run.status === 'queued' || run.status === 'running';
+    if (going) {
+      S.active[run.id] = {id: run.id, name: run.name || '', status: run.status, elapsed: isNum(run.elapsed_s) ? run.elapsed_s : 0, at: Date.now()};
+      if (!was) { say('A run is going: "' + (run.name || '') + '".'); }
+      if (!watchT) { watchT = setInterval(watchTick, 1000); }
+    } else if (was) {
+      delete S.active[run.id];
+      if (!silent) { finished(run); }
+      // package 3 fix: "Back to the run" becomes "Back to the result" once it is done
+      app.querySelectorAll('.backres[data-open-run="' + run.id + '"]').forEach(function (b) { b.textContent = 'Back to the result'; });
+    }
+    paintMark();
+  }
+  // package 3 fix: the waiting view's counter and the mark read one clock with one rounding
+  function runSeconds(id) {
+    var a = S.active[id];
+    return a ? Math.round(a.status === 'running' ? a.elapsed + (Date.now() - a.at) / 1000 : 0) : null;
+  }
+  function watchTick() {
+    var ids = Object.keys(S.active);
+    if (!ids.length) { clearInterval(watchT); watchT = null; paintMark(); return; }
+    ids.forEach(function (id) {
+      var a = S.active[id];
+      // the waiting view (and a what-if waiting on its result) ask for this run themselves
+      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy) { return; }
+      a.busy = true;
+      api('GET', '/api/runs/' + id).then(function (r) {
+        if (S.active[id]) { S.active[id].busy = false; }
+        if (r.status === 200) { watchUpdate(r.data.run); } else if (r.status === 404) { delete S.active[id]; paintMark(); }
+      });
+    });
+    paintMark();
+  }
+  function finished(run) {
+    var viewing = S.view === 'run' && S.run && S.run.id === run.id;
+    if (viewing && !document.hidden) { return; }           // the result opens in front of the person
+    S.doneRun = {id: run.id, name: run.name || '', ok: run.status === 'done'};
+    paintTitle(); paintMark();
+    if (!viewing) { showNote(); } else { say('The run "' + S.doneRun.name + '" is done.'); }
+  }
+  function clearDone() { S.doneRun = null; paintTitle(); paintMark(); hideNote(); }
+  function say(t) { var l = document.getElementById('runmark-live'); if (l) { l.textContent = t; } }
+  function paintMark() {
+    var m = document.querySelector('.topbar .runmark');
+    if (!m) { return; }
+    var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
+    var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
+    if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
+    else if (list.length) { txt = 'waiting'; cls = 'on'; }
+    else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
+    if (m.textContent !== txt) { m.textContent = txt; }
+    m.className = 'runmark ' + cls; m.hidden = !txt;
+    var e = document.getElementById('elapsed');
+    if (e && S.view === 'run' && S.run && S.active[S.run.id]) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
+  }
+  function showNote() {
+    var n = document.getElementById('donenote'), d = S.doneRun;
+    if (!n || !d) { return; }
+    n.innerHTML = '<p><span>' + (d.ok ? 'The run "' + esc(d.name) + '" is done.' : 'The run "' + esc(d.name) + '" did not finish.') + '</span>' +
+      '<span class="nbtns"><button type="button" class="btn primary" data-open-run="' + esc(d.id) + '">' + (d.ok ? 'Open the result' : 'Open it') + '</button>' +
+      '<button type="button" class="btn" data-note-close="1">Close</button></span></p>';
+    n.classList.add('on'); positionNote();
+  }
+  function hideNote() { var n = document.getElementById('donenote'); if (n) { n.classList.remove('on'); n.innerHTML = ''; } }
+  // the notice sits above the run bar of the steps, never over it
+  function positionNote() {
+    var n = document.getElementById('donenote'); if (!n) { return; }
+    var rb = document.querySelector('.runbar');
+    n.style.bottom = ((rb ? rb.offsetHeight : 0) + 12) + 'px';
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.doneRun && S.view === 'run' && S.run && S.run.id === S.doneRun.id && S.run.status !== 'queued' && S.run.status !== 'running') { clearDone(); }
+  });
+  // runs already going when the page opens (another tab, or before a reload)
+  function watchInit() {
+    api('GET', '/api/runs').then(function (r) {
+      if (r.status !== 200) { return; }
+      (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
+    });
+  }
+  // finding 10: after a reload the screen of the address, with the answers not yet run
+  function restoreWords(info) {
+    var t = [];
+    if (info.restored) { t.push('Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
+    if (info.dropped.length) { t.push('Left out, no longer accepted by this version of the app: ' + info.dropped.join(', ') + '.'); }
+    if (info.lost_file) { t.push('The case file you had opened is not kept over a reload: open it again under "Start from".'); }
+    if (info.lost_preset) { t.push('The starting point you had is no longer offered, so your answers were not put back.'); }
+    return t.join(' ') || null;
+  }
+  function startFromStore() {
+    var st = stateFromUrl(), saved = ssGet();
+    if (st.screen === 'front' && !saved) { return false; }
+    restoreUnsent(saved).then(function (info) {
+      if (info) { S.banner = restoreWords(info); }
+      if (st.screen === 'run') { openRun(st.id); }
+      else if (st.screen === 'step' && M.ways_in.some(function (w) { return w.id === st.way; })) {
+        if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); }
+        scheduleCheck(); goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
+      } else { renderFront(); }
+    });
+    return true;
   }
   api('GET', '/api/meta').then(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
@@ -4216,6 +5544,8 @@ APP_JS = r''''use strict';
     topbar();
     setPreset('foil_mill');
     S.banner = null;
+    watchInit();
+    if (startFromStore()) { return; }
     renderFront();
   });
 })();

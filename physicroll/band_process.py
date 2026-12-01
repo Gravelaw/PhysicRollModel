@@ -2970,7 +2970,7 @@ def route_friction(case, cache, flags):
             elif closure_needs_start(trib):
                 # the law's pressure-dependent valley needs a bite at a starting friction
                 if main['status'] != 'FOUND':
-                    raise ValueError(failed_closure_start_message(label, src, main))
+                    raise ValueError(failed_closure_start_message(label, src, main, is_pass))
                 src['friction_coefficient'] = main['value']
                 row['closure_start_friction'] = main['value']
         elif entered is not None:
@@ -2985,7 +2985,7 @@ def route_friction(case, cache, flags):
             src['friction_coefficient'] = main['value']
             row.update(friction_source='backed_out_of_logged_force', friction_used=main['value'])
         else:
-            raise ValueError(failed_back_out_message(label, src, main))
+            raise ValueError(failed_back_out_message(label, src, main, is_pass))
         row['flow_stress_ends'] = ends if ends is not None else {
             'status': 'NOT_COMPUTED', 'reason': 'no friction was backed out at the flow '
                                                 'stress used'}
@@ -3000,8 +3000,8 @@ def route_friction(case, cache, flags):
                  'reason': 'no friction was backed out of the force'})
         row['roll_contact'] = {'status': 'NOT_COMPUTED_FOR_THIS_PASS',
                                'sentence': ROLL_CONTACT_SENTENCE}
-        rows.append((row, src))
-    if any(r['friction_source'] == 'backed_out_of_logged_force' for r, _ in rows):
+        rows.append((row, src, is_pass))
+    if any(r['friction_source'] == 'backed_out_of_logged_force' for r, _, _ in rows):
         _add(flags, ROUTE_FRICTION_FLAG)
     return {'_rows': rows}
 
@@ -3014,11 +3014,19 @@ def closure_needs_start(trib):
         None, 'constant')
 
 
-def failed_closure_start_message(label, src, main):
+def _logged_name(label, is_pass=None):
+    """The pass a message names: the pass under study (its own record, ``is_pass``; for a
+    caller that does not say, the label 'case pass'), else the route pass by its label."""
+    if is_pass or (is_pass is None and label == 'case pass'):
+        return 'the pass under study'
+    return f'route pass "{label}"'
+
+
+def failed_closure_start_message(label, src, main, is_pass=None):
     """The plain message that stops the run when the friction law needs a starting friction
     and the pass has none (no entered friction, no friction backed out of its force)."""
     from .setup_check import q          # local: setup_check imports band_width -> this module
-    name = 'the pass under study' if label == 'case pass' else f'route pass "{label}"'
+    name = _logged_name(label, is_pass)
     return (f'Friction for {name}: the friction law of this case needs a friction to start '
             'from, and this pass has none: no friction was entered and none was backed out of '
             f'the logged roll force of {q(src["measured_roll_force_n"], "N")} '
@@ -3026,10 +3034,10 @@ def failed_closure_start_message(label, src, main):
             'model can reach.')
 
 
-def failed_back_out_message(label, src, main):
+def failed_back_out_message(label, src, main, is_pass=None):
     """O5: the plain message that stops the run for a pass left without a friction."""
     from .setup_check import q          # local: setup_check imports band_width -> this module
-    name = 'the pass under study' if label == 'case pass' else f'route pass "{label}"'
+    name = _logged_name(label, is_pass)
     return (f'Friction for {name}: none was backed out of the logged roll force of '
             f'{q(src["measured_roll_force_n"], "N")}: {_status_words(main)}. Enter a friction '
             'for this pass, or check the logged force and the flow stress '
@@ -3266,7 +3274,7 @@ def route_friction_finish(block, case, friction=None):
     from .band_width import is_case_pass
     law = _closure_values(case, friction)
     rows = []
-    for row, src in block['_rows']:
+    for row, src, is_pass in block['_rows']:
         if (row['friction_source'] == 'computed_closure' and law is not None
                 and law.get(id(src)) is None and row.get('entered_friction') is not None):
             entered = row['entered_friction']
@@ -3282,8 +3290,7 @@ def route_friction_finish(block, case, friction=None):
             if law is not None and law.get(id(src)) is None:
                 row['friction_used'] = None
             if row['friction_used'] is None:
-                name = ('the pass under study' if row['label'] == 'case pass'
-                        else f'route pass "{row["label"]}"')
+                name = _logged_name(row['label'], is_pass)
                 raise ValueError(f'Friction for {name}: the friction law gave no value (see '
                                  'process.friction); enter a friction for this pass')
         if not row['is_case_pass']:

@@ -17,6 +17,8 @@ import unittest
 from physicroll import band_diagnosis as bd
 from physicroll import band_thermal as bt
 from physicroll import band_width as bw
+from tests import run_time
+from tests.run_time import Reference
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CASE_FILE = os.path.join(ROOT, 'scenarios', 'band_diagnosis_battery_foil.json')
@@ -54,9 +56,11 @@ class SprayCalibrationTests(unittest.TestCase):
     def test_twin_recovers_both_kinds(self):
         for kind, extra in (('thermal_camber', {}),
                             ('roll_surface_temperature_after_stop', {'seconds_after_stop': 30.0})):
-            t0 = time.perf_counter()
-            r = self.fit(self.twin(kind, **extra))
-            self.assertLess(time.perf_counter() - t0, 60)          # budget, quick numerics
+            # budget, quick numerics (record: the limit was 60 s); a ratio to a reference
+            # workload (tests/run_time.py)
+            with Reference('spray coefficient fit, ' + kind) as ref:
+                r = self.fit(self.twin(kind, **extra))
+            run_time.check(self, 'spray coefficient fit, ' + kind, ref.record())
             self.assertEqual(r['outcome'], 'FITTED', kind)
             self.assertEqual(r['status'], bt.CALIBRATION_STATUS)
             self.assertAlmostEqual(r['fitted_spray_mean_htc_w_m2k'] / TRUE_H, 1, delta=0.02)

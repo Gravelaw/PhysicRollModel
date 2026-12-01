@@ -8,7 +8,6 @@ report form."""
 import copy
 import json
 import re
-import time
 import unittest
 
 from physicroll import band_roll_stack as brs
@@ -17,6 +16,8 @@ from physicroll import mill_limits as ml
 from physicroll.band_diagnosis import validate_case
 from physicroll.band_plain import FLAGS, FORBIDDEN
 from physicroll.band_report import _roll_stack_block
+from tests import run_time
+from tests.run_time import Reference
 from tests.json_close import first_difference
 from tests.test_band_roll_stack import BAD_TOKENS, QUICK, _art, _inputs, _raw
 
@@ -72,9 +73,9 @@ class TiltTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        t = time.perf_counter()
-        cls.sec = _section({'screw_position_difference_m': 10e-6})
-        cls.seconds = time.perf_counter() - t
+        with Reference('full-length roll stack section, tilted') as ref:
+            cls.sec = _section({'screw_position_difference_m': 10e-6})
+        cls.seconds = ref.record()
         cls.half = _section({})
 
     def test_full_length_at_both_levels(self):
@@ -141,7 +142,8 @@ class TiltTests(unittest.TestCase):
         json.dumps(self.sec, allow_nan=False)
         for text in brs.sentences(self.sec):
             _plain(self, text)
-        self.assertLess(self.seconds, 3 * 3.0)          # measured 2.9 s (quick numerics)
+        # measured 2.9 s (quick numerics; record: the limit was 3 x 3 s)
+        run_time.check(self, 'full-length roll stack section, tilted', self.seconds)
 
     def test_mill_limit_rows_and_tilt_row(self):
         rows = brs.mill_limit_rows(self.sec)

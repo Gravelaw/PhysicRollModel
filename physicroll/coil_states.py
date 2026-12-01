@@ -786,7 +786,7 @@ def pass_ends(case, ps):
 
 def pass_states(case, p, base_state, names, u_th, u_run, film=None, refine=False):
     """``speed_states`` of one pass: every end at every speed of the grid."""
-    name = sc.pass_name(p['label'], p['src'])
+    name = sc.pass_name(p['label'], p['src'], p.get('is_case_pass'))
     try:
         ps = PassStates(case, p, base_state, names)
     except _NoState as exc:
