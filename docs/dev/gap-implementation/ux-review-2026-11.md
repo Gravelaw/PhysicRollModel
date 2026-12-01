@@ -276,3 +276,47 @@ Measured run times on this machine (quick): blank cause run 10 s, battery-foil e
 - **Contrast inside drawings.** The contrast check covered page text; text and marks inside SVG drawings were judged by eye only.
 
 **Note on how the app was run.** The server was started as instructed and was stopped twice from outside my session while I worked ("Stopping the band app." in its log; another process on the machine was running band-app tests at the time). I then started it through a four-line launcher, `scripts/uxsrv.py`, which calls `physicroll.band_app.main` from the worktree with `--runs-dir`, `--no-browser` and `--port 8791`. It is stopped; `pgrep -af "spawn_main|band_app|uxsrv"` shows nothing of mine left. Runs are in `runs/`; the Playwright scripts are in `scripts/`. The worktree is unchanged (`git status` clean).
+
+---
+
+## 6. What was done about it (status on 1 December 2026)
+
+The review was worked through in five packages on the work branch. Each package was checked on
+desktop (1366 px) and on a 390 px phone before it was accepted, and no committed result changed
+in any of them (the page and the plain-language layer changed; the engine's results did not).
+
+| Finding | Done in | What stands now |
+|---|---|---|
+| 1. Long result pages, way back at the end | 22eec10 | A fixed bar on both results: "Change the answers", jump chips, "Report". The set-up example went from 7,119 to 3,987 px on desktop. |
+| 2. Wall of trust notes | 22eec10, 5ef9156 | Five notes shown, chosen by rank (unreliable or rough results first); the rest behind one fold in two groups. |
+| 3. No response to a "check next" answer | 22eec10 | Update and discard under the answer; a line above the shortlist says what changed. |
+| 4. Waiting for a run | 859ca56 | Expected time from the last run of the same kind, a mark on "Previous runs", "Done" in the tab title. **Stopping a started run is not built** (see below). |
+| 5. Worked examples hidden, answers replaced without asking | 859ca56 | Three links on the front screen; "Start from" is one select; a question before answers are replaced. |
+| 6. One field per row, three radios each | 2c8d3a2 | Paired fields two across on desktop; one origin control; "More details" in ten folds. |
+| 7. Report sentences on screen | 22eec10, 5ef9156 | Short headlines with the conditions below; comparisons and units in words; passes in µm. |
+| 8. Two unreadable charts | 656ca72, d0f2276 | Both redrawn; no chart text under 12 px on screen anywhere. |
+| 9. Set-up check speaking like find-causes | 656ca72 | Its own wordings, title and run name; product first. |
+| 10. Answers not protected, Back leaves the app | 859ca56, 22eec10 | History entries per screen; unsent answers kept over a reload; "Back to the result". |
+
+Section 2: A1, A3, A5, D1, D3, E1 in 2c8d3a2; A2, A10, A11, D2 in 859ca56; A4, E3 in 656ca72;
+A8, B3, C1 in 22eec10; A6, A7, A9, B1, B2, B4, B5, B6, C2, C3, E2, E4, E5, E6 in d0f2276.
+Section 4, bugs 1 to 11: 656ca72. The README's app images were retaken in 3c864c6.
+
+**Still open.**
+- **Stopping a started run.** The engine runs in a thread of the server and starts its own
+  worker processes, so a run cannot be cut off safely without passing a cancel check into the
+  engine (or running each run in its own process group, which makes set-up runs slower). The
+  owner decided on 1 December 2026 not to build it now. The guide says a started run cannot be
+  stopped from the page.
+- **Trust-note ranking by words.** The engine gives its notes no severity, so
+  `band_plain.note_rank` matches words in each note. A new note whose wording matches no
+  pattern lands in the middle rank; give it a pattern when one is added.
+- **Not measured for text size:** the compact strip in the what-if comparison and the
+  spray-rows view (no worked example shows them).
+- **The points of section 5** (detailed runs, print and exports, the queue, a failed run, real
+  devices and other browsers, screen readers) are as unchecked as before.
+
+One thing that looks like an error and is not: on a blank set-up check the page's input check
+answers with HTTP 400 and "Choose the product: the limits come from it." until a product is
+chosen. That is the check's normal answer for a missing required value, and the browser console
+lists it.
