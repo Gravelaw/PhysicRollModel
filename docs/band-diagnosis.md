@@ -2388,6 +2388,12 @@ limitation of the record (register L-RECIPE-07, L-RECIPE-09), most cells have no
 published limit and read "no window", and in a check run your route's rows equal the computed
 values by construction. A setting in words (a cell with no unit) is shown only.
 
+**In the report.** The part "Recipe" of the set-up part shows the proposal, the state table and
+the comparison (section 12; SPEC27 package 6). The demo `scenarios/band_diagnosis_recipe.json`
+(`artifacts/band_diagnosis/recipe-demo.report.html`) proposes the passes from a 260 µm stock to
+the 18 µm product on the along-coil demo's mill and sets eight synthetic plant values beside the
+tool's; every value in it is synthetic.
+
 ## 4. How to run
 
 ```
@@ -2400,6 +2406,7 @@ python -m physicroll.band_cli scenarios/band_diagnosis_realistic_header.json --o
 python -m physicroll.band_cli scenarios/band_diagnosis_setup_check.json --out artifacts/band_diagnosis   # section 3.14
 python -m physicroll.band_cli scenarios/band_diagnosis_along_coil.json --out artifacts/band_diagnosis   # section 3.14.1
 python -m physicroll.band_cli scenarios/band_diagnosis_setup_check_forces.json --out artifacts/band_diagnosis   # section 3.14
+python -m physicroll.band_cli scenarios/band_diagnosis_recipe.json --out artifacts/band_diagnosis   # section 3.14.2
 python -m physicroll.band_cli my_case.json --out my_output_dir
 python -m physicroll.band_cli --product-survey --out artifacts/band_diagnosis   # section 3.10
 python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json        # section 7.1
@@ -2451,6 +2458,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status, the gauge budget and flatness of every pass against the product's limits on F2; coil temperature and foil gauge control assumed; every pass computed on its own (four in a pool of four processes); about 65 s (about 110 s in one process) |
 | `scenarios/band_diagnosis_along_coil.json` | v2 | the set-up check demo with the coil timeline (section 3.14.1): F2 followed through threading, tension coming on, the ramps, the run, the slow-down, the tail and the heel, with the slow-down trigger radius; thread, ramp, tail, heel and coil values assumed; the sensitivity run switched off; with the speed states, reels and the roll crown and bending along the coil (SPEC25 packages 3 to 6); about 85 s |
 | `scenarios/band_diagnosis_setup_check_forces.json` | v2 | the set-up check with logged roll forces in place of friction (section 3.14): the set-up demo with every route friction left empty and the screw loads the tool computes for it at friction 0.03 logged instead; per pass the friction backed out and where it came from, and on F1 and F2, where the work rolls touch outside the strip, the interval the force allows; the sensitivity run switched off; about 47 s |
+| `scenarios/band_diagnosis_recipe.json` | v2 | a proposed recipe (section 3.14.2, the part "Recipe" of section 12): the along-coil demo with `setup_check.recipe` in propose mode from a 260 um stock to the 18 um product, so the set-up check checks the proposed passes; the state table of the last pass; and eight synthetic plant values beside the tool's (the entered route S1 to F2 as the plant's passes); every value synthetic, not a recipe sheet of any mill; the pass under study is the last proposed pass (35.1 -> 18 um), whose forward slip (0.43) lies outside the range the friction-against-speed curve is formed for, so that curve reads not assessable with the slip named (section 8.1); about 3 to 4 minutes on four cores |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -5638,6 +5646,13 @@ Lengthwise demo (`process.friction`, `process.friction_speed_curve`): final pass
 0.03 supplied (not used); slope -1.03e-3 per m/s at 12 m/s, mean -1.01e-3 per m/s between 2
 and 25 m/s. Every schedule pass has a film ratio below 1 (0.0139 to 0.180).
 
+The curve is formed for a forward slip of the pass under study from -0.4 to 0.4
+(`bite_tribology.CURVE_FORWARD_SLIP_LIMIT`). A pass outside that range (the recipe demo's last
+proposed pass, 35.1 -> 18 um at 48.7 %, has 0.432) gets no curve: `process.friction_speed_curve`
+reads `NOT_ASSESSABLE` with `forward_slip_fraction`, `forward_slip_range` and a reason naming
+both, not `FAILED`; the friction of the pass is unchanged, the gauge loop's speed effect reads
+"not formed" with the same reason, and the report says "Friction-speed curve not assessable".
+
 **Two corrections of SPEC17.** (1) Regime labels (BT-G8, X21): a film ratio below 1 was
 labelled `BOUNDARY`. In the sources it is the condition for a good roll imprint inside the
 mixed regime, and 0.01-0.5 is the common industrial window [BT-S3 EX, BT-S9 EX]; no source
@@ -7524,6 +7539,70 @@ collapsed headings visible. Block by block:
    width the charts scale to the column and the tables scroll inside their own box. A result
    without the block renders as before; a set-up-path result (section 12, the set-up check
    report) carries the same part.
+
+**The part "Recipe"** (only with `setup_check.recipe` supplied; SPEC27 package 6; section
+3.14.2; `artifacts/band_diagnosis/recipe-demo.report.html`, from
+`scenarios/band_diagnosis_recipe.json`; render tests in `tests/test_band_report_recipe.py`). It
+opens the set-up part, above the answer of item 1, because with a proposal the set-up check's
+tables are for the proposed passes. In order:
+
+1. **The statement and the search, on the first screen.** One sentence first: a proposal within
+   the limits the tool knows of, from a screening model on the values entered, not a set-up for
+   a mill and not a verdict. Then the search's own sentences (the proposal from stock to product
+   gauge, the fewest passes under each set of blocking limits, the closest blocking limit and
+   its room) and the sentence that the set-up check below checks the proposed passes.
+2. **The proposed passes.** One overview table (pass, entry and exit gauge, reduction, run
+   speed, entry and exit tension, roll force, main drive, strip exit), then per pass
+   (collapsed) what set each value and what binds it: the search's sentences of the pass and a
+   table of quantity, value, what set it, limit and room, and the row's status in the pass's
+   set-up table, in the set-up table's own words and colours. Room is a share of the limit and
+   never above 100 %; a value at its limit is marked as close, not as within.
+3. **The states of the coil** (per pass the record covers; with the default
+   `states_for: "last"` the last pass). A count of cells per status and the friction ends
+   named, then:
+   - **The recipe at a glance**: one compact table, the states as the ten columns in time order
+     (threading, tension coming on, speeding up, reaching the run speed, the run, the slow-down
+     trigger, slowing down, a quick stop, the tail, the heel) and as rows only the settings and
+     expected values that recur across the states, one row per family: strip speed, rate of
+     speed change, screw move from the run position, roll force, entry and exit tension as reel
+     forces, unwind and rewind reel motor torque, bending for a flat strip (cold, hot and warm
+     roll), main-drive power, strip exit temperature, coolant and spray (one setting for every
+     state). The families are data of the record (`recipe_record.FAMILIES`, `CELL_FAMILY`: one
+     family per cell id at most), so the app reads the same rows. A cell gives the value in
+     short (smallest to largest where it has several parts or speeds; per friction end on its
+     own line, "no value" where an end is refused) or its status mark ("no model", "needs this
+     input"); where a state has two cells of a family (the start and end of a ramp) both are
+     shown, and the row's name says what a state-specific cell is (the largest roll force
+     during the ramp, the tail at no entry tension). A state a family does not belong to reads
+     "not applicable"; a blank cell is a state the record gives no value of it in. An entered or
+     published limit sits under the row's name. The table fits a 1366 px screen without
+     sideways scrolling (about one screen tall on the demo); on a phone each row becomes a card
+     that lists only the states with a value or a mark.
+   - **Every value, state by state**: one collapsible list per state (the first open) with
+     every cell of that state, also those not in the table at a glance, each value per friction
+     end with a refused end's reason as its hover text.
+   - **Every cell in words** (collapsed): each cell's sentence, with its limit and reason.
+4. **Your recipe values beside the tool's** (only with `recipe.plant`): the comparison's
+   sentences and provenance, a table of your entered values (quantity and state, your value,
+   the tool's value per reading, the status: inside or outside the window the tool computes
+   (with the limit it comes from), with no window, shown with no model or no value of the tool
+   to compare), and per
+   plant pass (collapsed) the run rows matched by exit gauge. It is a comparison, never a
+   verdict on either value.
+5. **How the recipe was formed** (collapsed): the block's and the record's sentences, its
+   limitations, the basis and the provenance.
+6. **Not covered by the recipe** (visible, closing the part): head gauge and tail pinching; the
+   build-up over the spans and the gauge loop; the profile handed from pass to pass; coolant per
+   state; doubled passes and products outside the single-stand screen; the speed term of the flow
+   stress and the friction law.
+
+   What it does not show: no number in the part is validated against a mill (the demo's values,
+   its plant values included, are synthetic); "inside the window" says only that two numbers
+   fall in one entered window; a cell with no model or no value is named, never filled. A block
+   that failed or was not run reads as one state sentence under the statement. A result without
+   `setup_check.recipe` (or with it `not_supplied`) renders as before, its style included; a
+   set-up-path result carries the same part. The recipe demo runs the search, the check of the
+   proposal, the state table and the comparison in about 3 to 4 minutes on four cores.
 
 The roll model's two estimates are named in the part by what they mean for the pass, as in the
 app: "if strip tension acts strongly on the gauge" (the roll model with tension acting at each

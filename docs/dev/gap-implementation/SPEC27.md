@@ -506,6 +506,24 @@ draft drawn in, the reduction headroom, the speed windows per friction end) is n
 window. Where the package text says "the mill-data scenario" the scenario with a set-up check and
 the same route and limits is the along-coil scenario.
 
+**A5 (package 6, the report and the demo).** The state table of the report is not the sparse
+matrix of every quantity against every state. As built it is (a) "The recipe at a glance": the ten
+states as columns and one row per family of settings that recur across states (strip speed, rate
+of speed change, screw move, roll force, entry and exit tension as reel forces, unwind and rewind
+reel motor torque, bending for a flat strip on a cold, a hot and a warm roll, main-drive power,
+strip exit temperature, coolant and spray), and (b) one collapsible list per state with every
+cell of that state, at every width; on a narrow screen each family is a card. The families are
+data in `recipe_record` (`FAMILIES`, `CELL_FAMILY`, `FAMILY_PART`, `cell_family`), for the app to
+reuse. A state a family does not belong to reads "not applicable"; a blank cell means the record
+gives no value of it there. The record also carries `statement` and `out_of_scope`. Outside the
+recipe: where the forward slip of the pass under study is above 0.4, `process.friction_speed_curve`
+now reads `NOT_ASSESSABLE` with the slip and the range (it read FAILED); the proposed last pass
+of the demo (35.1 to 18 µm, slip 0.432) is such a pass. The demo is `scenarios/
+band_diagnosis_recipe.json` (the along-coil case with `recipe` in propose mode and eight synthetic
+plant cells); room to the 80 °C coil limit on its pass 4 is 5.85 K (4.7 K on the battery-foil
+example without mill data, 5.6 K on the mill-data scenario). The demo joins `DIAGNOSIS_ARTIFACTS`
+of `tests/test_band_plain.py` with package 7, whose views name proposed passes in plain words.
+
 ## Prototypes (planner's; copy, do not import; where they differ from this text, this text holds)
 
 All under `docs/dev/gap-implementation/prototypes/recipe/`. Run from that folder with

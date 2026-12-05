@@ -1102,6 +1102,19 @@ def apply_friction(case, section):
         row['used_friction_coefficient'] = src['friction_coefficient']
 
 
+def friction_curve_not_formed(slip):
+    """``process.friction_speed_curve`` of a pass whose forward slip lies outside the range the
+    curve is formed for: ``NOT_ASSESSABLE`` with the slip and a plain reason, never ``FAILED``
+    (the friction used by the pass is unchanged; the readers take no slope from it)."""
+    lim = bt.CURVE_FORWARD_SLIP_LIMIT
+    return {'status': 'NOT_ASSESSABLE', 'not_supplied': False, 'forward_slip_fraction': slip,
+            'forward_slip_range': [-lim, lim], 'flags': [],
+            'reason': (f'the forward slip of the pass under study, {slip:.3g}, is outside the '
+                       f'range the friction-against-speed curve is formed for ({-lim:g} to '
+                       f'{lim:g}); the curve and its slope are not formed, the friction of the '
+                       'pass is unchanged')}
+
+
 def friction_curve(case, trib, bite):
     p = case['pass']
     radius = p['work_roll_radius_m'] * film_radius_ratio(bite)

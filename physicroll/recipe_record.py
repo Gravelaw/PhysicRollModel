@@ -328,6 +328,115 @@ BASIS = (
 )
 
 
+# SPEC27 package 6 (review): the recipe at a glance. The machine settings and expected values that
+# recur across the states, one family per row: (family, row name, what the row shows where a
+# state has a special form, the states the family belongs to). A state outside a family's states
+# reads "not applicable" there; a state inside them with no cell of the family is left blank (the
+# record gives no value of it in that state). Presentation only: no cell, value or status changes.
+FAMILIES = (
+    ('strip_speed', 'strip speed', 'the tail: the speed of the tail', (
+        'threading', 'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down',
+        'quick_stop', 'tail')),
+    ('speed_change_rate', 'rate of speed change', '', ('ramp_up', 'ramp_down', 'quick_stop')),
+    ('screw_move', 'screw move from the run position', 'ramps: smallest to largest over the '
+     'speeds; the tail: at no entry tension, gauge held', (
+         'threading', 'tension_on', 'ramp_up', 'reach_run', 'slow_down', 'ramp_down',
+         'quick_stop', 'tail')),
+    ('roll_force', 'roll force', 'speeding up: the largest during the ramp; the tail: at no '
+     'entry tension, gauge held', (
+         'threading', 'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down',
+         'quick_stop', 'tail')),
+    ('entry_tension', 'entry tension, as unwind reel force', '', (
+        'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down', 'quick_stop',
+        'tail')),
+    ('exit_tension', 'exit tension, as rewind reel force', '', (
+        'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down', 'quick_stop',
+        'tail')),
+    ('unwind_torque', 'unwind reel motor torque', 'ramps: at the start and at the end', (
+        'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down', 'quick_stop',
+        'tail')),
+    ('rewind_torque', 'rewind reel motor torque', 'ramps: at the start and at the end', (
+        'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down', 'quick_stop',
+        'tail')),
+    ('bending_cold', 'bending for a flat strip, cold roll', 'speeding up: at its end', (
+        'threading', 'tension_on', 'ramp_up')),
+    ('bending_hot', 'bending for a flat strip, hot roll', 'slowing down: at its end', (
+         'reach_run', 'run', 'slow_down', 'ramp_down', 'quick_stop', 'tail')),
+    ('bending_warm', 'bending for a flat strip, warm roll', '', (
+        'threading', 'tension_on', 'ramp_up', 'reach_run', 'run')),
+    ('main_drive_power', 'main drive motor power', '', (
+        'threading', 'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down',
+        'quick_stop', 'tail')),
+    ('strip_exit_temperature', 'strip exit temperature', '', (
+        'threading', 'tension_on', 'ramp_up', 'reach_run', 'run', 'slow_down', 'ramp_down',
+        'quick_stop', 'tail')),
+    ('coolant', 'coolant and spray', 'one setting for every state',
+     tuple(s for s, _, _ in STATES)),
+)
+# the cell id of the record (``cell_id``, the cell's ``id``) -> its family; a cell is in one family
+# at most, and a cell in none is shown in its state's list only
+CELL_FAMILY = {
+    'threading.thread_speed': 'strip_speed', 'run.exit_speed': 'strip_speed',
+    'tail.tail_speed_length': 'strip_speed',
+    'ramp_up.ramp_rate': 'speed_change_rate', 'ramp_down.ramp_rate': 'speed_change_rate',
+    'threading.screw_move': 'screw_move', 'ramp_up.screw_schedule': 'screw_move',
+    'reach_run.screw_move': 'screw_move', 'ramp_down.screw_schedule': 'screw_move',
+    'tail.tail_screw_move': 'screw_move',
+    'threading.roll_force': 'roll_force', 'ramp_up.largest_force': 'roll_force',
+    'reach_run.roll_force': 'roll_force', 'run.roll_force': 'roll_force',
+    'tail.tail_force': 'roll_force',
+    'tension_on.entry_reel_force': 'entry_tension', 'run.entry_tension': 'entry_tension',
+    'tension_on.exit_reel_force': 'exit_tension', 'run.exit_tension': 'exit_tension',
+    'threading.bending_cold': 'bending_cold', 'ramp_up.bending_cold': 'bending_cold',
+    'run.bending_hot': 'bending_hot', 'slow_down.bending_hot': 'bending_hot',
+    'ramp_down.bending_hot': 'bending_hot',
+    'threading.bending_warm': 'bending_warm', 'run.bending_warm': 'bending_warm',
+    'threading.main_drive_power': 'main_drive_power', 'run.motor_power': 'main_drive_power',
+    'threading.strip_exit_temperature': 'strip_exit_temperature',
+    'run.strip_exit_temperature': 'strip_exit_temperature',
+    'threading.coolant': 'coolant',
+}
+for _side, _fam in (('unwind', 'unwind_torque'), ('rewind', 'rewind_torque')):
+    for _state, _points in (('tension_on', ('end',)), ('ramp_up', ('start', 'end')),
+                            ('ramp_down', ('start', 'end')), ('tail', ('end',))):
+        for _point in _points:
+            CELL_FAMILY[f'{_state}.reel_torque.{_side}.{_point}'] = _fam
+# the part of a cell's value a family shows (a cell whose value has several named parts)
+FAMILY_PART = {'speed_change_rate': 'rate_m_s2', 'strip_speed': 'speed_m_s',
+               'entry_tension': 'reel_force_n', 'exit_tension': 'reel_force_n'}
+# a family whose one cell holds for every state (shown once across the states)
+EVERY_STATE_FAMILIES = ('coolant',)
+
+
+def cell_family(c):
+    """The family of a state cell in the recipe at a glance, or None (its state's list only)."""
+    return CELL_FAMILY.get(c.get('id'))
+
+
+# SPEC27 package 6: the statement that opens the recipe wherever it is shown, and what the recipe
+# does not cover (the scope of SPEC27, in plain words); kept in the record so that the report and
+# the app read one wording
+STATEMENT = ('A proposal within the limits the tool knows of, from a screening model on the values '
+             'entered: not a set-up for a mill and not a verdict.')
+OUT_OF_SCOPE = (
+    'The gauge of the strip head at thread speed, and tail pinching or fold-over: not buildable '
+    'without plant data (the foil roll-gap models stop at the friction of thread speed; no '
+    'pinching model for cold strip or foil exists). They stay "no model" cells of the state '
+    'table.',
+    'The build-up of tension in the spans with the first wraps, and the gauge loop with a delay '
+    'that changes with speed: each needs a new solver and is planned later. Both are "no model" '
+    'cells.',
+    'The profile handed from one pass to the next: each pass is computed on its own, from the '
+    'entry profile entered for it.',
+    'A coolant or spray setting per state: no model of the tool proposes one; the spray header '
+    'is held as entered in every state.',
+    'A doubled pass and products outside the single-stand screen: the search stops at the gauge '
+    'before doubling and says so.',
+    'A speed term of the flow stress and a law of friction against speed for aluminium in '
+    'kerosene: none exists in the sources, so the speed windows are given per friction end.',
+)
+
+
 # ============================================================================== paths
 def _bracket_end(text, i):
     depth, in_str, esc = 0, False, False
@@ -493,6 +602,20 @@ def _sub_words(d, unit):
                      for k, x in d.items() if x.get('value') is not None)
 
 
+def value_words(c, end_words=None):
+    """The value of a computed cell in words (per friction end, level or response where it has
+    them), as its sentence says it; the report's state table shows this part alone."""
+    if c.get('by_end'):
+        return _by_end_words(c['by_end'], c['unit'], end_words)
+    if c.get('by_level'):
+        return _sub_words(c['by_level'], c['unit'])
+    if c.get('by_response'):
+        return _sub_words(c['by_response'], c['unit'])
+    if c.get('value_words'):
+        return c['value_words']
+    return _words(c.get('value'), c['unit'])
+
+
 def sentence(c, end_words=None):
     """One plain sentence per cell and status (L2)."""
     name = c['plain_name'][0].upper() + c['plain_name'][1:]
@@ -506,17 +629,7 @@ def sentence(c, end_words=None):
         return f'{head}: not computed: {c["reason"]}.'
     if st == 'NO_VALUE_AT_ANY_END':
         return f'{head}: no value at any friction end: {c["reason"]}.'
-    if c.get('by_end'):
-        v = _by_end_words(c['by_end'], c['unit'], end_words)
-    elif c.get('by_level'):
-        v = _sub_words(c['by_level'], c['unit'])
-    elif c.get('by_response'):
-        v = _sub_words(c['by_response'], c['unit'])
-    elif c.get('value_words'):
-        v = c['value_words']
-    else:
-        v = _words(c.get('value'), c['unit'])
-    s = f'{head}: {v}'
+    s = f'{head}: {value_words(c, end_words)}'
     if c.get('limit_words'):
         s += f'; {c["limit_words"]}'
     if c.get('reason'):
@@ -821,8 +934,7 @@ def run_row(result, entry, p, search_pass=None, search_path=None):
         cells.append(_cell(sid('weakest'), value={'class_id': wk['class_id'],
                                                    'margin_fraction': mf},
                            value_words=(f'{wrow.get("plain_name") or wk["class_id"].replace("_", " ")}'
-                                        + ('' if mf is None else
-                                           f', margin {_q(mf, "fraction")} of the limit')),
+                                        + _weakest_words(mf)),
                            source={'class_id': f'{_p_pass(label)}.weakest.class_id',
                                    'margin_fraction': f'{_p_pass(label)}.weakest.margin_fraction'},
                            reason=_strip(wk.get('sentence') or '')))
@@ -832,6 +944,18 @@ def run_row(result, entry, p, search_pass=None, search_path=None):
     for c in cells:
         c['sentence'] = sentence(c)
     return cells
+
+
+def _weakest_words(mf):
+    """The closest margin of a pass in words: a share of the limit only where it is at most
+    100 % of the limit (SPEC24 A6 (b)); past the limit, that it is outside."""
+    if mf is None:
+        return ''
+    if mf < 0:
+        return ', outside the limit'
+    if mf <= 1:
+        return f', room {_q(mf, "fraction")} of the limit'
+    return ''
 
 
 def _headroom(sp):
@@ -1906,7 +2030,8 @@ def record(case, result, checked, out_passes, along_coil, rc, search=None, ctx=N
            'states_for': rc.get('states_for'), 'roll_starts': rc.get('roll_starts'),
            'stop_time_s': rc.get('stop_time_s'),
            'no_model_cells': {k: dict(v) for k, v in NO_MODEL_CELLS.items()},
-           'sentences': record_sentences(passes, states, ac)}
+           'sentences': record_sentences(passes, states, ac),
+           'statement': STATEMENT, 'out_of_scope': list(OUT_OF_SCOPE)}
     return passes, states, rec
 
 

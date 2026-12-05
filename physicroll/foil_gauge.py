@@ -711,8 +711,11 @@ def foil_gauge_section(case, fgc, bite, forces, *, stand_mill_modulus_n_m, frict
     slope = None if not isinstance(friction_curve, dict) else friction_curve.get(
         'mean_slope_per_m_s')
     if friction_closure is None or slope is None:
+        why = (friction_curve.get('reason') if isinstance(friction_curve, dict)
+               and friction_curve.get('status') == 'NOT_ASSESSABLE' else None)
         speed.update({'dh_du_m_per_m_s': None, 'percent_per_m_s': None,
-                      'reason': 'needs tribology (the friction closure\'s speed curve)'})
+                      'reason': ('not formed: ' + why) if why and friction_closure else
+                      'needs tribology (the friction closure\'s speed curve)'})
     else:
         sp = speed_sensitivity(sel['dh_dfriction_m'], slope, sel['dh_dflow_stress_m_per_pa'],
                                y_pa, rate_sensitivity, u)

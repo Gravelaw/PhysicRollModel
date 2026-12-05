@@ -4244,7 +4244,12 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
                                       s_['roll_youngs_modulus_pa'], s_['roll_poisson_ratio'])
         except ValueError as exc:
             process['heating'] = bp.failed('process.heating', exc)
-    if trib is not None and bite is not None:
+    if trib is not None and bite is not None and (
+            abs(bite.forward_slip_fraction) > bp.bt.CURVE_FORWARD_SLIP_LIMIT):
+        # an input outside the range the curve is formed for: a refusal, not a failure
+        process['friction_speed_curve'] = bp.friction_curve_not_formed(
+            bite.forward_slip_fraction)
+    elif trib is not None and bite is not None:
         try:
             process['friction_speed_curve'] = bp.friction_curve(eff, trib, bite)
         except ValueError as exc:

@@ -847,7 +847,9 @@ class PassEvaluator:
                         out.append(_check('entered_mill_limits', name, c['value'],
                                           E_UNITS.get(qty), None, kind, False,
                                           'NOT_CHECKED_NEEDS_INPUT',
-                                          f'not checked: needs mill_limits.{key}'))
+                                          'not checked: needs the mill data sheet\'s '
+                                          f'{kind.replace("_", " ")} for the '
+                                          f'{E_WORDS.get(qty, qty)} (mill_limits.{key})'))
                         continue
                     if c['status'] not in E_EVALUATED:
                         out.append(_check('entered_mill_limits', name, c['value'],

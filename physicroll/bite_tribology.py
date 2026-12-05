@@ -89,6 +89,8 @@ STATUS_HEATING = 'UNVALIDATED_PASS_HEATING_ESTIMATE'
 STATUS_HARDENING = 'UNVALIDATED_UNCALIBRATED_HARDENING_SCHEDULE'
 
 PLACEHOLDER_FLAG = 'PLACEHOLDER_FRICTION_CLOSURE_NOT_FITTED'
+# the forward slip the friction-against-speed curve is formed for (|f| at most this)
+CURVE_FORWARD_SLIP_LIMIT = 0.4
 ENTRY_PRESSURE_FLAG = 'EXPONENT_USES_ENTRY_PRESSURE_SOURCES_DISAGREE'
 
 # Defaults and context values, each with its basis tag.
@@ -1088,7 +1090,8 @@ def friction_speed_curve(lubricant, finish, closure, *, exit_speeds_m_s, entry_t
               for v in exit_speeds_m_s]
     if not speeds:
         raise ValueError('exit_speeds_m_s must not be empty')
-    f = _num('forward_slip_fraction', forward_slip_fraction, lo=-0.4, hi=0.4)
+    f = _num('forward_slip_fraction', forward_slip_fraction, lo=-CURVE_FORWARD_SLIP_LIMIT,
+             hi=CURVE_FORWARD_SLIP_LIMIT)
     h0, h1 = _thickness_pair(entry_thickness_m, exit_thickness_m)
     points = []
     flags = [PLACEHOLDER_FLAG if (closure is None or closure.model == 'placeholder_exponential')
