@@ -1,0 +1,42 @@
+== 1. doubled pass as one strip of double gauge (mattress model, R = 0.135 m assumed)
+  PK-S16 2x14 -> 2x6.5 um      mu 0.02 Y 150 MPa: 0.84 kN/mm, slip 27.9 %  (0.10 s)  [published: about 4903 kN on 0.84-1.48 m: 3.3-5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um      mu 0.02 Y 175 MPa: 1.24 kN/mm, slip 30.7 %  (0.06 s)  [published: about 4903 kN on 0.84-1.48 m: 3.3-5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um      mu 0.03 Y 150 MPa: 2.10 kN/mm, slip 48.8 %  (0.06 s)  [published: about 4903 kN on 0.84-1.48 m: 3.3-5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um      mu 0.03 Y 175 MPa: 3.72 kN/mm, slip 46.8 %  (0.06 s)  [published: about 4903 kN on 0.84-1.48 m: 3.3-5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um      mu 0.04 Y 150 MPa: 5.66 kN/mm, slip 54.9 %  (0.05 s)  [published: about 4903 kN on 0.84-1.48 m: 3.3-5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um      mu 0.04 Y 175 MPa: refused: the entry slip branch already reaches the no-slip state at h_n = 1.260  (0.04 s)  [published: about 4903 kN on 0.84-1.48 m: 3.3-5.8 kN/mm]
+  PQF-CN101 2x38 -> 2x20 um    mu 0.02 Y 150 MPa: 0.44 kN/mm, slip 4.4 %  (0.05 s)  [published: 1471-1961 kN, width not printed]
+  PQF-CN101 2x38 -> 2x20 um    mu 0.02 Y 175 MPa: 0.57 kN/mm, slip 5.3 %  (0.05 s)  [published: 1471-1961 kN, width not printed]
+  PQF-CN101 2x38 -> 2x20 um    mu 0.03 Y 150 MPa: 0.68 kN/mm, slip 12.8 %  (0.04 s)  [published: 1471-1961 kN, width not printed]
+  PQF-CN101 2x38 -> 2x20 um    mu 0.03 Y 175 MPa: 0.92 kN/mm, slip 15.3 %  (0.04 s)  [published: 1471-1961 kN, width not printed]
+  PQF-CN101 2x38 -> 2x20 um    mu 0.04 Y 150 MPa: 1.08 kN/mm, slip 22.6 %  (0.05 s)  [published: 1471-1961 kN, width not printed]
+  PQF-CN101 2x38 -> 2x20 um    mu 0.04 Y 175 MPa: 1.48 kN/mm, slip 25.9 %  (0.04 s)  [published: 1471-1961 kN, width not printed]
+  PK-S16 29 -> 14 um single    mu 0.02 Y 150 MPa: 0.64 kN/mm, slip 23.6 %  (0.04 s)  [published: about 4511 kN on 0.84-1.48 m: 3.0-5.4 kN/mm]
+  PK-S16 29 -> 14 um single    mu 0.02 Y 175 MPa: 0.95 kN/mm, slip 27.1 %  (0.06 s)  [published: about 4511 kN on 0.84-1.48 m: 3.0-5.4 kN/mm]
+  PK-S16 29 -> 14 um single    mu 0.03 Y 150 MPa: 1.49 kN/mm, slip 44.2 %  (0.05 s)  [published: about 4511 kN on 0.84-1.48 m: 3.0-5.4 kN/mm]
+  PK-S16 29 -> 14 um single    mu 0.03 Y 175 MPa: 2.38 kN/mm, slip 46.7 %  (0.06 s)  [published: about 4511 kN on 0.84-1.48 m: 3.0-5.4 kN/mm]
+  PK-S16 29 -> 14 um single    mu 0.04 Y 150 MPa: 3.00 kN/mm, slip 57.3 %  (0.07 s)  [published: about 4511 kN on 0.84-1.48 m: 3.0-5.4 kN/mm]
+  PK-S16 29 -> 14 um single    mu 0.04 Y 175 MPa: 7.40 kN/mm, slip 48.9 %  (0.07 s)  [published: about 4511 kN on 0.84-1.48 m: 3.0-5.4 kN/mm]
+== 2. tension at which a crack of length 2a runs, K_c = 6.1 MPa m^0.5 (annealed 6.4 um)
+  2a =  2 mm: 109 MPa
+  2a =  5 mm: 69 MPa
+  2a = 10 mm: 49 MPa
+  2a = 20 mm: 34 MPa
+  2a = 40 mm: 24 MPa
+  a =  2.5 mm: formula 68.8 MPa, with finite width 68.7 MPa, measured 46.5 MPa
+  a = 25.0 mm: formula 21.8 MPa, with finite width 17.9 MPa, measured 17.0 MPa
+  crack length at which 35, 45, 59 MPa is critical (2a, mm): 19, 12, 7
+== 3. plastic work per tonne, 260 -> 18 um
+  mean flow stress 120 MPa: 119 kJ/kg = 33 kWh/t
+  mean flow stress 150 MPa: 148 kJ/kg = 41 kWh/t
+  mean flow stress 175 MPa: 173 kJ/kg = 48 kWh/t
+  sector figure for aluminium cold rolling, all energy on site: 0.64 kWh/kg = 640 kWh/t
+  share of the plastic work at 150 MPa: 6 %
+== 4. printed roughness decay of a steel temper roll (not aluminium foil)
+  P 1.0 kN/mm, L  50 km: Ra/Ra0 = 0.78
+  P 1.0 kN/mm, L 200 km: Ra/Ra0 = 0.47
+  P 3.0 kN/mm, L 200 km: Ra/Ra0 = 0.34
+== 5. output of the last pass, 1.2 m wide
+  18 um at 10.0 m/s: 2.10 t/h
+  18 um at 12.0 m/s: 2.52 t/h
+  12 um at 10.0 m/s: 1.40 t/h
