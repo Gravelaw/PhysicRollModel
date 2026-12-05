@@ -37,6 +37,7 @@ NOT modelled here: anything the wrapped modules do not model (see their docstrin
 from dataclasses import asdict, replace
 import copy
 import math
+from types import SimpleNamespace
 
 from . import bite_tribology as bt
 from . import mill_dynamics as md
@@ -1354,6 +1355,78 @@ def _heating_keys(res, power, basis, flags):
             'exit_temperature_k': res['exit_temperature_k'],
             'strip_temperature_rise_k': res['strip_temperature_rise_k'],
             'temperature_limit_k': res['temperature_limit_k'], 'flags': flags}
+
+
+def state_bite_view(state):
+    """The object ``offset_friction_law`` reads, from a nominal roll-gap state
+    (``band_diagnosis.NominalPassStates.state``, ``_BiteCache.state``): ``flags`` (the state's
+    flags with the model's flag added: ``MATTRESS_FLAG`` for the experimental foil model,
+    ``HALF_SPACE_FLAG`` for the half-space model, so ``is_foil_model`` and
+    ``film_radius_ratio`` read it as they read a derived bite), ``forward_slip_fraction``,
+    ``contact_radius_ratio``, ``separating_force_n`` (the state's ``force_n``),
+    ``contact_length_m`` and ``source`` ('derived', as ``coil_states`` names a state's bite).
+    The same attributes ``setup_sensitivity._BiteView`` gives from a result's bite."""
+    flags = list(state.get('flags') or [])
+    extra = {'experimental_mattress': MATTRESS_FLAG,
+             'reduced_half_space': HALF_SPACE_FLAG}.get(state.get('model'))
+    if extra is not None and extra not in flags:
+        flags.append(extra)
+    return SimpleNamespace(flags=tuple(flags),
+                           forward_slip_fraction=state['forward_slip_fraction'],
+                           contact_radius_ratio=state['contact_radius_ratio'],
+                           separating_force_n=state['force_n'],
+                           contact_length_m=state['contact_length_m'], source='derived')
+
+
+NOMINAL_HEATING_BASIS = ('power balance of the nominal state: friction power = roll power '
+                         '(mill_limits.pass_quantities) + net tension power - homogeneous '
+                         'plastic power')
+
+
+def nominal_heating(case, src, state):
+    """The pass heating of a nominal roll-gap state (SPEC27 package 1; the pass search's strip
+    exit temperature). ``case``: validated; ``src``: the pass (entry and exit thickness, exit
+    speed, mean flow stress, entry and exit tension); ``state``: its nominal state.
+
+    The engine's ``heating_row`` forms the friction power from the bite's slip dissipation
+    (``friction_power_per_width``); this helper forms it from the power balance the mill-limit
+    self-check uses (``mill_limits.power_balance``): bite dissipation = roll power + net tension
+    power, friction power = dissipation - plastic power; then ``bite_tribology.pass_heating``
+    with the ENTERED strip heat share (``tribology.strip_heat_fraction``; 0 and 293.15 K entry
+    without tribology, as ``heating_row``). The two agree within the power-balance tolerance
+    where the balance holds. Other kinds of input (L14): with
+    ``tribology.use_computed_heat_partition`` the engine uses the computed share and this helper
+    still the entered one (not equal; the caller says so); roll-end heaters are in neither; a
+    heat-share anchor is not applied. Returns the keys of a heating row (``_heating_keys``).
+    ``ValueError`` when the state has no torque (no roll power), and when the balance gives a
+    negative friction power beyond the power-balance tolerance of the dissipation (below it the
+    friction power is set to 0 and the basis says so)."""
+    from . import mill_limits as ml    # local: this module's own imports stay as they were
+    q, _ = ml.pass_quantities(case, src, state, 1.0)
+    if q['roll_mechanical_power_w'] is None:
+        raise ValueError('the roll-gap result gives no torque for this pass, so the pass '
+                         'heating cannot be formed from the roll power')
+    width = case['pass']['width_m']
+    h0, h1, u = src['entry_thickness_m'], src['exit_thickness_m'], src['exit_speed_m_s']
+    tension = (src['exit_tension_pa'] - src['entry_tension_pa']) * h1 * u * width
+    total = (q['roll_mechanical_power_w'] + tension) / width
+    p_pl = 2 / math.sqrt(3) * src['mean_flow_stress_pa'] * math.log(h0 / h1) * h1 * u
+    power, basis = total - p_pl, NOMINAL_HEATING_BASIS
+    if power < 0:
+        if -power > ml.POWER_BALANCE_TOLERANCE * abs(total):
+            raise ValueError(f'the power balance of the nominal state gives a negative friction '
+                             f'power ({power:.4g} W/m): the roll power and the tension power '
+                             f'are below the plastic power')
+        power, basis = 0.0, basis + ' (a negative value within the balance tolerance set to 0)'
+    trib = case.get('tribology')
+    res = bt.pass_heating(entry_thickness_m=h0, exit_thickness_m=h1, exit_speed_m_s=u,
+                          mean_flow_stress_pa=src['mean_flow_stress_pa'],
+                          strip_heat_fraction=trib['strip_heat_fraction'] if trib else 0.0,
+                          entry_temperature_k=(trib['strip_entry_temperature_k'] if trib
+                                               else 293.15),
+                          friction_power_per_width_w_m=power,
+                          temperature_limit_k=trib['temperature_limit_k'] if trib else None)
+    return _heating_keys(res, power, basis, list(res['flags']))
 
 
 def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction=None,

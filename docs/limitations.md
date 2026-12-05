@@ -363,6 +363,12 @@ Where each class's value comes from (generated from the register; `<level>` stan
 | `grooves` | marks (only where the catalogue names it) | none (no model) | none | none | none | L-SET-12 |
 <!-- END GENERATED BLOCK: reject-classes -->
 
+### 2.15 Recipe
+
+| id | what the tool assumes or cannot do | what it means for a reader | how the result shows it | what would lift it | kind |
+|---|---|---|---|---|---|
+| L-RECIPE-01 | The recipe's pass search reads nominal roll-gap solves (one solve per pass, no sensitivities, `band_diagnosis.NominalPassStates`) with the engine's model rule (`model_options.bite_model`: with "auto" the sheet model where it accepts the pass, else the experimental foil model); the set-up check reads the derived bites. Both start from the same solve at the operating point, so on the set-up demo's five passes they give the same model, force and slip; a pass where the sheet model's nominal solve and its derived bite accept differently is possible. The search's strip exit temperature comes from the power balance of the nominal state (`band_process.nominal_heating`), not from the bite's slip dissipation the engine's pass heating uses; the two agree within the power-balance tolerance where the balance holds. | Where the nominal solve and the derived bite disagree on the model, the check's model holds for every row of the check and the recipe names the pass (SPEC27 package 3 states it in the result). | `band_diagnosis.NominalPassStates.model_rule`; no result key yet (the pass search is its first user) | deriving the bite (with its sensitivities) for each candidate pass, as the check does, at a higher cost per pass | limitation |
+
 ## 3. Outcomes that depend on an unmeasured input
 
 These are the results whose answer, not only whose size, turns on something nobody has measured.

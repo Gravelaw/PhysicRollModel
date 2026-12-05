@@ -829,6 +829,12 @@ def _stand(case, damping_scale=1.0):
         s['housing_stiffness_n_m'], s['modal_damping_ratio'] * damping_scale)
 
 
+def stand_mill_modulus_n_m(case):
+    """The stand's mill modulus [N/m] of a validated case: ``_stand(case).mill_modulus_n_m``
+    (the public name of what ``coil_states`` and ``setup_check`` read through ``_stand``)."""
+    return _stand(case).mill_modulus_n_m
+
+
 def _spans(case, entry_scale=1.0):
     sp = case['spans']
     return StripSpans(sp['strip_youngs_modulus_pa'], sp['entry_span_length_m'] * entry_scale,
@@ -1084,6 +1090,79 @@ class _ModelCache:
 
     def state(self, bite_pass, model=None):
         return self.cache.state(bite_pass, model=model or self.model)
+
+
+# The engine's model rule of ``model_options.bite_model`` for ONE nominal solve (the order in
+# which the models are tried; the first that accepts the pass gives the state). The same rule as
+# ``_BiteCache.get`` (the derived bite: 'auto' falls back to the mattress model, 'auto_half_space'
+# to the half-space model); ``_BiteCache.state`` itself solves the sheet model only for 'auto'.
+NOMINAL_MODEL_ORDER = {'auto': ('hitchcock', 'mattress'),
+                       'auto_half_space': ('hitchcock', 'half_space'),
+                       'hitchcock': ('hitchcock',), 'mattress': ('mattress',),
+                       'half_space': ('half_space',)}
+NOMINAL_MODEL_WORDS = {'hitchcock': 'the sheet model (slab with Hitchcock flattening)',
+                       'mattress': 'the experimental foil model (elastic foundation)',
+                       'half_space': 'the reduced half-space foil model'}
+
+
+class NominalPassStates:
+    """ONE nominal roll-gap solve per pass (no sensitivities), cached, with the engine's model
+    rule (SPEC27 package 1). ``case``: a validated case (``validate_case``); its ``pass`` gives
+    the width and the work-roll radius, ``stand`` and ``model_options`` the solve.
+
+    ``state(src, model=None)``: ``src`` has the keys ``band_process.bite_pass`` reads (entry and
+    exit thickness, mean flow stress, friction, entry and exit tension); ``model`` None applies
+    the rule of ``model_options.bite_model``: 'auto' = the sheet model where it accepts the
+    pass, else the experimental foil model; 'auto_half_space' = the sheet model, else the
+    reduced half-space model; a named model ('hitchcock', 'mattress', 'half_space') alone. The
+    same keys may be passed as ``model``. Returns a copy of ``_BiteCache.state``'s dict for the
+    model that accepted the pass (its ``model`` key names it); a pass every model of the rule
+    refuses raises ``ValueError`` with each model's reason.
+
+    ``solves``: nominal solves attempted (new cache entries, a refused attempt included);
+    ``model_rule``: the rule of the case in plain words.
+
+    This is not the derived bite the engine's rows read (``_BiteCache.get``, with
+    sensitivities): for the sheet model the two converge separately, and a pass where they
+    accept differently is possible (L-RECIPE-01); where they disagree the derived bite's model
+    holds for every row of the set-up check."""
+
+    def __init__(self, case):
+        self.case = case
+        self.cache = _BiteCache(case)
+        self.solves = 0
+
+    def models(self, model=None):
+        """The models tried, in order, for ``model`` (None: the case's ``bite_model``)."""
+        option = self.case['model_options']['bite_model'] if model is None else model
+        if option not in NOMINAL_MODEL_ORDER:
+            raise ValueError(f'unknown roll-gap model {option!r}: one of '
+                             f'{", ".join(sorted(NOMINAL_MODEL_ORDER))}')
+        return NOMINAL_MODEL_ORDER[option]
+
+    @property
+    def model_rule(self):
+        ms = self.models()
+        if len(ms) == 1:
+            return f'{NOMINAL_MODEL_WORDS[ms[0]]} for every pass'
+        return (f'{NOMINAL_MODEL_WORDS[ms[0]]} where it accepts the pass, else '
+                f'{NOMINAL_MODEL_WORDS[ms[1]]}')
+
+    def state(self, src, model=None):
+        q = bp.bite_pass(self.case, src)
+        reasons = []
+        for m in self.models(model):
+            known = len(self.cache.store)
+            try:
+                st = self.cache.state(q, m)
+            except ValueError as exc:
+                reasons.append(f'{NOMINAL_MODEL_WORDS[m]}: {exc}')
+                continue
+            finally:
+                if len(self.cache.store) > known:
+                    self.solves += 1
+            return dict(st, flags=list(st.get('flags') or []))
+        raise ValueError('no roll-gap model accepts the pass: ' + '; '.join(reasons))
 
 
 def _opts(beta):
@@ -3681,6 +3760,13 @@ def _bite_credibility(bite_flags, force_per_width):
     if force_per_width < lo:
         return CREDIBILITY_OUTSIDE, force_per_width / lo
     return CREDIBILITY_INSIDE, None
+
+
+def bite_credibility(flags, force_per_width_n_m):
+    """Public name of ``_bite_credibility``: ``(mark, ratio)`` of an extended-domain bite below
+    20 um exit gauge against the reported 0.9-2.3 kN/mm battery-foil range, else
+    ``(None, None)``."""
+    return _bite_credibility(flags, force_per_width_n_m)
 
 
 def _credibility_note(label, fpw, ratio):
