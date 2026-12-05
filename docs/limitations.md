@@ -813,8 +813,9 @@ Cases not encoded, with the reason:
 
 ## 6. What is not modelled at all
 
-Gaps of the gap study (section 5 there) still open after Phases 0, 1, 2 and 3a (the last
-built phase; section 11 of the gap study lists what each built). Checked against section 11 (implementation status) of the gap study by
+Gaps of the gap study (section 5 there) still open after Phases 0, 1, 2 and 3a and after the
+set-up check, the along-coil part and the recipe of Phase 4 (SPEC24 to SPEC27). Section 11 of the gap study lists what each
+phase built, and the Phase 4 work not built (P4R-6, TR-7, TR-8, TR-HEAD, TR-TAIL). Checked against section 11 (implementation status) of the gap study by
 `tests/test_limitations_register.py`: every gap is here, either as not built or as built in part.
 
 ### 6.1 Not built
