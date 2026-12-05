@@ -403,13 +403,11 @@ def validate(section, case=None):
     if st not in STATES_FOR:
         raise ValueError(f'setup_check.recipe.states_for must be one of {list(STATES_FOR)}')
     out['states_for'] = st
-    if section.get('plant') is not None:
-        raise ValueError('setup_check.recipe.plant must be null: the comparison with the '
-                         'plant\'s own recipe values is not built yet')
-    out['plant'] = None
+    # SPEC27 package 5: the plant's own recipe values (null or an object; strict keys)
+    from . import recipe_record
+    out['plant'] = recipe_record.validate_plant(section.get('plant'), case)
     # SPEC27 package 4 (O10, O7): a second roll start for the crown part; the time of a quick
     # stop at the slow-down (null: that cell needs the input)
-    from . import recipe_record
     rs_ = section.get('roll_starts', 'as_entered')
     if rs_ not in recipe_record.ROLL_STARTS:
         raise ValueError('setup_check.recipe.roll_starts must be one of '

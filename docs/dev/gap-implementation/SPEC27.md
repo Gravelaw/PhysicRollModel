@@ -490,6 +490,22 @@ source block failed or was not formed. The second roll start costs about 62 s wa
 not about 27 s. The draw-in cell at the placeholder end is computed from that end's own friction
 and says where the roll gap itself is refused at thread speed.
 
+**A4 (package 5, the plant's recipe).** As built: `setup_check.recipe.plant` is null or
+`{route: null | "entered", cells: [{pass, state, quantity_id, value, unit, provenance}],
+provenance}`; a cell with several parts takes the part in `quantity_id` (for example
+`exit_tension.reel_force_n`); `unit` must be the cell's SI unit and a different unit is refused
+naming both. `plant` and `comparison_status` on a run row or cell are lists, one entry per value
+that reaches it. Statuses: `INSIDE_WINDOW`, `OUTSIDE_WINDOW`,
+`NO_WINDOW_COMPARED_WITH_THE_PROPOSAL`, `NOT_COMPARED_NO_MODEL` and `NOT_COMPARED_NO_VALUE`; the
+last is wider than "every end refused" and also covers a needed input, a cell not computed, a
+pass with no state table and a pass not matched. In a propose run a pass of the plant's route
+left over after matching by nearest exit gauge gets its own row against the search's tiers. In
+"check my passes" mode the expected force, power and temperature of a pass are not compared with
+the route itself (they are computed from it); an entered cell value is. A computed limit (the
+draft drawn in, the reduction headroom, the speed windows per friction end) is not used as a
+window. Where the package text says "the mill-data scenario" the scenario with a set-up check and
+the same route and limits is the along-coil scenario.
+
 ## Prototypes (planner's; copy, do not import; where they differ from this text, this text holds)
 
 All under `docs/dev/gap-implementation/prototypes/recipe/`. Run from that folder with

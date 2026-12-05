@@ -163,7 +163,8 @@ class ValidationTest(unittest.TestCase):
         self.check(dict(base, split='greedy'), 'split must be one of')
         self.check(dict(base, friction_levels=[0.4]), 'friction_levels[0] must be in [0.5, 2]')
         self.check(dict(base, states_for='first'), 'states_for must be one of')
-        self.check(dict(base, plant={}), 'plant must be null')
+        self.check(dict(base, plant='sheet'), 'plant must be null or an object')
+        self.check(dict(base, plant={}), 'plant.provenance must be a non-empty text')
 
     def test_defaults_and_kept_only_when_entered(self):
         case = copy.deepcopy(self.case)

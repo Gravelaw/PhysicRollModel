@@ -37,8 +37,19 @@ the end's words in every sentence). Not resting on it: the run rows (at the refe
 end gives the case friction), the timeline, trigger and heel (kinematics), the reel cells
 (tension and inertia) and every value at the friction-held end.
 
-``plant`` and ``comparison_status`` are null in every cell and run row: the comparison with the
-plant's own values (``setup_check.recipe.plant``) is not built yet.
+``plant`` and ``comparison_status`` (SPEC27 package 5): null in a cell or run row the plant's own
+values (``setup_check.recipe.plant``, ``validate_plant``) do not reach; else ``plant`` is the
+list of the plant's values aimed at it, each beside the tool's value (per friction end, level
+and response where the tool's value has them), the difference (``compare``), the window from an
+entered or published limit where one exists and a status (``COMPARISON_STATUSES``), and
+``comparison_status`` the list of those statuses in the same order. The block
+``setup_check.recipe.comparison`` (``comparison``) holds every comparison of the run: the run rows
+of the plant's route (``plant.route: 'entered'``) matched pass by pass with the proposed passes
+(or, in "check my passes" mode, with the computed values of the same passes) and every plant
+cell. A comparison, never a verdict (L29): a plant value outside a window reads "outside the
+window the tool computes from <limit>", one without a window "no window: compared with the
+<proposed or computed> value only"; a plant value never replaces a value of the tool, never
+enters ``inputs`` or the effective case.
 
 Frames and units: SI (m, s, N, Pa, W, K); a force of the bending per chock; a reel torque at the
 motor shaft (``reel_budget``'s frame); a gauge change as a fraction of the gauge. NOT modelled
@@ -247,9 +258,9 @@ NO_MODEL_CELLS = {
         'status': 'NO_MODEL',
         'reason': 'plant practice the tool has no model for (no model of first-wrap holding): '
                   'about 1.5 wraps with a gripper and 2 to 3 under a belt wrapper in the '
-                  'sources; no input of the tool takes it today, and the plant\'s own value '
-                  'goes with the plant\'s recipe values (setup_check.recipe.plant, the next '
-                  'package)',
+                  'sources; no input of the tool sets it, and the plant\'s own value can be '
+                  'entered with the plant\'s recipe values (setup_check.recipe.plant), where it '
+                  'is shown and not compared',
         'source': '[TR 1.1 (e)]'},
     'tension_on.span_build_up': {
         'status': 'NO_MODEL',
@@ -1958,4 +1969,739 @@ def add_to_block(block, case, result, checked, out_passes, along_coil, ctx=None)
         err = bproc.failed('setup_check.recipe record', exc)
         out = {'passes': err, 'states': err, 'record': err}
     block.update(out)
+    # SPEC27 package 5: the plant's own values beside the tool's, in its own guard (L6)
+    try:
+        comp, writes = comparison(block, case, result or {}, checked, rc)
+        json.dumps(comp, allow_nan=False)
+    except bproc.SECTION_ERRORS as exc:
+        comp, writes = bproc.failed('setup_check.recipe comparison', exc), []
+    for target, entry in writes:
+        target.setdefault('plant', None)
+        if target['plant'] is None:
+            target['plant'], target['comparison_status'] = [], []
+        target['plant'].append(entry)
+        target['comparison_status'].append(entry['status'])
+    if comp.get('status') == 'COMPUTED':
+        rows = {r['label']: r for r in comp['run_rows'] if r.get('plant_pass') and r['label']}
+        for p in block['passes'] if isinstance(block.get('passes'), list) else []:
+            r = rows.get(p['label'])
+            if r is not None:
+                p['plant'] = {'label': r['plant_pass'],
+                              'matched_by': comp['passes']['matched_by']}
+                p['comparison_status'] = dict(r['counts'])
+    block[COMPARISON_KEY] = comp
     return block
+
+
+# ============================================================================== the plant's values
+COMPARISON_KEY = 'comparison'
+COMPARISON_STATUSES = ('INSIDE_WINDOW', 'OUTSIDE_WINDOW', 'NO_WINDOW_COMPARED_WITH_THE_PROPOSAL',
+                       'NOT_COMPARED_NO_MODEL', 'NOT_COMPARED_NO_VALUE')
+PLANT_KEYS = ('route', 'cells', 'provenance')
+PLANT_CELL_KEYS = ('pass', 'state', 'quantity_id', 'value', 'unit', 'provenance')
+MAX_PLANT_CELLS = 200
+LAST = 'last'
+# a cell whose value has several parts: the plant names one part (quantity_id "<id>.<part>"),
+# each with its SI unit and the unit its words are printed in
+PARTS = {
+    'threading.thread_time_length': (('duration_s', 's', 's'), ('exit_length_m', 'm', 'length')),
+    'ramp_up.ramp_rate': (('rate_m_s2', 'm/s²', 'm/s²'), ('duration_s', 's', 's'),
+                          ('exit_length_m', 'm', 'length')),
+    'ramp_down.ramp_rate': (('rate_m_s2', 'm/s²', 'm/s²'), ('duration_s', 's', 's'),
+                            ('exit_length_m', 'm', 'length')),
+    'tail.tail_speed_length': (('speed_m_s', 'm/s', 'm/s'), ('exit_length_m', 'm', 'length')),
+    'heel.heel_length': (('entry_length_m', 'm', 'length'), ('exit_length_m', 'm', 'length')),
+    'run.gauges': (('entry_thickness_m', 'm', 'm'), ('exit_thickness_m', 'm', 'm')),
+    'run.entry_tension': (('stress_pa', 'Pa', 'Pa'), ('reel_force_n', 'N', 'N')),
+    'run.exit_tension': (('stress_pa', 'Pa', 'Pa'), ('reel_force_n', 'N', 'N')),
+}
+# the part of a cell of several parts its limit is stated in (the reel range is a reel force)
+WINDOW_PART = {'run.entry_tension': 'reel_force_n', 'run.exit_tension': 'reel_force_n'}
+# cells with no single value to set beside a plant value
+NOT_COMPARABLE = {
+    'ramp_up.screw_schedule': 'a list of screw moves over the speeds of the ramp',
+    'ramp_down.screw_schedule': 'a list of screw moves over the speeds of the ramp',
+    'reach_run.time_to_90_percent_bending': 'an interval between two times of the roll stack',
+    'run.model_range': 'whether the roll-gap model is inside its range, not a value',
+    'run.weakest': 'the closest margin of the set-up table, not a value',
+    'quick_stop.quick_stop': 'torques and tension errors per reel at the trigger and when stopped',
+    'tail.tail_tolerance': 'a share of the entry tension stated in words',
+    'tail.trough_threshold': 'a list of shares at several entry tensions',
+}
+# a limit of the cell that is not a window for a plant value: the tool's own headroom of the
+# reduction (computed by the search) and the pass's draft (a reference of the formula)
+NO_WINDOW_CELLS = ('run.reduction', 'threading.draw_in_max_draft')
+# a tolerance: the window is the plus-minus band of the limit
+SYMMETRIC_CELLS = ('ramp_up.gauge_error_tension',)
+WINDOW_ORIGINS = ('entered', 'published')
+# the run rows of a plant route (route 'entered'): (row id, part, the route value's key);
+# the expected values of a plant pass come from the search's evaluation of the entered route
+RUN_COMPARE = (
+    ('gauges', 'entry_thickness_m', 'entry_thickness_m'),
+    ('gauges', 'exit_thickness_m', 'exit_thickness_m'),
+    ('reduction', None, None),
+    ('exit_speed', None, 'exit_speed_m_s'),
+    ('entry_tension', 'stress_pa', 'entry_tension_pa'),
+    ('entry_tension', 'reel_force_n', 'entry_tension_pa'),
+    ('exit_tension', 'stress_pa', 'exit_tension_pa'),
+    ('exit_tension', 'reel_force_n', 'exit_tension_pa'),
+    ('flow_stress', None, 'mean_flow_stress_pa'),
+    ('friction', None, 'friction_coefficient'),
+    ('roll_force', None, 'force_n'),
+    ('motor_power', None, 'motor_power_w'),
+    ('strip_exit_temperature', None, 'strip_exit_temperature_k'),
+    ('herringbone', None, None),
+)
+EXPECTED_ROWS = ('roll_force', 'motor_power', 'strip_exit_temperature')
+# the tier checks of the search (``search.entered_route[].checks``) that judge a run row
+RUN_TIER_CHECKS = {
+    'exit_speed': ('exit_speed_m_s.maximum',),
+    ('entry_tension', 'reel_force_n'): ('entry_reel_tension_n.minimum',
+                                        'entry_reel_tension_n.maximum'),
+    ('exit_tension', 'reel_force_n'): ('exit_reel_tension_n.minimum',
+                                       'exit_reel_tension_n.maximum'),
+    'roll_force': ('separating_force_n.maximum',),
+    'motor_power': ('motor_power_w.power_curve',),
+    'strip_exit_temperature': ('strip_exit_temperature',),
+    'herringbone': ('reduction',),
+}
+AGAINST_WORDS = {'proposal': 'the proposed value', 'computed': 'the computed value'}
+COMPARISON_BASIS = (
+    'A comparison, not a verdict (L29): your values are shown beside the tool\'s, with the window '
+    'the tool computes from an entered or published limit where one exists. A value outside a '
+    'window is outside the window the tool computes, nothing more; none of your values is '
+    'changed, replaced or written into the inputs.',
+    'The difference is your value minus the tool\'s (recipe_record.compare): exactly 0 where the '
+    'two are equal.',
+    'Where the tool\'s value depends on the friction it is given per friction end (friction '
+    'held; the tool\'s unfitted placeholder law; an entered law), each end with its own value and '
+    'difference, never as a range; an end the roll gap refuses reads "no value at this end" and '
+    'is never filled from another end.',
+    'A cell with no model shows your value and compares nothing; a cell where the tool has no '
+    'value (every end refused, an input missing, a part not formed) shows your value with the '
+    'reason.',
+    'Units: each value of yours carries the SI unit of its cell (checked when the case is read: '
+    'a value in another unit is refused naming both units).',
+)
+
+
+def compare(plant, tool):
+    """The one helper of a comparison (L8): your value minus the tool's, in the cell's unit;
+    exactly 0 when they are equal."""
+    return plant - tool
+
+
+def _plant_targets():
+    """{"<state>.<quantity_id>": (cell id, part, SI unit, unit of the words)} of every cell a
+    plant value may name."""
+    out = {}
+    for cid in CELL_IDS:
+        unit = _SPEC[cid][5]
+        if cid in NOT_COMPARABLE:
+            continue
+        if cid in PARTS:
+            for part, u, words in PARTS[cid]:
+                out[f'{cid}.{part}'] = (cid, part, u, words)
+        else:
+            out[cid] = (cid, None, unit, unit)
+    return out
+
+
+PLANT_TARGETS = _plant_targets()
+
+
+def _cells_words(state):
+    ids = [k[len(state) + 1:] for k in PLANT_TARGETS if k.startswith(state + '.')]
+    return ', '.join(ids)
+
+
+def validate_plant(plant, case=None):
+    """``setup_check.recipe.plant`` (null or an object; strict keys). ``case``: the validated
+    case so far (its schedule names the passes a plant value may name). Messages read
+    "setup_check.recipe.plant.<key> must be ..."."""
+    if plant is None:
+        return None
+    k0 = 'setup_check.recipe.plant'
+    if not isinstance(plant, dict):
+        raise ValueError(f'{k0} must be null or an object {{route, cells, provenance}}')
+    extra = sorted(set(plant) - set(PLANT_KEYS))
+    if extra:
+        raise ValueError(f'{k0} has unknown keys {extra}; allowed: {list(PLANT_KEYS)}')
+    prov = plant.get('provenance')
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{k0}.provenance must be a non-empty text (where the values come from: '
+                         'a recipe sheet, a log)')
+    route = plant.get('route')
+    if route not in (None, 'entered'):
+        raise ValueError(f'{k0}.route must be "entered" (the route you entered is the plant\'s '
+                         'run set-points) or null')
+    cells = plant.get('cells')
+    if cells is None:
+        cells = []
+    if not isinstance(cells, list) or len(cells) > MAX_PLANT_CELLS:
+        raise ValueError(f'{k0}.cells must be a list of 0 to {MAX_PLANT_CELLS} objects '
+                         f'{{{", ".join(PLANT_CELL_KEYS)}}}')
+    if route is None and not cells:
+        raise ValueError(f'{k0} must give route "entered" or at least one cell: there is nothing '
+                         'to compare')
+    labels = None
+    if case is not None:
+        labels = [r['label'] for r in case.get('schedule') or []] or [sc.CASE_PASS_LABEL]
+    states = [s for s, _, _ in STATES]
+    out, seen = [], set()
+    for i, c in enumerate(cells):
+        k = f'{k0}.cells[{i}]'
+        if not isinstance(c, dict):
+            raise ValueError(f'{k} must be an object {{{", ".join(PLANT_CELL_KEYS)}}}')
+        missing = [x for x in PLANT_CELL_KEYS if x not in c]
+        extra = sorted(set(c) - set(PLANT_CELL_KEYS))
+        if missing or extra:
+            raise ValueError(f'{k} must have exactly the keys {list(PLANT_CELL_KEYS)}'
+                             + (f' (missing {missing})' if missing else '')
+                             + (f' (unknown {extra})' if extra else ''))
+        p = c['pass']
+        if not isinstance(p, str) or not p.strip():
+            raise ValueError(f'{k}.pass must be a pass label of the route or "last"')
+        if labels is not None and p != LAST and p not in labels:
+            raise ValueError(f'{k}.pass must be a pass label of the route or "last": {p!r} is not '
+                             'a schedule label')
+        st = c['state']
+        if st not in states:
+            raise ValueError(f'{k}.state must be one of {states}')
+        qid = c['quantity_id']
+        if not isinstance(qid, str) or f'{st}.{qid}' not in PLANT_TARGETS:
+            cid = f'{st}.{qid}' if isinstance(qid, str) else None
+            if cid in NOT_COMPARABLE:
+                why = (f'the cell {cid} has no single value to set beside yours ('
+                       f'{NOT_COMPARABLE[cid]})')
+            elif cid in PARTS:
+                why = (f'the cell {cid} has several parts: name one of '
+                       + ', '.join(f'{qid}.{x} ({u})' for x, u, _ in PARTS[cid]))
+            else:
+                why = f'the cells of {st} are {_cells_words(st)}'
+            raise ValueError(f'{k}.quantity_id must name a cell of the recipe table '
+                             f'(section T.2): {qid!r} is not one of {st}; {why}')
+        cid, part, unit, _ = PLANT_TARGETS[f'{st}.{qid}']
+        u = c['unit']
+        if u != unit:
+            raise ValueError(f'{k}.unit must be the SI unit of {st}.{qid}, {unit!r}'
+                             + (' (no unit)' if unit == '' else '') + f': {u!r} was given; '
+                             'convert the value to the cell\'s unit')
+        v = c['value']
+        if isinstance(v, str) and unit == '' and v.strip():
+            pass                        # a setting in words (a cell with no unit and no model)
+        elif isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise ValueError(f'{k}.value must be a number'
+                             + (f' in {unit}' if unit else
+                                ' or a text (the cell has no unit)'))
+        cp = c['provenance']
+        if not isinstance(cp, str) or not cp.strip():
+            raise ValueError(f'{k}.provenance must be a non-empty text')
+        key = (p, f'{st}.{qid}')
+        if key in seen:
+            raise ValueError(f'{k} repeats the value of {st}.{qid} for the pass {p!r}')
+        seen.add(key)
+        out.append({'pass': p, 'state': st, 'quantity_id': qid,
+                    'value': v if isinstance(v, str) else float(v), 'unit': u,
+                    'provenance': cp})
+    return {'route': route, 'cells': out, 'provenance': prov}
+
+
+# ---- pass matching
+def match_passes(plant, tool):
+    """Pass matching (``plant``, ``tool``: lists of (label, entry m, exit m) in rolling order):
+    by order when the counts agree, else by the nearest exit gauge (log distance), one to one,
+    the nearest pair first (ties: the earlier tool pass, then the earlier plant pass). Returns
+    ({tool label: plant label}, how, unmatched plant labels, unmatched tool labels)."""
+    if len(plant) == len(tool):
+        return ({t[0]: p[0] for t, p in zip(tool, plant)}, 'by_order', [], [])
+    pairs = sorted((abs(math.log(t[2] / p[2])), i, j) for i, t in enumerate(tool)
+                   for j, p in enumerate(plant))
+    used_t, used_p, out = set(), set(), {}
+    for _, i, j in pairs:
+        if i in used_t or j in used_p:
+            continue
+        used_t.add(i)
+        used_p.add(j)
+        out[tool[i][0]] = plant[j][0]
+    return (out, 'by_nearest_exit_gauge', [p[0] for j, p in enumerate(plant) if j not in used_p],
+            [t[0] for i, t in enumerate(tool) if i not in used_t])
+
+
+# ---- windows
+def _cell_window(c, part):
+    """The window of a tool cell for a plant value of ``part``: from the cell's limit when its
+    origin is entered or published; None otherwise (with the reason)."""
+    if c is None or c.get('limit') is None:
+        return None, 'the tool has no entered or published limit for this value'
+    if c['id'] in NO_WINDOW_CELLS or c.get('limit_origin') not in WINDOW_ORIGINS:
+        return None, ('the limit beside it is computed by the tool, not entered or published '
+                      f'({_strip(_lower(c.get("limit_words") or ""))})'.replace(' ()', ''))
+    if c['id'] in WINDOW_PART and part != WINDOW_PART[c['id']]:
+        return None, 'the entered range is a reel force; this part is not judged against it'
+    lim, kind = c['limit'], c.get('limit_kind') or 'maximum'
+    if isinstance(lim, (list, tuple)):
+        kind = 'window'
+    elif c['id'] in SYMMETRIC_CELLS:
+        lim, kind = [-abs(lim), abs(lim)], 'window'
+    words = _strip(c.get('limit_words') or '')
+    if words.startswith('against '):
+        words = words[len('against '):]
+    return {'limits': [{'limit': lim, 'kind': kind, 'origin': c['limit_origin'], 'words': words,
+                        'marks': c.get('tier') == 'marks', 'unit': c['unit']}]}, ''
+
+
+def _judge(value, lim):
+    """(within, margin) of a plant value against one limit (``setup_check.margin_of`` and
+    ``judge``; a published temperature maximum by the catalogue's one rule)."""
+    e = {'name': 'plant', 'value': value, 'limit': lim['limit']}
+    if lim.get('unit') == 'K' and lim['kind'] == 'maximum' and lim['origin'] == 'published':
+        e.update(value=value - 273.15, limit=lim['limit'] - 273.15,
+                 published_temperature_max=True)
+    j = sc.judge([e], lim['kind'])
+    return j['status'] == 'WITHIN_LIMIT', j['margin']
+
+
+def _window_status(value, window):
+    """(status, margin, outside limits) of a plant value against a window."""
+    outs, ms = [], []
+    for lim in window['limits']:
+        within, m = _judge(value, lim)
+        lim['plant_within'], lim['plant_margin'] = within, m
+        ms.append(m)
+        if not within:
+            outs.append(lim)
+    return ('OUTSIDE_WINDOW' if outs else 'INSIDE_WINDOW'), min(ms), outs
+
+
+# ---- the tool's readings of a cell
+def _numbers(x, part):
+    """[(sub, value)] of one value holder: a value (or its part), or per level or response."""
+    v = x.get('value')
+    if v is not None:
+        if part is not None and isinstance(v, dict):
+            v = v.get(part)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return [(None, v)]
+        return []
+    for k in ('by_level', 'by_response'):
+        if x.get(k):
+            return [(s, y['value']) for s, y in x[k].items()
+                    if isinstance(y.get('value'), (int, float))
+                    and not isinstance(y.get('value'), bool)]
+    return []
+
+
+def _readings(c, part, plant):
+    """The tool's values of a cell beside a plant value: per friction end (a refused end named
+    with its reason, never filled), per level or response."""
+    out = []
+    if c.get('by_end'):
+        for e, x in c['by_end'].items():
+            if x.get('status') == 'REFUSED':
+                out.append({'end': e, 'sub': None, 'status': 'REFUSED', 'tool': None,
+                            'difference': None, 'reason': x.get('reason') or ''})
+                continue
+            nums = _numbers(x, part)
+            if not nums:
+                out.append({'end': e, 'sub': None, 'status': 'REFUSED', 'tool': None,
+                            'difference': None, 'reason': 'no value at this end'})
+            for sub, v in nums:
+                out.append({'end': e, 'sub': sub, 'status': 'COMPUTED', 'tool': v,
+                            'difference': None if isinstance(plant, str) else compare(plant, v),
+                            'reason': ''})
+        return out
+    for sub, v in _numbers(c, part):
+        out.append({'end': None, 'sub': sub, 'status': 'COMPUTED', 'tool': v,
+                    'difference': None if isinstance(plant, str) else compare(plant, v),
+                    'reason': ''})
+    return out
+
+
+def _tool_source(c, part):
+    s = c.get('source')
+    if isinstance(s, dict) and part is not None:
+        return s.get(part)
+    return s
+
+
+# ---- one comparison
+def _entry(name, state, label, plant_label, against, value, unit, words_unit, provenance,
+           source, cell, part, window=None, no_window='', unmatched=False):
+    """One plant value beside the tool's (a run row or a cell). ``unmatched``: a run row of a
+    pass of yours with no proposed pass matched to it, judged against the search's tiers alone
+    (``window``) with no value of the tool beside it."""
+    e = {'name': name, 'state': state, 'label': label, 'plant_pass': plant_label,
+         'cell_id': None if cell is None else cell['id'], 'part': part, 'value': value,
+         'unit': unit, 'provenance': provenance, 'source': source, 'against': against,
+         'tool_status': None if cell is None else cell['status'],
+         'tool_source': None if cell is None else _tool_source(cell, part),
+         'readings': [], 'window': None, 'margin': None, 'reason': '', 'words_unit': words_unit}
+    if unmatched and window is not None and not isinstance(value, str):
+        st, m, _ = _window_status(value, window)
+        e.update(status=st, window=window, margin=m,
+                 reason='no proposed pass is matched to this pass of yours')
+        return e
+    if cell is None:
+        e.update(status='NOT_COMPARED_NO_VALUE', reason=no_window or 'the tool has no such value')
+        return e
+    if cell['status'] == 'NO_MODEL':
+        e.update(status='NOT_COMPARED_NO_MODEL', reason=cell.get('reason') or '')
+        return e
+    if cell['status'] != 'COMPUTED':
+        e.update(status='NOT_COMPARED_NO_VALUE',
+                 reason=f'{STATUS_WORDS.get(cell["status"], cell["status"])}: '
+                        f'{_strip(cell.get("reason") or "")}')
+        return e
+    e['readings'] = _readings(cell, part, value)
+    if not any(r['status'] == 'COMPUTED' for r in e['readings']):
+        e.update(status='NOT_COMPARED_NO_VALUE', reason='no value at any friction end: '
+                 + '; '.join(f'{r["end"].replace("_", " ")}: {_strip(r["reason"])}'
+                             for r in e['readings']))
+        return e
+    if window is None:
+        window, why = _cell_window(cell, part)
+        no_window = no_window or why
+    if window is None or isinstance(value, str):
+        e.update(status='NO_WINDOW_COMPARED_WITH_THE_PROPOSAL',
+                 reason=no_window or 'the tool has no entered or published limit for this value')
+        return e
+    st, m, _ = _window_status(value, window)
+    e.update(status=st, window=window, margin=m)
+    return e
+
+
+def _difference_words(d, plant, tool, unit):
+    """A difference in words; one at rounding level (within ``setup_check.TIE_REL`` of the
+    values) is said so, never printed as a number (L11, L17)."""
+    if d == 0:
+        return 'difference 0'
+    if abs(d) <= sc.TIE_REL * max(abs(plant), abs(tool)):
+        return 'no difference beyond rounding'
+    return f'difference {_q(d, sc._diff_unit(unit))}'
+
+
+def _rd_words(r, end_words, unit, against, plant=None):
+    head = ''
+    if r['end'] is not None:
+        head = _end_words(end_words, r['end']) + ': '
+    if r['status'] != 'COMPUTED':
+        return head + f'no value at this end ({_strip(r["reason"])})'
+    sub = f'{_kw(r["sub"])} ' if r['sub'] else ''
+    d = r['difference']
+    dw = '' if d is None else ', ' + _difference_words(d, plant, r['tool'], unit)
+    return f'{head}{sub}{against} {_q(r["tool"], unit)}{dw}'
+
+
+def entry_sentence(e, end_words=None):
+    """One plain sentence per comparison status (L2, L29): never "wrong", never a verdict."""
+    name = e['name'][0].upper() + e['name'][1:]
+    head = (f'{name} ({STATE_WORDS.get(e["state"], e["state"])}), your pass '
+            f'{e["plant_pass"] or LAST}')
+    if e['against'] == 'proposal' and e['label']:
+        head += f' beside {e["label"]}'
+    unit = e['words_unit']
+    yours = f'your value {_q(e["value"], unit)}'
+    against = AGAINST_WORDS[e['against']]
+    st = e['status']
+    if st == 'NOT_COMPARED_NO_MODEL':
+        return (f'{head}: {yours} is shown; the tool has no model for this '
+                f'({_strip(e["reason"])}), so nothing is compared.')
+    if st == 'NOT_COMPARED_NO_VALUE':
+        return (f'{head}: {yours} is shown; the tool has no value to compare it with '
+                f'({_strip(e["reason"])}).')
+    rd = '; '.join(_rd_words(r, end_words, unit, against, e['value']) for r in e['readings']) \
+        or _strip(e['reason'])
+    if st == 'NO_WINDOW_COMPARED_WITH_THE_PROPOSAL':
+        return (f'{head}: {yours}; no window: compared with {against} only ({rd}); '
+                f'{_strip(e["reason"])}.')
+    lims = e['window']['limits']
+    if st == 'INSIDE_WINDOW':
+        w = ' and '.join(x['words'] for x in lims)
+        return f'{head}: {yours} is inside the window the tool computes from {w}; {rd}.'
+    outs = [x for x in lims if not x['plant_within']]
+    w = ' and '.join(x['words'] for x in outs)
+    marks = (' (a marking tier: it marks, it does not block)'
+             if outs and all(x['marks'] for x in outs) else '')
+    return f'{head}: {yours} is outside the window the tool computes from {w}{marks}; {rd}.'
+
+
+# ---- the block
+def _record_cells(block):
+    """{label: {cell id: cell}} of the record: the run rows of every checked pass (the run
+    state) and the state tables; the run state's copies in a state table are written too."""
+    out = {}
+    for p in block.get('passes') if isinstance(block.get('passes'), list) else []:
+        out.setdefault(p['label'], {}).update({c['id']: [c] for c in p['rows']})
+    states = block.get('states') if isinstance(block.get('states'), dict) else {}
+    for label, s in states.items():
+        d = out.setdefault(label, {})
+        for c in s.get('cells') or []:
+            d.setdefault(c['id'], []).append(c)
+    return out
+
+
+def _route_of_plant(block, checked, against):
+    """The plant's route: (label, src) of each pass. In a checked propose run the route you
+    entered (``recipe.entered_route``); else the route the set-up check checks."""
+    if against == 'proposal':
+        rows = (block.get('entered_route') or {}).get('rows') or []
+        return [(r['label'], r) for r in rows]
+    return [(p['label'], p['src']) for p in checked or []]
+
+
+def _plant_pass_paths(block, against, label, key, alone):
+    if against == 'proposal':
+        return (f'setup_check.recipe.entered_route.rows'
+                f'[{json.dumps({"label": label}, ensure_ascii=False)}].{key}')
+    return _input_path(label, alone, key)
+
+
+def comparison(block, case, result, checked, rc):
+    """``setup_check.recipe.comparison`` and the writes of each plant value into the record
+    (a list of (target cell or pass, entry)); ``rc`` the validated ``setup_check.recipe``."""
+    plant = rc.get('plant')
+    if plant is None:
+        return bproc.not_supplied('setup_check.recipe.plant is null or absent'), []
+    against = 'proposal' if (rc.get('mode') == 'propose' and block.get('proposal_checked')) \
+        else 'computed'
+    cells_by = _record_cells(block)
+    tool_passes = block.get('passes') if isinstance(block.get('passes'), list) else []
+    plant_route = _route_of_plant(block, checked, against)
+    width = (case.get('pass') or {}).get('width_m')
+    alone = {p['label']: p.get('row_index') == 0 for p in checked or []}
+
+    def gauges_of(label):
+        g = (cells_by.get(label, {}).get('run.gauges') or [{}])[0].get('value') or {}
+        return g.get('entry_thickness_m'), g.get('exit_thickness_m')
+    tool_list = [(p['label'],) + gauges_of(p['label']) for p in tool_passes]
+    plant_list = [(lab, s['entry_thickness_m'], s['exit_thickness_m']) for lab, s in plant_route]
+    if against == 'proposal':
+        tool_ok = [t for t in tool_list if t[2] is not None]
+        mapping, how, un_p, un_t = match_passes(plant_list, tool_ok)
+        un_t += [t[0] for t in tool_list if t[2] is None]
+    else:
+        mapping = {t[0]: t[0] for t in tool_list if t[0] in dict(plant_route)}
+        how = 'the_same_passes'
+        un_p = [p[0] for p in plant_list if p[0] not in mapping.values()]
+        un_t = [t[0] for t in tool_list if t[0] not in mapping]
+    to_tool = {v: k for k, v in mapping.items()}
+    src_of = dict(plant_route)
+    names = {p['label']: p.get('pass_name') or p['label'] for p in tool_passes}
+    er = {r['label']: r for r in ((block.get('search') or {}).get('entered_route') or [])}
+    end_words = {}
+    for s in (block.get('states') or {}).values() if isinstance(block.get('states'), dict) \
+            else []:
+        end_words.update(s.get('end_words') or {})
+    writes, run_rows = [], []
+    # the run rows of the plant's route
+    if plant['route'] == 'entered':
+        # each tool pass with the plant pass matched to it; then, in a propose run, each pass
+        # of yours left over, against the search's tiers alone (no proposed pass beside it)
+        pairs = [(p['label'], mapping.get(p['label'])) for p in tool_passes]
+        if against == 'proposal':
+            pairs += [(None, pl) for pl in un_p]
+        for tl, pl in pairs:
+            row = {'label': tl, 'pass_name': names.get(tl, pl), 'plant_pass': pl,
+                   'entries': []}
+            if pl is None:
+                row['sentence'] = f'{names[tl]}: no pass of your route is matched to it.'
+                run_rows.append(row)
+                continue
+            src = src_of[pl]
+            e_row = er.get(pl) or {}
+            for rid, part, key in RUN_COMPARE:
+                if rid in EXPECTED_ROWS and against != 'proposal':
+                    continue                    # computed from your set-points: no own value
+                cid = f'run.{rid}'
+                cell = (cells_by.get(tl, {}).get(cid) or [None])[0]
+                spec = _SPEC[cid]
+                unit, wu = spec[5], spec[5]
+                if part is not None:
+                    _, unit, wu = next(x for x in PARTS[cid] if x[0] == part)
+                h0, h1 = src['entry_thickness_m'], src['exit_thickness_m']
+                srcp = None
+                if rid in ('reduction', 'herringbone'):
+                    v = 1.0 - h1 / h0
+                    srcp = 'one minus the exit over the entry gauge of your pass'
+                elif rid in EXPECTED_ROWS:
+                    v = e_row.get(key)
+                    srcp = (f'setup_check.recipe.search.entered_route'
+                            f'[{json.dumps({"label": pl}, ensure_ascii=False)}].{key}')
+                elif part == 'reel_force_n':
+                    side = rid.split('_')[0]
+                    chk = next((c for c in e_row.get('checks') or []
+                                if c['check'].startswith(f'{side}_reel_tension_n')
+                                and c.get('value') is not None), None)
+                    if chk is not None:
+                        v = chk['value']
+                        srcp = (f'setup_check.recipe.search.entered_route'
+                                f'[{json.dumps({"label": pl}, ensure_ascii=False)}].checks'
+                                f'[{json.dumps({"check": chk["check"]})}].value')
+                    else:
+                        h = h0 if side == 'entry' else h1
+                        v = src[key] * width * h
+                        srcp = 'your tension times the strip width and the gauge'
+                else:
+                    v = src[key] if key in src else None
+                    srcp = _plant_pass_paths(block, against, pl, key, alone.get(pl, False))
+                if v is None:
+                    continue
+                win, why = None, ''
+                if against == 'proposal':
+                    win, why = _tier_window(e_row, rid, part, block)
+                if tl is None and win is None:
+                    continue                    # nothing to set it beside
+                name = spec[4] + (f', {KEY_WORDS.get(part, part)}' if part else '')
+                ent = _entry(name, 'run', tl, pl, against, v, unit, wu,
+                             plant['provenance'], srcp, cell, part, window=win,
+                             no_window=why, unmatched=tl is None)
+                ent['row'] = rid
+                ent['sentence'] = entry_sentence(ent, end_words)
+                row['entries'].append(ent)
+                for tgt in cells_by.get(tl, {}).get(cid) or []:
+                    writes.append((tgt, ent))
+            n = {}
+            for x in row['entries']:
+                n[x['status']] = n.get(x['status'], 0) + 1
+            row['counts'] = n
+            counted = ', '.join(f'{k} {STATUS_PLAIN[s]}' for s, k in n.items())
+            if tl is None:
+                row['sentence'] = (f'Your pass {pl}, with no proposed pass matched to it, '
+                                   'against the search\'s tiers alone: '
+                                   + (counted or 'no tier evaluated') + '.')
+            else:
+                row['sentence'] = f'{names[tl]} beside your pass {pl}: {counted}.'
+            run_rows.append(row)
+    # the plant's cells
+    cells_out = []
+    last_plant = plant_list[-1][0] if plant_list else None
+    for i, pc in enumerate(plant['cells']):
+        pl = last_plant if pc['pass'] == LAST else pc['pass']
+        tid = f'{pc["state"]}.{pc["quantity_id"]}'
+        cid, part, unit, wu = PLANT_TARGETS[tid]
+        label = to_tool.get(pl)
+        cell, why = None, ''
+        if pl not in src_of:
+            why = (f'your pass {pc["pass"]} is not a checked pass of the route (a pass left out '
+                   'of the route or a doubled last pass is not checked)')
+        elif label is None:
+            why = (f'no {"proposed" if against == "proposal" else "checked"} pass is matched to '
+                   f'your pass {pl}')
+        else:
+            got = cells_by.get(label, {}).get(cid)
+            if got:
+                cell = got[0]
+            elif pc['state'] != 'run':
+                why = (f'the state table is formed for the passes of the along-coil block only '
+                       f'(setup_check.recipe.states_for, setup_check.along_coil); '
+                       f'{names.get(label, label)} has none')
+            else:
+                why = 'the recipe record has no run row for this pass'
+        name = _SPEC[cid][4] + (f', {KEY_WORDS.get(part, part)}' if part else '')
+        ent = _entry(name, pc['state'], label, pl, against, pc['value'], unit, wu,
+                     pc['provenance'], f'setup_check.recipe.plant.cells[{i}].value', cell, part,
+                     no_window=why)
+        ent['plant_cell'] = i
+        ent['sentence'] = entry_sentence(ent, end_words)
+        cells_out.append(ent)
+        if label is not None:
+            for tgt in cells_by.get(label, {}).get(cid) or []:
+                writes.append((tgt, ent))
+    counts = {}
+    for x in [y for r in run_rows for y in r['entries']] + cells_out:
+        counts[x['status']] = counts.get(x['status'], 0) + 1
+    out = {'status': 'COMPUTED', 'not_supplied': False, 'against': against,
+           'against_words': AGAINST_WORDS[against], 'route': plant['route'],
+           'provenance': plant['provenance'],
+           'passes': {'plant': [p[0] for p in plant_list], 'tool': [t[0] for t in tool_list],
+                      'matched': [{'tool': t[0], 'plant': mapping[t[0]]} for t in tool_list
+                                  if t[0] in mapping],
+                      'matched_by': how, 'unmatched_plant': un_p, 'unmatched_tool': un_t},
+           'run_rows': run_rows, 'cells': cells_out, 'counts': counts,
+           'basis': list(COMPARISON_BASIS)}
+    out['full_check'] = _full_check(against, rc)
+    out['sentences'] = _comparison_sentences(out, names)
+    return out, writes
+
+
+STATUS_PLAIN = {'INSIDE_WINDOW': 'inside the window the tool computes',
+                'OUTSIDE_WINDOW': 'outside the window the tool computes',
+                'NO_WINDOW_COMPARED_WITH_THE_PROPOSAL': 'with no window',
+                'NOT_COMPARED_NO_MODEL': 'shown with no model to compare',
+                'NOT_COMPARED_NO_VALUE': 'shown with no value of the tool to compare'}
+
+
+def _tier_window(e_row, rid, part, block):
+    """The window of a plant run row in a propose run: the search's tiers on your pass
+    (``search.entered_route[].checks``, 2.4), each evaluated check a limit of the window."""
+    names = RUN_TIER_CHECKS.get((rid, part)) or RUN_TIER_CHECKS.get(rid)
+    if not names:
+        return None, 'the search has no tier for this value'
+    if not e_row:
+        return None, 'the search did not evaluate your pass'
+    marking = set((block.get('search') or {}).get('marking') or [])
+    lims, why = [], []
+    mill = not set(names) & {'strip_exit_temperature', 'reduction'}
+    for c in e_row.get('checks') or []:
+        if c['check'] == 'mill_limits' and mill:
+            why.append(_strip(c.get('words') or ''))
+            continue
+        if c['check'] not in names:
+            continue
+        if not c.get('evaluated'):
+            why.append(_strip(c.get('words') or ''))
+            continue
+        unit = c.get('unit') or ''
+        lim = c['limit']
+        kind = c['limit_kind']
+        if kind == 'power_curve':
+            kind = 'maximum'
+        lims.append({'limit': lim, 'kind': kind, 'origin': c.get('origin'),
+                     'words': c.get('limit_words') or _strip(c.get('words') or ''),
+                     'marks': c['tier'] in marking, 'unit': 'K' if unit == 'K' else unit,
+                     'tier': c['tier'], 'tier_within': c.get('within')})
+    if not lims:
+        return None, ('; '.join(dict.fromkeys(why)) if why else
+                      'the search has no entered or published limit for this value on your pass')
+    return {'limits': lims}, ''
+
+
+def _full_check(against, rc):
+    if against == 'proposal':
+        return {'status': 'AT_THE_SEARCH_LEVEL',
+                'sentence': ('Your route is evaluated here at the search\'s level only (nominal '
+                             'roll-gap solves with the search\'s tiers). A full check of your '
+                             'route is one more run with "Use my passes" '
+                             '(setup_check.recipe.mode "check_entered") and the same answers; '
+                             'the app offers it.')}
+    if rc.get('mode') == 'propose':
+        return {'status': 'CHECKED_IN_THIS_RESULT',
+                'sentence': ('No proposal was checked in this result, so the set-up check here '
+                             'is of your route: your values are compared with the values it '
+                             'computes for your passes.')}
+    return {'status': 'CHECKED_IN_THIS_RESULT',
+            'sentence': ('Your route is the route the set-up check checks in this result: your '
+                         'values are compared with the values it computes for your passes.')}
+
+
+def _comparison_sentences(out, names):
+    s = []
+    ps = out['passes']
+    if out['against'] == 'proposal' and out['route'] == 'entered':
+        n_p, n_t = len(ps['plant']), len(ps['tool'])
+        if n_p != n_t:
+            s.append(f'Your route has {n_p} passes and the proposal {n_t}: the passes are '
+                     'matched by the nearest exit gauge, one to one'
+                     + (f'; not matched: your {", ".join(ps["unmatched_plant"])}'
+                        if ps['unmatched_plant'] else '') + '.')
+        else:
+            s.append(f'Your route and the proposal both have {n_t} passes: matched in order.')
+    c = out['counts']
+    if c:
+        s.append('Your values beside the tool\'s: ' + ', '.join(
+            f'{n} {STATUS_PLAIN[k]}' for k, n in c.items()) + ' (a comparison, not a verdict).')
+    else:
+        s.append('No value of yours reached a run row or a cell of the record.')
+    s.append(out['full_check']['sentence'])
+    return s
