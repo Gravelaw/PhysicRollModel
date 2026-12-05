@@ -56,7 +56,25 @@ no engine run per candidate. Frames and units: gauges m, stresses Pa, speeds m/s
 at exit, forces N, powers W, temperatures K; a reduction is 1 - exit/entry.
 NOT modelled here: everything the set-up check adds (L26); a profile hand-over between passes
 (O9); a rate term of the flow stress; a friction-against-speed law for aluminium in kerosene
-(the speed windows are per friction end)."""
+(the speed windows are per friction end).
+
+Propose, then check (SPEC27 package 3). In ``band_diagnosis.diagnose`` a ``propose`` run calls
+``prepare`` after ``validate_case`` and before the process inputs: the search runs once on the
+case as the engine would use it (``processed``: the flow stress and friction of the process
+models where the case asks for them), and when it proposes, ``proposed_case`` writes the proposed
+passes as the route of the effective case (``schedule``, ``setup_check.route_labels``; the pass
+under study is the last proposed pass). The set-up check then runs unchanged on that route,
+every pass its own lean sub-state; nothing of the search replaces a row (L26). ``section``
+finishes the block from the stored search: the identity of the search's values with the check's
+(``check_identity``: roll force, main-drive power and reel forces equal, the same arithmetic on
+the same nominal state; the strip exit temperature of the power balance within
+``TEMPERATURE_TOLERANCE_K`` of the engine's pass heating; the same roll-gap model) and the rows
+of the check that find a proposed pass outside a limit the search blocks on
+(``CHECK_DISAGREES_WITH_THE_SEARCH``; the search is not run again). The entered route is kept in
+``entered_route`` and evaluated at the search's level only (O8). A product whose last pass is
+doubled (``reject_register.last_pass_doubled`` 'yes') is proposed to the gauge before doubling,
+the entry gauge of the doubled last pass of the route, which stays the last pass of the proposed
+route (named, not checked); without such a route the block needs input (``_doubled_end``)."""
 import copy
 import json
 import math
@@ -67,6 +85,7 @@ from . import band_products as bpr
 from . import band_signatures as bsig
 from . import bite_tribology as bt
 from . import mill_limits as ml
+from . import reject_register as rr
 from . import schedule_search as sch
 from . import setup_check as sc
 from . import setup_sensitivity as se
@@ -84,9 +103,22 @@ SPLITS = ('equal_reductions_else_margin', 'largest_smallest_margin')
 STATES_FOR = ('last', 'all')
 SEARCH_STATUSES = ('PROPOSED', 'NOT_FOUND_ON_THE_GRID', 'NO_PASS_FROM_THE_STOCK',
                    'NOT_PROPOSED_NEEDS_INPUT')
-SUB_STATUSES = ('NOT_PROPOSED_NEEDS_INPUT',)
+CHECK_DISAGREES = 'CHECK_DISAGREES_WITH_THE_SEARCH'
+SUB_STATUSES = ('NOT_PROPOSED_NEEDS_INPUT', CHECK_DISAGREES)
+IDENTITY_STATUSES = ('AGREES', 'DIFFERS', 'NOT_COMPARED')
+# SPEC27 package 3 (L13): the strip exit temperature of the power balance against the engine's
+# pass heating; measured on the mill-data proposal 7.0e-5 and 8.4e-5 K on the sheet passes and
+# below 1e-8 K on the foil passes (SPEC27 section 0 item 5); ten times the largest, rounded up
+TEMPERATURE_TOLERANCE_K = 1e-3
+PRE_KEY = '_proposal'           # the stored search of a propose run in the effective case only
+# the rows of the set-up check that check what a blocking tier of the search checks
+BLOCKING_ROWS = {'entered_mill_limits': ('mill_force', 'mill_torque', 'mill_power',
+                                         'mill_speed', 'reel_tension_entry',
+                                         'reel_tension_exit'),
+                 'model_range': ('model_domain',), 'herringbone_band': ('herringbone',)}
 WINDOW_STATUSES = ('FOUND', 'NO_LIMIT_UP_TO_THE_END_OF_THE_RANGE', 'NONE_WITHIN',
                    'NOT_FORMED_LAW_REFUSED')
+DOUBLED_NOT_PROPOSED = 'DOUBLED_PASS_NOT_PROPOSED'   # the search stops at the gauge before doubling
 PROPOSED_FLAG = 'RECIPE_PROPOSED'
 NEEDS_INPUT_FLAG = 'RECIPE_NOT_PROPOSED_NEEDS_INPUT'
 FLAGS = (PROPOSED_FLAG, NEEDS_INPUT_FLAG)
@@ -200,8 +232,10 @@ LIMITATIONS = (
     'Speed windows are per friction end at a held gauge and tension; the placeholder law\'s end '
     'rests on an unfitted law; a window does not move the proposed speed and says nothing about '
     'plant speeds (L-RECIPE-05).',
-    'The proposal is not yet run through the set-up check: the tables of the set-up check in '
-    'this result are for the route you entered (L-RECIPE-04).',
+    'In a run of the tool the proposal is checked by the set-up check like an entered route; '
+    'the search\'s own values are nominal states, and where the check disagrees the result says '
+    'so; the route you entered is evaluated at the search\'s level only unless you check it as '
+    'your passes (L-RECIPE-06).',
 )
 
 
@@ -408,6 +442,65 @@ def _interp_ln(points, h1):
     return pts[-1][1]
 
 
+def _doubled_end(case, rc, pid, d_from, missing):
+    """The end of the search for a product whose last pass is doubled (``last_pass_doubled``
+    'yes'; SPEC24 decision 2 and R.5): the entry gauge of the doubled last pass of the route,
+    the gauge before doubling. The tool does not model the doubled pass, so it does not propose
+    it; without a route that ends with the doubled pass the gauge before doubling is not known
+    and is asked for (no default for a mill value, L20). The catalogue's published final-pass
+    entry span is quoted, not used."""
+    from_words = ('you entered material.final_pass_doubled true'
+                  if d_from == 'material.final_pass_doubled'
+                  else 'the catalogue gives the product\'s last pass as doubled')
+    out = {'status': DOUBLED_NOT_PROPOSED, 'last_pass_doubled': 'yes',
+           'last_pass_doubled_from': d_from, 'doubled_label': None,
+           'entry_thickness_m': None, 'exit_thickness_m': None,
+           'catalogue_entry_span_m': None}
+    fp = getattr(bpr.product(pid), 'final_pass', None)
+    span = getattr(fp, 'entry_gauge_m', None)
+    cat = ''
+    if span is not None:
+        out['catalogue_entry_span_m'] = [span.low, span.high]
+        rng = (sc.q(span.low, 'm') if span.low == span.high
+               else f'{sc.q(span.low, "m")} to {sc.q(span.high, "m")}')
+        cat = (f' The catalogue publishes {rng} as this product\'s final-pass entry gauge; that '
+               'is not your mill\'s and is not used.')
+    passes = []
+    if case.get('schedule'):
+        passes, _, _ = sc.route(case, {'route_labels': (case.get('setup_check') or {})
+                                       .get('route_labels')})
+    if not passes:
+        missing.append((f'the gauge entering the doubled last pass ({from_words}; the tool '
+                        'does not propose the doubled pass and stops at the gauge before '
+                        'doubling): a schedule whose route ends with the doubled pass',
+                        'schedule'))
+        out['sentence'] = (f'The product\'s last pass is doubled ({from_words}); the tool does '
+                           'not propose the doubled pass and, without a route that ends with '
+                           'the doubled pass, does not know the gauge before doubling.' + cat)
+        return out
+    last = passes[-1]
+    h0, h1 = last['src']['entry_thickness_m'], last['src']['exit_thickness_m']
+    out.update(doubled_label=last['label'], entry_thickness_m=h0, exit_thickness_m=h1)
+    fin = rc['final_thickness_m']
+    if fin is not None and not abs(fin - h1) <= 1e-9 * max(fin, h1):
+        missing.append((f'a product gauge equal to the exit gauge of the doubled last pass '
+                        f'{last["label"]} ({sc.q(h1, "m")}; you entered {sc.q(fin, "m")})',
+                        'setup_check.recipe.final_thickness_m'))
+    out['sentence'] = (f'The product\'s last pass is doubled ({from_words}); the tool does not '
+                       f'propose the doubled pass: the proposal ends at {sc.q(h0, "m")}, the '
+                       f'gauge entering the doubled pass {last["label"]} of your route '
+                       f'({sc.q(h0, "m")} → {sc.q(h1, "m")}), which the set-up check names and '
+                       'does not check.' + cat)
+    return out
+
+
+def doubled_block(rules):
+    """``doubled_pass`` of the block and the search: present when the product's last pass is
+    doubled (status ``DOUBLED_PASS_NOT_PROPOSED``)."""
+    d = rules.get('doubled')
+    return None if d is None else dict(d)
+
+
 def resolve(case, rc, checked, result=None):
     """The rules of one search from the validated input ``rc`` and the effective case: a dict
     of the values used with their sources, or ``missing`` (plain names and keys). ``checked``:
@@ -423,7 +516,16 @@ def resolve(case, rc, checked, result=None):
                         f'the entry gauge of the first route row ({rows[0]["label"]})')
     else:
         missing.append(('the stock gauge', 'setup_check.recipe.stock_thickness_m'))
-    if rc['final_thickness_m'] is not None:
+    pid = (case.get('setup_check') or {}).get('product') or case['material'].get('product')
+    doubled, d_from = rr.last_pass_doubled(pid, case) if pid else ('not_known', None)
+    if doubled == 'yes':
+        # SPEC27 scope: the search stops at the gauge before doubling and says so
+        out['doubled'] = _doubled_end(case, rc, pid, d_from, missing)
+        if out['doubled']['entry_thickness_m'] is not None:
+            out['final'] = (out['doubled']['entry_thickness_m'],
+                            f'the entry gauge of the doubled last pass of your route '
+                            f'({out["doubled"]["doubled_label"]}): the gauge before doubling')
+    elif rc['final_thickness_m'] is not None:
         out['final'] = (rc['final_thickness_m'], 'entered')
     elif rows:
         out['final'] = (rows[-1]['src']['exit_thickness_m'],
@@ -926,7 +1028,8 @@ class GridSearch:
                     if abs(x - c) <= SNAP_REL * c:
                         g[i] = c
                         break
-        return g
+        # an interior gauge that rounds (or snaps) onto a transfer gauge is that gauge, once
+        return list(dict.fromkeys(g))
 
     def edge(self, a, b, block, marking):
         """(marks, margin, check) of the pass a -> b within the blocking tiers, else None
@@ -1383,8 +1486,7 @@ def entered_route(ev, checked, block):
                                   f', strip exit {sc.q(e["strip_exit_temperature_k"], "K")}')
                                + ('; within every tier the search knows of.' if not out_w else
                                   '; outside ' + '; '.join(out_w) + '.')
-                               + ' At the search\'s level only: the set-up check of this '
-                                 'route is the table above.')
+                               + ' At the search\'s level only.')
         out.append(row)
     return out
 
@@ -1469,18 +1571,41 @@ def search_sentences(search, rules):
     fl = search.get('friction_levels')
     if isinstance(fl, dict) and fl.get('levels'):
         s.append(fl['sentence'])
-    s.append('The tables of the set-up check in this result are for the route you entered; the '
-             'proposed passes are not yet run through them.')
+    if rules.get('doubled') is not None:
+        s.insert(1, rules['doubled']['sentence'])
     return s
 
 
+NOT_CHECKED_HERE = ('The search alone: the proposed passes are not run through the set-up check '
+                    'here (a run of the tool checks them).')
+
+
 # ============================================================================== the block
-def section(case, result, passes, checked):
+def section(case, result, passes, checked, out_passes=None):
     """The ``setup_check.recipe`` block (``case``: the effective case of ``diagnose``;
-    ``passes``, ``checked``: the set-up check's route and checked passes)."""
+    ``passes``, ``checked``: the set-up check's route and checked passes; ``out_passes``: the
+    set-up check's ``passes`` with their rows, None where the table did not finish). In a
+    ``propose`` run of ``diagnose`` the search has already run (``prepare``) and is stored in
+    the effective case: the block is finished from it with the check of the proposal
+    (``finish``). Called without that (the search alone), the search runs here and says that
+    its passes are not checked here."""
     rc = (case.get('setup_check') or {}).get('recipe')
     if rc is None:
         return bproc.not_supplied('setup_check.recipe is null or absent')
+    pre = rc.get(PRE_KEY)
+    if pre is not None:
+        return finish(result, out_passes, pre)
+    out = _block(case, result, rc, checked)
+    s = out.get('search') or {}
+    if s.get('status') == 'PROPOSED':
+        s['sentences'].append(NOT_CHECKED_HERE)
+    json.dumps(out, allow_nan=False)
+    return out
+
+
+def _block(case, result, rc, checked):
+    """The block of package 2 (the search on ``case``), without the words on which route the
+    set-up check's tables are for."""
     out = {'status': STATUS, 'not_supplied': False, 'mode': rc['mode'], 'sub_status': None,
            'search': None, 'inputs_used': None, 'missing': [], 'flags': [],
            'limitations': list(LIMITATIONS), 'provenance': rc['provenance']}
@@ -1491,6 +1616,8 @@ def section(case, result, passes, checked):
         return out
     rules = resolve(case, rc, checked, result)
     out['inputs_used'] = inputs_used(rules, rc)
+    if rules.get('doubled') is not None:
+        out['doubled_pass'] = doubled_block(rules)
     if rules['missing']:
         out.update(sub_status='NOT_PROPOSED_NEEDS_INPUT',
                    missing=[{'what': w, 'key': k} for w, k in rules['missing']],
@@ -1499,6 +1626,8 @@ def section(case, result, passes, checked):
         out['search'] = {'status': 'NOT_PROPOSED_NEEDS_INPUT', 'missing': out['missing'],
                          'sentences': [f'The tool did not propose passes: it needs {names}. '
                                        'The set-up check runs on the route you entered.']}
+        if rules.get('doubled') is not None:
+            out['search']['sentences'].append(rules['doubled']['sentence'])
         json.dumps(out, allow_nan=False)
         return out
     out['search'] = search(case, rules, checked)
@@ -1541,6 +1670,8 @@ def search(case, rules, checked, nominal=None):
     out['grid'] = {'steps': chosen['grid_steps'], 'gauges': grid_of_chosen,
                    'candidates_tried': ev.tried, 'solves': nom.solves}
     out['basis'] = list(BASIS)
+    if rules.get('doubled') is not None:
+        out['doubled_pass'] = doubled_block(rules)
     out['sentences'] = search_sentences(out, rules)
     return out
 
@@ -1642,5 +1773,378 @@ def search_case(case, checked, **recipe):
     rules = resolve(eff, rc, checked)
     inputs_used(rules, rc)
     if rules['missing']:
-        return {'status': 'NOT_PROPOSED_NEEDS_INPUT', 'missing': rules['missing']}
+        out = {'status': 'NOT_PROPOSED_NEEDS_INPUT', 'missing': rules['missing']}
+        if rules.get('doubled') is not None:
+            out['doubled_pass'] = doubled_block(rules)
+        return out
     return search(eff, rules, checked)
+
+
+# ============================================================================== propose, then check
+def needs_processing(case):
+    """True when the process models change the flow stress or the friction the engine uses
+    (``hardening.use_computed_flow_stress``, ``tribology.use_computed_friction``, a logged roll
+    force on the pass under study or a schedule row): the search then runs on the case as the
+    engine would use it (``band_diagnosis`` processes a copy before ``prepare``)."""
+    h, t = case.get('hardening'), case.get('tribology')
+    rows = [case['pass']] + list(case.get('schedule') or [])
+    return bool((h is not None and h.get('use_computed_flow_stress'))
+                or (t is not None and t.get('use_computed_friction'))
+                or any(r.get('measured_roll_force_n') is not None for r in rows))
+
+
+def proposed_label(i, src):
+    """'P1 260→133 µm (proposed)': the pass number and the gauges in the words of
+    ``setup_check.pass_name``."""
+    return f'P{i} {sc.pass_name(None, src).replace(" → ", "→")} (proposed)'
+
+
+def _route_of(case):
+    """(route passes, checked passes) of a validated case: ``setup_check.route`` and the
+    doubled-pass rule of the set-up check (SPEC24 R.5)."""
+    s = case['setup_check']
+    pid = s['product'] or case['material'].get('product')
+    passes, _, _ = sc.route(case, s)
+    doubled, _ = rr.last_pass_doubled(pid, case)
+    return passes, (passes[:-1] if doubled == 'yes' else list(passes))
+
+
+def proposed_case(case, search, doubled_row=None):
+    """The effective case of a ``propose`` run: ``case`` (validated, as entered; not changed)
+    with the proposed passes as its route. ``schedule`` is the proposed passes (labels by
+    ``proposed_label``), each row with the search's gauges, flow stress, friction, tensions and
+    reference speed, exactly the values the search solved; ``pass`` is the last proposed pass
+    (the pass under study; the inputs entered for the pass under study stay with it, SPEC24 A7);
+    ``setup_check.route_labels`` the proposed labels; every pass its own sub-state
+    (``per_pass`` 'all'); ``along_coil.passes`` per ``states_for``. A logged roll force
+    described the entered pass under study and is left out; a computed flow stress or friction
+    is not applied again (the proposed rows carry the values the search used, which came from
+    those models). Returns (case, changes): ``changes`` the plain words of each change beyond
+    the route."""
+    if (case.get('model_options') or {}).get('bite_response_override') is not None:
+        raise ValueError('the roll-gap values supplied from outside (model_options.'
+                         'bite_response_override) describe the pass under study you entered, '
+                         'not a proposed pass')
+    eff = copy.deepcopy(case)
+    rc = eff['setup_check']['recipe']
+    rows = []
+    for p in search['passes']:
+        src = {'entry_thickness_m': p['entry_thickness_m'],
+               'exit_thickness_m': p['exit_thickness_m'],
+               'mean_flow_stress_pa': p['flow_stress']['value_pa'],
+               'friction_coefficient': p['friction']['value'],
+               'entry_tension_pa': p['entry_tension']['value_pa'],
+               'exit_tension_pa': p['exit_tension']['value_pa'],
+               'exit_speed_m_s': p['exit_speed']['value_m_s']}
+        rows.append(dict({'label': proposed_label(p['pass'], src)}, **src))
+    changes = []
+    eff['schedule'] = rows + ([doubled_row] if doubled_row is not None else [])
+    if doubled_row is not None and doubled_row['label'] in {r['label'] for r in rows}:
+        raise ValueError(f'the doubled last pass {doubled_row["label"]} has the label of a '
+                         'proposed pass')
+    eff['pass'] = dict(eff['pass'], **{k: rows[-1][k] for k in sc.SUB_PASS_KEYS})
+    if any(eff['pass'].pop(k, None) is not None for k in bproc.LOGGED_FORCE_KEYS):
+        changes.append('The roll force logged for the pass under study describes the pass you '
+                       'entered, not the last proposed pass: it is not used in the check of '
+                       'the proposal.')
+    s = eff['setup_check']
+    s['route_labels'] = [r['label'] for r in eff['schedule']]
+    if doubled_row is not None:
+        changes.append(f'The doubled last pass of your route, {doubled_row["label"]}, stays the '
+                       'last pass of the route after the proposed passes: the set-up check '
+                       'names it and does not check it.')
+    if s['per_pass'] != 'all':
+        changes.append('Every proposed pass is computed on its own (per_pass is "all" for the '
+                       'check of the proposal).')
+        s['per_pass'] = 'all'
+    want = 'last_checked' if rc['states_for'] == 'last' else 'all'
+    if s.get('along_coil') is not None and s['along_coil']['passes'] != want:
+        changes.append('Along the coil: ' + ('the last proposed pass' if want == 'last_checked'
+                                             else 'every proposed pass')
+                       + ' (setup_check.recipe.states_for).')
+        s['along_coil']['passes'] = want
+    if s.get('sensitivity') is not None and isinstance(s['sensitivity']['passes'], list):
+        changes.append('The sensitivity run names passes of the route you entered: it runs on '
+                       'the last proposed pass.')
+        s['sensitivity']['passes'] = 'last_checked'
+    h = eff.get('hardening')
+    if h is not None and h.get('use_computed_flow_stress'):
+        h['use_computed_flow_stress'] = False
+        changes.append('The work-hardening law is not applied again to the proposed passes: '
+                       'each carries the flow stress the search used.')
+    t = eff.get('tribology')
+    if t is not None and t.get('use_computed_friction'):
+        t['use_computed_friction'] = False
+        changes.append('The friction law is not applied again to the proposed passes: each '
+                       'carries the one friction the search used (the pass under study\'s, from '
+                       'the law).')
+    return eff, changes
+
+
+def entered_route_record(checked):
+    """``recipe.entered_route``: the labels and values of the route you entered."""
+    return {'labels': [p['label'] for p in checked],
+            'rows': [dict({'label': p['label']}, **{k: p['src'].get(k) for k in sc.SUB_PASS_KEYS})
+                     for p in checked]}
+
+
+def prepare(case, processed=None, route_friction=None):
+    """A ``propose`` run before the check (``band_diagnosis.diagnose``, after ``validate_case``
+    and before the process inputs): the search on ``processed`` (the case with the process
+    models applied, ``needs_processing``; else ``case``) and, when it proposes, the effective
+    case of ``proposed_case``. ``route_friction``: the processed case's backed-out frictions
+    (``process.route_friction``), for the friction's source. Returns (effective case, block);
+    the block is stored in the effective case (``PRE_KEY``) for ``section``. Nothing of
+    ``case`` is changed (R6)."""
+    work = processed if processed is not None else copy.deepcopy(case)
+    passes, checked = _route_of(work)
+    res = None if route_friction is None else {'process': {'route_friction': route_friction}}
+    block = _block(work, res, work['setup_check']['recipe'], checked)
+    block['entered_route'] = entered_route_record(checked)
+    eff, checked_ok, changes, reason = copy.deepcopy(case), False, [], None
+    if (block.get('search') or {}).get('status') == 'PROPOSED':
+        try:
+            eff, changes = proposed_case(case, block['search'],
+                                         _doubled_row(case, block, passes))
+            checked_ok = True
+        except bproc.SECTION_ERRORS as exc:
+            reason = bproc.failed('the check of the proposal', exc)['error']
+    pre = {'block': block, 'checked': checked_ok, 'changes': changes, 'reason': reason}
+    eff['setup_check']['recipe'] = dict(eff['setup_check']['recipe'], **{PRE_KEY: pre})
+    return eff, block
+
+
+def _doubled_row(case, block, passes):
+    """The doubled last pass of the route as its schedule row (the keys you entered, the values
+    as the engine uses them in ``passes``), for the route of the proposal; None where the last
+    pass is not doubled."""
+    d = block.get('doubled_pass')
+    if d is None or d.get('doubled_label') is None:
+        return None
+    orig = next(r for r in case['schedule'] if r['label'] == d['doubled_label'])
+    src = next(p['src'] for p in passes if p['label'] == d['doubled_label'])
+    return {k: src.get(k, v) for k, v in orig.items()}
+
+
+def failed_pre(case, exc):
+    """The effective case of a ``propose`` run whose search failed: the route you entered, and
+    the block FAILED (L6)."""
+    eff = copy.deepcopy(case)
+    pre = {'block': bproc.failed('setup_check.recipe', exc), 'checked': False, 'changes': [],
+           'reason': None}
+    eff['setup_check']['recipe'] = dict(eff['setup_check']['recipe'], **{PRE_KEY: pre})
+    return eff
+
+
+def _row_check(row, quantity):
+    for c in (row or {}).get('checks') or []:
+        if c.get('quantity') == quantity and c.get('value') is not None:
+            return c['value']
+    return None
+
+
+def _by(items, label):
+    return next((x for x in items or [] if isinstance(x, dict) and x.get('label') == label), None)
+
+
+def _compare(quantity, words, unit, a, b, tol, path, missing_words):
+    out = {'quantity': quantity, 'words': words, 'unit': unit, 'search': a, 'check': b,
+           'check_from': path, 'tolerance': tol}
+    if a is None or b is None:
+        out.update(status='NOT_COMPARED', difference=None,
+                   reason=missing_words if b is None else 'the search has no value for this '
+                                                          'pass')
+        return out
+    d = a - b
+    out.update(difference=d, status='AGREES' if (d == 0 if tol == 0 else abs(d) <= tol)
+               else 'DIFFERS', reason='')
+    return out
+
+
+def check_identity(search, result, out_passes):
+    """``recipe.check_identity`` (L9, L26): per proposed pass the search's roll force,
+    main-drive power and reel forces against the check's ``mill_force``, ``mill_power`` and
+    ``reel_tension_*`` rows (equal: the same nominal state and the same ``pass_quantities``
+    arithmetic), the strip exit temperature against ``thermal_check.strip_exit_temperatures``
+    (within ``TEMPERATURE_TOLERANCE_K``: the power balance against the engine's pass heating)
+    and the roll-gap model against the per-pass scan's (``schedule_sweep``)."""
+    sp = {p['label']: p for p in out_passes or []}
+    temps = (result.get('thermal_check') or {}).get('strip_exit_temperatures') or []
+    sweep = (result.get('schedule_sweep') or {}).get('rows') or []
+    passes = []
+    for p in search['passes']:
+        src = {'entry_thickness_m': p['entry_thickness_m'],
+               'exit_thickness_m': p['exit_thickness_m']}
+        label = proposed_label(p['pass'], src)
+        entry = sp.get(label)
+        rows = {r['class_id']: r for r in (entry or {}).get('rows') or []}
+        if entry is None:
+            why = ('the set-up check did not finish' if out_passes is None else
+                   'the set-up check has no rows for this pass')
+        else:
+            why = 'the set-up check has no value for it (no mill data sheet entered)'
+        q = [_compare('roll_force', 'roll force', 'N', p.get('force_n'),
+                      _row_check(rows.get('mill_force'), 'separating_force_n'), 0,
+                      'setup_check.passes[].rows mill_force', why),
+             _compare('main_drive_power', 'main-drive power', 'W', p.get('motor_power_w'),
+                      _row_check(rows.get('mill_power'), 'motor_power_w'), 0,
+                      'setup_check.passes[].rows mill_power', why),
+             _compare('entry_reel_force', 'unwind (entry reel) force', 'N',
+                      p['entry_tension']['reel_force_n'],
+                      _row_check(rows.get('reel_tension_entry'), 'entry_reel_tension_n'), 0,
+                      'setup_check.passes[].rows reel_tension_entry', why),
+             _compare('exit_reel_force', 'rewind (exit reel) force', 'N',
+                      p['exit_tension']['reel_force_n'],
+                      _row_check(rows.get('reel_tension_exit'), 'exit_reel_tension_n'), 0,
+                      'setup_check.passes[].rows reel_tension_exit', why)]
+        t = _by(temps, label)
+        tk = p.get('strip_exit_temperature_k')
+        tc = None if t is None or t.get('value') is None else t['value'] + 273.15
+        q.append(_compare('strip_exit_temperature', 'strip exit temperature', 'K', tk, tc,
+                          TEMPERATURE_TOLERANCE_K,
+                          'thermal_check.strip_exit_temperatures',
+                          'the engine has no strip exit temperature for this pass'))
+        sw = _by(sweep, label)
+        m_chk = None if sw is None or 'rejected' in sw else sw.get('bite_model')
+        m = {'quantity': 'roll_gap_model', 'words': 'roll-gap model', 'search': p.get('model'),
+             'check': m_chk, 'check_from': 'schedule_sweep.rows[].bite_model'}
+        if p.get('model') is None or m_chk is None:
+            m.update(status='NOT_COMPARED', reason='the per-pass scan has no roll-gap model '
+                                                   'for this pass')
+        else:
+            m.update(status='AGREES' if m_chk == p['model'] else 'DIFFERS', reason='')
+        q.append(m)
+        st = ('DIFFERS' if any(x['status'] == 'DIFFERS' for x in q) else
+              'AGREES' if any(x['status'] == 'AGREES' for x in q) else 'NOT_COMPARED')
+        passes.append({'pass': p['pass'], 'label': label, 'status': st, 'quantities': q})
+    st = ('DIFFERS' if any(x['status'] == 'DIFFERS' for x in passes) else
+          'AGREES' if any(x['status'] == 'AGREES' for x in passes) else 'NOT_COMPARED')
+    return {'status': st, 'passes': passes,
+            'tolerances': {'roll_force': 'equal', 'main_drive_power': 'equal',
+                           'entry_reel_force': 'equal', 'exit_reel_force': 'equal',
+                           'strip_exit_temperature_k': TEMPERATURE_TOLERANCE_K,
+                           'roll_gap_model': 'the same'},
+            'basis': ['The search and the check solve the same nominal state of each pass and '
+                      'form force, power and reel forces with the same arithmetic '
+                      '(mill_limits.pass_quantities): equal (L13).',
+                      'The search forms the strip exit temperature from the power balance of the '
+                      'nominal state, the engine from the slip dissipation of its pass heating: '
+                      'measured 8.4e-5 K at most on the mill-data proposal (SPEC27 section 0 '
+                      'item 5); the tolerance is 1e-3 K.'],
+            'sentence': identity_sentence(st, passes)}
+
+
+def identity_sentence(status, passes):
+    """One plain sentence per identity status (L2)."""
+    if status == 'AGREES':
+        return ('On every proposed pass the set-up check computed the roll-gap values the search '
+                'did (the same model, roll force, main-drive power and reel forces where the '
+                'check has them, the strip exit temperature within 0.001 K): the proposal and '
+                'its check describe the same passes.')
+    if status == 'DIFFERS':
+        bad = [f'pass {p["pass"]}: ' + ', '.join(
+            f'{x["words"]} ({_q_id(x["search"], x.get("unit"))} in the search, '
+            f'{_q_id(x["check"], x.get("unit"))} in the check)'
+            for x in p['quantities'] if x['status'] == 'DIFFERS')
+            for p in passes if p['status'] == 'DIFFERS']
+        return ('The set-up check computed other values than the search on ' + '; '.join(bad)
+                + '. The check\'s values hold for every row of the check; the search\'s are from '
+                  'its nominal solve.')
+    return ('The search\'s values could not be compared with the check\'s: the set-up check has '
+            'no value for them on any proposed pass.')
+
+
+def _q_id(v, unit):
+    if isinstance(v, str):
+        return STATE_MODEL_WORDS.get(v, v)
+    return sc.q(v, unit)
+
+
+def disagreements(search, result, out_passes):
+    """The rows of the set-up check that find a proposed pass outside a limit the search blocks
+    on (the search's blocking tiers; for a collector foil the engine's strip exit temperature
+    against the published coil limit): ``CHECK_DISAGREES_WITH_THE_SEARCH``, never hidden."""
+    block = set(search['blocking'])
+    sp = {p['label']: p for p in out_passes or []}
+    temps = (result.get('thermal_check') or {}).get('strip_exit_temperatures') or []
+    out = []
+    for p in search['passes']:
+        src = {'entry_thickness_m': p['entry_thickness_m'],
+               'exit_thickness_m': p['exit_thickness_m']}
+        label = proposed_label(p['pass'], src)
+        entry = sp.get(label) or {}
+        for r in entry.get('rows') or []:
+            tier = next((t for t, ids in BLOCKING_ROWS.items() if r['class_id'] in ids), None)
+            if tier in block and r.get('status') in sc.OUTSIDE_STATUSES:
+                out.append({'pass': p['pass'], 'label': label, 'tier': tier,
+                            'class_id': r['class_id'], 'plain_name': r.get('plain_name')
+                            or r['class_id'].replace('_', ' '), 'status': r['status'],
+                            'sentence': r.get('sentence') or ''})
+        t = _by(temps, label)
+        if 'published_product_limit' in block and t is not None and \
+                t.get('value') is not None and t.get('published_high') is not None and \
+                bpr.exceeds_published_maximum(t['value'], t['published_high']):
+            out.append({'pass': p['pass'], 'label': label, 'tier': 'published_product_limit',
+                        'class_id': 'strip_exit_temperature',
+                        'plain_name': 'strip exit temperature', 'status': 'OUTSIDE_LIMIT',
+                        'sentence': f'The engine\'s strip exit temperature of '
+                                    f'{sc.q(t["value"] + 273.15, "K")} is above the published '
+                                    f'coil limit of {sc.q(t["published_high"] + 273.15, "K")}.'})
+    return out
+
+
+def disagree_sentence(rows):
+    names = '; '.join(dict.fromkeys(
+        f'pass {r["pass"]}, {r["plain_name"]}' for r in rows))
+    return (f'The set-up check finds {_count(len(rows), "row", "rows")} of the proposed passes '
+            f'outside a limit the search blocks on ({names}): the check\'s rows hold, they are '
+            'shown in its table, and the search was not run again.')
+
+
+def finish(result, out_passes, pre):
+    """The block of a ``propose`` run from the stored search (``prepare``) and the check of
+    the proposal (``out_passes``: the set-up check's passes; None where the table did not
+    finish)."""
+    out = copy.deepcopy(pre['block'])
+    if out.get('status') == 'FAILED':
+        return out
+    search_ = out.get('search') or {}
+    proposed = search_.get('status') == 'PROPOSED'
+    er = out['entered_route']
+    er['checked_by_the_set_up_check'] = not pre['checked']
+    out['proposal_checked'] = pre['checked']
+    out['check_case_changes'] = list(pre['changes'])
+    sentences = []
+    if pre['checked']:
+        result = result or {}
+        out['check_identity'] = check_identity(search_, result, out_passes)
+        out['disagreements'] = disagreements(search_, result, out_passes)
+        if out['disagreements']:
+            out['sub_status'] = CHECK_DISAGREES
+        out['flags'] = [PROPOSED_FLAG]
+        sentences.append('The set-up check in this result checks the proposed passes, exactly '
+                         'as it checks a route you enter (every pass its own state); nothing of '
+                         'the search replaces a row of it.')
+        er['sentence'] = ('The route you entered is evaluated at the search\'s level only (each '
+                          'row with the search\'s tiers); to check it with the set-up check, run '
+                          'it as your passes.')
+        sentences.append(out['check_identity']['sentence'])
+        if out['disagreements']:
+            sentences.append(disagree_sentence(out['disagreements']))
+        sentences.extend(pre['changes'])
+    else:
+        out['check_identity'] = bproc.not_supplied(
+            'the proposed passes are not checked in this result')
+        out['disagreements'] = []
+        out['flags'] = [f for f in out.get('flags') or [] if f != PROPOSED_FLAG]
+        if proposed:
+            sentences.append('The proposed passes could not be put through the set-up check ('
+                             + _short(pre['reason'] or '', 200) + '); the set-up check in this '
+                             'result is of the route you entered.')
+        else:
+            sentences.append('No passes were proposed, so the set-up check in this result is of '
+                             'the route you entered.')
+        er['sentence'] = 'The route you entered is the route the set-up check checks here.'
+    out['sentences'] = sentences
+    json.dumps(out, allow_nan=False)
+    return out

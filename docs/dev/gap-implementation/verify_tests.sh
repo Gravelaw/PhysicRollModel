@@ -37,7 +37,7 @@ python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_band_rate_temperature tests.test_band_heat_partition tests.test_roll_skin \
   tests.test_band_spray_calibration \
   tests.test_roll_stack_full tests.test_roll_stack_full_refinement tests.test_band_roll_stack_full \
-  tests.test_recipe_rules tests.test_recipe_nominal tests.test_recipe_search tests.test_coil_crown > "$S/e.txt" 2>&1 &
+  tests.test_recipe_rules tests.test_recipe_nominal tests.test_recipe_search tests.test_recipe_check tests.test_coil_crown > "$S/e.txt" 2>&1 &
 python -m unittest tests.test_band_event_position tests.test_band_material_selection \
   tests.test_band_operating_bite_missing tests.test_band_pass_identity tests.test_band_single_source \
   tests.test_band_survey_chatter tests.test_band_survey_guards tests.test_band_survey_own_mill \

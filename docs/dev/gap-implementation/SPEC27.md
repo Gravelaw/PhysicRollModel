@@ -464,6 +464,19 @@ the model-range margin as `min(hi - f, f - lo) / hi`, where the module uses the 
 24 and 48 steps and with `reel_range: 'report_minimum'` the module reproduces this brief's
 numbers exactly.
 
+**A2 (package 3, a doubled last pass).** The scope statement "the search stops at the gauge
+before doubling and says so" holds over the package texts, which did not carry it. As built: when
+`reject_register.last_pass_doubled` is 'yes' the search ends at the entry gauge of the doubled
+last pass of the route (the pass the set-up check names and does not check); the block carries
+`doubled_pass` (`DOUBLED_PASS_NOT_PROPOSED`) and a sentence; the doubled route row is appended
+after the proposed passes so the check keeps every proposed pass. With no route ending with the
+doubled pass the block reads `NOT_PROPOSED_NEEDS_INPUT` (key `schedule`); the catalogue's
+published final-pass entry span is quoted and never used (L20). An entered `final_thickness_m`
+of a doubled product is the product gauge and must equal the exit of the doubled pass. This
+amends 2.1 (`final_thickness_m`), 2.2 ("propose needs stock and final, or a route"), the
+`RECIPE_PROPOSED` sentence, and package 7's "Product gauge" prefilled from the catalogue, which
+needs the same rule. Where the last pass is not known to be doubled nothing changes.
+
 ## Prototypes (planner's; copy, do not import; where they differ from this text, this text holds)
 
 All under `docs/dev/gap-implementation/prototypes/recipe/`. Run from that folder with

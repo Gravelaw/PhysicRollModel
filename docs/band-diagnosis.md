@@ -2145,9 +2145,9 @@ stock gauge to a product gauge (SPEC27 package 2, `physicroll/recipe_search.py`)
 block `setup_check.recipe` has the status `RECIPE_SCREENING_NOT_A_VERDICT`: a screening proposal
 from a model on the rules stated, not a set-up for a mill. Without the section the block reads
 `not_supplied` and nothing else changes; with `mode: "check_entered"` (the default) the search is
-not run. This package proposes; checking the proposed passes with the set-up check is the next
-step (SPEC27 package 3): until then the tables of the set-up check in the same result are for the
-route you entered, and the block says so.
+not run. In a run of the tool the proposed passes are then checked by the set-up check itself
+(SPEC27 package 3, "Propose, then check" below): the tables of the set-up check in the same result
+are for the proposed passes.
 
 **The rules** (the tool's, not a mill's; register L-RECIPE-02). Every pass takes its flow stress
 from the entered route's passes, interpolated in ln(exit gauge) (or from the points you enter, or
@@ -2213,9 +2213,53 @@ and 52 s on the battery-foil example and 1826 solves and 116 s on the mill-data 
 the 72-step retry runs for every tier blocking), measured on a 4-core machine busy with another
 run.
 
-**What it cannot do.** It does not check its proposal with the set-up check (package 3), propose
-a speed from the windows, model a quality limit on speed, see a route between grid gauges, or
-know a mill's own practice beyond the rules entered.
+**Propose, then check** (SPEC27 package 3; register L-RECIPE-06). In a run of the tool
+(`band_diagnosis.diagnose`, either path) the search runs once, before anything else is computed,
+on the case as the engine uses it, and when it proposes, the proposed passes become the route of
+the run: the effective case (`effective_inputs`) has them as its schedule and as
+`setup_check.route_labels`, labelled `P1 260→133 µm (proposed)` and so on, each row with exactly
+the values the search solved (gauges, flow stress, the one friction, tensions, reference speed);
+the pass under study is the last proposed pass. Then the set-up check runs unchanged: every
+proposed pass is its own lean state, the along-coil block (section 3.14.1) runs on the last
+proposed pass (`states_for: "all"`: on every one), and nothing of the search replaces a row of
+the check. `inputs` keeps the case as you entered it. Where the case asks for a computed flow
+stress or friction, the proposed rows already carry the values the search took from those models,
+so they are not applied again; a roll force logged for the entered pass under study is not used;
+each such change is said in the block (`check_case_changes`). One run checks one route: the
+route you entered is kept in `setup_check.recipe.entered_route` and evaluated at the search's
+level only; to check it fully, run it as your passes.
+
+The block compares the search's values with the check's, pass by pass (`check_identity`): the
+roll force, main-drive power and reel forces of the check's mill-limit rows are equal to the
+search's (the same nominal state and the same arithmetic), the strip exit temperature of the
+search's power balance agrees with the engine's pass heating within 0.001 K, and the roll-gap
+model is the same; a difference would read `DIFFERS` with the values, and the check's value holds
+for every row. The check adds what the search does not weigh (chatter, roll contact, the
+thickness budget, flatness, the bending range): read the set-up table of each proposed pass.
+Where a row of the check finds a proposed pass outside a limit the search blocks on (an entered
+mill limit, the published coil limit; the model's range or the herringbone band when you made
+them block), the block reads `CHECK_DISAGREES_WITH_THE_SEARCH` and names the rows; the search is
+not run again. When the search does not propose (an input missing, no route found on the grid)
+the set-up check runs on the route you entered and the block says so. `tests/test_recipe_check.py`
+pins this on two foil passes proposed from 50 µm to 18 µm through the 30 µm transfer gauge.
+
+A product whose last pass is doubled (`last_pass_doubled` "yes": `material.final_pass_doubled`
+true, or the catalogue's household, heavy-duty household, converter, cigarette-liner and blister
+lidding foils) is not proposed to the product gauge: the tool does not model the doubled pass, so
+the search stops at the gauge before doubling, the entry gauge of the doubled last pass of your
+route, and says so (`doubled_pass`, status `DOUBLED_PASS_NOT_PROPOSED`, and a sentence). The
+doubled pass stays the last pass of the proposed route, so the set-up check names it and checks
+the proposed passes before it. An entered `final_thickness_m` is then the exit gauge of the
+doubled pass and must equal it. Without a route that ends with the doubled pass the gauge before
+doubling is not known: the block reads `NOT_PROPOSED_NEEDS_INPUT` naming `schedule`, and the
+catalogue's published final-pass entry span, where it has one, is quoted and not used. A product
+that may be doubled (`either`, `inferred_yes`, `not_published`, as the battery foils) is proposed
+and checked to the product gauge, with its last pass read as "whether the last pass is doubled is
+not entered".
+
+**What it cannot do.** It does not propose a speed from the windows, model a quality limit on
+speed, see a route between grid gauges, know a mill's own practice beyond the rules entered, or
+check the proposed route and the route you entered in one result.
 
 ## 4. How to run
 

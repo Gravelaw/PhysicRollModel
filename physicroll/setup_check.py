@@ -3719,21 +3719,23 @@ def section(case, result, gauge_forces=None, back_out=None):
                         'basis': list(FLATNESS_BASIS)},
            'sensitivity': sensitivity,
            'along_coil': along_coil,
-           # SPEC27 package 2: the recipe, last and in its own guard (L6)
-           'recipe': recipe_block(case, result, passes, checked)}
+           # SPEC27 package 2: the recipe, last and in its own guard (L6); package 3: with the
+           # rows of the check, for the check of a proposed route
+           'recipe': recipe_block(case, result, passes, checked, out_passes)}
     json.dumps(out, allow_nan=False)
     return out
 
 
-def recipe_block(case, result, passes, checked):
+def recipe_block(case, result, passes, checked, out_passes=None):
     """``setup_check.recipe`` (SPEC27 package 2): not supplied without the input, else the
     block of ``recipe_search.section``; an error is the block's FAILED status (L6), never the
-    table's."""
+    table's. ``out_passes`` (package 3): the table's passes with their rows (None where the
+    table did not finish), read by the check of a proposed route."""
     if (case.get('setup_check') or {}).get('recipe') is None:
         return bproc.not_supplied('setup_check.recipe is null or absent')
     from . import recipe_search
     try:
-        return recipe_search.section(case, result, passes, checked)
+        return recipe_search.section(case, result, passes, checked, out_passes)
     except bproc.SECTION_ERRORS as exc:
         return bproc.failed('setup_check.recipe', exc)
 

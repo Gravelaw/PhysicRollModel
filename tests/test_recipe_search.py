@@ -375,6 +375,9 @@ class BatteryFoilTest(unittest.TestCase):
         dp =gs.route(24, rs.DEFAULT_BLOCKING, ('model_range', 'herringbone_band'), retry=False)
         for a, b in zip(dp['gauges_m'], dp['gauges_m'][1:]):
             self.assertFalse(a > 50e-6 * (1 + 1e-9) and b < 50e-6 * (1 - 1e-9))
+        # an interior gauge that rounds onto a transfer gauge is listed once (50 -> 18 µm, 18 steps)
+        self.assertEqual(rs.GridSearch(ev, dict(rules, stock=(50e-6, ''), final=(18e-6, ''),
+                                                transfers=[30e-6]))._grid(18).count(30e-6), 1)
 
     def test_binds_on_the_last_pass_and_its_window(self):
         """L27: every proposed value names what bound it; the speed window with friction held

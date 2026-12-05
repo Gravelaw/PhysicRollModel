@@ -2937,6 +2937,25 @@ def _recipe_checks(eff, result):
         return bp.failed('recipe_checks', exc)
 
 
+def _recipe_proposal(case):
+    """SPEC27 package 3: (effective case, proposed) of a ``propose`` run. The search runs once
+    on the case as the engine would use it (a copy with the process inputs applied when they
+    change the flow stress or friction, ``recipe_search.needs_processing``); when it proposes,
+    the proposed passes are the route of the effective case (``recipe_search.proposed_case``),
+    checked by the set-up check like an entered route. An error is the recipe block's FAILED
+    status and the route you entered is checked (L6); ``case`` is never changed (R6)."""
+    from . import recipe_search
+    try:
+        work, rf = copy.deepcopy(case), None
+        if recipe_search.needs_processing(case):
+            rf = _process_inputs(work, _BiteCache(work), [], _supplied_bite(work)).get(
+                'route_friction')
+        eff, _ = recipe_search.prepare(case, work, rf)
+    except bp.SECTION_ERRORS as exc:
+        return recipe_search.failed_pre(case, exc), False
+    return eff, eff['setup_check']['recipe'][recipe_search.PRE_KEY]['checked']
+
+
 def _setup_check(eff, result, gauge_forces=None, back_out=None):
     """SPEC24 package 4: the reject table per pass from the results above (after the
     credibility marks; reads result sections only; evidence-neutral). An error is the section's
@@ -2957,6 +2976,9 @@ def _setup_check(eff, result, gauge_forces=None, back_out=None):
             # SPEC25 package 2: the coil timeline needs only the case and the route; a fault
             # of the table does not take it down (L6, both ways)
             out['along_coil'] = setup_check.along_coil_block(eff)
+        if (eff['setup_check'].get('recipe') or {}).get('_proposal') is not None:
+            # SPEC27 package 3: a propose run keeps its search when the table fails (L6)
+            out['recipe'] = setup_check.recipe_block(eff, result, None, None)
         return out
 
 
@@ -3991,6 +4013,10 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     if case['model_options']['bite_model'] != 'hitchcock':
         flags.append(f'BITE_MODEL_{case["model_options"]["bite_model"].upper()}')
     eff = copy.deepcopy(case)          # effective inputs (computed values may replace supplied)
+    proposed = False
+    if ((eff.get('setup_check') or {}).get('recipe') or {}).get('mode') == 'propose':
+        # SPEC27 package 3: the recipe's search, and its proposed route as the route checked
+        eff, proposed = _recipe_proposal(case)
     cache = _BiteCache(eff)
     supplied = _supplied_bite(eff)
     process = _process_inputs(eff, cache, flags, supplied)
@@ -4014,6 +4040,11 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
             'pass': eff['pass'], 'schedule': eff['schedule'],
             'note': 'Computed flow stress and/or friction replaced the supplied values; every '
                     'downstream section uses these.'}
+        if proposed:                   # SPEC27 package 3 (a propose run only)
+            result['effective_inputs']['note'] = (
+                'The route the recipe proposed (setup_check.recipe, mode "propose") replaced the '
+                'route and the pass under study (its last pass); the set-up check and every '
+                'section use these. The values you entered are under inputs.')
     result['bite'] = bite.to_dict() if bite is not None else None
     result['bite_error'] = bite_error
     if bite is not None and bp.is_foil_model(bite):
