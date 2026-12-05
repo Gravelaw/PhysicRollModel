@@ -1,9 +1,5 @@
 # SPEC27 — The recipe: propose a set-up per pass and per state of the coil, then check it
 
-> **Draft, not finished and not reviewed.** The planner was stopped on 2026-12-01 while adding the
-> reuse and new-code blocks to packages 2 to 7. Do not build from this brief until it is completed
-> and reviewed.
-
 Repository `/home/user/PhysicRollModel`, branch `claude/rolling-mill-stress-simulation-5kydfq`,
 planned against commit `221bd04` (the merge of pull request 12: Phases 4a and 4b, SPEC26 and the
 interface review are built). Seven work packages, executed one at a time in the order given, each
@@ -153,10 +149,17 @@ a clean result; two readings are never mixed; no internal code in user text. Add
 - **R5 (amended): kept only when entered.** `setup_check.recipe` is added to the validated
   `setup_check` only when the case enters it (the precedent of `tribology.speed_law`, SPEC25 A4 (e),
   and SPEC26 R5), so the `inputs` block of every committed result stays byte-identical. Without it
-  `setup_check.recipe` is `bp.not_supplied('setup_check.recipe is null or absent')` (one added key
-  per result that carries `setup_check`); every row, margin, headline, window and along-coil value
+  `setup_check.recipe` is `bp.not_supplied('setup_check.recipe is null or absent')` in a result
+  whose `setup_check` is supplied (one added key in the set-up, along-coil and forces demos; a
+  `setup_check` that is itself not supplied is unchanged); every row, margin, headline, window and along-coil value
   is unchanged; no score, standing, rank or leader changes; the v1 HTML stays byte-identical.
   `docs/dev/gap-implementation/verify_additive.py` must report added keys only.
+- **Acceptance of a package** (every package has the same four blocks after its design: *Reuse
+  and new*, *Acceptance: tests*, *Documentation*, *Hand back*): its tests pass in the time stated
+  (`python3.12 -m pytest tests/<its modules>`, never the whole suite during a package), the
+  committed artifacts are unchanged but for the keys the package adds (`verify_additive.py`), the
+  register check passes (R7), SPEC24 R.4's end-of-package steps hold, and the hand back is written.
+  A number the hand back cannot reproduce from section 0 is reported, never adjusted to fit.
 - **R6:** nothing of the recipe feeds the tally, a hypothesis or an evidence item; the search never
   changes an entered value of the case (it writes a new route into the effective case of a
   `propose` run only, package 3).
@@ -474,7 +477,7 @@ differs, write the as-built name at the top of the hand-back and use it in every
 If `diagnose(..., path='setup', lean=True)`, `setup_check.along_coil_block` or
 `coil_states.PassStates.solve` is missing, stop and report.
 
-### 1.1 New public helpers (reuse first; nothing existing is renamed or changed)
+### 1.1 Reuse and new: the public helpers (reuse first; nothing existing is renamed or changed)
 
 | new name | file | what it is | reuses |
 |---|---|---|---|
@@ -497,7 +500,7 @@ the power balance; they agree within the power-balance tolerance where the balan
 (section 0 item 5): 7.0e-5 and 8.4e-5 K on the sheet passes, 4e-11 and 3e-9 K on the foil passes. The helper is used by the
 search only; every row of the check keeps the engine's own heating.
 
-### Tests (`tests/test_recipe_nominal.py` new, under 20 s, no `diagnose`)
+### Acceptance: tests (`tests/test_recipe_nominal.py` new, under 20 s, no `diagnose`)
 - `NominalPassStates.state` equals `_BiteCache.state` bit for bit for each named model (same
   cache key, `==`); 'auto' on a sheet pass (260 → 135 µm) gives the sheet model and on a foil pass
   (30 → 18 µm) the foil model, and a pass both refuse raises with both reasons (L2).
@@ -674,7 +677,7 @@ the exit tensions of passes 3 and 4 on the rewind minimum (86.8 MPa on pass 4), 
 to 12 µm the grid route 260 → 110.6 → 47.1 → 21.8 → 12 µm; with every tier blocking 6 passes found
 on the 72-step retry (smallest margin 0.018).
 
-### Tests (`tests/test_recipe_search.py` new, under 50 s; the grid at 24 steps where the pins allow)
+### Acceptance: tests (`tests/test_recipe_search.py` new, under 50 s; the grid at 24 steps where the pins allow)
 - The worked numbers above (gauges to 1e-9 relative: grid points are exact; values to the L13
   tolerance of the nominal solve).
 - Grid refinement (L4): 24, 36 and 48 steps give the same count and the same equal-reduction
@@ -712,15 +715,18 @@ The two worked examples beside section 0 item 3; timings (solves, CPU); any numb
 
 Header: additive (a `propose` run only; nothing changes without `recipe`).
 
-### Design (`recipe_search.proposed_case(case, search)`; called in `band_diagnosis.diagnose` after
-`validate_case` and before `_process_inputs`, only when `setup_check.recipe.mode == 'propose'` and
-the search has `PROPOSED`)
+### Reuse and new
 Reused: `band_diagnosis.diagnose` (`band_diagnosis.py:3851`; the one new call goes after
 `validate_case`, `:398`, and before `_process_inputs`, `:2679`); `setup_check.section`
 (`setup_check.py:3585`), `route` (`:280`), `per_pass_states` (`:2654`), `sub_case` (`:2523`),
 `run_jobs` (`:2600`), `along_coil_block` (`:3722`); `band_width.is_case_pass`
 (`band_width.py:1075`). New: `recipe_search.proposed_case`, the hook, the identity rows
-(`recipe.check_identity`).
+(`recipe.check_identity`), the status `CHECK_DISAGREES_WITH_THE_SEARCH`. No new physics; no change
+to `setup_check.section` beyond the call of package 2.
+
+### Design (`recipe_search.proposed_case(case, search)`; called in `band_diagnosis.diagnose` after
+`validate_case` and before `_process_inputs`, only when `setup_check.recipe.mode == 'propose'` and
+the search has `PROPOSED`)
 
 - The effective case gets `schedule` = the proposed passes (labels `P1 260→107 µm (proposed)` from
   `setup_check.pass_name` words), each row with the search's gauges, flow stress, friction,
@@ -747,7 +753,7 @@ against `thermal_check.strip_exit_temperatures`, and the search's model against 
 pass, the strip exit temperature within 1e-4 K; the tests assert `==` for force and power (the
 same arithmetic, L13) and 1e-3 K for the temperature (ten times the largest measured difference).
 
-### Tests (`tests/test_recipe_check.py` new, under 50 s: the battery-foil fixture at coarse
+### Acceptance: tests (`tests/test_recipe_check.py` new, under 50 s: the battery-foil fixture at coarse
 numerics, two proposed foil passes from 50 µm, two workers)
 - The identity above with the measured tolerances (L13).
 - The proposed route is checked: `setup_check.passes` has one entry per proposed pass, each with
@@ -840,7 +846,7 @@ start, pointwise / kernel), room 45.6 kN to the +400 kN end; trigger radius 152.
 at the placeholder end 5.38 MN at 4 m/s, refused at 0.3, 1, 2 m/s; tail force 2.05 MN at no entry
 tension; heel 9.43 m of entry strip.
 
-### Tests (`tests/test_recipe_record.py` new, under 30 s, from the committed along-coil demo)
+### Acceptance: tests (`tests/test_recipe_record.py` new, under 30 s, from the committed along-coil demo)
 - Every cell of section T.2 present for F2 with its status; every `TODAY` cell's value equals the
   value at its `source` path (exact, L30).
 - The fixed "no model" cells by id with their reasons, whatever is entered (a fixture that enters
@@ -877,11 +883,15 @@ Header: additive (`setup_check.recipe.plant` input; `setup_check.recipe.comparis
 | `cells` | list of 0 to 200 `{pass, state, quantity_id, value, unit, provenance}` | the plant's values per cell; `pass` a route label or `'last'`; `state` and `quantity_id` from section T.2; `unit` must be the cell's SI unit (a mismatch is refused naming both units, L7) |
 | `provenance` | non-empty text | where the values come from (a recipe sheet, a log) |
 
+### Reuse and new
+Reused: `recipe_search` evaluation of the entered route (`search.entered_route`, package 2);
+`recipe_record` cells and `NO_MODEL_CELLS` (package 4); `setup_check.margin_of`
+(`setup_check.py:367`) and `judge` (`:393`) for a value against a window; the unit words of the
+set-up rows. New: `recipe_record.compare` (one helper, L8: a plant value equal to the proposed
+value gives a difference of exactly 0), the pass matching, the validation of `recipe.plant` in
+`recipe_search.validate`, the block `recipe.comparison` and its sentences. No engine call.
+
 ### Comparison (`recipe.comparison`)
-Reused: `recipe_search` evaluation of the entered route (package 2); `setup_check.margin_of`
-(`setup_check.py:367`) and `judge` (`:393`) for a value against a window. New: `recipe_record.
-compare` (one helper, L8: a plant value equal to the proposed value gives a difference of exactly
-0) and the validation of `recipe.plant`.
 
 - **Run rows** (with `route: 'entered'`): the entered route and the proposed route side by side
   pass by pass. Passes are matched by order when the counts agree and by nearest exit gauge
@@ -909,14 +919,19 @@ The eight synthetic plant cells against the F2 table: 2 `INSIDE_WINDOW`, 6
 0 with friction held; no value at the placeholder end, which refuses the pass at thread speed).
 Synthetic, labelled so in the test.
 
-### Tests (`tests/test_recipe_verify.py` new, under 20 s, no engine)
+### Acceptance: tests (`tests/test_recipe_verify.py` new, under 20 s, no engine)
 Every status rendered (L2); a unit mismatch refused; pass matching by order and by gauge; L29: no
 sentence contains "wrong", "should", "correct", "use the proposal" (added to the test's forbidden
 list); a plant value is never written into `inputs` or the effective case.
 
 ### Documentation
 Guide 3.14.y and 13 (what verification is and is not: a side-by-side table and windows from
-entered or published limits, not a validation of either recipe). Register L-RECIPE-09.
+entered or published limits, not a validation of either recipe), 5.3 (the input). Register
+L-RECIPE-09.
+
+### Hand back
+The eight synthetic cells' statuses beside section 0 item 8 (2 inside, 6 no window, one per end);
+the mill-data scenario's run-row comparison (entered S1..F2 against the four proposed passes).
 
 ---
 
@@ -925,15 +940,18 @@ entered or published limits, not a validation of either recipe). Register L-RECI
 Header: additive (HTML of results with `setup_check.recipe` only; every other report
 byte-identical, code against code as SPEC24 A11 (f)).
 
+### Reuse and new
 Reused: `band_report._setup_path_report` (`band_report.py:8111`) and the set-up part's status
 words, marks, colours and margin bars (SPEC24 A11); `ac_takeaways` (`:5337`) for the along-coil
-lines the state table sits beside. New: one function for the part, its CSS added only when the
-part is on the page.
+lines the state table sits beside; the status sentences of packages 2 to 5 (no sentence is
+written twice, L8). New: one function for the part (`band_report._recipe_part`), its CSS added
+only when the part is on the page, the demo of below.
 
+### Design
 Inside the set-up part, first when a recipe exists: (1) the statement "A proposal within the limits
 the tool knows of, from a screening model on the values entered: not a set-up for a mill and not a
-verdict."; (2) the proposed passes: one line per pass "P2 106.8 → 43.8 µm, 58.9 %: ended by
-<binds>; coil limit 4.9 K of room; herringbone band: outside (a screen for hard Al-Mg alloys)",
+verdict."; (2) the proposed passes: one line per pass "P2 133.4 → 68.4 µm, 48.7 %: split in
+equal reductions, at most <headroom> by <binds>; coil limit 20.6 K of room; herringbone band: outside (a screen for hard Al-Mg alloys)",
 the count under each tier set, the friction levels when run; (3) per pass of the record, one table:
 rows the quantities of T.2, columns the states (paper is wide enough; ten columns), each cell the
 value with its mark (computed / needs / no model) and the end spread on a second line; (4) the
@@ -941,7 +959,7 @@ comparison table when the plant's values exist; (5) the out-of-scope list. Statu
 colours from SPEC24 A11; the margin bars of the set-up part are reused for the run rows. No chart
 is added (the along-coil part already draws the timeline, bending and tail).
 
-### Tests (`tests/test_band_report_recipe.py`, under 20 s, from a committed recipe demo)
+### Acceptance: tests (`tests/test_band_report_recipe.py`, under 20 s, from a committed recipe demo)
 Every status renders; no engine token; the not-a-verdict statement first; the out-of-scope list
 present; reports without a recipe byte-identical.
 
@@ -954,6 +972,13 @@ plant: {route: 'entered', cells: <the eight synthetic cells, labelled synthetic>
 along-coil block of the last: about 2.5 to 3.5 min here, 1.5 to 2.5 min unloaded (estimate from
 section 0 items 4, 5, 7; package 3 measures).
 
+### Documentation
+Guide 12 (the part, what it shows, what it does not); the demo listed where the demos are listed.
+
+### Hand back
+The demo's run time measured (CPU and wall, and the load); the report's size against the
+along-coil demo's.
+
 ---
 
 ## Package 7 — App: "Propose passes for me" and the recipe views
@@ -963,13 +988,15 @@ interface review's status (`ux-review-2026-11.md` section 6) first; their invari
 front screen with two cards, the causes path unchanged with its pins, no new step, plain wording
 with units and help, "Don't know" stays null, one card pattern.
 
+### Reuse and new
 Reused: `band_plain.WAYS_IN` (`band_plain.py:9128`), `SETUP_STEPS` (`:9137`), `SETUP_EXAMPLES`
 (`:9138`), `presets` (`:2570`), `setup_view` (`:9537`), `along_coil_view` (`:10402`), `FLAGS`
 (`:4332`), `GLOSSARY` (`:5162`), `ALONG_COIL_ADDED_S` (`:8815`, the pattern for
 `RECIPE_ADDED_S`); page sources `06c_setup.js`, `06d_along.js`, `06b_charts.js`. New:
 `band_plain.recipe_view`, the questions of the choice and the fold, page source `06e_recipe.js`,
-`build.py` run.
+`build.py` run, `RECIPE_ADDED_S`, glossary entries ("proposed pass", "what binds", "no model").
 
+### Design
 - **The choice** (set-up path, "What are you rolling?", above the route question): two options
   "Use my passes" (today, default) and "Propose passes for me". With the second: three questions
   ("Stock gauge", "Product gauge" (filled from the chosen product's catalogue gauge where it has
@@ -1003,7 +1030,7 @@ Reused: `band_plain.WAYS_IN` (`band_plain.py:9128`), `SETUP_STEPS` (`:9137`), `S
 - A worked example on the set-up path: "proposing passes for battery foil, and comparing them with
   the plant's" (the recipe demo).
 
-### Tests (`tests/test_band_app_recipe.py`, under 30 s, one live quick run of a two-pass fixture)
+### Acceptance: tests (`tests/test_band_app_recipe.py`, under 30 s, one live quick run of a two-pass fixture)
 Question-table invariants for the new questions; the causes path's pins unchanged (31 / 44 / 223,
 29, 14, 139); the cards from the committed recipe demo (no engine token, forbidden words, "None");
 chart points equal the result rows (L17); the matrix and the stacked blocks carry the same cells;
@@ -1012,7 +1039,11 @@ before acceptance.
 
 ### Documentation
 `docs/band-app.md` (the choice, the card, the state table, what it can and cannot say); README one
-sentence.
+sentence; register L-APP-15.
+
+### Hand back
+The screenshots (desktop and 390 px) with the reviewer's notes; `RECIPE_ADDED_S` as measured; the
+causes path's pins.
 
 ---
 
@@ -1175,7 +1206,8 @@ docs/limitations.md` must pass after every package.
 |---|---|---|
 | search, one tier set (36 steps) | 553 to 557 nominal solves, 47.6 to 49.8 s here; the battery-foil example's whole default search (greedy count for the record, three tier sets, per-pass details, the entered route) 64.0 s CPU and 813 solves | nominal solves only (`NominalPassStates`, the bite cache); no `diagnose` |
 | further tier sets | 0 new solves (memoised) | — |
-| per-pass detail (headroom, speed windows at two ends) | about 160 solves, 5 s | the same cache |
+| per-pass detail (headroom, speed windows at two ends) | 216 to 226 solves, about 15 s | the same cache |
+| a grid refined to 72 steps (only when the 36-step grid finds no route) | 1605 to 1649 solves, 139 to 166 s | the same cache; runs only for the tier set that needs it |
 | friction levels (opt-in) | one search per level, about 40 to 60 s each | a new cache per level (other friction) |
 | the check of the proposal | one set-up check: main run plus lean sub-states of the other passes (pool), as an entered route (mill-data proposal, four passes: 20.9 s CPU in the main process, 52.4 s wall with two workers here) | `diagnose(path='setup', lean=True)`, `per_pass_states` |
 | the along-coil block, last pass | as SPEC25 A11: 12.7 s added to a quick run, 39.2 s to a detailed run (development machine) | unchanged |
