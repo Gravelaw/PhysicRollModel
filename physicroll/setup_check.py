@@ -68,7 +68,7 @@ from . import strip_shape as ss
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
-        'sensitivity', 'along_coil', 'provenance')
+        'sensitivity', 'along_coil', 'provenance', 'recipe')
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -218,6 +218,10 @@ def validate(section, case):
         raise ValueError(f'setup_check.per_pass_workers must be null or a whole number from 1 '
                          f'to {MAX_WORKERS} (the processes that compute the passes)')
     out['per_pass_workers'] = w
+    # SPEC27 package 2: the recipe, kept in the validated case only when entered (R5)
+    if section.get('recipe') is not None:
+        from . import recipe_search
+        out['recipe'] = recipe_search.validate(section['recipe'], case)
     return out
 
 
@@ -3714,9 +3718,24 @@ def section(case, result, gauge_forces=None, back_out=None):
                         'passes': ctx.flat_passes, 'classes': ctx.flat_classes or [],
                         'basis': list(FLATNESS_BASIS)},
            'sensitivity': sensitivity,
-           'along_coil': along_coil}
+           'along_coil': along_coil,
+           # SPEC27 package 2: the recipe, last and in its own guard (L6)
+           'recipe': recipe_block(case, result, passes, checked)}
     json.dumps(out, allow_nan=False)
     return out
+
+
+def recipe_block(case, result, passes, checked):
+    """``setup_check.recipe`` (SPEC27 package 2): not supplied without the input, else the
+    block of ``recipe_search.section``; an error is the block's FAILED status (L6), never the
+    table's."""
+    if (case.get('setup_check') or {}).get('recipe') is None:
+        return bproc.not_supplied('setup_check.recipe is null or absent')
+    from . import recipe_search
+    try:
+        return recipe_search.section(case, result, passes, checked)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.recipe', exc)
 
 
 def along_coil_block(case, checked=None, ctx=None):

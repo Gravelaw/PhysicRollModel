@@ -5112,6 +5112,14 @@ FLAGS = {
     'FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE': (
         'No published pinhole limit was found for this final gauge in at least one standard.',
         'Agree the pinhole limit with the customer; no limit is assumed.'),
+    # SPEC27 package 2: the recipe's pass search (a screening proposal, not a set-up)
+    'RECIPE_PROPOSED': (
+        'The tool proposed the passes from the stock gauge to the product gauge.',
+        'Read the proposed passes and what binds each value; the proposal is not yet run '
+        'through the set-up check.'),
+    'RECIPE_NOT_PROPOSED_NEEDS_INPUT': (
+        'No passes were proposed: an input the search needs is not entered.',
+        'Enter the inputs the recipe block names; nothing is assumed in their place.'),
     # SPEC24 package 4: the set-up check (a table of margins, not a verdict)
     'SET_UP_CHECKED': (
         'The set-up was checked against the product\'s published limits, pass by pass.',

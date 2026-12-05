@@ -26575,6 +26575,11 @@
       "status": "SINGLE_STAND_SCREEN"
     },
     "provenance": "synthetic demonstration of the set-up check with logged roll forces in place of friction: the set-up demo route S1 to F2 with F2 as the pass under study, every pass on a logged force (the screw loads the tool computes for the set-up demo at friction 0.03, rounded to three figures; not a mill)",
+    "recipe": {
+      "not_supplied": true,
+      "reason": "setup_check.recipe is null or absent",
+      "status": "NOT_SUPPLIED"
+    },
     "route": {
       "case_pass_label": "F2 0.030->0.018 mm (plant pass 2, final)",
       "case_pass_status": "CASE_PASS_IN_ROUTE",

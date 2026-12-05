@@ -2138,6 +2138,85 @@ tail only, over 15 m of strip: with the gap open the gauge leaves it between 10 
 entry tension, with the work rolls touching it stays within it down to no entry tension. The
 placeholder end is refused at the tail speed of 0.3 m/s at every tension.
 
+### 3.14.2 A recipe: proposed and checked
+
+With `setup_check.recipe` (section 5.3) and `mode: "propose"` the tool proposes the passes from a
+stock gauge to a product gauge (SPEC27 package 2, `physicroll/recipe_search.py`). The result
+block `setup_check.recipe` has the status `RECIPE_SCREENING_NOT_A_VERDICT`: a screening proposal
+from a model on the rules stated, not a set-up for a mill. Without the section the block reads
+`not_supplied` and nothing else changes; with `mode: "check_entered"` (the default) the search is
+not run. This package proposes; checking the proposed passes with the set-up check is the next
+step (SPEC27 package 3): until then the tables of the set-up check in the same result are for the
+route you entered, and the block says so.
+
+**The rules** (the tool's, not a mill's; register L-RECIPE-02). Every pass takes its flow stress
+from the entered route's passes, interpolated in ln(exit gauge) (or from the points you enter, or
+from the entered work-hardening law), one friction (the case pass's, or the route's first
+friction backed out of a logged force), its entry and exit tension as shares of its flow stress
+(entered, else those of the route row with the nearest exit gauge) and its exit speed from the
+route by gauge. A tension that falls outside an entered reel range is moved onto the reel's end
+(`reel_range: "move_tension"`, the default) and says so; that check is then set by the rule and
+left out of the margins. With `"report_minimum"` the rule's tension is kept and the pass reads
+below the entered minimum, as the plant's own foil passes do. A reduction is at most 0.60 (two
+mill listings) and at least 0.02. A rule that has no source (no route, nothing entered) reads
+"needs your input" with its key (`RECIPE_NOT_PROPOSED_NEEDS_INPUT`); nothing is assumed.
+
+**The tiers** (register L-RECIPE-04). The roll gap giving a state always blocks. The entered mill
+limits (force, torque, power curve, roll surface speed, reel ranges; with the entered drive
+efficiency) and the published product limit (the 80 °C coil limit of the battery collector
+foils) block by default. The roll-gap model's range (0.9 to 2.3 kN/mm on foil) and the
+herringbone band (0.40 reduction) mark: a pass outside them is listed with the mark, never
+hidden, unless `blocking` names them. The count is shown for the chosen tiers, the default and
+every tier together.
+
+**The search** (register L-RECIPE-03). A log gauge grid (36 steps by default, with every
+transfer gauge you enter on it and never skipped); for each pass a nominal roll-gap solve
+(`band_diagnosis.NominalPassStates`, L-RECIPE-01); fewest passes first, then the largest
+smallest margin over the blocking tiers (a temperature ranked against the room from the strip's
+entry temperature to the limit; the result gives the room in K). When no route is found the grid
+is refined once to twice its steps; "not found on the grid" is never "no route exists". The
+proposal is equal reductions per segment between the transfer gauges when every pass of that
+split is within the blocking tiers, else the grid route (`split`).
+
+**What binds each value.** Every proposed value has `binds`: the gauges (the split rule, a
+transfer gauge you entered), the reduction headroom from the pass's entry gauge (the largest
+reduction within the blocking tiers and what ends it), the friction, the flow stress, each
+tension (the share rule or the reel end it was moved onto, with how far that lies from one
+plant's practice of 0.18 to 0.44 of the strength) and the speed. Each pass names its tightest
+check per tier and the marks outside a marking tier.
+
+**Speed windows** (register L-RECIPE-05). Per pass and per friction end of the sensitivity run
+(friction held; the placeholder law; an entered law) the lowest and highest exit speed from 0.3
+to 40 m/s within the blocking tiers, gauge and tensions held, and what ends each side. A window
+is reported, never used to move the speed, and says nothing about plant speeds: no quality limit
+on speed is modelled.
+
+**The plant's own route** is put through the same evaluation (`search.entered_route`): each
+route row with the same tiers, at the search's level only. With `friction_levels` the search
+runs again at the friction times each factor and says the count rests on it.
+
+**Worked examples** (stock 260 µm, product 18 µm, the tension shares entered as 0.20 and 0.23;
+`tests/test_recipe_search.py`). Battery-foil example: 4 passes in equal reductions, 260 → 133.4 →
+68.4 → 35.1 → 18 µm, roll force 858, 921, 1291 and 2389 kN, strip exit 55.2, 59.4, 65.6 and
+75.3 °C, smallest margin 0.119 (the coil limit on pass 4, 4.7 K of room), the herringbone band
+marked on every pass; with every tier blocking 6 passes in equal reductions of 35.9 %. With
+friction held and no mill data sheet no window has an entered or published limit up to 40 m/s.
+Mill-data scenario: the same 4 passes, roll force 1017, 977, 1256 and 1557 kN, strip exit 55.8,
+59.8, 65.5 and 74.4 °C; the tensions of passes 1 and 2 moved onto the reel maxima and the exit
+tensions of passes 3 and 4 onto the rewind minimum (86.8 MPa on pass 4, 0.48 of the flow
+stress, above one plant's practice); smallest margin 0.141 (the coil limit on pass 4). Its speed
+windows with friction held end at 23.5 m/s on pass 1 (the entered power curve) and at 27.3, 30.1
+and 35.9 m/s on passes 2 to 4 (the entered 25 m/s roll surface speed, reached at a higher exit
+speed through the forward slip). With the default tension shares (those of the nearest route
+row) the numbers differ. One search on the 36-step grid with its per-pass details took 795 nominal solves
+and 52 s on the battery-foil example and 1826 solves and 116 s on the mill-data scenario (where
+the 72-step retry runs for every tier blocking), measured on a 4-core machine busy with another
+run.
+
+**What it cannot do.** It does not check its proposal with the set-up check (package 3), propose
+a speed from the windows, model a quality limit on speed, see a route between grid gauges, or
+know a mill's own practice beyond the rules entered.
+
 ## 4. How to run
 
 ```
@@ -2460,6 +2539,7 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `disturbances` | null or an object of shares, each null or in (0, 0.5] (0.02 is 2 %; a zero is refused): `flow_stress_fraction` (null: 2 %, a typical hardness variation from the literature), `stock_thickness_fraction` (null: 5 % for a foil product, from one foil producer's stock; none for strip), `friction_fraction`, `entry_tension_fraction`, `exit_tension_fraction`, `exit_speed_fraction` (null: not assessed, "needs your value"), `entry_thickness_fraction` (null: as the passes before leave it; entered: the measured entry-gauge variation of the pass under study, used there instead), `provenance` (optional) | coil records of hardness and stock gauge; tension and speed logs; the speed ramp at the head and tail |
 | `sensitivity` | null (Part B not run) or an object (SPEC24 package 7, section 3.14 "What moves it"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels), `settings` (null: all twelve; or a list of `exit_speed`, `entry_tension`, `exit_tension`, `reduction`, `oil_inlet_temperature`, `bending`, `work_roll_camber`, `spray_level`, `coolant_temperature`, `work_roll_radius`, `roll_roughness`, `coil_start_temperature`), `workers` (null: `min(4, cores)`, or 1 to 8; never changes a number); the steps are fixed | - |
 | `along_coil` | null (the block is not supplied) or an object (SPEC25 package 2, section 3.14.1 "Along the coil"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels in rolling order), `thread_speed_m_s` (0, 5], `thread_length_m` (0, 1000] (strip run at thread speed before tension comes on: the gap to the reel plus the wraps), `tension_on_time_s` [0, 600], the ramps as a rate `ramp_up_m_s2`, `ramp_down_m_s2` (0, 10] or a time `ramp_up_time_s`, `ramp_down_time_s` (0, 1000] (one of the two per ramp), `tail_speed_m_s` (0, 5], `tail_length_m` [0, 5000], `heel_wraps` [0, 1000], `entry_coil_radius_m` (above the entry core; the entry coil of the first pass of `passes`; null: half of `kinematics.entry_coil_diameter_m` when that pass is the pass under study), `entry_core_radius_m`, `exit_core_radius_m` (above 0; null: `foil_gauge_control.reels.<side>.core_radius_m` when entered), `roll_start` (`"cold"` default or `"steady"`) and `inertia_compensation_error_fraction` [0, 1] (the share of the inertia force a reel's compensation leaves, read by the reels, SPEC25 package 5; null: the reels show one listing's stated band beside the uncompensated error), `bearing_oil_film` (null: off; or an object, SPEC25 package 4: `form` `"saturating"` with `a_m` (0, 1e-3] and `b_m_s_per_n` above 0, or `"speed_curve_times_force_modifier"` with `speed_curve` 2 to 20 points `{roll_surface_speed_m_s, film_m}` with the speeds increasing, `force_modifier` 2 to 20 points `{force_n, factor}` with the forces increasing and the factor 1 at `zeroing_force_n` (above 0); every point above zero; the keys of the other form null; `provenance` required), `provenance` (required). Every value is null unless entered: none has a default that stands for your mill | m/s, m, s, m/s2, wraps | the mill's thread and ramp settings (level-2 or drive set-points), the tail and heel practice, the spool cores and the coil sizes |
+| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (above 8 µm to 10 mm, below the stock; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null; reserved), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback

@@ -286,9 +286,9 @@ Prototypes: `docs/dev/gap-implementation/prototypes/recipe/` (outputs beside eac
 
    | blocking | fewest passes | the grid route [µm] (smallest margin) | the proposal (default split) | marks outside the proposal | smallest margin of the proposal |
    |---|---|---|---|---|---|
-   | E+P (default) | 4 | 260 → 115.0 → 59.0 → 32.6 → 18 (0.249) | equal reductions: 260 → 133.4 → 68.4 → 35.1 → 18 | 4 (herringbone band) | 0.141 (coil limit, pass 4) |
-   | E+P+M | 4 | 260 → 115.0 → 59.0 → 35.1 → 18 (0.141) | the same | 4 | 0.141 |
-   | E+P+M+H | 6, **not found on the 36-step grid**, found on 72 steps | 260 → 172.9 → 115.0 → 73.7 → 47.2 → 29.2 → 18 (0.018) | the grid route (the equal split's last pass, 28.1 → 18 µm, is below the model range's 0.9 kN/mm) | 0 | 0.018 |
+   | E+P (default) | 4 | 260 → 154.7 → 68.4 → 32.6 → 18 (0.245, the entered rewind maximum once the exit tension sits on the minimum; as built, amendment A1) | equal reductions: 260 → 133.4 → 68.4 → 35.1 → 18 | 4 (herringbone band) | 0.141 (coil limit, pass 4) |
+   | E+P+M | 4 | 260 → 154.7 → 68.4 → 32.6 → 18 (0.245; as built, A1; the prototype had 260 → 115.0 → 59.0 → 35.1 → 18, 0.141, not traced separately) | the same | 4 | 0.141 |
+   | E+P+M+H | 6, **not found on the 36-step grid**, found on 72 steps | 260 → 166.6 → 102.9 → 71.0 → 45.5 → 29.2 → 18 (0.044, the herringbone band at 38.25 %; as built, A1) | the grid route (the equal split's last pass, 28.1 → 18 µm, is below the model range's 0.9 kN/mm) | 0 | 0.044 |
 
    Per proposed pass (default): models sheet, sheet, foil, foil; force 1017, 977, 1256, 1557 kN
    (0.85, 0.81, 1.05, 1.30 kN/mm) against the entered 5.97 MN; motor power 263, 186, 149, 71 kW
@@ -321,7 +321,7 @@ Prototypes: `docs/dev/gap-implementation/prototypes/recipe/` (outputs beside eac
    even on 72 steps.
 
    *Grid refinement* (L4; blocking E+P): the count is 4 at 24, 36 and 48 steps; the grid route's
-   smallest margin is 0.206, 0.249 and 0.222 (the optimum lies between grid gauges); the default
+   smallest margin is 0.206, 0.245 (as built, A1) and 0.222 (the optimum lies between grid gauges); the default
    proposal (equal reductions) does not depend on the grid. *Friction level* (P4R 4.4, opt-in):
    at 0.02, 3 passes (260 → 106.8 → 43.8 → 18 µm) with E+P blocking, and **none found even on
    72 steps** with the model's range blocking too (at the lower friction every foil pass into
@@ -450,6 +450,19 @@ Prototypes: `docs/dev/gap-implementation/prototypes/recipe/` (outputs beside eac
    recipe takes the timeline's coil, as SPEC25 did.
 
 ---
+
+## Amendments (as built)
+
+**A1 (package 2, mill-data scenario).** Four numbers of section 0 item 3 and of the package 2
+worked example were the prototype's and are replaced by the module's, after both were run side by
+side. Two causes, both the prototype's: (a) it took **both** ends of a reel range out of the
+margins once a tension was moved onto one end, where rule 2.2 takes out only the end the tension
+was moved onto; with the exit tension on the rewind minimum the rewind maximum still counts, and
+its margin (0.2455, the width of the entered reel range) caps the 36-step grid route; (b) it formed
+the model-range margin as `min(hi - f, f - lo) / hi`, where the module uses the set-up check's
+`margin_of` (L-SET-02). The proposals, their forces, temperatures and the 0.141 are unchanged; on
+24 and 48 steps and with `reel_range: 'report_minimum'` the module reproduces this brief's
+numbers exactly.
 
 ## Prototypes (planner's; copy, do not import; where they differ from this text, this text holds)
 
@@ -675,7 +688,7 @@ blocking 6 passes in equal reductions of 35.9 %. Mill-data scenario:
 the exit tensions of passes 3 and 4 on the rewind minimum (86.8 MPa on pass 4), smallest margin
 0.141 (the coil limit on pass 4); with the 50 µm transfer gauge 260 → 114.0 → 50 → 30 → 18 µm;
 to 12 µm the grid route 260 → 110.6 → 47.1 → 21.8 → 12 µm; with every tier blocking 6 passes found
-on the 72-step retry (smallest margin 0.018).
+on the 72-step retry (smallest margin 0.044; as built, A1).
 
 ### Acceptance: tests (`tests/test_recipe_search.py` new, under 50 s; the grid at 24 steps where the pins allow)
 - The worked numbers above (gauges to 1e-9 relative: grid points are exact; values to the L13
