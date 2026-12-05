@@ -289,30 +289,33 @@ Method: every record of categories (a), (b) and (c) (254) was perturbed on each 
 
 | effect on at least one example | records |
 |---|---|
-| a hypothesis score changes | 48 |
-| a standing changes | 6 |
-| the order of the shortlist changes | 21 |
-| the leading cause changes | 4 |
-| no score changes at factor 2 or 0.5 (executed on the examples) | 0 |
+| a hypothesis score changes | 56 |
+| a standing changes | 8 |
+| the order of the shortlist changes | 28 |
+| the leading cause changes | 6 |
+| no score changes at factor 2 or 0.5 (executed on the examples) | 160 |
 
-### Records that changed the leading cause (4 records, 6 cases)
+### Records that changed the leading cause (6 records, 9 cases)
 
 | id | formula | example | factor | leader before | leader after |
 |---|---|---|---|---|---|
 | EQ-043 | h = background_htc + spray_mean_htc * weight(z,t)                      | lengthwise_bands | 2 | nozzle_thermal_stripe | cooling_zone_switching_transient |
 | EQ-044 | W_eff = 2*standoff*tan(angle/2)*cos(offset) | battery_foil | 2 | nozzle_thermal_stripe | cooling_zone_switching_transient |
 | EQ-044 | W_eff = 2*standoff*tan(angle/2)*cos(offset) | mill_data | 2 | nozzle_thermal_stripe | cooling_zone_switching_transient |
+| EQ-075 | \|dh\| = (n*dR_peak - 2*C(2b)*dP'_max)/(1 + 2*C(2b)*Q) | lengthwise_bands | 0.5 | nozzle_thermal_stripe | cooling_zone_switching_transient |
+| EQ-273 | w_pl = (2/sqrt(3))*Y_mean*ln(h_entry/h_exit)        [D]   (homogeneous | lengthwise_bands | 0.5 | nozzle_thermal_stripe | cooling_zone_switching_transient, nozzle_thermal_stripe |
+| EQ-369 | f = u_x/V_r - 1 | lengthwise_bands | 1.05 | nozzle_thermal_stripe | cooling_zone_switching_transient |
 | EQ-369 | f = u_x/V_r - 1 | lengthwise_bands | 2 | nozzle_thermal_stripe | cooling_zone_switching_transient |
 | EQ-391 | W_eff = W*cos(offset) | battery_foil | 2 | nozzle_thermal_stripe | cooling_zone_switching_transient |
 | EQ-391 | W_eff = W*cos(offset) | mill_data | 2 | nozzle_thermal_stripe | cooling_zone_switching_transient |
 
-A 5 % change was enough to move a score or standing for 0 records: none.
+A 5 % change was enough to move a score or standing for 8 records: EQ-071, EQ-191, EQ-244, EQ-347, EQ-369, EQ-385, EQ-388, EQ-389.
 
-The 0 records that run on these examples but moved no score at 2 or 0.5 feed the cards and the report, not the ranking. The result sections they move (first pass and this pass; number of these records moving each): .
+The 160 records that run on these examples but moved no score at 2 or 0.5 feed the cards and the report, not the ranking. The result sections they move (first pass and this pass; number of these records moving each): width 101, measurement 45, flags 40, gauge_control 33, mill_limits 26, foil_regime 23, levers 21, hypotheses 17, process 14, drive 13, chatter 11, schedule_sweep 9.
 
 Per record and example, `equations.csv` column `shortlist_effect` says which of score, standing, order, leader moved; `equations.json` keeps the before/after score, standing and rank of every hypothesis that moved.
 
-Not complete: 216 records lack a factor-2 or 0.5 run on some example (EQ-002, EQ-004, EQ-006, EQ-007, EQ-010, EQ-017, EQ-026, EQ-027, EQ-030, EQ-031, EQ-032, EQ-034, EQ-035, EQ-036, EQ-038, EQ-039, EQ-040, EQ-041, EQ-042, EQ-043, EQ-044, EQ-046, EQ-047, EQ-048, EQ-049, EQ-057, EQ-058, EQ-059, EQ-060, EQ-063, EQ-064, EQ-065, EQ-067, EQ-068, EQ-069, EQ-070, EQ-071, EQ-072, EQ-074, EQ-075); runs that failed or timed out: 4.
+Not complete: 0 records lack a factor-2 or 0.5 run on some example (); runs that failed or timed out: 16.
 
 **Limits.** Six synthetic examples, four of them lengthwise cases on nearly the same battery-foil pass; a factor of 2 or 0.5 on one relation is a probe of whether the ranking can react, not an uncertainty estimate. A relation that moves no score here can still move one in a case whose observations sit near its thresholds.
 

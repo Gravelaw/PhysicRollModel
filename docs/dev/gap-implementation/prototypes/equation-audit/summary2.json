@@ -2,10 +2,10 @@
  "records_abc": 254,
  "executed_on_examples": 216,
  "can_move": {
-  "score": 48,
-  "standing": 6,
-  "order": 21,
-  "leader": 4
+  "score": 56,
+  "standing": 8,
+  "order": 28,
+  "leader": 6
  },
  "can_move_ids": {
   "score": [
@@ -13,6 +13,7 @@
    "EQ-032",
    "EQ-035",
    "EQ-036",
+   "EQ-038",
    "EQ-039",
    "EQ-040",
    "EQ-042",
@@ -26,8 +27,11 @@
    "EQ-069",
    "EQ-071",
    "EQ-072",
+   "EQ-075",
    "EQ-076",
    "EQ-079",
+   "EQ-081",
+   "EQ-086",
    "EQ-096",
    "EQ-098",
    "EQ-191",
@@ -36,8 +40,10 @@
    "EQ-259",
    "EQ-260",
    "EQ-261",
+   "EQ-262",
    "EQ-263",
    "EQ-267",
+   "EQ-268",
    "EQ-273",
    "EQ-274",
    "EQ-275",
@@ -45,7 +51,9 @@
    "EQ-347",
    "EQ-348",
    "EQ-350",
+   "EQ-353",
    "EQ-356",
+   "EQ-358",
    "EQ-360",
    "EQ-369",
    "EQ-371",
@@ -63,25 +71,34 @@
    "EQ-036",
    "EQ-043",
    "EQ-044",
+   "EQ-075",
+   "EQ-273",
    "EQ-369",
    "EQ-391"
   ],
   "order": [
+   "EQ-031",
    "EQ-032",
    "EQ-035",
    "EQ-036",
+   "EQ-038",
    "EQ-043",
    "EQ-044",
+   "EQ-075",
    "EQ-259",
    "EQ-260",
    "EQ-263",
+   "EQ-267",
    "EQ-273",
    "EQ-274",
    "EQ-275",
    "EQ-347",
    "EQ-348",
+   "EQ-353",
    "EQ-356",
    "EQ-369",
+   "EQ-371",
+   "EQ-375",
    "EQ-377",
    "EQ-378",
    "EQ-384",
@@ -92,6 +109,8 @@
   "leader": [
    "EQ-043",
    "EQ-044",
+   "EQ-075",
+   "EQ-273",
    "EQ-369",
    "EQ-391"
   ]
@@ -134,10 +153,47 @@
    ]
   },
   {
+   "id": "EQ-075",
+   "formula": "|dh| = (n*dR_peak - 2*C(2b)*dP'_max)/(1 + 2*C(2b)*Q)",
+   "example": "lengthwise_bands",
+   "factor": "0.5",
+   "before": [
+    "nozzle_thermal_stripe"
+   ],
+   "after": [
+    "cooling_zone_switching_transient"
+   ]
+  },
+  {
+   "id": "EQ-273",
+   "formula": "w_pl = (2/sqrt(3))*Y_mean*ln(h_entry/h_exit)        [D]   (homogeneous, no redundant shear)",
+   "example": "lengthwise_bands",
+   "factor": "0.5",
+   "before": [
+    "nozzle_thermal_stripe"
+   ],
+   "after": [
+    "cooling_zone_switching_transient",
+    "nozzle_thermal_stripe"
+   ]
+  },
+  {
    "id": "EQ-369",
    "formula": "f = u_x/V_r - 1",
    "example": "lengthwise_bands",
    "factor": "2",
+   "before": [
+    "nozzle_thermal_stripe"
+   ],
+   "after": [
+    "cooling_zone_switching_transient"
+   ]
+  },
+  {
+   "id": "EQ-369",
+   "formula": "f = u_x/V_r - 1",
+   "example": "lengthwise_bands",
+   "factor": "1.05",
    "before": [
     "nozzle_thermal_stripe"
    ],
@@ -170,10 +226,8 @@
    ]
   }
  ],
- "no_score_at_2_or_0.5": 0,
- "no_score_ids": [],
- "no_score_sections": [],
- "incomplete": [
+ "no_score_at_2_or_0.5": 160,
+ "no_score_ids": [
   "EQ-002",
   "EQ-004",
   "EQ-006",
@@ -183,56 +237,31 @@
   "EQ-026",
   "EQ-027",
   "EQ-030",
-  "EQ-031",
-  "EQ-032",
   "EQ-034",
-  "EQ-035",
-  "EQ-036",
-  "EQ-038",
-  "EQ-039",
-  "EQ-040",
   "EQ-041",
-  "EQ-042",
-  "EQ-043",
-  "EQ-044",
   "EQ-046",
-  "EQ-047",
-  "EQ-048",
-  "EQ-049",
   "EQ-057",
   "EQ-058",
   "EQ-059",
   "EQ-060",
-  "EQ-063",
   "EQ-064",
-  "EQ-065",
   "EQ-067",
   "EQ-068",
-  "EQ-069",
   "EQ-070",
-  "EQ-071",
-  "EQ-072",
   "EQ-074",
-  "EQ-075",
-  "EQ-076",
   "EQ-077",
-  "EQ-079",
   "EQ-080",
-  "EQ-081",
   "EQ-082",
   "EQ-083",
   "EQ-084",
   "EQ-085",
-  "EQ-086",
   "EQ-087",
   "EQ-089",
   "EQ-090",
   "EQ-091",
   "EQ-092",
   "EQ-094",
-  "EQ-096",
   "EQ-097",
-  "EQ-098",
   "EQ-099",
   "EQ-100",
   "EQ-116",
@@ -283,7 +312,6 @@
   "EQ-171",
   "EQ-172",
   "EQ-190",
-  "EQ-191",
   "EQ-192",
   "EQ-193",
   "EQ-194",
@@ -307,27 +335,15 @@
   "EQ-240",
   "EQ-242",
   "EQ-243",
-  "EQ-244",
-  "EQ-245",
   "EQ-248",
   "EQ-250",
   "EQ-254",
   "EQ-255",
   "EQ-257",
   "EQ-258",
-  "EQ-259",
-  "EQ-260",
-  "EQ-261",
-  "EQ-262",
-  "EQ-263",
   "EQ-264",
   "EQ-265",
   "EQ-266",
-  "EQ-267",
-  "EQ-268",
-  "EQ-273",
-  "EQ-274",
-  "EQ-275",
   "EQ-276",
   "EQ-277",
   "EQ-278",
@@ -351,39 +367,21 @@
   "EQ-315",
   "EQ-316",
   "EQ-317",
-  "EQ-346",
-  "EQ-347",
-  "EQ-348",
   "EQ-349",
-  "EQ-350",
   "EQ-352",
-  "EQ-353",
   "EQ-354",
-  "EQ-356",
   "EQ-357",
-  "EQ-358",
   "EQ-359",
-  "EQ-360",
   "EQ-368",
-  "EQ-369",
   "EQ-370",
-  "EQ-371",
   "EQ-372",
   "EQ-373",
   "EQ-374",
-  "EQ-375",
   "EQ-376",
-  "EQ-377",
-  "EQ-378",
   "EQ-382",
   "EQ-383",
-  "EQ-384",
-  "EQ-385",
   "EQ-386",
-  "EQ-388",
-  "EQ-389",
   "EQ-390",
-  "EQ-391",
   "EQ-392",
   "EQ-422",
   "EQ-424",
@@ -391,11 +389,104 @@
   "EQ-427",
   "EQ-428"
  ],
+ "no_score_sections": [
+  [
+   "width",
+   101
+  ],
+  [
+   "measurement",
+   45
+  ],
+  [
+   "flags",
+   40
+  ],
+  [
+   "gauge_control",
+   33
+  ],
+  [
+   "mill_limits",
+   26
+  ],
+  [
+   "foil_regime",
+   23
+  ],
+  [
+   "levers",
+   21
+  ],
+  [
+   "hypotheses",
+   17
+  ],
+  [
+   "process",
+   14
+  ],
+  [
+   "drive",
+   13
+  ],
+  [
+   "chatter",
+   11
+  ],
+  [
+   "schedule_sweep",
+   9
+  ],
+  [
+   "bite_derivations",
+   8
+  ],
+  [
+   "incoming_variation",
+   8
+  ],
+  [
+   "time_simulation",
+   7
+  ],
+  [
+   "forced_response",
+   7
+  ],
+  [
+   "thermal_check",
+   6
+  ],
+  [
+   "screens",
+   5
+  ],
+  [
+   "signatures",
+   5
+  ],
+  [
+   "strip_map",
+   3
+  ],
+  [
+   "stand_modes",
+   2
+  ]
+ ],
+ "incomplete": [],
  "errors": [
   [
    "EQ-046",
    "realistic_header",
    "2",
+   "error under perturbation"
+  ],
+  [
+   "EQ-046",
+   "realistic_header",
+   "0.5",
    "error under perturbation"
   ],
   [
@@ -406,8 +497,20 @@
   ],
   [
    "EQ-046",
+   "mill_data",
+   "0.5",
+   "error under perturbation"
+  ],
+  [
+   "EQ-046",
    "lengthwise_bands",
    "2",
+   "error under perturbation"
+  ],
+  [
+   "EQ-046",
+   "lengthwise_bands",
+   "0.5",
    "error under perturbation"
   ],
   [
@@ -415,8 +518,62 @@
    "battery_foil",
    "2",
    "error under perturbation"
+  ],
+  [
+   "EQ-046",
+   "battery_foil",
+   "0.5",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "bearing_order",
+   "1.05",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "thin_gauge_chatter",
+   "1.05",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "realistic_header",
+   "1.05",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "mill_data",
+   "1.05",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "lengthwise_bands",
+   "0.5",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "lengthwise_bands",
+   "1.05",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "battery_foil",
+   "0.5",
+   "error under perturbation"
+  ],
+  [
+   "EQ-384",
+   "battery_foil",
+   "1.05",
+   "error under perturbation"
   ]
  ],
  "pairs": 787,
- "runs_done": 690
+ "runs_done": 1528
 }
