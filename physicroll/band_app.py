@@ -201,6 +201,12 @@ class RunStore:
                     meta['along_coil'] = bool(bpl.along_coil_asked(case))
                 except (OSError, ValueError, TypeError, KeyError, AttributeError):
                     meta['along_coil'] = False
+            if meta.get('way_in') == 'setup' and 'recipe' not in meta:
+                try:                                  # SPEC27 package 7, as "along_coil"
+                    case = json.loads((item / 'case.json').read_text(encoding='utf-8'))
+                    meta['recipe'] = bool(bpl.recipe_asked(case))
+                except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                    meta['recipe'] = False
             if meta.get('status') in ('queued', 'running'):
                 meta['status'] = 'interrupted'
                 meta['error'] = {'text': 'This run was interrupted: the app was closed before '
@@ -349,7 +355,9 @@ class RunStore:
                 'leaders': [], 'trust': None, 'error': None, 'way_in': way,
                 # interface review package 3: what makes runs "of the same kind" for the
                 # expected time (a set-up check with "Along the coil" takes longer)
-                'along_coil': way == 'setup' and bool(bpl.along_coil_asked(case))}
+                'along_coil': way == 'setup' and bool(bpl.along_coil_asked(case)),
+                # SPEC27 package 7: a set-up check that proposes the passes takes longer
+                'recipe': way == 'setup' and bool(bpl.recipe_asked(case))}
         if name_change:                               # A10: "exit speed 700 m/min"
             meta['name_change'] = name_change
         if left_out is not None:
@@ -415,10 +423,11 @@ class RunStore:
     def kind_of(meta):
         """What makes two runs "of the same kind" for the expected time: the way in, the step
         (the table or the second step), the depth (quick or detailed) and, on the set-up path,
-        whether "Along the coil" is computed."""
+        whether "Along the coil" is computed and whether the passes are proposed."""
         way = meta.get('way_in') or 'causes'
         return (way, meta.get('kind') or 'table', meta.get('profile'),
-                bool(meta.get('along_coil')) if way == 'setup' else False)
+                bool(meta.get('along_coil')) if way == 'setup' else False,
+                bool(meta.get('recipe')) if way == 'setup' else False)
 
     def estimate(self, meta):
         """The expected time of a waiting or running run (interface review package 3,
@@ -434,6 +443,17 @@ class RunStore:
         planned = (meta.get('estimate') or {}).get('seconds') if meta.get('kind') else None
         if planned:
             return bpl.wait_estimate(planned, 'plan')
+        if key[4] and key[1] == 'table':
+            # SPEC27 package 7 (L-APP-15): a first proposal: the last set-up run of the same
+            # kind without one, plus the added time measured once on the worked example
+            plain = key[:4] + (False,)
+            base = next((m['elapsed_s'] for m in self.list()
+                         if m['id'] != meta['id'] and m.get('status') == 'done'
+                         and isinstance(m.get('elapsed_s'), (int, float)) and m['elapsed_s'] > 0
+                         and self.kind_of(m) == plain), None)
+            return bpl.wait_estimate([base, bpl.RECIPE_ADDED_S.get(meta.get('profile'),
+                                                                   bpl.RECIPE_ADDED_S['quick'])],
+                                     'recipe')
         return bpl.wait_estimate()
 
     def queue_position(self, run_id):
@@ -618,7 +638,8 @@ def _preset_info(p):
            'kind': p['kind'], 'generated_by_model': p['generated_by_model'],
            'answers': bpl.answers_from_case(case), 'way_in': p.get('way_in'),
            'sensitivity_asked': bpl.sensitivity_asked(case),
-           'along_coil_asked': bpl.along_coil_asked(case)}
+           'along_coil_asked': bpl.along_coil_asked(case),
+           'recipe_asked': bpl.recipe_asked(case)}
     out['model'], out['model_key'] = _drawing(case, p)
     return out
 
@@ -656,6 +677,14 @@ def page_meta(store):
                                   'subheadings': [{'title': t, 'questions': list(qs)} for t, qs
                                                   in bpl.SETUP_MILL_SUBHEADINGS.get(g[0], ())]}
                                  for g in bpl.SETUP_MILL_FOLDS],
+            # SPEC27 package 7: "Propose passes for me" and "Your recipe values" (their own
+            # table: never part of the cause-finding path's questions)
+            'recipe_questions': [q.to_dict() for q in bpl.RECIPE_QUESTIONS],
+            'recipe_folds': [{'id': g[0], 'title': g[1], 'help': g[2], 'questions': list(g[3]),
+                              'subheadings': [{'title': t, 'questions': list(qs)} for t, qs in
+                                              bpl.RECIPE_FOLD_SUBHEADINGS.get(g[0], ())]}
+                             for g in bpl.RECIPE_FOLDS],
+            'recipe_route_wording': bpl.RECIPE_ROUTE_WORDING,
             'setup_words': bpl.SETUP_WORDS, 'setup_stages': list(bpl.SETUP_STAGES),
             # SPEC26 package 3: the estimated flow stress the route offers, per product
             'route_estimates': {p.id: bpl.route_estimate(p.id) for p in bprod.products()},

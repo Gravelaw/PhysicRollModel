@@ -5,7 +5,9 @@ process and quality engineers on a cold mill or foil mill. It has two ways in. *
 you describe the bands or marks, the product and the mill; the tool returns a shortlist of
 causes that fit and the measurements that would separate them. **Check a set-up**: you enter the
 product, the passes and the mill; the tool shows, pass by pass, how close each published or
-entered limit comes, and can follow one coil run "Along the coil".
+entered limit comes, and can follow one coil run "Along the coil". It can also propose the
+passes from the stock gauge to the product gauge within the limits it knows of, check them and
+set them beside yours: a proposal, not a set-up for a mill.
 
 **Status:** a screening tool on synthetic, uncalibrated models. Its result is a shortlist from a
 screening model, not a finding. Nothing in it has been compared with plant data.

@@ -267,6 +267,7 @@
     if (!v || !v.available) { return ''; }
     var h = '<section class="card setup-card along" id="along-coil"><h2>Along the coil</h2><p class="stmt">' + esc(v.statement) + '</p>';
     if (v.failed) { return h + '<p class="banner">' + esc(v.reason) + '</p>' + oosHtml(v) + '</section>'; }
+    h += recipeStatesFold(sum);              // SPEC27 package 7: the card's first fold
     h += '<p class="small soft">' + esc(v.ramp_sentence) + '</p>';
     var many = v.passes.length > 1;
     v.passes.forEach(function (p) {

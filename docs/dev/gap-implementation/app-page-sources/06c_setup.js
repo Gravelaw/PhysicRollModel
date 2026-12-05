@@ -70,7 +70,8 @@
     if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = p.name; } }); }); }
     parts.push(pname ? 'Product: ' + pname + '.' : 'Product: not chosen yet (needed).');
     var r = model().route, n = r && r.rows ? r.rows.length : 0;
-    parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered' + routeCounts(r) + '.' : 'Route: the pass under study alone.');
+    if (isPropose()) { parts.push('Route: proposed by the tool' + (n ? '; your ' + n + ' pass' + (n > 1 ? 'es' : '') + ' set beside it' + routeCounts(r) : '') + '.'); }
+    else { parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered' + routeCounts(r) + '.' : 'Route: the pass under study alone.'); }
     if (r && r.extra_time) { parts.push(r.extra_time); }
     var g = sd.exit_gauge, sp = sd.exit_speed;
     parts.push('Pass under study: ' + (isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') : 'gauge not set') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
@@ -81,6 +82,9 @@
     // the phone hides the line beside the run button: what the run will include is said here too
     var rd = (model().setup || {}).along_coil_ready;
     if (rd) { parts.push(rd.replace(/^It includes/, 'The run includes')); }
+    // SPEC27 package 7: a proposal of the passes, and what it adds to the run
+    var rr = (model().setup || {}).recipe_ready;
+    if (rr) { parts.push(rr.replace(/^It proposes/, 'The run proposes')); }
     parts.push((sd.starting_point || preset().label) + (sd.measured || sd.estimated ? ', ' + sd.measured + ' value' + (sd.measured === 1 ? '' : 's') + ' measured, ' + sd.estimated + ' estimated' : ', no values of your own yet') + (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
   }
@@ -352,12 +356,14 @@
     if (v.available && sv0 && sv0.available) { bar.push(['setup-moves', 'What moves it']); }
     else if (v.available && run.kind !== 'sensitivity' && sum.sensitivity_offer) { bar.push(['setup-offer', 'What moves it']); }
     if (v.available && av && av.available) { bar.push(['along-coil', 'Along the coil']); }
+    var rv = sum.setup_recipe_view;
+    if (v.available && rv && rv.available) { bar.splice(0, 0, ['recipe-passes', 'Proposed passes']); }
     bar.push(['trust', 'Trust']);
     var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
-      h += setupTop(sum, run) + passCard(v);
+      h += setupTop(sum, run) + recipeCard(sum) + passCard(v);   // SPEC27 package 7: above the per-pass tables
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
       else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }

@@ -524,6 +524,24 @@ plant cells); room to the 80 °C coil limit on its pass 4 is 5.85 K (4.7 K on th
 example without mill data, 5.6 K on the mill-data scenario). The demo joins `DIAGNOSIS_ARTIFACTS`
 of `tests/test_band_plain.py` with package 7, whose views name proposed passes in plain words.
 
+**A6 (package 7, the app).** As built: the new questions are a table of their own,
+`band_plain.RECIPE_QUESTIONS`, sent to the page as `meta.recipe_questions` and merged into the
+page's question map at load; they are not in `QUESTIONS`, so the pinned counts of the
+cause-finding path (31 / 44 / 223 questions, 29 ask-first, 14 groups, 139 group questions) and
+the length of `meta.questions` are unchanged, and on the cause-finding path a recipe answer
+leaves the case unchanged. "Where the passes come from" has two choices and no "Don't know" chip
+(no answer means "Use my passes"). The product gauge is filled in from the catalogue with origin
+'product'; for a product whose last pass is rolled doubled it is the exit gauge of the doubled
+pass of the entered route, and the page asks for that route (A2). In "The recipe, state by
+state" the wide table shows the first friction end of a cell and counts the others ("+1", all in
+the tooltip); the narrow layout shows every end. In the views a proposed pass is named by its
+gauges ("35.1 → 18 µm (proposed)") and an entered pass by its gauges with "your"; neither by a
+code. The waiting estimate adds `RECIPE_ADDED_S = {'quick': 68, 'detailed': 120}` seconds to a
+set-up check until a run of this kind has been timed on the computer (measured once on the
+worked example with four cores; the detailed figure overlapped a test run and may read high;
+register row L-APP-15). The line numbers of this package's "Reuse" list no longer match
+`band_plain.py`; the names hold.
+
 ## Prototypes (planner's; copy, do not import; where they differ from this text, this text holds)
 
 All under `docs/dev/gap-implementation/prototypes/recipe/`. Run from that folder with

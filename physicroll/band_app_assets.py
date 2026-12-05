@@ -826,6 +826,40 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
 :root{--blue-text:#245A86}
 @media (prefers-color-scheme:dark){:root{--blue-text:var(--blue)}}
 .k-computed,.stand.s-fits{color:var(--blue-text)}
+/* SPEC27 package 7: "Propose passes for me" (the choice above the route, its gauges and the
+   fold "How the tool chooses"), the card "The proposed passes" and the fold "The recipe, state
+   by state" of "Along the coil": a matrix on a wide screen, one block per state on a phone (no
+   table scrolls sideways); a cell with no model is grey */
+.recipe-choice .chips{flex-wrap:wrap}
+.recipe-in{border-left:4px solid var(--blue);padding:.1rem 0 .1rem .8rem;margin:.2rem 0 1rem}
+.badge.fromprod{color:var(--blue-text);border:1px solid currentColor;border-radius:999px;padding:0 .45rem;font-size:.8rem;font-weight:600}
+.k-no_model{color:var(--na);background:var(--panel);border-style:dashed}
+.recipe .rcsent{font-weight:600;margin:.5rem 0}
+.acs .rcbind{fill:var(--soft);font-size:11px}
+.rcbinds{margin:.2rem 0 .6rem;padding-left:1.2rem}.rcbinds li{margin:.15rem 0}
+.rcdet{margin:.2rem 0}
+.rcstates>summary{font-weight:600}
+.rcmat{max-width:100%}
+.rctab{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.78rem;margin:.4rem 0}
+.rctab th,.rctab td{border:1px solid var(--line);padding:.2rem .25rem;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+.rctab thead th{font-size:.72rem;color:var(--soft);font-weight:600;line-height:1.15}
+.rctab thead th:first-child,.rctab tbody th{width:9.5rem}
+.rctab tbody th{font-weight:600;font-size:.78rem}
+.rcnote{display:block;font-weight:400;color:var(--soft);font-size:.7rem}
+.rctab .rc-na{color:var(--soft);text-align:center}
+.rctab .rc-no_model,.rcitem.rc-no_model{background:var(--panel);color:var(--na)}
+.rctab .rc-not_assessed .rcv{color:var(--na)}
+.rcv{display:inline}.rcv.mark{cursor:help;border-bottom:1px dotted var(--soft)}
+.rcend{color:var(--soft)}.rcmore{color:var(--blue-text);font-weight:600}
+.rcpl{display:block;margin-top:.15rem}.rcpl .st{font-size:.72rem;padding:0 .3rem;white-space:normal}
+.rcblocks{display:none}
+.rcblock{border:1px solid var(--line);border-radius:8px;padding:.3rem .6rem;margin:.5rem 0;background:var(--card)}
+.rcblock h4{margin:.2rem 0 .3rem;font-size:.92rem}
+.rcblock dl{margin:0}.rcitem{border-top:1px solid var(--line);padding:.3rem .2rem}
+.rcitem dt{font-size:.78rem;color:var(--soft);font-weight:600}.rcitem dd{margin:0;font-size:.9rem;overflow-wrap:anywhere}
+.rcl{display:block}
+.rcall li{margin:.2rem 0;overflow-wrap:anywhere}
+@media (max-width:860px){.rcmat{display:none}.rcblocks{display:block}}
 '''
 
 APP_JS = r''''use strict';
@@ -973,6 +1007,7 @@ APP_JS = r''''use strict';
         var o = saved.origins && saved.origins[k];
         // a stored "preset" on a value other than the starting point's comes back "estimated"
         if (q.origin_tracked) { S.answers.origins[k] = originFor(k, ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'); }
+        else if (o === 'product' && k === 'recipe_product_gauge') { S.answers.origins[k] = o; }
         S.touched[k] = true; ids.push(k);
       });
       S.dependent = {};
@@ -1154,6 +1189,7 @@ APP_JS = r''''use strict';
       paintTypical(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
+      if (S.answers.origins[id] === 'product') { delete S.answers.origins[id]; }   // typed: the person's own
     }
     if (id === 'alloy' || id === 'temper') {
       S.answers.values.alloy_stated = true;
@@ -1202,7 +1238,10 @@ APP_JS = r''''use strict';
   function isSetup() { return S.wayIn === 'setup'; }
   // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
   function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
-  function qWord(q) { var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording; }
+  function qWord(q) {
+    if (q.id === 'route' && isPropose()) { return M.recipe_route_wording; }     // SPEC27 package 7
+    var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording;
+  }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
   // end of "What are you rolling?" (SPEC24 package 10 review)
@@ -1378,6 +1417,8 @@ APP_JS = r''''use strict';
     Object.keys(patch).forEach(function (q) {
       if (!Q[q]) { return; }
       if (!same(S.answers.values[q], patch[q])) { S.answers.values[q] = patch[q]; changed = true; }
+      // SPEC27 package 7: the product gauge filled in from the product (or taken back)
+      if (q === 'recipe_product_gauge') { if (patch[q] === null) { delete S.answers.origins[q]; } else { S.answers.origins[q] = 'product'; } }
     });
     return changed;
   }
@@ -1404,7 +1445,7 @@ APP_JS = r''''use strict';
   var FORM = {get: val, prefix: 'f', origin: true};
   // the route on the set-up path: the same question with the set-up path's help (SPEC24 p. 10)
   var SETUP_FORM = {get: val, prefix: 'f', origin: true, help: {route: function () { return M.setup_words.route_help; }},
-    wording: {route: function () { return M.setup_words.route_wording; }}};
+    wording: {route: function () { return isPropose() ? M.recipe_route_wording : M.setup_words.route_wording; }}};
 
   function unitText(q) { return q.unit_label ? '<span class="unit">' + esc(q.unit_label) + '</span>' : ''; }
   function fmtVal(q, v) {
@@ -2482,7 +2523,8 @@ APP_JS = r''''use strict';
       // finding 9: the one required answer first, so that a phone does not hide it below the route
       h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
       h += productBlock();
-      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
+      // SPEC27 package 7: where the passes come from, above the route ("Propose passes for me")
+      h += '<h3>The route</h3>' + recipeChoiceHtml() + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
       h += '<h3>' + esc(M.setup_words.pass_heading) + '</h3><p class="howto">' + esc(M.setup_words.pass_howto) + '</p>' + passQs;
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += setupGroupArea();
@@ -2524,6 +2566,7 @@ APP_JS = r''''use strict';
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
     h += moreGroups('mill', rest);          // package 4: each sub-group its own fold
     if (isSetup()) { h += setupMillFolds(); }       // SPEC25 package 9: own folds, set-up path only
+    if (isSetup()) { h += recipeFoldHtml('recipe_values'); }   // SPEC27 package 7: "Your recipe values"
     h += addonArea();
     h += '<div class="q"><label class="w" for="casename">Name for this case</label><input type="text" class="wide" id="casename" value="' + esc(S.answers.name || '') +
       '" placeholder="for example coil 4711, stand 2" style="padding:.4rem;border:1px solid var(--line);border-radius:5px;width:min(26rem,100%)"></div>';
@@ -2593,7 +2636,7 @@ APP_JS = r''''use strict';
       rb.className = 'msg' + (bad ? ' err' : '');
       // interface review D2: the message leads to the answer marked in red
       if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
-      else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
+      else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() + recipeReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
     markStepErrors(); paintGroupStates();
@@ -3993,7 +4036,8 @@ APP_JS = r''''use strict';
     if (prod) { M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === prod) { pname = p.name; } }); }); }
     parts.push(pname ? 'Product: ' + pname + '.' : 'Product: not chosen yet (needed).');
     var r = model().route, n = r && r.rows ? r.rows.length : 0;
-    parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered' + routeCounts(r) + '.' : 'Route: the pass under study alone.');
+    if (isPropose()) { parts.push('Route: proposed by the tool' + (n ? '; your ' + n + ' pass' + (n > 1 ? 'es' : '') + ' set beside it' + routeCounts(r) : '') + '.'); }
+    else { parts.push(n ? 'Route: ' + n + ' pass' + (n > 1 ? 'es' : '') + ' entered' + routeCounts(r) + '.' : 'Route: the pass under study alone.'); }
     if (r && r.extra_time) { parts.push(r.extra_time); }
     var g = sd.exit_gauge, sp = sd.exit_speed;
     parts.push('Pass under study: ' + (isNum(g) ? (g < 1000 ? sig(g, 3) + ' µm' : sig(g / 1000, 3) + ' mm') : 'gauge not set') + (isNum(sp) ? ' at ' + sig(sp, 3) + ' m/min' : '') + '.');
@@ -4004,6 +4048,9 @@ APP_JS = r''''use strict';
     // the phone hides the line beside the run button: what the run will include is said here too
     var rd = (model().setup || {}).along_coil_ready;
     if (rd) { parts.push(rd.replace(/^It includes/, 'The run includes')); }
+    // SPEC27 package 7: a proposal of the passes, and what it adds to the run
+    var rr = (model().setup || {}).recipe_ready;
+    if (rr) { parts.push(rr.replace(/^It proposes/, 'The run proposes')); }
     parts.push((sd.starting_point || preset().label) + (sd.measured || sd.estimated ? ', ' + sd.measured + ' value' + (sd.measured === 1 ? '' : 's') + ' measured, ' + sd.estimated + ' estimated' : ', no values of your own yet') + (sd.own_mill ? ' (marked as your mill)' : '') + '.');
     return parts;
   }
@@ -4275,12 +4322,14 @@ APP_JS = r''''use strict';
     if (v.available && sv0 && sv0.available) { bar.push(['setup-moves', 'What moves it']); }
     else if (v.available && run.kind !== 'sensitivity' && sum.sensitivity_offer) { bar.push(['setup-offer', 'What moves it']); }
     if (v.available && av && av.available) { bar.push(['along-coil', 'Along the coil']); }
+    var rv = sum.setup_recipe_view;
+    if (v.available && rv && rv.available) { bar.splice(0, 0, ['recipe-passes', 'Proposed passes']); }
     bar.push(['trust', 'Trust']);
     var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
-      h += setupTop(sum, run) + passCard(v);
+      h += setupTop(sum, run) + recipeCard(sum) + passCard(v);   // SPEC27 package 7: above the per-pass tables
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
       else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }
@@ -4568,6 +4617,7 @@ APP_JS = r''''use strict';
     if (!v || !v.available) { return ''; }
     var h = '<section class="card setup-card along" id="along-coil"><h2>Along the coil</h2><p class="stmt">' + esc(v.statement) + '</p>';
     if (v.failed) { return h + '<p class="banner">' + esc(v.reason) + '</p>' + oosHtml(v) + '</section>'; }
+    h += recipeStatesFold(sum);              // SPEC27 package 7: the card's first fold
     h += '<p class="small soft">' + esc(v.ramp_sentence) + '</p>';
     var many = v.passes.length > 1;
     v.passes.forEach(function (p) {
@@ -4593,6 +4643,202 @@ APP_JS = r''''use strict';
   }
   function oosHtml(v) {
     return '<div class="oos" id="along-oos"><p class="lab2">Not covered along the coil:</p><ul class="small">' + v.out_of_scope.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+  }
+  // ------------------------------------------------------------------ the recipe (SPEC27 package 7)
+  // Inputs: on the set-up path, "Where the passes come from" (use my passes / propose passes for
+  // me) above the route, with the stock and product gauges, the transfer gauges and the fold "How
+  // the tool chooses"; in "Your mill", the fold "Your recipe values". Result: the card "The
+  // proposed passes" and the fold "The recipe, state by state" of "Along the coil". Words, kinds
+  // and every number come from band_plain (recipe_view, recipe_states_view); each chart point is a
+  // value of a result row (L17), nothing is computed here.
+  SC_MARK.no_model = '<circle cx="6" cy="6" r="4.6" class="o d"/><path d="M3.4 8.6 8.6 3.4" class="k2"/>';
+  function isPropose() { return isSetup() && val('recipe_mode') === 'propose'; }
+  function recipeFold(id) { return (M.recipe_folds || []).filter(function (g) { return g.id === id; })[0]; }
+  function recipeFoldLine(id) {
+    var st = (model().setup || {})[id] || {filled: false, summary: 'not filled in'};
+    return '<span class="g-state ' + (st.filled ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (st.filled ? '●' : '○') + '</span> ' + esc(st.summary) + '</span>';
+  }
+  ['recipe_choose', 'recipe_values'].forEach(function (id) { VIEWS['fold_' + id] = function () { return recipeFoldLine(id); }; });
+  function recipeFoldHtml(id) {
+    var g = recipeFold(id);
+    if (!g) { return ''; }
+    var open = S.openMore && S.openMore['fold_' + g.id];
+    var qs = g.questions.map(function (k) { return Q[k]; }).filter(function (q) { return q && visible(q); });
+    if (!qs.length) { return ''; }
+    var sub = {};
+    (g.subheadings || []).forEach(function (sh) {
+      var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
+      if (first) { sub[first.id] = sh.title; }
+    });
+    return '<details class="addons setup-targets setup-fold" data-more="fold_' + g.id + '" id="fold-' + g.id + '"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
+      '</span> <span data-view="fold_' + g.id + '">' + recipeFoldLine(g.id) + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
+      qsHtml(qs, sub) + '</details>';
+  }
+  // the product gauge: "from the product" while the value is the one filled in from the catalogue
+  VIEWS.recipegauge = function () {
+    var g = (model().setup || {}).recipe_gauge;
+    if (S.answers.origins.recipe_product_gauge === 'product' && isNum(val('recipe_product_gauge'))) {
+      return '<p class="small"><span class="badge fromprod">from the product</span> Type your order\'s gauge to replace it.</p>';
+    }
+    return g && g.gauge_m === null && g.words ? '<p class="small soft">' + esc(g.words) + '</p>' : '';
+  };
+  // the choice above the route: "Use my passes" is today's way (a "Don't know" there is it too)
+  function recipeChoiceHtml() {
+    var q = Q.recipe_mode;
+    if (!q) { return ''; }
+    var h = '<div class="q recipe-choice" id="f-q-recipe_mode" data-q="recipe_mode"><p class="w" id="f-l-recipe_mode">' + esc(qWord(q)) + '</p>' +
+      '<p class="help" id="f-h-recipe_mode">' + esc(qHelp(q)) + '</p>' + chipGroup(q, FORM, q.choices, val('recipe_mode') || 'mine', null) +
+      '<div class="err" role="alert">' + esc(shownErr('recipe_mode')) + '</div></div>';
+    if (!isPropose()) { return h; }
+    h += '<div class="recipe-in">';
+    ['recipe_stock', 'recipe_product_gauge', 'recipe_transfer'].forEach(function (id) {
+      if (!Q[id] || !visible(Q[id])) { return; }
+      h += renderQ(Q[id]);
+      if (id === 'recipe_product_gauge') { h += '<div data-view="recipegauge">' + VIEWS.recipegauge() + '</div>'; }
+    });
+    return h + recipeFoldHtml('recipe_choose') + '</div>';
+  }
+  function recipeReadyLine() { var t = ((model().setup || {}).recipe_ready_short || {})[S.profile] || ''; return t ? ' ' + t : ''; }
+
+  // ------------------------------------------------------------------ the card "The proposed passes"
+  var RC_COL = ['var(--more)', 'var(--less)'];
+  function rcLog(v) { return Math.log(v) / Math.LN10; }
+  function rcTicks(lo, hi) {
+    var out = [];
+    for (var e = Math.floor(rcLog(lo)) - 1; e <= Math.ceil(rcLog(hi)); e++) {
+      [1, 2, 5].forEach(function (k) { var t = k * Math.pow(10, e); if (t >= lo * 0.999 && t <= hi * 1.001) { out.push(t); } });
+    }
+    return out;
+  }
+  function recipeChart(c) {
+    var lines = [{pts: c.proposal, name: c.proposal_name, col: RC_COL[0], dash: '', sh: 'circle', id: 'proposal'}];
+    if (c.plant && c.plant.length > 1) { lines.push({pts: c.plant, name: c.plant_name, col: RC_COL[1], dash: '6 3', sh: 'square', id: 'plant'}); }
+    var all = [];
+    lines.forEach(function (l) { l.pts.forEach(function (q) { all.push(q.gauge_m * 1e6); }); });
+    var n = Math.max.apply(null, lines.map(function (l) { return l.pts[l.pts.length - 1].pass; }));
+    var lo = Math.min.apply(null, all) / 1.25, hi = Math.max.apply(null, all) * 1.25;
+    var W = acW(), R = acR(W), L = 48, top = 30, H = W >= 600 ? 250 : 210;
+    var p = {l: L, t: top, w: W - L - R - 8, h: H};
+    p.x = function (v) { return p.l + p.w * v / (n + 0.6); };
+    p.y = function (v) { return p.t + p.h - p.h * (rcLog(v) - rcLog(lo)) / (rcLog(hi) - rcLog(lo)); };
+    var xt = []; for (var i = 0; i <= n; i++) { xt.push(i); }
+    var s = acFrame(p, xt, rcTicks(lo, hi), c.x_label + ' (0: the stock)', c.y_label, function (v) { return String(v); }, 16);
+    var step = p.x(1) - p.x(0), inChart = step >= 118, labs = [];
+    lines.forEach(function (l, li) {
+      var pts = [], last = l.pts[0];
+      l.pts.forEach(function (q, k) {
+        if (k) { pts.push([p.x(q.pass), p.y(last.gauge_m * 1e6)]); }
+        pts.push([p.x(q.pass), p.y(q.gauge_m * 1e6)]);
+        last = q;
+      });
+      pts.push([p.x(last.pass + 0.45), p.y(last.gauge_m * 1e6)]);
+      s += acLine(pts, l.col, l.dash, 'rcline', 2.2);
+      l.pts.forEach(function (q) {
+        s += acDot(p.x(q.pass), p.y(q.gauge_m * 1e6), l.col, q.tip, {pass: q.pass, g: q.gauge_m, line: l.id}, l.sh);
+        // the proposal's steps carry what ended them (a phone: the list under the chart)
+        if (li === 0 && q.pass > 0 && q.label && inChart) {
+          var ls = wrapLines(q.label, step - 14, 11).slice(0, 3), x = p.x(q.pass) + 7, y = p.y(q.gauge_m * 1e6) + 15;
+          s += '<text class="rcbind" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '">' + ls.map(function (t, j) { return '<tspan x="' + x.toFixed(1) + '" dy="' + (j ? 13 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
+        }
+      });
+      labs.push({text: l.name, y: p.y(last.gauge_m * 1e6), col: l.col});
+    });
+    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
+    var key = lines.map(function (l) { return {label: l.name, col: l.col, dash: l.dash, shape: l.sh}; });
+    var h = '<div class="acfig rcfig" data-chart="recipe"><svg class="acs"' + dwAttr('recipe', W) + ' viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' +
+      esc(c.y_label + ' against ' + c.x_label.toLowerCase() + ': ' + lines.map(function (l) { return l.name; }).join('; ')) + '">' + s + '</svg>' + acKey(key) + '</div>';
+    if (!inChart) {
+      h += '<ol class="rcbinds small">' + c.proposal.filter(function (q) { return q.pass > 0; }).map(function (q) {
+        return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>';
+      }).join('') + '</ol>';
+    }
+    return h;
+  }
+  function rcList(items) { return items && items.length ? '<ul class="small">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : ''; }
+  function rcFold(title, inner, id) {
+    if (!inner) { return ''; }
+    var open = S.openMore && S.openMore[id];
+    return '<details class="more rcdet" data-more="' + id + '"' + (open ? ' open' : '') + '><summary>' + esc(title) + '</summary>' + inner + '</details>';
+  }
+  function recipeCard(sum) {
+    var v = sum.setup_recipe_view;
+    if (!v || !v.available) { return ''; }
+    var h = '<section class="card setup-card recipe" id="recipe-passes"><h2>' + esc(v.title) + '</h2>';
+    if (!v.proposed) {
+      return h + '<p>' + esc(v.sentence) + '</p>' + needsHtml(v.needs) + rcList(v.sentences) + '</section>';
+    }
+    h += '<p class="stmt">' + esc(v.statement) + '</p>';
+    if (v.doubled) { h += '<p class="banner">' + esc(v.doubled) + '</p>'; }
+    h += '<p class="rcsent">' + esc(v.sentence) + '</p>';
+    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + recipeChart(v.chart);
+    h += rcList(v.more);
+    var d = v.details || {};
+    h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
+    h += rcFold('What binds, pass by pass', acTable(d.binds), 'rc_binds');
+    h += rcFold('The speed window of each pass, one row per friction end', acTable(d.windows), 'rc_windows');
+    h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
+    h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
+    h += rcFold('How the proposal was checked', rcList(v.check), 'rc_check');
+    return h + '</section>';
+  }
+
+  // ------------------------------------------------------------------ "The recipe, state by state"
+  function rcCellTip(c) {
+    return [c.tip].concat((c.plant || []).map(function (q) { return q.tip; })).filter(Boolean).join(' ');
+  }
+  function rcPlant(c) {
+    return (c.plant || []).map(function (q) { return '<span class="rcpl">' + chip(q.kind, q.text) + '<span class="sr"> (' + esc(q.words) + ')</span></span>'; }).join('');
+  }
+  // a matrix cell: the first value (the other friction ends and points behind the tooltip)
+  function rcMatCell(c, col) {
+    if (!c || c.kind === 'blank') { return '<td class="rc-blank" data-col="' + col + '"></td>'; }
+    if (c.kind === 'na') { return '<td class="rc-na" data-col="' + col + '"><span class="sr">not applicable</span><span aria-hidden="true">·</span></td>'; }
+    var tip = rcCellTip(c), first = c.lines[0] || {end: '', text: ''}, more = c.lines.length - 1;
+    return '<td class="rc-' + esc(c.kind) + '" data-col="' + col + '">' + (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') +
+      (first.end ? '<span class="rcend">' + esc(first.end) + ':</span> ' : '') + esc(first.text) + (more > 0 ? ' <span class="rcmore">+' + more + '</span>' : '') + '</span>' + rcPlant(c) + '</td>';
+  }
+  // a block cell (the phone): every line of the cell, with its friction end or point
+  function rcBlockCell(c) {
+    var tip = rcCellTip(c);
+    return (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') + c.lines.map(function (l) {
+      return '<span class="rcl">' + (l.end ? '<span class="rcend">' + esc(l.end) + ':</span> ' : '') + esc(l.text) + '</span>';
+    }).join('') + '</span>' + rcPlant(c);
+  }
+  function recipeStatesFold(sum) {
+    var v = sum.along_coil_view && sum.along_coil_view.recipe_states;
+    if (!v || !v.available) { return ''; }
+    var open = S.openMore && S.openMore.rc_states;
+    var h = '<details class="more rcstates" id="recipe-states" data-more="rc_states"' + (open ? ' open' : '') + '><summary>' + esc(v.title) + ': ' + esc(v.pass_name) + '</summary>';
+    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
+    h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
+    if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
+    // the wide screen: rows are the quantities, columns the states
+    h += '<div class="rcmat"><table class="rctab"><caption class="sr">' + esc(v.title + ', ' + v.pass_name) + '</caption><thead><tr><th scope="col">Setting or value</th>' +
+      v.columns.map(function (c) { return '<th scope="col"' + (c.short !== c.words ? ' title="' + esc(c.words) + '"' : '') + '>' + esc(c.short) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    v.rows.forEach(function (r) {
+      h += '<tr data-row="' + esc(r.id) + '"><th scope="row">' + esc(r.name) + (r.note ? '<span class="rcnote">' + esc(r.note) + '</span>' : '') + '</th>';
+      if (r.every_state) {
+        h += '<td class="rc-' + esc(r.every_state.kind) + ' rc-all" colspan="' + v.columns.length + '" data-col="every">' + '<span class="mark rcv" tabindex="0" data-tip="' + esc(rcCellTip(r.every_state)) + '">' +
+          esc(r.every_state.lines.map(function (l) { return l.text; }).join('; ')) + ', every state</span>' + rcPlant(r.every_state) + '</td>';
+      } else {
+        h += v.columns.map(function (c) { return rcMatCell(r.cells[c.id], c.id); }).join('');
+      }
+      h += '</tr>';
+    });
+    h += '</tbody></table></div>';
+    // the phone: one block per state, stacked; the same cells
+    h += '<div class="rcblocks">' + v.blocks.map(function (b) {
+      return '<section class="rcblock" data-col="' + esc(b.id) + '"><h4>' + esc(b.words) + '</h4>' + (b.items.length ? '<dl>' + b.items.map(function (it) {
+        return '<div class="rcitem rc-' + esc(it.cell.kind) + '" data-row="' + esc(it.id) + '"><dt>' + esc(it.name) + '</dt><dd>' + rcBlockCell(it.cell) + '</dd></div>';
+      }).join('') + '</dl>' : '<p class="small soft">No value in this state.</p>') + '</section>';
+    }).join('') + '</div>';
+    if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }
+    h += '<details class="actd"><summary>Every value, state by state</summary>' + v.lists.map(function (b) {
+      return '<p class="acbt">' + esc(b.words) + '</p><ul class="small rcall">' + b.items.map(function (it) {
+        return '<li>' + chip(it.kind, '') + '<b>' + esc(it.name) + '</b>: ' + esc(it.lines.map(function (l) { return (l.end ? l.end + ': ' : '') + l.text; }).join('; ')) + rcPlant(it) + '</li>';
+      }).join('') + '</ul>';
+    }).join('') + '</details>';
+    return h + '<p class="small soft">' + esc(v.statement) + '</p></details>';
   }
   // ------------------------------------------------------------------ render and navigation
   function render() {
@@ -5541,6 +5787,7 @@ APP_JS = r''''use strict';
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
     M = r.data;
     M.questions.forEach(function (q) { Q[q.id] = q; });
+    (M.recipe_questions || []).forEach(function (q) { Q[q.id] = q; });   // SPEC27 package 7: set-up path only
     topbar();
     setPreset('foil_mill');
     S.banner = null;

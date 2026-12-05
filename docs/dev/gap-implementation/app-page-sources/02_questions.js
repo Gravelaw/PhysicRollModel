@@ -3,7 +3,7 @@
   var FORM = {get: val, prefix: 'f', origin: true};
   // the route on the set-up path: the same question with the set-up path's help (SPEC24 p. 10)
   var SETUP_FORM = {get: val, prefix: 'f', origin: true, help: {route: function () { return M.setup_words.route_help; }},
-    wording: {route: function () { return M.setup_words.route_wording; }}};
+    wording: {route: function () { return isPropose() ? M.recipe_route_wording : M.setup_words.route_wording; }}};
 
   function unitText(q) { return q.unit_label ? '<span class="unit">' + esc(q.unit_label) + '</span>' : ''; }
   function fmtVal(q, v) {

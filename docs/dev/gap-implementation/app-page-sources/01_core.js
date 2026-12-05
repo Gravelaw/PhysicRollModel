@@ -143,6 +143,7 @@
         var o = saved.origins && saved.origins[k];
         // a stored "preset" on a value other than the starting point's comes back "estimated"
         if (q.origin_tracked) { S.answers.origins[k] = originFor(k, ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'); }
+        else if (o === 'product' && k === 'recipe_product_gauge') { S.answers.origins[k] = o; }
         S.touched[k] = true; ids.push(k);
       });
       S.dependent = {};
@@ -324,6 +325,7 @@
       paintTypical(id);
     } else {
       S.answers.values[id] = (v === '' ? null : v);
+      if (S.answers.origins[id] === 'product') { delete S.answers.origins[id]; }   // typed: the person's own
     }
     if (id === 'alloy' || id === 'temper') {
       S.answers.values.alloy_stated = true;
@@ -372,7 +374,10 @@
   function isSetup() { return S.wayIn === 'setup'; }
   // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
   function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
-  function qWord(q) { var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording; }
+  function qWord(q) {
+    if (q.id === 'route' && isPropose()) { return M.recipe_route_wording; }     // SPEC27 package 7
+    var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording;
+  }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
   // end of "What are you rolling?" (SPEC24 package 10 review)
@@ -548,6 +553,8 @@
     Object.keys(patch).forEach(function (q) {
       if (!Q[q]) { return; }
       if (!same(S.answers.values[q], patch[q])) { S.answers.values[q] = patch[q]; changed = true; }
+      // SPEC27 package 7: the product gauge filled in from the product (or taken back)
+      if (q === 'recipe_product_gauge') { if (patch[q] === null) { delete S.answers.origins[q]; } else { S.answers.origins[q] = 'product'; } }
     });
     return changed;
   }
