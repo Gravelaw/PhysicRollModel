@@ -95,7 +95,9 @@ SECTION = 'setup_check.recipe'
 KEYS = ('mode', 'stock_thickness_m', 'final_thickness_m', 'transfer_thickness_m',
         'max_reduction', 'min_reduction', 'max_passes', 'flow_stress', 'speed_by_gauge',
         'tension_share', 'reel_range', 'blocking', 'split', 'grid_steps', 'friction_levels',
-        'states_for', 'plant', 'provenance')
+        'states_for', 'plant', 'provenance',
+        # SPEC27 package 4: the record (recipe_record)
+        'roll_starts', 'stop_time_s')
 MODES = ('check_entered', 'propose')
 FLOW_STRESS_RULES = ('route', 'hardening')
 REEL_RANGES = ('move_tension', 'report_minimum')
@@ -405,6 +407,18 @@ def validate(section, case=None):
         raise ValueError('setup_check.recipe.plant must be null: the comparison with the '
                          'plant\'s own recipe values is not built yet')
     out['plant'] = None
+    # SPEC27 package 4 (O10, O7): a second roll start for the crown part; the time of a quick
+    # stop at the slow-down (null: that cell needs the input)
+    from . import recipe_record
+    rs_ = section.get('roll_starts', 'as_entered')
+    if rs_ not in recipe_record.ROLL_STARTS:
+        raise ValueError('setup_check.recipe.roll_starts must be one of '
+                         f'{list(recipe_record.ROLL_STARTS)}')
+    out['roll_starts'] = rs_
+    t = section.get('stop_time_s')
+    out['stop_time_s'] = None if t is None else _num(
+        'stop_time_s', t, 0.0, recipe_record.STOP_TIME_MAX_S, True, False,
+        words=' (seconds from the run speed to standstill), or null')
     return {k: out[k] for k in KEYS}
 
 

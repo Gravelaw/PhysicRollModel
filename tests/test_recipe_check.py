@@ -33,6 +33,7 @@ from pathlib import Path
 from unittest import mock
 
 from physicroll import band_diagnosis as bd
+from physicroll import recipe_record
 from physicroll import recipe_search as rs
 from physicroll import setup_check as sc
 from tests.test_band_lengthwise import COARSE
@@ -70,14 +71,27 @@ def _json(r):
     return json.loads(bd.result_json(r))
 
 
+def with_along_coil(c):
+    """The along-coil inputs of the committed along-coil demo (its timeline and reel drives) on
+    a fixture: the block runs on the last checked pass (SPEC27 package 4's state table)."""
+    ac = bd.load_case(ROOT / 'scenarios' / 'band_diagnosis_along_coil.json')
+    c['setup_check']['along_coil'] = {k: v for k, v in ac['setup_check']['along_coil'].items()
+                                      if k != 'passes'}
+    for k in ('entry_reel_drive', 'exit_reel_drive'):
+        c['mill_limits'][k] = copy.deepcopy(ac['mill_limits'][k])
+    return c
+
+
 def _run(job):
     recipe = {'plain': None, 'check_entered': {'mode': 'check_entered', 'provenance': 't'},
-              'not_found': NOT_FOUND}[job]
-    return _json(bd.diagnose(fixture(recipe, per_pass='case_pass_only', workers=1),
-                             path='setup'))
+              'not_found': NOT_FOUND, 'along_coil': PROPOSE}[job]
+    c = fixture(recipe, per_pass='case_pass_only', workers=1)
+    if job == 'along_coil':
+        c = with_along_coil(c)
+    return _json(bd.diagnose(c, path='setup'))
 
 
-JOBS = ('plain', 'check_entered', 'not_found')
+JOBS = ('plain', 'check_entered', 'not_found', 'along_coil')
 R = {}
 
 
@@ -250,6 +264,64 @@ class UnchangedTest(unittest.TestCase):
                          [s['label'] for s in fixture()['schedule']])
 
 
+class RecordTest(unittest.TestCase):
+    """SPEC27 package 4 on the engine runs above: the run row of each checked pass, read from
+    the set-up table and, for a proposed pass, from the search (each value equal to its
+    source); no state table without the along-coil inputs."""
+
+    def test_the_record_of_a_proposed_route(self):
+        res = R['propose']
+        rb = recipe(res)
+        self.assertEqual([p['label'] for p in rb['passes']],
+                         [p['label'] for p in res['setup_check']['passes']])
+        self.assertTrue(all(p['proposed'] for p in rb['passes']))
+        self.assertEqual(rb['states'], {})
+        pairs = 0
+        for p in rb['passes']:
+            self.assertEqual(p['counts']['by_status'], {'COMPUTED': len(recipe_record.RUN_ROWS)})
+            for c in p['rows']:
+                for v, src, off in recipe_record.sourced(c):
+                    got = recipe_record.resolve_path(res, src)
+                    self.assertEqual(v, got + off if off else got, src)
+                    pairs += 1
+                plain(self, c['sentence'])
+        self.assertGreater(pairs, 30)
+        self.assertIn('needs the along-coil inputs', ' '.join(rb['record']['sentences']))
+
+    def test_the_state_table_of_a_proposed_route(self):
+        """The wiring end to end: with along-coil inputs the record's state table forms for the
+        last proposed pass, every cell of the recipe table present, none failed or not computed,
+        each value read from the result equal to its source."""
+        res = R['along_coil']
+        rb = recipe(res)
+        self.assertTrue(rb['proposal_checked'])
+        last = res['setup_check']['passes'][-1]['label']
+        self.assertEqual(last, 'P2 30→18 µm (proposed)')
+        self.assertEqual(list(res['setup_check']['along_coil']['passes']), [last])
+        self.assertEqual(list(rb['states']), [last])
+        st = rb['states'][last]
+        self.assertEqual(st['order'], [s for s, _, _ in recipe_record.STATES])
+        self.assertEqual([c['id'] for c in st['cells']], list(recipe_record.CELL_IDS))
+        self.assertEqual(rb['record']['status'], 'COMPUTED')
+        bad = [c['id'] for c in st['cells'] if c['status'] not in
+               ('COMPUTED', 'NEEDS_INPUT', 'NO_MODEL')]
+        self.assertEqual(bad, [])
+        self.assertEqual(st['counts']['by_build'], {'TODAY': 72, 'NEW': 6, 'NO_MODEL': 8})
+        for c in st['cells']:
+            plain(self, re.sub(r'\b[a-z_0-9]+(?:\.[a-z_0-9]+)+\b', '', c['sentence']))
+            if c['build'] != 'TODAY':
+                continue
+            for v, src, off in recipe_record.sourced(c):
+                got = recipe_record.resolve_path(res, src)
+                self.assertEqual(v, got + off if off else got, src)
+
+    def test_the_record_of_the_entered_route(self):
+        rb = recipe(R['check_entered'])
+        self.assertTrue(rb['passes'])
+        self.assertFalse(any(p['proposed'] for p in rb['passes']))
+        self.assertEqual(rb['record']['status'], 'COMPUTED')
+
+
 class StatusTest(unittest.TestCase):
     """No engine: the statuses of the block, each with its plain sentence (L2)."""
 
@@ -257,7 +329,7 @@ class StatusTest(unittest.TestCase):
         rb = copy.deepcopy(recipe(R['propose']))
         block = {k: v for k, v in rb.items()
                  if k not in ('proposal_checked', 'check_case_changes', 'check_identity',
-                              'disagreements', 'sentences')}
+                              'disagreements', 'sentences') + recipe_record.KEYS}
         block['flags'] = [rs.PROPOSED_FLAG]
         block['sub_status'] = None
         block['entered_route'] = {k: block['entered_route'][k] for k in ('labels', 'rows')}
@@ -266,7 +338,9 @@ class StatusTest(unittest.TestCase):
     def test_finish_reproduces_the_block(self):
         res = R['propose']
         out = rs.finish(res, res['setup_check']['passes'], self.pre())
-        self.assertEqual(out, recipe(res))
+        # package 4 adds the record (passes, states, record) after the search's block
+        block = recipe(res)
+        self.assertEqual(out, {k: v for k, v in block.items() if k not in recipe_record.KEYS})
 
     def test_check_disagrees_with_the_search(self):
         res = copy.deepcopy(R['propose'])

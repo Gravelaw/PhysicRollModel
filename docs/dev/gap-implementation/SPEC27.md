@@ -477,6 +477,19 @@ amends 2.1 (`final_thickness_m`), 2.2 ("propose needs stock and final, or a rout
 `RECIPE_PROPOSED` sentence, and package 7's "Product gauge" prefilled from the catalogue, which
 needs the same rule. Where the last pass is not known to be doubled nothing changes.
 
+**A3 (package 4, the recipe record).** As built the state table has **86 cells per pass, not
+82**: the run state is the 15 run rows of T.1 plus the crown at the end of the run and the warm
+cell (17 cells, where the prototype's run state had 13). By origin 72 are read from existing
+results, 6 are new, 8 are "no model"; by status on the demo F2 75 computed, 3 need an input, 8 no
+model (76 / 2 / 8 with `stop_time_s` entered). Every "82", "68" and "71 / 4 / 7" in this brief is
+superseded by these. "Wraps before tension" reads NO_MODEL (plant practice; no input of the tool
+takes it; the plant's own value goes with `recipe.plant`, package 5), not "needs this input". Two
+input keys were added to `setup_check.recipe`: `roll_starts` (`'as_entered'` default, or
+`'both'`) and `stop_time_s` (null, or 0 < t <= 120). A status NOT_COMPUTED exists for a cell whose
+source block failed or was not formed. The second roll start costs about 62 s wall on the demo,
+not about 27 s. The draw-in cell at the placeholder end is computed from that end's own friction
+and says where the roll gap itself is refused at thread speed.
+
 ## Prototypes (planner's; copy, do not import; where they differ from this text, this text holds)
 
 All under `docs/dev/gap-implementation/prototypes/recipe/`. Run from that folder with

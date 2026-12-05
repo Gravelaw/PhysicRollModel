@@ -3721,23 +3721,28 @@ def section(case, result, gauge_forces=None, back_out=None):
            'along_coil': along_coil,
            # SPEC27 package 2: the recipe, last and in its own guard (L6); package 3: with the
            # rows of the check, for the check of a proposed route
-           'recipe': recipe_block(case, result, passes, checked, out_passes)}
+           'recipe': recipe_block(case, result, passes, checked, out_passes, along_coil, ctx)}
     json.dumps(out, allow_nan=False)
     return out
 
 
-def recipe_block(case, result, passes, checked, out_passes=None):
+def recipe_block(case, result, passes, checked, out_passes=None, along_coil=None, ctx=None):
     """``setup_check.recipe`` (SPEC27 package 2): not supplied without the input, else the
     block of ``recipe_search.section``; an error is the block's FAILED status (L6), never the
     table's. ``out_passes`` (package 3): the table's passes with their rows (None where the
-    table did not finish), read by the check of a proposed route."""
+    table did not finish), read by the check of a proposed route. Package 4: the block gains
+    the record (``passes``, ``states``, ``record``; ``recipe_record.add_to_block``) from the
+    table's passes and the along-coil block ``along_coil``; ``ctx``: the table's context (for
+    a second roll start). A fault there is the record's own FAILED status; the block stands."""
     if (case.get('setup_check') or {}).get('recipe') is None:
         return bproc.not_supplied('setup_check.recipe is null or absent')
     from . import recipe_search
     try:
-        return recipe_search.section(case, result, passes, checked, out_passes)
+        block = recipe_search.section(case, result, passes, checked, out_passes)
     except bproc.SECTION_ERRORS as exc:
         return bproc.failed('setup_check.recipe', exc)
+    from . import recipe_record
+    return recipe_record.add_to_block(block, case, result, checked, out_passes, along_coil, ctx)
 
 
 def along_coil_block(case, checked=None, ctx=None):

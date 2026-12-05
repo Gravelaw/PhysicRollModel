@@ -2978,7 +2978,9 @@ def _setup_check(eff, result, gauge_forces=None, back_out=None):
             out['along_coil'] = setup_check.along_coil_block(eff)
         if (eff['setup_check'].get('recipe') or {}).get('_proposal') is not None:
             # SPEC27 package 3: a propose run keeps its search when the table fails (L6)
-            out['recipe'] = setup_check.recipe_block(eff, result, None, None)
+            # (package 4: its record reads the along-coil block formed above)
+            out['recipe'] = setup_check.recipe_block(eff, result, None, None, None,
+                                                     out.get('along_coil'))
         return out
 
 

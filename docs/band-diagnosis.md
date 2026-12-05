@@ -2261,6 +2261,74 @@ not entered".
 speed, see a route between grid gauges, know a mill's own practice beyond the rules entered, or
 check the proposed route and the route you entered in one result.
 
+### 3.14.3 The recipe record: a table per state of the coil
+
+With `setup_check.recipe` (any mode) the block also carries the recipe record (SPEC27 package 4,
+`physicroll/recipe_record.py`): the values the set-up check and its along-coil block (section
+3.14.1) already return, laid out per pass and per state of the coil, each with its source. It
+solves nothing again; it is a screening record from a screening model, never a set-up for a mill.
+
+- `setup_check.recipe.passes[]`, one **run row** per checked pass: the entry and exit gauge, the
+  reduction, the run speed, the entry and exit tension (stress and reel force), the mean flow
+  stress and the friction with their sources, the expected roll force, the main-drive motor
+  power, the roll surface speed, the strip exit temperature, the bending for a flat strip (hot
+  roll), the two marking tiers (the roll-gap model's range, the herringbone band) and the weakest
+  margin of the pass in the set-up table. For a proposed pass (section 3.14.2) each value also
+  says what bound it in the search (`binds`); for an entered pass it reads "entered".
+- `setup_check.recipe.states.<label>`, for the passes of the along-coil block (the last pass, or
+  every pass with `states_for: "all"`): the **cells** of the states threading, tension coming on,
+  speeding up, reaching the run speed, the run (its cells are the run row), the trigger of the
+  slow-down, slowing down, the tail, the heel and a quick stop (`order`, `state_words`).
+
+Every cell carries its value with its unit and `source` (the result path it was read from,
+`build: "TODAY"`; or the helper of the record that formed it, `"NEW"`; or the reason of a cell
+with no model, `"NO_MODEL"`), the limit that binds with its origin (entered, published, the
+tool's) and the margin, and a plain `sentence`. A value that depends on the friction is given per
+friction end (`by_end`: friction held, and the end "friction from the tool's unfitted placeholder
+law", named in every sentence), with `spread` naming the ends that gave a value and those that
+were refused; an end the roll gap refuses reads `REFUSED` with its reason and is never filled
+from the other end. The two readings of the along-coil block stay apart ("if the gauge is held at
+the run gauge", "if the screw stays at its run position").
+
+Statuses of a cell: `COMPUTED`; `NEEDS_INPUT` (the input named with its key; nothing assumed in
+its place); `NO_MODEL` (the reason); `NO_VALUE_AT_ANY_END` (the model exists and refuses at every
+friction end, the reasons named); `NOT_COMPUTED` (the part of the result the cell is read from was
+not formed or failed). Each pass and state table has its `counts` by status and by build.
+
+Six cells are formed from values already computed: the largest draft a closed gap draws in
+(friction squared times the roll radius, against the pass's draft: at foil drafts the head is laid
+through an open gap); the bending move from reaching the run speed to the hot roll (two crown
+rows); the time until 90 % of that move (between two stack times of the crown, never
+interpolated); the bending for a warm roll at threading and in the run (with `roll_starts:
+"both"` the crown part runs a second time with the other roll start, about half a minute on the
+demo; otherwise "needs this input"); and a quick stop (with `stop_time_s`: per reel the motor
+torque and the tension error without compensation at the rate run speed over the stop time, at
+the radii of the normal slow-down, by the reel arithmetic of section 3.14.1; a mill listing gives
+25, 28 and 75 s for its emergency, quick and normal stops).
+
+Fixed cells with no model (`recipe_record.NO_MODEL_CELLS`, the same whatever else is entered,
+register L-RECIPE-08): the tensions while threading, the head gauge at thread speed, the coolant
+and spray setting per state, the tension build-up in the spans and first wraps, the gauge loop
+through the ramps, tail pinching, the press board, and the wraps before tension is applied (plant
+practice that no input takes today: the plant's own value goes with the plant's recipe values,
+the next package). The columns `plant` and `comparison_status` are null:
+the comparison with the plant's own recipe is not built yet.
+
+On the along-coil demo's F2 (30 → 18 µm) the table has 86 cells: 72 read, 6 formed, 8 fixed; 75
+computed, 3 needing an input and 8 with no model (76 and 2 with `stop_time_s` 75). Threading:
+bending for a flat strip 354.4 kN per chock pointwise and 357.4 kN kernel (cold start), 45.6 kN of
+room to the +400 kN end of the entered range; the largest draft drawn in 122 µm with friction held
+against a 12 µm draft (389 µm from the placeholder law's own friction at thread speed, where the
+roll gap itself is refused at that end). The bending moves -47.5 kN per chock to the hot roll and has moved 90 % of
+the way between 480 s and 870 s after reaching the run speed. The slow-down starts at an entry
+coil radius of 152.47 mm; the tail force is 2.05 MN at no entry tension; the heel is 9.43 m of
+entry strip. A stop in 75 s brakes at 0.133 m/s². `tests/test_recipe_record.py` pins this from the
+committed demo; every value read from the result equals the value at its source path.
+
+**What it cannot do.** Everything the along-coil block cannot (register L-RECIPE-07: quasi-static
+states, a prescribed ramp, one roll start per run of the crown part); it does not compare with a
+plant's recipe, and it gives no value where no model exists.
+
 ## 4. How to run
 
 ```
@@ -2583,7 +2651,7 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `disturbances` | null or an object of shares, each null or in (0, 0.5] (0.02 is 2 %; a zero is refused): `flow_stress_fraction` (null: 2 %, a typical hardness variation from the literature), `stock_thickness_fraction` (null: 5 % for a foil product, from one foil producer's stock; none for strip), `friction_fraction`, `entry_tension_fraction`, `exit_tension_fraction`, `exit_speed_fraction` (null: not assessed, "needs your value"), `entry_thickness_fraction` (null: as the passes before leave it; entered: the measured entry-gauge variation of the pass under study, used there instead), `provenance` (optional) | coil records of hardness and stock gauge; tension and speed logs; the speed ramp at the head and tail |
 | `sensitivity` | null (Part B not run) or an object (SPEC24 package 7, section 3.14 "What moves it"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels), `settings` (null: all twelve; or a list of `exit_speed`, `entry_tension`, `exit_tension`, `reduction`, `oil_inlet_temperature`, `bending`, `work_roll_camber`, `spray_level`, `coolant_temperature`, `work_roll_radius`, `roll_roughness`, `coil_start_temperature`), `workers` (null: `min(4, cores)`, or 1 to 8; never changes a number); the steps are fixed | - |
 | `along_coil` | null (the block is not supplied) or an object (SPEC25 package 2, section 3.14.1 "Along the coil"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels in rolling order), `thread_speed_m_s` (0, 5], `thread_length_m` (0, 1000] (strip run at thread speed before tension comes on: the gap to the reel plus the wraps), `tension_on_time_s` [0, 600], the ramps as a rate `ramp_up_m_s2`, `ramp_down_m_s2` (0, 10] or a time `ramp_up_time_s`, `ramp_down_time_s` (0, 1000] (one of the two per ramp), `tail_speed_m_s` (0, 5], `tail_length_m` [0, 5000], `heel_wraps` [0, 1000], `entry_coil_radius_m` (above the entry core; the entry coil of the first pass of `passes`; null: half of `kinematics.entry_coil_diameter_m` when that pass is the pass under study), `entry_core_radius_m`, `exit_core_radius_m` (above 0; null: `foil_gauge_control.reels.<side>.core_radius_m` when entered), `roll_start` (`"cold"` default or `"steady"`) and `inertia_compensation_error_fraction` [0, 1] (the share of the inertia force a reel's compensation leaves, read by the reels, SPEC25 package 5; null: the reels show one listing's stated band beside the uncompensated error), `bearing_oil_film` (null: off; or an object, SPEC25 package 4: `form` `"saturating"` with `a_m` (0, 1e-3] and `b_m_s_per_n` above 0, or `"speed_curve_times_force_modifier"` with `speed_curve` 2 to 20 points `{roll_surface_speed_m_s, film_m}` with the speeds increasing, `force_modifier` 2 to 20 points `{force_n, factor}` with the forces increasing and the factor 1 at `zeroing_force_n` (above 0); every point above zero; the keys of the other form null; `provenance` required), `provenance` (required). Every value is null unless entered: none has a default that stands for your mill | m/s, m, s, m/s2, wraps | the mill's thread and ramp settings (level-2 or drive set-points), the tail and heel practice, the spool cores and the coil sizes |
-| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (above 8 µm to 10 mm, below the stock; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null; reserved), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
+| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (above 8 µm to 10 mm, below the stock; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null; reserved), `roll_starts` (`"as_entered"`, the default: the crown part runs the along-coil block's roll start only; `"both"`: also the other start, for the warm-roll bending cells of the record, SPEC27 package 4, section 3.14.3), `stop_time_s` (null, the default: the quick-stop cell of the record needs it; or seconds from the run speed to standstill, more than 0 and up to 120), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
