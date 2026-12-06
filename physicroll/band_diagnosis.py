@@ -93,6 +93,8 @@ from .foil_bite import (EXTENDED_GAUGE_FLAG, EXTENDED_GAUGE_LIMITATION,
                         EXTENDED_REDUCTION_LIMITATION, LARGE_SLIP_EXPLANATION,
                         derive_bite_response_mattress, solve_mattress_bite)
 from . import halfspace_bite
+from . import reject_register
+from . import thin_gauge
 
 CASE_SCHEMA_V1 = 'physicroll.band_case.v1'
 CASE_SCHEMA_V2 = 'physicroll.band_case.v2'
@@ -3180,7 +3182,11 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         entry = {'label': row['label'], 'exit_thickness_m': row['exit_thickness_m'],
                  'bite_model': row.get('bite_model'),
                  'separating_force_per_width_n_m': rf,
-                 'rejected': row.get('rejected')}
+                 'rejected': row.get('rejected'),
+                 # SPEC29 package 2 (added key): where this pass's roll gap comes from
+                 'bite_source': thin_gauge.bite_source(
+                     None if row.get('rejected') else row.get('bite_model'),
+                     row.get('rejected'))}
         ext = [f for f in EXTENDED_BITE_FLAGS if f in (row.get('bite_flags') or [])]
         if ext:
             # extended-domain rows only (SPEC12 stage A), so earlier foil results keep their keys
@@ -3192,7 +3198,8 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                  'extended_domain_flags': x['extended_domain_flags'],
                  'separating_force_per_width_n_m': x['separating_force_per_width_n_m'],
                  'force_per_width_within_reported_range':
-                     x['force_per_width_within_reported_range']}
+                     x['force_per_width_within_reported_range'],
+                 'bite_source': x['bite_source']}
                 for x in passes if x.get('extended_domain_flags')]
     case_ext = [f for f in EXTENDED_BITE_FLAGS if bite is not None and f in bite.flags]
     if case_ext and not any(bw.is_case_pass(eff, r) for r in eff['schedule']):
@@ -3200,7 +3207,8 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                             'extended_domain_flags': case_ext,
                             'separating_force_per_width_n_m': fpw,
                             'force_per_width_within_reported_range':
-                                FOIL_LOAD_RANGE_N_M[0] <= fpw <= FOIL_LOAD_RANGE_N_M[1]})
+                                FOIL_LOAD_RANGE_N_M[0] <= fpw <= FOIL_LOAD_RANGE_N_M[1],
+                            'bite_source': thin_gauge.bite_source(model, bite_error)})
     all_ext = {f for x in extended for f in x['extended_domain_flags']}
     extended_lims = ([EXTENDED_GAUGE_LIMITATION] if EXTENDED_GAUGE_FLAG in all_ext else []) + \
         ([EXTENDED_REDUCTION_LIMITATION] if REDUCTION_EXTENDED_FLAG in all_ext else [])
@@ -3275,7 +3283,8 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         flags.append(DOUBLED_FLAG)
         floor_tail = ('The case states (material.final_pass_doubled true) that the final pass '
                       'is rolled DOUBLED (two sheets in '
-                      'one bite); the tool does not model that at all.')
+                      'one bite); the tool does not model that at all. '
+                      + thin_gauge.DOUBLED_STRIP_SENTENCE)
         product_doubling = ('The case states that the final pass is rolled doubled '
                             '(material.final_pass_doubled true). ')
         implications.append(
@@ -3284,8 +3293,17 @@ def _foil_regime(eff, bite, bite_error, result, flags):
             'of the entered gauge, not two sheets in one bite with a sheet-to-sheet '
             'interface; read observation.faces knowing that one face of each sheet is the '
             'matte sheet-to-sheet face.')
+    # SPEC29 package 2: the floor of the case pass (thin_gauge.FLOORS) by kind of last pass
+    kind, kind_from = case_last_pass_kind(eff)
+    gauge_floor = thin_gauge.record(h1, kind, kind_from, 'case pass')
+    # where the roll gap of the pass under study comes from (TF rank 1 (a)), also when it has
+    # none and so no row of the schedule or of the extended domain
+    gauge_floor['bite_source'] = thin_gauge.bite_source(model, bite_error)
+    if h1 < BITE_FLOOR_M:
+        floor_tail += ' ' + thin_gauge.floor_level(h1, kind)[1]
     out = {
         'status': STATUS, 'exit_thickness_m': h1,
+        'gauge_floor': gauge_floor,
         'closed_gap_onset_range_m': [lo, hi],
         'closed_gap_onset_sources': [dict(x) for x in CLOSED_GAP_SOURCES],
         'closed_gap_note': 'Reported onsets of closed-gap rolling disagree (50-200 um exit '
@@ -3345,6 +3363,21 @@ def _foil_regime(eff, bite, bite_error, result, flags):
     if not extended:
         del out['extended_bite_domain']
     return out
+
+
+def case_last_pass_kind(case):
+    """(kind of last pass, where from) for the floors (SPEC29 package 2): with a product
+    ``reject_register.last_pass_doubled`` (the entered ``material.final_pass_doubled``, else the
+    catalogue's yes / no); without one the entered flag, else not known."""
+    m = case['material']
+    pid = m.get('product')
+    if pid is not None:
+        word, src = reject_register.last_pass_doubled(pid, case)
+    else:
+        d = m.get('final_pass_doubled')
+        word = {True: 'yes', False: 'no'}.get(d, 'not_known')
+        src = 'material.final_pass_doubled' if d is not None else 'not entered'
+    return thin_gauge.kind_from_word(word), src
 
 
 def _product_question(m, thinnest, gauge_clue, product_doubling, temper):

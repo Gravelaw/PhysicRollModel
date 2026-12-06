@@ -89,6 +89,7 @@ from . import reject_register as rr
 from . import schedule_search as sch
 from . import setup_check as sc
 from . import setup_sensitivity as se
+from . import thin_gauge as tg
 
 STATUS = 'RECIPE_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check.recipe'
@@ -303,8 +304,12 @@ def validate(section, case=None):
     out['stock_thickness_m'] = (None if stock is None else _num(
         'stock_thickness_m', stock, 0.0, 0.01, True, False, ' (the incoming stock gauge, m)'))
     final = section.get('final_thickness_m')
+    # SPEC29 package 2: from the lowest floor of any kind of last pass (4.0 µm per sheet,
+    # doubled); resolve applies the floors of the product's kind of last pass
     out['final_thickness_m'] = (None if final is None else _num(
-        'final_thickness_m', final, 8e-6, 0.01, True, True, ' (the product gauge, m)'))
+        'final_thickness_m', final, tg.lowest_floor_m(), 0.01, False, True,
+        ' (the product gauge per sheet, m; below 4.0 µm no kind of last pass is rolled: '
+        + tg.FLOORS['doubled'][0]['sentence'] + ')'))
     if out['stock_thickness_m'] is not None and out['final_thickness_m'] is not None \
             and not out['final_thickness_m'] < out['stock_thickness_m']:
         raise ValueError('setup_check.recipe.final_thickness_m must be below '
@@ -506,6 +511,48 @@ def _doubled_end(case, rc, pid, d_from, missing):
     return out
 
 
+def _floor_lines(out, rc, doubled, b, missing):
+    """SPEC29 package 2: the product gauge against the floors of its kind of last pass
+    (``thin_gauge.FLOORS``). Refused below the refuse floor (the floors' sentence as the
+    missing line); below 8 µm with the kind not known, the kind is asked for; a single sheet of
+    6 to below 8 µm is covered with a mark and not proposed (the roll gap reaches a strip of
+    8 µm today, ``thin_gauge.ROLL_GAP_REACH_M``). A doubled product is searched to the gauge
+    before doubling (``_doubled_end``), which must be one the roll gap reaches; its gauge per
+    sheet takes the doubled floors."""
+    key = 'setup_check.recipe.final_thickness_m'
+    kind = tg.kind_from_word(doubled)
+    if kind == 'doubled':
+        d = out['doubled']
+        prod = d['exit_thickness_m'] if d['exit_thickness_m'] is not None else \
+            rc['final_thickness_m']
+        if b < tg.ROLL_GAP_REACH_M - tg.GAUGE_TOL_M:
+            missing.append((f'a gauge before doubling the roll gap reaches (now {sc.q(b, "m")}): '
+                            + tg.REACH_SENTENCE, 'schedule'))
+        if prod is None:
+            return
+        level, sentence, _ = tg.floor_level(prod, kind)
+        if level == 'refuse':
+            missing.append((f'a gauge per sheet of the doubled last pass at or above '
+                            f'{sc.q(tg.floor_m(kind, "cover_marked"), "m")} (now '
+                            f'{sc.q(prod, "m")}). {sentence}', key))
+        elif level == 'cover_marked':
+            d['sentence'] += (f' The product gauge of {sc.q(prod, "m")} per sheet is covered '
+                              f'with a mark: {sentence}')
+        return
+    level, sentence, _ = tg.floor_level(b, kind)
+    if level == 'refuse':
+        missing.append((f'a product gauge at or above the floor of a single-sheet last pass, '
+                        f'{sc.q(tg.floor_m("single_sheet", "cover_marked"), "m")} (now '
+                        f'{sc.q(b, "m")}). {sentence}', key))
+    elif level == tg.NEEDS_KIND:
+        missing.append((f'whether the last pass is doubled, for a product gauge of '
+                        f'{sc.q(b, "m")}. {sentence}', 'material.final_pass_doubled'))
+    elif level == 'cover_marked':
+        missing.append((f'a product gauge the roll gap reaches: {sc.q(b, "m")} single sheet is '
+                        'covered with a mark, not proposed: the roll gap reaches 8 µm of strip '
+                        f'today (ROLL_GAP_REACH_M). {sentence}', key))
+
+
 def doubled_block(rules):
     """``doubled_pass`` of the block and the search: present when the product's last pass is
     doubled (status ``DOUBLED_PASS_NOT_PROPOSED``)."""
@@ -550,9 +597,8 @@ def resolve(case, rc, checked, result=None):
             missing.append(('a product gauge below the stock gauge (now '
                             f'{sc.q(b, "m")} against {sc.q(a, "m")})',
                             'setup_check.recipe.final_thickness_m'))
-        elif not 8e-6 < b:
-            missing.append(('a product gauge above 8 µm',
-                            'setup_check.recipe.final_thickness_m'))
+        else:
+            _floor_lines(out, rc, doubled, b, missing)
         for x in rc['transfer_thickness_m']:
             if not b < x < a:
                 missing.append((f'a transfer gauge between the stock and the product gauge '

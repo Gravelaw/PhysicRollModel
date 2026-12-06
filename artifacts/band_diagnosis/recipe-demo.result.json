@@ -2661,6 +2661,10 @@
         {
           "bite_credibility": "FORCE_INSIDE_REPORTED_RANGE_UNVALIDATED",
           "bite_force_ratio_to_reported_range": null,
+          "bite_source": {
+            "source": "DEFAULT_FOIL_MODEL",
+            "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+          },
           "exit_thickness_m": 1.8e-05,
           "extended_domain_flags": [
             "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN"
@@ -2676,6 +2680,30 @@
     "flags": [
       "CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED"
     ],
+    "gauge_floor": {
+      "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+      "bite_source": {
+        "source": "DEFAULT_FOIL_MODEL",
+        "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+      },
+      "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+      "flag": null,
+      "gauge_per_sheet_m": 1.8e-05,
+      "kind": "single_sheet",
+      "kind_from": "material.final_pass_doubled",
+      "level": "build",
+      "level_words": "built to",
+      "pass": "case pass",
+      "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+      "sources": [
+        "TF-STD25 VP",
+        "TF-SMM25b VP",
+        "LG-CBEA24 VP",
+        "TF-CN1207 EX",
+        "LG-CN45B EX"
+      ],
+      "strip_gauge_m": 1.8e-05
+    },
     "implications": [
       "Trade sources state that in closed gap the load is no longer a gauge actuator, that more screw-down only bends the rolls and changes flatness and that the gauge is set by tension, speed and lubrication [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. How much of a load step reaches the strip depends on the kiss; width_model.roll_stack computes it for an entered mill.",
       "The lever table (critical chatter speed against friction, reduction, tensions, span, damping) and the gauge-control section assume an OPEN roll gap; read them as open-gap reasoning, not as foil-mill predictions.",
@@ -2790,6 +2818,10 @@
     "schedule_bites": [
       {
         "bite_model": "hitchcock",
+        "bite_source": {
+          "source": "SHEET_GAUGE_MODEL",
+          "text": "The roll gap comes from the sheet-gauge model (slab with Hitchcock flattening)."
+        },
         "exit_thickness_m": 0.00013336692480351548,
         "label": "P1 0.26\u21920.133 mm (proposed)",
         "rejected": null,
@@ -2797,6 +2829,10 @@
       },
       {
         "bite_model": "hitchcock",
+        "bite_source": {
+          "source": "SHEET_GAUGE_MODEL",
+          "text": "The roll gap comes from the sheet-gauge model (slab with Hitchcock flattening)."
+        },
         "exit_thickness_m": 6.841052550594828e-05,
         "label": "P2 0.133\u21920.0684 mm (proposed)",
         "rejected": null,
@@ -2804,6 +2840,10 @@
       },
       {
         "bite_model": "experimental_mattress",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
         "exit_thickness_m": 3.5091159272772244e-05,
         "label": "P3 68.4\u219235.1 \u00b5m (proposed)",
         "rejected": null,
@@ -2811,6 +2851,10 @@
       },
       {
         "bite_model": "experimental_mattress",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
         "exit_thickness_m": 1.8e-05,
         "extended_domain_flags": [
           "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN"
@@ -12001,6 +12045,7 @@
           "source": "BF-S2",
           "standard": "GB/T 33143-2022",
           "uncovered": [
+            "below 8 \u00b5m (the standard's scope starts at 8 \u00b5m [BF-S1])",
             "above 20 \u00b5m (the standard stops at 20 \u00b5m)"
           ]
         },
@@ -20584,6 +20629,26 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 0.00013336692480351548,
+              "kind": "single_sheet",
+              "kind_from": "not the last pass of the route",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "P1 0.26\u21920.133 mm (proposed)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 0.00013336692480351548
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "P1 0.26\u21920.133 mm (proposed)",
@@ -21809,6 +21874,26 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 6.841052550594828e-05,
+              "kind": "single_sheet",
+              "kind_from": "not the last pass of the route",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "P2 0.133\u21920.0684 mm (proposed)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 6.841052550594828e-05
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "P2 0.133\u21920.0684 mm (proposed)",
@@ -22989,6 +23074,26 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 3.5091159272772244e-05,
+              "kind": "single_sheet",
+              "kind_from": "not the last pass of the route",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "P3 68.4\u219235.1 \u00b5m (proposed)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 3.5091159272772244e-05
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "P3 68.4\u219235.1 \u00b5m (proposed)",
@@ -24183,6 +24288,26 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 1.8e-05,
+              "kind": "single_sheet",
+              "kind_from": "material.final_pass_doubled",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "P4 35.1\u219218 \u00b5m (proposed)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 1.8e-05
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "P4 35.1\u219218 \u00b5m (proposed)",

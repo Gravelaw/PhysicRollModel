@@ -65,6 +65,7 @@ from . import recipe_rules
 from . import reject_register as rr
 from . import setup_targets as stg
 from . import strip_shape as ss
+from . import thin_gauge
 
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
@@ -831,7 +832,25 @@ def _fill_model_domain(ctx, row, p):
     row['limit_source'] = _source('the range of the roll-gap models', (), 'V',
                                   '0.9 to 2.3 kN/mm reported for battery-foil passes [V S3, '
                                   'S4] for foil-model bites below 20 µm')
+    # SPEC29 package 2 (added key): the gauge floor of this pass (thin_gauge.FLOORS); the
+    # row's status and reason are unchanged
+    row['gauge_floor'] = pass_floor(ctx, p)
     return row
+
+
+def pass_floor(ctx, p):
+    """The floor record of a checked pass (``thin_gauge.record``): the last checked pass
+    takes the kind of last pass (``reject_register.last_pass_doubled``); every other pass, and
+    every pass of a route whose doubled last pass is not checked, is a single sheet."""
+    word = getattr(ctx, 'doubled', None)
+    if word == 'yes':
+        kind, src = 'single_sheet', 'a pass before the doubled last pass'
+    elif _is_last(ctx, p):
+        kind = thin_gauge.kind_from_word(word)
+        src = getattr(ctx, 'doubled_from', None) or 'not entered'
+    else:
+        kind, src = 'single_sheet', 'not the last pass of the route'
+    return thin_gauge.record(p['src']['exit_thickness_m'], kind, src, p['label'])
 
 
 # ---- the pass under study: roll stack, shape, troughs, coil
@@ -3475,6 +3494,8 @@ def _sub_ctx(ctx, p):
     e = ctx.states[p['label']]
     sub = _Ctx(e['_sub'], e['_state'], [dict(p, is_case_pass=True)])
     sub.sub, sub.checked, sub.product_id = True, ctx.checked, ctx.product_id
+    sub.doubled = getattr(ctx, 'doubled', None)
+    sub.doubled_from = getattr(ctx, 'doubled_from', None)
     sub.model_ranges = ctx.model_ranges
     sub.not_carried = {x['input']: x['what'] for x in _not_carried(ctx.case)}
     return sub
@@ -3622,6 +3643,7 @@ def section(case, result, gauge_forces=None, back_out=None):
                                          for e in ctx.states.values()) else 'case_pass_only')
     # SPEC24 package 6: the gauge budget over the route (each pass from its own state)
     ctx.sc, ctx.doubled, ctx.gauge_forces, ctx.loops = sc, doubled, gauge_forces, {}
+    ctx.doubled_from = doubled_from
     ctx.flat_passes, ctx.flat_classes = [], None
     ctx.gauge = gauge_block(ctx, sc)
     ctx.gauge_by_label = {e['label']: e for e in ctx.gauge['passes']}
@@ -3859,6 +3881,7 @@ def rows_from_states(mctx, items):
     g.checked = local
     g.local_states = {lp['label']: st for lp, (_, _, st, _) in zip(local, items)}
     g.product_id, g.sc, g.doubled, g.loops = mctx.product_id, mctx.sc, mctx.doubled, {}
+    g.doubled_from = getattr(mctx, 'doubled_from', None)
     g.gauge_forces = None
     labels = [p['label'] for p in mctx.checked]
     i = labels.index(local[0]['label'])
@@ -3876,6 +3899,7 @@ def rows_from_states(mctx, items):
         pc = _Ctx(sub, state, [sp])
         pc.checked, pc.last_label = mctx.checked, mctx.last_label
         pc.product_id, pc.sc, pc.doubled = mctx.product_id, mctx.sc, mctx.doubled
+        pc.doubled_from = getattr(mctx, 'doubled_from', None)
         pc.per_pass, pc.case_scope = 'all', 'this_pass'
         pc.states = {sp['label']: {'label': sp['label'], 'status': 'CASE_PASS'}}
         pc.model_ranges = {sp['label']: model_range(pc, sp)}

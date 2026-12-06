@@ -134,7 +134,8 @@ class ValidationTest(unittest.TestCase):
         self.check(dict(base, mode='guess'), 'mode must be one of')
         # a zero gauge is refused (L1), and so is a product gauge not below the stock
         self.check(dict(base, stock_thickness_m=0), 'stock_thickness_m must be in (0, 0.01]')
-        self.check(dict(base, final_thickness_m=0), 'final_thickness_m must be in (8e-06')
+        # SPEC29 package 2: the product gauge from the lowest floor of any kind (4.0 µm per sheet)
+        self.check(dict(base, final_thickness_m=0), 'final_thickness_m must be in [4e-06, 0.01)')
         self.check(dict(base, transfer_thickness_m=[0.0]), 'transfer_thickness_m[0] must be')
         self.check(dict(base, stock_thickness_m=20e-6, final_thickness_m=20e-6),
                    'final_thickness_m must be below stock_thickness_m')

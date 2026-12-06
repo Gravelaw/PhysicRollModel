@@ -284,6 +284,17 @@ FLAG_REGISTER = {
     'OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON': ('L-FRIC-10', 'L-HEAT-16'),
 }
 
+# SPEC29 package 2: flags the engine writes inside a result block (the floor record of
+# ``thin_gauge``: ``foil_regime.gauge_floor`` and the set-up check's model-domain row) and the
+# guided app does not translate yet (``band_plain.FLAGS`` is the app's table). The flag index
+# lists them with the engine's own sentence (``thin_gauge.FLAGS``); SPEC29 package 18 adds them to
+# ``band_plain.FLAGS`` and moves them into ``FLAG_REGISTER``.
+BLOCK_FLAG_REGISTER = {
+    'GAUGE_FLOOR_COVERED_WITH_MARK': ('L-THIN-01',),
+    'GAUGE_BELOW_FLOOR_REFUSED': ('L-THIN-01',),
+    'LAST_PASS_KIND_NEEDED_BELOW_8_UM': ('L-THIN-01',),
+}
+
 # SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
 REGISTER_ID = re.compile(r'^\| (L-[A-Z]+(?:-[A-Z]+)?-\d{2}) \|', re.MULTILINE)
 
@@ -351,10 +362,15 @@ def render_discrepancies(result=None):
 
 def render_flag_index():
     from .band_plain import FLAGS
+    from .thin_gauge import FLAGS as BLOCK_FLAGS
     L = ['| flag | what it says | register row |', '|---|---|---|']
-    for flag in sorted(FLAGS):
-        sentence = FLAGS[flag][0] if isinstance(FLAGS[flag], tuple) else FLAGS[flag]
-        ids = FLAG_REGISTER.get(flag)
+    for flag in sorted(set(FLAGS) | set(BLOCK_FLAG_REGISTER)):
+        if flag in FLAGS:
+            sentence = FLAGS[flag][0] if isinstance(FLAGS[flag], tuple) else FLAGS[flag]
+            ids = FLAG_REGISTER.get(flag)
+        else:
+            sentence = BLOCK_FLAGS[flag] + ' (engine sentence; not yet in the app)'
+            ids = BLOCK_FLAG_REGISTER[flag]
         where = ('not mapped' if ids is None else
                  INFORMATIONAL if ids == INFORMATIONAL else ', '.join(ids))
         L.append(f'| `{flag}` | {_cell(sentence)} | {where} |')

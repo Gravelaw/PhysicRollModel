@@ -56,16 +56,24 @@ class TableTests(unittest.TestCase):
     """The tables as encoded, row by row against the research text (values, source, tag)."""
 
     def test_pinhole_rows_as_in_the_research(self):
-        # products-packaging-foil.md (GB/T 3198-2020 [S14 V, third-party transcription]),
-        # products-battery-foil.md (GB/T 33143 [EX S2]), battery-foil-grades-by-gauge.md
-        # (T/ZZB 2638 [G3], read FT per its source list)
+        # SPEC29 package 2: GB/T 3198-2020 from 4.0 to 20 µm from Table 8 of the standard's
+        # own text [TF-GB3198 EX in thin-foil-4-to-8-micron.md, 3.6; the same copy as PK-S14],
+        # 4.0 to below 6.0 µm by agreement, the band 20-40 µm still the transcription [V];
+        # GB/T 33143 from its scope, 8 µm [BF-S1]. Before: products-packaging-foil.md (GB/T
+        # 3198-2020 [S14 V, third-party transcription]), products-battery-foil.md (GB/T 33143
+        # [EX S2]), battery-foil-grades-by-gauge.md (T/ZZB 2638 [G3], read FT per its source
+        # list)
         want = {
-            'GB/T 3198-2020': ('PK-S14', 'V', [((6.0, 6.0), (500, 1000, 1500)),
-                                               ((6.5, 7.0), (150, 300, 500)),
-                                               ((7.0, 9.0), (100, 150, 200)),
-                                               ((9.0, 12.0), (20, 50, 100)),
-                                               ((20.0, 40.0), (0, 5, 10))]),
-            'GB/T 33143-2022': ('BF-S2', 'EX', [((None, 10.0), (15, 20, 30)),
+            'GB/T 3198-2020': ('PK-S14', 'EX', [((4.0, 6.0), (None, None, None)),
+                                                ((6.0, 6.0), (500, 1000, 1500)),
+                                                ((6.0, 6.5), (400, 600, 1000)),
+                                                ((6.5, 7.0), (150, 300, 500)),
+                                                ((7.0, 9.0), (100, 150, 200)),
+                                                ((9.0, 12.0), (20, 50, 100)),
+                                                ((12.0, 18.0), (10, 30, 50)),
+                                                ((18.0, 20.0), (3, 20, 30)),
+                                                ((20.0, 40.0), (0, 5, 10))]),
+            'GB/T 33143-2022': ('BF-S2', 'EX', [((8.0, 10.0), (15, 20, 30)),
                                                 ((10.0, 13.0), (6, 10, 15)),
                                                 ((13.0, 15.0), (3, 5, 10)),
                                                 ((15.0, 20.0), (0, 3, None))]),
@@ -91,8 +99,12 @@ class TableTests(unittest.TestCase):
                     self.assertAlmostEqual(b['low_m'], lo * UM, delta=1e-18)
                 self.assertAlmostEqual(b['high_m'], hi * UM, delta=1e-18)
                 self.assertEqual(b['limits_as_stated'], lim)
-        self.assertIn('third-party transcription', GBT3198['read_note'])
-        self.assertIn('between 12 and 20 µm', '; '.join(GBT3198['uncovered']))
+        self.assertIn('third-party transcription', GBT3198['read_note'])   # the 20-40 band
+        self.assertIn('TF-GB3198 EX', GBT3198['read_note'])
+        self.assertEqual(GBT3198['uncovered'],
+                         ('below 4.0 µm (the standard starts at 4.0 µm)', 'above 40 µm'))
+        self.assertTrue(GBT3198['bands'][0]['by_agreement'])
+        self.assertTrue(GBT3198['bands'][0]['high_exclusive'])
 
     def test_units_converted_once(self):
         self.assertEqual(bpr.pinholes_per_m2(1, 'per_dm2'), 100.0)     # 1 dm² = 0.01 m²
@@ -144,15 +156,20 @@ class TableTests(unittest.TestCase):
 class LookupTests(unittest.TestCase):
     def test_worked_lookups_ordinary_grade(self):
         # SPEC23 package 10, worked numbers (p3a/recipe_tables.out)
+        # SPEC29 package 2: GB/T 3198 from the standard's text ("above a to b": 20 µm is in
+        # "above 18 to 20", 6.2 in "above 6.0 to 6.5", 15 and 18 in "above 12 to 18"; 5.5 µm
+        # by agreement, no number); GB/T 33143 from 8 µm (6.0 and 6.2 are not covered)
         for g, want in ((6.0, (rr.LIMIT_FOUND, 1500)), (9.0, (rr.LIMIT_FOUND, 200)),
                         (10.0, (rr.LIMIT_FOUND, 100)), (12.0, (rr.LIMIT_FOUND, 100)),
-                        (20.0, (rr.LIMIT_FOUND, 10)), (30.0, (rr.LIMIT_FOUND, 10)),
-                        (6.2, (rr.NOT_COVERED, None)), (15.0, (rr.NOT_COVERED, None)),
-                        (18.0, (rr.NOT_COVERED, None)), (5.5, (rr.NOT_COVERED, None)),
-                        (45.0, (rr.NOT_COVERED, None))):
+                        (20.0, (rr.LIMIT_FOUND, 30)), (30.0, (rr.LIMIT_FOUND, 10)),
+                        (6.2, (rr.LIMIT_FOUND, 1000)), (15.0, (rr.LIMIT_FOUND, 50)),
+                        (18.0, (rr.LIMIT_FOUND, 50)), (5.5, (rr.BY_AGREEMENT, None)),
+                        (3.9, (rr.NOT_COVERED, None)), (45.0, (rr.NOT_COVERED, None))):
             self.assertEqual(_ordinary(GBT3198, g * UM), want, g)
-        for g in (6.0, 6.2, 8.0, 9.0, 10.0):
+        for g in (8.0, 9.0, 10.0):
             self.assertEqual(_ordinary(GBT33143, g * UM), (rr.LIMIT_FOUND, 30), g)
+        for g in (6.0, 6.2, 7.0):
+            self.assertEqual(_ordinary(GBT33143, g * UM), (rr.NOT_COVERED, None), g)
         self.assertEqual(_ordinary(GBT33143, 12 * UM), (rr.LIMIT_FOUND, 15))
         self.assertEqual(_ordinary(GBT33143, 15 * UM), (rr.LIMIT_FOUND, 10))
         for g in (18.0, 20.0):
@@ -170,16 +187,22 @@ class LookupTests(unittest.TestCase):
         for table, g, label in ((TZZB, 10, '8-10 µm'), (TZZB, 13, '10-13 µm'),
                                 (TZZB, 15, '13-15 µm'), (TZZB, 8, '8-10 µm'),
                                 (TZZB, 20, '15-20 µm'),
-                                (GBT33143, 10, 'up to 10 µm'), (GBT33143, 13, '10-13 µm'),
-                                (GBT33143, 15, '13-15 µm'),
-                                (GBT3198, 7, '6.5-7 µm'), (GBT3198, 9, '7-9 µm'),
-                                (GBT3198, 6.5, '6.5-7 µm'), (GBT3198, 40, '20-40 µm'),
+                                (GBT33143, 10, '8-10 µm'), (GBT33143, 13, '10-13 µm'),
+                                (GBT33143, 15, '13-15 µm'), (GBT33143, 8, '8-10 µm'),
+                                (GBT3198, 7, 'above 6.5 to 7 µm'), (GBT3198, 9, 'above 7 to 9 µm'),
+                                (GBT3198, 6.5, 'above 6.0 to 6.5 µm'),
+                                (GBT3198, 40, '20-40 µm (transcription, V)'),
+                                (GBT3198, 20, 'above 18 to 20 µm'),
+                                (GBT3198, 18, 'above 12 to 18 µm'),
+                                (GBT3198, 4, '4.0 to below 6.0 µm'),
                                 (GBT3198, 6, '6.0 µm')):
             self.assertEqual(rr.pinhole_band(table, g * UM)['label'], label, (g, label))
         # the tolerance: within 1e-12 m of the end it is the end; beyond, the next band
         self.assertEqual(rr.pinhole_band(TZZB, 10e-6 + 5e-13)['label'], '8-10 µm')
         self.assertEqual(rr.pinhole_band(TZZB, 10e-6 + 2e-12)['label'], '10-13 µm')
-        self.assertIsNone(rr.pinhole_band(GBT3198, 6e-6 + 2e-12))
+        self.assertEqual(rr.pinhole_band(GBT3198, 6e-6 + 2e-12)['label'], 'above 6.0 to 6.5 µm')
+        self.assertEqual(rr.pinhole_band(GBT3198, 6e-6 - 2e-12)['label'], '4.0 to below 6.0 µm')
+        self.assertIsNone(rr.pinhole_band(GBT33143, 8e-6 - 2e-12))
         self.assertIsNone(rr.pinhole_band(TZZB, 8e-6 - 2e-12))
 
     def test_grades_and_single_limit_table(self):
@@ -214,8 +237,10 @@ class LookupTests(unittest.TestCase):
                                                          rr.NO_TABLE), (None, rr.NO_PRODUCT)):
             p = rr.section(_hand_case(product=pid), {})['pinholes']
             self.assertEqual((p['status'], p['standards']), (st, []), pid)
+        # SPEC29 package 2: 15 µm is now in GB/T 3198's "above 12 to 18 µm"; 45 µm is not
+        # covered
         p = rr.section(_hand_case(product=None, pinhole_standard='GB/T 3198-2020',
-                                  final_gauge_m=15e-6), {})
+                                  final_gauge_m=45e-6), {})
         self.assertEqual(p['pinholes']['status'], rr.CHECKED)
         self.assertEqual(p['pinholes']['final_gauge']['basis'], 'entered')
         self.assertEqual(p['pinholes']['standards'][0]['gauge_status'], rr.NOT_COVERED)

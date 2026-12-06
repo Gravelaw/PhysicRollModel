@@ -4203,6 +4203,7 @@ RC_WORDS = {
     'LIMIT_FOUND': 'limit found',
     'GAUGE_NOT_COVERED_BY_TABLE': 'NO PUBLISHED LIMIT AT THIS GAUGE',
     'GRADE_NOT_CAPTURED_IN_SOURCE': 'not captured in the source',
+    'BY_AGREEMENT_NO_NUMBER': 'by agreement (no number)',          # SPEC29 package 2
     'CHECKED': 'checked', 'NOT_ASSESSABLE': 'not assessable',
     'NO_TABLE_FOR_PRODUCT': 'no table for this product',
     'NO_PRODUCT_ENTERED': 'no product entered'}

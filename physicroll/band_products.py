@@ -2000,7 +2000,8 @@ STD_B479 = _i('ASTM B479-19', 'Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; a
               'by B926 with no numeric limit (≥50 µm "virtually free").', 'PK-S12')
 STD_GBT3198 = _i('GB/T 3198-2020', 'Local thickness ±6 % (ordinary) or ±5 % (high precision) at '
                  '≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade '
-                 '(third-party transcription).', 'PK-S14')
+                 '(Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below '
+                 '6.0 µm by agreement; above 20 µm a third-party transcription).', 'PK-S14')
 STD_GBT22638 = _i('GB/T 22638', 'Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 '
                   'wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength.',
                   'PK-S14')
@@ -7321,27 +7322,42 @@ def pinholes_per_m2(value, unit_as_stated):
     return None if value is None else value * PINHOLE_UNITS_PER_M2[unit_as_stated]
 
 
-def _pband(lo_um, hi_um, limits, *, label=None, high_exclusive=False):
+def _pband(lo_um, hi_um, limits, *, label=None, high_exclusive=False, by_agreement=False):
     """A gauge band (closed at both ends unless ``high_exclusive``: then open at its upper end,
-    as "below 15 µm"; ``lo_um`` None = no lower bound stated)."""
+    as "below 15 µm"; ``lo_um`` None = no lower bound stated). ``by_agreement``: the standard
+    gives the band and no number ("by agreement", SPEC29 package 2); its limits are None."""
     lab = label or (f'up to {hi_um:g} µm' if lo_um is None else f'{lo_um:.1f} µm'
                     if lo_um == hi_um else f'{lo_um:g}-{hi_um:g} µm')
     return {'low_m': None if lo_um is None else lo_um / 1e6, 'high_m': hi_um / 1e6,
-            'label': lab, 'limits_as_stated': tuple(limits), 'high_exclusive': high_exclusive}
+            'label': lab, 'limits_as_stated': tuple(limits), 'high_exclusive': high_exclusive,
+            'by_agreement': by_agreement}
 
 
 PINHOLE_LIMITS = (
     {'standard': 'GB/T 3198-2020',
      'scope': 'aluminium and aluminium-alloy foil (packaging and household foil)',
      'grades': PINHOLE_GRADES, 'unit_as_stated': 'per_m2',
-     'source': 'PK-S14', 'read_tag': 'V',
-     'read_note': ('the standard text was read as excerpts [F]; the pinhole table is a '
-                   'third-party transcription [V]: the standard itself was not seen for it'),
-     'bands': (_pband(6.0, 6.0, (500, 1000, 1500)), _pband(6.5, 7.0, (150, 300, 500)),
-               _pband(7.0, 9.0, (100, 150, 200)), _pband(9.0, 12.0, (20, 50, 100)),
-               _pband(20.0, 40.0, (0, 5, 10))),
-     'uncovered': ('below 6.0 µm', 'between 6.0 and 6.5 µm', 'between 12 and 20 µm (not in '
-                   'the transcription)', 'above 40 µm')},
+     'source': 'PK-S14', 'read_tag': 'EX',
+     # SPEC29 package 2: the bands from 4.0 to 20 µm from Table 8 of the standard's own text
+     # (the thin-foil note's TF-GB3198 EX, the same copy as PK-S14's first link); a band
+     # "above a to b" holds b and not a (here: the end shared by two bands is in the lower one)
+     'read_note': ('the bands from 4.0 to 20 µm are Table 8 of the standard\'s own text, read '
+                   'as an extract [TF-GB3198 EX in the thin-foil note; the same copy as '
+                   'PK-S14\'s first link]: 6.0 µm; above 6.0 to 6.5; above 6.5 to 7.0; above '
+                   '7.0 to 9.0; above 9.0 to 12; above 12 to 18; above 18 to 20 µm; 4.0 to '
+                   'below 6.0 µm by agreement (no number); the band 20-40 µm is from a '
+                   'third-party transcription [V], not seen in the extract'),
+     'bands': (_pband(4.0, 6.0, (None, None, None), label='4.0 to below 6.0 µm',
+                      high_exclusive=True, by_agreement=True),
+               _pband(6.0, 6.0, (500, 1000, 1500)),
+               _pband(6.0, 6.5, (400, 600, 1000), label='above 6.0 to 6.5 µm'),
+               _pband(6.5, 7.0, (150, 300, 500), label='above 6.5 to 7 µm'),
+               _pband(7.0, 9.0, (100, 150, 200), label='above 7 to 9 µm'),
+               _pband(9.0, 12.0, (20, 50, 100), label='above 9 to 12 µm'),
+               _pband(12.0, 18.0, (10, 30, 50), label='above 12 to 18 µm'),
+               _pband(18.0, 20.0, (3, 20, 30), label='above 18 to 20 µm'),
+               _pband(20.0, 40.0, (0, 5, 10), label='20-40 µm (transcription, V)')),
+     'uncovered': ('below 4.0 µm (the standard starts at 4.0 µm)', 'above 40 µm')},
     {'standard': 'GB/T 33143-2022',
      'scope': 'aluminium foil for lithium-ion batteries (collector foil)',
      'grades': PINHOLE_GRADES, 'unit_as_stated': 'per_m2',
@@ -7349,9 +7365,11 @@ PINHOLE_LIMITS = (
      'read_note': ('a draft English translation with tables, read as long excerpts (tables '
                    'partly garbled in the report\'s read); the ordinary grade at 15-20 µm was '
                    'not captured'),
-     'bands': (_pband(None, 10.0, (15, 20, 30)), _pband(10.0, 13.0, (6, 10, 15)),
+     # SPEC29 package 2: the first band starts at the standard's scope, 8 µm [BF-S1]
+     'bands': (_pband(8.0, 10.0, (15, 20, 30)), _pband(10.0, 13.0, (6, 10, 15)),
                _pband(13.0, 15.0, (3, 5, 10)), _pband(15.0, 20.0, (0, 3, None))),
-     'uncovered': ('above 20 µm (the standard stops at 20 µm)',)},
+     'uncovered': ('below 8 µm (the standard\'s scope starts at 8 µm [BF-S1])',
+                   'above 20 µm (the standard stops at 20 µm)')},
     {'standard': 'T/ZZB 2638-2022',
      'scope': 'battery collector foil (a group standard)',
      'grades': (PINHOLE_SINGLE,), 'unit_as_stated': 'per_m2',
@@ -7470,6 +7488,8 @@ def _validate_recipe_tables():
         for b in t['bands']:
             if len(b['limits_as_stated']) != len(t['grades']):
                 raise ValueError(f'{t["standard"]}: one limit per grade in every band')
+            if b['by_agreement'] and any(v is not None for v in b['limits_as_stated']):
+                raise ValueError(f'{t["standard"]}: a band by agreement has no number')
             if b['low_m'] is not None and b['low_m'] > b['high_m']:
                 raise ValueError(f'{t["standard"]}: band {b["label"]} is reversed')
             if not isinstance(b['high_exclusive'], bool):
@@ -7531,14 +7551,18 @@ def _recipe_md():
          'Bands are closed at both ends; a gauge on the end shared by two bands belongs to the '
          'LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst '
          'choice]. A band the standard states as "below" a gauge is open at that end (T/ZZB '
-         '1203-2019: 15 µm is in 15-16 µm). IS 16011:2012 and T/ZZB 1203-2019 are used only '
+         '1203-2019: 15 µm is in 15-16 µm). GB/T 3198-2020 states its bands as "above a to b", '
+         'so 6.5 µm is in "above 6.0 to 6.5 µm"; its band 4.0 to below 6.0 µm has no number '
+         '(by agreement). IS 16011:2012 and T/ZZB 1203-2019 are used only '
          'when entered as the pinhole standard of a case; no product selects them.', '',
          '| Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |',
          '|---|---|---|---|---|---|---|']
     for t in PINHOLE_LIMITS:
         for b in t['bands']:
             v = dict(zip(t['grades'], b['limits_as_stated']))
-            if PINHOLE_SINGLE in v:
+            if b['by_agreement']:
+                cells = ['by agreement (no number)'] * len(PINHOLE_GRADES)
+            elif PINHOLE_SINGLE in v:
                 cells = [f'{v[PINHOLE_SINGLE]:g} (one limit for every grade)', '', '']
             else:
                 cells = ['not captured' if v[g] is None else f'{v[g]:g}'

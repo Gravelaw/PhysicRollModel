@@ -26,8 +26,9 @@ two RULE CHECKS, each a status and a plain sentence:
   90 C statement has a time scale, and its figures were not seen). So there are no kinetics: no
   recovery or softening model, no equivalent time from an activation energy.
 - **Pinholes**: the ACCEPTANCE limit the product must meet at the final gauge, by product
-  standard and grade (``band_products.PINHOLE_LIMITS``): GB/T 3198-2020 [PK-S14; the pinhole
-  table is a third-party transcription, V], GB/T 33143-2022 [BF-S2 EX], T/ZZB 2638-2022
+  standard and grade (``band_products.PINHOLE_LIMITS``): GB/T 3198-2020 [PK-S14; since SPEC29
+  package 2 the bands from 4.0 to 20 µm from the standard's own text, EX, 4.0 to below 6.0 µm by
+  agreement, status ``BY_AGREEMENT_NO_NUMBER``], GB/T 33143-2022 [BF-S2 EX], T/ZZB 2638-2022
   [BG-G3 FT]; and, only when entered as ``pinhole_standard`` (no product maps to them, so the
   committed results are unchanged), IS 16011:2012 [PQF-IS16011 FT] and T/ZZB 1203-2019
   [PQF-TZZB1203 FT]. MISSING in every source: any table relating pinhole count to gauge for a given
@@ -77,6 +78,7 @@ _SEVERITY = {BELOW_ONSET: 0, INSIDE_ONSET: 1, ABOVE_ONSET: 2}
 LIMIT_FOUND = 'LIMIT_FOUND'
 NOT_COVERED = 'GAUGE_NOT_COVERED_BY_TABLE'
 NOT_CAPTURED = 'GRADE_NOT_CAPTURED_IN_SOURCE'
+BY_AGREEMENT = 'BY_AGREEMENT_NO_NUMBER'   # SPEC29 package 2: the standard gives the band, no number
 NO_TABLE = 'NO_TABLE_FOR_PRODUCT'
 NO_PRODUCT = 'NO_PRODUCT_ENTERED'
 CHECKED = 'CHECKED'
@@ -241,6 +243,10 @@ def pinhole_lookup(table, gauge_m, grade=None):
                'read_tag': table['read_tag'], 'unit_as_stated': table['unit_as_stated']}
         if band is None:
             row.update(status=NOT_COVERED, band=None, limit_per_m2=None)
+        elif band.get('by_agreement'):
+            row.update(status=BY_AGREEMENT, band={'low_m': band['low_m'], 'high_m': band['high_m'],
+                                                  'label': band['label']},
+                       limit_per_m2=None)
         else:
             v = band['limits_as_stated'][table['grades'].index(g)]
             row.update(status=LIMIT_FOUND if v is not None else NOT_CAPTURED,
@@ -264,6 +270,10 @@ def _pinhole_sentence(row, table, gauge_m, grade_not_used, grade):
                 f'table holds it (not covered: {"; ".join(table["uncovered"])}). No limit is '
                 'assumed or extrapolated.')
     lab = row['band']['label']
+    if row['status'] == BY_AGREEMENT:
+        return (f'{std}, {gw}, band {lab}: the standard sets no number here; the pinhole count '
+                f'is by agreement between supplier and customer [{table["source"]} '
+                f'{table["read_tag"]}]. No limit is assumed.')
     if row['status'] == NOT_CAPTURED:
         return (f'{std}, {gw}, band {lab}: the source as read does not give this limit (not '
                 f'captured) [{table["source"]} {table["read_tag"]}]. No limit is assumed.')

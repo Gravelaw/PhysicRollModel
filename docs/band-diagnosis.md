@@ -280,16 +280,21 @@ then the schedule rows; the first such row at a tie). The standard is the one en
 (`pinhole_standard`) or follows `material.product`: battery collector foil (the products whose
 coil limits the thermal check applies) gets GB/T 33143-2022 [BF-S2 EX, a draft English
 translation read as excerpts] and T/ZZB 2638-2022 [BG-G3 FT]; packaging and household foil
-gets GB/T 3198-2020 [PK-S14: the standard text read as excerpts, the pinhole table a
+gets GB/T 3198-2020 [PK-S14; since SPEC29 package 2 the bands from 4.0 to 20 um are Table 8 of
+the standard's own text read as an extract, TF-GB3198 EX, and the band 20-40 um is still a
 third-party transcription, V]; any other product has no table. The tables (per m², as the
 standards state them) are printed in `docs/thin-gauge-products.md` ("Recipe rules"). Look-up
 [D, SPEC23: analyst choice]: the band whose closed range holds the gauge within 1e-12 m; at an
-end shared by two bands the LOWER band (10 um is in 8-10 um of T/ZZB 2638, 7 um in 6.5-7 um of
-GB/T 3198). Each row has a status: `LIMIT_FOUND`; `GAUGE_NOT_COVERED_BY_TABLE` (a gauge in no
-band, for example 6.0-6.5 um and 12-20 um, which the GB/T 3198 transcription does not give, or
-above 20 um for the battery standards: no published limit for this gauge, never extrapolated,
-flag `FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE`); `GRADE_NOT_CAPTURED_IN_SOURCE` (the ordinary
-grade at 15-20 um of GB/T 33143 as read). With no grade entered every grade is listed;
+end shared by two bands the LOWER band (10 um is in 8-10 um of T/ZZB 2638, 7 um in "above 6.5
+to 7 um" of GB/T 3198; GB/T 3198 states its bands as "above a to b", so 6.5 um is in "above
+6.0 to 6.5 um", 400 / 600 / 1000 per m²). Each row has a status: `LIMIT_FOUND`;
+`GAUGE_NOT_COVERED_BY_TABLE` (a gauge in no band, for example below 4.0 um or above 40 um for
+GB/T 3198, below 8 um, where the scope of GB/T 33143 starts [BF-S1], or above 20 um for the
+battery standards: no published limit for this gauge, never extrapolated, flag
+`FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE`); `GRADE_NOT_CAPTURED_IN_SOURCE` (the ordinary
+grade at 15-20 um of GB/T 33143 as read); `BY_AGREEMENT_NO_NUMBER` (GB/T 3198 from 4.0 to below
+6.0 um: the standard gives the band and no number, the count is by agreement; no limit is
+assumed). With no grade entered every grade is listed;
 T/ZZB 2638 has one limit for every grade. **This is a limit of the sources, not a choice**: no
 source relates pinhole count to gauge for a given stock, alloy or oil filtration grade, and no
 filtration-grade data was found, so the rule states the applicable limit and does not predict
@@ -448,7 +453,8 @@ and `schedule_sweep.rows` (friction 0.03 supplied on every pass, `bite_model: au
   the doubled pass itself is not modelled); only a single-sheet last pass of 7 or 6 um needs a
   roll gap below it. On this demo mill at the demo friction (0.03) and a 42 % pass the default
   foil model refuses an 8 um exit and its solved range ends near 11 um [TF Part 2.2, run on the
-  tool; not a mill value]. Probe runs of this project found its solution converged and continuous across 20 um
+  tool; not a mill value]. The gauge floors by kind of last pass (what the tool builds to,
+  covers with a mark and refuses) are a separate table, section 10.1. Probe runs of this project found its solution converged and continuous across 20 um
   and across 50 %, and published foil passes reach 64 % (section 3.1); no source validates it
   there. A bite below 20 um exit gauge carries `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN`,
   one above 50 % `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` (both in the row's
@@ -2262,6 +2268,16 @@ that may be doubled (`either`, `inferred_yes`, `not_published`, as the battery f
 and checked to the product gauge, with its last pass read as "whether the last pass is doubled is
 not entered".
 
+The product gauge against the gauge floors (SPEC29 package 2, section 10.1): accepted from
+4.0 µm per sheet; a single sheet from 8 µm (closed); a single sheet of 6 to below 8 µm reads
+"covered with a mark, not proposed: the roll gap reaches 8 µm of strip today"; below 6 µm single
+sheet, or below 4.0 µm per sheet doubled, it is refused with the floors' sentence; below 8 µm with
+the kind of last pass not known (a battery foil without `material.final_pass_doubled`) the block
+asks for the kind; a doubled product needs a gauge before doubling the roll gap reaches, and a
+gauge per sheet of 4.0 to below 4.5 µm adds the mark to the doubled block's sentence. Each of
+these is a line of the block's `missing` list (status `NOT_PROPOSED_NEEDS_INPUT`), except the
+doubled mark.
+
 **What it cannot do.** It does not propose a speed from the windows, model a quality limit on
 speed, see a route between grid gauges, know a mill's own practice beyond the rules entered, or
 check the proposed route and the route you entered in one result.
@@ -2726,7 +2742,7 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `disturbances` | null or an object of shares, each null or in (0, 0.5] (0.02 is 2 %; a zero is refused): `flow_stress_fraction` (null: 2 %, a typical hardness variation from the literature), `stock_thickness_fraction` (null: 5 % for a foil product, from one foil producer's stock; none for strip), `friction_fraction`, `entry_tension_fraction`, `exit_tension_fraction`, `exit_speed_fraction` (null: not assessed, "needs your value"), `entry_thickness_fraction` (null: as the passes before leave it; entered: the measured entry-gauge variation of the pass under study, used there instead), `provenance` (optional) | coil records of hardness and stock gauge; tension and speed logs; the speed ramp at the head and tail |
 | `sensitivity` | null (Part B not run) or an object (SPEC24 package 7, section 3.14 "What moves it"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels), `settings` (null: all twelve; or a list of `exit_speed`, `entry_tension`, `exit_tension`, `reduction`, `oil_inlet_temperature`, `bending`, `work_roll_camber`, `spray_level`, `coolant_temperature`, `work_roll_radius`, `roll_roughness`, `coil_start_temperature`), `workers` (null: `min(4, cores)`, or 1 to 8; never changes a number); the steps are fixed | - |
 | `along_coil` | null (the block is not supplied) or an object (SPEC25 package 2, section 3.14.1 "Along the coil"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels in rolling order), `thread_speed_m_s` (0, 5], `thread_length_m` (0, 1000] (strip run at thread speed before tension comes on: the gap to the reel plus the wraps), `tension_on_time_s` [0, 600], the ramps as a rate `ramp_up_m_s2`, `ramp_down_m_s2` (0, 10] or a time `ramp_up_time_s`, `ramp_down_time_s` (0, 1000] (one of the two per ramp), `tail_speed_m_s` (0, 5], `tail_length_m` [0, 5000], `heel_wraps` [0, 1000], `entry_coil_radius_m` (above the entry core; the entry coil of the first pass of `passes`; null: half of `kinematics.entry_coil_diameter_m` when that pass is the pass under study), `entry_core_radius_m`, `exit_core_radius_m` (above 0; null: `foil_gauge_control.reels.<side>.core_radius_m` when entered), `roll_start` (`"cold"` default or `"steady"`) and `inertia_compensation_error_fraction` [0, 1] (the share of the inertia force a reel's compensation leaves, read by the reels, SPEC25 package 5; null: the reels show one listing's stated band beside the uncompensated error), `bearing_oil_film` (null: off; or an object, SPEC25 package 4: `form` `"saturating"` with `a_m` (0, 1e-3] and `b_m_s_per_n` above 0, or `"speed_curve_times_force_modifier"` with `speed_curve` 2 to 20 points `{roll_surface_speed_m_s, film_m}` with the speeds increasing, `force_modifier` 2 to 20 points `{force_n, factor}` with the forces increasing and the factor 1 at `zeroing_force_n` (above 0); every point above zero; the keys of the other form null; `provenance` required), `provenance` (required). Every value is null unless entered: none has a default that stands for your mill | m/s, m, s, m/s2, wraps | the mill's thread and ramp settings (level-2 or drive set-points), the tail and heel practice, the spool cores and the coil sizes |
-| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (above 8 µm to 10 mm, below the stock; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null, the default; or an object `{route, cells, provenance}` with strict keys: the plant's own recipe values to set beside the tool's, SPEC27 package 5, section 3.14.4; `route` null or `"entered"`, `cells` 0 to 200 objects `{pass, state, quantity_id, value, unit, provenance}` with `pass` a schedule label or `"last"`, `state` one of the record's states, `quantity_id` a cell of that state (a part named for a cell of several parts, e.g. `exit_tension.reel_force_n`), `value` a finite number in the cell's SI unit (a text only for a cell with no unit), `unit` that SI unit exactly; a value in another unit is refused naming both units; messages read `setup_check.recipe.plant.<key> must be ...`), `roll_starts` (`"as_entered"`, the default: the crown part runs the along-coil block's roll start only; `"both"`: also the other start, for the warm-roll bending cells of the record, SPEC27 package 4, section 3.14.3), `stop_time_s` (null, the default: the quick-stop cell of the record needs it; or seconds from the run speed to standstill, more than 0 and up to 120), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
+| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (from 4.0 µm per sheet to below 10 mm, below the stock, and checked against the gauge floors of the product's kind of last pass, section 10.1 and SPEC29 package 2; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null, the default; or an object `{route, cells, provenance}` with strict keys: the plant's own recipe values to set beside the tool's, SPEC27 package 5, section 3.14.4; `route` null or `"entered"`, `cells` 0 to 200 objects `{pass, state, quantity_id, value, unit, provenance}` with `pass` a schedule label or `"last"`, `state` one of the record's states, `quantity_id` a cell of that state (a part named for a cell of several parts, e.g. `exit_tension.reel_force_n`), `value` a finite number in the cell's SI unit (a text only for a cell with no unit), `unit` that SI unit exactly; a value in another unit is refused naming both units; messages read `setup_check.recipe.plant.<key> must be ...`), `roll_starts` (`"as_entered"`, the default: the crown part runs the along-coil block's roll start only; `"both"`: also the other start, for the warm-roll bending cells of the record, SPEC27 package 4, section 3.14.3), `stop_time_s` (null, the default: the quick-stop cell of the record needs it; or seconds from the run speed to standstill, more than 0 and up to 120), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -6578,6 +6594,47 @@ domain**, flagged `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN` and
 against the force range reported for battery-foil passes (section 3.3). Below the 8 um floor no
 bite exists for the pass, whatever `bite_model` says.
 
+**The gauge floors by kind of last pass** (SPEC29 package 2, `physicroll/thin_gauge.py`,
+`FLOORS`; register L-THIN-01). A second table, separate from the 8 um guard: what the tool
+builds to, covers with a mark and refuses, by kind of last pass, as a gauge PER SHEET at the
+exit of the last pass. It is the owner's scope decision on the research's reading of published
+reports [LG Part 5.1 of `thin-foil-lowest-gauge.md`], not a physical limit; no cell was
+measured on a mill.
+
+| kind of last pass | built to | covered, with a mark | refused |
+|---|---|---|---|
+| single sheet (both sides bright) | 8 um and above: producers' statements of volume [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP], two patent set-ups ending at 8 and 9 um [TF-CN1207 EX, LG-CN45B EX]; no standard read below 8 um; no measured pass | 6 um to below 8 um: 7 um stated as produced by few, 6 um an open question; no published set-up [LG-CBEA24 VP, TF-SMM25b VP, TF-CBEA23 VP] | below 6 um: no report as product or trial; two patents call 4.5 um single sheet beyond the rolling limit [LG-CN45B EX, LG-CN2019 EX] |
+| doubled (two sheets, one matt side each) | 4.5 um per sheet and above: a product standard [LG-GB22642 EX], producers' sheets and a mill builder [TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP], patents with schedules [LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX] | 4.0 um to below 4.5 um per sheet: a standard's lower limit [TF-GB3198 EX], one review [LG-FUK90 EX], two patents (one abstract only) [TF-CN1028 EX, LG-CN6L AB], trade statements [LG-BM06 VP, TF-SMM21 VP, TF-CBEA23 VP] | below 4.0 um per sheet: not reported as a product of a foil mill; laboratory and other-process evidence only [TF-NIE24 FT, LG-KIT89 EX, LG-LAB VP] |
+
+As a strip in the roll gap the two "built to" floors are strips of 8 and 9 um, and a pack of
+2 x 4.0 um is a strip of 8 um; only a single sheet of 6 to below 8 um needs a roll gap below the
+guard (`ROLL_GAP_REACH_M`, 8 um today), so it has none yet. With the kind of last pass not known
+(`reject_register.last_pass_doubled`: the entered `material.final_pass_doubled`, else the
+catalogue's yes / no) a gauge from 4.0 to below 8 um reads `NEEDS_KIND` ("enter whether the last
+pass is doubled"); below 4.0 um every kind refuses, from 8 um up every kind is built to. The
+engine writes the record of the pass under study as `foil_regime.gauge_floor` (kind and where it
+came from, level, evidence, sources, sentence, and a flag inside the block:
+`GAUGE_FLOOR_COVERED_WITH_MARK`, `GAUGE_BELOW_FLOOR_REFUSED` or
+`LAST_PASS_KIND_NEEDED_BELOW_8_UM`; none when built to); for a pass under study below the guard
+the floor sentence is added to `below_bite_model_floor.text`, and for a doubled case that text
+says that the guard is on the strip and that the pack is not yet estimated. The set-up check
+writes the same record as `gauge_floor` on each checked pass's model-domain row (the last
+checked pass takes the kind of last pass, every other pass is a single sheet; the row's status
+and reason are unchanged). The recipe search reads it for the product gauge (section 3.14.2):
+accepted from 4.0 um per sheet; a single sheet from 8 um (closed); 6 to below 8 um single sheet
+"covered with a mark, not proposed: the roll gap reaches 8 um"; refused below the refuse floor
+with the floors' sentence; below 8 um with the kind not known the kind is asked for; a doubled
+product is searched to the gauge before doubling, which must be one the roll gap reaches, and a
+gauge per sheet of 4.0 to below 4.5 um adds the mark to the doubled block's sentence.
+
+**Where a pass's roll gap comes from** (`bite_source` on every entry of
+`foil_regime.schedule_bites` and `foil_regime.extended_bite_domain.passes`, and for the pass
+under study inside `foil_regime.gauge_floor`, also when it has no roll gap):
+`DEFAULT_FOIL_MODEL` (the experimental mattress model), `SECOND_FOIL_MODEL_ONLY_UNVALIDATED`
+(only the reduced half-space model gave it, not validated), `NO_ROLL_GAP` (no model gave a
+result: every part that needs one is not assessed); a sheet-gauge pass reads
+`SHEET_GAUGE_MODEL` and supplied values `SUPPLIED_ROLL_GAP`. Each carries its sentence.
+
 ### 10.2 Experimental mattress (elastic-foundation) model (`foil_bite.py`)
 
 Status `UNVALIDATED_EXPERIMENTAL_MATTRESS_FOIL_BITE`. A planner reduction [D]: a plain
@@ -8174,7 +8231,8 @@ mills, one mill each [VP]; P3-MAS83 and P3-IHI09 for roll sizes, bending ranges 
 in use [FT]. The demo record uses P3-M1 and the work-roll range of six listings.
 
 Recipe rules (sections 3.1 and 3.12; ids of the product reports, tags as printed there): pinhole
-limits GB/T 3198-2020 [PK-S14: standard text F as excerpts, the pinhole table a third-party
+limits GB/T 3198-2020 [PK-S14: standard text F as excerpts; the pinhole table from 4.0 to 20 um
+Table 8 of the standard's text, TF-GB3198 EX (SPEC29 package 2), above 20 um a third-party
 transcription V], GB/T 33143-2022 [BF-S2 EX, a draft English translation], T/ZZB 2638-2022
 [BG-G3 FT]; softening PT-T1 and PT-T2 [EX; figures not seen] (battery-foil 90 C statement),
 TM-LB6 [EX, figure values partly unreadable] and TM-LB18 [EX] (onsets), BG-G43 [VP] (1235-H18
@@ -8182,7 +8240,8 @@ above 220 C, a vendor statement); context only, not used:
 PT-T4 (above 200 C before softening shows, the strip in the roll gap, no alloy named), PT-T32
 (recovery kinetics of 1050), PT-T31 and PT-T39 (1100-H18 after long holding), TM-LB15 (particles
 that perforate foil). Not found: a time-temperature limit per alloy for a coil; a pinhole table
-by stock, alloy or filtration grade; 12-20 um in the GB/T 3198 transcription.
+by stock, alloy or filtration grade (12-20 um, missing from the GB/T 3198 transcription, was
+found in the standard's own text, SPEC29 package 2).
 
 Set-up check (section 3.14): no new source. Its limits are the acceptance limits of the two product-requirements reports as the catalogue records them (ids `PQF-`, `PQS-` and the earlier ids, tags as printed), the mill data sheet as entered, and the thresholds of the existing screens with their own sources (herringbone [Szucs et al. 2020; Alcoa citing Schey], the battery-foil force range [V S3, S4], the coil limits [PT-T1, PT-T2]). Part B (SPEC24 package 7) adds none either: its steps, its list of settings and its structural zeros are those of the Phase 4 framing report's house 3 (`docs/research/band-screening-2026-11/phase4-repo-and-framing.md`, P4R 3.4), whose F2 cells the test reproduces; the 15 % linearity mark is the report's.
 

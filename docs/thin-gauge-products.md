@@ -160,7 +160,7 @@ Most important flag of the battery report: the two schedules quoted in earlier v
 - EN 546-3: Tolerances: single spot ±6 % single-rolled, ±8 % double-rolled; lot average ±6 / 5 / 4 % (single) and ±8 / 6 / 4 % (double) for ≤3 t, 3–10 t, >10 t; width ±1 mm up to 1000 mm, ±2 mm above; weighing is the referee method. [PK-S10]
 - EN 546-4: Pinholes are <0.2 mm in 6–20 µm foil; roll holes are >0.2 mm and periodic; light box 1000–1500 lux, ignore <0.02 mm; limits by agreement; burst test for consumer foil, Erichsen for container foil. [PK-S11]
 - ASTM B479-19: Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; alloys 1100, 1145, 1235, 8011, 8079, 8111; thickness ±10 % per roll; tensile by agreement; pinholes by B926 with no numeric limit (≥50 µm "virtually free"). [PK-S12]
-- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (third-party transcription). [PK-S14]
+- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below 6.0 µm by agreement; above 20 µm a third-party transcription). [PK-S14]
 - GB/T 22638: Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength. [PK-S14]
 - YBB00152002-2015 (China, pharma lidding): No pinholes >0.3 mm; ≤1 per m² at 0.1–0.3 mm; burst ≥98 kPa; heat seal ≥7.0 N/15 mm to PVC. [PK-S15]
 - ASTM B373: Capacitor foil, 4.3–12.7 µm, 1145 / 1235. The report does not say which capacitor foil type it covers. [PK-S13]
@@ -557,16 +557,20 @@ Two rule tables read by `physicroll/recipe_rules.py` (the case section `recipe_c
 
 ### Pinhole acceptance limits by gauge and grade
 
-Maximum pinholes per m², as the standards state them: the limit the product must meet at this gauge; the tool does not predict pinholes. Bands are closed at both ends; a gauge on the end shared by two bands belongs to the LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst choice]. A band the standard states as "below" a gauge is open at that end (T/ZZB 1203-2019: 15 µm is in 15-16 µm). IS 16011:2012 and T/ZZB 1203-2019 are used only when entered as the pinhole standard of a case; no product selects them.
+Maximum pinholes per m², as the standards state them: the limit the product must meet at this gauge; the tool does not predict pinholes. Bands are closed at both ends; a gauge on the end shared by two bands belongs to the LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst choice]. A band the standard states as "below" a gauge is open at that end (T/ZZB 1203-2019: 15 µm is in 15-16 µm). GB/T 3198-2020 states its bands as "above a to b", so 6.5 µm is in "above 6.0 to 6.5 µm"; its band 4.0 to below 6.0 µm has no number (by agreement). IS 16011:2012 and T/ZZB 1203-2019 are used only when entered as the pinhole standard of a case; no product selects them.
 
 | Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |
 |---|---|---|---|---|---|---|
-| GB/T 3198-2020 | 6.0 µm | 500 | 1000 | 1500 | PK-S14 | V |
-| GB/T 3198-2020 | 6.5-7 µm | 150 | 300 | 500 | PK-S14 | V |
-| GB/T 3198-2020 | 7-9 µm | 100 | 150 | 200 | PK-S14 | V |
-| GB/T 3198-2020 | 9-12 µm | 20 | 50 | 100 | PK-S14 | V |
-| GB/T 3198-2020 | 20-40 µm | 0 | 5 | 10 | PK-S14 | V |
-| GB/T 33143-2022 | up to 10 µm | 15 | 20 | 30 | BF-S2 | EX |
+| GB/T 3198-2020 | 4.0 to below 6.0 µm | by agreement (no number) | by agreement (no number) | by agreement (no number) | PK-S14 | EX |
+| GB/T 3198-2020 | 6.0 µm | 500 | 1000 | 1500 | PK-S14 | EX |
+| GB/T 3198-2020 | above 6.0 to 6.5 µm | 400 | 600 | 1000 | PK-S14 | EX |
+| GB/T 3198-2020 | above 6.5 to 7 µm | 150 | 300 | 500 | PK-S14 | EX |
+| GB/T 3198-2020 | above 7 to 9 µm | 100 | 150 | 200 | PK-S14 | EX |
+| GB/T 3198-2020 | above 9 to 12 µm | 20 | 50 | 100 | PK-S14 | EX |
+| GB/T 3198-2020 | above 12 to 18 µm | 10 | 30 | 50 | PK-S14 | EX |
+| GB/T 3198-2020 | above 18 to 20 µm | 3 | 20 | 30 | PK-S14 | EX |
+| GB/T 3198-2020 | 20-40 µm (transcription, V) | 0 | 5 | 10 | PK-S14 | EX |
+| GB/T 33143-2022 | 8-10 µm | 15 | 20 | 30 | BF-S2 | EX |
 | GB/T 33143-2022 | 10-13 µm | 6 | 10 | 15 | BF-S2 | EX |
 | GB/T 33143-2022 | 13-15 µm | 3 | 5 | 10 | BF-S2 | EX |
 | GB/T 33143-2022 | 15-20 µm | 0 | 3 | not captured | BF-S2 | EX |
@@ -581,8 +585,8 @@ Maximum pinholes per m², as the standards state them: the limit the product mus
 | T/ZZB 1203-2019 | 10 to below 15 µm | 5 (one limit for every grade) |  |  | PQF-TZZB1203 | FT |
 | T/ZZB 1203-2019 | 15-16 µm | 0 (one limit for every grade) |  |  | PQF-TZZB1203 | FT |
 
-- GB/T 3198-2020, aluminium and aluminium-alloy foil (packaging and household foil): the standard text was read as excerpts [F]; the pinhole table is a third-party transcription [V]: the standard itself was not seen for it. Not covered: below 6.0 µm; between 6.0 and 6.5 µm; between 12 and 20 µm (not in the transcription); above 40 µm.
-- GB/T 33143-2022, aluminium foil for lithium-ion batteries (collector foil): a draft English translation with tables, read as long excerpts (tables partly garbled in the report's read); the ordinary grade at 15-20 µm was not captured. Not covered: above 20 µm (the standard stops at 20 µm).
+- GB/T 3198-2020, aluminium and aluminium-alloy foil (packaging and household foil): the bands from 4.0 to 20 µm are Table 8 of the standard's own text, read as an extract [TF-GB3198 EX in the thin-foil note; the same copy as PK-S14's first link]: 6.0 µm; above 6.0 to 6.5; above 6.5 to 7.0; above 7.0 to 9.0; above 9.0 to 12; above 12 to 18; above 18 to 20 µm; 4.0 to below 6.0 µm by agreement (no number); the band 20-40 µm is from a third-party transcription [V], not seen in the extract. Not covered: below 4.0 µm (the standard starts at 4.0 µm); above 40 µm.
+- GB/T 33143-2022, aluminium foil for lithium-ion batteries (collector foil): a draft English translation with tables, read as long excerpts (tables partly garbled in the report's read); the ordinary grade at 15-20 µm was not captured. Not covered: below 8 µm (the standard's scope starts at 8 µm [BF-S1]); above 20 µm (the standard stops at 20 µm).
 - T/ZZB 2638-2022, battery collector foil (a group standard): full text read by the second battery report; one limit per gauge band. Not covered: below 8 µm; above 20 µm.
 - IS 16011:2012, aluminium foil for pharmaceutical packaging, 20-40 µm (a guideline): full text read; a guideline, the count itself is by agreement; the band above 40 µm (the 40 µm row is printed "> 0.040") is taken from 40 µm to 60 µm, the largest final gauge of the pharma products (cold-form foil) [derived]. Not covered: below 20 µm; between 20 and 25 µm, between 25 and 30 µm and between 30 and 40 µm (the guideline gives values at 20, 25 and 30 µm only); above 60 µm.
 - T/ZZB 1203-2019, foil for lithium-ion power batteries, 10-16 µm (a group standard): full text read (clause 6.8): at most 5 per m² below 15 µm, none at 15 µm and above; one limit for every grade. Not covered: below 10 µm; above 16 µm.
@@ -1524,7 +1528,7 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 - EN 546-3: Tolerances: single spot ±6 % single-rolled, ±8 % double-rolled; lot average ±6 / 5 / 4 % (single) and ±8 / 6 / 4 % (double) for ≤3 t, 3–10 t, >10 t; width ±1 mm up to 1000 mm, ±2 mm above; weighing is the referee method. [PK-S10]
 - EN 546-4: Pinholes are <0.2 mm in 6–20 µm foil; roll holes are >0.2 mm and periodic; light box 1000–1500 lux, ignore <0.02 mm; limits by agreement; burst test for consumer foil, Erichsen for container foil. [PK-S11]
 - ASTM B479-19: Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; alloys 1100, 1145, 1235, 8011, 8079, 8111; thickness ±10 % per roll; tensile by agreement; pinholes by B926 with no numeric limit (≥50 µm "virtually free"). [PK-S12]
-- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (third-party transcription). [PK-S14]
+- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below 6.0 µm by agreement; above 20 µm a third-party transcription). [PK-S14]
 - GB/T 22638: Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength. [PK-S14]
 
 ### Caveats
@@ -1583,7 +1587,7 @@ Family: packaging_household. Rolled: doubled. Doubled. [PK-S11, PK-S30]
 - EN 546-3: Tolerances: single spot ±6 % single-rolled, ±8 % double-rolled; lot average ±6 / 5 / 4 % (single) and ±8 / 6 / 4 % (double) for ≤3 t, 3–10 t, >10 t; width ±1 mm up to 1000 mm, ±2 mm above; weighing is the referee method. [PK-S10]
 - EN 546-4: Pinholes are <0.2 mm in 6–20 µm foil; roll holes are >0.2 mm and periodic; light box 1000–1500 lux, ignore <0.02 mm; limits by agreement; burst test for consumer foil, Erichsen for container foil. [PK-S11]
 - ASTM B479-19: Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; alloys 1100, 1145, 1235, 8011, 8079, 8111; thickness ±10 % per roll; tensile by agreement; pinholes by B926 with no numeric limit (≥50 µm "virtually free"). [PK-S12]
-- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (third-party transcription). [PK-S14]
+- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below 6.0 µm by agreement; above 20 µm a third-party transcription). [PK-S14]
 - GB/T 22638: Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength. [PK-S14]
 
 Key requirement: Burst and stickiness tests (EN 546-4). [PK-S11]
@@ -1703,7 +1707,7 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 - EN 546-3: Tolerances: single spot ±6 % single-rolled, ±8 % double-rolled; lot average ±6 / 5 / 4 % (single) and ±8 / 6 / 4 % (double) for ≤3 t, 3–10 t, >10 t; width ±1 mm up to 1000 mm, ±2 mm above; weighing is the referee method. [PK-S10]
 - EN 546-4: Pinholes are <0.2 mm in 6–20 µm foil; roll holes are >0.2 mm and periodic; light box 1000–1500 lux, ignore <0.02 mm; limits by agreement; burst test for consumer foil, Erichsen for container foil. [PK-S11]
 - ASTM B479-19: Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; alloys 1100, 1145, 1235, 8011, 8079, 8111; thickness ±10 % per roll; tensile by agreement; pinholes by B926 with no numeric limit (≥50 µm "virtually free"). [PK-S12]
-- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (third-party transcription). [PK-S14]
+- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below 6.0 µm by agreement; above 20 µm a third-party transcription). [PK-S14]
 - GB/T 22638: Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength. [PK-S14]
 
 Key requirement: Pinholes about 500 per m² at 6 µm falling to 50–100 at 9 µm; wettability A to B. [PK-S9, PK-S14, PK-S32]
@@ -1762,7 +1766,7 @@ Family: packaging_household. Rolled: doubled. Doubled. [PK-S24]
 - EN 546-3: Tolerances: single spot ±6 % single-rolled, ±8 % double-rolled; lot average ±6 / 5 / 4 % (single) and ±8 / 6 / 4 % (double) for ≤3 t, 3–10 t, >10 t; width ±1 mm up to 1000 mm, ±2 mm above; weighing is the referee method. [PK-S10]
 - EN 546-4: Pinholes are <0.2 mm in 6–20 µm foil; roll holes are >0.2 mm and periodic; light box 1000–1500 lux, ignore <0.02 mm; limits by agreement; burst test for consumer foil, Erichsen for container foil. [PK-S11]
 - ASTM B479-19: Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; alloys 1100, 1145, 1235, 8011, 8079, 8111; thickness ±10 % per roll; tensile by agreement; pinholes by B926 with no numeric limit (≥50 µm "virtually free"). [PK-S12]
-- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (third-party transcription). [PK-S14]
+- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below 6.0 µm by agreement; above 20 µm a third-party transcription). [PK-S14]
 - GB/T 22638: Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength. [PK-S14]
 
 Key requirement: Rm 45–95 MPa (1xxx), 50–105 MPa (8011); pinholes ≤500 per m². [PK-S24]
