@@ -21,4 +21,5 @@ physicroll = [
   "_resources/shao_fixture/*.json",
   "_resources/shao_fixture/*.csv",
   "_resources/shao_research/*.json",
+  "_resources/vendor/*",
 ]

@@ -124,7 +124,10 @@
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
     if (v.doubled) { h += '<p class="banner">' + esc(v.doubled) + '</p>'; }
     h += '<p class="rcsent">' + esc(v.sentence) + '</p>';
-    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + recipeChart(v.chart);
+    // SPEC28 package 10: the ECharts adapter draws it from its description (today's drawing for
+    // a summary stored before package 8)
+    var binds = '<ol class="rcbinds small">' + (v.chart.proposal || []).filter(function (q) { return q.pass > 0; }).map(function (q) { return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>'; }).join('') + '</ol>';
+    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, function () { return recipeChart(v.chart); }, binds) : recipeChart(v.chart));
     h += rcList(v.more);
     var d = v.details || {};
     h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');

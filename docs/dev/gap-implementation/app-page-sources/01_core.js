@@ -120,8 +120,9 @@
   // name, a higher revision) is not drawn: its run opens with its report and files only.
   // Revision 2 (SPEC28 package 8) only adds keys, so revision 1 and unversioned summaries open
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
-  // need them are drawn only where a summary has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 3};
+  // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
+  // chart points of the tail tables (a row and its point mark each other only where it has them).
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 4};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -719,6 +720,7 @@
       nodes[i].innerHTML = name.indexOf('addon:') === 0 ? addonStatusHtml(name.slice(6)) : name.indexOf('addonclear:') === 0 ? addonClearHtml(name.slice(11)) : name.indexOf('routepass:') === 0 ? routePassHtml(Number(name.slice(10))) : name === 'addoncount' ? addonCountHtml() : VIEWS[name]();
     }
     S.drawnKey = drawnState();
+    ecSweep();                            // SPEC28 package 10: charts whose box was drawn again
     if (keep) {
       var n = document.getElementById(keep.id);
       if (n) {

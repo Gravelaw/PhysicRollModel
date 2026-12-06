@@ -104,7 +104,11 @@ SCHEMA = 'physicroll.band_plain.v1'
 # Revision 3 (SPEC28 package 9): ``room_share`` in the numbers of "How far each setting can go"
 # (a direction's room as a share of the range searched; a setting's smallest), for its sort, and
 # ``friction_ends`` of "The recipe, state by state", for its friction-end switch.
-SCHEMA_REVISION = 3
+# Revision 4 (SPEC28 package 10): ``chart_points`` of the two tail tables of "Along the coil"
+# (``chart_ids`` by friction end and ``x`` per row: the point of the tail chart each row is), so
+# a row and its chart point mark each other; in the chart descriptions, zoom_hint, the crown
+# chart's zoom_presets, a phase's tip, toggle_with and key_notes.
+SCHEMA_REVISION = 4
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -2321,8 +2325,9 @@ def display_choice(display):
 # SPEC28 package 9 (A5): the interactive tables of the results and the controls each shows. The
 # page draws a control on a table only when the control's row lists that table, so a control the
 # owner finds noise is dropped by deleting its row (or one table from its row); nothing else
-# changes. Package 10 adds the rows of its chart controls. Sent as ``meta.result_tables`` and
-# ``meta.result_controls``.
+# changes. Package 10 adds the rows of its chart controls: a row names the chart families
+# (``RESULT_CHARTS``) it is drawn on under ``charts``, as it names tables under ``tables``. Sent as
+# ``meta.result_tables``, ``meta.result_charts`` and ``meta.result_controls``.
 RESULT_TABLES = (
     ('limits', 'T1', 'How close each limit is (the set-up result)'),
     ('limits_grid', 'T2', 'Can the mill do these passes? (the mill data sheet card)'),
@@ -2352,9 +2357,10 @@ RESULT_CONTROLS = (
      'words': 'A search box over the words of a list'},
     {'id': 'columns', 'tables': ['limits_grid'],
      'words': 'Show or hide a column (a limit of the mill data sheet)'},
-    {'id': 'pin_pass', 'tables': ['limits'],
-     'words': 'Pin a pass: its column is marked in the whole route and its tab opens below '
-              '(package 10 marks it in the charts)'},
+    {'id': 'pin_pass', 'tables': ['limits'], 'charts': ['recipe', 'pass_views', 'cards'],
+     'words': 'Pin a pass: its column is marked in the whole route and its tab opens below; '
+              'a click or Enter on a pass in a chart pins it too, and every chart with passes '
+              'marks it'},
     {'id': 'pin_state', 'tables': ['recipe_states'],
      'words': 'Pin a state of the coil: its column is marked and "Copy" copies it'},
     {'id': 'end_switch', 'tables': ['recipe_states', 'along_tables', 'windows'],
@@ -2365,9 +2371,35 @@ RESULT_CONTROLS = (
      'words': 'Download the rows shown as a CSV file (each value with its SI number and unit)'},
     {'id': 'compare_two', 'tables': ['runs'],
      'words': 'Select two runs of the cause-finding path and compare them'},
+    # SPEC28 package 10.4: the controls of the charts
+    {'id': 'readout', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'A read-out beside a chart: the arrow keys go from point to point and it says the '
+              'value of every line shown there, in the words of the tooltip'},
+    {'id': 'series_toggle', 'tables': [], 'charts': ['along_coil', 'recipe', 'cards'],
+     'words': 'Show or hide one line of a chart (its key is a row of buttons); kept when the '
+              'chart is drawn again'},
+    {'id': 'zoom', 'tables': [], 'charts': ['along_coil'],
+     'words': 'Zoom in time: "Zoom in", "Zoom out", "Whole coil", and the magnified start and end '
+              'as "Start" and "End"'},
+    {'id': 'export_png', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'Save a chart as a picture (PNG)'},
+    {'id': 'export_svg', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'Save a chart as a drawing (SVG)'},
+    {'id': 'export_csv', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'Save the points of a chart as a CSV file (each with its tooltip words)'},
+)
+# SPEC28 package 10: the chart families a chart control is drawn on
+RESULT_CHARTS = (
+    ('along_coil', 'The charts of "Along the coil" (speed, crown and bending, the tail)'),
+    ('recipe', 'The proposed passes'),
+    ('pass_views', 'Thinner or thicker, and Temperature'),
+    ('cards', 'The charts of the add-on cards'),
 )
 RESULT_TABLE_IDS = tuple(t[0] for t in RESULT_TABLES)
+RESULT_CHART_IDS = tuple(t[0] for t in RESULT_CHARTS)
 if any(t not in RESULT_TABLE_IDS for c in RESULT_CONTROLS for t in c['tables']) or \
+        any(t not in RESULT_CHART_IDS for c in RESULT_CONTROLS for t in c.get('charts', ())) or \
+        any(not c['tables'] and not c.get('charts') for c in RESULT_CONTROLS) or \
         len({c['id'] for c in RESULT_CONTROLS}) != len(RESULT_CONTROLS):
     raise RuntimeError('result control rows')
 
@@ -9720,7 +9752,8 @@ SCREEN_RAW_KEYS = ('observed', 'expected', 'criterion', 'engine_text', 'engine_t
 # words on the screen (pass names, µm, signs) touches them, so an id stays what it was made as
 # (a pass id "F2" is the same in every view of one result). None of these keys existed before
 # revision 2, so leaving them out of the walks changes nothing that was there.
-TYPED_KEYS = ('pass_id', 'chart_id', 'limit_id', 'num', 'closest_by_pass')
+TYPED_KEYS = ('pass_id', 'chart_id', 'limit_id', 'num', 'closest_by_pass',
+              'chart_ids', 'toggle_with')        # SPEC28 package 10: ids, never words
 SCREEN_RAW_KEYS += TYPED_KEYS
 
 
@@ -10470,7 +10503,10 @@ def gauge_charts(gv):
                 f'{qt["label"]} ({qt["unit_label"]}), pass by pass:',
                 [f'{p["label"]}: hatched, {HATCH_WORDS[_hatch_kind(p)]}' for p in ps
                  if _hatch_kind(p)]),
-            hatched=hatched, quantity=qt['key']))
+            hatched=hatched, quantity=qt['key'],
+            key_notes=[{'id': 'hatched-' + k, 'words': 'Hatched pass: ' + HATCH_WORDS[k],
+                        'mark': {'shape': 'hatch', 'colour': 'soft'}}
+                       for k in dict.fromkeys(h['reason'] for h in hatched)]))
     return out
 
 
@@ -11752,15 +11788,16 @@ def _move_cell(m, h_run):
 
 def _screw_cell_typed(g, words_fn, same):
     """A held-screw response cell: the gauge change (fraction, signed: thicker above 0) and the
-    roll force there."""
+    roll force there. The cell's number (its column "Exit gauge …", unit fraction) is the
+    engine's gauge change, also where the words say "the same as in the run" (a change below
+    ``same``): never the roll force, which is in newtons (SPEC28 package 10, a package 8 fix)."""
     t = words_fn(g)
     if g.get('status') != 'COMPUTED':
         return _cell(t)
     ch = g['change_fraction']
-    shown = ch if _isnum(ch) and abs(ch) >= same else None
-    return _cell(t, shown, 'fraction', [{'value': shown, 'unit': 'fraction', 'what': 'change'},
-                                        {'value': g.get('force_n'), 'unit': 'N',
-                                         'what': 'roll_force'}])
+    return _cell(t, ch, 'fraction', [{'value': ch, 'unit': 'fraction', 'what': 'change'},
+                                     {'value': g.get('force_n'), 'unit': 'N',
+                                      'what': 'roll_force'}])
 
 
 def _ac_states_details(st):
@@ -12005,7 +12042,12 @@ def _ac_tail_details(tl):
                                         for e in ct.ESTIMATES])
     est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in ct.ESTIMATES]
     ends = [i.split(':')[0] for i in ids]
-    return [{'title': breport._cap(tl.get('held_gauge_words') or cs.HELD_GAUGE_WORDS),
+    # SPEC28 package 10 (T4): row i of either table is the point at x[i] (the entry tension in %
+    # of its run value, the chart's x) of the tail chart of its friction end (``chart_ids``)
+    pts = {'chart_ids': {e: f'tail-{e}' for e in tl['ends']},
+           'x': [r6(100 * x['entry_tension_fraction']) for e in tl['ends']
+                 for x in tl['states'][e]]}
+    out = [{'title': breport._cap(tl.get('held_gauge_words') or cs.HELD_GAUGE_WORDS),
              'table': _ac_rows(('Entry tension', 'Friction end', 'Roll force', 'Screw move'),
                                g_rows, 'tail-held-gauge',
                                (('entry_tension', 'fraction'), ('end', None),
@@ -12017,6 +12059,9 @@ def _ac_tail_details(tl):
                                'tail-held-screw', (('entry_tension', 'fraction'), ('end', None))
                                + tuple((f'gauge_{e}', 'fraction') for e in ct.ESTIMATES),
                                ids, ends)}]
+    for b in out:
+        b['table']['chart_points'] = {'chart_ids': dict(pts['chart_ids']), 'x': list(pts['x'])}
+    return out
 
 
 def ac_timeline_chart(tl):
@@ -12153,6 +12198,32 @@ def _xy(points, fx, fy):
     return points
 
 
+def crowd_windows(times, t_end, plot_w=772.0):
+    """The spans at the start and at the end of a time chart where its points crowd (closer than
+    16 units on today's plot, 772 units wide: ``06d_along.js``, ``crowdWindows``): [(from, to,
+    'start' | 'end')]. SPEC28 package 10: the zoom presets of the crown and bending chart, the
+    same window at every size."""
+    ts = sorted(times)
+    n = len(ts)
+    out = []
+    if n < 3:
+        return out
+
+    def k(d):
+        return d * plot_w / (t_end or 1)
+    a = 0
+    while a + 1 < n and k(ts[a + 1] - ts[a]) < 16:
+        a += 1
+    b = n - 1
+    while b - 1 > a and k(ts[b] - ts[b - 1]) < 16:
+        b -= 1
+    if a > 0:
+        out.append((ts[0], ts[a] + max(0.08 * (ts[a] - ts[0]), 1e-6), 'start'))
+    if b < n - 1:
+        out.append((ts[b] - max(0.08 * (ts[n - 1] - ts[b]), 1e-6), ts[n - 1], 'end'))
+    return out
+
+
 def ac_chart_descriptions(charts, k, pid):
     """SPEC28 package 8: the three "Along the coil" charts of pass ``k`` (``pid``) completed as
     chart descriptions (``chart_complete``): the speed timeline, the crown and bending chart and
@@ -12160,8 +12231,19 @@ def ac_chart_descriptions(charts, k, pid):
     the result rows give them; ``points_from`` names the chart's own point list, whose points
     gain ``x`` and ``y``), references (the bender range ends in sight, the thickness tolerance)
     and its zoom presets (the magnified start and end of today's chart)."""
+    from . import coil_course as cc
     out = dict(charts)
     tl = charts.get('timeline')
+    # SPEC28 package 10: each phase gains its words (its name and times), for the read-out and
+    # the "chart as a list" of the time charts (a name the chart has no room for is left out
+    # of the drawing, never out of the words)
+    for ph in (tl or {}).get('phases') or []:
+        ph.setdefault('tip', f'{ph["name"]}: {cc.time_words(ph["start"])} to '
+                             f'{cc.time_words(ph["end"])}')
+    for e in charts.get('crown') or []:
+        for ph in e.get('phases') or []:
+            ph.setdefault('tip', f'{ph["name"]}: {cc.time_words(ph["start"])} to '
+                                 f'{cc.time_words(ph["end"])}')
     if tl:
         vmax = max([q['v'] for q in tl['points']] or [0]) * 1.12 or 1
         win = tl.get('windows') or []
@@ -12178,6 +12260,8 @@ def ac_chart_descriptions(charts, k, pid):
             zoom_presets=[{'id': w, 'from': a, 'to': b, 'label': f'{lab}, magnified: {ww}'}
                           for (a, b), w, lab, ww in zip(win, ('start', 'end'), ('Start', 'End'),
                                                         tl.get('window_words') or [])],
+            zoom_hint=' '.join(f'{lab}: {ww}.' for lab, ww in zip(
+                ('Start', 'End'), tl.get('window_words') or [])),
             pass_id=pid)
     crowns = []
     for e in charts.get('crown') or []:
@@ -12208,6 +12292,11 @@ def ac_chart_descriptions(charts, k, pid):
                                             f'{js_sig(r["kn"], 3)} kN',
                  'tip': f'{r["which"]} end of the bender range, {js_sig(r["kn"], 3)} kN'}
                 for r in e['range_drawn']]
+        times = sorted({q['t'] for lv in e['levels'] for q in lv['points'] if q['v'] is not None})
+        wins = crowd_windows(times, e['t_end'] or 1)
+        presets = [{'id': w, 'from': r6(a), 'to': r6(b),
+                    'label': f'{"Start" if w == "start" else "End"}, magnified: '
+                             f'{breport._ac_t(a)} to {breport._ac_t(b)} s'} for a, b, w in wins]
         crowns.append(chart_complete(
             e, cid, 'along_coil', 'time',
             _ax('time from the start of threading', 's', lo=0, hi=e['t_end'] or 1),
@@ -12220,6 +12309,9 @@ def ac_chart_descriptions(charts, k, pid):
                                       'strip and the roll crown at each time:',
                                       e['range_stated']),
             y2_axis=_ax('roll crown', 'µm', lo=min(cv + [0]), hi=max(cv + [0]) * 1.1 or 1),
+            zoom_presets=presets,
+            zoom_hint=' '.join(f'{x["label"].split(",")[0]}: {x["label"].split(": ", 1)[1]}.'
+                               for x in presets),
             pass_id=pid, drawn=True))
     out['crown'] = crowns
     tails = []
@@ -12241,7 +12333,8 @@ def ac_chart_descriptions(charts, k, pid):
                 _xy(r['linear'], lambda q: 100 * q['f'], lambda q: 100 * q['v'])
                 series.append(_ser(r['id'] + '-linear', 'the gauge budget\'s linear estimate, '
                                    + r['name'], dict(m, id=r['id'] + '-linear', dash='dotted'),
-                                   [], line_from={'points': ['responses', i, 'linear']}))
+                                   [], line_from={'points': ['responses', i, 'linear']},
+                                   toggle_with=r['id']))
         refs = ([{'id': 'tolerance', 'value': 100 * e['tolerance_fraction'], 'colour': 'out',
                   'dash': 'dashed', 'label': e['tolerance_words'], 'tip': e['tolerance_words']}]
                 if e.get('tolerance_fraction') else [])
@@ -12253,6 +12346,13 @@ def ac_chart_descriptions(charts, k, pid):
                               f'{AC_CHART_HOW["tail"]}'),
             text_alternative=text_alt(f'{breport._cap(e["end_words"])}: the exit gauge change '
                                       'at each entry tension:'),
+            key_notes=([{'id': 'linear', 'words': 'dotted: the gauge budget\'s linear estimate, '
+                         'in the colour of its response',
+                         'mark': {'shape': 'line', 'dash': 'dotted', 'colour': 'soft'}}]
+                       if any(r['linear'] for r in e['responses']) else [])
+            + ([{'id': 'tolerance', 'words': 'the product\'s thickness tolerance',
+                 'mark': {'shape': 'line', 'dash': 'dashed', 'colour': 'out'}}]
+               if e.get('tolerance_fraction') else []),
             pass_id=pid, drawn=True))
     out['tail'] = tails
     return out
@@ -12265,7 +12365,11 @@ def _table_ids(blocks, prefix):
         if isinstance(t, dict) and 'id' in t:
             t['id'] = prefix + t['id']
             if t.get('chart_points'):
-                t['chart_points']['chart_id'] = prefix + t['chart_points']['chart_id']
+                cp = t['chart_points']
+                if 'chart_id' in cp:
+                    cp['chart_id'] = prefix + cp['chart_id']
+                if 'chart_ids' in cp:          # SPEC28 package 10: a table of several ends
+                    cp['chart_ids'] = {e: prefix + c for e, c in cp['chart_ids'].items()}
     return blocks
 
 

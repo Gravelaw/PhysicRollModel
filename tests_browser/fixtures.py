@@ -160,3 +160,64 @@ class GateEngine:
 
     def release(self):
         self.gate.set()
+
+
+# SPEC28 package 10: the card types no committed demo carries (bars, records, route_friction,
+# cycle), made by band_plain's own card builder from small hand-made views (synthetic values, for
+# the browser checks of their charts only)
+EXTRA_CARD_TYPES = ('bars', 'records', 'route_friction', 'cycle')
+EXTRA_SECTION = 'more_chart_types'
+
+
+class _Views(dict):
+    def __missing__(self, key):
+        return {}
+
+
+def extra_type_cards(result):
+    """The add-on cards of the four card types, completed with their chart descriptions."""
+    t = [330 + 8 * abs(((a + 90) % 180) - 90) / 90 for a in range(0, 361, 30)]
+    views = _Views(
+        gauge_sensor_view={'available': True, 'text': 'The gauge keeps half of a 5 mm mark.',
+                           'not_detected_words': 'Below half, a small reading does not mean a '
+                                                 'small mark.', 'caveat': 'Synthetic values.',
+                           'rows': [{'pitch_m': p, 'combined_gain': g,
+                                     'text': f'Marks {p * 1000:g} mm apart: the gauge keeps '
+                                             f'{g * 100:.0f} %'}
+                                    for p, g in ((0.002, .12), (0.005, .5), (0.02, .93))]},
+        friction_records_view={'available': True, 'case_friction': 0.03, 'what_words': 'w',
+                               'caveat': 'Synthetic values.', 'rows': [
+            {'label': 'Record 1', 'text': 'Record 1: friction from the force 0.031.',
+             'points': [{'kind': 'force', 'value': 0.031, 'low': 0.027, 'high': 0.035},
+                        {'kind': 'slip', 'value': 0.036, 'low': None, 'high': None}]},
+            {'label': 'Record 2', 'text': 'Record 2: friction from the force 0.029.',
+             'points': [{'kind': 'force', 'value': 0.029, 'low': 0.026, 'high': 0.033},
+                        {'kind': 'torque', 'value': 0.024, 'low': 0.02, 'high': 0.028}]}]},
+        route_friction_view={'available': True, 'takeaway': 'Friction of the route passes.',
+                             'held': 'Synthetic values.', 'limitations': [], 'rows': [
+            {'label': 'S1 260 → 135 µm', 'pass_id': 'S1', 'used': 0.035, 'ends': [0.031, 0.039],
+             'contact': [0.02, 0.05], 'line': 'friction 0.035 from the logged force',
+             'details': ['d'], 'held': False},
+            {'label': 'F1 50 → 30 µm', 'pass_id': 'F1', 'used': 0.028, 'ends': [0.025, 0.031],
+             'contact': None, 'line': 'friction 0.028 from the logged force', 'details': ['d'],
+             'held': False}]},
+        roll_surface_view={'available': True, 'text': 'The roll surface within one turn.',
+                           'bias_words': 'b', 'caveat': 'Synthetic values.', 'series': [
+            {'label': lab, 'angle_deg': list(range(0, 361, 30)),
+             'temperature_k': [x + d for x in t]}
+            for lab, d in (('the strip centre', 0), ('the strip edge', -6),
+                           ('outside the strip', -12))]})
+    cards = [c for c in bpl._cards_from_views(views, result)
+             if (c.get('chart') or {}).get('type') in EXTRA_CARD_TYPES]
+    return bpl._complete_cards(cards)
+
+
+def add_extra_type_cards(summary, result):
+    """``summary`` with the four cards in a section of their own."""
+    cards = extra_type_cards(result)
+    summary['addon_cards'] = list(summary.get('addon_cards') or []) + cards
+    summary['addon_sections'] = list(summary.get('addon_sections') or []) + [{
+        'group': EXTRA_SECTION, 'title': 'More chart types (synthetic, for the checks)',
+        'cards': [c['id'] for c in cards], 'summary': 'Four cards made from hand-made values.',
+        'in_use': True}]
+    return summary

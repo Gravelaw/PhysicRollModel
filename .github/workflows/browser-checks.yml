@@ -18,6 +18,8 @@ on:
       - physicroll/band_app.py
       - physicroll/band_app_assets.py
       - physicroll/band_plain.py
+      - physicroll/_resources/vendor/**
+      - packaging/echarts/**
       - tests_browser/**
       - .github/workflows/browser-checks.yml
   workflow_dispatch:
@@ -42,6 +44,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+
+      # SPEC28 package 10.2: the committed chart library is what its recipe makes (npm ci of the
+      # pinned echarts 6.1.0 and esbuild 0.25.0, the same esbuild command; the SHA-256 compared)
+      - name: Rebuild the vendored chart library and compare it
+        run: |
+          node --version
+          python packaging/echarts/build.py --check
 
       - name: Install the pinned Playwright (test-only)
         run: |

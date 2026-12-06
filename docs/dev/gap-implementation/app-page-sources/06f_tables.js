@@ -468,7 +468,7 @@
     var v = S.summary && S.summary.setup_view;
     if (!v || !v.passes || !ctrlOn('limits', 'pin_pass')) { return; }
     var id = passIdOf(v, label);
-    if (id && S.ix.pass !== id) { S.ix.pass = id; announce('Pass ' + ((passOfId(v, id) || {}).short || id) + ' pinned.'); }
+    if (id && S.ix.pass !== id) { S.ix.pass = id; announce('Pass ' + ((passOfId(v, id) || {}).short || id) + ' pinned.'); ixPassChanged(); }
   }
   // the pinned pass: set by a column head of the whole route or by a pass tab; the tab of that
   // pass opens; announced; "Unpin" or Escape clears it
@@ -479,6 +479,7 @@
     if (ctrlOn('limits', 'pin_pass')) {
       S.ix.pass = toggle && S.ix.pass === id ? null : id;
       announce(S.ix.pass ? 'Pass ' + p.short + ' pinned.' : 'No pass pinned.');
+      ixPassChanged();
     }
   }
   function limitsAct(v, act, val, el) {
@@ -488,7 +489,7 @@
       var p = passOfId(v, val); if (p) { st.open = p.label; }
       tableRedraw('limits', backSel(el)); return true;
     }
-    if (act === 'unpin') { S.ix.pass = null; announce('No pass pinned.'); tableRedraw('limits', '.ttools > summary, .vswitch input:checked'); return true; }
+    if (act === 'unpin') { S.ix.pass = null; announce('No pass pinned.'); tableRedraw('limits', '.ttools > summary, .vswitch input:checked'); ixPassChanged(); return true; }
     if (act === 'cell') { st.cell = st.cell === val ? null : val; tableRedraw('limits', backSel(el)); return true; }
     if (act === 'ltab') { S.limitsTab = val; tableRedraw('limits', '[data-act="ltab"][data-v="' + val + '"]'); return true; }
     return false;
@@ -501,6 +502,7 @@
     if (!v) { return; }
     S.ix.pass = null; announce('No pass pinned.');
     tableRedraw('limits', backSel(t.closest('[data-tc]')) || '.ttools > summary');
+    ixPassChanged();
     e.preventDefault(); e.stopPropagation();
   }, true);
   // the two tabs of "Both" on a phone: the whole route first, then pass by pass
@@ -582,6 +584,7 @@
   // names its point for the charts (data-point, package 10)
   function acTableBlock(t) {
     var base = 'along_tables', key = base + ':' + t.id, st = tst(key);
+    ecRegisterRows(t);                    // package 10: its rows and its chart's points mark each other
     var typed = Array.isArray(t.items) && t.items.length === t.rows.length && Array.isArray(t.columns);
     var ends = [];
     if (typed) { t.items.forEach(function (it) { if (it.end && ends.indexOf(it.end) < 0) { ends.push(it.end); } }); }
@@ -638,7 +641,7 @@
     var head = t.head.map(function (x, j) { return ctrlOn(key, 'sort') && sortCol[j] ? sortTh(key, sortCol[j], x, st, natural[sortCol[j]]) : '<th scope="col">' + esc(x) + '</th>'; }).join('');
     return '<div class="tblock" data-table="' + key + '">' + toolsHtml(key, g) + activeLine(key, [st.sort === 'gauge' ? 'Thinnest exit gauge first' : st.sort === 'reduction' ? 'Largest reduction first' : '']) +
       '<div class="actabw"><table class="actab"><thead><tr>' + head + '</tr></thead><tbody>' + idx.map(function (i) {
-        return '<tr data-point="' + esc((t.id || 'binds') + ':' + t.items[i].id) + '" data-pass-id="' + esc(t.items[i].pass_id || '') + '">' + t.rows[i].map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
+        return '<tr data-point="' + esc((t.id || 'binds') + ':' + t.items[i].id) + '" data-pass-id="' + esc(t.items[i].pass_id || '') + '"' + (S.ix.pass && S.ix.pass === t.items[i].pass_id ? ' class="pinned"' : '') + '>' + t.rows[i].map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
   }
   function bindsCsv(t, idx, el) {

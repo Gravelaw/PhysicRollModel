@@ -54,6 +54,22 @@ collected from the build machine: seen in the first Windows build of SPEC28 pack
 SQLite (sqlite3.dll; only if a build collects it)
   Licence: public domain.  https://www.sqlite.org/copyright.html
 
+Apache ECharts 6.1.0 (physicroll/_resources/vendor/echarts.min.js; the charts of the result
+pages, SPEC28 package 10.2: the one vendored file the band app allows, by a written exception)
+  Licence: Apache License 2.0; its NOTICE ships beside it.
+  Files beside it: echarts.LICENSE, echarts.NOTICE (from the npm package echarts@6.1.0: LICENSE,
+  NOTICE).  https://echarts.apache.org/
+  A custom build made once with esbuild 0.25.0 from packaging/echarts/ (line, bar, scatter,
+  heatmap and custom series; grid, tooltip, legend, dataZoom, markLine, markArea, aria,
+  visualMap and title components; the SVG renderer). It bundles:
+  - ZRender 6.1.0 (the drawing library of ECharts). Licence: BSD-3-Clause. File:
+    zrender.LICENSE (from the npm package zrender@6.1.0: LICENSE).
+  - tslib 2.3.0 (TypeScript's runtime helpers). Licence: 0BSD. File: tslib.LICENSE (from the
+    npm package tslib@2.3.0: LICENSE.txt).
+  - Parts of d3 that ECharts carries (named in ECharts' LICENSE). Licence: BSD-3-Clause. File:
+    echarts.LICENSE-d3 (from the npm package echarts@6.1.0: licenses/LICENSE-d3).
+  The page loads it from the app itself (/vendor/echarts.min.js); it fetches nothing.
+
 The installer
   The installer is made with Inno Setup (https://jrsoftware.org/isinfo.php). Its licence lets
   the installer it makes be distributed freely; the Inno Setup project asks commercial users to

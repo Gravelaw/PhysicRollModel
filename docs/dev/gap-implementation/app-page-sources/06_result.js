@@ -433,6 +433,7 @@
 
   function renderResult(st) {
     var sum = st.summary, run = st.run;
+    ecDisposeAll();                       // SPEC28 package 10: no instance outlives its drawing
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
     setTopbar('causes');
     S.summary = sum;
@@ -492,13 +493,13 @@
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
       } else if (sum.gauge_view.available) {
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
-          multiples(sum.gauge_view) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+          ecGauge((sum.pass_view_charts || {}).gauge, function () { return multiples(sum.gauge_view); }) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
       }
     });
     part('Temperature', function () {
       if (sum.temperature_view.available) {
         h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-          '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+          '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature, function () { return tempSvg(sum.temperature_view); }) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
       }
     });
     part('How far to trust this', function () {
@@ -517,7 +518,8 @@
     barFade();
     animateBars();
     chartStops();
-    if (fitDrawings()) { renderResult(st); }
+    if (fitDrawings()) { renderResult(st); return; }
+    ecMount(app);
   }
 
   // SPEC28 package 9 (T9): the shortlist sorted by score, standing or open questions, kept to

@@ -813,12 +813,22 @@ class DroppedControlTest(TableCase):
              'end_switch': ('setup-check-demo', '[data-tc="windows"][data-act="end"]'),
              'copy': ('setup-check-demo', '[data-tc="limits"][data-act="copy"]'),
              'csv': ('setup-check-demo', '[data-tc="limits"][data-act="csv"]'),
-             'compare_two': (None, '[data-tc="runs"][data-act="comparing"]')}
+             'compare_two': (None, '[data-tc="runs"][data-act="comparing"]'),
+             # SPEC28 package 10: the chart controls
+             'readout': ('recipe-demo', '.ecread'),
+             'series_toggle': ('recipe-demo', '[data-ec="ser"]'),
+             'zoom': ('along-coil-demo', '[data-ec="zoom"]'),
+             'export_png': ('recipe-demo', '[data-ec="save"][data-ec-v="png"]'),
+             'export_svg': ('recipe-demo', '[data-ec="save"][data-ec-v="svg"]'),
+             'export_csv': ('recipe-demo', '[data-ec="save"][data-ec-v="csv"]')}
     OTHERS = {'setup-check-demo': ('[data-tc="limits"][data-act="sort"]', 'input[data-setup-view]',
                                    '[data-tc="limits"][data-act="csv"]'),
               'battery-foil-demo': ('[data-tc="shortlist"][data-act="sort"]',),
               'mill-data-demo': ('[data-tc="limits_grid"][data-act="sort"]',),
-              'recipe-demo': ('[data-tc="recipe_states"][data-act="copy"]',),
+              'recipe-demo': ('[data-tc="recipe_states"][data-act="copy"]', '.ecread',
+                              '[data-ec="save"][data-ec-v="csv"]', '[data-ec="ser"]'),
+              'along-coil-demo': ('[data-tc="limits"][data-act="sort"]', '.ecread',
+                                  '[data-ec="save"][data-ec-v="png"]'),
               None: ('[data-tsearch="runs"]',)}
 
     def test_each_control_can_be_dropped(self):

@@ -1668,3 +1668,51 @@ Screening (in my browser)" from the risks (the switch is `"window": "browser"` i
 `settings.json`). **Still owed for package 7's acceptance:** a first run on a real desktop with a
 person at the screen, and the installer refusing to proceed while the app runs seen by hand on a
 plant PC (the runner covers the silent case).
+
+**A9 (package 10, steps 1 and 2 as built; packages 8 and 9 touched), 2026-12-06.** Built: the
+vendored library and its recipe, the route, the adapter and the interaction layer
+(`06g_echarts.js`), and the first families: "Along the coil" (speed timeline, crown and bending,
+tail), the proposed passes, thinner or thicker, temperature, and the card types `bars`,
+`pass_levels`, `records`, `route_friction`, `cycle`, `shares`, `loads`. The width charts, the step
+response, the valve map, the range charts and the removal of the replaced drawing functions are
+steps 3 to 5. During the build the developer flag `--charts svg` still draws the old chart beside
+the new one; the old functions and the three unit tests that cut on them stay until step 5.
+
+- **The library as built:** 701,191 bytes (237,351 gzip), SHA-256
+  `dc812ff3beaa33219f699ae4dcfaa9459d208e4d2104516fa93b0afdbcc15766`, the same from two builds;
+  no `eval(` and no `new Function`. The browser workflow rebuilds it and compares the hash.
+- **Departures from 10.1 to 10.4, decided in review for clarity:**
+  - *Crown and bending is two stacked panels, not two y axes.* With the roll crown on a second
+    axis its curve crossed the bending lines and read as a bending value. As in the hand-drawn
+    chart, bending is the upper panel and the roll crown a small panel below, with one time axis,
+    one pointer line and one zoom window.
+  - *The shared read-out does not use `echarts.connect`.* That links charts by data index, so
+    point 3 of one chart showed point 3 of another at a different time. The layer links time
+    charts by time value.
+  - *Drag in time is the layer's own pan.* An enabled inside `dataZoom` takes the mouse wheel from
+    the page even with wheel zoom off; it stays in the option, disabled, to hold the window. No
+    pan on touch screens; the buttons do it.
+  - *Print shows three charts for a time chart with presets* (the whole coil, the start window,
+    the end window, each with its heading), because paper cannot zoom. The screen shows one chart
+    with the buttons and a one-line hint saying what "Start" and "End" show.
+  - *The tail chart has two series buttons, not four:* a response's re-solved line and its dotted
+    linear estimate go on and off together; the two key lines in words stay under the chart.
+  - Temperature values near the limit are written above the bar; log-axis ticks at 1, 2 and 5 are
+    faint reference lines; end labels are pushed apart by the layer's own code; a phase name is
+    dropped where it does not fit and is in the read-out and the list.
+- **The view-model, beyond package 8 (schema revision 4, summary and meta; the page reads 1 to
+  4):** the tail tables carry `chart_points` (the chart point of each row, needed where a cell
+  holds words instead of a number); chart descriptions carry `zoom_hint`, `zoom_presets` (the
+  same window at every screen size, made in Python), a phase `tip`, `toggle_with` and
+  `key_notes`. `RESULT_CONTROLS` gains `readout`, `series_toggle`, `zoom`, `export_png`,
+  `export_svg`, `export_csv`, each naming chart families from the new `RESULT_CHARTS`.
+- **A package 8 defect fixed:** in the two held-screw tables of "Along the coil" the gauge
+  columns (unit fraction) carried the roll force in N as their typed value wherever the words
+  said "the same as in the run"; they now carry the engine's change fraction.
+- **Drawing time** (CPU throttled 6 times, median of 5): along-coil 1578 → 1789 ms, battery foil
+  2041 → 2484 ms; inside the limit of 10.5.
+- **Register:** L-APP-28 (one Tab stop per chart with the arrow keys, the look, zoom presets in
+  place of magnified panels on screen, the missing-library line).
+- **Known, to fix in step 3:** on the card types `bars` and `records` the name of the reference
+  line sits on the axis numbers (clearly so at 390 px); in the proposed-passes chart a two-line
+  step label can straddle a step line.

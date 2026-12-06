@@ -282,11 +282,29 @@
       ENDS.shown = true;
       h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
     }
-    v.passes.forEach(function (p) {
-      var c = p.charts, pre = many ? p.short + ': ' : '';
-      if (c.timeline) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.timeline) + '</p>' + timelineChart(c.timeline); }
-      if (c.crown.length) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.crown) + '</p>' + c.crown.map(crownChart).join(''); }
-      if (c.tail.length) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.tail) + '</p>' + c.tail.map(tailChart).join(''); }
+    // SPEC28 package 10: the charts are drawn by the ECharts adapter (06g_echarts.js) from their
+    // descriptions; the time charts of one pass share a read-out (group); a chart not formed keeps
+    // its sentence. Summaries stored before package 8 carry no description: today's drawing.
+    v.passes.forEach(function (p, pi) {
+      var c = p.charts, pre = many ? p.short + ': ' : '', grp = 'along-' + pi;
+      var described = function (e) { return !!(e && e.chart_id && e.series); };
+      if (c.timeline) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.timeline) + '</p>' +
+          (described(c.timeline) ? ecAlong(c.timeline, 'timeline', grp, function () { return timelineChart(c.timeline); }) : timelineChart(c.timeline));
+      }
+      if (c.crown.length) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.crown) + '</p>' + c.crown.map(function (e) {
+          if (!e.formed || !described(e)) { return crownChart(e); }
+          return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'crown', grp, function () { return crownChart(e); }) +
+            (e.range_stated.length ? '<p class="small soft">' + esc(e.range_stated.join(' ')) + '</p>' : '') + '</div>';
+        }).join('');
+      }
+      if (c.tail.length) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.tail) + '</p>' + c.tail.map(function (e) {
+          if (!e.formed || !described(e)) { return tailChart(e); }
+          return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'tail', null, function () { return tailChart(e); }) + '</div>';
+        }).join('');
+      }
     });
     h += '<details class="more"><summary>The values the coil run used, and the limits of this part</summary><ul class="small">' + v.inputs.concat(v.film ? [v.film] : []).concat(v.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     return h + oosHtml(v) + '</section>';

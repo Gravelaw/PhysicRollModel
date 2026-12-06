@@ -1030,3 +1030,44 @@ dialog.cmpdlg p,dialog.cmpdlg li{font-weight:400}
 @media (min-width:861px){.tnarrow{display:none}}
 @media (max-width:600px),(pointer:coarse){.tchip,.tbtn,.thpin,.thsort,.tcheck,.ttools>summary{min-height:32px}.thpin,.thsort{min-width:32px;display:inline-flex;align-items:center}}
 @media print{.ttools,.tactive,.pinline,.vswitch,.copybox{display:none!important}}
+/* SPEC28 package 10: charts on ECharts and their one interaction layer */
+.ecfig{margin:.3rem 0 .8rem;min-width:0;max-width:1000px}
+.ecchart{width:100%;position:relative;border-radius:6px;outline-offset:3px}
+.ecchart:focus-visible{outline:3px solid var(--focus)}
+.ecbar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1rem;margin:.1rem 0 .2rem}
+.ecsers,.eczoom{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.ecser,.ecz{display:inline-flex;align-items:center;gap:.35em;border:1px solid var(--line);background:var(--card);border-radius:999px;
+padding:.1rem .6rem;min-height:32px;font-size:.82rem;color:var(--ink);text-align:left;line-height:1.2}
+.ecser:hover,.ecz:hover{border-color:var(--soft)}
+.ecser.off{color:var(--soft);border-style:dashed;background:transparent}
+.ecser.off svg{opacity:.35}
+.ecz.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.eckey{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-size:.82rem;color:var(--soft)}
+.eckey li,.ecser{max-width:100%}
+.eckey svg,.ecser svg{flex:none;vertical-align:middle;margin-right:.2rem}
+.ecpin{margin:0;font-size:.84rem}.ecpin:empty{display:none}
+.ecread{margin:.2rem 0 .3rem;padding:.3rem .6rem;border-left:3px solid var(--focus);background:var(--panel);font-size:.875rem;border-radius:0 4px 4px 0}
+.ecread:empty{display:none}
+.ectools{margin:.1rem 0 .2rem;font-size:.84rem}.ectools>summary{cursor:pointer;color:var(--soft);min-height:32px;display:flex;align-items:center}
+.ecsaves{display:flex;flex-wrap:wrap;gap:.4rem;padding:.2rem 0}.ecsaves .btn{min-height:34px;font-size:.84rem;padding:.2rem .7rem}
+.ecreadings{margin:.2rem 0 .4rem;padding-left:1.1rem}
+.ecmissing{border-left:4px solid var(--amber);background:var(--panel);padding:.45rem .8rem;margin:0 0 12px;font-weight:600}
+.ecfail{margin:.2rem 0}
+.ecnone .eclist>summary{font-weight:600}
+.fig.ecwide{max-width:none}
+tr.ecmark td{background:var(--panel);box-shadow:inset 0 0 0 9999px rgba(127,127,127,.08)}
+tr.pinned td{background:var(--panel)}tr.pinned td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+.ecside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.ecside>div{min-width:0;border:1px dashed var(--line);padding:6px;border-radius:6px}
+.ecside .acs,.ecside svg{max-width:100%;height:auto}
+@media (max-width:860px){.ecside{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px),(pointer:coarse){.ecser,.ecz{min-height:34px}}
+@media print{.ecbar,.ecread,.ectools,.ecpin,.ecmissing{display:none!important}
+.ecchart{height:auto!important;break-inside:avoid}.ecchart>div{width:100%!important;height:auto!important}
+.ecchart svg{position:static!important;width:100%!important;height:auto!important;max-width:100%}
+.ecchart>div+div{display:none!important}.ecfig{max-width:100%}}
+.ecbar svg,.ecfig .eckey svg{width:26px!important;height:10px!important;max-width:none!important;display:inline-block}
+.fig .ecchart svg{width:auto;height:auto}
+.ecfig .eckey svg.hk,.ecfig .eknotes svg[viewBox="0 0 14 14"]{width:14px!important;height:14px!important}
+.eknotes{margin:.1rem 0 .3rem}.ezhint{margin:.1rem 0 0;flex-basis:100%}
+@media print{.ecprint{display:block!important}.ecprint .ecchart{height:auto!important}}

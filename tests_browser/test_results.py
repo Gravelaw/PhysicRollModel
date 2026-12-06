@@ -93,6 +93,20 @@ class StoredResults(BrowserCase):
                         self.assertTrue(mark['focused'])
                         self.assertEqual(mark['shown'], mark['tip'])
                     page.keyboard.press('Escape')
+                    # SPEC28 package 10 (10.6): a chart on ECharts is one stop; it takes the
+                    # focus and an arrow key shows the read-out
+                    shown = page.locator('.result .ecchart >> visible=true')
+                    if shown.count():
+                        first = shown.first
+                        first.scroll_into_view_if_needed()
+                        first.focus()
+                        self.assertTrue(first.evaluate('e => document.activeElement === e'))
+                        page.keyboard.press('ArrowRight')
+                        rid = 'ecr-' + first.get_attribute('data-chart-id')
+                        if page.locator('#' + rid).count():
+                            self.expect_js(page, f"() => !!document.getElementById('{rid}')"
+                                                 ".textContent", 5000, 'the read-out shows')
+                        page.keyboard.press('Escape')
                     self.screenshot(page, f'b4-{demo}-{vp}')
                     self.open_every_fold(page)
                     self.assertEqual(self.sideways_overflow(page), 0, 'with every fold open')
@@ -153,7 +167,8 @@ OLD_RUNS = {'c' * 31 + '1': 'bearing-order-demo', 'c' * 31 + '2': 'setup-check-d
 OTHER_NAME_ID = 'd' * 32               # schema "physicroll.band_plain.v9"
 NEWER_REVISION_ID = 'e' * 32           # schema_revision one above the page's
 # SPEC28 package 8: explicit revisions; 2 is what the app writes since package 8
-REVISION_IDS = {1: 'a' * 31 + '1', 2: 'a' * 31 + '2', 3: 'a' * 31 + '3', 4: 'a' * 31 + '4'}
+REVISION_IDS = {1: 'a' * 31 + '1', 2: 'a' * 31 + '2', 3: 'a' * 31 + '3', 4: 'a' * 31 + '4',
+                5: 'a' * 31 + '5'}                  # SPEC28 package 10: revision 4
 REFUSAL_TITLE = 'This result cannot be shown on this page'
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 REFUSAL_BUTTONS = ['Open the full engineering report', 'Download the result',
@@ -204,17 +219,17 @@ class StoredContract(BrowserCase):
                     self.assertIn(first, heads)
                     self.assertEqual(self.sideways_overflow(page), 0)
 
-    def test_c3_revisions_1_to_3_open_and_4_does_not(self):
-        """SPEC28 package 8: the page reads revision 2 (and still 1); package 9: revision 3; a
-        revision 4 shows the plain message."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 3)
+    def test_c3_revisions_1_to_4_open_and_5_does_not(self):
+        """SPEC28 package 8: the page reads revision 2 (and still 1); package 9: revision 3;
+        package 10: revision 4; a revision 5 shows the plain message."""
+        self.assertEqual(bpl.SCHEMA_REVISION, 4)
         for rev, run_id in REVISION_IDS.items():
             self.assertEqual(self.summary_of(run_id)['schema_revision'], rev)
             for vp in VIEWPORTS:
                 with self.subTest(revision=rev, viewport=vp):
                     page = self.open_page(vp)
                     self.open_run(page, run_id)
-                    if rev <= 3:
+                    if rev <= 4:
                         page.wait_for_selector('.result')
                         self.assertIn(CAUSE_CARDS[0], self.headings(page))
                         self.assertNotIn(REFUSAL, _words(page.inner_text('#app')))

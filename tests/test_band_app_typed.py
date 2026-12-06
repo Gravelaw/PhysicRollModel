@@ -406,12 +406,36 @@ class TablesTest(unittest.TestCase):
                                         continue
                                     self.assertEqual(set(cell), {'value', 'unit'})
                                     self.assertTrue(sig6(cell['value']))
+                                    if 'the same as' in text and cell['unit'] == 'fraction':
+                                        # SPEC28 package 10: a gauge change below the words'
+                                        # resolution ("the same as in the run"): the engine's
+                                        # change, never the roll force beside it
+                                        self.assertLess(abs(cell['value']), 1e-6, (cell, text))
+                                        n += 1
+                                        continue
                                     self.assertTrue(renderings(cell['value']) & set(
                                         re.findall(r'[\d.,]+', text.replace(',', ''))) or
                                         any(x in text for x in renderings(cell['value'])),
                                         (cell, text))
                                     n += 1
-                            if t.get('chart_points'):
+                            if t.get('chart_points', {}).get('chart_ids'):
+                                # SPEC28 package 10: a tail table, row i at x[i] of its end's
+                                # chart (the entry tension in % of its run value)
+                                cp = t['chart_points']
+                                self.assertEqual(len(cp['x']), len(t['rows']))
+                                for it, x in zip(t['items'], cp['x']):
+                                    ch = next(c for c in p['charts']['tail']
+                                              if c['chart_id'] == cp['chart_ids'][it['end']])
+                                    if it['cells'][0] is not None:
+                                        self.assertAlmostEqual(x, 100 * it['cells'][0]['value'],
+                                                               places=4)
+                                    if ch.get('drawn'):
+                                        xs = {q['x'] for r_ in ch['responses']
+                                              for q in r_['points']}
+                                        self.assertTrue(x in xs or it['cells'][2] is None
+                                                        if len(it['cells']) > 2 else True,
+                                                        (x, xs))
+                            elif t.get('chart_points'):
                                 ch = next(c for c in p['charts']['crown']
                                           if c['chart_id'] == t['chart_points']['chart_id'])
                                 lv = next(x for x in ch['levels']
@@ -477,11 +501,11 @@ class TablesTest(unittest.TestCase):
 
 class RevisionTest(unittest.TestCase):
     def test_revision_and_schema(self):
-        self.assertEqual(bpl.SCHEMA_REVISION, 3)          # SPEC28 package 9: revision 3
+        self.assertEqual(bpl.SCHEMA_REVISION, 4)          # SPEC28 package 10: revision 4
         if Draft202012Validator is None:
             self.skipTest('optional JSON Schema validator unavailable')
         schema = json.loads(SCHEMA.read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 3)
+        self.assertEqual(schema['x-schema-revision'], 4)
         v = Draft202012Validator(schema)
         for name, (r, s) in demos().items():
             with self.subTest(demo=name):

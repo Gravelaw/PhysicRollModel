@@ -21,6 +21,7 @@ on:
       - physicroll/band_desktop.py
       - physicroll/band_app.py
       - physicroll/band_app_assets.py
+      - physicroll/_resources/vendor/**
       - packaging/**
       - pyproject.toml
       - .github/workflows/windows-app.yml

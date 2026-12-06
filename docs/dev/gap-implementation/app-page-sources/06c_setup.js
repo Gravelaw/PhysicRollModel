@@ -400,6 +400,7 @@
 
   function renderSetupResult(st) {
     var sum = st.summary, run = st.run, v = sum.setup_view;
+    ecDisposeAll();                       // SPEC28 package 10: no instance outlives its drawing
     S.summary = sum;
     S.resultGeometry = null;
     setTopbar('setup');
@@ -450,5 +451,6 @@
     app.innerHTML = h;
     barFade();
     chartStops();
-    if (fitDrawings()) { renderSetupResult(st); }
+    if (fitDrawings()) { renderSetupResult(st); return; }
+    ecMount(app);
   }

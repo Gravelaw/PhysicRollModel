@@ -55,7 +55,9 @@ def strings(obj):
         for k, v in obj.items():
             if k in ('id', 'kind', 'end', 'question', 'step', 'label', 'which', 's',
                      # SPEC28 package 8: ids and paths of the chart descriptions (data)
-                     'chart_id', 'points_from', 'line_from', 'pass_id'):
+                     'chart_id', 'points_from', 'line_from', 'pass_id',
+                     'chart_ids', 'toggle_with'):  # package 10: a tail table's charts;
+                     #                              a series on and off with another
                 continue
             out += strings(v)
     elif isinstance(obj, list):

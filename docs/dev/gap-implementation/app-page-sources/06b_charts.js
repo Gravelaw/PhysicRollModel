@@ -644,7 +644,10 @@
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
     // SPEC28 package 9 (T2): the limits grid with its table controls (06f_tables.js)
-    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + (card.chart.type === 'limits_grid' ? gridBlock(card.chart) : chartSvg(card.chart)) + '</div>'; CUR_KEY = null; }
+    // SPEC28 package 10: the card types moved to ECharts are drawn from the card's chart
+    // description (06g_echarts.js); the others keep their drawing until their step
+    var moved = !!card.chart && ecCardMoved(card.chart) && !!card.chart_description;
+    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig' + (moved ? ' ecwide' : '') + '">' + (card.chart.type === 'limits_grid' ? gridBlock(card.chart) : moved ? ecCard(card, function () { return chartSvg(card.chart); }) : chartSvg(card.chart)) + '</div>'; CUR_KEY = null; }
     if (card.lines && card.lines.length) {
       // SPEC26 package 3: per pass the friction used and where it came from, one short line each
       h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';
@@ -652,7 +655,7 @@
     h += '<p class="howto">' + gloss(card.how_to_read) + '</p>' + meaningBlock(card);
     if (card.caveat) { h += '<p class="warnline">' + gloss(card.caveat) + '</p>'; }
     // one fold: the details, then the chart as a list (its text alternative)
-    h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
+    h += '<details class="more"' + (moved ? ' data-ec-cardlist="' + esc(card.id) + '"' + (ecLib() ? '' : ' open') : '') + '><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
     return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : fromStart ? 'From the starting point: "' + esc(card.group_title) + '" in step 3 is not filled in.' : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';

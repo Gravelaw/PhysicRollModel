@@ -154,16 +154,21 @@ class ControlsTableTest(unittest.TestCase):
         ids = set(bpl.RESULT_TABLE_IDS)
         self.assertEqual(len(bpl.RESULT_TABLES), 11)
         self.assertEqual([t[1] for t in bpl.RESULT_TABLES], [f'T{i}' for i in range(1, 12)])
+        charts = set(bpl.RESULT_CHART_IDS)
         for c in bpl.RESULT_CONTROLS:
             with self.subTest(control=c['id']):
                 self.assertRegex(c['id'], r'^[a-z][a-z0-9_]*$')
-                self.assertTrue(c['tables'])
+                # SPEC28 package 10: a chart control names chart families instead of tables
+                self.assertTrue(c['tables'] or c.get('charts'))
                 self.assertLessEqual(set(c['tables']), ids)
+                self.assertLessEqual(set(c.get('charts', ())), charts)
                 self.assertTrue(c['words'])
-        # the ids of the brief's list that this package draws
+        # the ids of the brief's list that packages 9 and 10 draw
         self.assertEqual({c['id'] for c in bpl.RESULT_CONTROLS},
                          {'route_view', 'sort', 'filter_status', 'search', 'columns', 'pin_pass',
-                          'pin_state', 'end_switch', 'copy', 'csv', 'compare_two'})
+                          'pin_state', 'end_switch', 'copy', 'csv', 'compare_two',
+                          'readout', 'series_toggle', 'zoom', 'export_png', 'export_svg',
+                          'export_csv'})
 
 
 class RoomShareTest(unittest.TestCase):
@@ -173,7 +178,7 @@ class RoomShareTest(unittest.TestCase):
     def test_room_share(self):
         r = fixtures.committed('setup-check-demo')
         s = bpl.plain_summary(r, r['inputs'])
-        self.assertEqual(s['schema_revision'], 3)
+        self.assertGreaterEqual(s['schema_revision'], 3)   # package 10 raised it to 4
         seen = 0
         for p in s['setup_sensitivity_view']['windows']:
             for st in p['settings']:
