@@ -8565,3 +8565,92 @@ def estimated_flow_stress(product_id):
                 'basis': used[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}
     return {'product_id': product_id, 'value_pa': sigma, 'origin': 'assumed', 'read_tag': None,
             'sources': [], 'basis': assumed[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}
+
+
+# ================================================ hardening references (SPEC29 package 6, L2 G-MAT-02)
+# Printed tables of one paper [L2-FAN22 FT: tables 1 to 5 and the discussion]: 1xxx battery-foil
+# alloys rolled to 13 µm. Published reference values; the law fitted to them below is
+# [derived in SPEC29] and offered by name (``hardening_preset``), NEVER a default (H2; L-MAT-04:
+# hardening parameters are never defaulted). No demo uses it (SPEC29 Departures, 3).
+FAN22_SOURCE = ('L2-FAN22 FT: Fang X., Ren J., Chen D., Cao C., He Y., Liu J. (2022) "Effect of '
+                'alloying elements and processing parameters on microstructure and properties of '
+                '1XXX aluminium alloys", Rare Metal Materials and Engineering 51(5):1565-1571, '
+                'printed tables')
+HARDENING_REFERENCES = (
+    {'id': 'fan22_1060_cu_three_anneal_gauges', 'source': 'L2-FAN22', 'read_level': 'FT',
+     'alloy': '1060 with 0.04 % Cu', 'final_gauge_m': 13e-6,
+     'anneal_gauges_m': [0.5e-3, 1.5e-3, 4.0e-3],
+     'thickness_strains': [3.65, 4.75, 5.73],
+     'strain_note': ('true thickness strain ln(anneal gauge / 13 µm), computed from the anneal '
+                     'gauges in the research note [computed]; the hardening laws of the tool '
+                     'take the von Mises equivalent strain, 2/sqrt(3) times this'),
+     'proof_stress_pa': [172e6, 183e6, 196e6],
+     'tensile_strength_pa': [186e6, 215e6, 223e6],
+     'test': 'tensile tests of the foil as rolled to 13 µm'},
+    {'id': 'fan22_ten_compositions_at_4_75', 'source': 'L2-FAN22', 'read_level': 'FT',
+     'alloy': 'ten 1060 and 1100 type compositions', 'final_gauge_m': 13e-6,
+     'anneal_gauges_m': [1.5e-3], 'thickness_strains': [4.75],
+     'strain_note': 'annealed at 1.5 mm, rolled to 13 µm [computed: ln(1.5 mm / 13 µm)]',
+     'proof_stress_range_pa': [169e6, 211e6],
+     'tensile_strength_range_pa': [193e6, 238e6],
+     'test': 'tensile tests of the foil as rolled to 13 µm',
+     'note': 'the ten values are in the paper\'s table; the research note gives the range'},
+)
+FAN22_COPPER_STATEMENT = ('Without copper the hardening rate of 1060 drops above a strain of '
+                          'about 2.5; with 0.04 to 0.08 % Cu it does not [L2-FAN22 FT].')
+EQUIVALENT_PER_THICKNESS_STRAIN = 2.0 / 3.0 ** 0.5     # von Mises, plane strain
+
+
+def _fan22_fit():
+    """Straight line through the three printed proof stresses against EQUIVALENT strain
+    (least squares) [derived in SPEC29]: (intercept Pa, slope Pa per unit equivalent strain,
+    residuals Pa, strains)."""
+    r = HARDENING_REFERENCES[0]
+    x = [EQUIVALENT_PER_THICKNESS_STRAIN * e for e in r['thickness_strains']]
+    y = r['proof_stress_pa']
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    slope = (sum((a - mx) * (b - my) for a, b in zip(x, y))
+             / sum((a - mx) ** 2 for a in x))
+    icpt = my - slope * mx
+    return icpt, slope, [b - (icpt + slope * a) for a, b in zip(x, y)], x
+
+
+_ICPT, _SLOPE, _RESID, _EQ = _fan22_fit()
+HARDENING_PRESETS = {
+    'battery_1xxx_cu_fan22': {
+        'law': 'voce',
+        # the three points fix a straight line only: initial = saturation stress (no Voce
+        # transient), so the characteristic strain has no effect [derived in SPEC29]
+        'initial_stress_pa': _ICPT, 'saturation_stress_pa': _ICPT,
+        'characteristic_strain': 1.0, 'stage_iv_slope_pa': _SLOPE,
+        'provenance': ('named preset battery_1xxx_cu_fan22: a straight line fitted here to the '
+                       'three printed proof stresses of 1060 with 0.04 % Cu rolled to 13 µm '
+                       '[L2-FAN22 FT; fit derived in SPEC29]; offered by name, never a default'),
+        'fit': {'points': 'proof stress 172 / 183 / 196 MPa at thickness strains 3.65 / 4.75 / '
+                          '5.73 (equivalent strains ' + ' / '.join(f'{e:.3g}' for e in _EQ)
+                          + ')',
+                'residuals_pa': _RESID,
+                'largest_residual_pa': max(abs(v) for v in _RESID),
+                'equivalent_strain_range': [_EQ[0], _EQ[-1]],
+                'thickness_strain_range': [3.65, 5.73]},
+        'sentence': ('Fitted here to three printed points of one alloy (1060 with 0.04 % Cu, '
+                     'proof stress after rolling to 13 µm) over equivalent strains 4.2 to 6.6 '
+                     '(thickness strains 3.6 to 5.7); a tensile fit, which over-predicts the '
+                     'rolling flow stress beyond about 0.3 strain (L-MAT-04); outside that range '
+                     'and for other alloys it is not supported. ' + FAN22_COPPER_STATEMENT)}}
+
+
+def hardening_preset(name, *, prior_equivalent_strain, reference_thickness_m,
+                     use_computed_flow_stress=False):
+    """A ``hardening`` case section from a named preset (``HARDENING_PRESETS``) and the case's
+    own three entries. Offered by name only: no case gets a preset unless it is asked for."""
+    if name not in HARDENING_PRESETS:
+        raise ValueError(f'unknown hardening preset {name!r}; known: {sorted(HARDENING_PRESETS)}')
+    p = HARDENING_PRESETS[name]
+    keys = ('law', 'initial_stress_pa', 'saturation_stress_pa', 'characteristic_strain',
+            'stage_iv_slope_pa', 'provenance')
+    out = {k: p[k] for k in keys}
+    out.update(prior_equivalent_strain=prior_equivalent_strain,
+               reference_thickness_m=reference_thickness_m,
+               use_computed_flow_stress=use_computed_flow_stress)
+    return out

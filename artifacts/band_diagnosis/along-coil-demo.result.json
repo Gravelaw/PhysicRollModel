@@ -13828,7 +13828,14 @@
         "status": "BELOW_PUBLISHED_SOFTENING_ONSET",
         "temper": "H18"
       },
-      "status": "CHECKED"
+      "status": "CHECKED",
+      "storage_softening": {
+        "applies_to": "products of band_products.THERMAL_COLLECTOR_PRODUCTS",
+        "basis": "context, not a limit (printed table of one paper, two alloys)",
+        "read_tag": "FT",
+        "sentence": "A hard 1xxx foil rolled to very large strain loses 3 to 5 % of its proof stress in 4 to 16 days at room temperature [L2-FAN22 FT: 1060 with 0.04 % Cu at strain 5.7, 196 \u2192 186 MPa in 4 days; 1100 with 0.26 % Si at strain 5.5, 218 \u2192 211 MPa in 16 days]: a strength measured days after rolling can be that much below the as-rolled value.",
+        "source": "L2-FAN22"
+      }
     },
     "status": "RULE_CHECK_AGAINST_PUBLISHED_LIMITS_NOT_A_MODEL"
   },

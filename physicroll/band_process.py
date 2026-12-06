@@ -757,7 +757,9 @@ def flow_stress_section(case, hardening):
     if rt is not None:
         out['rate_temperature'] = dict(
             rt, basis=RATE_TEMPERATURE_BASIS, consumers=RATE_TEMPERATURE_CONSUMERS,
-            applied=rt['use_rate_temperature'], note=RATE_TEMPERATURE_NOTE)
+            applied=rt['use_rate_temperature'], note=RATE_TEMPERATURE_NOTE,
+            # SPEC29 package 6 (added key, only with an entered factor): reference only
+            published_rate_bounds=published_rate_bounds(rows))
     out['alloy_group_context'] = alloy_group_context(case)
     return out
 
@@ -811,6 +813,62 @@ RATE_TEMPERATURE_CONSUMERS = [
     {'consumer': 'the bite temperature of the factor itself', 'uses_factor': False,
      'how_shown': 'w_pl from the unfactored flow stress (bite_temperature_k in each row)'}]
 
+
+# ------------------------------------------- published bounds of the rate term (SPEC29 package 6)
+# L2 G-MAT-01. Reference only: shown beside the entered factor (rate_temperature), never used.
+# Each published form on its own reference rate, as the source gives it. L2-TAN09's relative
+# rate gradient (1100-H14, 3003-H24, to 1e3 /s) was read off a figure (Fig. 11a) by eye in the
+# research note: it is listed, not entered as a value, until it is read from the paper.
+PUBLISHED_RATE_TERMS = (
+    {'id': 'L2-WAN97 1060', 'source': 'L2-WAN97', 'read_level': 'FT',
+     'form': '(rate / 10 /s)^a1', 'parameter': 'a1', 'value': 0.0173,
+     'reference_rate_per_s': 10.0, 'material': '1060 foil stock',
+     'tested': 'cam-plastometer tests; test range and temper not stated',
+     'note': 'text copy of the journal PDF; one table header damaged (the fourth column is not '
+             'used)'},
+    {'id': 'L2-WAN97 1100', 'source': 'L2-WAN97', 'read_level': 'FT',
+     'form': '(rate / 10 /s)^a1', 'parameter': 'a1', 'value': 0.0309,
+     'reference_rate_per_s': 10.0, 'material': '1100 foil stock',
+     'tested': 'cam-plastometer tests; test range and temper not stated',
+     'note': 'text copy of the journal PDF; one table header damaged (the fourth column is not '
+             'used)'},
+    {'id': 'TM-LB1', 'source': 'TM-LB1', 'read_level': 'EX',
+     'form': '(rate / 1e-2 /s)^m', 'parameter': 'm', 'value': 0.027,
+     'reference_rate_per_s': 1e-2, 'material': '16 µm 1235-H18 foil',
+     'tested': '1e-5 to 1e-2 /s', 'note': 'the value the guide cites (L-MAT-01)'},
+    {'id': 'L2-TAN09', 'source': 'L2-TAN09', 'read_level': 'FT',
+     'form': '1 + C ln(rate / 1e-2 /s)', 'parameter': 'C', 'value': None,
+     'reference_rate_per_s': 1e-2, 'material': 'half-hard 1100 (1100-H14) and 3003-H24',
+     'tested': 'tensile tests from 1e-2 to 1e3 /s',
+     'note': ('not entered as a value: the research note read C off Fig. 11a by eye (about '
+              '0.004 to 0.008, a much smaller sensitivity than the other two); to be read from '
+              'the paper before use')})
+PUBLISHED_RATE_SENTENCE = ('Reference only, the entered factor is the one used: the published '
+                           'rate terms disagree (a1 0.017 to 0.031 from a plastometer law for '
+                           'foil stock, m 0.027 on 1235-H18 foil below 1e-2 /s, and a much '
+                           'smaller one read by eye off a figure for half-hard 1100 and 3003, not '
+                           'entered); none tested H18 foil between 1e3 and 1e4 /s.')
+
+
+def published_rate_factors(strain_rate_per_s):
+    """The factor on flow stress of each published rate term at one strain rate (None where the
+    term is not entered as a value). Reference only."""
+    rate = num('strain_rate_per_s', strain_rate_per_s, positive=True)
+    return [{'id': t['id'], 'factor': (None if t['value'] is None else
+                                       (rate / t['reference_rate_per_s']) ** t['value'])}
+            for t in PUBLISHED_RATE_TERMS]
+
+
+def published_rate_bounds(rows):
+    """``published_rate_bounds`` of the rate-temperature block: the published terms and, per
+    pass row with a strain rate, their factors (reference only)."""
+    passes = [{'label': r['label'], 'strain_rate_per_s': r['strain_rate_per_s'],
+               'factors': published_rate_factors(r['strain_rate_per_s'])}
+              for r in rows if r.get('strain_rate_per_s')]
+    return {'terms': [dict(t) for t in PUBLISHED_RATE_TERMS], 'passes': passes,
+            'sentence': PUBLISHED_RATE_SENTENCE,
+            'basis': ('reference only (SPEC29 package 6): each term on its own reference rate, as '
+                      'published; the entered rate_temperature factor is the one used')}
 
 def _rate_temperature_row(case, src, row, rt, flags):
     """Strain rate, bite temperature and factor of one pass row (SPEC18 package 8)."""

@@ -4249,6 +4249,10 @@ def _recipe_block(r):
         rows.append([_e(f'{x["group"]} [{x["source"]}; {x["read_tag"]}]'),
                      _e(RC_WORDS.get(x.get('status'), '')), _e(x.get('sentence') or '')])
     out.append(_table(('row', 'status', 'what it means'), rows, 'wrapall'))
+    st = sf.get('storage_softening')
+    if isinstance(st, dict):                    # SPEC29 package 6: context, not a limit
+        out.append(f'<p class="note">In storage (context, not a limit): '
+                   f'{_e(st.get("sentence") or "")}</p>')
     pn = rc.get('pinholes') or {}
     out.append('<h3>Pinhole acceptance limit at the final gauge</h3>')
     out.append(f'<p>{_e(pn.get("sentence") or "")} '

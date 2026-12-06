@@ -6044,6 +6044,44 @@ effect: it is null, flag `FIT_CHARACTERISTIC_STRAIN_NOT_DETERMINED` with
 strain at an end of the searched grid (0.05 or 5) carries `FIT_CHARACTERISTIC_STRAIN_AT_SEARCH_LIMIT`. Nothing is written into
 a case.
 
+**Published references (SPEC29 package 6; register L-MAT-01, L-MAT-04).** None of these changes
+a flow stress, a status or a demo.
+
+- *Battery-foil hardening values* (`band_products.HARDENING_REFERENCES`) [L2-FAN22 FT, printed
+  tables]: 1060 with 0.04 % Cu annealed at 0.5, 1.5 and 4.0 mm and rolled to 13 um (thickness
+  strains 3.65, 4.75 and 5.73, computed from the anneal gauges): proof stress 172, 183, 196 MPa,
+  tensile strength 186, 215, 223 MPa; ten 1060 and 1100 type compositions at strain 4.75: proof
+  stress 169 to 211 MPa, tensile 193 to 238 MPa. Without copper the hardening rate of 1060 drops
+  above a strain of about 2.5; with 0.04 to 0.08 % Cu it does not.
+- *A named preset, never a default*: `band_products.hardening_preset('battery_1xxx_cu_fan22',
+  prior_equivalent_strain=..., reference_thickness_m=..., use_computed_flow_stress=...)` returns
+  a `hardening` section of law `voce` fitted to the three proof stresses [derived in SPEC29]. The
+  tool's laws take the equivalent strain (2/sqrt(3) times the thickness strain), so the points sit
+  at equivalent strains 4.21, 5.48 and 6.62; three points fix a straight line only, so the
+  initial stress equals the saturation stress (no Voce transient; the characteristic strain, 1.0,
+  has no effect): 129.5 MPa plus 9.97 MPa per unit equivalent strain (11.5 MPa per unit
+  thickness strain, the late slope of L2 G-MAT-02), residuals +0.53, -1.13 and +0.60 MPa. Fitted
+  here to three printed points of one alloy; a tensile fit, which over-predicts the rolling flow
+  stress beyond about 0.3 strain (L-MAT-04); outside that strain range and for other alloys it is
+  not supported. No scenario and no demo uses it.
+- *Softening in storage*: for a product of `THERMAL_COLLECTOR_PRODUCTS` the softening rule of the
+  recipe checks carries `recipe_checks.softening.storage_softening`, a context line, not a limit
+  and without a status: "a hard 1xxx foil rolled to very large strain loses 3 to 5 % of its proof
+  stress in 4 to 16 days at room temperature [L2-FAN22 FT: 1060 with 0.04 % Cu at strain 5.7,
+  196 -> 186 MPa in 4 days; 1100 with 0.26 % Si at strain 5.5, 218 -> 211 MPa in 16 days]: a
+  strength measured days after rolling can be that much below the as-rolled value". The report
+  shows it under the softening table.
+- *Published bounds of the rate term*: with `hardening.rate_temperature` entered (no demo has
+  one), `process.flow_stress.rate_temperature.published_rate_bounds` lists the published terms,
+  each on its own reference rate as published, and their factors at each pass's strain rate:
+  `(rate/10 /s)^a1` with a1 = 0.0173 (1060) and 0.0309 (1100) [L2-WAN97 FT through a text copy;
+  cam-plastometer tests on foil stock, test range and temper not stated]; `(rate/1e-2 /s)^m` with
+  m = 0.027 [TM-LB1 EX; 16 um 1235-H18, 1e-5 to 1e-2 /s] (1.45 at 1e4 /s); and the form
+  `1 + C ln(rate/1e-2 /s)` of L2-TAN09 (half-hard 1100 and 3003, tensile tests to 1e3 /s), listed
+  but NOT entered as a value, because the research note read C off a figure by eye. The sources
+  disagree; none tested H18 foil between 1e3 and 1e4 /s. Reference only: the entered factor is the
+  one used.
+
 ### 8.4 Speed-consistent chatter critical speed
 
 With friction falling as speed rises, the critical speed is the speed `u` with

@@ -563,12 +563,36 @@ def onset_row(case, temp):
     return out
 
 
+# SPEC29 package 6 (L2 G-MAT-04): softening in storage at room temperature after very large
+# strain [L2-FAN22 FT, printed table]. A context line for collector products, not a limit: no
+# status of its own, no flag, nothing compared.
+STORAGE_SOFTENING = {
+    'source': 'L2-FAN22', 'read_tag': 'FT',
+    'applies_to': 'products of band_products.THERMAL_COLLECTOR_PRODUCTS',
+    'basis': 'context, not a limit (printed table of one paper, two alloys)',
+    'sentence': ('A hard 1xxx foil rolled to very large strain loses 3 to 5 % of its proof stress '
+                 'in 4 to 16 days at room temperature [L2-FAN22 FT: 1060 with 0.04 % Cu at '
+                 'strain 5.7, 196 → 186 MPa in 4 days; 1100 with 0.26 % Si at strain 5.5, '
+                 '218 → 211 MPa in 16 days]: a strength measured days after rolling can be that '
+                 'much below the as-rolled value.')}
+
+
+def storage_softening(case):
+    """The storage-softening context line for a collector product, else None (no key)."""
+    if case['material'].get('product') not in bpr.THERMAL_COLLECTOR_PRODUCTS:
+        return None
+    return dict(STORAGE_SOFTENING)
+
+
 def softening(case, result, rc):
     temp = coil_temperature(result, rc)
     out = {'status': CHECKED if temp['value_k'] is not None else NOT_ASSESSABLE,
            'coil_temperature': temp,
            'battery_90_c': battery_row(case, result, rc, temp),
            'onset': onset_row(case, temp)}
+    st = storage_softening(case)        # SPEC29 package 6: a context line, collector products
+    if st is not None:
+        out['storage_softening'] = st
     if temp['value_k'] is None:
         out['reason'] = ('needs a coil temperature (entered, or width_model.coil_thermal)')
     return out
@@ -611,6 +635,8 @@ def all_sentences(sec):
         out.append(tim['words'])
     out.append(soft['onset']['sentence'])
     out += [r['sentence'] for r in soft['onset']['rows']]
+    if soft.get('storage_softening'):
+        out.append(soft['storage_softening']['sentence'])
     pin = sec['pinholes']
     out += [pin['sentence'], pin['final_gauge']['sentence']]
     for s in pin['standards']:
