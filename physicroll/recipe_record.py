@@ -1535,8 +1535,12 @@ def quick_stop(case, tl, rl, stop_time_s):
                                   src['inertia_reel_shaft_kg_m2'], reel['gear_ratio'],
                                   res['loss'])
             lim = drive.get('max_motor_torque_n_m')
-            m = None
-            if lim is not None:
+            m = regen = None
+            if lim is not None and pt['torque_motor_shaft_n_m'] < 0:
+                # the reel brakes: the entered maximum is a driving limit, the limit the other
+                # way is not an input (the reel budget's rule, reel_budget._checks)
+                regen = rb._regen_words(side, pt['torque_motor_shaft_n_m'])
+            elif lim is not None:
                 m, _, _, _ = sc.margin_of(pt['torque_motor_shaft_n_m'], lim, 'maximum')
             pts[at] = {'torque_motor_shaft_n_m': pt['torque_motor_shaft_n_m'],
                        'tension_error_without_compensation_n':
@@ -1544,6 +1548,7 @@ def quick_stop(case, tl, rl, stop_time_s):
                        'coil_radius_m': src['coil_radius_m'], 'strip_speed_m_s': v,
                        'strip_deceleration_m_s2': rate * k,
                        'torque_limit_n_m': lim, 'torque_margin_n_m': m,
+                       'torque_not_checked': regen,
                        'tension_margin_n': reel['set_tension_n']
                        - abs(pt['tension_error_without_compensation_n'])}
         out[name] = pts
@@ -1568,6 +1573,10 @@ def _quick_stop_cell(ctx):
     v = quick_stop(ctx.case, ctx.tl, ctx.rl, t)
     ms = [p['torque_margin_n_m'] for r in v['reels'].values() for p in r.values()
           if p['torque_margin_n_m'] is not None]
+    braking = [f'{name} {"at the trigger" if at == "start" else "when stopped"}: '
+               f'{_lower(_strip(x["torque_not_checked"]))}'
+               for name, pts in v['reels'].items() for at, x in pts.items()
+               if x.get('torque_not_checked')]
     tm = [p['tension_margin_n'] for r in v['reels'].values() for p in r.values()]
     parts = []
     for name, pts in v['reels'].items():
@@ -1579,11 +1588,13 @@ def _quick_stop_cell(ctx):
                  value_words='; '.join(parts),
                  margin=min(ms) if ms else None, tension_margin_n=min(tm) if tm else None,
                  limit_words=('against the entered torque limits of the reel motors' if ms
+                              else 'the entered torque limit of a reel motor is a driving '
+                                   'limit, not checked where that reel brakes' if braking
                               else 'no reel motor torque limit entered, so the torque is not '
                                    'checked'),
                  reason=f'at {_q(v["rate_m_s2"], "m/s²")} (the run speed over the stop time of '
                         f'{_q(t, "s")}), at the radii of the slow-down; the tension error is '
-                        'compared with the set tension')
+                        'compared with the set tension' + ''.join(f'; {b}' for b in braking))
 
 
 # ---- the table

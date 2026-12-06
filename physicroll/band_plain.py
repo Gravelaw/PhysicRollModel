@@ -2182,6 +2182,9 @@ RECIPE_CHOOSE_QUESTIONS = (
 # "Your recipe values": the cells a plant has on its recipe sheet (SPEC27 package 5's plant
 # cells, the pass being the last pass followed along the coil): (id, state, quantity id, unit,
 # wording, help)
+# the sign of a bending force, as the bending questions of "Your mill" say it
+RV_BENDING_SIGN = (' Per chock; positive opens the roll gap at the barrel ends, negative closes '
+                   'it.')
 RECIPE_PLANT_CELLS = (
     ('rv_thread_speed', 'threading', 'thread_speed', 'm_min', 'Thread speed',
      'The exit strip speed while the head is threaded.'),
@@ -2204,15 +2207,15 @@ RECIPE_PLANT_CELLS = (
     ('rv_screw_run', 'reach_run', 'screw_move', 'um', 'Screw move at the run speed',
      'The screw position when the run speed is reached, against its run position.'),
     ('rv_bending_threading', 'threading', 'bending_cold', 'kn_per_chock',
-     'Bending at threading', 'The work-roll bending force set while threading.'),
+     'Bending at threading', 'The work-roll bending force set while threading.' + RV_BENDING_SIGN),
     ('rv_bending_ramp_up', 'ramp_up', 'bending_cold', 'kn_per_chock',
      'Bending at the end of speeding up',
-     'The work-roll bending force when the run speed is reached.'),
+     'The work-roll bending force when the run speed is reached.' + RV_BENDING_SIGN),
     ('rv_bending_run', 'run', 'bending_hot', 'kn_per_chock', 'Bending in the run',
-     'The work-roll bending force at the run speed, rolls warm.'),
+     'The work-roll bending force at the run speed, rolls warm.' + RV_BENDING_SIGN),
     ('rv_bending_slow_down', 'slow_down', 'bending_hot', 'kn_per_chock',
      'Bending at the slow-down trigger',
-     'The work-roll bending force when the mill starts to slow down.'),
+     'The work-roll bending force when the mill starts to slow down.' + RV_BENDING_SIGN),
 )
 RECIPE_PLANT_BY_ID = {c[0]: c for c in RECIPE_PLANT_CELLS}
 RECIPE_PLANT_UNIT = {'m_min': 'm/s', 'count': 'wraps', 'm_s2': 'm/s²', 'mm_dia': 'm', 'um': 'm',
@@ -2220,7 +2223,7 @@ RECIPE_PLANT_UNIT = {'m_min': 'm/s', 'count': 'wraps', 'm_s2': 'm/s²', 'mm_dia'
 RECIPE_VALUE_QUESTIONS = tuple(
     _rq(i, 'mill', RECIPE_VALUES_GROUP, f'setup_check.recipe.plant.cells.{st}.{qid}', 'number',
         w, h + ' Leave it at "Don\'t know" when you have no value: nothing is filled in for you.',
-        unit=u, lo_si=(None if u == 'um' else 0), hi_si=None)
+        unit=u, lo_si=(None if u in ('um', 'kn_per_chock') else 0), hi_si=None)
     for i, st, qid, u, w, h in RECIPE_PLANT_CELLS) + (
     _rq('rv_origin', 'mill', RECIPE_VALUES_GROUP, 'setup_check.recipe.plant.provenance',
         'choice', 'Where these values come from',

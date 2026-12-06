@@ -305,6 +305,46 @@ def _edited(edit):
     return cells_of(states), states
 
 
+class QuickStopBrakingTest(unittest.TestCase):
+    """A reel that brakes in a quick stop (negative motor torque) is not checked against the
+    entered maximum, a driving limit (the reel budget's rule); a driving reel keeps its margin."""
+
+    def stop(self, unwind=None, rewind=1000.0):
+        case = copy.deepcopy(D['case'])
+        case['mill_limits']['entry_reel_drive']['max_motor_torque_n_m'] = unwind
+        case['mill_limits']['exit_reel_drive']['max_motor_torque_n_m'] = rewind
+        return cells_of(build(case=case, stop_time_s=1.0)[1])['quick_stop.quick_stop']
+
+    def test_a_braking_point_has_no_margin(self):
+        c = self.stop()
+        rw = c['value']['reels']['rewind']
+        for at in ('start', 'end'):
+            self.assertLess(rw[at]['torque_motor_shaft_n_m'], 0)
+            self.assertIsNone(rw[at]['torque_margin_n_m'])
+            self.assertEqual(rw[at]['torque_not_checked'], rb._regen_words(
+                'exit', rw[at]['torque_motor_shaft_n_m']))
+        self.assertIsNone(c['margin'])
+        self.assertEqual(c['limit_words'], 'the entered torque limit of a reel motor is a '
+                                           'driving limit, not checked where that reel brakes')
+        self.assertIn('rewind at the trigger: not checked: the rewind would have to brake, not '
+                      'drive, here (torque -6.83 kN m at the motor shaft); a limit for that is '
+                      'not known', c['sentence'])
+        self.assertIsNone(BAD.search(KEY.sub('', c['sentence'])), c['sentence'])
+
+    def test_a_driving_point_keeps_its_margin(self):
+        c = self.stop(unwind=1000.0)
+        uw = c['value']['reels']['unwind']
+        for at in ('start', 'end'):
+            self.assertGreater(uw[at]['torque_motor_shaft_n_m'], 0)
+            self.assertEqual(uw[at]['torque_margin_n_m'],
+                             1000.0 - uw[at]['torque_motor_shaft_n_m'])
+            self.assertIsNone(uw[at]['torque_not_checked'])
+        self.assertEqual(c['margin'], min(uw[at]['torque_margin_n_m'] for at in uw))
+        self.assertLess(c['margin'], 0)
+        self.assertEqual(c['limit_words'], 'against the entered torque limits of the reel motors')
+        self.assertIn('rewind when stopped: not checked', c['sentence'])
+
+
 class HeatTest(unittest.TestCase):
     """A computed state whose heating is not available has a force and no temperature: the
     temperature cell says why, never a computed cell with no value."""

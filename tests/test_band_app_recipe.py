@@ -277,6 +277,30 @@ class AnswersTest(unittest.TestCase):
         self.assertAlmostEqual(back['rv_thread_speed'], 15.0)
         self.assertEqual(back['rv_origin'], 'measured')
 
+    def test_a_negative_bending_value(self):
+        """Negative bending closes the roll gap: the four bending values take it (no lower
+        bound, as the bending questions of "Your mill"), and it survives the round trip."""
+        bend = ('rv_bending_threading', 'rv_bending_ramp_up', 'rv_bending_run',
+                'rv_bending_slow_down')
+        for qid in bend:
+            q = bpl.RECIPE_QUESTION_BY_ID[qid]
+            self.assertIsNone(q.lo_si, qid)
+            self.assertIsNone(q.to_dict()['lo_si'], qid)
+            self.assertIn('negative closes it', q.help)
+            self.assertEqual(bpl.answer_to_si(q, -10), -10e3)
+        # the other recipe values stay at zero or more
+        self.assertEqual(bpl.RECIPE_QUESTION_BY_ID['rv_thread_speed'].lo_si, 0)
+        p = preset('example_setup_check')
+        c = bpl.case_from_answers(setup_answers(p, rv_bending_run=-10.0,
+                                                rv_bending_threading=25.0), p)
+        got = {(x['state'], x['quantity_id']): x['value']
+               for x in c['setup_check']['recipe']['plant']['cells']}
+        self.assertEqual(got[('run', 'bending_hot')], -10e3)
+        bd.validate_case(copy.deepcopy(c))
+        back = bpl.answers_from_case(c)['values']
+        self.assertAlmostEqual(back['rv_bending_run'], -10.0)
+        self.assertAlmostEqual(back['rv_bending_threading'], 25.0)
+
 
 class CardViewTest(unittest.TestCase):
     def test_the_card_and_the_state_table_are_plain(self):
