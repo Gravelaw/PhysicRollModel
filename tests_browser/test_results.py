@@ -145,6 +145,8 @@ class StoredResults(BrowserCase):
 OLD_RUNS = {'c' * 31 + '1': 'bearing-order-demo', 'c' * 31 + '2': 'setup-check-demo'}
 OTHER_NAME_ID = 'd' * 32               # schema "physicroll.band_plain.v9"
 NEWER_REVISION_ID = 'e' * 32           # schema_revision one above the page's
+# SPEC28 package 8: explicit revisions; 2 is what the app writes since package 8
+REVISION_IDS = {1: 'a' * 31 + '1', 2: 'a' * 31 + '2', 3: 'a' * 31 + '3'}
 REFUSAL_TITLE = 'This result cannot be shown on this page'
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 REFUSAL_BUTTONS = ['Open the full engineering report', 'Download the result',
@@ -175,6 +177,9 @@ class StoredContract(BrowserCase):
                   lambda s: s.update(schema='physicroll.band_plain.v9'))
         _copy_run(root, ids['setup-check-demo'], NEWER_REVISION_ID, 'a newer revision',
                   lambda s: s.update(schema_revision=bpl.SCHEMA_REVISION + 1))
+        for rev, run_id in REVISION_IDS.items():
+            _copy_run(root, ids['bearing-order-demo'], run_id, f'revision {rev}',
+                      lambda s, rev=rev: s.update(schema_revision=rev))
 
     def test_c1_run_stored_without_revision_opens(self):
         for run_id, demo in OLD_RUNS.items():
@@ -191,6 +196,25 @@ class StoredContract(BrowserCase):
                     first = CAUSE_CARDS[0] if summary.get('way_in') != 'setup' else SETUP_CARDS[0]
                     self.assertIn(first, heads)
                     self.assertEqual(self.sideways_overflow(page), 0)
+
+    def test_c3_revisions_1_and_2_open_and_3_does_not(self):
+        """SPEC28 package 8: the page reads revision 2 (and still 1); revision 3 shows the plain
+        message."""
+        self.assertEqual(bpl.SCHEMA_REVISION, 2)
+        for rev, run_id in REVISION_IDS.items():
+            self.assertEqual(self.summary_of(run_id)['schema_revision'], rev)
+            for vp in VIEWPORTS:
+                with self.subTest(revision=rev, viewport=vp):
+                    page = self.open_page(vp)
+                    self.open_run(page, run_id)
+                    if rev <= 2:
+                        page.wait_for_selector('.result')
+                        self.assertIn(CAUSE_CARDS[0], self.headings(page))
+                        self.assertNotIn(REFUSAL, _words(page.inner_text('#app')))
+                    else:
+                        self.assertEqual(page.locator('.result').count(), 0, 'a result view')
+                        self.assertEqual(self.headings(page), [REFUSAL_TITLE])
+                        self.assertIn(REFUSAL, _words(page.inner_text('#app')))
 
     def test_c2_unreadable_summary_offers_report_and_files(self):
         for run_id, what in ((OTHER_NAME_ID, 'name'), (NEWER_REVISION_ID, 'revision')):

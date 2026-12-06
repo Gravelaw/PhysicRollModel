@@ -37,7 +37,7 @@ NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: 
          'client-error',                                     # SPEC28 package 5
          'alive', 'open-folder', 'quit',                     # SPEC28 package 7 (desktop mode)
          'sheet-read')                                       # SPEC28 package 7b
-REVISIONS = {'summary': 1, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1,
+REVISIONS = {'summary': 2, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1,
              'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1}
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
@@ -94,7 +94,8 @@ class VersionRule(unittest.TestCase):
         code = js[js.index('var SUMMARY_READS = '):js.index('function api(')]
         cases = [({'schema': bpl.SCHEMA}, True),                        # stored before rev. 1
                  ({'schema': bpl.SCHEMA, 'schema_revision': 1}, True),
-                 ({'schema': bpl.SCHEMA, 'schema_revision': 2}, False),   # a newer app's
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 2}, True),    # SPEC28 package 8
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 3}, False),   # a newer app's
                  ({'schema': bpl.SCHEMA, 'schema_revision': 0}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': 1.5}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': None}, False),

@@ -283,6 +283,12 @@ def _dump(obj):
     return json.dumps(obj, indent=2, sort_keys=True, allow_nan=False) + '\n'
 
 
+def _dump_compact(obj):
+    """``summary.json``: the app's own data, written without indentation (SPEC28 package 8: a
+    third of its size was spaces); a summary stored indented earlier reads the same."""
+    return json.dumps(obj, separators=(',', ':'), sort_keys=True, allow_nan=False) + '\n'
+
+
 def load_worked_examples(directory=SCENARIOS_DIR):
     """The demo scenarios of a source checkout ({example id: case}); {} in a wheel install."""
     out = {}
@@ -813,7 +819,7 @@ class RunStore:
                                                          base_run_id=base)
                 except RequestError:
                     summary['compared_with_base'] = None
-            self._write(run_id, 'summary.json', _dump(summary))
+            self._write(run_id, 'summary.json', _dump_compact(summary))
         except Exception:                             # traceback to the console only
             self.log_exception()
             summary = None

@@ -118,7 +118,9 @@
   // written for (band_plain.SCHEMA and SCHEMA_REVISION; tests/test_band_app_schema.py keeps them
   // equal). A summary stored without "schema_revision" is revision 1. Any other summary (another
   // name, a higher revision) is not drawn: its run opens with its report and files only.
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 1};
+  // Revision 2 (SPEC28 package 8) only adds keys, so revision 1 and unversioned summaries open
+  // as before.
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 2};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }

@@ -178,8 +178,10 @@ class InstalledApp(BrowserCase):
         with page.expect_request('**/api/alive') as req:
             page.clock.run_for(30_500)
         self.assertEqual(req.value.method, 'POST')
-        page.wait_for_load_state('networkidle')
-        self.assertGreater(self.server.heard.last, heard)
+        # the request was seen leaving the page: wait until the app has handled it (a busy
+        # machine can take a moment; "network idle" was already true before the request)
+        self.wait_until(lambda: self.server.heard.last > heard,
+                        what='the app to hear the page')
 
     def test_p7_quit_without_a_run(self):
         page = self.open_page('phone')
