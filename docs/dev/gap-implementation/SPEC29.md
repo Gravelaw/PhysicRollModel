@@ -1634,3 +1634,50 @@ Differences from the package texts:
   module, so the test failed on the pushed branch from package 8 until this integration (the
   count is now 21 of 29). The lesson of A1 is widened: an integration runs every test module,
   not a list.
+
+**A3 (packages 14, 15, 16, 17 and 7 as built; the engine part of this brief is complete),
+2026-12-06.** All five are additive: the stored results only gained keys (checked key by key),
+and no existing value changed. Every test module (204) passed on Python 3.12 and 3.10.
+
+- **Package 14 (rule rows of the doubled pass; the particle context of the pinhole rule).** The
+  doubled pass of the set-up check gains rule rows that mark and never block: reduction against
+  at most 50 % for a hard pack and against the published 50 to 62 %; exit speed against 350 to
+  750 m/min; finishing-roll roughness against Ra 0.03 to 0.06 µm at 6.5 µm per sheet and
+  thinner; the partner of a 4.5 µm sheet at most 6.5 µm; width at 4.5 µm per sheet; more than
+  two sheets refused as not modelled. A rule without its value reads "needs this input"; none
+  has a default. New optional inputs under `setup_check.doubled_inputs`. The pinhole rule gains
+  a context block it does not use, with the particle numbers said to be for 40 µm pouch foil
+  (A1, N.R8). L-THIN-07. *Against the notes:* one earlier note gives the partner sheet as "at
+  most 7 µm"; the later note and this brief give 6.5 µm, which is used. The finishing roll of
+  one cited route (Ra 0.09 µm) lies outside the published 0.03 to 0.06 µm; the rule says so.
+- **Package 15 (gauge noise beside the thickness budget).** The thickness row of the last checked
+  pass shows the gauge noise at two standard deviations, entered or a vendor's stated ±0.10 µm
+  marked as such, as a share of the tolerance band: 19 % of ±3 % at 18 µm on the demos, 62 % of
+  ±2 % at 8 µm and 83 % of ±2 % at 6 µm in the tests. It is not added to the budget and changes
+  no status. L-THIN-08.
+- **Package 16 (flow stress with an anneal step).** `hardening.anneals`: a full anneal restarts
+  the strain at zero, a partial one lowers the flow stress by an entered fraction. Read by the
+  pass flow stress and the recipe's flow-stress rule; without anneals the old code path runs
+  unchanged. Published anneal schedules are shown beside an entered one as references and never
+  used. L-MAT-04 amended.
+- **Package 17 (reference bands for the spray coefficient).** As A1 (N.R2) rules: the entered
+  coefficient's basis is stated first, and each band is compared only on its own basis (1 to
+  4.7 kW/m²K as a mean over about 0.9 m of roll surface, only when the roll circumference is
+  within 20 % of that length; 4 to 14 kW/m²K on the sprayed patch, only through an entered
+  wetted arc). Nothing is marked "above" on a basis the sources do not use. L-HEAT-03 amended.
+- **Package 7 (the published set-up force model): a reference record only**, as A1 (N.R6) rules.
+  Three measured passes with the paper's printed constant; the fitted product of coefficient and
+  friction; the implied friction under both readings of the misprinted coefficient (0.017 to
+  0.036 or 0.019 to 0.040). The tool's sheet model needs 0.058 to 0.106 on the same passes,
+  about three times as much, and finds no friction for three of the twelve radius cases. This is
+  recorded, not judged: roll radius, the paper's friction and the temper are not printed.
+- **Carried to the app packages (18, 19), in addition to A2's list:** the block flags
+  `DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE` and
+  `ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS`; the result keys
+  `setup_check.doubled_pass.rules`, `recipe_checks.pinholes.context`, `measurement_noise` on the
+  thickness row, `plausibility_band` on the spray finding, `process.flow_stress.anneals`; the
+  inputs `setup_check.doubled_inputs.*`, `measurement.thickness_gauge.noise_m`,
+  `hardening.anneals`.
+- **Integration.** The five commits sit on the head that holds the finished charts package
+  (SPEC28 package 10); the browser suite and the app, set-up, recipe and thin-gauge unit modules
+  were run again on that combination before the push.
