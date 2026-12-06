@@ -1,0 +1,12 @@
+3 | openalex | 2024 | W4402647086 | Influence of Ironing Roller on the Wrinkling of a 4N6 Aluminum Foil during the Coiling Process of Cleaning Line | Metals | oa=gold | full:wrinkling thin metal foil tension roller winding ; kw:w
+2 | openalex | 2006 | W2606649695 | Single Span Web Buckling Due to Roller Imperfections in Web Process Machinery | Open Research Oklahoma | oa=green | full:wrinkling thin metal foil tension roller winding
+2 | openalex | 2011 | W2998016271 | Wrinkling of wide webs | Open Research Oklahoma | oa=green | full:wrinkling thin metal foil tension roller winding
+2 | openalex | 2019 | W2959186613 | Taxonomy of web and winding defects |  | oa=green | full:wrinkling thin metal foil tension roller winding
+2 | openalex | 1987 | W2968977597 | Stability Sensitivity of a Web Wrinkle on a Cylindrical Roller | Open Research Oklahoma | oa=green | full:wrinkling thin metal foil tension roller winding
+2 | openalex | 2014 | W406256676 | Determination of the temperature rise and wrinkling behavior of webs transiting heated rollers | Open Research Oklahoma | oa=green | full:wrinkling thin metal foil tension roller winding
+2 | doaj | 2020 | 9b0d21ac2230442884ebb591cfb62fcc | Preventing damage to floating foils caused by Rayleigh-Taylor instabilities | EPJ Web of Conferences | oa=gold | kw:wrinkling thin metal foil
+1 | openalex | 2007 | W1985996604 | Prediction model of paper-web wrinkling and some numerical calculation examples with experimental verifications | Microsystem Technologies | oa=green | full:wrinkling thin metal foil tension roller winding
+1 | openalex | 2021 | W3185869544 | Measuring nonuniform web tension for roll-to-roll manufacturing of flexible and printed electronics | Flexible and Printed Electronics | oa=hybrid | full:wrinkling thin metal foil tension roller winding
+1 | openalex | 2009 | W2996271632 | Taxonomy of wrinkles | Open Research Oklahoma | oa=green | full:wrinkling thin metal foil tension roller winding
+1 | openalex | 1987 | W2969035414 | Web Material Effects on Wrinkling Instability Experimental and Computer Analysis | Open Research Oklahoma | oa=green | full:wrinkling thin metal foil tension roller winding
+1 | crossref | 2026 | 10.1016/j.tws.2026.115516 | Crack-flank wrinkling and crack-tip driving-force amplification in ultra-thin stainless steel foil: A buckling and energy analysis of apparent toughness reducti | Thin-Walled Structures | oa= | kw:wrinkling of thin metal foil under tension roller

@@ -1,0 +1,42 @@
+{
+ "G-MAT-01": {
+  "raw": 781,
+  "unique": 632,
+  "on_subject": 64
+ },
+ "G-TH-01": {
+  "raw": 544,
+  "unique": 473,
+  "on_subject": 136
+ },
+ "G-SH-01": {
+  "raw": 460,
+  "unique": 407,
+  "on_subject": 20
+ },
+ "G-RG-01": {
+  "raw": 297,
+  "unique": 255,
+  "on_subject": 20
+ },
+ "G-SF-01": {
+  "raw": 261,
+  "unique": 238,
+  "on_subject": 6
+ },
+ "G-DY-01": {
+  "raw": 358,
+  "unique": 305,
+  "on_subject": 5
+ },
+ "G-TH-02": {
+  "raw": 346,
+  "unique": 289,
+  "on_subject": 13
+ },
+ "G-RG-02": {
+  "raw": 309,
+  "unique": 246,
+  "on_subject": 28
+ }
+}
