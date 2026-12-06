@@ -900,3 +900,37 @@ details.inline>summary{padding-top:8px;padding-bottom:8px}
 .stopped{max-width:640px;margin:2rem auto 0;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--card)}
 .stopped h2{margin-top:0}
 @media print{.appfoot{padding:0}}
+/* SPEC28 package 7b: a data sheet for the shopfloor (two quiet links, two dialogs, one note) */
+.sheetline{display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;margin:-.2rem 0 .8rem}
+.sheetline .sl-links{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 .4rem}
+.sheetline .btn.link{min-height:36px;padding:.2rem .1rem}
+.sheetline .sl-dot{color:var(--soft)}
+dialog.ask.sheetdlg{max-width:min(560px,calc(100% - 24px));max-height:calc(100vh - 32px);overflow:auto;border-top-color:var(--blue)}
+dialog.sheetdlg h2{font-size:1.1rem;margin:0 0 .5rem}
+dialog.sheetdlg p{font-weight:400;margin:0 0 .6rem}
+dialog.sheetdlg p.sd-counts,dialog.sheetdlg p.sd-replace{font-weight:600}
+dialog.sheetdlg .sd-warn{border-left:4px solid var(--amber);padding:.3rem .6rem;background:var(--panel);border-radius:4px}
+dialog.sheetdlg fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 .7rem;padding:.4rem .7rem .5rem}
+dialog.sheetdlg legend{font-weight:700;padding:0 .3rem}
+dialog.sheetdlg legend .btn.link{font-weight:400;margin-left:.5rem;min-height:32px}
+dialog.sheetdlg fieldset ul{list-style:none;margin:0;padding:0;columns:2 15rem;column-gap:1rem}
+dialog.sheetdlg fieldset li{break-inside:avoid}
+dialog.sheetdlg .chk{display:flex;align-items:flex-start;gap:.45rem;min-height:34px;padding:.2rem 0;cursor:pointer}
+dialog.sheetdlg .chk input{margin-top:.25rem;flex:none;width:1.05rem;height:1.05rem}
+dialog.sheetdlg .sg-forms .chk{flex-wrap:wrap}
+dialog.sheetdlg .sg-forms .chk .small{flex-basis:100%;margin-left:1.5rem;margin-top:-.2rem}
+dialog.sheetdlg .err:empty{display:none}
+.sd-list{margin:0 0 .6rem;border:1px solid var(--line);border-radius:6px;padding:.2rem .6rem}
+.sd-list>summary{cursor:pointer;font-weight:700;min-height:36px;padding:.4rem 0}
+.sd-list ul{margin:.1rem 0 .4rem;padding-left:1.1rem}
+.sd-list li{margin:.25rem 0}
+.sd-list .sv{font-variant-numeric:tabular-nums;background:var(--panel);border-radius:3px;padding:0 .3rem}
+.sd-look{border-left:4px solid var(--amber)}
+.sd-list .sst{font-weight:600}
+.sd-list .badge{font-weight:600}.sd-list .badge.sm-measured{color:var(--green)}.sd-list .badge.sm-estimated{color:var(--amber)}
+.sheetnote{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.5rem .8rem;margin:0 0 1rem;background:var(--panel)}
+.sheetnote p{margin:0 0 .3rem}.sheetnote ul{margin:.2rem 0 .3rem;padding-left:1.1rem}
+.sheetnote li{margin:.2rem 0}.sheetnote .sq{font-weight:600}.sheetnote .btn.link{min-height:32px}
+@media (max-width:600px){.sheetline .btn.link{min-height:40px}dialog.ask.sheetdlg{padding:.8rem .8rem}
+dialog.sheetdlg .askbtns .btn{flex:1 1 auto;min-height:44px}.sheetnote .btn.link{min-height:40px}}
+@media print{.sheetnote{display:none}}

@@ -43,6 +43,12 @@ Routes (all JSON unless stated):
   POST /api/runs/<id>/delete     delete a finished, failed, cancelled or interrupted run: its
                                  folder is removed from the runs folder (SPEC28 package 4)
   GET  /favicon.ico              the app's icon (no token: the browser asks for it by itself)
+  POST /api/sheet/make           a data sheet for the shopfloor (SPEC28 package 7b): the form's
+                                 way in, starting point, product, the add-on groups to include
+                                 and the form ("xlsx", "json" or "html") -> the file itself
+  POST /api/sheet/read           a filled data sheet (the file's bytes in base64, at most 700
+                                 KiB) -> the review: every value read with its status; nothing
+                                 is applied here (the page applies the accepted values)
   POST /api/client-error         a script error of the page (SPEC28 package 5): its own words and
                                  where it happened, never an answer; at most 4 KiB; written to
                                  the log (desktop mode) or to the console. At most 20 a minute
@@ -68,6 +74,8 @@ Status: every result is ``SCREENING_RESULT_NOT_PLANT_VALIDATED``; the page says 
 screen that shows a ranking. Nothing here adds physics.
 """
 import argparse
+import base64
+import binascii
 import copy
 from datetime import datetime, timezone
 import hashlib
@@ -92,6 +100,7 @@ import webbrowser
 from . import band_diagnosis as bd
 from . import band_plain as bpl
 from . import band_products as bprod
+from . import band_sheet as bsheet
 from .__main__ import _save_complete
 from .band_app_assets import APP_CSS, APP_JS, page_html
 from .band_report import render_band_report
@@ -158,6 +167,11 @@ CLIENT_ERRORS_PER_MINUTE = 20             # analyst choice: a page in an error l
 CLIENT_ERRORS_MAX = 200                   # analyst choice: written per start of the app
 CLIENT_ERROR_TOO_LARGE_TEXT = 'A page error report is at most 4 KiB.'
 CLIENT_ERROR_FORM_TEXT = 'The page error report was not in the expected form.'
+# SPEC28 package 7b: the data sheet
+SHEET_FORM_TEXT = 'Choose the form of the data sheet: an Excel workbook, a JSON file or a page.'
+SHEET_FILE_TEXT = ('The file could not be read. Choose the Excel workbook or the JSON file you '
+                   'got with "Get a data sheet".')
+SHEET_GROUPS_MAX = 40
 
 
 class ClientErrorLimit:
@@ -831,6 +845,13 @@ class RunStore:
 
 
 # ============================================================================= meta for the page
+def _tool_words():
+    """The tool and its version, as a data sheet names it."""
+    v = engine_version()
+    pkg = v.get('package') if isinstance(v, dict) else v
+    return f'physicroll {pkg}'
+
+
 def _products():
     groups = {}
     for p in bprod.products():
@@ -1261,6 +1282,10 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     preset = store.preset(dict(body, preset='case_file'))
                     self._json(200, {'ok': True, 'answers': bpl.answers_from_case(
                         preset['case']), 'preset': _preset_info(preset)})
+                elif parts == ['api', 'sheet', 'make']:
+                    self._sheet_make(body)
+                elif parts == ['api', 'sheet', 'read']:
+                    self._json(200, self._sheet_read(body))
                 elif parts == ['api', 'product-defaults']:
                     self._json(200, self._product_defaults(body))
                 elif parts == ['api', 'runs']:
@@ -1305,6 +1330,70 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             answers = _patched(answers, patch)
             return store.submit(case, answers, preset, body.get('profile', 'quick'),
                                 name_change=_example_change(preset, answers))
+
+        # ---------------------------------------------------------- the data sheet (7b)
+        def _sheet_answers(self, body):
+            answers = body.get('answers')
+            if answers is None:
+                answers = {}
+            if not isinstance(answers, dict) or not isinstance(answers.get('values', {}), dict):
+                raise RequestError(400, 'answers must be a JSON object.')
+            return answers, way_in_of(answers)
+
+        def _sheet_make(self, body):
+            form = body.get('form')
+            if form not in bsheet.FORMS:
+                raise RequestError(400, SHEET_FORM_TEXT)
+            groups = body.get('groups') or []
+            if not isinstance(groups, list) or len(groups) > SHEET_GROUPS_MAX or \
+                    not all(isinstance(g, str) for g in groups):
+                raise RequestError(400, 'Choose the groups to include from the list.')
+            answers, way = self._sheet_answers(body)
+            preset = store.preset(body)
+            product = (answers.get('values') or {}).get('product')
+            sheet = bsheet.make(way, preset, product if isinstance(product, str) else None,
+                                groups, answers, tool_version=_tool_words(), made=None)
+            data = {'xlsx': bsheet.to_xlsx, 'json': bsheet.to_json,
+                    'html': bsheet.to_html}[form](sheet)
+            ctype, ext = bsheet.FORMS[form]
+            if log is not None:
+                log.info('data sheet made: %s, %d bytes, %d rows', form, len(data),
+                         len(sheet['rows']))
+            extra = {'Content-Disposition': f'attachment; filename="data-sheet-{way}.{ext}"'}
+            self._send(200, data, ctype + ('; charset=utf-8' if form != 'xlsx' else ''),
+                       csp=REPORT_CSP, extra=extra)
+
+        def _sheet_read(self, body):
+            text = body.get('file')
+            if not isinstance(text, str) or not text:
+                raise RequestError(400, SHEET_FILE_TEXT)
+            if len(text) > (bsheet.MAX_FILE_BYTES * 4) // 3 + 8:
+                raise RequestError(413, bsheet.TOO_LARGE_TEXT)
+            try:
+                data = base64.b64decode(text, validate=True)
+            except (binascii.Error, ValueError):
+                raise RequestError(400, SHEET_FILE_TEXT)
+            answers, way = self._sheet_answers(body)
+            preset = store.preset(body)
+
+            def check(trial):
+                try:
+                    store.build_case(trial, preset)
+                except RequestError as exc:
+                    return (exc.question or '', exc.text)
+                return None
+            try:
+                review = bsheet.judge(bsheet.read(data), answers, preset, way, check=check)
+            except bsheet.SheetError as exc:
+                if log is not None:
+                    log.info('data sheet refused: %d bytes', len(data))
+                raise RequestError(413 if str(exc) == bsheet.TOO_LARGE_TEXT else 400, str(exc))
+            if log is not None:
+                c = review['counts']
+                log.info('data sheet read: %s, %d bytes; %d accepted, %d need a look, %d not '
+                         'used, %d empty', review['form'], len(data), c['accepted'], c['look'],
+                         c['unused'], c['empty'])
+            return review
 
         def _product_defaults(self, body):
             pid = body.get('product')

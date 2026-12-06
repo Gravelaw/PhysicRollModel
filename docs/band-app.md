@@ -13,7 +13,7 @@ trust level is never higher than "fair".
 ## Contents
 
 1. [Starting it](#1-starting-it)
-2. [The three steps](#2-the-three-steps)
+2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor))
 3. [Running](#3-running)
 4. [The result, block by block](#4-the-result-block-by-block)
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
@@ -452,6 +452,66 @@ stored case from the runs folder. The notice "These are the answers of the run .
 waiting view): it opens that run's result again without running anything (the same
 after "Go to this question" in an "Along the coil" row). If that folder can no longer be read, the page says so ("the
 earlier run this one was built on can no longer be read") instead of using another mill.
+
+### 2.4 A data sheet for the shopfloor
+
+**A data sheet for the shopfloor.** If you collect the values away from the computer, choose
+"Get a data sheet" on the first step. It lists every value the app will ask for your choice of
+way in, starting point and product: what it means, its unit, the values it may take, and what
+the tool uses if you leave it empty. Take it as an Excel file, a JSON file, or a page to print.
+Fill in only what you know and mark what you measured. Back at the computer, choose "Fill in from
+a data sheet": the app shows what it read and what needs a look before it changes any answer.
+Write numbers in the unit shown; the app does not convert units or read handwriting.
+
+The two links sit on the first step of each way in ("What do you see?" when you look for causes,
+"What are you rolling?" when you check a set-up), on one line under the step's first sentence.
+
+- **Get a data sheet** opens a small window. It names the way in, the starting point and the
+  product the sheet is made for (change them in the form first if they are not the ones you will
+  collect for), lets you choose the form (an Excel workbook, a JSON file, a page to print) and
+  the add-on groups to include. The questions of each step are always in; the groups already
+  holding values are ticked; "Tick all" ticks every group. On the set-up path the groups are the
+  three folds of "Your mill" ("How a coil is run", "The reel drives", "How friction changes with
+  speed"), "Your recipe values" and the add-on groups; "Propose passes for me" and its questions
+  are in the sheet when that choice is made.
+- **The workbook** has a sheet "About" (how to fill it in, the tool's version, the date, the way
+  in, the starting point, the product and a cell "Name of this case"), one sheet per step and a
+  sheet "Lists" for the questions that are lists (the passes of the route, a list of
+  measurements): one block per list, one row per entry, as many empty rows as the starting point
+  has entries plus three. Each step sheet has one row per value: its id, the question (with "only
+  if ..." when another answer decides whether it is asked), **Your value**, the unit,
+  **Measured or estimated**, the default if left empty, the values allowed, what it means and
+  where the default comes from. Only "Your value" and "Measured or estimated" are white; the
+  shaded columns are locked (the sheets are protected without a password, so a slip of the hand
+  cannot change an id). Choices, yes/no and "measured, estimated" have a drop-down. Numbers in a
+  list cell (band positions, the level of each nozzle) are separated by `;`.
+- **The page to print** shows the same values as boxes to write in and tick boxes for the
+  choices, laid out for A4 and readable on a phone. Print it from the browser (or print to PDF).
+  It is not read back: type the values into the app or into the workbook later.
+- **Fill in from a data sheet** reads the workbook or the JSON file you choose (at most 700 KiB;
+  the page refuses a larger file before sending it) and shows **what the data sheet holds**:
+  "42 values read, 3 need a look, 2 not used", "This replaces 5 answers you gave" when it would
+  change answers you gave, and three lists: *Need a look, not applied* (out of range, not
+  understood, unit does not match, or a value the app's check refuses with the other answers),
+  *Not used* (asked only with other answers, an id the tool does not know, a value of the other
+  way in) and *Will be filled in*, each with the value and the reason. Nothing changes before you
+  press **Apply**; **Cancel** changes nothing. A sheet made for another starting point or way in
+  is read against the one you are on, and the window says so: switch first if you want the
+  other.
+- **Apply** fills in the accepted values with their marks (measured, or estimated when the cell
+  was empty or said so) and the name of the case, and the app checks the inputs as when you type.
+  A note above the step says how many values were filled in and lists each value that needs a
+  look with **Go to the question**.
+
+What is read: rows are matched by their id, never by their place, so moved rows, added columns,
+blank rows, notes and other sheets do no harm. A number typed as text is read; "0,03" (one comma,
+no point) is read as 0.03; "1,500" could be one and a half or fifteen hundred and needs a look; a
+unit typed after the number is accepted when it is the row's unit ("700 m/min" in an m/min row)
+and needs a look otherwise (no unit is converted); a choice by its words or its value; yes and no
+as yes, no, y, n, 1, 0; an id written twice needs a look (neither value is applied); an empty
+cell means not given and leaves the form's answer as it is. A
+cell with a formula is not read ("a formula: type the value instead"), and a number the
+spreadsheet turned into a date needs a look.
 
 ## 3. Running
 
@@ -940,6 +1000,17 @@ act on it. You can still delete a folder by hand while the app is stopped.
   (`POST /api/open-folder`). Each goes through the same checks (address, origin, token, JSON
   only). The folder is named by one word, `{"which": "runs"}` or `{"which": "logs"}`; the app
   opens its own folder for it, and any other body is refused: no path comes from the page.
+- **A data sheet is data** (`POST /api/sheet/make`, `POST /api/sheet/read`; the same checks:
+  address, origin, token, JSON only; the file travels in base64 inside the JSON body, never with
+  its name). Nothing in a sheet is evaluated: a formula is not read and its stored result is
+  ignored; a workbook with macros is refused whole; external links and any part the reader does
+  not need are never opened; every part is refused if it holds a document type declaration
+  (`<!DOCTYPE`), before it is parsed. A workbook is refused above 50 parts, above 20 MB unpacked
+  in all, above 5 MB for one part, or when a part expands more than a hundredfold; at most 3 000
+  rows and 500 characters a cell are read. A JSON sheet above 700 KiB or nested deeper than six
+  levels is refused. Nothing is written to disk. The installed app's log says that a sheet was
+  made or read, its form, its size and the counts by status; never a value. The sheet holds no
+  name of a person, a plant or a mill beyond your own "Name of this case".
 
 ## 9. What it cannot tell you
 

@@ -177,7 +177,7 @@
 
   function setPreset(id, info) {
     var keepSteps = ['see', 'rolling'];
-    S.bannerBack = null; S.bannerSpot = null;
+    S.bannerBack = null; S.bannerSpot = null; S.sheetNote = null;
     touch(); S.ctx += 1;
     S.presetId = id;
     var p = preset();
@@ -265,7 +265,7 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -297,6 +297,9 @@
     else if (d.rerun) { var navR = S.nav; t.disabled = true; startCall('/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}, navR).then(function (r) { if (navR !== S.nav) { return; } t.disabled = false; if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.rerun, function () { alertBox((r.data.error || {}).text); }); } else { alertBox((r.data.error || {}).text); } }).catch(pageFailed); }
     else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }).catch(pageFailed); }
     else if (d.backInput) { if (S.run && S.view !== 'input') { reopenRun(S.run.id, null); } else { goStep(S.step); } }
+    else if (d.sheetGet) { openSheetGet(t); }                 // SPEC28 package 7b
+    else if (d.sheetFill) { pickSheetFile(); }
+    else if (d.sheetNoteClose) { S.sheetNote = null; var sn = document.getElementById('sheetnote'); if (sn) { sn.remove(); } var sl = app.querySelector('[data-sheet-fill]'); if (sl) { sl.focus({preventScroll: true}); } }
     else if (d.goto) { if (S.view !== 'input' && S.run) { reopenRun(S.run.id, d.goto); } else { goStep(stepOf(d.goto), d.goto); } }
     else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { goneOr(d.report, function () { alertBox('The report is not available.'); }); }).catch(pageFailed); }
     else if (d.download) {
@@ -484,6 +487,7 @@
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
+    else if (t.id === 'sheetfile') { readSheetFile(t.files[0]); t.value = ''; }
     else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow().catch(pageFailed); } }   // drawings follow the model
     else if (d.bandpos !== undefined) { checkNow().catch(pageFailed); }
     else if (d.nozlevel !== undefined) {

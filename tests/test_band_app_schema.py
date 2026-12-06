@@ -35,9 +35,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / 'physicroll' / '_resources' / 'schemas'
 NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: SPEC28 package 4
          'client-error',                                     # SPEC28 package 5
-         'alive', 'open-folder', 'quit')                     # SPEC28 package 7 (desktop mode)
+         'alive', 'open-folder', 'quit',                     # SPEC28 package 7 (desktop mode)
+         'sheet-read')                                       # SPEC28 package 7b
 REVISIONS = {'summary': 1, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1,
-             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1}
+             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1}
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 NEEDS_VALIDATOR = unittest.skipIf(Draft202012Validator is None,
@@ -348,6 +349,32 @@ class Contract(unittest.TestCase):
         self.valid('client-error', refused)
         self.invalid('client-error', {'logged': 'yes'}, 'a retyped logged')
         self.invalid('client-error', {'logged': True, 'answers': {}}, 'an added key')
+
+    # ------------------------------------------------------------------ SPEC28 package 7b
+    def test_sheet_read_replies_validate(self):
+        import base64
+        answers = {'values': {}, 'way_in': 'causes'}
+        resp, data = self.client.request('POST', '/api/sheet/make', {
+            'preset': 'foil_mill', 'answers': answers, 'groups': [], 'form': 'json'})
+        self.assertEqual(resp.status, 200)
+        sheet = json.loads(data)
+        for r in sheet['rows']:
+            r['value'] = {'exit_speed': '700', 'friction': '0,03',
+                          'strip_width': '1,500'}.get(r['id'], r['value'])
+        sheet['rows'].append({'id': 'old_question', 'value': '1'})
+        sheet['rows'].append({'id': 'disturbance_friction', 'value': '5'})   # the set-up path's
+        body = {'preset': 'foil_mill', 'answers': answers,
+                'file': base64.b64encode(json.dumps(sheet).encode()).decode()}
+        st, out = self.client.json('POST', '/api/sheet/read', body)
+        self.assertEqual(st, 200)
+        self.valid('sheet-read', out)
+        self.assertEqual(out['counts']['look'], 1)
+        self.assertEqual(out['counts']['unused'], 2)
+        st, bad = self.client.json('POST', '/api/sheet/read', dict(body, file='bm90IGEgc2hlZXQ='))
+        self.assertEqual(st, 400)
+        self.valid('sheet-read', bad)
+        self.invalid('sheet-read', dict(out, counts=dict(out['counts'], read='3')), 'retyped')
+        self.invalid('sheet-read', dict(out, extra=1), 'an added key')
 
 
 

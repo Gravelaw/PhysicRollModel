@@ -39,7 +39,7 @@ def main():
             raise AssertionError(f'invalid packaged schema: {name}')
     # SPEC28 package 3: the contract of the band app's page (data; the app does not read it)
     for name in ('summary', 'meta', 'check', 'run', 'runs', 'delete', 'client-error', 'alive',
-                 'open-folder', 'quit'):
+                 'open-folder', 'quit', 'sheet-read'):     # sheet-read: SPEC28 package 7b
         schema = json.loads(resource_directory('schemas').joinpath(
             f'band-app-{name}-v1.schema.json').read_text(encoding='utf-8'))
         if not schema['$id'].endswith(f'/band-app-{name}-v1.schema.json'):
