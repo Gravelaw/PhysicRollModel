@@ -91,6 +91,14 @@ from . import setup_sensitivity as ssens
 from . import setup_targets as stg
 
 SCHEMA = 'physicroll.band_plain.v1'
+# SPEC28 package 3, the version rule of the plain summary (written also in each
+# ``physicroll/_resources/schemas/band-app-*-v1.schema.json``): adding a key raises
+# SCHEMA_REVISION by one and keeps SCHEMA; removing, renaming or retyping a key makes a new name
+# (``...v2``), which the page must be taught before this layer writes it. A summary stored
+# without ``schema_revision`` (made before the key existed) is revision 1. The page reads the
+# names and revisions it knows (``01_core.js``, ``SUMMARY_READS``) and offers the report and the
+# files of any other summary (L-APP-21).
+SCHEMA_REVISION = 1
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -12145,7 +12153,8 @@ def setup_summary(result, case=None):
     set-up path does not score causes)."""
     case = case if case is not None else result['inputs']
     sv = _rename_proposed(setup_view(result), result)
-    out = {'schema': SCHEMA, 'status': result['status'], 'way_in': 'setup',
+    out = {'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
+           'way_in': 'setup',
            'status_words': SETUP_STATEMENT, 'case_name': result.get('case_name'),
            'synthetic': result.get('synthetic'),
            'headline': {'text': sv.get('headline', {}).get('text') or
@@ -12213,7 +12222,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         checks.append({'text': screen_signs(words(line)), 'questions': qs, 'mapped': bool(qs),
                        'answered': check_answered(case, origins, qs)})
     out = {
-        'schema': SCHEMA, 'status': result['status'],
+        'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
         'status_words': 'Screening result from a model that has not been compared with plant '
                         'data. It gives a shortlist of causes that fit what you entered, not a '
                         'finding.',

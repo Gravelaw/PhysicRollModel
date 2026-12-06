@@ -1,0 +1,407 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-summary-v1.schema.json",
+  "title": "Band app plain summary (physicroll.band_plain.v1)",
+  "description": "The summary.json of a finished run (band_plain.plain_summary or setup_summary, plus the keys the run store adds), as GET /api/runs/<id> returns it under \"summary\". A set-up summary carries \"way_in\": \"setup\"; a cause-finding summary has no \"way_in\". Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "status_words",
+    "case_name",
+    "synthetic",
+    "headline",
+    "flags_plain",
+    "notes_screen",
+    "limitations",
+    "pass",
+    "product",
+    "roll_gap_failed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "physicroll.band_plain.v1"
+    },
+    "schema_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Absent in a summary stored before SPEC28 package 3: revision 1."
+    },
+    "status": {
+      "type": "string"
+    },
+    "status_words": {
+      "type": "string"
+    },
+    "case_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "synthetic": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "headline": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "flags_plain": {
+      "type": "array"
+    },
+    "notes_screen": {
+      "type": "object"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pass": {
+      "type": "object",
+      "required": [
+        "entry_thickness_m",
+        "exit_thickness_m",
+        "width_m",
+        "exit_speed_m_s"
+      ],
+      "properties": {
+        "entry_thickness_m": {
+          "type": "number"
+        },
+        "exit_thickness_m": {
+          "type": "number"
+        },
+        "width_m": {
+          "type": "number"
+        },
+        "exit_speed_m_s": {
+          "type": "number"
+        }
+      }
+    },
+    "product": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "roll_gap_failed": {
+      "type": "boolean"
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "left_out",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "left_out": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "description": "Added by the run store: the depth of the run."
+    },
+    "sensitivity_offer": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Added by the run store on the set-up path."
+    },
+    "compared_with_base": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Added by the run store for a variant on the cause-finding path."
+    },
+    "family": {
+      "type": "object"
+    },
+    "causes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "score",
+          "standing",
+          "leading"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "standing": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "shortlist_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "other_family_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "score_scale": {
+      "type": "object"
+    },
+    "next_checks": {
+      "type": "array"
+    },
+    "trust": {
+      "type": "object",
+      "required": [
+        "level"
+      ],
+      "properties": {
+        "level": {
+          "type": "string"
+        }
+      }
+    },
+    "ask_first": {
+      "type": "object"
+    },
+    "not_assessable": {
+      "type": "array"
+    },
+    "engine_limitations": {
+      "type": "array"
+    },
+    "addon_cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "addon_more": {
+      "type": "object"
+    },
+    "addon_sections": {
+      "type": "array"
+    },
+    "strip_view": {
+      "$ref": "#/$defs/view"
+    },
+    "along_view": {
+      "$ref": "#/$defs/view"
+    },
+    "gauge_view": {
+      "$ref": "#/$defs/view"
+    },
+    "temperature_view": {
+      "$ref": "#/$defs/view"
+    },
+    "shapemeter_view": {
+      "$ref": "#/$defs/view"
+    },
+    "temperature_flatness_view": {
+      "$ref": "#/$defs/view"
+    },
+    "friction_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_profile_view": {
+      "$ref": "#/$defs/view"
+    },
+    "gauge_sensor_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_gap_model_view": {
+      "$ref": "#/$defs/view"
+    },
+    "friction_records_view": {
+      "$ref": "#/$defs/view"
+    },
+    "route_friction_view": {
+      "$ref": "#/$defs/view"
+    },
+    "heat_share_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_surface_view": {
+      "$ref": "#/$defs/view"
+    },
+    "flow_stress_view": {
+      "$ref": "#/$defs/view"
+    },
+    "control_loop_view": {
+      "$ref": "#/$defs/view"
+    },
+    "step_test_view": {
+      "$ref": "#/$defs/view"
+    },
+    "hot_stripe_view": {
+      "$ref": "#/$defs/view"
+    },
+    "feedback_check_view": {
+      "$ref": "#/$defs/view"
+    },
+    "waves_view": {
+      "$ref": "#/$defs/view"
+    },
+    "coil_view": {
+      "$ref": "#/$defs/view"
+    },
+    "alignment_view": {
+      "$ref": "#/$defs/view"
+    },
+    "gauge_loop_view": {
+      "$ref": "#/$defs/view"
+    },
+    "mill_limits_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_stack_view": {
+      "$ref": "#/$defs/view"
+    },
+    "recipe_view": {
+      "$ref": "#/$defs/view"
+    },
+    "way_in": {
+      "const": "setup"
+    },
+    "setup_view": {
+      "$ref": "#/$defs/view"
+    },
+    "setup_sensitivity_view": {
+      "$ref": "#/$defs/view"
+    },
+    "along_coil_view": {
+      "$ref": "#/$defs/view"
+    },
+    "setup_recipe_view": {
+      "$ref": "#/$defs/view"
+    }
+  },
+  "if": {
+    "required": [
+      "way_in"
+    ]
+  },
+  "then": {
+    "required": [
+      "way_in",
+      "setup_view",
+      "setup_sensitivity_view",
+      "along_coil_view",
+      "setup_recipe_view"
+    ]
+  },
+  "else": {
+    "required": [
+      "addon_cards",
+      "addon_more",
+      "addon_sections",
+      "alignment_view",
+      "along_view",
+      "ask_first",
+      "causes",
+      "coil_view",
+      "control_loop_view",
+      "engine_limitations",
+      "family",
+      "feedback_check_view",
+      "flow_stress_view",
+      "friction_records_view",
+      "friction_view",
+      "gauge_loop_view",
+      "gauge_sensor_view",
+      "gauge_view",
+      "heat_share_view",
+      "hot_stripe_view",
+      "mill_limits_view",
+      "next_checks",
+      "not_assessable",
+      "other_family_ids",
+      "recipe_view",
+      "roll_gap_model_view",
+      "roll_profile_view",
+      "roll_stack_view",
+      "roll_surface_view",
+      "route_friction_view",
+      "score_scale",
+      "shapemeter_view",
+      "shortlist_ids",
+      "step_test_view",
+      "strip_view",
+      "temperature_flatness_view",
+      "temperature_view",
+      "trust",
+      "waves_view"
+    ]
+  },
+  "$defs": {
+    "view": {
+      "type": "object",
+      "required": [
+        "available"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

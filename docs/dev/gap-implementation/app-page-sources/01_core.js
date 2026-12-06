@@ -52,6 +52,18 @@
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function el(sel) { return app.querySelector(sel); }
 
+  // SPEC28 package 3: the summaries this page reads: schema name -> the highest revision it was
+  // written for (band_plain.SCHEMA and SCHEMA_REVISION; tests/test_band_app_schema.py keeps them
+  // equal). A summary stored without "schema_revision" is revision 1. Any other summary (another
+  // name, a higher revision) is not drawn: its run opens with its report and files only.
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 1};
+  function summaryReadable(sum) {
+    if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
+    var rev = sum.schema_revision === undefined ? 1 : sum.schema_revision;
+    return typeof rev === 'number' && rev % 1 === 0 && rev >= 1 && rev <= SUMMARY_READS[sum.schema];
+  }
+
   function api(method, path, body) {
     var opt = {method: method, headers: {'X-Band-App-Token': TOKEN}};
     if (body !== undefined) {

@@ -36,6 +36,12 @@ def main():
                  'result-bundle-v1.schema.json'):
         if not isinstance(json.loads(resource_file('schemas', name).read_text()), dict):
             raise AssertionError(f'invalid packaged schema: {name}')
+    # SPEC28 package 3: the contract of the band app's page (data; the app does not read it)
+    for name in ('summary', 'meta', 'check', 'run'):
+        schema = json.loads(resource_directory('schemas').joinpath(
+            f'band-app-{name}-v1.schema.json').read_text(encoding='utf-8'))
+        if not schema['$id'].endswith(f'/band-app-{name}-v1.schema.json'):
+            raise AssertionError(f'invalid packaged band app schema: {name}')
     case = load_case(resource_directory('shao_fixture'))
     if case['unit_audit']['converted_numeric_values'] != 49:
         raise AssertionError('packaged benchmark unit audit changed')

@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-run-v1.schema.json",
+  "title": "Band app run status (GET /api/runs/<id>)",
+  "description": "The state of one run: its record, its place in the queue, the expected time while it waits or runs, the second-step runs started from it, and its summary once done (the summary is described by band-app-summary-v1; it is absent when the summary could not be built). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run",
+    "queue_position",
+    "sensitivity_runs"
+  ],
+  "properties": {
+    "run": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "id",
+        "status",
+        "created",
+        "profile",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "done",
+            "failed",
+            "cancelled",
+            "interrupted"
+          ]
+        },
+        "created": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "profile_label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "elapsed_s": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "base_run_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "way_in": {
+          "enum": [
+            "causes",
+            "setup"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "error": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "question": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "step": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "summary_error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "report_available": {
+          "type": "boolean"
+        },
+        "leaders": {
+          "type": "array"
+        },
+        "trust": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "headline": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changes": {
+          "type": "array"
+        },
+        "engine": {
+          "type": "object"
+        },
+        "started": {
+          "type": "string"
+        },
+        "finished": {
+          "type": "string"
+        }
+      }
+    },
+    "queue_position": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "estimate": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "sensitivity_runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "cancelled",
+              "interrupted"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "schema"
+      ],
+      "properties": {
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "run": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "queued",
+                  "running"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "estimate"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "estimate"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "run": {
+            "properties": {
+              "status": {
+                "const": "done"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "summary"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -916,6 +916,18 @@ APP_JS = r''''use strict';
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function el(sel) { return app.querySelector(sel); }
 
+  // SPEC28 package 3: the summaries this page reads: schema name -> the highest revision it was
+  // written for (band_plain.SCHEMA and SCHEMA_REVISION; tests/test_band_app_schema.py keeps them
+  // equal). A summary stored without "schema_revision" is revision 1. Any other summary (another
+  // name, a higher revision) is not drawn: its run opens with its report and files only.
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 1};
+  function summaryReadable(sum) {
+    if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
+    var rev = sum.schema_revision === undefined ? 1 : sum.schema_revision;
+    return typeof rev === 'number' && rev % 1 === 0 && rev >= 1 && rev <= SUMMARY_READS[sum.schema];
+  }
+
   function api(method, path, body) {
     var opt = {method: method, headers: {'X-Band-App-Token': TOKEN}};
     if (body !== undefined) {
@@ -4895,6 +4907,8 @@ APP_JS = r''''use strict';
       var fromWaiting = !!document.getElementById('elapsed');
       if (S.doneRun && S.doneRun.id === run.id && !document.hidden) { clearDone(); }
       if (run.status === 'done' && run.summary_error) { renderSummaryError(st); return; }
+      // SPEC28 package 3: a summary this page cannot read is not drawn (its report and files are)
+      if (run.status === 'done' && !summaryReadable(st.summary)) { renderUnreadable(st); return; }
       if (run.status !== 'done') {
         api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
         return;
@@ -4903,7 +4917,7 @@ APP_JS = r''''use strict';
         run.base_run_id ? api('GET', '/api/runs/' + run.base_run_id) : Promise.resolve(null)]).then(function (res) {
         if (nav !== S.nav) { return; }
         S.runAnswers = res[0].status === 200 ? res[0].data.answers : null;
-        S.baseSummary = res[1] && res[1].status === 200 && res[1].data.summary ? res[1].data.summary : null;
+        S.baseSummary = res[1] && res[1].status === 200 && summaryReadable(res[1].data.summary) ? res[1].data.summary : null;
         S.sensRuns = st.sensitivity_runs || [];
         if (st.summary && st.summary.way_in === 'setup' && S.wayIn !== 'setup') { S.wayIn = 'setup'; }
         renderResult(st);
@@ -5231,6 +5245,18 @@ APP_JS = r''''use strict';
       '<div class="takeaway">' + (run.report_available !== false ? '<button type="button" class="btn primary" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button>' +
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+  }
+
+  // SPEC28 package 3 (L-APP-21): a stored run whose summary was made by another version of the
+  // app (another schema name, or a revision above SUMMARY_READS): no result view, the report and
+  // the files only
+  function renderUnreadable(st) {
+    var run = st.run;
+    S.summary = null;
+    app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2>This result cannot be shown on this page</h2>' +
+      '<p>This run was made by another version of the app. Its report and files are below.</p><p class="screening-note">A screening result from a model that has not been compared with plant data, not a finding.</p>' +
+      '<div class="takeaway">' + (run.report_available !== false ? '<button type="button" class="btn primary" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
+      '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button></div></section></div>';
   }
 
   document.addEventListener('change', function (e) {

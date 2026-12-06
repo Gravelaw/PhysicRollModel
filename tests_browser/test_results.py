@@ -1,12 +1,18 @@
-"""B4, B6, B8 and B9: the stored runs (SPEC28 package 2).
+"""B4, B6, B8 and B9: the stored runs (SPEC28 package 2); C1 and C2: the contract (package 3).
 
 B4: every stored result (the ten committed demos) opens at both sizes: its headline, every card
 heading of its kind, no sideways scrolling (folds closed and every fold open), the first chart
 mark shows its tip on focus, no "could not be drawn" part. B6: the failed and the interrupted
-run. B8: print emulation. B9: the dark scheme (screenshots only).
+run. B8: print emulation. B9: the dark scheme (screenshots only). C1: a run stored before the
+summary carried ``schema_revision`` opens as any other. C2: a summary of another schema name, or
+of a revision above the page's, is not drawn: the page says so and offers the report and files.
 """
+import json
+from pathlib import Path
 import re
 import unittest
+
+from physicroll import band_plain as bpl
 
 from tests_browser.base import BrowserCase, VIEWPORTS
 from tests_browser import fixtures
@@ -129,6 +135,92 @@ class StoredResults(BrowserCase):
                     page = self.open_page(vp, color_scheme='dark')
                     self.open_run(page, self.ids[demo])
                     self.screenshot(page, f'b9-dark-{demo}-{vp}', full_page=False)
+
+
+# copies of runs made by the fixture build (the app's own run store), their summary changed
+OLD_RUNS = {'c' * 31 + '1': 'bearing-order-demo', 'c' * 31 + '2': 'setup-check-demo'}
+OTHER_NAME_ID = 'd' * 32               # schema "physicroll.band_plain.v9"
+NEWER_REVISION_ID = 'e' * 32           # schema_revision one above the page's
+REFUSAL_TITLE = 'This result cannot be shown on this page'
+REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
+REFUSAL_BUTTONS = ['Open the full engineering report', 'Download the result',
+                   'Download the case file']
+
+
+def _copy_run(root, src_id, run_id, name, change):
+    src, dst = root / src_id, root / run_id
+    dst.mkdir()
+    for f in src.iterdir():
+        dst.joinpath(f.name).write_bytes(f.read_bytes())
+    meta = json.loads((dst / 'meta.json').read_text(encoding='utf-8'))
+    meta.update(id=run_id, name=name)
+    (dst / 'meta.json').write_text(json.dumps(meta), encoding='utf-8')
+    summary = json.loads((dst / 'summary.json').read_text(encoding='utf-8'))
+    change(summary)
+    (dst / 'summary.json').write_text(json.dumps(summary), encoding='utf-8')
+
+
+class StoredContract(BrowserCase):
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        for run_id, demo in OLD_RUNS.items():
+            _copy_run(root, ids[demo], run_id, f'stored before the revision ({demo})',
+                      lambda s: s.pop('schema_revision'))
+        _copy_run(root, ids['bearing-order-demo'], OTHER_NAME_ID, 'another schema name',
+                  lambda s: s.update(schema='physicroll.band_plain.v9'))
+        _copy_run(root, ids['setup-check-demo'], NEWER_REVISION_ID, 'a newer revision',
+                  lambda s: s.update(schema_revision=bpl.SCHEMA_REVISION + 1))
+
+    def test_c1_run_stored_without_revision_opens(self):
+        for run_id, demo in OLD_RUNS.items():
+            summary = self.summary_of(run_id)
+            self.assertNotIn('schema_revision', summary)
+            for vp in VIEWPORTS:
+                with self.subTest(demo=demo, viewport=vp):
+                    page = self.open_page(vp)
+                    self.open_run(page, run_id)
+                    page.wait_for_selector('.result')
+                    text = _words(page.inner_text('#app'))
+                    self.assertNotIn(REFUSAL, text)
+                    heads = self.headings(page)
+                    first = CAUSE_CARDS[0] if summary.get('way_in') != 'setup' else SETUP_CARDS[0]
+                    self.assertIn(first, heads)
+                    self.assertEqual(self.sideways_overflow(page), 0)
+
+    def test_c2_unreadable_summary_offers_report_and_files(self):
+        for run_id, what in ((OTHER_NAME_ID, 'name'), (NEWER_REVISION_ID, 'revision')):
+            for vp in VIEWPORTS:
+                with self.subTest(summary=what, viewport=vp):
+                    page = self.open_page(vp)
+                    self.open_run(page, run_id)
+                    self.assertEqual(page.locator('.result').count(), 0, 'a result view')
+                    self.assertEqual(self.headings(page), [REFUSAL_TITLE])
+                    text = _words(page.inner_text('#app'))
+                    self.assertIn(REFUSAL, text)
+                    self.assertNotRegex(text, re.compile(r'physicroll|schema|revision|v9', re.I))
+                    buttons = page.eval_on_selector_all(
+                        '#app button', 'els => els.map(e => e.textContent.trim())')
+                    self.assertEqual(buttons, REFUSAL_BUTTONS)
+                    self.assertEqual(self.sideways_overflow(page), 0)
+                    self.screenshot(page, f'c2-unreadable-{what}-{vp}')
+        page = self.open_page(color_scheme='dark')
+        self.open_run(page, OTHER_NAME_ID)
+        self.screenshot(page, 'c2-unreadable-name-desktop-dark', full_page=False)
+        # the files and the report are the run's own
+        page = self.open_page()
+        self.open_run(page, OTHER_NAME_ID)
+        with page.expect_download() as dl:
+            page.click('[data-download="result.json"]')
+        got = json.loads(Path(dl.value.path()).read_text(encoding='utf-8'))
+        self.assertEqual(got, json.loads((self.root / OTHER_NAME_ID / 'result.json')
+                                         .read_text(encoding='utf-8')))
+        with page.context.expect_page() as popup:
+            page.click('[data-report]')
+        report = popup.value
+        report.wait_for_load_state()
+        self.assertIn('<html', report.content().lower())
+        self.assertGreater(len(report.inner_text('body')), 200)
 
 
 if __name__ == '__main__':

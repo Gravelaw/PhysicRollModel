@@ -53,6 +53,8 @@
       var fromWaiting = !!document.getElementById('elapsed');
       if (S.doneRun && S.doneRun.id === run.id && !document.hidden) { clearDone(); }
       if (run.status === 'done' && run.summary_error) { renderSummaryError(st); return; }
+      // SPEC28 package 3: a summary this page cannot read is not drawn (its report and files are)
+      if (run.status === 'done' && !summaryReadable(st.summary)) { renderUnreadable(st); return; }
       if (run.status !== 'done') {
         api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
         return;
@@ -61,7 +63,7 @@
         run.base_run_id ? api('GET', '/api/runs/' + run.base_run_id) : Promise.resolve(null)]).then(function (res) {
         if (nav !== S.nav) { return; }
         S.runAnswers = res[0].status === 200 ? res[0].data.answers : null;
-        S.baseSummary = res[1] && res[1].status === 200 && res[1].data.summary ? res[1].data.summary : null;
+        S.baseSummary = res[1] && res[1].status === 200 && summaryReadable(res[1].data.summary) ? res[1].data.summary : null;
         S.sensRuns = st.sensitivity_runs || [];
         if (st.summary && st.summary.way_in === 'setup' && S.wayIn !== 'setup') { S.wayIn = 'setup'; }
         renderResult(st);
@@ -389,6 +391,18 @@
       '<div class="takeaway">' + (run.report_available !== false ? '<button type="button" class="btn primary" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button>' +
       '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+  }
+
+  // SPEC28 package 3 (L-APP-21): a stored run whose summary was made by another version of the
+  // app (another schema name, or a revision above SUMMARY_READS): no result view, the report and
+  // the files only
+  function renderUnreadable(st) {
+    var run = st.run;
+    S.summary = null;
+    app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2>This result cannot be shown on this page</h2>' +
+      '<p>This run was made by another version of the app. Its report and files are below.</p><p class="screening-note">A screening result from a model that has not been compared with plant data, not a finding.</p>' +
+      '<div class="takeaway">' + (run.report_available !== false ? '<button type="button" class="btn primary" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
+      '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button></div></section></div>';
   }
 
   document.addEventListener('change', function (e) {

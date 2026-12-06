@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-meta-v1.schema.json",
+  "title": "Band app page data (GET /api/meta)",
+  "description": "What the page reads once at start: questions, starting points, products, words. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "engine",
+    "steps",
+    "questions",
+    "units",
+    "presets",
+    "worked_examples_available",
+    "products",
+    "profiles",
+    "stages",
+    "causes",
+    "glossary",
+    "standing_words",
+    "addon_groups",
+    "sections",
+    "front_examples",
+    "front_examples_lead",
+    "ways_in",
+    "setup_steps",
+    "setup_addon_groups",
+    "setup_mill_folds",
+    "recipe_questions",
+    "recipe_folds",
+    "recipe_route_wording",
+    "setup_words",
+    "setup_stages",
+    "route_estimates",
+    "route_estimate_no_product",
+    "pass_estimate_words",
+    "sensitivity_stages",
+    "weak_nozzle_level",
+    "trust_rule",
+    "limitations",
+    "status_words"
+  ],
+  "properties": {
+    "engine": {
+      "type": "object",
+      "required": [
+        "package",
+        "case_schema",
+        "status",
+        "plain_schema"
+      ],
+      "properties": {
+        "package": {
+          "type": "string"
+        },
+        "case_schema": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "plain_schema": {
+          "type": "string"
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ]
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "step",
+          "wording"
+        ]
+      }
+    },
+    "units": {
+      "type": "object"
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "answers",
+          "model",
+          "model_key"
+        ]
+      }
+    },
+    "worked_examples_available": {
+      "type": "boolean"
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "family",
+          "products"
+        ]
+      }
+    },
+    "profiles": {
+      "type": "object"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "causes": {
+      "type": "object"
+    },
+    "glossary": {
+      "type": "object"
+    },
+    "standing_words": {
+      "type": "object"
+    },
+    "addon_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "questions"
+        ]
+      }
+    },
+    "sections": {
+      "type": "array"
+    },
+    "front_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "words"
+        ]
+      }
+    },
+    "front_examples_lead": {
+      "type": "string"
+    },
+    "ways_in": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "sentence",
+          "first_step"
+        ]
+      }
+    },
+    "setup_steps": {
+      "type": "array"
+    },
+    "setup_addon_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "questions"
+        ]
+      }
+    },
+    "setup_mill_folds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "questions"
+        ]
+      }
+    },
+    "recipe_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "wording"
+        ]
+      }
+    },
+    "recipe_folds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "questions"
+        ]
+      }
+    },
+    "recipe_route_wording": {
+      "type": "string"
+    },
+    "setup_words": {
+      "type": "object"
+    },
+    "setup_stages": {
+      "type": "array"
+    },
+    "route_estimates": {
+      "type": "object"
+    },
+    "route_estimate_no_product": {
+      "type": "string"
+    },
+    "pass_estimate_words": {
+      "type": "string"
+    },
+    "sensitivity_stages": {
+      "type": "array"
+    },
+    "weak_nozzle_level": {
+      "type": "number"
+    },
+    "trust_rule": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status_words": {
+      "type": "string"
+    },
+    "desktop": {
+      "type": "object",
+      "required": [
+        "version",
+        "build",
+        "data_folder_name",
+        "window"
+      ],
+      "description": "Only in the installed program (SPEC28 package 1)."
+    }
+  }
+}
