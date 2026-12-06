@@ -658,6 +658,8 @@ Not caught by the search:
 | `PUBLISHED_LAW_GAUGE_BAND_M` (`wound_roll`) | 9 to 20 µm strip exit | the default stack law of `width.coil_winding` (without `radial_law`) | where the one published stack law, measured on 13 µm foil, may stand in for a missing input ("near 13 µm"; the band of the SPEC29 package 5 text); outside it the law is a named choice only | L-COIL-09 |
 | `THIN_FALLBACK_BELOW_M` (`thin_gauge`) | 12 µm strip exit | the model rule `auto` (engine, set-up check, recipe search): below it the second foil model where the default foil model refuses | where the default foil model's solved range ends at the demo friction (TF Part 2.2); a wider fallback (every pass below 20 µm) is open point O2 | L-THIN-03 |
 | `NEAR_RECORDS_FACTOR` (`thin_gauge`) | 1.25 | the conclusion sentence of a thin pass's friction pair | how close to the printed records a credible force at a friction of the pair must be to be called "near" them (within 25 % of the span's nearer end) | L-THIN-04 |
+| `WAN97_LAMBDA` (`benchmarks`) | 0.6 | the paper's tension factor in the reference record `L2-WAN97-P1` to `-P3` | the lambda of the paper, printed only as "usually 0.5 to 0.7"; 0.5 to 0.7 and the other tension order move the stress-state factor by 2 to 7 % [SPEC29 N.R6] | the fitted coefficient times friction of the record, not any engine result (part 5) |
+| `WAN97_RADII_M` (`benchmarks`) | 0.100, 0.115, 0.130, 0.140 m | the work-roll radius of the reference record `L2-WAN97-P1` to `-P3` | the radius of the paper's mill, not printed; a grid over the 0.10 to 0.14 m of the brief | the friction both models need, which falls as the radius grows (part 5) |
 | `SPRAY_BAND_LENGTH_TOLERANCE` (`band_thermal`) | 0.2 | the reference band of the spray coefficient as a mean over about 0.9 m of roll surface per header (`plausibility_band`) | when a mean around the work roll counts as the band's averaging basis: a circumference within 20 % of 0.9 m (the battery-foil demo's roll, 0.85 m around, is; the lengthwise-bands demo's, 1.26 m, is not) | whether the entered coefficient is set against the band or reads "not compared" (L-HEAT-03) |
 | `PARTNER_RULE_UP_TO_M` (`thin_gauge`) | 4.6 µm | the partner-sheet rule of the doubled pass (`setup_check.doubled_pass.rules`) | which thinner sheet the published "partner at most 6.5 µm for a 4.5 µm sheet" applies to: up to the top of the patent's printed 4.45 to 4.6 µm [TF-CN2022 EX] | a mark only (L-THIN-07) |
 | `WIDTH_RULE_BELOW_M` (`thin_gauge`) | 5 µm per sheet | the width rule of the doubled pass | where the published widths at 4.5 µm (1050 mm in the standard, 1350 mm on vendor pages) apply; at 5 µm a width of 1695 mm is published [LG-NEWS26 VP] | a mark only (L-THIN-07) |
@@ -689,7 +691,7 @@ Not caught by the search:
 ## 5. Recorded discrepancies with published values
 
 <!-- BEGIN GENERATED BLOCK: discrepancies (python -m physicroll.limitations --write docs/limitations.md; do not edit by hand) -->
-The benchmark harness records 211 project values in 34 cases. 11 carry the verdict "within the agreement band" (project / reference 0.9 to 1.1); 72 record a project value for which no published value exists. The other 128 are listed here, including rows whose ratio lies inside the band but whose verdict qualifies the comparison (numbers to four significant digits).
+The benchmark harness records 262 project values in 37 cases. 11 carry the verdict "within the agreement band" (project / reference 0.9 to 1.1); 120 record a project value for which no published value exists. The other 131 are listed here, including rows whose ratio lies inside the band but whose verdict qualifies the comparison (numbers to four significant digits).
 
 | case | quantity | unit | project | reference | ratio | verdict | in plain words |
 |---|---|---|---|---|---|---|---|
@@ -821,6 +823,9 @@ The benchmark harness records 211 project values in 34 cases. 11 carry the verdi
 | TR-BOE20-11 | `forward_slip_at_force_friction_slowest_found` | 1 | 0.05228 | 0.0352 | 1.485 | `RECORDED_DISCREPANCY` | does not match the published value |
 | TR-BOE20-11 | `forward_slip_at_force_friction_fastest_found` | 1 | 0.0608 | 0.0247 | 2.461 | `RECORDED_DISCREPANCY` | does not match the published value |
 | TR-BOE20-11 | `force_change_slowest_to_fastest_found_at_slip_friction` | 1 | -0.03415 | 0.1103 | -0.3097 | `RECORDED_DISCREPANCY` | does not match the published value |
+| L2-WAN97-P1 | `roll_force_n` | N | - | 1.533e+06 | - | `REFERENCE_ONLY_INPUTS_NOT_RECORDED` | published value only; inputs not recorded |
+| L2-WAN97-P2 | `roll_force_n` | N | - | 1.564e+06 | - | `REFERENCE_ONLY_INPUTS_NOT_RECORDED` | published value only; inputs not recorded |
+| L2-WAN97-P3 | `roll_force_n` | N | - | 1.105e+06 | - | `REFERENCE_ONLY_INPUTS_NOT_RECORDED` | published value only; inputs not recorded |
 
 Cases not encoded, with the reason:
 
@@ -859,6 +864,8 @@ Cases not encoded, with the reason:
 - SS-V18: needs a model of a later phase or data not in the repository.
 - SS-V19: needs a model of a later phase or data not in the repository.
 <!-- END GENERATED BLOCK: discrepancies -->
+
+The three passes of L2-WAN97 (SPEC29 package 7, cases `L2-WAN97-P1` to `-P3`) are a reference record, not a benchmark the tool is held to: the measured forces are listed above with the verdict "published value only; inputs not recorded", because the paper prints neither the work-roll radius nor the friction. Beside them the harness records, without a published value, the friction two models need to meet the measured force at assumed radii of 100 to 140 mm [D, SPEC29: analyst choice]: the paper's own model needs its coefficient times the friction to be 0.17 to 0.34, which is a friction of 0.017 to 0.036 if the coefficient is 9.603 and 0.019 to 0.040 if it is 8.603 (the paper prints both); the tool's sheet model (slab with Hitchcock flattening, flow stress the printed resistance / 1.15) needs 0.058 to 0.106, about three times as much, and finds no friction at the smallest radii of the two heavier passes (it would reach the strip's shear strength). Its 0.106 for pass 1 at 115 mm lies just above 0.1, the top of the range in which the brief expected an implied friction; this is recorded here and not judged. Still missing to reproduce a pass: the radius, the friction of each pass, the lambda used, the speed, the temper of the stock and which tension column is the entry tension [SPEC29 N.R6].
 
 ## 6. What is not modelled at all
 
