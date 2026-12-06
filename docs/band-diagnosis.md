@@ -2899,6 +2899,23 @@ flag and the footprint description are formed per block and name the block. With
 every number is the equal-spacing one, bit for bit; the committed headers entered as positions
 give the same steady solution to 1e-12 relative (`tests/test_spray_layout.py`).
 
+**Typical headers per mill class (SPEC29 package 10; register L-HEAT-20).**
+`physicroll.spray_rows.typical_header(mill_class, barrel_length_m, rows=None,
+edge_nozzles_per_side=None)` returns a `width_model` fragment (`spray_header`, `spray_rows`)
+with the provenance "typical header from the literature (SPEC29), not your mill's" and every
+value tagged published (source id and read level) or assumed. Classes: `foil_mill` (one
+selective row at 52 mm [SN6 VP]; option `basic_and_selective`, 25 % and 75 % [SN2 FT]; fan 30°
+and twist 15° [SN5 VP]; nozzle to roll 0.13 m and 10 l/min per nozzle assumed; entry side
+[SH-2 FT]), `foil_mill_fine_edges` (26 mm at both edges [SH-3 EX], 52 mm in the body; the edge
+count is assumed, 6 per side, and is a parameter), `four_high_cold` (two selective rows, equal
+share, 52 mm, 31.6 l/min at 5 bar, entry side [SN14 FT]), `six_high_cold` (two work-roll rows,
+30 l/min [SH-4 FT]; 52 mm assumed; side not set: the sources disagree) and `can_stock_mixed`
+(25 × 26, 16 × 52, 25 × 26 mm [SH-1 EX], covering 2132 mm; a can-stock cold mill outside the
+single-stand screen, an example of a published mixed header). The fragment has no spray
+coefficient: enter your own (its basis is the problem of L-HEAT-03). The flow per nozzle and
+the pressure are tagged values beside the fragment, not header keys. Nothing in the engine reads
+a typical header; the product survey's presets are unchanged.
+
 **(b) The product and the pass.** `pass` gauges (`entry_thickness_m`, `exit_thickness_m`),
 `mean_flow_stress_pa`, `entry_tension_pa`, `exit_tension_pa`, `exit_speed_m_s`; `material`
 (alloy, temper, yield stress, modulus, Lüders strain, magnesium, grain size,

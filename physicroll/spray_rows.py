@@ -39,6 +39,7 @@ Valve types are not modelled here: the flatness loop's ``valve_levels`` hold wha
 do (on/off, steps; a pulse-width valve as levels of its duty ratio, 10-90 % drawn [P3-LEC VP]);
 no valve dynamics, pulse timing or minimum on and off time (research 1.5: not found).
 """
+import copy
 import math
 
 from . import roll_thermal as rt
@@ -634,3 +635,172 @@ def layout_rows(sr, th):
                        if row.get('layout') is not None else {}),
                     **({'side': row['side']} if row.get('side') is not None else {})})
     return out
+
+
+# ============================================================================= SPEC29 package 10
+# Typical spray headers per mill class (spray-headers-by-product.md, SH §8.2, §1.3, §5). Each
+# value is tagged: 'published' with its source id and read level as the note prints it, or
+# 'assumed' with the reason. Offered as a starting point, never a default (H7, SPEC25 L20): no
+# function of the engine reads them; a case gets them only when someone copies the fragment in.
+# The spray coefficient is not part of a typical header (its basis problem is unchanged,
+# SH §8.2; L-HEAT-03): the fragment leaves spray_mean_htc_w_m2k and background_htc_w_m2k out.
+TYPICAL_PROVENANCE = "typical header from the literature (SPEC29), not your mill's"
+TYPICAL_CLASSES = ('foil_mill', 'foil_mill_fine_edges', 'four_high_cold', 'six_high_cold',
+                   'can_stock_mixed')
+TYPICAL_ROW_OPTIONS = ('one_selective', 'basic_and_selective')
+
+
+def _pub(value, source, level, note=''):
+    return {'value': value, 'tag': 'published', 'source': source, 'read_level': level,
+            'note': note}
+
+
+def _ass(value, note):
+    return {'value': value, 'tag': 'assumed', 'source': None, 'read_level': None, 'note': note}
+
+
+_FAN = _pub(math.radians(30), 'SN5', 'VP', 'fan angle 30°, a catalogue step (20, 30, 45, 60°)')
+_TWIST = _pub(math.radians(15), 'SN5', 'VP', 'twist 15° built into the nozzle')
+_STANDOFF = _ass(0.13, 'nozzle to roll 0.13 m: no foil or aluminium cold mill publishes it; set so '
+                       'that the footprint is about 1.3 spacings of 52 mm (SH §8.2)')
+_PITCH_FOIL = _pub(0.052, 'SN6', 'VP', '52 mm zones (valve maker)')
+_FLOW_FOIL = _ass(10 / 60000, '10 l/min per nozzle: no flow per nozzle is published for a foil '
+                              'mill; inside the published 3 to 31.6 l/min (SH §8.2)')
+_ENTRY_FOIL = _pub('entry', 'SH-2', 'FT', 'the positioning frame stands on the strip entry side')
+TYPICAL_HEADERS = {
+    'foil_mill': {
+        'label': 'foil mill, one selective row at 52 mm',
+        'rows': {'one_selective': _pub('one selective row', 'SN2', 'FT'),
+                 'basic_and_selective': _pub([0.25, 0.75], 'SN2', 'FT',
+                                             'option: basic 25 % and selective 75 % of the flow')},
+        'nozzle_pitch_m': _PITCH_FOIL, 'spray_angle_rad': _FAN, 'offset_angle_rad': _TWIST,
+        'standoff_m': _STANDOFF, 'side': _ENTRY_FOIL, 'flow_per_nozzle_m3_s': _FLOW_FOIL,
+        'note': 'general foil-mill practice, not specific to a product (SH §1.3 finding 6)'},
+    'foil_mill_fine_edges': {
+        'label': 'foil mill, 26 mm at both edges and 52 mm in the body',
+        'rows': {'one_selective': _pub('one selective row', 'SN2', 'FT'),
+                 'basic_and_selective': _pub([0.25, 0.75], 'SN2', 'FT',
+                                             'option: basic 25 % and selective 75 % of the flow')},
+        'edge_spacing_m': _pub(0.026, 'SH-3', 'EX', '26 mm at the edges, 52 mm in the centre '
+                                                    '(also SN6 VP)'),
+        'nozzle_pitch_m': _PITCH_FOIL, 'spray_angle_rad': _FAN, 'offset_angle_rad': _TWIST,
+        'standoff_m': _STANDOFF, 'side': _ENTRY_FOIL, 'flow_per_nozzle_m3_s': _FLOW_FOIL,
+        'edge_nozzles_per_side': _ass(6, 'no foil mill\'s count of edge nozzles is published '
+                                         '(SH §2.1); a parameter: enter your own'),
+        'note': 'every published mixed layout has the fine nozzles at both edges (SH §1.3 '
+                'finding 1); general foil-mill practice, not a plant\'s'},
+    'four_high_cold': {
+        'label': 'single-stand four-high cold mill, two selective rows at 52 mm',
+        'rows': {'two_selective': _pub([0.5, 0.5], 'SN14', 'FT', 'two rows per work roll, equal '
+                                                                 'share')},
+        'nozzle_pitch_m': _pub(0.052, 'SN14', 'FT', '34 nozzles per row at 52 mm on an 1800 mm '
+                                                    'mill'),
+        'spray_angle_rad': _FAN, 'offset_angle_rad': _TWIST, 'standoff_m': _STANDOFF,
+        'side': _pub('entry', 'SN14', 'FT', 'entry side only'),
+        'flow_per_nozzle_m3_s': _pub(31.6 / 60000, 'SN14', 'FT', '31.6 l/min per nozzle'),
+        'pressure_pa': _pub(5e5, 'SN14', 'FT', '5 bar'),
+        'note': 'fan, twist and distance are not published for this class: the foil-mill values '
+                'are used, tagged as above'},
+    'six_high_cold': {
+        'label': 'six-high cold mill, two selective work-roll rows',
+        'rows': {'two_selective': _pub([0.5, 0.5], 'SH-4', 'FT', 'two work-roll rows (20 per '
+                                                                 'row); equal share assumed')},
+        'nozzle_pitch_m': _ass(0.052, 'the spacing is not published (20 nozzles per row without '
+                                      'the spacing, SH-4 FT); 52 mm as the other classes'),
+        'spray_angle_rad': _FAN, 'offset_angle_rad': _TWIST, 'standoff_m': _STANDOFF,
+        'side': _ass(None, 'not set: entry side [SH-5 VP] and entry and exit [SN24 EX] '
+                           'disagree'),
+        'flow_per_nozzle_m3_s': _pub(30 / 60000, 'SH-4', 'FT', '30 l/min per nozzle'),
+        'note': 'the intermediate-roll row of the published beam is outside a four-high model and '
+                'is left out'},
+    'can_stock_mixed': {
+        'label': 'can-stock cold mill, 25 × 26 mm, 16 × 52 mm, 25 × 26 mm',
+        'rows': {'one_selective': _ass('one row', 'the rows are not stated in SH-1 EX')},
+        'blocks': _pub([{'count': 25, 'spacing_m': 0.026}, {'count': 16, 'spacing_m': 0.052},
+                        {'count': 25, 'spacing_m': 0.026}], 'SH-1', 'EX',
+                       '66 zones one to one with the shape roll; 3104 at 1790 mm width'),
+        'spray_angle_rad': _FAN, 'offset_angle_rad': _TWIST, 'standoff_m': _STANDOFF,
+        'side': _ass(None, 'not published for can stock'),
+        'note': ('a can-stock cold mill (tandem or single stand not stated): outside the '
+                 'single-stand screen, an example of a published mixed header')},
+}
+CAN_STOCK_COVERED_M = 2.132         # 50 x 26 + 16 x 52 mm [computed, SH §5]
+
+
+def _tagged(entry):
+    return {k: entry[k] for k in ('value', 'tag', 'source', 'read_level', 'note')}
+
+
+def typical_header(mill_class, barrel_length_m, *, rows=None, edge_nozzles_per_side=None):
+    """A typical spray header of ``mill_class`` (``TYPICAL_CLASSES``) for a barrel of
+    ``barrel_length_m``: ``{'width_model': {'spray_header': ..., 'spray_rows': ...},
+    'values': {key: tagged value}, 'provenance', 'label', 'note', 'left_out'}``. The fragment
+    has no spray coefficient (enter yours); the flow per nozzle and the pressure are tagged
+    values, not keys of the header. ``rows`` picks a row option of the class; foil classes take
+    ``'basic_and_selective'``. ``edge_nozzles_per_side`` (fine edges only) replaces the assumed
+    count. Refuses a barrel shorter than the header."""
+    if mill_class not in TYPICAL_HEADERS:
+        raise ValueError(f'mill_class must be one of {list(TYPICAL_CLASSES)}')
+    length = num('barrel_length_m', barrel_length_m, positive=True, hi=10.0)
+    t = TYPICAL_HEADERS[mill_class]
+    options = list(t['rows'])
+    choice = options[0] if rows is None else rows
+    if choice not in t['rows']:
+        raise ValueError(f'rows must be one of {options} for {mill_class}')
+    values = {k: _tagged(v) for k, v in t.items() if isinstance(v, dict) and 'tag' in v}
+    values['rows'] = _tagged(t['rows'][choice])
+    header = {'standoff_m': t['standoff_m']['value'],
+              'spray_angle_rad': t['spray_angle_rad']['value'],
+              'offset_angle_rad': t['offset_angle_rad']['value']}
+    if mill_class == 'foil_mill_fine_edges':
+        n_edge = t['edge_nozzles_per_side']['value']
+        if edge_nozzles_per_side is not None:
+            if isinstance(edge_nozzles_per_side, bool) or not isinstance(
+                    edge_nozzles_per_side, int) or edge_nozzles_per_side < 1:
+                raise ValueError('edge_nozzles_per_side must be a whole number >= 1')
+            n_edge = edge_nozzles_per_side
+            values['edge_nozzles_per_side'] = {
+                'value': n_edge, 'tag': 'entered', 'source': None, 'read_level': None,
+                'note': 'entered with the typical header'}
+        fine, body = t['edge_spacing_m']['value'], t['nozzle_pitch_m']['value']
+        n_body = int(math.floor((length - 2 * n_edge * fine) / body + 1e-9))
+        if n_body < 1:
+            raise ValueError(f'the barrel ({length:g} m) is shorter than {n_edge} edge nozzles of '
+                             f'{fine * 1e3:g} mm at each side and one body nozzle of '
+                             f'{body * 1e3:g} mm')
+        header['blocks'] = [{'count': n_edge, 'spacing_m': fine},
+                            {'count': n_body, 'spacing_m': body},
+                            {'count': n_edge, 'spacing_m': fine}]
+        values['blocks'] = {'value': copy.deepcopy(header['blocks']), 'tag': 'derived',
+                            'source': None, 'read_level': None,
+                            'note': 'edge blocks as tagged; the body fills the barrel '
+                                    '(floor of what is left over 52 mm)'}
+    elif mill_class == 'can_stock_mixed':
+        if length < CAN_STOCK_COVERED_M - 1e-12:
+            raise ValueError(f'the published can-stock header covers {CAN_STOCK_COVERED_M:g} m; '
+                             f'the barrel ({length:g} m) is shorter')
+        header['blocks'] = copy.deepcopy(t['blocks']['value'])
+    else:
+        pitch = t['nozzle_pitch_m']['value']
+        if length < pitch:
+            raise ValueError(f'the barrel ({length:g} m) is shorter than one spacing of '
+                             f'{pitch * 1e3:g} mm')
+        header['nozzle_pitch_m'] = pitch
+    if t['side']['value'] is not None:
+        header['side'] = t['side']['value']
+    shares = t['rows'][choice]['value']
+    roles = {'basic_and_selective': ('basic', 'selective')}.get(choice, ('selective',) * 2)
+    spray_rows = None
+    if isinstance(shares, list):
+        spray_rows = {'provenance': TYPICAL_PROVENANCE,
+                      'rows': [{'role': r, 'flow_share': s} for r, s in zip(roles, shares)]}
+    return {'mill_class': mill_class, 'label': t['label'], 'provenance': TYPICAL_PROVENANCE,
+            'note': t['note'], 'row_option': choice, 'row_options': options,
+            'width_model': {'spray_header': header, 'spray_rows': spray_rows},
+            'values': values,
+            'left_out': ['spray_mean_htc_w_m2k and background_htc_w_m2k: the spray coefficient '
+                         'is not part of a typical header (its basis problem is unchanged, '
+                         'L-HEAT-03); enter your own',
+                         'flow_per_nozzle_m3_s and pressure_pa are tagged values, not keys of the '
+                         'header (the flow per nozzle enters as width_model.local_coupling.'
+                         'oil_flow_per_nozzle_m3_s where the local coupling is used)']}
