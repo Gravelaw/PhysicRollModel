@@ -1621,3 +1621,23 @@ fetch the data. As of now we are not looking at OCR capabilities. It can be a si
 JSON. In the format, you can also add a description/tooltip as well as the default value the data
 point would take if they don't enter or if they don't know the value." New package 7b, built after
 package 7 and before 8; O27 to O33; L-APP-24.
+
+**A7 (package 1 as built; the window), 2026-12-06.** Package 1 was accepted on its second run on
+the Windows runner (commit `f928380`, Windows Server 2025, Python 3.12.10, PyInstaller 6.22.3,
+Inno Setup 6.7.1). Measured there: installer 12.6 MB; installed folder 29.9 MB in 109 files;
+silent per-user install in 2.9 s; no console window; front page 0.52 s after start; ten of ten
+worked examples offered; a set-up check done in 24.7 s with four pool child processes, all four
+doing work; a clean quit with no process left; a quit during a run with no process left and the
+run listed as interrupted at the next start; a re-install and an uninstall while the program
+runs both refused with the program untouched; uninstall removes the program and keeps the runs.
+As built beyond the package text: the program holds a named mutex while it runs and the installer
+script names it (`AppMutex`); the program ends its pool workers when it stops with a run
+unfinished; `setup_check.run_jobs` and `setup_sensitivity.run_states` warn when the pool fails.
+**The window (D on the window, O2):** the trial was conclusive. Edge in app mode was found,
+opened the app in its own window, loaded the page, and the app stopped by itself after the window
+was closed. So the first release (package 7) opens the Edge app window when Edge is present and
+falls back to the default browser otherwise. One limit of the trial: it ran on a build machine
+with no person at the screen; a first run on a real desktop is part of package 7's acceptance.
+Left for package 7: quitting during a run takes about 5.5 s (the run store waits for the engine
+thread); the browser asks for `/favicon.ico` and gets a 404 (found by package 2: add a small icon
+route with package 4 or 5).
