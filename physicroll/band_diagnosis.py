@@ -3384,6 +3384,10 @@ def _foil_regime(eff, bite, bite_error, result, flags):
     # where the roll gap of the pass under study comes from (TF rank 1 (a)), also when it has
     # none and so no row of the schedule or of the extended domain
     gauge_floor['bite_source'] = thin_gauge.bite_source(model, bite_error)
+    # SPEC29 package 13 (A1, added key): Stone's printed minimum gauge beside the floor, context
+    gauge_floor['stone_minimum_context'] = thin_gauge.stone_context(
+        p, p['work_roll_radius_m'], roll_youngs_modulus_pa=eff['stand']['roll_youngs_modulus_pa'],
+        roll_poisson_ratio=eff['stand']['roll_poisson_ratio'])
     if h1 < BITE_FLOOR_M:
         floor_tail += ' ' + thin_gauge.floor_level(h1, kind)[1]
     thin_pair = _thin_pass_friction_pairs(eff, kind, kind_from, gauge_floor)

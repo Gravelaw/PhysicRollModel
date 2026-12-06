@@ -7020,6 +7020,29 @@ limit as before (register L-LIM-06, an open point). One lean set-up state of the
 pass (coarse numerics of the set-up tests) took about 5 s, a full set-up run of the two-pass
 fixture with the per-pass states of the pass under study only about 38 s.
 
+**A single sheet from 8 down to 6 um: covered with a mark, not solved** (SPEC29 package 13 as
+amended by A1; register L-THIN-06). Research step N.R3 read the open minimum-thickness papers
+(PLoS ONE 2014, ISIJ International 2018 and 2024, Metals 2026 as an abstract only) and found no
+published model check and no measured aluminium pass below 13 um; the one force validation of a
+Fleck-type model (stainless, 15 to 50 um) is 46 to 60 % off with a fixed friction
+[`docs/research/band-screening-2026-11/literature-reread-steps.md` section 3]. So the roll-gap
+reach stays at 8 um of strip for every model (`thin_gauge.ROLL_GAP_REACH_M`), a single sheet of
+6 to below 8 um stays "covered with a mark, not solved", and below 6 um nothing runs. Not built
+for want of a published basis: the second foil model's reach to 6 um, a start-only floor of the
+default foil model, results or a friction pair between 6 and 8 um, and the recipe proposing such
+a product. What is added is **Stone's minimum gauge in its printed form as context**:
+`h_min = 1.5441 C0 f R K` with `C0 = 16 (1 - nu^2) / (pi E)` of the steel roll (the roll term
+only) and `K = 1.15` x flow stress, which is `3.58 f D K / E` [R3-PLOS14 FT eq. (1); the constant
+1.5441 is the minimum of `(e^m - 1)/m^2`, checked in N.R3]. The engine writes it beside the floor
+of the pass under study (`foil_regime.gauge_floor.stone_minimum_context`: the value, the value
+less the mean tension, the pass's exit gauge, the form, source and sentence), and the floors'
+table (`thin_gauge.table()`) carries the form and the sentence. On the battery-foil demo's inputs
+(R 0.135 m, 185 MPa, steel rolls 210 GPa) it gives 14.7, 19.6, 29.4 and 48.9 um at friction
+0.015, 0.02, 0.03 and 0.05 (the coded form of `foil_bite._stone` 10.0 to 33.4 um): 20 to 29 um at
+the demo's friction, above what routes already make, so it is context and not a floor. It moves no
+floor, mark or status; the coded form still drives `BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY`
+(SPEC29 O7).
+
 ### 10.2 Experimental mattress (elastic-foundation) model (`foil_bite.py`)
 
 Status `UNVALIDATED_EXPERIMENTAL_MATTRESS_FOIL_BITE`. A planner reduction [D]: a plain

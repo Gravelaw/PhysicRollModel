@@ -20,6 +20,8 @@ needs a roll gap below it. Nothing below a refuse floor is solved, by any path.
 
 Standard library only; nothing here changes a roll-gap number.
 """
+import math
+
 from .chatter import BITE_MIN_EXIT_THICKNESS_M
 
 SCHEMA = 'physicroll.thin_gauge.v1'
@@ -268,7 +270,12 @@ def table():
                            'gauge_words': r['gauge_words'], 'evidence': r['evidence'],
                            'sources': list(r['sources']), 'sentence': r['sentence']}
                           for r in FLOORS[k]] for k in KINDS},
-            'needs_kind': NEEDS_KIND_SENTENCE, 'flags': dict(FLAGS)}
+            'needs_kind': NEEDS_KIND_SENTENCE, 'flags': dict(FLAGS),
+            # SPEC29 package 13 (A1): no basis below 8 µm; Stone's printed form as context
+            'below_8_um_single_sheet': NO_BASIS_BELOW_8_UM,
+            'stone_minimum_context': {'form': STONE_FORM, 'source': STONE_SOURCE,
+                                      'use': 'context, not a floor',
+                                      'sentence': STONE_SENTENCE}}
 
 
 # ================================================== force records by gauge (SPEC29 package 3)
@@ -976,3 +983,54 @@ def one_strip(case, src, kind, *, nominal=None, label='doubled pass', kind_from=
                          + ESTIMATE_SENTENCE + ' ' + LEAVES_OUT_SENTENCE + ' '
                          + rec['sentence']))
     return out
+
+
+# ================================== single sheet from 8 down to 6 µm (SPEC29 package 13, A1)
+# Research step N.R3 (literature-reread-steps.md section 3) found no published basis for a
+# single-sheet roll gap between 8 and 6 µm: no model check and no measured aluminium pass below
+# 13 µm in the four papers read. The roll-gap reach therefore stays at 8 µm for every model
+# (ROLL_GAP_REACH_M); a single sheet of 6 to below 8 µm stays "covered with a mark, not solved"
+# (FLOORS). What is added is Stone's minimum gauge in its printed form, as a CONTEXT value beside
+# the floors: never a floor, a limit, a mark or a status.
+NO_BASIS_BELOW_8_UM = ('No published model check and no measured aluminium pass below 13 µm '
+                       'was found for a single-sheet roll gap between 8 and 6 µm (SPEC29 N.R3, '
+                       'four papers read, one as an abstract only): the single sheet of 6 to '
+                       'below 8 µm stays covered with a mark, not solved.')
+STONE_CONSTANT = 1.5441          # the minimum of (e^m - 1)/m^2 at m = 1.5936 [R3-PLOS14 FT; computed]
+STONE_FORM = ('h_min = 1.5441 C0 f R K, C0 = 16 (1 - nu^2) / (pi E) of the steel roll (the roll '
+              'term only), K = 1.15 x flow stress, f friction, R work-roll radius: Stone\'s '
+              'formula with Hitchcock\'s constant, h_min = 3.58 f D K / E [R3-PLOS14 FT, eq. 1; '
+              'the constant 1.5441 verified as the minimum of (e^m - 1)/m^2, SPEC29 N.R3]')
+STONE_SOURCE = 'R3-PLOS14 FT (Tang et al. 2014, PLoS ONE 9(9) e106637), eq. (1); SPEC29 N.R3'
+STONE_SENTENCE = ('Stone\'s minimum gauge in its printed form is context, not a floor: on the '
+                  'battery-foil demo\'s inputs it gives 20 to 29 µm (the coded and the printed '
+                  'form at friction 0.03), above the gauges routes already make, the known gap '
+                  'between the formula and foil practice. The floors are the tool\'s scope; '
+                  'this number moves none of them.')
+
+
+def stone_printed_minimum_m(friction, work_roll_radius_m, mean_flow_stress_pa, *,
+                            roll_youngs_modulus_pa, roll_poisson_ratio):
+    """Stone's minimum gauge in its printed form (``STONE_FORM``, no tension term): context only."""
+    c0 = 16 * (1 - roll_poisson_ratio ** 2) / (math.pi * roll_youngs_modulus_pa)
+    return STONE_CONSTANT * c0 * friction * work_roll_radius_m * 1.15 * mean_flow_stress_pa
+
+
+def stone_context(src, work_roll_radius_m, *, roll_youngs_modulus_pa, roll_poisson_ratio):
+    """The context record of one pass: Stone's printed minimum gauge at the pass's friction,
+    roll and flow stress, the same less the mean tension, the form, source and sentence, and
+    the pass's exit gauge beside it. Reference only (SPEC29 A1, package 13)."""
+    y, mu = src['mean_flow_stress_pa'], src['friction_coefficient']
+    v = stone_printed_minimum_m(mu, work_roll_radius_m, y,
+                                roll_youngs_modulus_pa=roll_youngs_modulus_pa,
+                                roll_poisson_ratio=roll_poisson_ratio)
+    tm = 0.5 * (src['entry_tension_pa'] + src['exit_tension_pa'])
+    less = v * (1.15 * y - tm) / (1.15 * y) if y > 0 else None
+    h1 = src['exit_thickness_m']
+    return {'printed_minimum_m': v, 'printed_minimum_less_mean_tension_m': less,
+            'exit_thickness_m': h1, 'exit_below_printed_minimum': h1 < v,
+            'friction_coefficient': mu, 'work_roll_radius_m': work_roll_radius_m,
+            'form': STONE_FORM, 'source': STONE_SOURCE, 'use': 'context, not a floor',
+            'sentence': (f'Stone\'s minimum gauge as printed: {v * 1e6:.3g} µm at friction '
+                         f'{mu:g} ({less * 1e6:.3g} µm less the mean tension); the pass exits '
+                         f'at {h1 * 1e6:.3g} µm. ' + STONE_SENTENCE)}

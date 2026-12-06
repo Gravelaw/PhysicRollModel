@@ -2756,6 +2756,18 @@
         "TF-CN1207 EX",
         "LG-CN45B EX"
       ],
+      "stone_minimum_context": {
+        "exit_below_printed_minimum": true,
+        "exit_thickness_m": 1.8e-05,
+        "form": "h_min = 1.5441 C0 f R K, C0 = 16 (1 - nu^2) / (pi E) of the steel roll (the roll term only), K = 1.15 x flow stress, f friction, R work-roll radius: Stone's formula with Hitchcock's constant, h_min = 3.58 f D K / E [R3-PLOS14 FT, eq. 1; the constant 1.5441 verified as the minimum of (e^m - 1)/m^2, SPEC29 N.R3]",
+        "friction_coefficient": 0.03,
+        "printed_minimum_less_mean_tension_m": 1.995641853807554e-05,
+        "printed_minimum_m": 2.8568865813154886e-05,
+        "sentence": "Stone's minimum gauge as printed: 28.6 \u00b5m at friction 0.03 (20 \u00b5m less the mean tension); the pass exits at 18 \u00b5m. Stone's minimum gauge in its printed form is context, not a floor: on the battery-foil demo's inputs it gives 20 to 29 \u00b5m (the coded and the printed form at friction 0.03), above the gauges routes already make, the known gap between the formula and foil practice. The floors are the tool's scope; this number moves none of them.",
+        "source": "R3-PLOS14 FT (Tang et al. 2014, PLoS ONE 9(9) e106637), eq. (1); SPEC29 N.R3",
+        "use": "context, not a floor",
+        "work_roll_radius_m": 0.135
+      },
       "strip_gauge_m": 1.8e-05
     },
     "implications": [
