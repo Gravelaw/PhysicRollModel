@@ -1578,3 +1578,53 @@ Differences from the package texts:
 - **N.R7 not obtained** (the nozzle marks are lost in the text copy); nothing waits on it here.
 - Two sources (L2-WAN97, L2-YIN03) were read only as the text copy of a third-party document
   library, not from the publisher; they stay "FT through a text copy" and reference only.
+
+**A2 (packages 5, 11, 12 and 13 as built), 2026-12-06.**
+
+- **Package 5 (the published stack law).** Built as A1 says: a default only inside 0.4 to
+  3.8 MPa near 13 µm, with its flags; outside that window the winding model keeps its own law.
+- **Package 11: the second recorded exception to "additive only".** Below a 12 µm strip exit a
+  pass that the sheet model and the default foil model both refuse is solved by the second foil
+  model (`THIN_FALLBACK_BELOW_M`, L-THIN-03). In the product survey the two battery-foil grade
+  cells at 15.8 → 10 µm (`battery_grade_matrix.cells[10]` and `[11]`) therefore change from "no
+  roll bite" to a roll gap marked not credible (8.38 and 21.22 kN/mm, 3.64 and 9.23 times the
+  reported battery-foil range), and their `rejected` key is removed. Nothing else in the survey
+  changes and the ten worked examples only gain keys (checked key by key against the commit
+  before). Accepted by the reviewer: the survey says what the engine says for the same pass, and
+  a not-credible roll gap is shown with its mark, not hidden.
+- **Package 11: what uses a not-credible fallback roll gap.** Nothing. The mill-limit check, the
+  thermal check, the set-up rows for force, torque, power, chatter, softening and fire, and the
+  recipe search read such a pass as "not credible: shown, not used". A credible fallback (inside
+  0.9 to 2.3 kN/mm) is treated like any experimental thin-foil roll gap. For every case that
+  existed before the package the status is the same; only the reason text differs.
+- **Package 11: the open point L-LIM-06 (issue #62), not changed here.** A pass whose roll gap
+  from the *default* foil model is marked not credible (the 12 µm pass of four worked examples,
+  7.43 MN against a 5.97 MN limit) is still compared with the mill limits and the coil limit, as
+  before. Whether it should read "not used" is the owner's decision; it would change four worked
+  examples.
+- **Package 11: a finding against the earlier research note.** The note says the second foil
+  model stops between 7 and 10 µm at friction 0.05. On the battery-foil demo mill it returned
+  58.1, 72.5 and 92.7 kN/mm at 10, 9 and 8 µm. It returns a force at every friction tried, so a
+  returned number is no evidence that a pass can be rolled; the credibility mark is what counts.
+  At friction 0.015 to 0.02 (the values fitted to published set-ups for hard tempers) the default
+  foil model gives 0.67 to 3.47 kN/mm down to an 8 µm strip; at the demo friction 0.03 it gives
+  no roll gap below 12 µm.
+- **Package 11: sums in the second foil model run left to right** (`halfspace_bite._sum`).
+  Python 3.12's built-in sum of floats is compensated and 3.10's is not, so the two new survey
+  cells differed in their last digits between the two versions. Stored results and the benchmark
+  rows of the register are unchanged by it.
+- **Package 12 (the doubled pass).** Shown as an estimate, one strip of twice the gauge, beside
+  the unchanged statement that the doubled pass is not modelled; nothing else reads it
+  (L-THIN-05, L-RECIPE-10). Without a route the recipe proposes the gauge before doubling as
+  product gauge per sheet / (1 − 0.5); `setup_check.recipe.doubled_reduction` overrides the 0.5
+  and is written to the validated case only when the case enters it (R3). Additive.
+- **Package 13.** Reduced as A1 says: the reach stays at 8 µm for every model, 6 to below 8 µm
+  single sheet stays covered with a mark, and Stone's printed minimum gauge is shown as context
+  (14.7 to 48.9 µm at friction 0.015 to 0.05 on the demo inputs; "context, not a floor").
+  Additive.
+- **Carried to the app packages (18, 19):** words for `THIN_PASS_SECOND_FOIL_MODEL_FALLBACK`,
+  `ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` and the three stack-law flags; the friction pair with
+  its conclusion sentence; the "not used" reasons; the doubled-pass estimate; Stone's context;
+  the recipe's `doubled_reduction`.
+- **Not run by any package gate:** `tests.test_observations` and `tests.test_studies` as single
+  modules (the integration run covers every `tests/test_*.py` module on both Python versions).
