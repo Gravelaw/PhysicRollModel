@@ -889,3 +889,14 @@ details.inline>summary{padding-top:8px;padding-bottom:8px}
 .addon-index a,.endsref a{padding:8px 0}
 .takeaway,.askbtns,.pbtns{gap:.6rem}
 }
+/* SPEC28 package 7: the installed program. "Quit the app" is a quiet button at the end of the
+   top bar; the version is a small line at the foot of every screen; the two folder buttons of
+   "Previous runs" are small; the stopped page is one calm card */
+.topbar .quitbtn{background:none;border-color:transparent;color:var(--soft)}
+.topbar .quitbtn:hover{border-color:var(--line);color:var(--ink)}
+.appfoot{max-width:1180px;margin:0 auto;padding:4px 16px 18px;color:var(--soft);font-size:.78rem;text-align:center}
+.drawer .folders{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .7rem}
+.btn.small{min-height:34px;padding:.2rem .6rem;font-size:.85rem}
+.stopped{max-width:640px;margin:2rem auto 0;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--card)}
+.stopped h2{margin-top:0}
+@media print{.appfoot{padding:0}}

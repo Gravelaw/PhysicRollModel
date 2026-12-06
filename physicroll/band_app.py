@@ -56,6 +56,13 @@ a run twice). A refused token is answered 403 with ``error.code`` ``'token'`` (t
 restarted: the page reloads itself once).
   POST /api/quit                 stop the app (desktop mode only, SPEC28 package 1: the
                                  installed program, ``physicroll.band_desktop``; 404 otherwise)
+  POST /api/alive                the page is still open (desktop mode only, SPEC28 7.3: sent
+                                 every 30 s; the installed program stops by itself after 15
+                                 minutes without a page and without a run; 404 otherwise)
+  POST /api/open-folder          {"which": "runs" | "logs"}: open that folder of the installed
+                                 program on this computer (desktop mode only, SPEC28 7.8; the
+                                 app maps the word to its own folder, the page never sends a
+                                 path; 404 otherwise)
 
 Status: every result is ``SCREENING_RESULT_NOT_PLANT_VALIDATED``; the page says so on every
 screen that shows a ranking. Nothing here adds physics.
@@ -120,6 +127,10 @@ SUMMARY_ERROR_TEXT = ('The screening ran, but the visual summary could not be bu
                       'engine result and the full engineering report are saved: open the report '
                       'or download the result below. The details are in the window where the '
                       'app was started.')
+# SPEC28 7.9 (FS-I10): the installed program has no window it was started from; its texts end
+# with the log instead (error_text). The two constants above stay developer mode's texts
+DEVELOPER_DETAILS_TEXT = 'The details are in the window where the app was started.'
+DESKTOP_DETAILS_TEXT = 'The details are in the app\'s log: use "Open the log folder".'
 SENSITIVITY_CHANGE = 'what moves it, and how far each setting can go'
 TOKEN_TEXT = 'Request refused: missing or wrong session token. Reload the page.'
 DELETE_BUSY_TEXT = ('This run is still waiting or running. It can be deleted once it has '
@@ -129,6 +140,10 @@ DELETE_IN_USE_TEXT = ('The folder of this run could not be removed: a file in it
 REQUEST_ID_TEXT = 'The run could not be started: the request was not in the expected form.'
 LIMIT_TEXT = 'The list limit must be a whole number from 1 to 1000.'
 DESKTOP_META_KEYS = ('version', 'build', 'data_folder_name', 'window')
+# SPEC28 7.8: the folders the page may ask the installed program to open, by a fixed word
+OPEN_FOLDERS = ('runs', 'logs')
+OPEN_FOLDER_FORM_TEXT = 'Name the folder to open: "runs" or "logs".'
+OPEN_FOLDER_FAILED_TEXT = 'The folder could not be opened. It is here: {folder}'
 STAGES = ('Checking the inputs', 'Roll gap and stand vibration (chatter)',
           'Roll temperature across the width and strip flatness', 'Scoring the twenty causes',
           'Writing the report')
@@ -202,6 +217,29 @@ def check_client_error(body):
     return out
 
 
+def error_text(text, desktop=False):
+    """SPEC28 7.9: ``INTERNAL_ERROR_TEXT`` or ``SUMMARY_ERROR_TEXT`` as the mode shows it: the
+    text as it is in developer mode; in desktop mode its last sentence (the window the app was
+    started from) replaced by the log and its button."""
+    if not desktop:
+        return text
+    assert text.endswith(DEVELOPER_DETAILS_TEXT), text
+    return text[:-len(DEVELOPER_DETAILS_TEXT)] + DESKTOP_DETAILS_TEXT
+
+
+class Heard:
+    """SPEC28 7.3: when a page was last heard from (the monotonic clock), in desktop mode: the
+    page itself, the questions, every call with the session token (``POST /api/alive`` among
+    them)."""
+
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.last = clock()
+
+    def mark(self):
+        self.last = self.clock()
+
+
 def way_in_of(answers):
     """The way in of a set of answers (SPEC24 package 10): 'causes' (also for answers stored
     before the front screen existed) or 'setup'."""
@@ -265,6 +303,7 @@ class RunStore:
     def __init__(self, root, worked_examples=None, engine=None, quiet=False, summarise=None):
         self.quiet = quiet
         self.logger = None              # desktop mode (SPEC28 package 1): tracebacks to the log too
+        self.desktop = False            # desktop mode (SPEC28 7.9): the error texts name the log
         self.summarise = summarise or bpl.plain_summary
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
@@ -687,8 +726,8 @@ class RunStore:
                 self._run(run_id)
             except Exception:                         # the queue must survive anything
                 self.log_exception()
-                self._fail(run_id, {'text': INTERNAL_ERROR_TEXT, 'question': None,
-                                    'step': None})
+                self._fail(run_id, {'text': error_text(INTERNAL_ERROR_TEXT, self.desktop),
+                                    'question': None, 'step': None})
             finally:
                 self.queue.task_done()
 
@@ -764,7 +803,7 @@ class RunStore:
         except Exception:                             # traceback to the console only
             self.log_exception()
             summary = None
-            summary_error = SUMMARY_ERROR_TEXT
+            summary_error = error_text(SUMMARY_ERROR_TEXT, self.desktop)
         with self.lock:
             meta['elapsed_s'] = round(time.monotonic() - meta.pop('started_monotonic'), 1)
             meta['status'] = 'done'
@@ -783,9 +822,12 @@ class RunStore:
                                    for h in result.get('leading_hypotheses') or []]
             self._save_meta(meta)
 
-    def stop(self):
+    def stop(self, timeout=5):
+        """Stop the worker: it takes no further run and ends once the run it computes (if any)
+        has finished. Waits up to ``timeout`` seconds for that (SPEC28 7.6: the installed program
+        waits about one second and then ends a run's pool workers itself)."""
         self.stopping.set()
-        self.worker.join(timeout=5)
+        self.worker.join(timeout=timeout)
 
 
 # ============================================================================= meta for the page
@@ -941,11 +983,17 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
     host, origin and token checks: answers 200, then shuts the server down from another thread
     and stops the run store; ``server.quit_requested`` is set), ``meta.desktop``, a log line
     per page load, and internal errors go to the ``logging`` module as well as to the console.
-    Without it nothing changes."""
+    SPEC28 package 7 adds, in desktop mode only: ``POST /api/alive`` and ``server.heard`` (when
+    a page was last heard from), ``POST /api/open-folder`` (the dict's ``logs_folder`` and
+    ``open_folder``, a callable that opens a folder; neither is sent to the page) and the error
+    texts that name the log (``error_text``). Without it nothing changes."""
     store = RunStore(runs_dir, worked_examples, engine, quiet, summarise)
     token = secrets.token_urlsafe(32)
     log = logging.getLogger('physicroll.band_app') if desktop is not None else None
     store.logger = log
+    store.desktop = desktop is not None
+    internal_text = error_text(INTERNAL_ERROR_TEXT, desktop is not None)
+    heard = Heard() if desktop is not None else None
     error_limit = ClientErrorLimit()
 
     def _client_error(raw, body_of):
@@ -964,7 +1012,25 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
 
     def _quit():
         server.shutdown()               # waits for serve_forever to return
-        store.stop()
+        store.stop(timeout=1)           # SPEC28 7.6: a run going is not waited for
+
+    def _open_folder(body):
+        """SPEC28 7.8: the word names the folder; nothing else is taken from the request."""
+        which = body.get('which')
+        if set(body) != {'which'} or not isinstance(which, str) or which not in OPEN_FOLDERS:
+            raise RequestError(400, OPEN_FOLDER_FORM_TEXT)
+        opener = desktop.get('open_folder')
+        folder = store.root if which == 'runs' else desktop.get('logs_folder')
+        if opener is None or folder is None:
+            raise RequestError(404, 'Unknown request.')
+        try:
+            opener(Path(folder))
+        except OSError as exc:
+            if log is not None:
+                log.warning('the %s folder could not be opened: %s', which, exc)
+            raise RequestError(500, OPEN_FOLDER_FAILED_TEXT.format(folder=folder))
+        log.info('the %s folder was opened from the page', which)
+        return {'ok': True, 'which': which}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = 'band-app'
@@ -1092,6 +1158,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 if parts == []:
                     self._send(200, page_html(token), 'text/html; charset=utf-8')
                     if log is not None:
+                        heard.mark()
                         log.info('page served (%s)', self.headers.get('User-Agent', '-')[:160])
                     return
                 if parts == ['app.js']:
@@ -1107,6 +1174,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     raise RequestError(404, 'Unknown page.')
                 if not self._token_ok():
                     raise RequestError(403, TOKEN_TEXT, code='token')
+                if heard is not None:
+                    heard.mark()
                 if parts == ['api', 'meta']:
                     self._json(200, page_meta(store, desktop))
                 elif parts == ['api', 'runs']:
@@ -1136,7 +1205,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 self._error(exc)
             except Exception:
                 store.log_exception()
-                self._json(500, {'error': {'text': INTERNAL_ERROR_TEXT}})
+                self._json(500, {'error': {'text': internal_text}})
 
         def _limit(self):
             """``?limit=`` of the run list (SPEC28 4.7): 1 to 1000, by default 100."""
@@ -1172,6 +1241,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     raise early
                 if not self._token_ok():
                     raise RequestError(403, TOKEN_TEXT, code='token')
+                if heard is not None:
+                    heard.mark()
                 if len(parts) < 2 or parts[0] != 'api':
                     raise RequestError(404, 'Unknown request.')
                 if parts == ['api', 'client-error']:     # SPEC28 5.1: at most 4 KiB
@@ -1215,13 +1286,17 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     quit_requested.set()
                     self._json(200, {'ok': True, 'unfinished_runs': len(busy)})
                     threading.Thread(target=_quit, name='band-app-quit', daemon=True).start()
+                elif parts == ['api', 'alive'] and desktop is not None:
+                    self._json(200, {'ok': True})          # SPEC28 7.3: heard (above)
+                elif parts == ['api', 'open-folder'] and desktop is not None:
+                    self._json(200, _open_folder(body))
                 else:
                     raise RequestError(404, 'Unknown request.')
             except RequestError as exc:
                 self._error(exc)
             except Exception:
                 store.log_exception()
-                self._json(500, {'error': {'text': INTERNAL_ERROR_TEXT}})
+                self._json(500, {'error': {'text': internal_text}})
 
         def _start(self, body):
             preset = store.preset(body)
@@ -1350,6 +1425,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
     server.token = token
     server.desktop = desktop
     server.quit_requested = quit_requested
+    server.heard = heard
     return server
 
 

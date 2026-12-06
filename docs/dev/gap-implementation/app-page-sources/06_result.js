@@ -81,6 +81,11 @@
       list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
   }
 
+  // SPEC28 7.8, 7.9: in the installed program an error text that names the log has the button
+  // that opens the log folder (the app opens it; the page sends only the word "logs")
+  function logButton(text) {
+    return M.desktop && /"Open the log folder"/.test(text || '') ? '<button type="button" class="btn" data-open-folder="logs">Open the log folder</button> ' : '';
+  }
   function renderFailed(st) {
     var run = st.run, e = run.error || {text: 'The run did not finish.'};
     var q = e.question && Q[e.question];
@@ -88,7 +93,7 @@
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
       (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
-      '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
+      logButton(e.text) + '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
       '<button type="button" class="btn" data-rerun="' + run.id + '" data-profile="' + run.profile + '">Run the same inputs again</button></section></div>';
   }
 
@@ -559,7 +564,9 @@
     // SPEC28 4.2: a list that could not be read is never shown as "No runs yet"; 4.7 (O10): the
     // newest 100 runs, with the total
     var more = isNum(S.runsTotal) && S.runsTotal > S.runs.length;
-    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2 id="drawer-h">Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
+    // SPEC28 7.8: in the installed program, two small buttons open its runs and log folders
+    var folders = M.desktop ? '<p class="folders"><button type="button" class="btn small" data-open-folder="runs">Open the runs folder</button><button type="button" class="btn small" data-open-folder="logs">Open the log folder</button></p>' : '';
+    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2 id="drawer-h">Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' + folders +
       (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
       (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
         (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +

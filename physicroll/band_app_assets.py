@@ -920,6 +920,17 @@ details.inline>summary{padding-top:8px;padding-bottom:8px}
 .addon-index a,.endsref a{padding:8px 0}
 .takeaway,.askbtns,.pbtns{gap:.6rem}
 }
+/* SPEC28 package 7: the installed program. "Quit the app" is a quiet button at the end of the
+   top bar; the version is a small line at the foot of every screen; the two folder buttons of
+   "Previous runs" are small; the stopped page is one calm card */
+.topbar .quitbtn{background:none;border-color:transparent;color:var(--soft)}
+.topbar .quitbtn:hover{border-color:var(--line);color:var(--ink)}
+.appfoot{max-width:1180px;margin:0 auto;padding:4px 16px 18px;color:var(--soft);font-size:.78rem;text-align:center}
+.drawer .folders{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .7rem}
+.btn.small{min-height:34px;padding:.2rem .6rem;font-size:.85rem}
+.stopped{max-width:640px;margin:2rem auto 0;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--card)}
+.stopped h2{margin-top:0}
+@media print{.appfoot{padding:0}}
 '''
 
 APP_JS = r''''use strict';
@@ -1089,6 +1100,7 @@ APP_JS = r''''use strict';
   var CONN = {down: false, restarted: false, tries: 0, timer: null, probing: false, then: {}};
   function retryDelay(n) { return [1000, 2000, 4000, 8000][n] || 15000; }
   function connLost() {
+    if (S.stopped) { return; }                // SPEC28 7.2: the app was quit from this page
     if (!CONN.down) { CONN.down = true; CONN.tries = 0; paintConn(); paintMark(); }
     if (!CONN.timer && !CONN.probing) { CONN.timer = setTimeout(probe, retryDelay(CONN.tries)); }
   }
@@ -1127,7 +1139,7 @@ APP_JS = r''''use strict';
     return m && m.reloaded && isNum(m.reloaded.at) ? m.reloaded : null;
   }
   function tokenRefused() {
-    if (!CONN.reloading) {
+    if (!CONN.reloading && !S.stopped) {
       CONN.reloading = true;
       var last = reloadMark(), kept = false;
       if (!last || Date.now() - last.at > 10000) {
@@ -3032,6 +3044,11 @@ APP_JS = r''''use strict';
       list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
   }
 
+  // SPEC28 7.8, 7.9: in the installed program an error text that names the log has the button
+  // that opens the log folder (the app opens it; the page sends only the word "logs")
+  function logButton(text) {
+    return M.desktop && /"Open the log folder"/.test(text || '') ? '<button type="button" class="btn" data-open-folder="logs">Open the log folder</button> ' : '';
+  }
   function renderFailed(st) {
     var run = st.run, e = run.error || {text: 'The run did not finish.'};
     var q = e.question && Q[e.question];
@@ -3039,7 +3056,7 @@ APP_JS = r''''use strict';
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
       (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
-      '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
+      logButton(e.text) + '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
       '<button type="button" class="btn" data-rerun="' + run.id + '" data-profile="' + run.profile + '">Run the same inputs again</button></section></div>';
   }
 
@@ -3510,7 +3527,9 @@ APP_JS = r''''use strict';
     // SPEC28 4.2: a list that could not be read is never shown as "No runs yet"; 4.7 (O10): the
     // newest 100 runs, with the total
     var more = isNum(S.runsTotal) && S.runsTotal > S.runs.length;
-    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2 id="drawer-h">Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
+    // SPEC28 7.8: in the installed program, two small buttons open its runs and log folders
+    var folders = M.desktop ? '<p class="folders"><button type="button" class="btn small" data-open-folder="runs">Open the runs folder</button><button type="button" class="btn small" data-open-folder="logs">Open the log folder</button></p>' : '';
+    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2 id="drawer-h">Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' + folders +
       (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
       (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
         (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
@@ -5252,7 +5271,7 @@ APP_JS = r''''use strict';
       }
       // SPEC28 4.7: a run that is not in the runs folder (deleted here or in another window)
       if (r.status === 404) { S.poll = null; renderGone(false); return; }
-      if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'This run cannot be opened.') + '</p><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
+      if (r.status !== 200) { var et = (r.data.error || {}).text || 'This run cannot be opened.'; app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc(et) + '</p>' + logButton(et) + '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
       var st = r.data, run = st.run;
       pollTrouble(null);
       S.run = run;
@@ -5467,7 +5486,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -5513,6 +5532,8 @@ APP_JS = r''''use strict';
       if (d.drawer === '1') { S.drawer = true; refreshRuns(); } else { closeDrawer(); }
     }
     else if (d.trywhatif) { tryWhatIf(); }
+    else if (d.quit) { quitApp(t); }
+    else if (d.openFolder) { openFolder(d.openFolder, t); }
     else if (d.wstep) {
       var inp = document.getElementById('wi-' + d.wstep); var v = Number(inp.value) + Number(d.d);
       inp.value = Math.round(v * 1000) / 1000; S.whatif = S.whatif || {}; S.whatif[d.wstep] = Number(inp.value);
@@ -5647,7 +5668,7 @@ APP_JS = r''''use strict';
       '<p>' + esc(run.summary_error) + '</p><p class="screening-note">A screening result from a model that has not been compared with plant data, not a finding.</p>' +
       '<div class="takeaway">' + (run.report_available !== false ? '<button type="button" class="btn primary" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button>' +
-      '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+      logButton(run.summary_error) + '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
   }
 
   // SPEC28 package 3 (L-APP-21): a stored run whose summary was made by another version of the
@@ -6216,14 +6237,82 @@ APP_JS = r''''use strict';
     S.resizeT = setTimeout(function () { S.dwFix = null; if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
   });
 
+  // ------------------------------------------------------------------ the installed program (SPEC28 package 7)
+  // 7.2: "Quit the app" (desktop mode only). With a run waiting or running it asks first; then
+  // POST /api/quit and the page says the app has stopped. A reply that never comes is taken as
+  // stopped too (the app may have gone before it answered).
+  var QUIT_ASK = 'A run is going. Quitting stops it; it will be listed as interrupted.';
+  function quitApp(btn) {
+    if (S.stopped || S.quitting) { return; }
+    S.quitting = true;
+    api('GET', '/api/runs').then(function (r) {
+      var going = Object.keys(S.active).length > 0 || (r.status === 200 && (r.data.runs || []).some(function (m) { return m.status === 'queued' || m.status === 'running'; }));
+      return going ? askFirst(QUIT_ASK, 'Quit the app', 'Keep it running', btn) : true;
+    }).then(function (ok) {
+      if (!ok) { S.quitting = false; return null; }
+      return api('POST', '/api/quit', {}).then(function (r) {
+        S.quitting = false;
+        if (r.status === 200 || r.status === 0) { renderStopped(r.status === 200 ? r.data.unfinished_runs : 0); }
+        else { alertBox((r.data.error || {}).text || 'The app could not be stopped.'); }
+      });
+    }).catch(function (err) { S.quitting = false; pageFailed(err); });
+  }
+  function renderStopped(unfinished) {
+    S.stopped = true;
+    stopPoll(); holdCheck();
+    if (watchT) { clearInterval(watchT); watchT = null; }
+    if (ALIVE.timer) { clearInterval(ALIVE.timer); ALIVE.timer = null; }
+    if (CONN.timer) { clearTimeout(CONN.timer); CONN.timer = null; }
+    CONN.down = false; CONN.then = {};
+    S.drawer = false; renderDrawer(); hideNote();
+    ['connbar', 'errbar'].forEach(function (id) { var n = document.getElementById(id); if (n) { n.remove(); } });
+    document.querySelectorAll('.topbar button, .topbar .runmark').forEach(function (n) { n.remove(); });
+    document.title = 'The app has stopped';
+    app.innerHTML = '<div class="wrap"><section class="card stopped" role="status"><h2 tabindex="-1" id="stopped-h">The app has stopped.</h2>' +
+      '<p>You can close this window.</p>' + (unfinished > 0 ? '<p class="small soft">The run that was going is listed as interrupted when you start the app again.</p>' : '') + '</section></div>';
+    var h = document.getElementById('stopped-h'); if (h) { h.focus({preventScroll: true}); }
+    window.scrollTo(0, 0);
+  }
+  // 7.8: "Open the runs folder", "Open the log folder": the app opens its own folder
+  function openFolder(which, btn) {
+    if (which !== 'runs' && which !== 'logs') { return; }
+    btn.disabled = true;
+    api('POST', '/api/open-folder', {which: which}).then(function (r) {
+      btn.disabled = false;
+      if (r.status === 200) { announce(which === 'runs' ? 'The runs folder was opened.' : 'The log folder was opened.'); }
+      else { alertBox((r.data.error || {}).text || 'The folder could not be opened.'); }
+    }).catch(pageFailed);
+  }
+  // 7.3: while this page is open it tells the app every 30 s (the app stops by itself after 15
+  // minutes without a page and without a run)
+  var ALIVE = {ms: 30000, timer: null};
+  function startAlive() {
+    if (ALIVE.timer) { return; }
+    ALIVE.timer = setInterval(function () { if (!S.stopped && !CONN.restarted) { api('POST', '/api/alive', {}).catch(pageFailed); } }, ALIVE.ms);
+  }
+  // 7.7: the version at the foot of every screen
+  function versionLine() {
+    var pkg = (M.engine || {}).package || '', d = M.desktop;
+    if (!d) { return pkg === 'source checkout' ? 'physicroll, source checkout' : 'physicroll ' + pkg; }
+    var b = d.build || {}, bits = [];
+    if (b.commit && b.commit !== 'unknown') { bits.push('build ' + String(b.commit).slice(0, 7)); }
+    if (b.build_date) { bits.push(String(b.build_date).slice(0, 10)); }
+    return 'Band Screening ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+  }
+
   // ------------------------------------------------------------------ start
   function topbar() {
     var bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
+      (M.desktop ? '<button type="button" class="btn quitbtn" data-quit="1">Quit the app</button>' : '') +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';
     document.body.insertBefore(bar, app);
+    var foot = document.createElement('footer');
+    foot.className = 'appfoot'; foot.textContent = versionLine();
+    document.body.insertBefore(foot, app.nextSibling);
+    if (M.desktop) { startAlive(); }
     // SPEC28 4.1, 4.2: the connection bar (hidden while the app answers)
     var conn = document.createElement('div');
     conn.id = 'connbar'; conn.className = 'connbar'; conn.setAttribute('role', 'status'); conn.hidden = true;

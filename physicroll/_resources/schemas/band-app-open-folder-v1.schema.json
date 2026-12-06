@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-open-folder-v1.schema.json",
+  "title": "Band app open a folder (POST /api/open-folder)",
+  "description": "The answer to \"Open the runs folder\" and \"Open the log folder\" (SPEC28 package 7, 7.8): the body names the folder by a word only ({\"which\": \"runs\"} or {\"which\": \"logs\"}; the app maps the word to its own folder and never takes a path from the page); ok true and the word when the folder was handed to the computer's file manager; or a refusal with a plain message: 400 for any other body, 500 when the folder could not be opened (the message says where it is), 404 in developer mode, 415 for a body that is not JSON, 403 for a wrong host, origin or token. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "which"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "which": {
+          "enum": [
+            "runs",
+            "logs"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "question": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "code": {
+              "enum": [
+                "token"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

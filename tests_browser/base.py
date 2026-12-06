@@ -104,6 +104,7 @@ def _checked(test):
 class BrowserCase(unittest.TestCase):
     """One app server and one browser per class; a new context and page per test."""
     engine_demo = 'bearing-order-demo'    # the committed result the gate engine answers with
+    desktop = None                        # SPEC28 package 7: a dict starts the app in desktop mode
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
@@ -141,7 +142,7 @@ class BrowserCase(unittest.TestCase):
     def start_server(cls, port=0):
         cls.server = band_app.make_server(cls.root, port,
                                           worked_examples=fixtures.worked_examples(),
-                                          engine=cls.gate, quiet=True)
+                                          engine=cls.gate, quiet=True, desktop=cls.desktop)
         cls.server.hold = {}             # path pattern -> threading.Event (see hold_route)
         base = cls.server.RequestHandlerClass
 

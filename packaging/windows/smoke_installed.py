@@ -1,4 +1,4 @@
-"""Smoke test of the frozen band app (SPEC28 package 1), standard library only.
+"""Smoke test of the frozen band app (SPEC28 packages 1 and 7), standard library only.
 
     python packaging/windows/smoke_installed.py --installer band-screening-setup-X.exe
     python packaging/windows/smoke_installed.py --program dist/BandScreening/BandScreening
@@ -7,8 +7,8 @@ With ``--installer`` (Windows) the installer is run silently for the current use
 temporary folder, the installed program is tested and then uninstalled silently. With
 ``--program`` an already built or installed program is tested (the local check on Linux; no
 install, uninstall or Edge there). Every check prints one numbered line that says what it found;
-the asserted checks (S1 to S7 and S9, plus the installer's own steps) fail the script; the Edge
-trial (S8) is recorded only and never does.
+the asserted checks (S1 to S7, S9 to S11, plus the installer's own steps) fail the script; the
+Edge trial (S8) and the last port (S10b) are recorded only and never do.
 
   S1  starts with --window none --port <free> --runs-dir <temp>; GET / within 15 s; start time
   S2  /api/meta: engine.package is the stamped version; the ten worked examples are offered;
@@ -28,8 +28,21 @@ trial (S8) is recorded only and never does.
       processes running from the program folder before, the exit code and the log are printed
   S8  (recorded) the Edge trial: --window edge; Edge found; its window process alive; the page
       served to it; after the Edge process tree is ended, the app stops by itself
-  S9  quit during a run: the program exits, no process of it is left 10 s later (its pool
-      workers are ended), and the next start lists the run as interrupted
+  S9  quit during a run: the program exits within 5 s (package 1 measured 5.5 s), no process
+      of it is left 10 s later (its pool workers are ended), and the next start lists the run
+      as interrupted
+  S9b the program killed during a run (only the program, not its process tree): 10 s later no
+      process of it is left, its pool workers ended by its job object (asserted on Windows;
+      recorded elsewhere, where there is no job object)
+  S10 a second start on the same data folder: it ends by itself (exit code 0) after finding the
+      first one; one process of the program; the lock file names the first (its process id
+      and port); the log says "already running at <the first's address>"; the first answers
+  S10b (recorded) two starts without --port, one after the other: the second takes the port of
+      the first again (settings.json "last_port", SPEC28 7.5)
+  S11 (with --update-installer) an installer of a higher AppVersion run over the installed
+      program, silently and without /DIR: exit code 0; the same program folder (one
+      uninstaller); the uninstall entry shows the new version; the data folder kept; the
+      program starts and lists the run made in S3 as done
 
 ``--data-home DIR`` points the program's data folder at DIR (sets LOCALAPPDATA on Windows,
 XDG_DATA_HOME elsewhere, for the program only); without it the real one is used. ``--out DIR``
@@ -112,6 +125,28 @@ def mb(n):
     return f'{n / 1e6:.1f} MB'
 
 
+LOCK_NAME = 'app.lock'                   # physicroll.band_desktop.LOCK_NAME (tested)
+LOCK_LINE_BYTES = 1024                  # physicroll.band_desktop.LOCK_LINE_BYTES (tested)
+QUIT_IN_RUN_LIMIT_S = 5                 # SPEC28 7.6: a quit during a run (A7: 5.5 s before)
+
+
+def lock_line(data):
+    """The JSON line of the program's lock file (a dict, or None)."""
+    try:
+        with open(Path(data) / LOCK_NAME, 'rb') as f:
+            got = json.loads(f.read(LOCK_LINE_BYTES).decode('utf-8').strip() or 'null')
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    return got if isinstance(got, dict) else None
+
+
+def settings_of(data):
+    try:
+        return json.loads((Path(data) / 'settings.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
 def data_folder(data_home):
     if WINDOWS:
         base = data_home or os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local'
@@ -130,12 +165,16 @@ def child_env(data_home):
 class App:
     """One start of the program and its HTTP interface."""
 
-    def __init__(self, program, args, env, out):
-        self.port = free_port()
-        self.base = f'127.0.0.1:{self.port}'
-        self.console = open(Path(out) / f'console-{self.port}.txt', 'w', encoding='utf-8')
+    def __init__(self, program, args, env, out, data=None):
+        """``data``: the data folder; given, no --port is passed and the port is read from the
+        program's lock file once it is written (SPEC28 7.5)."""
+        self.data = data
+        self.port = None if data is not None else free_port()
+        label = self.port if self.port is not None else f'auto-{time.time_ns()}'
+        self.console = open(Path(out) / f'console-{label}.txt', 'w', encoding='utf-8')
         self.t0 = time.monotonic()
-        self.proc = subprocess.Popen([str(program), '--port', str(self.port)] + list(args),
+        port_args = ['--port', str(self.port)] if self.port is not None else []
+        self.proc = subprocess.Popen([str(program)] + port_args + list(args),
                                      env=env, cwd=tempfile.gettempdir(),
                                      stdin=subprocess.DEVNULL, stdout=self.console,
                                      stderr=subprocess.STDOUT)
@@ -166,6 +205,13 @@ class App:
         while time.monotonic() - self.t0 < limit:
             if self.proc.poll() is not None:
                 return None
+            if self.port is None:
+                line = lock_line(self.data) or {}
+                if line.get('pid') == self.proc.pid and line.get('port'):
+                    self.port = line['port']
+                else:
+                    time.sleep(0.05)
+                    continue
             try:
                 status, _, page = self.request('GET', '/', timeout=2)
             except OSError:
@@ -376,7 +422,7 @@ def main_checks(program, args, data, runs, out):
         R.line('S1', False, f'GET / did not answer within {START_LIMIT_S} s (exit code '
                             f'{app.proc.poll()})')
         app.kill()
-        return
+        return None
     R.line('S1', True, f'started, front page answered after {started:.2f} s on port '
                        f'{app.port}, pid {app.proc.pid}; session token found: '
                        f'{app.token is not None}')
@@ -444,6 +490,7 @@ def main_checks(program, args, data, runs, out):
         trace = 'Traceback' in text
         R.line('S6', start_line and not trace, f'log {path}: {len(text)} characters; start '
                                                f'line: {start_line}; traceback: {trace}')
+    return run_id
 
 
 def default_runs_check(program, args, data, out):
@@ -506,8 +553,8 @@ def quit_during_run(program, args, runs, data, out):
         again.wait_exit(QUIT_LIMIT_S)
     again.kill()
     left = left_at[LEFT_AFTER_S]
-    ok = (st == 200 and code is not None and len(kids) >= 2 and not left
-          and shown is not None and shown[0] == 'interrupted')
+    ok = (st == 200 and code is not None and exit_s <= QUIT_IN_RUN_LIMIT_S and len(kids) >= 2
+          and not left and shown is not None and shown[0] == 'interrupted')
     R.line('S9', ok, f'quit during a run ({len(kids)} pool children running): quit {st} {body}; '
                      f'program exit code {code} after {exit_s:.1f} s; processes of the program '
                      f'left after its exit: '
@@ -516,7 +563,103 @@ def quit_during_run(program, args, runs, data, out):
                      + f'; log: {ended[-1] if ended else "(no line)"}; next start lists the '
                        f'run as: {shown}')
     R.fact('quit_during_run_left', len(left))
+    R.fact('quit_during_run_exit_s', round(exit_s, 1))
     kill_program(program)
+
+
+def killed_during_run(program, args, runs, data, out):
+    """S9b: the program is killed (not its process tree) while its pool computes: on Windows
+    its job object ends the workers with it (SPEC28 7.6)."""
+    app = App(program, ['--window', 'none', '--runs-dir', str(runs)], child_env(args.data_home),
+              out)
+    if app.wait_page(START_LIMIT_S) is None:
+        R.line('S9b', False, 'the program did not start')
+        app.kill()
+        return
+    _, log_text = read_log(data)
+    joined = 'the pool workers end with the program (job object)' in (log_text or '')
+    st, meta = app.json('GET', '/api/meta')
+    p = next(x for x in meta['presets'] if x['id'] == RUN_EXAMPLE)
+    answers = dict(p['answers'], way_in=p.get('way_in') or 'causes')
+    app.json('POST', '/api/runs', {'preset': RUN_EXAMPLE, 'profile': 'quick',
+                                   'answers': answers})
+    t0, kids = time.monotonic(), []
+    while time.monotonic() - t0 < 90:
+        table = processes(Path(program).name)
+        kids = [k for k in descendants(table, app.proc.pid) if not is_helper(table[k])]
+        if len(kids) >= 2:
+            break
+        time.sleep(0.5)
+    if WINDOWS:
+        r = subprocess.run(['taskkill', '/PID', str(app.proc.pid), '/F'], capture_output=True,
+                           text=True)
+        how = f'taskkill /F (no /T) exit {r.returncode}'
+    else:
+        os.kill(app.proc.pid, 9)
+        how = 'SIGKILL'
+    code = app.wait_exit(QUIT_LIMIT_S)
+    time.sleep(LEFT_AFTER_S)
+    left = sorted(set(program_processes(program)) - {app.proc.pid})
+    ok = len(kids) >= 2 and code is not None and not left
+    R.line('S9b', ok if WINDOWS else None,
+           f'program killed during a run ({len(kids)} pool children running; {how}); exit code '
+           f'{code}; job object joined (log): {joined}; processes of the program left '
+           f'{LEFT_AFTER_S} s later: {len(left)}' + (f' {left}' if left else ''))
+    R.fact('killed_during_run_left', len(left))
+    app.kill()
+    kill_program(program)
+    t0 = time.monotonic()                # without a job object (not Windows) they were left
+    while program_processes(program) and time.monotonic() - t0 < 20:
+        time.sleep(0.25)
+
+
+def second_start(program, args, runs, data, out):
+    """S10: a second start finds the first and ends; S10b: the last port is taken again."""
+    env = child_env(args.data_home)
+    first = App(program, ['--window', 'none', '--runs-dir', str(runs)], env, out)
+    if first.wait_page(START_LIMIT_S) is None:
+        R.line('S10', False, 'the first start did not answer')
+        first.kill()
+        return
+    _, before = read_log(data)
+    mark = len(before or '')
+    line = lock_line(data)
+    earlier = set(program_processes(program)) - {first.proc.pid}   # none expected
+    second = App(program, ['--window', 'none', '--runs-dir', str(runs)], env, out)
+    t0 = time.monotonic()
+    code = second.wait_exit(40)
+    took = time.monotonic() - t0
+    procs = {p: i for p, i in program_processes(program).items()
+             if not is_helper(i) and p not in earlier}
+    answers = first.request('GET', '/', timeout=5)[0] == 200
+    _, text = read_log(data)
+    said = f'already running at http://127.0.0.1:{first.port}/' in (text or '')[mark:]
+    after = lock_line(data)
+    ok = (code == 0 and sorted(procs) == [first.proc.pid] and answers and said
+          and line == after and (line or {}).get('pid') == first.proc.pid
+          and (line or {}).get('port') == first.port)
+    R.line('S10', ok, f'second start: exit code {code} after {took:.1f} s; processes of the '
+                      f'program: {len(procs)} (the first is pid {first.proc.pid}); the first '
+                      f'answers: {answers}; lock line {line} (unchanged: {line == after}); log '
+                      f'"already running at" the first: {said}'
+                      + (f'; left from before, not counted: {sorted(earlier)}' if earlier else ''))
+    second.kill()
+    first.quit()
+    first.wait_exit(QUIT_LIMIT_S)
+    first.kill()
+    kill_program(program)
+    ports = []
+    for _ in range(2):                  # SPEC28 7.5: started without --port, one after the other
+        app = App(program, ['--window', 'none', '--runs-dir', str(runs)], env, out, data=data)
+        if app.wait_page(START_LIMIT_S) is not None:
+            ports.append(app.port)
+            app.quit()
+        app.wait_exit(QUIT_LIMIT_S)
+        app.kill()
+    kill_program(program)
+    R.line('S10b', None, f'two starts without --port: ports {ports}; the same port again: '
+                         f'{len(ports) == 2 and ports[0] == ports[1]}; settings.json '
+                         f'{settings_of(data)}')
 
 
 EDGE_STARTED = re.compile(r'window: Edge app window started, pid (\d+), path (.*)')
@@ -698,15 +841,56 @@ def install(installer, target, out):
     return exe if ok else None
 
 
-def uninstall_key():
+def uninstall_key(value='DisplayName'):
     try:
         import winreg
         path = (r'Software\Microsoft\Windows\CurrentVersion\Uninstall' + '\\' + APP_ID
                 + '_is1')
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as k:
-            return winreg.QueryValueEx(k, 'DisplayName')[0]
+            return winreg.QueryValueEx(k, value)[0]
     except OSError:
         return None
+
+
+def update_install(update, target, program, args, runs, run_id, data, out):
+    """S11: install a higher AppVersion over the installed program (SPEC28 7, the update path):
+    the program folder is the same, the runs and the data folder stay, the run made in S3 is
+    listed."""
+    before_version = uninstall_key('DisplayVersion')
+    data_before = sorted(str(p.relative_to(data)) for p in data.rglob('*')
+                         if 'edge-profile' not in p.parts) if data.is_dir() else []
+    settings_before = settings_of(data)
+    t0 = time.monotonic()
+    r = subprocess.run([str(update), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER',
+                        '/NORESTART', '/SP-', f'/LOG={Path(out) / "update.log"}'],
+                       capture_output=True, timeout=600)
+    took = time.monotonic() - t0
+    after_version = uninstall_key('DisplayVersion')
+    uninstallers = sorted(p.name for p in Path(target).glob('unins*.exe'))
+    exe_ok = Path(program).is_file()
+    data_after = sorted(str(p.relative_to(data)) for p in data.rglob('*')
+                        if 'edge-profile' not in p.parts) if data.is_dir() else []
+    kept = set(data_before) <= set(data_after) and settings_of(data) == settings_before
+    listed = None
+    app = App(program, ['--window', 'none', '--runs-dir', str(runs)], child_env(args.data_home),
+              out)
+    if app.wait_page(START_LIMIT_S) is not None:
+        st, out_runs = app.json('GET', '/api/runs')
+        run = next((x for x in out_runs.get('runs', []) if x.get('id') == run_id), None)
+        listed = run and run.get('status')
+        app.quit()
+        app.wait_exit(QUIT_LIMIT_S)
+    app.kill()
+    kill_program(program)
+    ok = (r.returncode == 0 and exe_ok and uninstallers == ['unins000.exe']
+          and after_version != before_version and kept and run_id is not None
+          and listed == 'done')
+    R.line('S11', ok, f'install over the old: {Path(update).name} exit {r.returncode} in '
+                      f'{took:.1f} s; uninstall entry version {before_version!r} -> '
+                      f'{after_version!r}; program in the same folder: {exe_ok}; uninstallers '
+                      f'{uninstallers}; data folder and settings kept: {kept}; the run of S3 '
+                      f'({run_id}) listed as: {listed}')
+    show_log(Path(out) / 'update.log', 6 if ok else 30)
 
 
 def uninstall(target, data, runs, out):
@@ -756,6 +940,9 @@ def summary_markdown(args):
                             ('pool_children_peak', 'pool children at one time', str),
                             ('pool_children_worked', 'pool children that computed', str),
                             ('quit_during_run_left', 'processes left after quit in a run', str),
+                            ('quit_during_run_exit_s', 'quit during a run: exit after (s)', str),
+                            ('killed_during_run_left', 'processes left after a kill in a run',
+                             str),
                             ('edge', 'Edge trial', str)):
         if key in f:
             lines.append(f'| {label} | {fmt(f[key])} |')
@@ -773,6 +960,8 @@ def main():
     parser.add_argument('--out', type=Path, default=Path('smoke-out'))
     parser.add_argument('--no-edge', action='store_true', help='skip the Edge trial')
     parser.add_argument('--build-seconds', default=None)
+    parser.add_argument('--update-installer', type=Path, default=None,
+                        help='an installer of a higher AppVersion, for S11 (Windows)')
     args = parser.parse_args()
     args.out = args.out.resolve()           # absolute: the uninstaller runs from another folder
     args.out.mkdir(parents=True, exist_ok=True)
@@ -799,13 +988,21 @@ def main():
             words = {2: 'Windows GUI: no console window', 3: 'console'}.get(sub, 'other')
             R.line('S4', sub == 2, f'PE subsystem {sub} ({words})')
         try:
-            main_checks(program, args, data, runs, args.out)
+            run_id = main_checks(program, args, data, runs, args.out)
             default_runs_check(program, args, data, args.out)
             quit_during_run(program, args, runs, data, args.out)
+            killed_during_run(program, args, runs, data, args.out)
+            second_start(program, args, runs, data, args.out)
             if not args.no_edge:
                 edge_trial(program, args, runs, data, args.out)
             if target is not None:
                 while_running(program, args, runs, target, args.installer.resolve(), args.out)
+                if args.update_installer is not None:
+                    update_install(args.update_installer.resolve(), target, program, args,
+                                   runs, run_id, data, args.out)
+                else:
+                    R.line('S11', False, 'no --update-installer given: install over the old '
+                                         'not tried')
         except Exception as exc:        # noqa: BLE001 report, then clean up
             R.line('X', False, f'the smoke test stopped: {exc!r}')
         finally:

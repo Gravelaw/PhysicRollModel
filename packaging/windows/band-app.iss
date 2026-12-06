@@ -52,7 +52,10 @@ CloseApplications=yes
 ; first; silently (/SUPPRESSMSGBOXES) they stop with an exit code other than 0 and leave the
 ; installed program as it is.
 AppMutex=BandScreening-2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA
-; Signing (package 7): define a sign tool named "signtool" in the build and remove the ";"
+; Signing (SPEC28 7.11, switched off for the pilot): not wired yet. packaging/README.md,
+; "Signing (not switched on)", says what is to be added: a sign tool named "signtool" given to
+; ISCC (/S"signtool=...") by the workflow step behind vars.SIGN_WINDOWS == 'true', and then
+; these two lines without their ";"
 ; SignTool=signtool $f
 ; SignedUninstaller=yes
 

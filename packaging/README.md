@@ -1,6 +1,6 @@
 # Building the frozen band app and its Windows installer
 
-SPEC28 package 1. The installed program is today's band app (`physicroll.band_app`) started by
+SPEC28 packages 1 and 7. The installed program is today's band app (`physicroll.band_app`) started by
 `physicroll.band_desktop` and frozen with PyInstaller (a folder build, Python 3.12, no console
 window), wrapped in an Inno Setup installer that installs for the current user only (no
 administrator rights). `python -m physicroll.band_app`, the launch scripts and the wheel are
@@ -22,14 +22,28 @@ unchanged; the build tools are never a dependency of the wheel.
 
 The workflow `Windows app` runs on every pull request, on a push to `main`, `dev/**` or
 `claude/**` that touches one of the files above (or `band_app.py`, `band_app_assets.py`,
-`pyproject.toml`), and by hand (`workflow_dispatch`). One job on `windows-latest`: a clean venv
-with the pinned tools, `build_info.py`, PyInstaller, Inno Setup (`ISCC.exe` from the runner
-image, found on `PATH`, through its uninstall registry key or in `Program Files (x86)\Inno Setup
-6`; installed with Chocolatey at version 6.7.1 only if absent), then `smoke_installed.py
---installer`, which installs silently into a temporary folder, runs the checks S1 to S9 and
-uninstalls. The installer is kept as the artifact `band-screening-setup-<version>-<commit>`
-(90 days); the logs, the PyInstaller warnings file and the folder listing as
-`frozen-app-diagnostics`. Sizes and times are in the job summary.
+`pyproject.toml`), on a version tag `v<version>` (SPEC28 7.10; the job fails unless the tag is
+`v` followed by the version in `pyproject.toml`) and by hand (`workflow_dispatch`). One job on
+`windows-latest`: a clean venv with the pinned tools, `build_info.py`, PyInstaller, Inno Setup
+(`ISCC.exe` from the runner image, found on `PATH`, through its uninstall registry key or in
+`Program Files (x86)\Inno Setup 6`; installed with Chocolatey at version 6.7.1 only if absent),
+which compiles the installer and a second one of the same program with the higher `AppVersion`
+`<version>+s11` (for check S11 only; never kept), then `smoke_installed.py --installer
+--update-installer`, which installs silently into a temporary folder, runs the checks S1 to S11
+and uninstalls. The installer is kept as the artifact `band-screening-setup-<version>-<commit>`
+(`band-screening-setup-<version>` for a tag), 90 days; the logs, the PyInstaller warnings file
+and the folder listing as `frozen-app-diagnostics`. Sizes and times are in the job summary.
+
+What the smoke test asserts (each a numbered line in the log, `PASS`, `FAIL` or `INFO`; the last
+line is `RESULT: all asserted checks passed` or `RESULT: FAILED <checks>`): I1 the silent
+per-user install; S1 the start; S2 the version and the ten worked examples; S3 one worked example
+with its process pool; S4 no console window; S5 the quit; S6 the log; S1b the default runs
+folder; S9 a quit during a run (exit within 5 s, no process left, the run interrupted at the
+next start); S9b the program killed during a run (no process left: the job object); S10 a second
+start (it finds the first, ends with exit code 0, one process); I3 and S7a a re-install and an
+uninstall while the program runs (refused, program untouched); S11 the update (the higher
+version installed over the old in the same folder, the data folder and the run of S3 kept); S7
+the uninstall (program gone, runs kept). Recorded only: S8 the Edge window, S10b the last port.
 
 ## Locally on Windows
 
@@ -74,19 +88,60 @@ it; installing from a copy keeps the checkout clean.)
 - Data folder: `%LOCALAPPDATA%\Band Screening` on Windows (`$XDG_DATA_HOME/band-screening` or
   `~/.local/share/band-screening` elsewhere) with `runs\` (the default runs folder) and `logs\`
   (`band-app.log`, 1 MB × 5, and `crash.log`). The uninstaller leaves it as it is.
-- Options: `--runs-dir`, `--port` (default a free one), `--window auto|edge|browser|none`
-  (`auto` is the default browser until the Edge trial of SPEC28 package 1 has passed on the
-  runner and on a plant PC).
-- It stops through `POST /api/quit` (desktop mode only; the page has no button for it yet, that
-  is package 7), when the Edge app window closes (`--window edge`), or Ctrl-C / SIGTERM.
-- When it stops during a run it ends the run's pool workers first (they run from the program
-  folder and would hold its files); the next start lists that run as interrupted ("This run was
-  interrupted: the app was closed before it finished. Start it again.").
+- Options: `--runs-dir`, `--port` (default: the last port used, from `settings.json`, when it is
+  free, else a free one), `--window auto|edge|browser|none` (`auto`: `"window"` of
+  `settings.json` when it is `"edge"` or `"browser"`, else Edge in app mode when Edge is
+  installed, else the default browser; SPEC28 A7). Writing `{"window": "browser"}` into
+  `settings.json` is the way back to the browser on a computer where the Edge window does not
+  suit.
+- One instance per data folder: the program holds an operating-system lock on
+  `<data>\app.lock` and writes its process id, port and version into it. A second start reads
+  the port and asks it `GET /`; when the answer is the band app (status 200, `Server: band-app`)
+  it opens a window on that address and ends. A lock file whose lock is free (its program ended,
+  crashed or was killed) is simply taken. A lock still held by a program that does not answer as
+  the band app within 15 s is never taken: the second start writes an error to the log and ends
+  without opening anything.
+- It stops through "Quit the app" in its top bar (`POST /api/quit`), by itself when no page has
+  been heard from for 15 minutes and no run waits or runs (the page sends `POST /api/alive`
+  every 30 s), in Edge mode 10 s after the Edge window closed (once no run is going, and unless a
+  page was heard from since), or Ctrl-C / SIGTERM.
+- When it stops during a run it waits one second for the run store, then ends the run's pool
+  workers (they run from the program folder and would hold its files); the next start lists that
+  run as interrupted ("This run was interrupted: the app was closed before it finished. Start it
+  again."). On Windows the program is also in a job object that ends its pool workers whenever
+  the program ends, also when it is killed; the window it opened (Edge or the browser) and the
+  Explorer windows it opens are outside the job and stay open.
+- "Open the runs folder" and "Open the log folder" (in "Previous runs"; the log button also on
+  the error views that name the log) ask the program to open its own folder in Explorer
+  (`POST /api/open-folder` with `{"which": "runs"}` or `{"which": "logs"}`; never a path).
 - While it runs it holds a named mutex (`band_desktop.APP_MUTEX`, the installer's `AppMutex`):
   the installer and the uninstaller then ask the person to close it first; run silently, they
   stop without changing the installed program (smoke checks I3 and S7a).
 - If the engine's process pool cannot start, the run is computed in one process and the log says
   `process pool failed` (SPEC28 O7). The smoke test fails then.
+
+## Signing (not switched on)
+
+SPEC28 7.11 asks for a signing step behind `if: vars.SIGN_WINDOWS == 'true'`, using Azure
+Artifact Signing (formerly Trusted Signing) through its GitHub Action, and the `SignTool` line of
+`band-app.iss` used only then. It is **not written into the workflow**: the workflows of this
+repository use only actions already pinned in it, and the exact published name, version and
+inputs of that action could not be checked when package 7 was built (an unverified action name
+in a workflow is worse than none). To be added, when the owner's organisation has a signing
+account (SPEC28 O18):
+
+1. In `windows-app.yml`, after "Freeze with PyInstaller" and before "Compile the installer": a
+   step with `if: vars.SIGN_WINDOWS == 'true'` that signs `dist\BandScreening\BandScreening.exe`
+   with the signing action (its account, certificate profile and endpoint as repository
+   variables, its client secret as a repository secret), with a time stamp.
+2. In "Compile the installer": when `SIGN_WINDOWS` is on, pass ISCC a sign tool named
+   `signtool` (`/S"signtool=<the signing command> $f"`) and remove the `;` before `SignTool=` and
+   `SignedUninstaller=` in `band-app.iss`, so the installer and its uninstaller are signed too.
+3. After the smoke test: check the signatures (`Get-AuthenticodeSignature`) of the program, the
+   installer and the uninstaller, and fail the job on one that is not `Valid`.
+
+Until then the installer is unsigned: Windows may show "Windows protected your PC" (the guide,
+`docs/band-app.md` section 1, says what to do).
 
 ## Licences
 

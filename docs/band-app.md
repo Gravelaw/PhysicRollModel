@@ -26,8 +26,51 @@ trust level is never higher than "fair".
 
 ## 1. Starting it
 
-You need Python 3.10 or newer. Nothing else is installed: the app uses only the Python standard
-library and opens in the web browser you already have.
+On Windows 10 or 11 the app can be installed as a program (below, "Installing on Windows"); then
+no Python is needed. Otherwise you need Python 3.10 or newer. Nothing else is installed: the app
+uses only the Python standard library and opens in the web browser you already have.
+
+### Installing on Windows
+
+**Install (Windows 10 or 11).** Run `band-screening-setup-<version>.exe`. It installs for you
+only and does not ask for an administrator. While the installer is not signed, Windows may show
+"Windows protected your PC": choose "More info", then "Run anyway" (or ask your IT department to
+allow it). Start the app from the Start menu, "Band Screening". It opens in its own window (or
+in your browser) and runs on this computer only.
+
+**Your runs** are kept in `%LOCALAPPDATA%\Band Screening\runs`, and the app's log in
+`…\logs`. "Previous runs" has buttons that open both folders.
+
+**Update.** Run the newer installer; your runs stay. Quit the app first (the installer asks).
+
+**Remove.** Windows Settings, Apps, "Band Screening", Uninstall. Your runs, logs and settings
+stay in `%LOCALAPPDATA%\Band Screening`; delete that folder yourself if you no longer need them.
+
+**Stop the app.** "Quit the app" in the top bar. If you just close the window, the app stops by
+itself after 15 minutes without a page and without a run.
+
+More about the installed app:
+
+- **The window.** With Microsoft Edge on the computer (it is on every Windows 10 and 11) the app
+  opens in an Edge window of its own, without an address bar; without Edge, in your default
+  browser. Closing the Edge window stops the app 10 seconds later, or, if a run is going, once it
+  has finished. To use the default browser instead, write `{"window": "browser"}` into
+  `%LOCALAPPDATA%\Band Screening\settings.json`.
+- **Once at a time.** Starting the app while it runs opens a window on the app already running;
+  there is never a second one.
+- **"Quit the app"** stops it at once. With a run going it asks first ("A run is going.
+  Quitting stops it; it will be listed as interrupted."); the page then says "The app has
+  stopped. You can close this window." In the Python command (below) there is no such button:
+  Ctrl-C stops it, as before.
+- **The version** is the small line at the foot of every screen, for example "Band Screening
+  0.3.0 (build abc1234, 2026-12-20)"; with the Python command it names the package version only.
+- **The port.** The installed app uses the port it used last when it is free, so a page left open
+  finds it again after a restart.
+- It writes nothing outside `%LOCALAPPDATA%\Band Screening` (runs, logs, settings) and its
+  program folder (`%LOCALAPPDATA%\Programs\Band Screening`), and sends nothing anywhere
+  (register L-APP-16 to L-APP-18 and L-APP-27).
+
+### The Python command and the launchers
 
 **Double click**, in the repository folder:
 
@@ -837,8 +880,11 @@ higher?" lists the reasons for this case.
 
 ## 7. Where runs are kept
 
-Every run gets a folder under the runs folder (`band-app-runs` for the launchers), named by a
-random 32-character id:
+Every run gets a folder under the runs folder, named by a random 32-character id. The runs
+folder is `band-app-runs` for the launchers, the one named by `--runs-dir` for the Python
+command, and `%LOCALAPPDATA%\Band Screening\runs` for the installed app on Windows (its log is
+in `%LOCALAPPDATA%\Band Screening\logs`; "Previous runs" has the buttons "Open the runs folder"
+and "Open the log folder"; uninstalling the app keeps both):
 
 | File | What it is |
 |---|---|
@@ -888,6 +934,12 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **A page error report** (`POST /api/client-error`) goes through the same checks, is at most
   4 KiB, takes only the error's own words and where it happened (an unknown key is refused, so
   an answer cannot be sent in it), and stays on this computer: in the app's log or its window.
+- **The installed app's own routes** exist only in the installed app (desktop mode); the Python
+  command answers them "unknown": "Quit the app" (`POST /api/quit`), the page's heartbeat every
+  30 s (`POST /api/alive`) and "Open the runs folder" / "Open the log folder"
+  (`POST /api/open-folder`). Each goes through the same checks (address, origin, token, JSON
+  only). The folder is named by one word, `{"which": "runs"}` or `{"which": "logs"}`; the app
+  opens its own folder for it, and any other body is refused: no path comes from the page.
 
 ## 9. What it cannot tell you
 
@@ -943,8 +995,23 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **A run takes long.** Detailed runs can take a few minutes; use the quick run first. A run that
   has started cannot be stopped from the page: the engine runs inside the app, partly in helper
   processes, and has no safe point at which it could be ended without leaving those processes
-  or a half-written run behind. To end one, stop the app (Ctrl-C or close its window): the run
-  is then listed as "interrupted" when the app starts again, and nothing else is lost.
+  or a half-written run behind. To end one, stop the app (Ctrl-C or close its window; in the
+  installed app "Quit the app"): the run is then listed as "interrupted" when the app starts
+  again, and nothing else is lost.
+- **"Windows protected your PC"** (the installed app). The installer is not signed yet (register
+  L-APP-16): choose "More info", then "Run anyway", or ask your IT department to allow it. A
+  company policy may block it altogether; then IT has to allow it.
+- **Where are the logs?** The installed app writes its log to `%LOCALAPPDATA%\Band
+  Screening\logs\band-app.log` (five older files of 1 MB are kept beside it, and `crash.log`
+  for a hard crash). "Open the log folder" in "Previous runs", and on an error view that says
+  "The details are in the app's log", opens that folder. Nothing in it is sent anywhere; send it
+  yourself with a question if you want. The Python command writes its messages to the window it
+  was started from.
+- **The app is already running** (the installed app). Starting it again opens a window on the
+  app already running. If nothing opens, the running app did not answer within 15 seconds; its
+  log says "does not answer". Wait a minute and start it again; if that does not help, end
+  "BandScreening" in the Task Manager and start it again (a run it was computing is then listed
+  as interrupted). The installer, too, asks you to quit the app before it updates or removes it.
 - **The answers came back after a reload, or did not.** Answers not yet run are kept for the
   browser tab only; a closed tab, another browser, or session storage switched off starts empty.
   The app's address carries its port, so after the app was restarted on another port the earlier

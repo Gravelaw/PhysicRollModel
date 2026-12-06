@@ -1,9 +1,11 @@
 name: Windows app
 
-# SPEC28 package 1: today's band app frozen with PyInstaller (folder build, Python 3.12),
-# wrapped in an Inno Setup per-user installer, installed, smoke-tested and uninstalled on the
-# Windows runner. The installer is kept as a workflow artifact. packaging/README.md says how to
-# build the same locally.
+# SPEC28 packages 1 and 7: the band app frozen with PyInstaller (folder build, Python 3.12),
+# wrapped in an Inno Setup per-user installer, installed, smoke-tested (S1 to S11: see
+# packaging/windows/smoke_installed.py) and uninstalled on the Windows runner. The installer is
+# kept as a workflow artifact for 90 days. A tag v<version> (SPEC28 7.10) runs the same job as a
+# release build: it fails unless the tag is "v" + the version in pyproject.toml, and its
+# installer is named without the commit. packaging/README.md says how to build the same locally.
 
 on:
   pull_request:
@@ -12,6 +14,9 @@ on:
       - main
       - dev/**
       - claude/**
+    # SPEC28 7.10: a version tag (path filters do not apply to tags); no other tag runs this
+    tags:
+      - 'v[0-9]*'
     paths:
       - physicroll/band_desktop.py
       - physicroll/band_app.py
@@ -64,7 +69,17 @@ jobs:
           $short = $env:BAND_BUILD_COMMIT.Substring(0, 7)
           "APP_VERSION=$($info.version)" >> $env:GITHUB_ENV
           "FILE_VERSION=$($info.file_version)" >> $env:GITHUB_ENV
-          "SETUP_NAME=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_ENV
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            # SPEC28 7.10: a release build only for the version in pyproject.toml
+            if ($env:GITHUB_REF_NAME -ne "v$($info.version)") {
+              Write-Host "::error::tag $env:GITHUB_REF_NAME differs from the pyproject.toml version $($info.version) (expected tag v$($info.version))"
+              exit 1
+            }
+            "SETUP_NAME=band-screening-setup-$($info.version)" >> $env:GITHUB_ENV
+            Write-Host "release build of tag $env:GITHUB_REF_NAME"
+          } else {
+            "SETUP_NAME=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_ENV
+          }
           Write-Host "version $($info.version), file version $($info.file_version), commit $($info.commit), Python $($info.python)"
 
       - name: Freeze with PyInstaller (folder build)
@@ -123,11 +138,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $setup = Get-Item "build\installer\$env:SETUP_NAME.exe"
           Write-Host ("installer {0}: {1:N1} MB (10^6 bytes)" -f $setup.Name, ($setup.Length / 1e6))
+          # smoke S11 only (never kept): the same program with a higher AppVersion, installed
+          # over the first to test the update path (SPEC28 7, acceptance)
+          & $env:ISCC "/DAppVersion=$env:APP_VERSION+s11" "/DFileVersion=$env:FILE_VERSION" "/DDistDir=$root\dist\BandScreening" "/DOutDir=$root\build\update-test" "/F$env:SETUP_NAME-s11" packaging\windows\band-app.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      - name: Smoke test (install, start, run a worked example, quit, uninstall)
+      - name: Smoke test (install, start, run a worked example, quit, second start, update, uninstall)
         run: |
           New-Item -ItemType Directory -Force build\smoke | Out-Null
-          python packaging/windows/smoke_installed.py --installer "build\installer\$env:SETUP_NAME.exe" --out build\smoke --build-seconds $env:BUILD_SECONDS 2>&1 | Tee-Object -FilePath build\smoke\smoke-output.txt
+          python packaging/windows/smoke_installed.py --installer "build\installer\$env:SETUP_NAME.exe" --update-installer "build\update-test\$env:SETUP_NAME-s11.exe" --out build\smoke --build-seconds $env:BUILD_SECONDS 2>&1 | Tee-Object -FilePath build\smoke\smoke-output.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Keep the installer

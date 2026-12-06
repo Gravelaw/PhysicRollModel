@@ -165,6 +165,7 @@
   var CONN = {down: false, restarted: false, tries: 0, timer: null, probing: false, then: {}};
   function retryDelay(n) { return [1000, 2000, 4000, 8000][n] || 15000; }
   function connLost() {
+    if (S.stopped) { return; }                // SPEC28 7.2: the app was quit from this page
     if (!CONN.down) { CONN.down = true; CONN.tries = 0; paintConn(); paintMark(); }
     if (!CONN.timer && !CONN.probing) { CONN.timer = setTimeout(probe, retryDelay(CONN.tries)); }
   }
@@ -203,7 +204,7 @@
     return m && m.reloaded && isNum(m.reloaded.at) ? m.reloaded : null;
   }
   function tokenRefused() {
-    if (!CONN.reloading) {
+    if (!CONN.reloading && !S.stopped) {
       CONN.reloading = true;
       var last = reloadMark(), kept = false;
       if (!last || Date.now() - last.at > 10000) {

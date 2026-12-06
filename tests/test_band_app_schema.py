@@ -34,9 +34,10 @@ from tests_browser import fixtures
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / 'physicroll' / '_resources' / 'schemas'
 NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: SPEC28 package 4
-         'client-error')                                     # SPEC28 package 5
+         'client-error',                                     # SPEC28 package 5
+         'alive', 'open-folder', 'quit')                     # SPEC28 package 7 (desktop mode)
 REVISIONS = {'summary': 1, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1,
-             'client-error': 1}
+             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1}
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 NEEDS_VALIDATOR = unittest.skipIf(Draft202012Validator is None,
@@ -347,6 +348,57 @@ class Contract(unittest.TestCase):
         self.valid('client-error', refused)
         self.invalid('client-error', {'logged': 'yes'}, 'a retyped logged')
         self.invalid('client-error', {'logged': True, 'answers': {}}, 'an added key')
+
+
+
+@NEEDS_VALIDATOR
+class DesktopContract(unittest.TestCase):
+    """SPEC28 package 7: the desktop-mode routes the page calls (heartbeat, open a folder,
+    quit), served by the app in desktop mode with a recorder in place of the file manager."""
+
+    def setUp(self):
+        self.v = {n: Draft202012Validator(load(n)) for n in ('alive', 'open-folder', 'quit')}
+        self.root = Path(tempfile.mkdtemp(prefix='band-app-schema-desktop-'))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.opened = []
+        self.server = band_app.make_server(
+            self.root / 'runs', 0, worked_examples={}, quiet=True,
+            desktop={'version': '0', 'build': None, 'data_folder_name': 'Band Screening',
+                     'window': 'none', 'logs_folder': self.root, 'open_folder':
+                     self.opened.append})
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.client = Client(self.server)
+
+        def stop():
+            self.server.shutdown()
+            self.thread.join(timeout=30)
+            self.server.server_close()
+            self.server.store.stop()
+        self.addCleanup(stop)
+
+    def valid(self, name, data):
+        self.assertEqual([e.message for e in self.v[name].iter_errors(data)], [])
+
+    def test_desktop_replies_validate(self):
+        st, out = self.client.json('POST', '/api/alive', {})
+        self.assertEqual(st, 200)
+        self.valid('alive', out)
+        st, out = self.client.json('POST', '/api/open-folder', {'which': 'logs'})
+        self.assertEqual(st, 200)
+        self.valid('open-folder', out)
+        st, bad = self.client.json('POST', '/api/open-folder', {'which': 'C:/'})
+        self.assertEqual(st, 400)
+        self.valid('open-folder', bad)
+        self.assertFalse(self.v['open-folder'].is_valid({'ok': True, 'which': 'C:/'}))
+        self.assertFalse(self.v['alive'].is_valid({'ok': True, 'more': 1}))
+        st, refused = self.client.json('POST', '/api/alive', {}, token='stale')
+        self.assertEqual(st, 403)
+        self.valid('alive', refused)
+        st, out = self.client.json('POST', '/api/quit', {})
+        self.assertEqual(st, 200)
+        self.valid('quit', out)
+        self.assertFalse(self.v['quit'].is_valid({'ok': True, 'unfinished_runs': -1}))
 
 
 if __name__ == '__main__':

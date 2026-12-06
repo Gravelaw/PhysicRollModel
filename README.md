@@ -51,6 +51,14 @@ python -m physicroll.band_app --runs-dir band-app-runs
 Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS) or
 `start-band-app.sh` (Linux). The page opens in your browser and runs on this computer only.
 
+On Windows 10 or 11 the app can also be installed without Python: the installer
+`band-screening-setup-<version>.exe` is built by the workflow "Windows app" (kept as the workflow
+artifact `band-screening-setup-<version>-<commit>`, or `band-screening-setup-<version>` for a
+release tag). It installs for the current user only (no administrator), starts from the Start
+menu "Band Screening", keeps the runs in `%LOCALAPPDATA%\Band Screening\runs` (an update or an
+uninstall keeps them) and has "Quit the app" in its top bar. It is not signed yet, so Windows
+may warn before it runs; the [guide](docs/band-app.md#installing-on-windows) says what to do.
+
 - The first screen asks "What do you want to solve?": find causes of bands or marks, or check
   a set-up (the product, the passes and the mill, pass by pass against the product's published
   limits, as margins from a screening model, not a verdict). On that path "Your mill" can also
