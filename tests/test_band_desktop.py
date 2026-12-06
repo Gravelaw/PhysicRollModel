@@ -294,6 +294,42 @@ class ProgramTests(unittest.TestCase):
         self.assertTrue((tmp / 'r').is_dir())
 
 
+class ProcessTests(unittest.TestCase):
+    def test_end_workers_ends_child_processes(self):
+        """A quit during a run ends the pool's workers (SPEC28 package 1, first Windows run:
+        four workers outlived the program and held its files)."""
+        import multiprocessing
+        import multiprocessing.process
+        start = multiprocessing.process.BaseProcess.start
+        self.addCleanup(setattr, multiprocessing.process.BaseProcess, 'start', start)
+        ctx = multiprocessing.get_context('spawn')
+        kids = [ctx.Process(target=time.sleep, args=(120,)) for _ in range(2)]
+        for k in kids:
+            k.start()
+        self.addCleanup(lambda: [k.kill() for k in kids if k.is_alive()])
+        t0 = time.time()
+        ended, alive = bdk.end_workers(grace=3)
+        self.assertEqual(ended, 2)
+        self.assertEqual(alive, [])
+        self.assertFalse(any(k.is_alive() for k in kids))
+        self.assertLess(time.time() - t0, 10)
+        with self.assertRaises(RuntimeError):         # no new worker once the app stops
+            ctx.Process(target=time.sleep, args=(1,)).start()
+        self.assertEqual(bdk.end_workers(), (0, []))
+
+    def test_app_mutex(self):
+        iss = (WIN / 'band-app.iss').read_text(encoding='utf-8')
+        self.assertIn('\nAppMutex=' + bdk.APP_MUTEX + '\n', iss)
+        if sys.platform != 'win32':
+            self.assertEqual(bdk.hold_app_mutex(), (None, False))
+            return
+        name = bdk.APP_MUTEX + '-test-' + str(os.getpid())
+        handle, already = bdk.hold_app_mutex(name)
+        self.assertTrue(handle)
+        self.assertFalse(already)
+        self.assertTrue(bdk.hold_app_mutex(name)[1])
+
+
 class PackagingTests(unittest.TestCase):
     def test_entry_calls_freeze_support_first(self):
         tree = ast.parse((WIN / 'band_app_entry.py').read_text(encoding='utf-8'))
@@ -344,6 +380,22 @@ class PackagingTests(unittest.TestCase):
         self.assertIn('AppName=' + bdk.APP_NAME, iss)
         self.assertEqual(smoke.data_folder(Path('/d')).name,
                          bdk.data_folder({}, sys.platform).name)
+
+    def test_smoke_reads_the_edge_log_lines(self):
+        """The first Windows run's lines: a path with "(x86)" and a User-Agent with brackets
+        (the patterns of run 1 stopped at the first closing bracket)."""
+        smoke = load(WIN / 'smoke_installed.py', 'smoke_installed_under_test')
+        edge = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+        logger = logging.getLogger('physicroll.band_desktop')
+        with self.assertLogs(logger, 'INFO') as cm:
+            logger.info('window: Edge app window started, pid %d, path %s', 3356, edge)
+        m = smoke.EDGE_STARTED.search(cm.output[0])
+        self.assertEqual((int(m.group(1)), m.group(2)), (3356, edge))
+        ua = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+              'Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0')
+        line = f'2026-12-06 06:35:54,876 INFO physicroll.band_app: page served ({ua})'
+        self.assertEqual(smoke.PAGE_SERVED.search(line).group(1), ua)
+        self.assertIn('Edg/', smoke.PAGE_SERVED.search(line).group(1))
 
     def test_build_info_file_version(self):
         bi = load(ROOT / 'packaging' / 'build_info.py', 'build_info_under_test')

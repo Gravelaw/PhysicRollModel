@@ -79,6 +79,12 @@ it; installing from a copy keeps the checkout clean.)
   runner and on a plant PC).
 - It stops through `POST /api/quit` (desktop mode only; the page has no button for it yet, that
   is package 7), when the Edge app window closes (`--window edge`), or Ctrl-C / SIGTERM.
+- When it stops during a run it ends the run's pool workers first (they run from the program
+  folder and would hold its files); the next start lists that run as interrupted ("This run was
+  interrupted: the app was closed before it finished. Start it again.").
+- While it runs it holds a named mutex (`band_desktop.APP_MUTEX`, the installer's `AppMutex`):
+  the installer and the uninstaller then ask the person to close it first; run silently, they
+  stop without changing the installed program (smoke checks I3 and S7a).
 - If the engine's process pool cannot start, the run is computed in one process and the log says
   `process pool failed` (SPEC28 O7). The smoke test fails then.
 

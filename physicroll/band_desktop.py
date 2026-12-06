@@ -53,6 +53,9 @@ LOG_BACKUPS = 5
 LOG_NAME = 'band-app.log'
 CRASH_NAME = 'crash.log'
 EDGE_REG_KEY = r'Software\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe'
+# held while the program runs; band-app.iss AppMutex: Setup and the uninstaller refuse to go on
+APP_MUTEX = 'BandScreening-2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA'
+WORKER_GRACE_S = 3                      # a pool worker asked to end gets this long, then is killed
 log = logging.getLogger('physicroll.band_desktop')
 _OPEN = []                              # the crash log file, open while the program runs
 
@@ -203,7 +206,9 @@ def open_window(mode, url, data, on_closed=None):
                             'browser', exc)
                 mode = 'browser'
             else:
-                log.info('window: Edge app window started, pid %d (%s)', proc.pid, edge)
+                log.info('window: Edge app window started, pid %d, path %s', proc.pid, edge)
+                log.info('window: Edge command line: %s', subprocess.list2cmdline(
+                    edge_command(edge, url, data)))
                 if on_closed is not None:
                     threading.Thread(target=_watch_edge, args=(proc, on_closed),
                                      name='band-app-edge-watch', daemon=True).start()
@@ -225,6 +230,54 @@ def _watch_edge(proc, on_closed):
              code, EDGE_GRACE_S)
     time.sleep(EDGE_GRACE_S)
     on_closed()
+
+
+# ============================================================================= process
+def hold_app_mutex(name=APP_MUTEX):
+    """Create the named mutex the installer and uninstaller look for (Windows; the handle is
+    kept until the process ends, the system then removes it). Returns (handle or None, True when
+    another process already held it)."""
+    if sys.platform != 'win32':
+        return None, False
+    import ctypes
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p)
+    handle = kernel32.CreateMutexW(None, False, name)
+    already = ctypes.get_last_error() == 183            # ERROR_ALREADY_EXISTS
+    _OPEN.append(handle)
+    return handle, already
+
+
+def end_workers(grace=WORKER_GRACE_S):
+    """End this process's child processes (the engine's pool workers, ``spawn`` children,
+    tracked by ``multiprocessing``): from now on no new child process can start in this process
+    (the program is about to exit), then terminate, wait up to ``grace`` seconds, kill what is
+    still alive. The workers start no processes of their own (``setup_check.run_jobs`` and
+    ``setup_sensitivity.run_states`` run serially inside a child). Returns (ended, still alive)."""
+    import multiprocessing
+    import multiprocessing.process
+
+    def refuse(self):                   # the engine thread runs on: it may start no new pool
+        raise RuntimeError('the app is stopping: no new worker process')
+    multiprocessing.process.BaseProcess.start = refuse
+    kids = multiprocessing.active_children()
+    for p in kids:
+        try:
+            p.terminate()
+        except (OSError, ValueError):
+            pass
+    deadline = time.monotonic() + grace
+    for p in kids:
+        p.join(max(0.0, deadline - time.monotonic()))
+    for p in kids:
+        if p.is_alive():
+            try:
+                p.kill()
+            except (OSError, ValueError):
+                pass
+            p.join(1.0)
+    return len(kids), [p.pid for p in kids if p.is_alive()]
 
 
 # ============================================================================= main
@@ -261,6 +314,9 @@ def main(argv=None):
     args = parse_args(argv)
     data, runs, window = resolve(args)
     log_path = setup_logging(data)
+    _, already = hold_app_mutex()
+    if already:
+        log.warning('another Band Screening is running (single instance: SPEC28 package 7)')
     from . import band_app
     info = build_info()
     version = engine_package_version()
@@ -305,12 +361,20 @@ def main(argv=None):
         server.server_close()
         server.store.stop()
     busy = server.store.worker.is_alive()
-    log.info('%s stopped%s', APP_NAME,
-             ' (a run was still in progress: it is marked interrupted at the next start)'
-             if busy else '')
+    if busy:
+        # a run is unfinished: its pool workers run from the program folder and would hold its
+        # files (an uninstall or an update would fail), so end them now. The engine thread's
+        # pool then falls back to this process, and its warning would wrongly say the pool
+        # could not start: the warning log is closed first.
+        logging.getLogger('py.warnings').disabled = True
+        ended, alive = end_workers()
+        log.info('a run was still in progress: %d worker process(es) ended%s; the run is '
+                 'marked interrupted at the next start', ended,
+                 f', still alive: {alive}' if alive else '')
+    log.info('%s stopped', APP_NAME)
     logging.shutdown()
     if busy:
-        # the engine runs in a daemon thread that may hold a process pool; do not wait for it
+        # the engine runs in a daemon thread; do not wait for it
         os._exit(0)
     return 0
 

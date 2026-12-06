@@ -76,7 +76,7 @@ jobs:
           "BUILD_SECONDS=$seconds" >> $env:GITHUB_ENV
           $files = Get-ChildItem dist/BandScreening -Recurse -File
           $bytes = ($files | Measure-Object Length -Sum).Sum
-          Write-Host ("build {0} s; folder dist/BandScreening: {1:N1} MB in {2} files" -f $seconds, ($bytes / 1MB), $files.Count)
+          Write-Host ("build {0} s; folder dist/BandScreening: {1:N1} MB (10^6 bytes) in {2} files" -f $seconds, ($bytes / 1e6), $files.Count)
           $files | Sort-Object FullName | ForEach-Object { "{0,12} {1}" -f $_.Length, $_.FullName.Substring((Get-Location).Path.Length + 1) } | Set-Content build/folder-listing.txt
           Write-Host "binaries collected (for packaging/THIRD-PARTY-NOTICES.md):"
           $files | Where-Object { $_.Extension -in '.dll', '.pyd', '.exe' } | ForEach-Object { "  {0,12} {1}" -f $_.Length, $_.Name }
@@ -84,17 +84,16 @@ jobs:
 
       - name: Find Inno Setup (ISCC.exe)
         run: |
-          # on the image (runner-images Windows 2025 lists InnoSetup 6.7.1): PATH, then the
-          # uninstall registry key, then the standard folders; else install it, pinned
-          $iscc = $null; $how = $null
-          $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
-          if ($cmd) { $iscc = $cmd.Source; $how = 'PATH' }
-          if (-not $iscc) {
-            foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
-                             'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
-                             'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1') {
-              $loc = (Get-ItemProperty $key -ErrorAction SilentlyContinue).InstallLocation
-              if ($loc -and (Test-Path (Join-Path $loc 'ISCC.exe'))) { $iscc = Join-Path $loc 'ISCC.exe'; $how = "registry $key"; break }
+          # on the image (runner-images Windows 2025 lists InnoSetup 6.7.1). The real ISCC.exe
+          # first (uninstall registry key, then the standard folders); PATH last, because on
+          # the image PATH holds a Chocolatey shim; else install it, pinned
+          $iscc = $null; $how = $null; $regVersion = $null
+          foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+                           'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+                           'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1') {
+            $item = Get-ItemProperty $key -ErrorAction SilentlyContinue
+            if ($item -and $item.InstallLocation -and (Test-Path (Join-Path $item.InstallLocation 'ISCC.exe'))) {
+              $iscc = Join-Path $item.InstallLocation 'ISCC.exe'; $how = "registry $key"; $regVersion = $item.DisplayVersion; break
             }
           }
           if (-not $iscc) {
@@ -103,13 +102,18 @@ jobs:
             }
           }
           if (-not $iscc) {
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source; $how = 'PATH' }
+          }
+          if (-not $iscc) {
             Write-Host "Inno Setup not on the image: installing innosetup 6.7.1 with Chocolatey"
             choco install innosetup --version=6.7.1 -y --no-progress
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"; $how = 'installed by this job'
           }
           if (-not (Test-Path $iscc)) { Write-Host "ISCC.exe not found"; exit 1 }
-          Write-Host "ISCC.exe: $iscc (found by $how), version $((Get-Item $iscc).VersionInfo.ProductVersion)"
+          $vi = (Get-Item $iscc).VersionInfo
+          Write-Host "ISCC.exe: $iscc (found by $how); file version $($vi.FileVersion), product version $($vi.ProductVersion), registry DisplayVersion $regVersion"
           "ISCC=$iscc" >> $env:GITHUB_ENV
 
       - name: Compile the installer
@@ -118,7 +122,7 @@ jobs:
           & $env:ISCC "/DAppVersion=$env:APP_VERSION" "/DFileVersion=$env:FILE_VERSION" "/DDistDir=$root\dist\BandScreening" "/DOutDir=$root\build\installer" "/F$env:SETUP_NAME" packaging\windows\band-app.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $setup = Get-Item "build\installer\$env:SETUP_NAME.exe"
-          Write-Host ("installer {0}: {1:N1} MB" -f $setup.Name, ($setup.Length / 1MB))
+          Write-Host ("installer {0}: {1:N1} MB (10^6 bytes)" -f $setup.Name, ($setup.Length / 1e6))
 
       - name: Smoke test (install, start, run a worked example, quit, uninstall)
         run: |

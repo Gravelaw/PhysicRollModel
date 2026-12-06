@@ -7,8 +7,8 @@ With ``--installer`` (Windows) the installer is run silently for the current use
 temporary folder, the installed program is tested and then uninstalled silently. With
 ``--program`` an already built or installed program is tested (the local check on Linux; no
 install, uninstall or Edge there). Every check prints one numbered line that says what it found;
-the asserted checks (S1 to S7, plus the installer's own steps) fail the script, the recorded
-ones (S8 the Edge trial, S9 a quit during a run) never do.
+the asserted checks (S1 to S7 and S9, plus the installer's own steps) fail the script; the Edge
+trial (S8) is recorded only and never does.
 
   S1  starts with --window none --port <free> --runs-dir <temp>; GET / within 15 s; start time
   S2  /api/meta: engine.package is the stamped version; the ten worked examples are offered;
@@ -21,10 +21,15 @@ ones (S8 the Edge trial, S9 a quit during a run) never do.
   S5  POST /api/quit: the program exits within 15 s; 10 s later no process of it is left
   S6  the log file under the data folder holds the start line and no traceback
   S1b a start without --runs-dir creates the default runs folder <data>/runs
-  S7  after the silent uninstall the program folder is gone and the runs folder is kept
+  I3  a re-install while the program runs stops cleanly: program folder unchanged, the program
+      still answers (band-app.iss AppMutex); the installer's exit code and log are printed
+  S7a the same for an uninstall while the program runs; the uninstall entry stays
+  S7  after the silent uninstall the program folder is gone and the runs folder is kept; the
+      processes running from the program folder before, the exit code and the log are printed
   S8  (recorded) the Edge trial: --window edge; Edge found; its window process alive; the page
       served to it; after the Edge process tree is ended, the app stops by itself
-  S9  (recorded) quit during a run: the processes of the program left after 10 s
+  S9  quit during a run: the program exits, no process of it is left 10 s later (its pool
+      workers are ended), and the next start lists the run as interrupted
 
 ``--data-home DIR`` points the program's data folder at DIR (sets LOCALAPPDATA on Windows,
 XDG_DATA_HOME elsewhere, for the program only); without it the real one is used. ``--out DIR``
@@ -196,14 +201,15 @@ class App:
 
 
 # ============================================================================= processes
-def processes(name):
-    """{pid: {ppid, name, exe, cmd, cpu_s}} of every process (Linux: /proc; Windows: the
-    processes named ``name`` through PowerShell ``Get-CimInstance Win32_Process``)."""
+def processes(name=None):
+    """{pid: {ppid, name, exe, cmd, cpu_s}} of every process (Linux: /proc; Windows: through
+    PowerShell ``Get-CimInstance Win32_Process``, only those named ``name`` when given)."""
     out = {}
     if WINDOWS:
-        ps = ("Get-CimInstance Win32_Process -Filter \"Name='%s'\" | Select-Object ProcessId,"
+        where = " -Filter \"Name='%s'\"" % name if name else ''
+        ps = ("Get-CimInstance Win32_Process%s | Select-Object ProcessId,"
               "ParentProcessId,Name,ExecutablePath,CommandLine,KernelModeTime,UserModeTime | "
-              "ConvertTo-Json -Compress" % name)
+              "ConvertTo-Json -Compress" % where)
         encoded = base64.b64encode(ps.encode('utf-16-le')).decode('ascii')   # no quoting issues
         r = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand',
                             encoded], capture_output=True, text=True, timeout=60)
@@ -258,6 +264,21 @@ def same_program(info, program):
 
 def program_processes(program):
     return {p: i for p, i in processes(Path(program).name).items() if same_program(i, program)}
+
+
+def processes_in(folder):
+    """The processes whose program file lies in ``folder`` (any name)."""
+    root = os.path.normcase(os.path.realpath(folder)) + os.sep
+    out = {}
+    for pid, info in processes().items():
+        if info['exe']:
+            try:
+                exe = os.path.normcase(os.path.realpath(info['exe']))
+            except OSError:
+                continue
+            if exe.startswith(root):
+                out[pid] = info
+    return out
 
 
 def kill_tree(pid):
@@ -437,39 +458,104 @@ def default_runs_check(program, args, data, out):
            f'runs folder {runs} exists: {runs.is_dir()}')
 
 
-def quit_during_run(program, args, runs, out):
+def quit_during_run(program, args, runs, data, out):
+    """S9: quit while the worked example runs in its pool; then no process of the program may
+    be left, and the next start lists the run as interrupted."""
     app = App(program, ['--window', 'none', '--runs-dir', str(runs)], child_env(args.data_home),
               out)
     if app.wait_page(START_LIMIT_S) is None:
-        R.line('S9', None, 'the program did not start; not tried')
+        R.line('S9', False, 'the program did not start')
         app.kill()
         return
+    _, before = read_log(data)
+    mark = len(before or '')
     st, meta = app.json('GET', '/api/meta')
     p = next(x for x in meta['presets'] if x['id'] == RUN_EXAMPLE)
     answers = dict(p['answers'], way_in=p.get('way_in') or 'causes')
-    app.json('POST', '/api/runs', {'preset': RUN_EXAMPLE, 'profile': 'quick',
-                                   'answers': answers})
+    st, started = app.json('POST', '/api/runs', {'preset': RUN_EXAMPLE, 'profile': 'quick',
+                                                 'answers': answers})
+    run_id = started.get('id')
     t0, kids = time.monotonic(), []
-    while time.monotonic() - t0 < 60:
+    while time.monotonic() - t0 < 90:
         table = processes(Path(program).name)
         kids = [k for k in descendants(table, app.proc.pid) if not is_helper(table[k])]
         if len(kids) >= 2:
             break
         time.sleep(0.5)
+    t_quit = time.monotonic()
     st, body = app.quit()
-    code = app.wait_exit(LEFT_AFTER_S)
-    time.sleep(LEFT_AFTER_S)
-    left = program_processes(program)
-    R.line('S9', None, f'quit during a run ({len(kids)} pool children running): quit {st} '
-                       f'{body}; program exit code {code}; processes of the program left '
-                       f'{LEFT_AFTER_S} s later: {len(left)}'
-                       + (f' {sorted(left)}' if left else ''))
-    R.fact('quit_during_run_left', len(left))
+    code = app.wait_exit(QUIT_LIMIT_S)
+    exit_s = time.monotonic() - t_quit
+    t_exit = time.monotonic()
+    left_at = {}
+    for wait in (1, 3, LEFT_AFTER_S):       # seconds after the program exited
+        time.sleep(max(0.0, t_exit + wait - time.monotonic()))
+        left_at[wait] = sorted(program_processes(program))
+    _, text = read_log(data)
+    ended = re.findall(r'a run was still in progress: [^\n]*', (text or '')[mark:])
     app.kill()
+    # the next start shows the run as interrupted
+    again = App(program, ['--window', 'none', '--runs-dir', str(runs)],
+                child_env(args.data_home), out)
+    shown = None
+    if again.wait_page(START_LIMIT_S) is not None:
+        stx, listed = again.json('GET', '/api/runs')
+        run = next((r for r in listed.get('runs', []) if r.get('id') == run_id), None)
+        shown = run and (run.get('status'), (run.get('error') or {}).get('text'))
+        again.quit()
+        again.wait_exit(QUIT_LIMIT_S)
+    again.kill()
+    left = left_at[LEFT_AFTER_S]
+    ok = (st == 200 and code is not None and len(kids) >= 2 and not left
+          and shown is not None and shown[0] == 'interrupted')
+    R.line('S9', ok, f'quit during a run ({len(kids)} pool children running): quit {st} {body}; '
+                     f'program exit code {code} after {exit_s:.1f} s; processes of the program '
+                     f'left after its exit: '
+                     + ', '.join(f'{w} s: {len(v)}' + (f' {v}' if v else '')
+                                 for w, v in left_at.items())
+                     + f'; log: {ended[-1] if ended else "(no line)"}; next start lists the '
+                       f'run as: {shown}')
+    R.fact('quit_during_run_left', len(left))
     kill_program(program)
 
 
+EDGE_STARTED = re.compile(r'window: Edge app window started, pid (\d+), path (.*)')
+EDGE_CMD = re.compile(r'window: Edge command line: (.*)')
+PAGE_SERVED = re.compile(r'page served \((.*)\)$')
+
+
+def edge_processes(data):
+    """msedge.exe processes started with this program's own Edge profile."""
+    profile = str(data / 'edge-profile').lower()
+    return {pid: i for pid, i in processes('msedge.exe').items()
+            if profile in i['cmd'].lower()}
+
+
+def edge_policies():
+    """The Edge policies set on this computer (registry), as text."""
+    try:
+        import winreg
+    except ImportError:
+        return 'not Windows'
+    found = []
+    for hive, label in ((winreg.HKEY_LOCAL_MACHINE, 'HKLM'), (winreg.HKEY_CURRENT_USER, 'HKCU')):
+        try:
+            with winreg.OpenKey(hive, r'SOFTWARE\Policies\Microsoft\Edge') as k:
+                i = 0
+                while True:
+                    try:
+                        name, value, _ = winreg.EnumValue(k, i)
+                    except OSError:
+                        break
+                    found.append(f'{label} {name}={value}')
+                    i += 1
+        except OSError:
+            continue
+    return '; '.join(found) or 'none'
+
+
 def edge_trial(program, args, runs, data, out):
+    """S8 (recorded only): the Edge app window."""
     if not WINDOWS:
         R.line('S8', None, 'Edge trial: not on Windows; not tried')
         return
@@ -478,40 +564,113 @@ def edge_trial(program, args, runs, data, out):
     app = App(program, ['--window', 'edge', '--runs-dir', str(runs)], child_env(args.data_home),
               out)
     started = app.wait_page(START_LIMIT_S)
-    found = edge_pid = served = None
+    path = edge_pid = cmd = None
+    served, samples = [], []
     t0 = time.monotonic()
-    while started is not None and time.monotonic() - t0 < 45:
+    while started is not None and time.monotonic() - t0 < 60:
         _, text = read_log(data)
-        new = (text or '')[mark:]
-        m = re.search(r'window: Edge app window started, pid (\d+) \(([^)]*)\)', new)
-        if m:
-            found, edge_pid = m.group(2), int(m.group(1))
-        if 'Edge not found' in new:
-            found = False
-        if re.search(r'page served \([^)]*Edg/', new):
-            served = True
-        if found is False or (edge_pid and served):
+        lines = (text or '')[mark:].splitlines()
+        for line in lines:
+            m = EDGE_STARTED.search(line)
+            if m:
+                edge_pid, path = int(m.group(1)), m.group(2)
+            m = EDGE_CMD.search(line)
+            if m:
+                cmd = m.group(1)
+        served = [PAGE_SERVED.search(x).group(1) for x in lines if PAGE_SERVED.search(x)]
+        if any('Edge not found' in x for x in lines):
             break
-        time.sleep(0.5)
-    alive = None
+        if edge_pid:
+            procs = edge_processes(data)
+            samples.append((round(time.monotonic() - t0, 1), edge_pid in procs, len(procs)))
+            if any('Edg/' in s for s in served) and time.monotonic() - t0 > 10:
+                break
+        time.sleep(1)
+    procs = edge_processes(data) if edge_pid else {}
+    R.note(f'Edge path: {path}; command line as started: {cmd}')
+    R.note(f'Edge launcher pid {edge_pid} alive / own-profile msedge processes, by second: '
+           + ', '.join(f'{s}s {a}/{n}' for s, a, n in samples[:30]))
+    R.note(f'own-profile msedge processes now: {len(procs)}; their parents: '
+           f'{sorted({i["ppid"] for i in procs.values()})} (the app is {app.proc.pid})')
+    R.note('pages served since this start (User-Agent): ' + (' | '.join(served) or 'none'))
+    R.note('Edge policies on this computer: ' + edge_policies())
+    first_run = sorted(p.name for p in (data / 'edge-profile').glob('First Run*')) \
+        if (data / 'edge-profile').is_dir() else []
+    R.note(f'Edge profile folder: {(data / "edge-profile").is_dir()}; first-run marker files: '
+           f'{first_run or "none"}')
+    alive = bool(edge_pid) and edge_pid in procs
     if edge_pid:
-        time.sleep(3)
-        alive = edge_pid in processes('msedge.exe')
         kill_tree(edge_pid)
+        for pid in procs:                       # a hand-over process outside the launcher tree
+            kill_tree(pid)
     code = app.wait_exit(EDGE_GRACE_S + 20) if edge_pid else None
     stopped = code is not None
     if not stopped:
         app.quit()
         app.wait_exit(QUIT_LIMIT_S)
     app.kill()
+    to_edge = any('Edg/' in s for s in served)
     R.line('S8', None, f'Edge trial: app started {started is not None}; msedge.exe found: '
-                       f'{found if found else False}; window process pid {edge_pid} alive '
-                       f'after 3 s: {alive}; page served to Edge: {bool(served)}; after the '
-                       f'Edge process tree was ended the app stopped by itself: {stopped} '
-                       f'(exit code {code}, grace {EDGE_GRACE_S} s)')
-    R.fact('edge', {'found': bool(found), 'alive': alive, 'served': bool(served),
+                       f'{bool(path)}; launcher pid {edge_pid} alive at the end of the wait: '
+                       f'{alive}; page served to Edge: {to_edge}; after the Edge processes '
+                       f'were ended the app stopped by itself: {stopped} (exit code {code}, '
+                       f'grace {EDGE_GRACE_S} s)')
+    R.fact('edge', {'found': bool(path), 'alive': alive, 'served': to_edge,
                     'app_stopped': stopped})
     kill_program(program)
+
+
+def while_running(program, args, runs, target, installer, out):
+    """I3 and S7a: a re-install and an uninstall tried while the program runs must stop
+    cleanly (the AppMutex of band-app.iss): exit code other than 0, the program folder and the
+    uninstall entry as they were, the program still answering."""
+    app = App(program, ['--window', 'none', '--runs-dir', str(runs)], child_env(args.data_home),
+              out)
+    if app.wait_page(START_LIMIT_S) is None:
+        R.line('S7a', False, 'the program did not start')
+        app.kill()
+        return
+    files_before = sorted(str(p.relative_to(target)) for p in Path(target).rglob('*'))
+    r = subprocess.run([str(installer), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER',
+                        '/NORESTART', '/SP-', f'/DIR={target}',
+                        f'/LOG={out / "reinstall-while-running.log"}'],
+                       capture_output=True, timeout=300)
+    answers = app.request('GET', '/', timeout=5)[0] == 200
+    same = sorted(str(p.relative_to(target)) for p in Path(target).rglob('*')) == files_before
+    R.line('I3', answers and same,
+           f'install over the running program: installer exit {r.returncode}; program still '
+           f'answers: {answers}; program folder unchanged: {same}')
+    show_log(out / 'reinstall-while-running.log', 12)
+    r = subprocess.run([str(Path(target) / 'unins000.exe'), '/VERYSILENT', '/SUPPRESSMSGBOXES',
+                        '/NORESTART', f'/LOG={out / "uninstall-while-running.log"}'],
+                       capture_output=True, timeout=300)
+    time.sleep(5)                         # the uninstaller goes on from a copy in the temp folder
+    answers = app.request('GET', '/', timeout=5)[0] == 200
+    after = sorted(str(p.relative_to(target)) for p in Path(target).rglob('*')) \
+        if Path(target).exists() else []
+    same = after == files_before
+    key = uninstall_key()
+    R.line('S7a', answers and same and key is not None,
+           f'uninstall while the program runs: uninstaller exit {r.returncode}; program still '
+           f'answers: {answers}; program folder unchanged: {same}'
+           + ('' if same else f' (now {len(after)} of {len(files_before)} entries)')
+           + f'; uninstall entry still there: {key is not None}')
+    show_log(out / 'uninstall-while-running.log', 12)
+    app.quit()
+    app.wait_exit(QUIT_LIMIT_S)
+    app.kill()
+    kill_program(program)
+
+
+def show_log(path, lines):
+    try:
+        text = Path(path).read_text(encoding='utf-8-sig', errors='replace').splitlines()
+    except OSError:
+        R.note(f'{Path(path).name}: not written')
+        return
+    R.note(f'{Path(path).name}, last {min(lines, len(text))} of {len(text)} lines:')
+    for line in text[-lines:]:
+        R.note('  ' + line)
 
 
 # ============================================================================= install
@@ -555,9 +714,13 @@ def uninstall(target, data, runs, out):
     if not unins.is_file():
         R.line('S7', False, f'no uninstaller at {unins}')
         return
+    running = processes_in(target)
+    R.note(f'processes running from the program folder before the uninstall: {len(running)}'
+           + ''.join(f'; {pid} {i["name"]} {i["cmd"][:100]}' for pid, i in running.items()))
+    t0 = time.monotonic()
     r = subprocess.run([str(unins), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
                         f'/LOG={Path(out) / "uninstall.log"}'], capture_output=True, timeout=300)
-    t0 = time.monotonic()
+    R.note(f'uninstaller exit code {r.returncode} after {time.monotonic() - t0:.1f} s')
     while time.monotonic() - t0 < 120 and (Path(target) / (EXE_NAME + '.exe')).exists():
         time.sleep(1)                   # the uninstaller runs on from a copy in the temp folder
     time.sleep(3)
@@ -571,6 +734,7 @@ def uninstall(target, data, runs, out):
                                 f'default runs folder kept: {(data / "runs").is_dir()}; test '
                                 f'runs folder kept with its runs: {kept}; uninstall entry '
                                 f'now: {uninstall_key()}')
+    show_log(Path(out) / 'uninstall.log', 40 if not (gone and kept) else 6)
     R.note('data folder after the uninstall: ' + ', '.join(
         sorted(str(p.relative_to(data)) for p in data.iterdir())) if data.is_dir()
         else 'data folder missing')
@@ -610,6 +774,7 @@ def main():
     parser.add_argument('--no-edge', action='store_true', help='skip the Edge trial')
     parser.add_argument('--build-seconds', default=None)
     args = parser.parse_args()
+    args.out = args.out.resolve()           # absolute: the uninstaller runs from another folder
     args.out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='band-smoke-'))
     data = data_folder(args.data_home)
@@ -636,9 +801,11 @@ def main():
         try:
             main_checks(program, args, data, runs, args.out)
             default_runs_check(program, args, data, args.out)
-            quit_during_run(program, args, runs, args.out)
+            quit_during_run(program, args, runs, data, args.out)
             if not args.no_edge:
                 edge_trial(program, args, runs, data, args.out)
+            if target is not None:
+                while_running(program, args, runs, target, args.installer.resolve(), args.out)
         except Exception as exc:        # noqa: BLE001 report, then clean up
             R.line('X', False, f'the smoke test stopped: {exc!r}')
         finally:

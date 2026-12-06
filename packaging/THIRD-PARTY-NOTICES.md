@@ -7,7 +7,7 @@ it connects to the internet.
 
 This list was taken from what the PyInstaller build collected (its warn and xref files and the
 contents of the built folder; first taken from the Linux check build of SPEC28 package 1 and
-the Windows names expected from the Python 3.12 distribution). Each Windows build is checked
+the first Windows build, run 47618279862). Each Windows build is checked
 against it: the workflow prints the list of files in the built folder.
 
 Python 3.12 runtime and standard library
@@ -45,6 +45,11 @@ Microsoft Visual C++ runtime (vcruntime140.dll, vcruntime140_1.dll; Windows only
 with Python for Windows)
   Licence: Microsoft Visual C++ redistributable licence terms (distributable with programs
   built with it).
+
+Microsoft Universal C Runtime (ucrtbase.dll and the api-ms-win-*.dll forwarders; Windows only,
+collected from the build machine: seen in the first Windows build of SPEC28 package 1)
+  Licence: Microsoft redistributable terms of the Windows SDK / Universal CRT (distributable
+  with programs that use it).
 
 SQLite (sqlite3.dll; only if a build collects it)
   Licence: public domain.  https://www.sqlite.org/copyright.html

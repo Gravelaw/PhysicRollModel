@@ -47,6 +47,11 @@ WizardStyle=modern
 UninstallDisplayIcon={app}\BandScreening.exe
 UninstallDisplayName=Band Screening
 CloseApplications=yes
+; The program holds this mutex while it runs (physicroll.band_desktop.APP_MUTEX). Setup and the
+; uninstaller check it before they change anything: interactively they ask to close the program
+; first; silently (/SUPPRESSMSGBOXES) they stop with an exit code other than 0 and leave the
+; installed program as it is.
+AppMutex=BandScreening-2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA
 ; Signing (package 7): define a sign tool named "signtool" in the build and remove the ";"
 ; SignTool=signtool $f
 ; SignedUninstaller=yes
