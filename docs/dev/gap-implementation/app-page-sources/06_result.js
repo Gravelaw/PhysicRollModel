@@ -331,8 +331,15 @@
     var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
     var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
     var other = all.filter(function (x) { return !x.qs.length; });
-    var list = todo.concat(done), more = list.length - 3;
-    var h = '<ul class="checklist">' + list.map(function (x, k) {
+    var list = todo.concat(done);
+    // SPEC28 package 9 (T11): keep the checks still open, or those answered (06f_tables.js)
+    var cs = checksState(sum, list);
+    list = cs.list;
+    var more = list.length - 3;
+    TBL.next_checks = {draw: function () { return '<div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div>'; },
+      act: function (a, v) { if (a !== 'cfilter') { return false; } cs.st.filter = cs.st.filter[v] ? {} : (v === 'open' ? {open: true} : {answered: true}); tableRedraw('next_checks', '[data-tc="next_checks"][data-act="cfilter"][data-v="' + v + '"]'); return true; },
+      say: function () { var c2 = checksState(sum, todo.concat(done)); return c2.list.length + ' of ' + (todo.length + done.length) + ' checks shown.'; }};
+    var h = checksTools(cs) + '<ul class="checklist">' + list.map(function (x, k) {
       var key = 'nc-' + x.i, open = S.openChecks[key];
       return '<li id="' + key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><span>' + (x.c.answered ? '<span class="tag done"><span aria-hidden="true">✓</span> answered</span> ' : '') + esc(x.c.text) + '</span>' +
         '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button></div>' +
@@ -382,11 +389,25 @@
     function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
     var ns = sum.notes_screen;
     if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
+    // SPEC28 package 9 (T10): a search over the notes and "asks for something" (06f_tables.js);
+    // while one is in force, the notes that match in one list
+    var nst = notesState(sum);
+    TBL.notes = {draw: function () { return notesHtml(sum); }, body: function () { return notesBody(); },
+      say: function () { var n2 = notesState(sum); return n2.on ? n2.hits.length + ' of ' + n2.all.length + ' notes shown.' : 'Every note shown.'; }};
+    function notesBody() {
+      var n2 = notesState(sum);
+      if (!n2.on) { return notesPlain(); }
+      return activeLine('notes', [(n2.ask ? 'Notes that ask for something' : 'Notes') + (String(n2.q || '').trim() ? ' with "' + String(n2.q).trim() + '"' : '') + ': ' + n2.hits.length + ' of ' + n2.all.length]) +
+        (n2.hits.length ? '<ul class="flags">' + n2.hits.map(li).join('') + '</ul>' : '<p class="small soft">No note matches.</p>');
+    }
+    return '<div class="tblock" data-table="notes">' + notesTools(sum, nst) + '<div data-tbody="notes">' + notesBody() + '</div></div>';
+    function notesPlain() {
     return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
       (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
         (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
           return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
         }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
+    }
   }
   // interface review package 2 (finding 1): the result's own sticky bar: back to the answers, a
   // chip per card that is on this result, the report
@@ -444,7 +465,7 @@
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
         '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
-        barsHtml(sum, shortIds, {old: S.baseSummary}) +
+        shortlistBlock(sum, shortIds) +
         (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
         '</section>';
     });
@@ -461,7 +482,7 @@
           shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
       });
     }
-    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>'; });
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });
     part('The printed cards', function () { h += phase3aPrint(sum); });
@@ -499,6 +520,16 @@
     if (fitDrawings()) { renderResult(st); }
   }
 
+  // SPEC28 package 9 (T9): the shortlist sorted by score, standing or open questions, kept to
+  // one standing, copied as text (06f_tables.js); the bars, their animation and the details stay
+  function shortlistBlock(sum, shortIds) {
+    var sl = shortlistState(sum, shortIds);
+    TBL.shortlist = {draw: function () { var x = shortlistBlock(sum, shortIds); return x; }, after: function () { animateBars(); },
+      copy: function (el) { shortlistCopy(sum, shortlistState(sum, shortIds), el); },
+      say: function () { var s2 = shortlistState(sum, shortIds); return s2.ids.length + ' causes shown' + (s2.srt ? ', ' + SORT_WORDS[s2.srt] : '') + '.'; }};
+    return '<div class="tblock" data-table="shortlist">' + shortlistTools(sum, sl) + (sl.ids.length ? barsHtml(sum, sl.ids, {old: S.baseSummary}) : '<p class="small soft">No cause of the standing chosen.</p>') + '</div>';
+  }
+
   function animateBars() {
     var fills = app.querySelectorAll('.fill[data-left]');
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -532,12 +563,18 @@
     var act = document.activeElement, keep = null;
     if (act && d.contains(act)) {
       keep = act.id ? '#' + act.id : act.dataset.delAsk ? '[data-del-ask="' + act.dataset.delAsk + '"]' : act.dataset.openRun ? '[data-open-run="' + act.dataset.openRun + '"]' :
-        act.dataset.delKeep ? '[data-del-keep]' : act.dataset.delYes ? '[data-del-yes]' : null;
+        act.dataset.delKeep ? '[data-del-keep]' : act.dataset.delYes ? '[data-del-yes]' : act.dataset.tc ? backSel(act) : act.dataset.tpick ? '[data-tpick="runs"][value="' + act.value + '"]' : null;
     }
-    var kids = {}, roots = [];
-    S.runs.forEach(function (r) { if (r.base_run_id) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
-    var ids = {}; S.runs.forEach(function (r) { ids[r.id] = 1; });
-    S.runs.forEach(function (r) { if (r.base_run_id && !ids[r.base_run_id]) { roots.push(r); } });
+    // SPEC28 package 9 (T8): search, filters by way in and status, two runs compared; the tree
+    // of runs made from runs is kept among the runs shown (a run whose parent is not shown
+    // stands at the top)
+    var rs, kids, roots;
+    function prep() {
+      rs = runsState(); kids = {}; roots = [];
+      var ids = {}; rs.list.forEach(function (r) { ids[r.id] = 1; });
+      rs.list.forEach(function (r) { if (r.base_run_id && ids[r.base_run_id]) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
+    }
+    prep();
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
       var when = whenWords(r.created);
@@ -546,7 +583,8 @@
       // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
       // button beside it; a run that waits or runs has none
       var going = r.status === 'queued' || r.status === 'running';
-      return '<div class="runrow"><button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
+      var pick = rs.cmp && rs.st.comparing && rs.pickable(r), on = rs.st.picked.indexOf(r.id) >= 0;
+      return '<div class="runrow' + (pick ? ' picking' : '') + '">' + (pick ? '<label class="rpick"><input type="checkbox" data-tpick="runs" value="' + r.id + '"' + (on ? ' checked' : '') + (!on && rs.st.picked.length >= 2 ? ' disabled' : '') + '><span class="sr">Compare the run ' + esc(r.name) + '</span></label>' : '') + '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
         drawerChange(r) + (r.base_deleted ? '<br>Made from a deleted run' : '') + '</span></button>' +
@@ -570,7 +608,25 @@
       (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
       (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
         (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
-        (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+        (S.runs.length ? runsBlock() : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+    function runsBody() {
+      return runsBodyTop(rs) + (rs.list.length ? tree(roots) : '<p class="empty">No run matches.</p>');
+    }
+    function runsBlock() { return '<div class="tblock" data-table="runs">' + runsTools(rs) + '<div data-tbody="runs">' + runsBody() + '</div></div>'; }
+    TBL.runs = {draw: function () { prep(); return runsBlock(); }, body: function () { prep(); return runsBody(); },
+      act: function (a, v, el) {
+        var st = rs.st;
+        if (a === 'way') { st.filter.way = v || null; } else if (a === 'rstatus') { st.filter.status = v || null; }
+        else if (a === 'comparing') { st.comparing = !st.comparing; st.picked = []; announce(st.comparing ? 'Select two runs of the cause-finding path.' : 'Comparing closed.'); }
+        else if (a === 'compare') { runsCompare(runsState(), el); return true; }
+        else if (a === 'clear') { st.filter = {}; st.q = ''; }
+        else { return false; }
+        var sel = a === 'clear' ? '#ts-runs, .ttools > summary' : backSel(el);
+        renderDrawer();
+        var f = document.querySelector('#drawer ' + sel.split(', ').join(', #drawer ')); if (f) { f.focus({preventScroll: true}); }
+        return true;
+      },
+      say: function () { var r2 = runsState(); return r2.list.length + ' of ' + S.runs.length + ' runs shown.'; }};
     if (opening) {
       if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); }
       // the first run (or, with none, the first button) takes the focus
@@ -586,7 +642,8 @@
   function drawerTab(e) {
     if (e.key !== 'Tab') { return; }
     var d = document.getElementById('drawer');
-    var all = Array.prototype.slice.call(d.querySelectorAll('button:not([disabled]),a[href],[tabindex="0"]')).filter(function (x) { return x.getClientRects().length; });
+    // SPEC28 package 9: the search box, the run checkboxes and the tools fold are stops too
+    var all = Array.prototype.slice.call(d.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),summary,[tabindex="0"]')).filter(function (x) { return x.getClientRects().length; });
     if (!all.length) { return; }
     var a = document.activeElement, i = all.indexOf(a);
     if (e.shiftKey && (i <= 0)) { all[all.length - 1].focus(); e.preventDefault(); }

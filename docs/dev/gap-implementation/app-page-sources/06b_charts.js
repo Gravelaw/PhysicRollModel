@@ -643,7 +643,8 @@
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
-    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; CUR_KEY = null; }
+    // SPEC28 package 9 (T2): the limits grid with its table controls (06f_tables.js)
+    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + (card.chart.type === 'limits_grid' ? gridBlock(card.chart) : chartSvg(card.chart)) + '</div>'; CUR_KEY = null; }
     if (card.lines && card.lines.length) {
       // SPEC26 package 3: per pass the friction used and where it came from, one short line each
       h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';

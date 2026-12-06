@@ -42,6 +42,11 @@ Routes (all JSON unless stated):
   POST /api/runs/<id>/rerun      the same inputs again (e.g. in detail after a quick run)
   POST /api/runs/<id>/delete     delete a finished, failed, cancelled or interrupted run: its
                                  folder is removed from the runs folder (SPEC28 package 4)
+  POST /api/runs/<id>/view       {"setup_view": "pass"|"route"|"both"}: how a set-up result is
+                                 shown, kept as ``view_pref`` in the run's meta.json (any status;
+                                 no engine run; SPEC28 package 9)
+  POST /api/compare              {"runs": [id, id]}: two finished cause-finding runs, older
+                                 first, and what changed between them (SPEC28 package 9)
   GET  /favicon.ico              the app's icon (no token: the browser asks for it by itself)
   POST /api/sheet/make           a data sheet for the shopfloor (SPEC28 package 7b): the form's
                                  way in, starting point, product, the add-on groups to include
@@ -59,7 +64,10 @@ The four routes that start a run (``POST /api/runs``, ``.../variant``, ``.../rer
 ``.../sensitivity``) take an optional ``request_id``: a repeat of one of the last 100 ids answers
 with the run that id started and starts nothing (a page that retries after a time-out never starts
 a run twice). A refused token is answered 403 with ``error.code`` ``'token'`` (the app was
-restarted: the page reloads itself once).
+restarted: the page reloads itself once). They also take an optional ``display``
+(``{"setup_view": ...}``, SPEC28 package 9): a display choice kept beside the answers and as
+the run's ``view_pref`` (a run made from another keeps that run's view when none is sent); it
+never reaches the case.
   POST /api/quit                 stop the app (desktop mode only, SPEC28 package 1: the
                                  installed program, ``physicroll.band_desktop``; 404 otherwise)
   POST /api/alive                the page is still open (desktop mode only, SPEC28 7.3: sent
@@ -172,6 +180,13 @@ SHEET_FORM_TEXT = 'Choose the form of the data sheet: an Excel workbook, a JSON 
 SHEET_FILE_TEXT = ('The file could not be read. Choose the Excel workbook or the JSON file you '
                    'got with "Get a data sheet".')
 SHEET_GROUPS_MAX = 40
+# SPEC28 package 9 (A4): the set-up view of a run, a display choice only (band_plain.SETUP_VIEWS)
+VIEW_TEXT = ('Choose how the set-up result is shown: pass by pass, the whole route, or both.')
+VIEW_NOT_SETUP_TEXT = 'Only a set-up check has these views.'
+# SPEC28 package 9 (T8): two runs of the cause-finding path compared (band_plain.compare_summaries)
+COMPARE_FORM_TEXT = 'Choose two different runs to compare.'
+COMPARE_KIND_TEXT = ('Only two finished runs of the cause-finding path can be compared, and only '
+                     'when this version of the app can read their results.')
 
 
 class ClientErrorLimit:
@@ -506,7 +521,7 @@ class RunStore:
 
     # ------------------------------------------------------------------ runs
     def submit(self, case, answers, preset, profile, base_run_id=None, changes=None,
-               kind=None, estimate=None, name_change=None, change_kind=None):
+               kind=None, estimate=None, name_change=None, change_kind=None, view_pref=None):
         if profile not in bpl.PROFILES:
             raise RequestError(400, 'Choose the quick or the detailed run.')
         way = way_in_of(answers)
@@ -541,13 +556,14 @@ class RunStore:
         if kind:                                      # SPEC24 package 10: 'sensitivity'
             meta['kind'] = kind
             meta['estimate'] = estimate
+        stored = {'preset': preset['id'], 'preset_ref': preset.get('ref'), 'profile': profile,
+                  'answers': answers, 'base_run_id': base_run_id, 'changes': changes or []}
+        if way == 'setup' and view_pref is not None:
+            # SPEC28 package 9 (A4): the set-up view chosen, beside the answers (never in them)
+            meta['view_pref'] = view_pref
+            stored['display'] = {'setup_view': view_pref}
         (self.root / run_id).mkdir()
-        self._write(run_id, 'answers.json', _dump({'preset': preset['id'],
-                                                   'preset_ref': preset.get('ref'),
-                                                   'profile': profile,
-                                                   'answers': answers,
-                                                   'base_run_id': base_run_id,
-                                                   'changes': changes or []}))
+        self._write(run_id, 'answers.json', _dump(stored))
         self._write(run_id, 'case.json', _dump(case))
         with self.lock:
             self.runs[run_id] = meta
@@ -645,6 +661,43 @@ class RunStore:
             while len(self.requests) > REQUESTS_KEPT:
                 self.requests.popitem(last=False)
             return run_id
+
+    def set_view(self, run_id, setup_view):
+        """SPEC28 package 9 (A4): the set-up view chosen on the result, kept as ``view_pref``
+        in the run's ``meta.json``. Any status (a waiting or running run too); no engine run;
+        a run of the cause-finding path is refused (409), another value (400)."""
+        if setup_view not in bpl.SETUP_VIEWS:
+            raise RequestError(400, VIEW_TEXT)
+        self._folder(run_id)
+        with self.lock:
+            meta = self.runs.get(run_id)
+            if meta is None:
+                raise RequestError(404, 'There is no run with this id.')
+            if meta.get('way_in') != 'setup':
+                raise RequestError(409, VIEW_NOT_SETUP_TEXT)
+            meta['view_pref'] = setup_view
+            self._save_meta(meta)
+        return {'ok': True, 'id': run_id, 'view_pref': setup_view}
+
+    def compare(self, ids):
+        """SPEC28 package 9 (T8): two finished runs of the cause-finding path, older first,
+        and what changed from the older to the newer (``band_plain.compare_summaries``, the
+        words of an update's comparison)."""
+        if not isinstance(ids, list) or len(ids) != 2 or ids[0] == ids[1] or \
+                not all(isinstance(i, str) for i in ids):
+            raise RequestError(400, COMPARE_FORM_TEXT)
+        metas = [self.get(i) for i in ids]
+        if any(m.get('status') != 'done' or (m.get('way_in') or 'causes') != 'causes'
+               or m.get('summary_error') for m in metas):
+            raise RequestError(409, COMPARE_KIND_TEXT)
+        sums = [self.read_json(i, 'summary.json') for i in ids]
+        if any(s_.get('schema') != bpl.SCHEMA or s_.get('way_in') == 'setup'
+               or not isinstance(s_.get('causes'), list) for s_ in sums):
+            raise RequestError(409, COMPARE_KIND_TEXT)
+        pairs = sorted(zip(metas, sums), key=lambda x: x[0].get('created') or '')
+        (m0, s0), (m1, s1) = pairs
+        return {'ok': True, 'runs': [m0['id'], m1['id']],
+                'comparison': bpl.compare_summaries(s0, s1)}
 
     def delete(self, run_id):
         """SPEC28 4.7 (O11): remove one finished, failed, cancelled or interrupted run: its folder
@@ -984,6 +1037,12 @@ def _page_meta(store):
                                               bpl.RECIPE_FOLD_SUBHEADINGS.get(g[0], ())]}
                              for g in bpl.RECIPE_FOLDS],
             'recipe_route_wording': bpl.RECIPE_ROUTE_WORDING,
+            # SPEC28 package 9: the set-up view (a display choice, its own table: never part of
+            # the questions) and the interactive tables with the controls each shows (A5)
+            'display_questions': [dict(q) for q in bpl.DISPLAY_QUESTIONS],
+            'result_tables': [{'id': t[0], 'number': t[1], 'title': t[2]}
+                              for t in bpl.RESULT_TABLES],
+            'result_controls': [dict(c, tables=list(c['tables'])) for c in bpl.RESULT_CONTROLS],
             # SPEC28 4.5: the page holds the set-up check while the product is empty and shows
             # this (the words the check would answer with)
             'setup_words': dict(bpl.SETUP_WORDS, product_required=bpl.PRODUCT_REQUIRED_TEXT),
@@ -1307,7 +1366,15 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                         body.get('request_id'), lambda: self._rerun(parts[2], body))})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'sensitivity':
                     self._json(202, {'id': store.start_once(
-                        body.get('request_id'), lambda: self._sensitivity(parts[2]))})
+                        body.get('request_id'), lambda: self._sensitivity(parts[2], body))})
+                elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'view':
+                    if set(body) - {'setup_view'}:
+                        raise RequestError(400, VIEW_TEXT)
+                    self._json(200, store.set_view(parts[2], body.get('setup_view')))
+                elif parts == ['api', 'compare']:
+                    if set(body) - {'runs'}:
+                        raise RequestError(400, COMPARE_FORM_TEXT)
+                    self._json(200, store.compare(body.get('runs')))
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'delete':
                     self._json(200, store.delete(parts[2]))
                 elif parts == ['api', 'quit'] and desktop is not None:
@@ -1329,13 +1396,23 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 store.log_exception()
                 self._json(500, {'error': {'text': internal_text}})
 
+        def _display(self, body, meta=None):
+            """SPEC28 package 9 (A4): the set-up view a start asks for (``display``), else
+            the view of the run it is made from; None when neither has one."""
+            try:
+                v = bpl.display_choice(body.get('display'))
+            except ValueError:
+                raise RequestError(400, VIEW_TEXT)
+            return v if v is not None else (meta or {}).get('view_pref')
+
         def _start(self, body):
+            view = self._display(body)
             preset = store.preset(body)
             answers = body.get('answers')
             case, _, patch = store.build_case(answers, preset, for_run=True)
             answers = _patched(answers, patch)
             return store.submit(case, answers, preset, body.get('profile', 'quick'),
-                                name_change=_example_change(preset, answers))
+                                name_change=_example_change(preset, answers), view_pref=view)
 
         # ---------------------------------------------------------- the data sheet (7b)
         def _sheet_answers(self, body):
@@ -1425,20 +1502,25 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             with R's answers, or else R's stored case with answers that reproduce it)."""
             meta = store.get(run_id)
             pid = meta.get('preset')
+            # SPEC28 package 9: the set-up view of the run comes back with its answers
+            shown = ({'display': {'setup_view': meta['view_pref']}}
+                     if meta.get('view_pref') in bpl.SETUP_VIEWS else {})
             if pid in store.presets:
                 stored = store.read_json(run_id, 'answers.json')
-                return {'preset': pid, 'preset_info': None, 'answers': stored.get('answers'),
-                        'profile': meta.get('profile'), 'way_in': meta.get('way_in', 'causes')}
+                return dict({'preset': pid, 'preset_info': None,
+                             'answers': stored.get('answers'), 'profile': meta.get('profile'),
+                             'way_in': meta.get('way_in', 'causes')}, **shown)
             preset = store.run_preset(run_id)
             info = _preset_info(preset)
             info['ref'] = preset['ref']
             answers = bpl.answers_from_case(preset['case'])
             answers['way_in'] = meta.get('way_in', 'causes')
-            return {'preset': preset['ref'], 'preset_info': info, 'answers': answers,
-                    'profile': meta.get('profile'), 'way_in': answers['way_in']}
+            return dict({'preset': preset['ref'], 'preset_info': info, 'answers': answers,
+                         'profile': meta.get('profile'), 'way_in': answers['way_in']}, **shown)
 
         def _rerun(self, run_id, body):
             meta = store.get(run_id)
+            view = self._display(body, meta)
             profile = body.get('profile', 'detailed')
             preset = store.run_preset(run_id)
             case = preset['case']
@@ -1456,13 +1538,14 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 base = None
             return store.submit(case, stored.get('answers'), preset, profile, base_run_id=base,
                                 changes=[f'{label} of the same inputs'] if base else [],
-                                change_kind='rerun')
+                                change_kind='rerun', view_pref=view)
 
-        def _sensitivity(self, run_id):
+        def _sensitivity(self, run_id, body=None):
             """SPEC24 package 10: "What moves it, and how far each setting can go" for a
             finished set-up check: the run's own case with the sensitivity run asked for (the
             last checked pass), as a new run that comes from it."""
             meta = store.get(run_id)
+            view = self._display(body or {}, meta)
             if meta.get('way_in') != 'setup' or meta['status'] != 'done':
                 raise RequestError(409, 'This step follows a finished set-up check.')
             summary = store.read_json(run_id, 'summary.json')
@@ -1478,10 +1561,11 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             return store.submit(case, answers, preset, meta['profile'], base_run_id=run_id,
                                 changes=[SENSITIVITY_CHANGE], kind='sensitivity',
                                 estimate={'text': offer['text'], 'seconds': offer['estimate_s'],
-                                          'button': offer['button']})
+                                          'button': offer['button']}, view_pref=view)
 
         def _variant(self, base_id, body):
             meta = store.get(base_id)
+            view = self._display(body, meta)
             if meta['status'] != 'done':
                 raise RequestError(409, 'The base run has not finished yet.')
             changes = body.get('changes')
@@ -1510,7 +1594,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             # what-if tried beside the result
             kind = 'update' if body.get('kind') == 'update' else 'what_if'
             return store.submit(case, answers, preset, body.get('profile', meta['profile']),
-                                base_run_id=base_id, changes=words, change_kind=kind)
+                                base_run_id=base_id, changes=words, change_kind=kind,
+                                view_pref=view)
 
         do_HEAD = do_GET
 

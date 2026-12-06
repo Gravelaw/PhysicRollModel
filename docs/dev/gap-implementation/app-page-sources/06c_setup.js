@@ -163,39 +163,67 @@
     return parts.length ? parts.join(', ') : 'no row within, close to or outside a limit';
   }
   function passCard(v) {
+    // SPEC28 package 9 (A4): the card shows the passes one at a time (today's card), the whole
+    // route (checks as rows, passes as columns), or both, as the person chose; its table
+    // controls are those RESULT_CONTROLS lists for "limits" (06f_tables.js)
+    var view = limitsView(v);
+    TBL.limits = {draw: function () { return passCard(v); }, act: function (a, val, el) { return limitsAct(v, a, val, el); },
+      copy: function (el) { limitsCopy(v, el); }, csv: function (el) { limitsCsv(v, el); }, say: function () { return limitsSay(v); }};
+    var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
+      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + limitsTools(v, view) + limitsActive(v) + pinLine(v);
+    if (view === 'pass') { h += passPart(v); }
+    else if (view === 'route') { h += routePart(v, true); }
+    else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
+    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false)) + '</div>'; }
+    return h + (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
+        v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
+      '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
+      v.estimates.map(function (e) { return '<li>“' + esc(e.name) + '”: the roll model with ' + esc(e.what) + '.</li>'; }).join('') +
+      '<li>' + esc(v.gauge_note) + '</li>' + v.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + v.limitations.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></section>';
+  }
+  // the passes one at a time: the switcher and the selected pass's rows (today's card body)
+  function passPart(v) {
     var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
     var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
     if (!p) { return ''; }
+    var pinOn = ctrlOn('limits', 'pin_pass');
     // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
     // interface review package 5 (B1, E4): real tabs (the arrow keys, Home and End move between
     // them; the selected one is the tab stop), each named with its counts in the page's own
     // status words, which are its tooltip too ("7 within, 1 close, 3 outside")
     var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x, i) {
-      var on = x.label === p.label, cw = countsWords(x.counts);
-      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '"' +
-        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + ': ' + cw) + '">' +
+      var on = x.label === p.label, cw = countsWords(x.counts), pin = pinOn && S.ix.pass && S.ix.pass === x.pass_id;
+      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + (pin ? ' pinned' : '') + '"' +
+        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + (pin ? ' (pinned)' : '') + ': ' + cw) + '">' +
         '<span class="pt">' + esc(x.short) + '</span>' +
         '<span class="pc" aria-hidden="true">' + countsHtml(x.counts) + '</span></button>';
     }).join('') + '</div>';
     var selIx = v.passes.indexOf(p);
+    return tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + passBodyHtml(v, p) + '</div>';
+  }
+  function passBodyHtml(v, p) {
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
     body += p.closest ? '<p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
     body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
-    body += p.groups.map(function (g) { return '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + g.rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }).join('');
+    // SPEC28 package 9: the rows after the filter and the sort of the table tools (the groups
+    // stay unless the rows are sorted: then one list, closest margin first)
+    if (limitsSorted()) {
+      var all = []; p.groups.forEach(function (g) { all = all.concat(g.rows); });
+      var rs = limitsRows(all);
+      body += rs.length ? '<ul class="srows">' + rs.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : '';
+    } else {
+      body += p.groups.map(function (g) { var rs = limitsRows(g.rows); return rs.length ? '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + rs.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : ''; }).join('');
+    }
+    if (limitsFiltered() && !p.groups.some(function (g) { return limitsRows(g.rows).length; })) { body += '<p class="small soft">No row of this pass is of the kind chosen.</p>'; }
     if (p.is_last && v.route_rows.length) {
-      body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + v.route_rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>';
+      var rr = limitsRows(v.route_rows);
+      if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
     }
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
-    return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
-      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + body + '</div>' +
-      (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
-        v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
-      '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
-      v.estimates.map(function (e) { return '<li>“' + esc(e.name) + '”: the roll model with ' + esc(e.what) + '.</li>'; }).join('') +
-      '<li>' + esc(v.gauge_note) + '</li>' + v.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + v.limitations.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></section>';
+    return body;
   }
 
   function setupTop(sum, run) {
@@ -277,18 +305,34 @@
       h += frictionBox(st);
     });
     h += '<p class="howto">' + esc(sv.moves_how_to_read) + '</p>';
+    // SPEC28 package 9 (T6): sort by the effect, keep one setting (06f_tables.js)
+    var ms = movesState(sv), hidden = 0;
+    TBL.moves = {draw: function () { ENDS.shown = true; return movesBlock(sv); }, act: function (a, val) {
+      if (a === 'msort') { ms.st.sort = ms.st.sort === val ? null : val; } else if (a === 'setting') { ms.st.filter.setting = ms.st.filter.setting === val ? null : val; } else { return false; }
+      tableRedraw('moves', '[data-tc="moves"][data-act="' + a + '"][data-v="' + val + '"]'); return true; },
+      say: function () { var s2 = movesState(sv); return s2.pick ? 'Showing only ' + s2.names[s2.pick] + '.' : 'Every setting shown.'; }};
+    h += '<div class="tblock" data-table="moves">' + movesTools(sv, ms);
     sv.moves.forEach(function (g) {
+      var items = g.items.filter(function (m) { return !ms.pick || movesBy(m, ms).length; });
+      hidden += g.items.length - items.length;
+      if (!items.length) { return; }
       h += '<h3 class="grp">' + esc(g.title) + '</h3>';
-      g.items.forEach(function (m) {
+      items.forEach(function (m) {
         h += '<div class="mv"><p class="mvh">' + chip(m.kind, m.status_words) + ' <b>' + esc(m.name) + '</b> on ' + esc(m.short) + (m.margin ? '<span class="cond">' + esc(m.margin) + '</span>' : '') + '</p><ul class="mvl">' +
-          m.moved_by.map(function (x) {
+          movesBy(m, ms).map(function (x) {
             return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><span class="mvw">Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
               '<span class="cond">' + esc(x.note) + '</span></span></li>';
           }).join('') + (m.moved_by.length ? '' : '<li>No setting of the list moves it.</li>') + '</ul>' +
           (m.apart.length ? '<details class="apart"><summary>Settings that do not move it here</summary><p class="cond">' + esc(m.apart.join('; ')) + '.</p></details>' : '') + '</div>';
       });
     });
-    return h + '</section>';
+    if (hidden) { h += '<p class="small soft">' + hidden + ' margin' + (hidden > 1 ? 's are' : ' is') + ' not moved by ' + esc(ms.names[ms.pick]) + '.</p>'; }
+    return h + '</div></section>';
+  }
+  // the block of the moves card that its controls redraw
+  function movesBlock(sv) {
+    var html = movesCard(sv), i = html.indexOf('<div class="tblock" data-table="moves">');
+    return html.slice(i, html.length - '</section>'.length);
   }
   var WB = {w: 240, h: 26, x0: 8, x1: 232};
   function windowBar(row) {
@@ -329,19 +373,29 @@
       }
       var st = sv.statements.filter(function (x) { return x.label === p.label; })[0];
       if (st && p.settings.some(function (s) { return s.two_ends; })) { h += frictionBox(st); }
-      h += '<div class="wsets">' + p.settings.map(function (s) {
-        if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
-        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
-          (s.two_ends ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
-          s.rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
-      }).join('') + '</div>';
-      h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+      // SPEC28 package 9 (T5): sort by room, "ends inside the range", one friction end
+      var w = windowsState(p);
+      TBL.windows = {draw: function () { return windowsBlock(sv, p); }, say: function () { var w2 = windowsState(p); return w2.list.length + ' of ' + p.settings.length + ' settings shown.'; }};
+      h += windowsBlock(sv, p, w);
     });
     h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + '</ul></details>';
     if (sv.speed_terms.length || sv.limitations.length) {
       h += '<details class="more"><summary>The speed term of the gauge budget, and the limits of this step</summary><ul class="small">' + sv.speed_terms.concat(sv.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     }
     return h + '</section>';
+  }
+  function windowsBlock(sv, p, w) {
+    w = w || windowsState(p);
+    var h = '<div class="tblock" data-table="windows">' + windowsTools(sv, p, w);
+    h += '<div class="wsets">' + w.list.map(function (s) {
+        if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
+        var rows = w.end && s.two_ends ? s.rows.filter(function (r) { return r.end === w.end; }) : s.rows;
+        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
+          (s.two_ends && rows.length > 1 ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
+          rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
+      }).join('') + '</div>';
+    h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    return h + '</div>';
   }
 
   function renderSetupResult(st) {
@@ -368,7 +422,7 @@
     } else {
       part('Set-up check', function () { h += setupTop(sum, run); });
       // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
-      part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is, pass by pass', function () { h += recipeCard(sum) + passCard(v); });
+      part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) {
         part('What moves the closest limits', function () { h += movesCard(sv); });

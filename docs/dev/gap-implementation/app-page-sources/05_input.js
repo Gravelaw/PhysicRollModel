@@ -299,7 +299,7 @@
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' + setupViewPick() +
       // interface review A11: until the last step "Next: ..." is the main action; running stays
       // available as the second button
       (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +

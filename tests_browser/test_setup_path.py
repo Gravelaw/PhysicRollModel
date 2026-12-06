@@ -31,6 +31,11 @@ class SetupPath(BrowserCase):
                 self.assertEqual(page.inner_text('#run-title'), 'Checking the set-up')
                 self.screenshot(page, f'b3-waiting-{vp}', full_page=False)
                 self.gate.release()
+                # SPEC28 package 9: on a phone "Both" opens on the whole route; the pass tabs are
+                # the second of its two tabs
+                page.wait_for_selector('.result .ptab, .result #vtab-pass')
+                if page.locator('.result #vtab-pass').count():
+                    page.click('.result #vtab-pass')
                 page.wait_for_selector('.result .ptab')
                 page.wait_for_load_state('networkidle')
                 tabs = page.eval_on_selector_all('.result .ptab',

@@ -36,9 +36,12 @@ SCHEMAS = ROOT / 'physicroll' / '_resources' / 'schemas'
 NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: SPEC28 package 4
          'client-error',                                     # SPEC28 package 5
          'alive', 'open-folder', 'quit',                     # SPEC28 package 7 (desktop mode)
-         'sheet-read')                                       # SPEC28 package 7b
-REVISIONS = {'summary': 2, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1,
-             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1}
+         'sheet-read',                                       # SPEC28 package 7b
+         'view', 'compare')                                  # SPEC28 package 9
+REVISIONS = {'summary': 3, 'meta': 3, 'check': 2, 'run': 3, 'runs': 2, 'delete': 1,
+             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1,
+             'view': 1, 'compare': 1}                     # SPEC28 package 9: summary, meta, run,
+#                                                           runs; the view and compare routes
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 NEEDS_VALIDATOR = unittest.skipIf(Draft202012Validator is None,
@@ -95,7 +98,8 @@ class VersionRule(unittest.TestCase):
         cases = [({'schema': bpl.SCHEMA}, True),                        # stored before rev. 1
                  ({'schema': bpl.SCHEMA, 'schema_revision': 1}, True),
                  ({'schema': bpl.SCHEMA, 'schema_revision': 2}, True),    # SPEC28 package 8
-                 ({'schema': bpl.SCHEMA, 'schema_revision': 3}, False),   # a newer app's
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 3}, True),    # SPEC28 package 9
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 4}, False),   # a newer app's
                  ({'schema': bpl.SCHEMA, 'schema_revision': 0}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': 1.5}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': None}, False),
@@ -188,6 +192,31 @@ class Contract(unittest.TestCase):
         self.assertIsInstance(done['summary']['compared_with_base'], dict)
         self.valid('run', done)
         self.valid('summary', done['summary'])
+
+    def test_view_and_compare_replies_validate(self):
+        """SPEC28 package 9: the set-up view kept on a run (and the run record with it), two
+        cause-finding runs compared, and their refusals."""
+        rid = self.ids['setup-check-demo']
+        st, out = self.client.json('POST', f'/api/runs/{rid}/view', {'setup_view': 'route'})
+        self.assertEqual(st, 200)
+        self.valid('view', out)
+        self.valid('run', self.status(rid))
+        self.assertEqual(self.status(rid)['run']['view_pref'], 'route')
+        st, runs = self.client.json('GET', '/api/runs')
+        self.valid('runs', runs)
+        st, bad = self.client.json('POST', f'/api/runs/{rid}/view', {'setup_view': 'all'})
+        self.assertEqual(st, 400)
+        self.valid('view', bad)
+        self.invalid('view', {'ok': True, 'id': rid, 'view_pref': 'all'}, 'another view')
+        pair = [self.ids['bearing-order-demo'], self.ids['thin-gauge-chatter-demo']]
+        st, out = self.client.json('POST', '/api/compare', {'runs': pair})
+        self.assertEqual(st, 200)
+        self.valid('compare', out)
+        st, bad = self.client.json('POST', '/api/compare', {'runs': [pair[0], rid]})
+        self.assertEqual(st, 409)
+        self.valid('compare', bad)
+        self.invalid('compare', {'ok': True, 'runs': pair[:1], 'comparison': out['comparison']},
+                     'one run')
 
     def test_the_summary_schema_bites(self):
         cause = self.status(self.ids['bearing-order-demo'])['summary']

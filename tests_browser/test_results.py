@@ -19,7 +19,9 @@ from tests_browser import fixtures
 
 CAUSE_CARDS = ('The shortlist', 'What to check next', 'What if', 'How far to trust this',
                'Take it with you')
-SETUP_CARDS = ('How close each limit is, pass by pass', 'How far to trust this',
+# SPEC28 package 9: a stored run without a view opens as "Both" (O26): the card is "How close each
+# limit is" (with "Pass by pass" chosen it is today's "How close each limit is, pass by pass")
+SETUP_CARDS = ('How close each limit is', 'How far to trust this',
                'Take it with you')
 # the cards each demo shows beyond those of its kind and its add-on cards (summary
 # ``addon_cards``), as drawn at the commit this package was built on
@@ -78,6 +80,11 @@ class StoredResults(BrowserCase):
                     self.assertEqual(missing, [], heads)
                     self.assertNotRegex(text, re.compile('could not be drawn', re.I))
                     self.assertEqual(self.sideways_overflow(page), 0)
+                    if page.locator('#vtab-pass').count():
+                        # SPEC28 package 9: on a phone "Both" opens on the whole route (marks
+                        # that open their cell); the margin bars are in the tab "Pass by pass"
+                        page.click('#vtab-pass')
+                        page.wait_for_selector('.result .passbody')
                     mark = page.evaluate(FIRST_MARK_TIP_JS)
                     if demo in NO_CHART_MARKS:
                         self.assertIsNone(mark)
@@ -146,7 +153,7 @@ OLD_RUNS = {'c' * 31 + '1': 'bearing-order-demo', 'c' * 31 + '2': 'setup-check-d
 OTHER_NAME_ID = 'd' * 32               # schema "physicroll.band_plain.v9"
 NEWER_REVISION_ID = 'e' * 32           # schema_revision one above the page's
 # SPEC28 package 8: explicit revisions; 2 is what the app writes since package 8
-REVISION_IDS = {1: 'a' * 31 + '1', 2: 'a' * 31 + '2', 3: 'a' * 31 + '3'}
+REVISION_IDS = {1: 'a' * 31 + '1', 2: 'a' * 31 + '2', 3: 'a' * 31 + '3', 4: 'a' * 31 + '4'}
 REFUSAL_TITLE = 'This result cannot be shown on this page'
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 REFUSAL_BUTTONS = ['Open the full engineering report', 'Download the result',
@@ -197,17 +204,17 @@ class StoredContract(BrowserCase):
                     self.assertIn(first, heads)
                     self.assertEqual(self.sideways_overflow(page), 0)
 
-    def test_c3_revisions_1_and_2_open_and_3_does_not(self):
-        """SPEC28 package 8: the page reads revision 2 (and still 1); revision 3 shows the plain
-        message."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 2)
+    def test_c3_revisions_1_to_3_open_and_4_does_not(self):
+        """SPEC28 package 8: the page reads revision 2 (and still 1); package 9: revision 3; a
+        revision 4 shows the plain message."""
+        self.assertEqual(bpl.SCHEMA_REVISION, 3)
         for rev, run_id in REVISION_IDS.items():
             self.assertEqual(self.summary_of(run_id)['schema_revision'], rev)
             for vp in VIEWPORTS:
                 with self.subTest(revision=rev, viewport=vp):
                     page = self.open_page(vp)
                     self.open_run(page, run_id)
-                    if rev <= 2:
+                    if rev <= 3:
                         page.wait_for_selector('.result')
                         self.assertIn(CAUSE_CARDS[0], self.headings(page))
                         self.assertNotIn(REFUSAL, _words(page.inner_text('#app')))

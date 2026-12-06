@@ -965,6 +965,102 @@ dialog.sheetdlg .err:empty{display:none}
 @media (max-width:600px){.sheetline .btn.link{min-height:40px}dialog.ask.sheetdlg{padding:.8rem .8rem}
 dialog.sheetdlg .askbtns .btn{flex:1 1 auto;min-height:44px}.sheetnote .btn.link{min-height:40px}}
 @media print{.sheetnote{display:none}}
+/* SPEC28 package 9: interactive tables. The controls are quiet: one small fold "Table tools"
+   above a table, closed by default; a line says what a control changed while one is in force.
+   Chips are buttons with a word (aria-pressed), never an icon alone */
+.ttools{margin:.2rem 0 .4rem;font-size:.86rem}
+.ttools>summary{cursor:pointer;color:var(--soft);font-weight:600;min-height:32px;padding:.3rem 0;width:max-content}
+.ttools>summary:hover{color:var(--ink)}
+.tbar{display:flex;flex-direction:column;gap:.35rem;border-left:3px solid var(--line);padding:.3rem 0 .35rem .6rem;margin:.1rem 0 .3rem}
+.tgrp{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .35rem;margin:0}
+.tgrp .tlab{font-size:.8rem;color:var(--soft);min-width:5.5rem;font-weight:600}
+.tchip{display:inline-flex;align-items:center;gap:.3em;border:1px solid var(--line);background:var(--card);border-radius:999px;
+padding:.15rem .65rem;min-height:30px;font-size:.84rem;color:var(--ink)}
+.tchip:hover{border-color:var(--soft)}
+.tchip.on,.tchip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tchip .n{font-variant-numeric:tabular-nums;color:inherit;opacity:.75;font-size:.78rem}
+.tchip .mk{width:11px;height:11px}
+.tchip.on .mk .k{stroke:var(--ink)}
+.tbtn{min-height:30px;padding:.1rem .6rem;font-size:.84rem}
+[data-done]::after{content:' — ' attr(data-done);color:var(--green);font-weight:600}
+.tcheck{display:inline-flex;align-items:center;gap:.3rem;font-size:.84rem;min-height:30px;padding:0 .4rem 0 0;cursor:pointer}
+.tsearch input{flex:1 1 12rem;min-width:0;max-width:22rem;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:.25rem .5rem;background:var(--card)}
+.tnote{margin:0}
+.tactive{font-size:.84rem;color:var(--soft);margin:.1rem 0 .4rem}
+.tactive .btn.link{font-size:.84rem}
+.thsort{white-space:nowrap}
+.thsort,.thpin{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;font-weight:inherit}
+.thsort:hover,.thpin:hover{text-decoration:underline}
+.thsort .sarr{color:var(--soft);font-size:.8em}
+th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
+.copybox{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.4rem .6rem;margin:.2rem 0 .6rem;background:var(--panel)}
+.copybox p{margin:.1rem 0 .3rem}.copybox textarea{width:100%;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.tag.pin{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.pinline{font-size:.88rem;margin:.1rem 0 .4rem}
+/* T1: the view choice at the top of the card; "Both" stacks the whole route over the pass tabs
+   (a phone: two tabs); the whole route is a table, checks as rows and passes as columns */
+.vswitch{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin:.1rem 0 .5rem}
+.vswitch .vlab{font-size:.86rem;color:var(--soft);font-weight:600}
+.vseg{flex-wrap:wrap;font-size:.9rem}
+.vseg label{padding:.25rem .7rem;min-height:34px}
+.vhead{margin:1rem 0 .3rem;font-size:1rem;padding-top:.6rem;border-top:1px solid var(--line)}
+.vhead:first-of-type{border-top:0;padding-top:0;margin-top:.4rem}
+.rmatw{max-width:100%;overflow-x:auto;margin:.2rem 0 .6rem}
+.rmat{border-collapse:separate;border-spacing:0;width:100%;font-size:.86rem}
+.rmat th,.rmat td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:middle}
+.rmat .c0{position:sticky;left:0;background:var(--card);z-index:1;min-width:11rem;max-width:18rem;font-weight:600}
+.rmat thead th{vertical-align:bottom;border-bottom:2px solid var(--ink)}
+.rmat thead .c0{font-size:.8rem;color:var(--soft)}
+.rmat tbody th.c0{font-weight:600}
+.rmat tr.gh th{font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);padding-top:.7rem;font-weight:700;background:var(--card)}
+.phead{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:.25rem .45rem;min-width:5.5rem;width:100%;text-align:left}
+.phead:hover{border-color:var(--soft)}
+.phead .pt{font-weight:700}.phead .pg{font-size:.76rem;color:var(--soft);font-weight:400;line-height:1.2}
+.phead .pc{display:flex;flex-wrap:wrap;gap:2px}.phead .cnt{font-size:.68rem;margin:0;padding:0 .2rem}
+.rmat th.pinned .phead{border:2px solid var(--ink);background:var(--panel)}
+.rmat td.pinned,.rmat th.pinned{background:var(--panel)}
+.rcell{display:flex;align-items:center;gap:.3rem;min-height:26px;outline-offset:1px}
+.rcell .mbar2{width:100%;max-width:130px;height:16px}
+.cmk{display:inline-flex;flex:none;background:none!important;border:0}
+.cmk .mk{width:13px;height:13px}
+.cmk.none{color:var(--soft);width:13px;justify-content:center}
+.rcell .nw,.cmark .nw{font-size:.74rem;color:var(--soft);white-space:nowrap}
+.rmat .nw[aria-hidden]{color:var(--soft)}
+.ptab.pinned{box-shadow:inset 0 -3px 0 var(--ink)}
+.vtabs{display:flex;gap:4px;margin:.2rem 0 .6rem;border-bottom:2px solid var(--ink)}
+.vtab{flex:1 1 0;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--card);padding:.4rem .5rem;min-height:44px;font-weight:600;color:var(--soft)}
+.vtab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cblocks{list-style:none;padding:0;margin:.2rem 0}
+.cblock{border-top:1px solid var(--line);padding:.4rem 0}
+.cblock .cbn{margin:0 0 .25rem;font-weight:600;font-size:.92rem}
+.cmarks{display:flex;flex-wrap:wrap;gap:4px}
+.cmark{display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:.15rem .4rem;min-height:34px;min-width:44px;font-size:.8rem}
+.cmark[aria-expanded=true]{border:2px solid var(--ink)}
+.cmark.pinned{background:var(--panel);box-shadow:inset 0 -3px 0 var(--ink)}
+.cdet{margin:.3rem 0 0;padding:.2rem .5rem;background:var(--paper);border-radius:6px}
+.routepass{margin:.4rem 0}
+/* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
+.rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
+.rcblock.rc-pin{border:2px solid var(--ink)}
+.rctab thead .thpin{font-size:.72rem;color:var(--soft);font-weight:600;line-height:1.15;text-decoration:underline dotted}
+@media (min-width:861px){.result .actab thead th,.result .rctab thead th{position:sticky;top:54px;z-index:2;background:var(--card)}}
+.runrow.picking{grid-template-columns:auto minmax(0,1fr) auto}
+.runrow .rpick{display:flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;cursor:pointer}
+.runrow .rpick input{width:1.15rem;height:1.15rem;margin:0}
+.cmpbar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:.88rem;margin:.2rem 0 .4rem}
+dialog.ask.cmpdlg{max-width:min(620px,calc(100% - 24px));max-height:calc(100vh - 32px);overflow:auto;border-top-color:var(--blue)}
+dialog.cmpdlg h2{font-size:1.1rem;margin:0 0 .4rem}
+dialog.cmpdlg p,dialog.cmpdlg li{font-weight:400}
+/* the run bar of the set-up path: "Show the set-up result" beside the quick or detailed choice */
+.vpick{display:inline-flex;align-items:center;gap:.4rem;font-size:.9rem}
+.vpick label{color:var(--soft);font-weight:600}
+.vpick select{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:.3rem .4rem;min-height:36px;max-width:16rem}
+@media (max-width:860px){.vpick select{max-width:9.5rem;min-height:36px}.vpick{font-size:.86rem}
+.tgrp .tlab{min-width:0;flex-basis:100%}
+.vseg label{padding:.25rem .5rem}}
+@media (min-width:861px){.tnarrow{display:none}}
+@media (max-width:600px),(pointer:coarse){.tchip,.tbtn,.thpin,.thsort,.tcheck,.ttools>summary{min-height:32px}.thpin,.thsort{min-width:32px;display:inline-flex;align-items:center}}
+@media print{.ttools,.tactive,.pinline,.vswitch,.copybox{display:none!important}}
 '''
 
 APP_JS = r''''use strict';
@@ -1088,8 +1184,9 @@ APP_JS = r''''use strict';
   // equal). A summary stored without "schema_revision" is revision 1. Any other summary (another
   // name, a higher revision) is not drawn: its run opens with its report and files only.
   // Revision 2 (SPEC28 package 8) only adds keys, so revision 1 and unversioned summaries open
-  // as before.
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 2};
+  // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
+  // need them are drawn only where a summary has them).
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 3};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -1253,7 +1350,8 @@ APP_JS = r''''use strict';
     ssSet({v: 1, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
-      flow_estimated: pfe === true || pfe === false ? pfe : null});
+      flow_estimated: pfe === true || pfe === false ? pfe : null,
+      setup_view: S.setupView || null});        // SPEC28 package 9: a display choice, kept with the unsent answers
   }
   // a stored answer is put back only in a shape the question takes; the server then checks the
   // whole as it checks typing, and an answer it refuses is dropped, not applied
@@ -1305,6 +1403,7 @@ APP_JS = r''''use strict';
       S.answers.own_mill = saved.own_mill === true;
       if (saved.flow_estimated === true || saved.flow_estimated === false) { S.answers.pass_flow_stress_estimated = saved.flow_estimated; }
       if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
+      if (['pass', 'route', 'both'].indexOf(saved.setup_view) >= 0) { S.setupView = saved.setup_view; }
       if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
       touch();
       return dropRefused(ids, info, 0);
@@ -2991,7 +3090,7 @@ APP_JS = r''''use strict';
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' + setupViewPick() +
       // interface review A11: until the last step "Next: ..." is the main action; running stays
       // available as the second button
       (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
@@ -3332,8 +3431,15 @@ APP_JS = r''''use strict';
     var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
     var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
     var other = all.filter(function (x) { return !x.qs.length; });
-    var list = todo.concat(done), more = list.length - 3;
-    var h = '<ul class="checklist">' + list.map(function (x, k) {
+    var list = todo.concat(done);
+    // SPEC28 package 9 (T11): keep the checks still open, or those answered (06f_tables.js)
+    var cs = checksState(sum, list);
+    list = cs.list;
+    var more = list.length - 3;
+    TBL.next_checks = {draw: function () { return '<div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div>'; },
+      act: function (a, v) { if (a !== 'cfilter') { return false; } cs.st.filter = cs.st.filter[v] ? {} : (v === 'open' ? {open: true} : {answered: true}); tableRedraw('next_checks', '[data-tc="next_checks"][data-act="cfilter"][data-v="' + v + '"]'); return true; },
+      say: function () { var c2 = checksState(sum, todo.concat(done)); return c2.list.length + ' of ' + (todo.length + done.length) + ' checks shown.'; }};
+    var h = checksTools(cs) + '<ul class="checklist">' + list.map(function (x, k) {
       var key = 'nc-' + x.i, open = S.openChecks[key];
       return '<li id="' + key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><span>' + (x.c.answered ? '<span class="tag done"><span aria-hidden="true">✓</span> answered</span> ' : '') + esc(x.c.text) + '</span>' +
         '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button></div>' +
@@ -3383,11 +3489,25 @@ APP_JS = r''''use strict';
     function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
     var ns = sum.notes_screen;
     if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
+    // SPEC28 package 9 (T10): a search over the notes and "asks for something" (06f_tables.js);
+    // while one is in force, the notes that match in one list
+    var nst = notesState(sum);
+    TBL.notes = {draw: function () { return notesHtml(sum); }, body: function () { return notesBody(); },
+      say: function () { var n2 = notesState(sum); return n2.on ? n2.hits.length + ' of ' + n2.all.length + ' notes shown.' : 'Every note shown.'; }};
+    function notesBody() {
+      var n2 = notesState(sum);
+      if (!n2.on) { return notesPlain(); }
+      return activeLine('notes', [(n2.ask ? 'Notes that ask for something' : 'Notes') + (String(n2.q || '').trim() ? ' with "' + String(n2.q).trim() + '"' : '') + ': ' + n2.hits.length + ' of ' + n2.all.length]) +
+        (n2.hits.length ? '<ul class="flags">' + n2.hits.map(li).join('') + '</ul>' : '<p class="small soft">No note matches.</p>');
+    }
+    return '<div class="tblock" data-table="notes">' + notesTools(sum, nst) + '<div data-tbody="notes">' + notesBody() + '</div></div>';
+    function notesPlain() {
     return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
       (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
         (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
           return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
         }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
+    }
   }
   // interface review package 2 (finding 1): the result's own sticky bar: back to the answers, a
   // chip per card that is on this result, the report
@@ -3445,7 +3565,7 @@ APP_JS = r''''use strict';
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
         '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
-        barsHtml(sum, shortIds, {old: S.baseSummary}) +
+        shortlistBlock(sum, shortIds) +
         (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
         '</section>';
     });
@@ -3462,7 +3582,7 @@ APP_JS = r''''use strict';
           shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
       });
     }
-    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>'; });
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });
     part('The printed cards', function () { h += phase3aPrint(sum); });
@@ -3500,6 +3620,16 @@ APP_JS = r''''use strict';
     if (fitDrawings()) { renderResult(st); }
   }
 
+  // SPEC28 package 9 (T9): the shortlist sorted by score, standing or open questions, kept to
+  // one standing, copied as text (06f_tables.js); the bars, their animation and the details stay
+  function shortlistBlock(sum, shortIds) {
+    var sl = shortlistState(sum, shortIds);
+    TBL.shortlist = {draw: function () { var x = shortlistBlock(sum, shortIds); return x; }, after: function () { animateBars(); },
+      copy: function (el) { shortlistCopy(sum, shortlistState(sum, shortIds), el); },
+      say: function () { var s2 = shortlistState(sum, shortIds); return s2.ids.length + ' causes shown' + (s2.srt ? ', ' + SORT_WORDS[s2.srt] : '') + '.'; }};
+    return '<div class="tblock" data-table="shortlist">' + shortlistTools(sum, sl) + (sl.ids.length ? barsHtml(sum, sl.ids, {old: S.baseSummary}) : '<p class="small soft">No cause of the standing chosen.</p>') + '</div>';
+  }
+
   function animateBars() {
     var fills = app.querySelectorAll('.fill[data-left]');
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3533,12 +3663,18 @@ APP_JS = r''''use strict';
     var act = document.activeElement, keep = null;
     if (act && d.contains(act)) {
       keep = act.id ? '#' + act.id : act.dataset.delAsk ? '[data-del-ask="' + act.dataset.delAsk + '"]' : act.dataset.openRun ? '[data-open-run="' + act.dataset.openRun + '"]' :
-        act.dataset.delKeep ? '[data-del-keep]' : act.dataset.delYes ? '[data-del-yes]' : null;
+        act.dataset.delKeep ? '[data-del-keep]' : act.dataset.delYes ? '[data-del-yes]' : act.dataset.tc ? backSel(act) : act.dataset.tpick ? '[data-tpick="runs"][value="' + act.value + '"]' : null;
     }
-    var kids = {}, roots = [];
-    S.runs.forEach(function (r) { if (r.base_run_id) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
-    var ids = {}; S.runs.forEach(function (r) { ids[r.id] = 1; });
-    S.runs.forEach(function (r) { if (r.base_run_id && !ids[r.base_run_id]) { roots.push(r); } });
+    // SPEC28 package 9 (T8): search, filters by way in and status, two runs compared; the tree
+    // of runs made from runs is kept among the runs shown (a run whose parent is not shown
+    // stands at the top)
+    var rs, kids, roots;
+    function prep() {
+      rs = runsState(); kids = {}; roots = [];
+      var ids = {}; rs.list.forEach(function (r) { ids[r.id] = 1; });
+      rs.list.forEach(function (r) { if (r.base_run_id && ids[r.base_run_id]) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
+    }
+    prep();
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
       var when = whenWords(r.created);
@@ -3547,7 +3683,8 @@ APP_JS = r''''use strict';
       // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
       // button beside it; a run that waits or runs has none
       var going = r.status === 'queued' || r.status === 'running';
-      return '<div class="runrow"><button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
+      var pick = rs.cmp && rs.st.comparing && rs.pickable(r), on = rs.st.picked.indexOf(r.id) >= 0;
+      return '<div class="runrow' + (pick ? ' picking' : '') + '">' + (pick ? '<label class="rpick"><input type="checkbox" data-tpick="runs" value="' + r.id + '"' + (on ? ' checked' : '') + (!on && rs.st.picked.length >= 2 ? ' disabled' : '') + '><span class="sr">Compare the run ' + esc(r.name) + '</span></label>' : '') + '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
         drawerChange(r) + (r.base_deleted ? '<br>Made from a deleted run' : '') + '</span></button>' +
@@ -3571,7 +3708,25 @@ APP_JS = r''''use strict';
       (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
       (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
         (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
-        (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+        (S.runs.length ? runsBlock() : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+    function runsBody() {
+      return runsBodyTop(rs) + (rs.list.length ? tree(roots) : '<p class="empty">No run matches.</p>');
+    }
+    function runsBlock() { return '<div class="tblock" data-table="runs">' + runsTools(rs) + '<div data-tbody="runs">' + runsBody() + '</div></div>'; }
+    TBL.runs = {draw: function () { prep(); return runsBlock(); }, body: function () { prep(); return runsBody(); },
+      act: function (a, v, el) {
+        var st = rs.st;
+        if (a === 'way') { st.filter.way = v || null; } else if (a === 'rstatus') { st.filter.status = v || null; }
+        else if (a === 'comparing') { st.comparing = !st.comparing; st.picked = []; announce(st.comparing ? 'Select two runs of the cause-finding path.' : 'Comparing closed.'); }
+        else if (a === 'compare') { runsCompare(runsState(), el); return true; }
+        else if (a === 'clear') { st.filter = {}; st.q = ''; }
+        else { return false; }
+        var sel = a === 'clear' ? '#ts-runs, .ttools > summary' : backSel(el);
+        renderDrawer();
+        var f = document.querySelector('#drawer ' + sel.split(', ').join(', #drawer ')); if (f) { f.focus({preventScroll: true}); }
+        return true;
+      },
+      say: function () { var r2 = runsState(); return r2.list.length + ' of ' + S.runs.length + ' runs shown.'; }};
     if (opening) {
       if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); }
       // the first run (or, with none, the first button) takes the focus
@@ -3587,7 +3742,8 @@ APP_JS = r''''use strict';
   function drawerTab(e) {
     if (e.key !== 'Tab') { return; }
     var d = document.getElementById('drawer');
-    var all = Array.prototype.slice.call(d.querySelectorAll('button:not([disabled]),a[href],[tabindex="0"]')).filter(function (x) { return x.getClientRects().length; });
+    // SPEC28 package 9: the search box, the run checkboxes and the tools fold are stops too
+    var all = Array.prototype.slice.call(d.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),summary,[tabindex="0"]')).filter(function (x) { return x.getClientRects().length; });
     if (!all.length) { return; }
     var a = document.activeElement, i = all.indexOf(a);
     if (e.shiftKey && (i <= 0)) { all[all.length - 1].focus(); e.preventDefault(); }
@@ -4254,7 +4410,8 @@ APP_JS = r''''use strict';
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
-    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; CUR_KEY = null; }
+    // SPEC28 package 9 (T2): the limits grid with its table controls (06f_tables.js)
+    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + (card.chart.type === 'limits_grid' ? gridBlock(card.chart) : chartSvg(card.chart)) + '</div>'; CUR_KEY = null; }
     if (card.lines && card.lines.length) {
       // SPEC26 package 3: per pass the friction used and where it came from, one short line each
       h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';
@@ -4530,39 +4687,67 @@ APP_JS = r''''use strict';
     return parts.length ? parts.join(', ') : 'no row within, close to or outside a limit';
   }
   function passCard(v) {
+    // SPEC28 package 9 (A4): the card shows the passes one at a time (today's card), the whole
+    // route (checks as rows, passes as columns), or both, as the person chose; its table
+    // controls are those RESULT_CONTROLS lists for "limits" (06f_tables.js)
+    var view = limitsView(v);
+    TBL.limits = {draw: function () { return passCard(v); }, act: function (a, val, el) { return limitsAct(v, a, val, el); },
+      copy: function (el) { limitsCopy(v, el); }, csv: function (el) { limitsCsv(v, el); }, say: function () { return limitsSay(v); }};
+    var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
+      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + limitsTools(v, view) + limitsActive(v) + pinLine(v);
+    if (view === 'pass') { h += passPart(v); }
+    else if (view === 'route') { h += routePart(v, true); }
+    else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
+    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false)) + '</div>'; }
+    return h + (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
+        v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
+      '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
+      v.estimates.map(function (e) { return '<li>“' + esc(e.name) + '”: the roll model with ' + esc(e.what) + '.</li>'; }).join('') +
+      '<li>' + esc(v.gauge_note) + '</li>' + v.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + v.limitations.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></section>';
+  }
+  // the passes one at a time: the switcher and the selected pass's rows (today's card body)
+  function passPart(v) {
     var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
     var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
     if (!p) { return ''; }
+    var pinOn = ctrlOn('limits', 'pin_pass');
     // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
     // interface review package 5 (B1, E4): real tabs (the arrow keys, Home and End move between
     // them; the selected one is the tab stop), each named with its counts in the page's own
     // status words, which are its tooltip too ("7 within, 1 close, 3 outside")
     var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x, i) {
-      var on = x.label === p.label, cw = countsWords(x.counts);
-      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '"' +
-        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + ': ' + cw) + '">' +
+      var on = x.label === p.label, cw = countsWords(x.counts), pin = pinOn && S.ix.pass && S.ix.pass === x.pass_id;
+      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + (pin ? ' pinned' : '') + '"' +
+        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + (pin ? ' (pinned)' : '') + ': ' + cw) + '">' +
         '<span class="pt">' + esc(x.short) + '</span>' +
         '<span class="pc" aria-hidden="true">' + countsHtml(x.counts) + '</span></button>';
     }).join('') + '</div>';
     var selIx = v.passes.indexOf(p);
+    return tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + passBodyHtml(v, p) + '</div>';
+  }
+  function passBodyHtml(v, p) {
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
     body += p.closest ? '<p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
     body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
-    body += p.groups.map(function (g) { return '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + g.rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }).join('');
+    // SPEC28 package 9: the rows after the filter and the sort of the table tools (the groups
+    // stay unless the rows are sorted: then one list, closest margin first)
+    if (limitsSorted()) {
+      var all = []; p.groups.forEach(function (g) { all = all.concat(g.rows); });
+      var rs = limitsRows(all);
+      body += rs.length ? '<ul class="srows">' + rs.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : '';
+    } else {
+      body += p.groups.map(function (g) { var rs = limitsRows(g.rows); return rs.length ? '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + rs.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : ''; }).join('');
+    }
+    if (limitsFiltered() && !p.groups.some(function (g) { return limitsRows(g.rows).length; })) { body += '<p class="small soft">No row of this pass is of the kind chosen.</p>'; }
     if (p.is_last && v.route_rows.length) {
-      body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + v.route_rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>';
+      var rr = limitsRows(v.route_rows);
+      if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
     }
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
-    return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
-      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + body + '</div>' +
-      (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
-        v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
-      '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
-      v.estimates.map(function (e) { return '<li>“' + esc(e.name) + '”: the roll model with ' + esc(e.what) + '.</li>'; }).join('') +
-      '<li>' + esc(v.gauge_note) + '</li>' + v.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + v.limitations.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></section>';
+    return body;
   }
 
   function setupTop(sum, run) {
@@ -4644,18 +4829,34 @@ APP_JS = r''''use strict';
       h += frictionBox(st);
     });
     h += '<p class="howto">' + esc(sv.moves_how_to_read) + '</p>';
+    // SPEC28 package 9 (T6): sort by the effect, keep one setting (06f_tables.js)
+    var ms = movesState(sv), hidden = 0;
+    TBL.moves = {draw: function () { ENDS.shown = true; return movesBlock(sv); }, act: function (a, val) {
+      if (a === 'msort') { ms.st.sort = ms.st.sort === val ? null : val; } else if (a === 'setting') { ms.st.filter.setting = ms.st.filter.setting === val ? null : val; } else { return false; }
+      tableRedraw('moves', '[data-tc="moves"][data-act="' + a + '"][data-v="' + val + '"]'); return true; },
+      say: function () { var s2 = movesState(sv); return s2.pick ? 'Showing only ' + s2.names[s2.pick] + '.' : 'Every setting shown.'; }};
+    h += '<div class="tblock" data-table="moves">' + movesTools(sv, ms);
     sv.moves.forEach(function (g) {
+      var items = g.items.filter(function (m) { return !ms.pick || movesBy(m, ms).length; });
+      hidden += g.items.length - items.length;
+      if (!items.length) { return; }
       h += '<h3 class="grp">' + esc(g.title) + '</h3>';
-      g.items.forEach(function (m) {
+      items.forEach(function (m) {
         h += '<div class="mv"><p class="mvh">' + chip(m.kind, m.status_words) + ' <b>' + esc(m.name) + '</b> on ' + esc(m.short) + (m.margin ? '<span class="cond">' + esc(m.margin) + '</span>' : '') + '</p><ul class="mvl">' +
-          m.moved_by.map(function (x) {
+          movesBy(m, ms).map(function (x) {
             return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><span class="mvw">Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
               '<span class="cond">' + esc(x.note) + '</span></span></li>';
           }).join('') + (m.moved_by.length ? '' : '<li>No setting of the list moves it.</li>') + '</ul>' +
           (m.apart.length ? '<details class="apart"><summary>Settings that do not move it here</summary><p class="cond">' + esc(m.apart.join('; ')) + '.</p></details>' : '') + '</div>';
       });
     });
-    return h + '</section>';
+    if (hidden) { h += '<p class="small soft">' + hidden + ' margin' + (hidden > 1 ? 's are' : ' is') + ' not moved by ' + esc(ms.names[ms.pick]) + '.</p>'; }
+    return h + '</div></section>';
+  }
+  // the block of the moves card that its controls redraw
+  function movesBlock(sv) {
+    var html = movesCard(sv), i = html.indexOf('<div class="tblock" data-table="moves">');
+    return html.slice(i, html.length - '</section>'.length);
   }
   var WB = {w: 240, h: 26, x0: 8, x1: 232};
   function windowBar(row) {
@@ -4696,19 +4897,29 @@ APP_JS = r''''use strict';
       }
       var st = sv.statements.filter(function (x) { return x.label === p.label; })[0];
       if (st && p.settings.some(function (s) { return s.two_ends; })) { h += frictionBox(st); }
-      h += '<div class="wsets">' + p.settings.map(function (s) {
-        if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
-        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
-          (s.two_ends ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
-          s.rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
-      }).join('') + '</div>';
-      h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+      // SPEC28 package 9 (T5): sort by room, "ends inside the range", one friction end
+      var w = windowsState(p);
+      TBL.windows = {draw: function () { return windowsBlock(sv, p); }, say: function () { var w2 = windowsState(p); return w2.list.length + ' of ' + p.settings.length + ' settings shown.'; }};
+      h += windowsBlock(sv, p, w);
     });
     h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + '</ul></details>';
     if (sv.speed_terms.length || sv.limitations.length) {
       h += '<details class="more"><summary>The speed term of the gauge budget, and the limits of this step</summary><ul class="small">' + sv.speed_terms.concat(sv.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     }
     return h + '</section>';
+  }
+  function windowsBlock(sv, p, w) {
+    w = w || windowsState(p);
+    var h = '<div class="tblock" data-table="windows">' + windowsTools(sv, p, w);
+    h += '<div class="wsets">' + w.list.map(function (s) {
+        if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
+        var rows = w.end && s.two_ends ? s.rows.filter(function (r) { return r.end === w.end; }) : s.rows;
+        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
+          (s.two_ends && rows.length > 1 ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
+          rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
+      }).join('') + '</div>';
+    h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    return h + '</div>';
   }
 
   function renderSetupResult(st) {
@@ -4735,7 +4946,7 @@ APP_JS = r''''use strict';
     } else {
       part('Set-up check', function () { h += setupTop(sum, run); });
       // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
-      part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is, pass by pass', function () { h += recipeCard(sum) + passCard(v); });
+      part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) {
         part('What moves the closest limits', function () { h += movesCard(sv); });
@@ -5018,7 +5229,7 @@ APP_JS = r''''use strict';
   function acBlock(b) {
     return '<div class="acblk">' + (b.title ? '<p class="acbt">' + esc(b.title) + '</p>' : '') + needsHtml(b.needs) +
       (b.sentences && b.sentences.length ? '<ul class="small">' + b.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
-      (b.table && b.table.rows.length ? '<details class="actd"><summary>The table, row by row (' + b.table.rows.length + ' rows)</summary>' + acTable(b.table) + '</details>' : '') + '</div>';
+      (b.table && b.table.rows.length ? '<details class="actd"><summary>The table, row by row (' + b.table.rows.length + ' rows)</summary>' + acTableBlock(b.table) + '</details>' : '') + '</div>';   // SPEC28 package 9 (T4)
   }
   function acLineHtml(l, pass) {
     var open = S.acOpen && S.acOpen[pass + ':' + l.id];
@@ -5191,7 +5402,7 @@ APP_JS = r''''use strict';
     h += rcList(v.more);
     var d = v.details || {};
     h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
-    h += rcFold('What binds, pass by pass', acTable(d.binds), 'rc_binds');
+    h += rcFold('What binds, pass by pass', d.binds ? bindsBlock(d.binds) : '', 'rc_binds');     // SPEC28 package 9 (T7)
     h += rcFold('The speed window of each pass, one row per friction end', acTable(d.windows), 'rc_windows');
     h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
     h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
@@ -5206,13 +5417,16 @@ APP_JS = r''''use strict';
   function rcPlant(c) {
     return (c.plant || []).map(function (q) { return '<span class="rcpl">' + chip(q.kind, q.text) + '<span class="sr"> (' + esc(q.words) + ')</span></span>'; }).join('');
   }
-  // a matrix cell: the first value (the other friction ends and points behind the tooltip)
-  function rcMatCell(c, col) {
-    if (!c || c.kind === 'blank') { return '<td class="rc-blank" data-col="' + col + '"></td>'; }
-    if (c.kind === 'na') { return '<td class="rc-na" data-col="' + col + '"><span class="sr">not applicable</span><span aria-hidden="true">·</span></td>'; }
-    var tip = rcCellTip(c), first = c.lines[0] || {end: '', text: ''}, more = c.lines.length - 1;
-    return '<td class="rc-' + esc(c.kind) + '" data-col="' + col + '">' + (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') +
-      (first.end ? '<span class="rcend">' + esc(first.end) + ':</span> ' : '') + esc(first.text) + (more > 0 ? ' <span class="rcmore">+' + more + '</span>' : '') + '</span>' + rcPlant(c) + '</td>';
+  // a matrix cell: the first value (the other friction ends and points behind the tooltip); with
+  // the friction-end switch (SPEC28 package 9, T3) the line of that end in place of "+N"
+  function rcMatCell(c, col, sw) {
+    var pin = sw && sw.pin === col ? ' rc-pin' : '';
+    if (!c || c.kind === 'blank') { return '<td class="rc-blank' + pin + '" data-col="' + col + '"></td>'; }
+    if (c.kind === 'na') { return '<td class="rc-na' + pin + '" data-col="' + col + '"><span class="sr">not applicable</span><span aria-hidden="true">·</span></td>'; }
+    var tip = rcCellTip(c), pick = sw ? rcLinesFor(c, sw.end, sw.shorts) : null;
+    var ls = pick || [c.lines[0] || {end: '', text: ''}], more = pick ? 0 : c.lines.length - 1;
+    return '<td class="rc-' + esc(c.kind) + pin + '" data-col="' + col + '">' + (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') +
+      (ls.length ? ls.map(function (first) { return (first.end ? '<span class="rcend">' + esc(first.end) + ':</span> ' : '') + esc(first.text); }).join('; ') : '<span class="soft">no line for this end</span>') + (more > 0 ? ' <span class="rcmore">+' + more + '</span>' : '') + '</span>' + rcPlant(c) + '</td>';
   }
   // a block cell (the phone): every line of the cell, with its friction end or point
   function rcBlockCell(c) {
@@ -5229,26 +5443,7 @@ APP_JS = r''''use strict';
     h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
     h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
     if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
-    // the wide screen: rows are the quantities, columns the states
-    h += '<div class="rcmat"><table class="rctab"><caption class="sr">' + esc(v.title + ', ' + v.pass_name) + '</caption><thead><tr><th scope="col">Setting or value</th>' +
-      v.columns.map(function (c) { return '<th scope="col"' + (c.short !== c.words ? ' title="' + esc(c.words) + '"' : '') + '>' + esc(c.short) + '</th>'; }).join('') + '</tr></thead><tbody>';
-    v.rows.forEach(function (r) {
-      h += '<tr data-row="' + esc(r.id) + '"><th scope="row">' + esc(r.name) + (r.note ? '<span class="rcnote">' + esc(r.note) + '</span>' : '') + '</th>';
-      if (r.every_state) {
-        h += '<td class="rc-' + esc(r.every_state.kind) + ' rc-all" colspan="' + v.columns.length + '" data-col="every">' + '<span class="mark rcv" tabindex="0" data-tip="' + esc(rcCellTip(r.every_state)) + '">' +
-          esc(r.every_state.lines.map(function (l) { return l.text; }).join('; ')) + ', every state</span>' + rcPlant(r.every_state) + '</td>';
-      } else {
-        h += v.columns.map(function (c) { return rcMatCell(r.cells[c.id], c.id); }).join('');
-      }
-      h += '</tr>';
-    });
-    h += '</tbody></table></div>';
-    // the phone: one block per state, stacked; the same cells
-    h += '<div class="rcblocks">' + v.blocks.map(function (b) {
-      return '<section class="rcblock" data-col="' + esc(b.id) + '"><h4>' + esc(b.words) + '</h4>' + (b.items.length ? '<dl>' + b.items.map(function (it) {
-        return '<div class="rcitem rc-' + esc(it.cell.kind) + '" data-row="' + esc(it.id) + '"><dt>' + esc(it.name) + '</dt><dd>' + rcBlockCell(it.cell) + '</dd></div>';
-      }).join('') + '</dl>' : '<p class="small soft">No value in this state.</p>') + '</section>';
-    }).join('') + '</div>';
+    h += rcStatesBlock(v);
     if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }
     h += '<details class="actd"><summary>Every value, state by state</summary>' + v.lists.map(function (b) {
       return '<p class="acbt">' + esc(b.words) + '</p><ul class="small rcall">' + b.items.map(function (it) {
@@ -5256,6 +5451,44 @@ APP_JS = r''''use strict';
       }).join('') + '</ul>';
     }).join('') + '</details>';
     return h + '<p class="small soft">' + esc(v.statement) + '</p></details>';
+  }
+  // SPEC28 package 9 (T3): the matrix and the phone's blocks with the table controls: rows kept
+  // where mine differs, outside the window or no model; one friction end in place of "+1"; a
+  // state pinned (its column marked, "Copy" copies it); a fixed header (06f_tables.js)
+  function rcStatesBlock(v) {
+    var sw = rcState(v), key = sw.key, pinOn = ctrlOn(key, 'pin_state');
+    TBL[key] = {draw: function () { return rcStatesBlock(v); }, copy: function (el) { rcCopy(v, el); },
+      say: function () { var s2 = rcState(v); return s2.rows.length + ' of ' + v.rows.length + ' rows shown.'; }};
+    var h = '<div class="tblock" data-table="' + key + '">' + rcTools(v, sw);
+    if (sw.pin) { var pc = v.columns.filter(function (c) { return c.id === sw.pin; })[0]; h += '<p class="pinline noprint"><span class="tag pin">pinned</span> <b>' + esc(pc.words) + '</b> <button type="button" class="btn link" data-tc="' + key + '" data-act="unpinstate" data-v="">Unpin</button></p>'; }
+    // the wide screen: rows are the quantities, columns the states
+    h += '<div class="rcmat"><table class="rctab"><caption class="sr">' + esc(v.title + ', ' + v.pass_name) + '</caption><thead><tr><th scope="col">Setting or value</th>' +
+      v.columns.map(function (c) {
+        var on = sw.pin === c.id;
+        return '<th scope="col"' + (on ? ' class="rc-pin"' : '') + (c.short !== c.words ? ' title="' + esc(c.words) + '"' : '') + '>' + (pinOn ? '<button type="button" class="thpin" data-tc="' + key + '" data-act="pinstate" data-v="' + esc(c.id) + '" data-words="' + esc(c.words) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc((on ? 'Unpin ' : 'Pin ') + c.words) + '">' + esc(c.short) + '</button>' : esc(c.short)) + '</th>';
+      }).join('') + '</tr></thead><tbody>';
+    sw.rows.forEach(function (r) {
+      h += '<tr data-row="' + esc(r.id) + '"><th scope="row">' + esc(r.name) + (r.note ? '<span class="rcnote">' + esc(r.note) + '</span>' : '') + '</th>';
+      if (r.every_state) {
+        h += '<td class="rc-' + esc(r.every_state.kind) + ' rc-all" colspan="' + v.columns.length + '" data-col="every">' + '<span class="mark rcv" tabindex="0" data-tip="' + esc(rcCellTip(r.every_state)) + '">' +
+          esc(r.every_state.lines.map(function (l) { return l.text; }).join('; ')) + ', every state</span>' + rcPlant(r.every_state) + '</td>';
+      } else {
+        h += v.columns.map(function (c) { return rcMatCell(r.cells[c.id], c.id, sw); }).join('');
+      }
+      h += '</tr>';
+    });
+    if (!sw.rows.length) { h += '<tr><td colspan="' + (v.columns.length + 1) + '" class="small soft">No row of the kind chosen.</td></tr>'; }
+    h += '</tbody></table></div>';
+    // the phone: one block per state, stacked; the same cells
+    var keep = {}; sw.rows.forEach(function (r) { keep[r.id] = 1; });
+    h += '<div class="rcblocks">' + v.blocks.map(function (b) {
+      var on = sw.pin === b.id, items = b.items.filter(function (it) { return keep[it.id]; });
+      return '<section class="rcblock' + (on ? ' rc-pin' : '') + '" data-col="' + esc(b.id) + '"><h4>' + (pinOn ? '<button type="button" class="thpin" data-tc="' + key + '" data-act="pinstate" data-v="' + esc(b.id) + '" data-words="' + esc(b.words) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(b.words) + (on ? ' <span class="tag pin">pinned</span>' : '') + '</button>' : esc(b.words)) + '</h4>' + (items.length ? '<dl>' + items.map(function (it) {
+        var pick = rcLinesFor(it.cell, sw.end, sw.shorts);
+        return '<div class="rcitem rc-' + esc(it.cell.kind) + '" data-row="' + esc(it.id) + '"><dt>' + esc(it.name) + '</dt><dd>' + (pick ? rcBlockCell({lines: pick, tip: it.cell.tip, plant: it.cell.plant}) : rcBlockCell(it.cell)) + '</dd></div>';
+      }).join('') + '</dl>' : '<p class="small soft">' + (b.items.length ? 'No row of the kind chosen in this state.' : 'No value in this state.') + '</p>') + '</section>';
+    }).join('') + '</div>';
+    return h + '</div>';
   }
   // ------------------------------------------------------------------ a data sheet for the shopfloor (SPEC28 package 7b)
   // Two quiet links on the first step of each way in: "Get a data sheet" (a small dialog: the
@@ -5449,6 +5682,914 @@ APP_JS = r''''use strict';
         return '<li><span class="sq">' + esc(x.question) + '</span> <button type="button" class="btn link" data-goto="' + esc(x.goto) + '">Go to the question</button><br><span class="small">' + esc(x.reason) + '</span></li>';
       }).join('') + '</ul>' : '') + '<button type="button" class="btn link sn-close" data-sheet-note-close="1">Close this note</button></div>';
   }
+  // ------------------------------------------------------------------ interactive tables (SPEC28 package 9)
+  // One small hand-written helper for the tables of the results (A3: no table library). A table
+  // draws a control only when band_plain.RESULT_CONTROLS (meta.result_controls) lists that table
+  // for the control (A5): a control the owner finds noise is dropped by deleting its row there.
+  // Sorting, filters, copy and CSV read the typed values of the summary (package 8), never its
+  // words; every number shown or exported is the summary's own (R4: nothing is computed or
+  // converted here). With no control used, every table reads as before. State per table in
+  // S.tables[key]: kept over a redraw, a resize and the opening of another run.
+  S.tables = {};
+  S.ix = {pass: null};                    // the pinned pass (package 10 marks it in its charts)
+  var TBL = {};                           // key -> {draw: html of the block, body, copy, csv}
+  function ctrlOn(table, id) {
+    var list = (M && M.result_controls) || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return (list[i].tables || []).indexOf(table) >= 0; } }
+    return false;
+  }
+  function tst(key) {
+    var t = S.tables[key];
+    if (!t) { t = S.tables[key] = {sort: null, filter: {}, q: '', hide: {}, end: null, pin: null, open: false, cell: null, picked: [], comparing: false}; }
+    return t;
+  }
+  // the filter values in force: those chosen that this table offers now (a value chosen on
+  // another run that this one does not have is not applied)
+  function activeOf(st, offered) { return offered.filter(function (k) { return st.filter[k]; }); }
+  function narrowView() { return !!(window.matchMedia && window.matchMedia('(max-width: 860px)').matches); }
+  function tchip(key, act, v, on, label, extra) {
+    return '<button type="button" class="tchip' + (on ? ' on' : '') + '" data-tc="' + esc(key) + '" data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (extra || '') + '>' + label + '</button>';
+  }
+  function tbtn(key, act, label, extra) {
+    return '<button type="button" class="btn small tbtn" data-tc="' + esc(key) + '" data-act="' + act + '" data-v=""' + (extra || '') + '>' + label + '</button>';
+  }
+  function tgroup(label, inner) {
+    return inner ? '<div class="tgrp" role="group" aria-label="' + esc(label) + '"><span class="tlab" aria-hidden="true">' + esc(label) + '</span>' + inner + '</div>' : '';
+  }
+  // the quiet fold "Table tools" above a table; closed by default, its state kept
+  function toolsHtml(key, groups) {
+    var parts = groups.filter(Boolean);
+    if (!parts.length) { return ''; }
+    var st = tst(key);
+    return '<details class="ttools noprint" data-tfold="' + esc(key) + '"' + (st.open ? ' open' : '') + '><summary>Table tools</summary><div class="tbar">' + parts.join('') + '</div></details>';
+  }
+  // the line that says what a control changed (only while one is in force), with "Show all"
+  function activeLine(key, bits) {
+    var b = bits.filter(Boolean);
+    if (!b.length) { return ''; }
+    return '<p class="tactive noprint">' + esc(b.join('; ')) + '. <button type="button" class="btn link" data-tc="' + esc(key) + '" data-act="clear" data-v="">Show all, in the app\'s order</button></p>';
+  }
+  function shownWords(n, total, noun) { return n === total ? '' : 'Showing ' + n + ' of ' + total + ' ' + noun; }
+  function sortTh(key, v, label, st, natural, cls) {
+    // a sort button in a column head; aria-sort says the order in force
+    var on = st.sort === v;
+    return '<th scope="col"' + (cls ? ' class="' + cls + '"' : '') + ' aria-sort="' + (on ? natural : 'none') + '"><button type="button" class="thsort" data-tc="' + esc(key) + '" data-act="sort" data-v="' + esc(v) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(label) +
+      '<span class="sarr" aria-hidden="true">' + (on ? (natural === 'ascending' ? ' ▲' : ' ▼') : ' ↕') + '</span></button></th>';
+  }
+  // a stable sort by a number (rows without one keep their order, after the others)
+  function sortBy(list, num, desc) {
+    return list.map(function (x, i) { return {x: x, i: i, v: num(x)}; }).sort(function (a, b) {
+      var av = isNum(a.v), bv = isNum(b.v);
+      if (av && bv && a.v !== b.v) { return desc ? b.v - a.v : a.v - b.v; }
+      if (av !== bv) { return av ? -1 : 1; }
+      return a.i - b.i;
+    }).map(function (o) { return o.x; });
+  }
+  function textHit(q, parts) {
+    var t = String(q || '').trim().toLowerCase();
+    if (!t) { return true; }
+    var all = parts.join(' ').toLowerCase();
+    return t.split(/\s+/).every(function (w) { return all.indexOf(w) >= 0; });
+  }
+
+  // ------------------------------------------------------------------ copy and CSV
+  // "Copy" uses the clipboard where the browser offers it; where it does not (or refuses), the
+  // text is shown selected in a box under the tools, to copy with Ctrl+C
+  function copyText(text, el, what) {
+    function done() { announce('Copied ' + what + '.'); markDone(el, 'Copied'); }
+    function fallback() { copyBox(text, el, what); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); return; }
+    } catch (err) { /* no clipboard here */ }
+    fallback();
+  }
+  function copyBox(text, el, what) {
+    var host = el && el.closest('[data-table]'), old = host && host.querySelector('.copybox');
+    if (old) { old.remove(); }
+    var box = document.createElement('div');
+    box.className = 'copybox noprint'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Text to copy: ' + what);
+    box.innerHTML = '<p class="small">The clipboard is not available here. The text is selected below: press Ctrl+C (on a Mac ⌘C) to copy it.</p><textarea readonly rows="6"></textarea><p><button type="button" class="btn small" data-copy-close="1">Close</button></p>';
+    box.querySelector('textarea').value = text;
+    var tools = host && host.querySelector('.ttools');
+    if (tools && tools.parentNode) { tools.parentNode.insertBefore(box, tools.nextSibling); } else if (el && el.parentNode) { el.parentNode.appendChild(box); } else { return; }
+    var ta = box.querySelector('textarea');
+    ta.focus({preventScroll: true}); ta.select();
+    var ok = false;
+    try { ok = document.execCommand && document.execCommand('copy'); } catch (err) { ok = false; }
+    if (ok) { box.querySelector('p').textContent = 'Copied with the browser\'s own copy. The text is below as well.'; }
+    announce(ok ? 'Copied ' + what + '.' : 'The text is selected: press Ctrl+C to copy it.');
+  }
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest && e.target.closest('[data-copy-close]');
+    if (!c) { return; }
+    var box = c.closest('.copybox'), host = box.closest('[data-table]');
+    box.remove();
+    var b = host && host.querySelector('[data-act="copy"]'); if (b) { b.focus({preventScroll: true}); }
+  });
+  function markDone(el, word) {
+    if (!el) { return; }
+    el.setAttribute('data-done', word);
+    setTimeout(function () { if (el.isConnected) { el.removeAttribute('data-done'); } }, 2500);
+  }
+  // CSV (O21): UTF-8 with a byte-order mark (Excel opens it as UTF-8), comma separated, "." as the
+  // decimal point, a header row with the units; numbers stay numbers; a text cell that starts
+  // with =, +, -, @ (or a tab or a carriage return) gets a leading ' so no spreadsheet takes it
+  // for a formula
+  function csvCell(x) {
+    if (x === null || x === undefined) { return ''; }
+    if (typeof x === 'number') { return isFinite(x) ? String(x) : ''; }
+    var s = String(x);
+    if (/^[=+\-@\t\r]/.test(s)) { s = "'" + s; }
+    if (/[",\r\n]/.test(s)) { s = '"' + s.replace(/"/g, '""') + '"'; }
+    return s;
+  }
+  function csvText(head, rows) {
+    return '\ufeff' + [head].concat(rows).map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+  function saveText(name, text, type) {
+    var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], {type: type}));
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function fileStem(what) {
+    var n = (S.run && S.run.name) || 'band';
+    return (n + '-' + what).replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/-+/g, '-').slice(0, 120);
+  }
+  function csvSave(key, what, head, rows, el) {
+    saveText(fileStem(what) + '.csv', csvText(head, rows), 'text/csv;charset=utf-8');
+    announce('Downloaded ' + rows.length + ' rows as a CSV file.');
+    markDone(el, 'Saved');
+  }
+
+  // ------------------------------------------------------------------ actions and redraws
+  // a table is one block [data-table=key]; a control redraws that block only (the rest of the
+  // page and the focus stay; the focus goes back to the same control)
+  function tableRedraw(key, back) {
+    var el = document.querySelector('[data-table="' + key + '"]'), t = TBL[key];
+    if (!el || !t) { return; }
+    var y = window.scrollY;
+    var wrap = document.createElement('div'); wrap.innerHTML = t.draw();
+    var fresh = wrap.firstElementChild;
+    if (!fresh) { return; }
+    el.parentNode.replaceChild(fresh, el);
+    if (fresh.closest('.result')) { chartStops(fresh); }
+    if (t.after) { t.after(fresh); }
+    var f = back ? fresh.querySelector(back) : null;
+    if (!f && back) { f = fresh.querySelector('.ttools > summary'); }
+    if (f) { f.focus({preventScroll: true}); }
+    window.scrollTo(0, y);
+  }
+  function backSel(el) {
+    if (!el) { return null; }
+    var a = el.getAttribute('data-act'), v = el.getAttribute('data-v'), k = el.getAttribute('data-tc');
+    if (el.hasAttribute('data-tsearch')) { return '[data-tsearch="' + k + '"]'; }
+    return '[data-tc="' + k + '"][data-act="' + a + '"][data-v="' + String(v === null ? '' : v).replace(/["\\]/g, '\\$&') + '"]';
+  }
+  function tableAct(key, act, v, el) {
+    var st = tst(key), t = TBL[key];
+    if (act === 'copy') { if (t && t.copy) { t.copy(el); } return; }
+    if (act === 'csv') { if (t && t.csv) { t.csv(el); } return; }
+    if (t && t.act && t.act(act, v, el) === true) { return; }       // a table's own action
+    if (act === 'sort') { st.sort = st.sort === v ? null : v; }
+    else if (act === 'filter') { if (v === '') { st.filter = {}; } else { st.filter[v] = !st.filter[v]; } }
+    else if (act === 'end') { st.end = v || null; }
+    else if (act === 'col') { st.hide[v] = !st.hide[v]; }
+    else if (act === 'pinstate') { st.pin = st.pin === v ? null : v; announce(st.pin ? 'State pinned: ' + (el.getAttribute('data-words') || v) + '.' : 'No state pinned.'); }
+    else if (act === 'unpinstate') { st.pin = null; announce('No state pinned.'); }
+    else if (act === 'clear') { st.sort = null; st.filter = {}; st.q = ''; st.end = null; st.hide = {}; announce('All rows shown, in the app\'s order.'); }
+    else { return; }
+    tableRedraw(key, act === 'clear' ? '.ttools > summary' : backSel(el));
+    if (act !== 'clear' && t && t.say) { announce(t.say()); }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tc]');
+    if (!t || t.tagName === 'INPUT') { return; }
+    e.preventDefault();
+    tableAct(t.getAttribute('data-tc'), t.getAttribute('data-act'), t.getAttribute('data-v'), t);
+  });
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d.getAttribute && d.getAttribute('data-tfold')) { tst(d.getAttribute('data-tfold')).open = d.open; }
+  }, true);
+  // a search box redraws the rows only (the box keeps the focus and what is typed)
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-tsearch')) { return; }
+    var key = t.getAttribute('data-tsearch'), st = tst(key), tb = TBL[key];
+    st.q = t.value;
+    var body = document.querySelector('[data-tbody="' + key + '"]');
+    if (body && tb && tb.body) { body.innerHTML = tb.body(); if (tb.say) { announceSoon(tb.say()); } }
+  });
+  var sayT = null;
+  function announceSoon(text) { clearTimeout(sayT); sayT = setTimeout(function () { announce(text); }, 600); }
+  // the checkbox of a run to compare (T8) is a real checkbox
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-tpick')) { return; }
+    var key = t.getAttribute('data-tpick'), st = tst(key), id = t.value;
+    st.picked = st.picked.filter(function (x) { return x !== id; });
+    if (t.checked) { st.picked.push(id); }
+    if (st.picked.length > 2) { st.picked = st.picked.slice(-2); }
+    tableRedraw(key, '[data-tpick="' + key + '"][value="' + id + '"]');
+    announce(st.picked.length === 2 ? 'Two runs selected: press "Compare the two".' : st.picked.length + ' of 2 runs selected.');
+  });
+
+  // ------------------------------------------------------------------ the set-up view, asked with the answers
+  // "Show the set-up result" (A4): in the run bar of the set-up path, beside the quick or
+  // detailed choice, on both set-up steps; a display choice (meta.display_questions), sent as
+  // display.setup_view beside the answers and never in them; kept with the unsent answers and
+  // the default of the next run
+  function setupViewQ() { return ((M && M.display_questions) || []).filter(function (x) { return x.id === 'setup_view'; })[0] || null; }
+  function setupViewNow() {
+    var q = setupViewQ(), ok = q ? q.choices.map(function (c) { return c.value; }) : [];
+    return ok.indexOf(S.setupView) >= 0 ? S.setupView : q ? q.default : 'both';
+  }
+  function setupViewPick() {
+    var q = setupViewQ();
+    if (!q || !isSetup()) { return ''; }
+    var cur = setupViewNow();
+    return '<span class="vpick"><label for="f-setup-view"><span class="nx-long">' + esc(q.wording) + '</span><span class="nx-short">Show</span></label>' +
+      '<select id="f-setup-view" data-setup-pref="1" title="' + esc(q.help) + '">' + q.choices.map(function (c) {
+        return '<option value="' + esc(c.value) + '"' + (c.value === cur ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+      }).join('') + '</select></span>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-setup-pref')) { return; }
+    S.setupView = t.value; schedulePersist();
+  });
+
+  // ------------------------------------------------------------------ T1: how close each limit is
+  // The set-up result pass by pass, as the whole route, or both (A4): the view chosen with the
+  // answers (the run's view_pref), changeable at the top of the card (route_view), remembered
+  // for the run. A run stored without it opens as "both" (O26).
+  function displayChoices() {
+    var q = ((M && M.display_questions) || []).filter(function (x) { return x.id === 'setup_view'; })[0];
+    return q ? q.choices : [];
+  }
+  function limitsView(v) {
+    if (!v.route_matrix || !v.route_matrix.rows || !displayChoices().length) { return 'pass'; }   // an older summary: today's card
+    var p = S.run && S.run.view_pref;
+    return ['pass', 'route', 'both'].indexOf(p) >= 0 ? p : 'both';
+  }
+  function viewSwitch(v, view) {
+    if (!ctrlOn('limits', 'route_view') || !v.route_matrix || !v.route_matrix.rows) { return ''; }
+    var cs = displayChoices();
+    if (!cs.length) { return ''; }
+    return '<div class="vswitch noprint" role="radiogroup" aria-label="Show the set-up result"><span class="vlab" aria-hidden="true">Show</span><span class="seg vseg">' + cs.map(function (c) {
+      return '<label><input type="radio" name="setup-view" data-setup-view="' + esc(c.value) + '"' + (view === c.value ? ' checked' : '') + '>' + esc(c.short || c.label) + '</label>';
+    }).join('') + '</span></div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-setup-view') || !t.checked || !S.run) { return; }
+    var v = t.getAttribute('data-setup-view'), run = S.run;
+    run.view_pref = v;
+    tableRedraw('limits', 'input[data-setup-view="' + v + '"]');
+    announce('Shown: ' + (displayChoices().filter(function (c) { return c.value === v; })[0] || {label: v}).label + '.');
+    // remembered for the run (no engine run); a refusal leaves the page as it is
+    api('POST', '/api/runs/' + run.id + '/view', {setup_view: v}).then(function () { /* kept */ }).catch(pageFailed);
+  });
+  function passOfId(v, id) { return v.passes.filter(function (p) { return p.pass_id === id; })[0] || null; }
+  function passIdOf(v, label) { var p = v.passes.filter(function (x) { return x.label === label; })[0]; return p ? p.pass_id : null; }
+  // a pass's rows as the pass table shows them (margin rows), by check id
+  function rowsByPass(v) {
+    var out = {};
+    v.passes.forEach(function (p) { var m = out[p.pass_id] = {}; p.groups.forEach(function (g) { g.rows.forEach(function (r) { m[r.id || r.class_id] = r; }); }); });
+    return out;
+  }
+  function rowShare(r) {
+    var n = r.num || {};
+    if (isNum(n.share_lo) && isNum(n.share_hi)) { return Math.min(n.share_lo, n.share_hi); }
+    return isNum(n.share_lo) ? n.share_lo : isNum(n.share_hi) ? n.share_hi : null;
+  }
+  var LIMIT_KINDS = ['outside', 'close', 'depends', 'within'];
+  var KIND_SHORT = {outside: 'outside', close: 'close', depends: 'depends', within: 'within', not_assessed: 'not assessed', no_comparison: 'no comparison'};
+  function limitsKinds(v) {
+    var n = {};
+    v.passes.forEach(function (p) { p.groups.forEach(function (g) { g.rows.forEach(function (r) { n[r.kind] = (n[r.kind] || 0) + 1; }); }); });
+    return n;
+  }
+  function limitsTools(v, view) {
+    var key = 'limits', st = tst(key), n = limitsKinds(v), kinds = LIMIT_KINDS.filter(function (k) { return n[k]; });
+    var g = [];
+    if (ctrlOn(key, 'sort')) { g.push(tgroup('Order', tchip(key, 'sort', 'share', st.sort === 'share', 'Closest margin first'))); }
+    if (ctrlOn(key, 'filter_status') && kinds.length > 1) {
+      g.push(tgroup('Show only', kinds.map(function (k) { return tchip(key, 'filter', k, !!st.filter[k], scMark(k) + esc(KIND_SHORT[k]) + ' <span class="n">' + n[k] + '</span>', ' title="' + esc((v.legend.filter(function (l) { return l.kind === k; })[0] || {}).words || '') + '"'); }).join('')));
+    }
+    var out = [];
+    if (ctrlOn(key, 'copy')) { out.push(tbtn(key, 'copy', 'Copy')); }
+    if (ctrlOn(key, 'csv')) { out.push(tbtn(key, 'csv', 'Download CSV')); }
+    if (out.length) { g.push(tgroup('Take the rows', out.join(''))); }
+    return toolsHtml(key, g);
+  }
+  function limitsActive(v) {
+    var st = tst('limits'), n = limitsKinds(v), act = activeOf(st, LIMIT_KINDS.filter(function (k) { return n[k]; }));
+    var bits = [];
+    if (act.length && ctrlOn('limits', 'filter_status')) { bits.push('Showing only rows ' + act.map(function (k) { return KIND_SHORT[k]; }).join(' or ')); }
+    if (st.sort === 'share' && ctrlOn('limits', 'sort')) { bits.push('closest margin first'); }
+    return activeLine('limits', bits);
+  }
+  function pinLine(v) {
+    if (!ctrlOn('limits', 'pin_pass') || !S.ix.pass) { return ''; }
+    var p = passOfId(v, S.ix.pass);
+    if (!p) { return ''; }
+    return '<p class="pinline noprint"><span class="tag pin">pinned</span> <b>' + esc(p.pass_name) + '</b> <button type="button" class="btn link" data-tc="limits" data-act="unpin" data-v="">Unpin</button></p>';
+  }
+  // the rows of one pass after the filter and the sort (the pass table keeps its groups unless
+  // sorted: then one list, closest margin first)
+  function limitsRows(rows) {
+    var st = tst('limits'), kinds = LIMIT_KINDS.filter(function (k) { return rows.some(function (r) { return r.kind === k; }); });
+    var act = ctrlOn('limits', 'filter_status') ? LIMIT_KINDS.filter(function (k) { return st.filter[k]; }) : [];
+    var out = act.length ? rows.filter(function (r) { return act.indexOf(r.kind) >= 0; }) : rows.slice();
+    if (st.sort === 'share' && ctrlOn('limits', 'sort')) { out = sortBy(out, rowShare); }
+    return out;
+  }
+  function limitsSorted() { return tst('limits').sort === 'share' && ctrlOn('limits', 'sort'); }
+  function limitsFiltered() { var st = tst('limits'); return ctrlOn('limits', 'filter_status') && LIMIT_KINDS.some(function (k) { return st.filter[k]; }); }
+
+  // the whole route: checks as rows, passes as columns (route_matrix, package 8); each cell the
+  // status mark and the margin bar of that pass's row (its words and tooltip are the row's)
+  function routeRows(v) {
+    var rm = v.route_matrix, by = rowsByPass(v), titles = {};
+    v.passes.forEach(function (p) { p.groups.forEach(function (g) { titles[g.id] = g.title; }); });
+    return rm.rows.map(function (r, i) {
+      var cells = rm.columns.map(function (c, j) {
+        var cell = (rm.cells[i] || [])[j] || null, row = cell && cell.class_id ? (by[c.pass_id] || {})[cell.class_id] || null : null;
+        return {pass_id: c.pass_id, cell: cell, row: row};
+      });
+      return {id: r.id, name: r.name, group: r.group, gtitle: titles[r.group] || 'Other', cells: cells, order: i};
+    });
+  }
+  function routeKey(r) {
+    // the closest margin of a check over the route (on the pinned pass when one is pinned)
+    var best = null;
+    r.cells.forEach(function (c) {
+      if (!c.cell || (S.ix.pass && ctrlOn('limits', 'pin_pass') && c.pass_id !== S.ix.pass)) { return; }
+      var x = c.cell, s = isNum(x.share_lo) && isNum(x.share_hi) ? Math.min(x.share_lo, x.share_hi) : isNum(x.share_lo) ? x.share_lo : isNum(x.share_hi) ? x.share_hi : null;
+      if (s === null && x.kind === 'outside') { s = -1e9; }
+      if (s !== null && (best === null || s < best)) { best = s; }
+    });
+    return best;
+  }
+  function routeShown(v) {
+    var st = tst('limits'), rows = routeRows(v);
+    var act = ctrlOn('limits', 'filter_status') ? LIMIT_KINDS.filter(function (k) { return st.filter[k]; }) : [];
+    if (act.length) { rows = rows.filter(function (r) { return r.cells.some(function (c) { return c.cell && act.indexOf(c.cell.kind) >= 0; }); }); }
+    if (limitsSorted()) { rows = sortBy(rows, routeKey); }
+    return rows;
+  }
+  function cellWords(c) {
+    if (!c.cell) { return 'not checked on this pass'; }
+    return c.row ? c.row.tip : (c.cell.text || KIND_SHORT[c.cell.kind] || '');
+  }
+  function cellInner(c) {
+    if (!c.cell) { return '<span class="nw" aria-hidden="true">–</span>'; }
+    var k = c.cell.kind, mk = '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>';
+    if (c.row && c.row.ends && c.row.ends.length) { return mk + '<span class="nw">two ends</span>'; }
+    if (c.row && c.row.bar) { return mk + marginBar(c.row); }
+    return mk + '<span class="nw">' + esc(KIND_SHORT[k] || '') + '</span>';
+  }
+  function passHeadWords(p) {
+    var n = String(p.pass_name || ''), pre = p.short + ', ';
+    return n.indexOf(pre) === 0 ? n.slice(pre.length) : n === p.short ? '' : n;
+  }
+  function routeTable(v, rows) {
+    var key = 'limits', st = tst(key), pinOn = ctrlOn(key, 'pin_pass');
+    var cols = v.route_matrix.columns.map(function (c) { return passOfId(v, c.pass_id) || {pass_id: c.pass_id, short: c.pass_id, pass_name: c.pass_id, counts: []}; });
+    var h = '<div class="rmatw"><table class="rmat"><caption class="sr">How close each limit is: the checks as rows, the passes as columns</caption><thead><tr>' +
+      (ctrlOn(key, 'sort') ? sortTh(key, 'share', 'Check', st, 'ascending', 'c0') : '<th scope="col" class="c0">Check</th>');
+    cols.forEach(function (p) {
+      var pin = pinOn && S.ix.pass === p.pass_id;
+      h += '<th scope="col" class="ph' + (pin ? ' pinned' : '') + '"><button type="button" class="phead" data-tc="' + key + '" data-act="' + (pinOn ? 'pin' : 'selpass') + '" data-v="' + esc(p.pass_id) + '"' + (pinOn ? ' aria-pressed="' + (pin ? 'true' : 'false') + '"' : '') +
+        ' aria-label="' + esc((pinOn ? (pin ? 'Unpin ' : 'Pin ') : 'Open ') + p.pass_name + ': ' + countsWords(p.counts || [])) + '"><span class="pt">' + esc(p.short) + (pin ? ' <span class="tag pin">pinned</span>' : '') + '</span><span class="pg">' + esc(passHeadWords(p)) + '</span>' +
+        '<span class="pc" aria-hidden="true">' + countsHtml(p.counts || []) + '</span></button></th>';
+    });
+    h += '</tr></thead><tbody>';
+    var lastG = null;
+    rows.forEach(function (r) {
+      if (!limitsSorted() && r.group !== lastG) { lastG = r.group; h += '<tr class="gh"><th colspan="' + (cols.length + 1) + '" scope="colgroup">' + esc(r.gtitle) + '</th></tr>'; }
+      h += '<tr data-row="' + esc(r.id) + '"><th scope="row" class="c0">' + esc(r.name) + '</th>' + r.cells.map(function (c) {
+        var p = passOfId(v, c.pass_id), pin = pinOn && S.ix.pass === c.pass_id;
+        return '<td class="' + (pin ? 'pinned' : '') + '" data-col="' + esc(c.pass_id) + '"><span class="rcell mark" tabindex="0" data-tip="' + esc((p ? p.short + ': ' : '') + cellWords(c)) + '" aria-label="' + esc((p ? p.pass_name + ': ' : '') + cellWords(c)) + '">' + cellInner(c) + '</span></td>';
+      }).join('') + '</tr>';
+    });
+    if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
+    return h + '</tbody></table></div>';
+  }
+  // the phone: one block per check, the passes as a row of marks that open their cell
+  function routeBlocks(v, rows) {
+    var key = 'limits', st = tst(key), pinOn = ctrlOn(key, 'pin_pass');
+    if (!rows.length) { return '<p class="small soft">No check is of the kind chosen.</p>'; }
+    return '<ul class="cblocks">' + rows.map(function (r) {
+      var open = st.cell && st.cell.split('|')[0] === r.id ? st.cell.split('|')[1] : null;
+      var oc = open ? r.cells.filter(function (c) { return c.pass_id === open; })[0] : null;
+      return '<li class="cblock" data-row="' + esc(r.id) + '"><p class="cbn">' + esc(r.name) + '</p><div class="cmarks" role="group" aria-label="' + esc(r.name + ', pass by pass') + '">' + r.cells.map(function (c) {
+        var p = passOfId(v, c.pass_id), k = c.cell ? c.cell.kind : 'none', pin = pinOn && S.ix.pass === c.pass_id;
+        return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
+          (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
+      }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function routePart(v, routeOnly) {
+    var rows = routeShown(v), st = tst('limits');
+    var h = narrowView() ? routeBlocks(v, rows) : routeTable(v, rows);
+    if (!routeOnly) { return h; }
+    // the whole route only: a click on a column head opens that pass's rows under the matrix
+    var sel = st.open ? v.passes.filter(function (p) { return p.label === st.open; })[0] : null;
+    if (sel) {
+      h += '<details class="more routepass" open data-routepass="1"><summary>' + esc(sel.pass_name) + ': its rows</summary>' + passBodyHtml(v, sel) + '</details>';
+    } else if (!narrowView()) { h += '<p class="small soft noprint">Select a pass at the head of a column to see its rows here.</p>'; }
+    if (v.route_rows.length) {
+      var rr = limitsRows(v.route_rows);
+      h += '<h4 class="grp">The route and the final gauge</h4>' + (rr.length ? '<ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : '<p class="small soft">No row of this kind.</p>');
+    }
+    return h;
+  }
+  // T1 copy: the rows shown, pass by pass, in words; CSV: the same rows with their numbers
+  function limitsAllRows(v) {
+    var out = [];
+    v.passes.forEach(function (p) {
+      var rs = []; p.groups.forEach(function (g) { rs = rs.concat(g.rows); });
+      limitsRows(rs).forEach(function (r) { out.push({pass: p.short, r: r}); });
+    });
+    limitsRows(v.route_rows).forEach(function (r) { out.push({pass: 'route', r: r}); });
+    return out;
+  }
+  function limitsCopy(v, el) {
+    var lines = [], last = null;
+    limitsAllRows(v).forEach(function (x) {
+      if (x.pass !== last) { last = x.pass; lines.push(x.pass === 'route' ? 'The route and the final gauge' : (passOfId(v, x.r.pass_id) || {pass_name: x.pass}).pass_name); }
+      var r = x.r;
+      lines.push('- ' + r.name + ': ' + r.status_words + (r.value ? '; ' + r.value + ' against ' + r.limit : r.limit ? '; limit ' + r.limit : '') + (r.margin ? '; ' + r.margin : ''));
+    });
+    copyText(lines.join('\n') + '\n', el, 'the rows of the table');
+  }
+  var LIMITS_CSV_HEAD = ['Pass', 'Check', 'Status', 'Value', 'Value (SI)', 'Value, second estimate (SI)', 'Value unit (SI)',
+    'Limit', 'Limit (SI)', 'Limit, upper (SI)', 'Limit unit (SI)', 'Margin', 'Margin (SI)', 'Margin, second estimate (SI)', 'Margin unit (SI)',
+    'Share of the limit, low (fraction)', 'Share of the limit, high (fraction)'];
+  function pairOf(n, one, two) {
+    var r = n[two];
+    return Array.isArray(r) && r.length === 2 ? [r[0], r[1]] : [isNum(n[one]) ? n[one] : null, null];
+  }
+  function limitsCsv(v, el) {
+    var rows = limitsAllRows(v).map(function (x) {
+      var r = x.r, n = r.num || {}, val = pairOf(n, 'value', 'value_range'), lim = pairOf(n, 'limit', 'limit_range'), mg = pairOf(n, 'margin', 'margin_range');
+      return [x.pass === 'route' ? 'route' : r.pass_id || x.pass, r.name, r.status_words, r.value || '', val[0], val[1], n.unit || '',
+        r.limit || '', lim[0], lim[1], n.limit_unit || '', r.margin || '', mg[0], mg[1], n.margin_unit || '',
+        isNum(n.share_lo) ? n.share_lo : null, isNum(n.share_hi) ? n.share_hi : null];
+    });
+    csvSave('limits', 'set-up-limits', LIMITS_CSV_HEAD, rows, el);
+  }
+  function limitsSay(v) {
+    var st = tst('limits'), n = limitsAllRows(v).length;
+    return n + ' rows shown' + (limitsSorted() ? ', closest margin first' : '') + '.' + (S.ix.pass && ctrlOn('limits', 'pin_pass') ? ' Pinned: ' + ((passOfId(v, S.ix.pass) || {}).pass_name || S.ix.pass) + '.' : '');
+  }
+  // a pass tab chosen (a click or the arrow keys, or a pass named above the card): its tab
+  // opens, and the pass is pinned (its column of the whole route is marked)
+  function pickPassTab(label) {
+    S.setupPass = label;
+    var v = S.summary && S.summary.setup_view;
+    if (!v || !v.passes || !ctrlOn('limits', 'pin_pass')) { return; }
+    var id = passIdOf(v, label);
+    if (id && S.ix.pass !== id) { S.ix.pass = id; announce('Pass ' + ((passOfId(v, id) || {}).short || id) + ' pinned.'); }
+  }
+  // the pinned pass: set by a column head of the whole route or by a pass tab; the tab of that
+  // pass opens; announced; "Unpin" or Escape clears it
+  function pinPass(v, id, toggle) {
+    var p = passOfId(v, id);
+    if (!p) { return; }
+    S.setupPass = p.label;
+    if (ctrlOn('limits', 'pin_pass')) {
+      S.ix.pass = toggle && S.ix.pass === id ? null : id;
+      announce(S.ix.pass ? 'Pass ' + p.short + ' pinned.' : 'No pass pinned.');
+    }
+  }
+  function limitsAct(v, act, val, el) {
+    var st = tst('limits');
+    if (act === 'pin' || act === 'selpass') {
+      pinPass(v, val, act === 'pin');
+      var p = passOfId(v, val); if (p) { st.open = p.label; }
+      tableRedraw('limits', backSel(el)); return true;
+    }
+    if (act === 'unpin') { S.ix.pass = null; announce('No pass pinned.'); tableRedraw('limits', '.ttools > summary, .vswitch input:checked'); return true; }
+    if (act === 'cell') { st.cell = st.cell === val ? null : val; tableRedraw('limits', backSel(el)); return true; }
+    if (act === 'ltab') { S.limitsTab = val; tableRedraw('limits', '[data-act="ltab"][data-v="' + val + '"]'); return true; }
+    return false;
+  }
+  // Escape on the card (not inside a chart's points) unpins the pass
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.key !== 'Escape' || !S.ix.pass || !t.closest || !t.closest('[data-table="limits"]') || (t.classList && t.classList.contains('cg-i'))) { return; }
+    var v = S.summary && S.summary.setup_view;
+    if (!v) { return; }
+    S.ix.pass = null; announce('No pass pinned.');
+    tableRedraw('limits', backSel(t.closest('[data-tc]')) || '.ttools > summary');
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  // the two tabs of "Both" on a phone: the whole route first, then pass by pass
+  function limitsTabs() {
+    var cur = S.limitsTab === 'pass' ? 'pass' : 'route';
+    return '<div class="vtabs" role="tablist" aria-label="How close each limit is">' + [['route', 'The whole route'], ['pass', 'Pass by pass']].map(function (x, i) {
+      var on = x[0] === cur;
+      return '<button type="button" role="tab" class="vtab' + (on ? ' on' : '') + '" id="vtab-' + x[0] + '" aria-controls="vpanel" aria-selected="' + (on ? 'true' : 'false') + '" tabindex="' + (on ? '0' : '-1') + '" data-tc="limits" data-act="ltab" data-v="' + x[0] + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('vtab'))) { return; }
+    if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(e.key) < 0) { return; }
+    e.preventDefault();
+    var next = t.getAttribute('data-v') === 'route' ? 'pass' : 'route';
+    if (e.key === 'Home') { next = 'route'; } else if (e.key === 'End') { next = 'pass'; }
+    S.limitsTab = next; tableRedraw('limits', '[data-act="ltab"][data-v="' + next + '"]');
+  });
+
+  // ------------------------------------------------------------------ T2: can the mill do these passes?
+  // the limits grid (hand-drawn, O25) with its table controls: passes sorted by their worst
+  // share, "outside only", the limits (columns) on and off, CSV
+  function gridKey() { return 'limits_grid'; }
+  function gridView(c) {
+    var key = gridKey(), st = tst(key);
+    var cols = c.columns.map(function (col, j) { return {col: col, j: j}; }).filter(function (x) { return !(ctrlOn(key, 'columns') && st.hide[x.col.id]); });
+    var rows = c.rows.slice();
+    if (ctrlOn(key, 'filter_status') && st.filter.outside) { rows = rows.filter(function (r) { return r.cells.some(function (x) { return x['class'] === 'outside'; }); }); }
+    if (ctrlOn(key, 'sort') && st.sort === 'worst') { rows = sortBy(rows, function (r) { return r.worst_share; }); }
+    var spec = {};
+    Object.keys(c).forEach(function (k) { spec[k] = c[k]; });
+    spec.columns = cols.map(function (x) { return x.col; });
+    spec.rows = rows.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; }); o.cells = cols.map(function (x) { return r.cells[x.j]; }); return o; });
+    return spec;
+  }
+  function gridBlock(c) {
+    var key = gridKey(), st = tst(key), g = [];
+    var typed = c.rows.some(function (r) { return r.worst_share !== undefined; });
+    if (typed && ctrlOn(key, 'sort')) { g.push(tgroup('Order', tchip(key, 'sort', 'worst', st.sort === 'worst', 'Worst margin first'))); }
+    var nOut = c.rows.filter(function (r) { return r.cells.some(function (x) { return x['class'] === 'outside'; }); }).length;
+    if (ctrlOn(key, 'filter_status') && nOut && nOut < c.rows.length) { g.push(tgroup('Show only', tchip(key, 'filter', 'outside', !!st.filter.outside, scMark('outside') + 'passes with a value outside <span class="n">' + nOut + '</span>'))); }
+    if (ctrlOn(key, 'columns') && c.columns.length > 1) {
+      g.push(tgroup('Limits shown', c.columns.map(function (col) {
+        return '<label class="tcheck"><input type="checkbox" data-tc="' + key + '" data-act="col" data-v="' + esc(col.id) + '"' + (st.hide[col.id] ? '' : ' checked') + '>' + esc(col.short) + '</label>';
+      }).join('')));
+    }
+    if (typed && ctrlOn(key, 'csv')) { g.push(tgroup('Take the rows', tbtn(key, 'csv', 'Download CSV'))); }
+    var spec = gridView(c), bits = [];
+    if (ctrlOn(key, 'filter_status') && st.filter.outside && nOut < c.rows.length) { bits.push(shownWords(spec.rows.length, c.rows.length, 'passes') || 'Passes with a value outside'); }
+    if (ctrlOn(key, 'sort') && st.sort === 'worst' && typed) { bits.push('worst margin first'); }
+    var hidden = c.columns.length - spec.columns.length;
+    if (hidden && ctrlOn(key, 'columns')) { bits.push(hidden + ' limit' + (hidden > 1 ? 's' : '') + ' hidden'); }
+    var ck = CUR_KEY;                     // the card's width key (the grid is drawn at its width)
+    TBL[key] = {draw: function () { var keep = CUR_KEY; CUR_KEY = ck; try { return gridBlock(c); } finally { CUR_KEY = keep; } }, csv: function (el) { gridCsv(c, el); },
+      say: function () { var sp = gridView(c); return sp.rows.length + ' passes and ' + sp.columns.length + ' limits shown.'; }};
+    return '<div class="tblock" data-table="' + key + '">' + toolsHtml(key, g) + activeLine(key, bits) +
+      (spec.columns.length && spec.rows.length ? chartSvg(spec) : '<p class="small soft">No pass or limit left to show.</p>') + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.tagName !== 'INPUT' || t.type !== 'checkbox' || !t.getAttribute('data-tc')) { return; }
+    tableAct(t.getAttribute('data-tc'), t.getAttribute('data-act'), t.getAttribute('data-v'), t);
+  });
+  var GRID_WORDS = {within: 'within', close: 'close', outside: 'outside', not_checked: 'not checked', none: 'not formed'};
+  function gridCsv(c, el) {
+    var spec = gridView(c), head = ['Pass', 'Worst share of the limits (fraction)'];
+    spec.columns.forEach(function (col) { head.push(col.label + ': status', col.label + ': share of the limit (fraction)'); });
+    var rows = spec.rows.map(function (r) {
+      var line = [r.pass_id || r.label, isNum(r.worst_share) ? r.worst_share : null];
+      r.cells.forEach(function (x) { line.push(GRID_WORDS[x['class']] || x['class'], isNum(x.share) ? x.share : null); });
+      return line;
+    });
+    csvSave(gridKey(), 'mill-limits', head, rows, el);
+  }
+
+  // ------------------------------------------------------------------ T4: the tables of "Along the coil"
+  // filter by friction end (the rows carry it), a fixed header, CSV of the rows shown; each row
+  // names its point for the charts (data-point, package 10)
+  function acTableBlock(t) {
+    var base = 'along_tables', key = base + ':' + t.id, st = tst(key);
+    var typed = Array.isArray(t.items) && t.items.length === t.rows.length && Array.isArray(t.columns);
+    var ends = [];
+    if (typed) { t.items.forEach(function (it) { if (it.end && ends.indexOf(it.end) < 0) { ends.push(it.end); } }); }
+    var endCol = typed ? t.columns.map(function (c) { return c.id; }).indexOf('end') : -1;
+    var words = {};
+    if (typed && endCol >= 0) { t.items.forEach(function (it, i) { if (it.end) { words[it.end] = t.rows[i][endCol]; } }); }
+    var useEnd = ctrlOn(base, 'end_switch') && ends.length > 1 && ends.indexOf(st.end) >= 0 ? st.end : null;
+    var idx = t.rows.map(function (r, i) { return i; }).filter(function (i) { return !useEnd || t.items[i].end === useEnd; });
+    var g = [];
+    if (ctrlOn(base, 'end_switch') && ends.length > 1) {
+      g.push(tgroup('Friction end', tchip(key, 'end', '', !useEnd, 'Both') + ends.map(function (e) { return tchip(key, 'end', e, useEnd === e, esc(words[e] || e)); }).join('')));
+    }
+    if (typed && ctrlOn(base, 'csv')) { g.push(tgroup('Take the rows', tbtn(key, 'csv', 'Download CSV'))); }
+    TBL[key] = {draw: function () { return acTableBlock(t); }, csv: function (el) { acCsv(t, idx, el); },
+      say: function () { return idx.length + ' of ' + t.rows.length + ' rows shown.'; }};
+    var html = '<div class="actabw"><table class="actab"><thead><tr>' + t.head.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      idx.map(function (i) {
+        var r = t.rows[i], it = typed ? t.items[i] : null;
+        return '<tr' + (it ? ' data-point="' + esc(t.id + ':' + it.id) + '"' : '') + '>' + r.map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    if (!g.length) { return html; }
+    return '<div class="tblock" data-table="' + esc(key) + '">' + toolsHtml(key, g) + activeLine(key, [useEnd ? 'Showing the rows of one friction end: ' + (words[useEnd] || useEnd) : '']) + html + '</div>';
+  }
+  function acCsv(t, idx, el) {
+    var head = [];
+    t.columns.forEach(function (c, j) { head.push(t.head[j]); if (c.unit) { head.push(t.head[j] + ' (SI)', t.head[j] + ': unit (SI)'); } });
+    var rows = idx.map(function (i) {
+      var line = [];
+      t.columns.forEach(function (c, j) {
+        var cell = t.items[i].cells[j];
+        line.push(t.rows[i][j]);
+        if (c.unit) { line.push(cell && isNum(cell.value) ? cell.value : null, cell ? cell.unit : ''); }
+      });
+      return line;
+    });
+    csvSave('along_tables:' + t.id, t.id, head, rows, el);
+  }
+
+  // ------------------------------------------------------------------ T7: the proposed passes, what binds
+  function bindsBlock(t) {
+    var key = 'proposed_passes', st = tst(key);
+    var typed = Array.isArray(t.items) && t.items.length === t.rows.length;
+    if (!typed || !(ctrlOn(key, 'sort') || ctrlOn(key, 'csv'))) { return acTable(t); }
+    var idx = t.rows.map(function (r, i) { return i; });
+    if (ctrlOn(key, 'sort') && st.sort === 'gauge') { idx = sortBy(idx, function (i) { return t.items[i].exit_thickness_m; }); }
+    if (ctrlOn(key, 'sort') && st.sort === 'reduction') { idx = sortBy(idx, function (i) { return t.items[i].reduction; }, true); }
+    var natural = {gauge: 'ascending', reduction: 'descending'}, sortCol = {1: 'gauge', 2: 'reduction'};
+    var g = [];
+    // on a phone the column heads are hidden (one block per row): the same sort as chips
+    if (ctrlOn(key, 'sort')) { g.push('<div class="tnarrow">' + tgroup('Order', tchip(key, 'sort', 'gauge', st.sort === 'gauge', 'Thinnest exit gauge first') + tchip(key, 'sort', 'reduction', st.sort === 'reduction', 'Largest reduction first')) + '</div>'); }
+    if (ctrlOn(key, 'csv')) { g.push(tgroup('Take the rows', tbtn(key, 'csv', 'Download CSV'))); }
+    TBL[key] = {draw: function () { return bindsBlock(t); }, csv: function (el) { bindsCsv(t, idx, el); },
+      say: function () { return st.sort === 'gauge' ? 'Thinnest exit gauge first.' : st.sort === 'reduction' ? 'Largest reduction first.' : 'In the order of the passes.'; }};
+    var head = t.head.map(function (x, j) { return ctrlOn(key, 'sort') && sortCol[j] ? sortTh(key, sortCol[j], x, st, natural[sortCol[j]]) : '<th scope="col">' + esc(x) + '</th>'; }).join('');
+    return '<div class="tblock" data-table="' + key + '">' + toolsHtml(key, g) + activeLine(key, [st.sort === 'gauge' ? 'Thinnest exit gauge first' : st.sort === 'reduction' ? 'Largest reduction first' : '']) +
+      '<div class="actabw"><table class="actab"><thead><tr>' + head + '</tr></thead><tbody>' + idx.map(function (i) {
+        return '<tr data-point="' + esc((t.id || 'binds') + ':' + t.items[i].id) + '" data-pass-id="' + esc(t.items[i].pass_id || '') + '">' + t.rows[i].map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+  function bindsCsv(t, idx, el) {
+    var head = t.head.concat(['Pass id', 'Entry gauge (m)', 'Exit gauge (m)', 'Reduction (fraction)', 'Largest reduction allowed (fraction)']);
+    var rows = idx.map(function (i) {
+      var it = t.items[i];
+      return t.rows[i].concat([it.pass_id || '', isNum(it.entry_thickness_m) ? it.entry_thickness_m : null, isNum(it.exit_thickness_m) ? it.exit_thickness_m : null,
+        isNum(it.reduction) ? it.reduction : null, isNum(it.reduction_limit) ? it.reduction_limit : null]);
+    });
+    csvSave('proposed_passes', 'proposed-passes', head, rows, el);
+  }
+
+  // ------------------------------------------------------------------ T3: the recipe, state by state
+  function rcFrictionShorts(v) { return (v.friction_ends || []).map(function (e) { return e.end; }); }
+  // a cell as the switch shows it: the first line (today, with "+N"), or the line of one friction end
+  function rcLinesFor(c, end, shorts) {
+    if (!end || !c.lines || c.lines.length < 2) { return null; }
+    var hits = c.lines.filter(function (l) { return l.end === end; });
+    var others = c.lines.filter(function (l) { return shorts.indexOf(l.end) >= 0; });
+    return others.length ? hits : null;
+  }
+  function rcDiffers(c) {
+    if (!c || !isNum(c.plant_value) || !c.values || !c.values.length) { return false; }
+    return !c.values.some(function (x) { return isNum(x.value) ? x.value === c.plant_value : Array.isArray(x.range) && x.range[0] <= c.plant_value && c.plant_value <= x.range[1]; });
+  }
+  function rcOutside(c) { return !!c && (c.plant || []).some(function (q) { return q.kind === 'outside'; }); }
+  var RC_FILTERS = [['differs', 'Mine differs'], ['outside', 'Outside the window'], ['no_model', 'No model']];
+  function rcCellsOf(v, r) { return r.every_state ? [r.every_state] : v.columns.map(function (c) { return r.cells[c.id]; }).filter(Boolean); }
+  function rcRowHit(v, r, f) {
+    return rcCellsOf(v, r).some(function (c) { return f === 'differs' ? rcDiffers(c) : f === 'outside' ? rcOutside(c) : c.kind === 'no_model'; });
+  }
+  function rcState(v) {
+    var key = 'recipe_states', st = tst(key), counts = {};
+    RC_FILTERS.forEach(function (f) { counts[f[0]] = v.rows.filter(function (r) { return rcRowHit(v, r, f[0]); }).length; });
+    var offered = RC_FILTERS.map(function (f) { return f[0]; }).filter(function (k) { return counts[k]; });
+    var act = ctrlOn(key, 'filter_status') ? activeOf(st, offered) : [];
+    var rows = act.length ? v.rows.filter(function (r) { return act.some(function (f) { return rcRowHit(v, r, f); }); }) : v.rows;
+    var shorts = rcFrictionShorts(v), end = ctrlOn(key, 'end_switch') && shorts.indexOf(st.end) >= 0 ? st.end : null;
+    var pin = ctrlOn(key, 'pin_state') && v.columns.some(function (c) { return c.id === st.pin; }) ? st.pin : null;
+    return {key: key, st: st, counts: counts, offered: offered, act: act, rows: rows, end: end, shorts: shorts, pin: pin};
+  }
+  function rcTools(v, s) {
+    var key = s.key, g = [];
+    if (ctrlOn(key, 'filter_status') && s.offered.length) {
+      g.push(tgroup('Show only rows where', RC_FILTERS.filter(function (f) { return s.counts[f[0]]; }).map(function (f) { return tchip(key, 'filter', f[0], !!s.st.filter[f[0]], esc(f[1]) + ' <span class="n">' + s.counts[f[0]] + '</span>'); }).join('')));
+    }
+    if (ctrlOn(key, 'end_switch') && s.shorts.length > 1) {
+      g.push(tgroup('Friction end', tchip(key, 'end', '', !s.end, 'The first, with the others in the tooltip') + (v.friction_ends || []).map(function (e) { return tchip(key, 'end', e.end, s.end === e.end, esc(e.words), ' title="' + esc(e.words) + '"'); }).join('')));
+    }
+    if (ctrlOn(key, 'pin_state')) { g.push('<p class="small soft tnote">Pin a state: select its name.</p>'); }
+    if (ctrlOn(key, 'copy')) { g.push(tgroup('Take the values', tbtn(key, 'copy', s.pin ? 'Copy the pinned state' : 'Copy for the recipe sheet'))); }
+    var bits = [];
+    if (s.act.length) { bits.push('Showing ' + s.rows.length + ' of ' + v.rows.length + ' rows (' + s.act.map(function (f) { return RC_FILTERS.filter(function (x) { return x[0] === f; })[0][1].toLowerCase(); }).join(' or ') + ')'); }
+    if (s.end) { bits.push('values of the friction end "' + s.end + '"'); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+  function rcCopy(v, el) {
+    var s = rcState(v), cols = s.pin ? v.columns.filter(function (c) { return c.id === s.pin; }) : v.columns;
+    var lines = [v.title + ': ' + v.pass_name, ['Setting or value'].concat(cols.map(function (c) { return c.words; })).join('\t')];
+    s.rows.forEach(function (r) {
+      lines.push([r.name].concat(cols.map(function (c) {
+        var cell = r.every_state || r.cells[c.id];
+        if (!cell || cell.kind === 'blank' || cell.kind === 'na') { return ''; }
+        var ls = rcLinesFor(cell, s.end, s.shorts) || cell.lines;
+        return ls.map(function (l) { return (l.end ? l.end + ': ' : '') + l.text; }).join('; ');
+      })).join('\t'));
+    });
+    copyText(lines.join('\n') + '\n', el, s.pin ? 'the pinned state' : 'the recipe, state by state');
+  }
+
+  // ------------------------------------------------------------------ T5, T6: what moves it, how far each setting can go
+  function windowsState(p) {
+    var key = 'windows', st = tst(key);
+    var ends = [];
+    p.settings.forEach(function (s) { (s.rows || []).forEach(function (r) { if (r.end && ends.indexOf(r.end) < 0) { ends.push(r.end); } }); });
+    var inside = function (s) { return (s.rows || []).some(function (r) { return r.directions.some(function (d) { return d.num && (d.num.kind === 'end' || d.num.kind === 'bracket'); }); }); };
+    var nIn = p.settings.filter(inside).length;
+    var typedRoom = p.settings.some(function (s) { return s.num && isNum(s.num.room_share); });
+    var list = p.settings.slice();
+    if (ctrlOn(key, 'filter_status') && st.filter.inside && nIn) { list = list.filter(inside); }
+    if (ctrlOn(key, 'sort') && st.sort === 'room' && typedRoom) { list = sortBy(list, function (s) { return s.num ? s.num.room_share : null; }); }
+    var end = ctrlOn(key, 'end_switch') && ends.length > 1 && ends.indexOf(st.end) >= 0 ? st.end : null;
+    return {key: key, st: st, ends: ends, nIn: nIn, typedRoom: typedRoom, list: list, end: end};
+  }
+  function windowsTools(sv, p, w) {
+    var key = w.key, st = w.st, g = [];
+    if (ctrlOn(key, 'sort') && w.typedRoom) { g.push(tgroup('Order', tchip(key, 'sort', 'room', st.sort === 'room', 'Least room first'))); }
+    if (ctrlOn(key, 'filter_status') && w.nIn && w.nIn < p.settings.length) { g.push(tgroup('Show only', tchip(key, 'filter', 'inside', !!st.filter.inside, 'settings whose window ends inside the range <span class="n">' + w.nIn + '</span>'))); }
+    if (ctrlOn(key, 'end_switch') && w.ends.length > 1) {
+      g.push(tgroup('Friction end', tchip(key, 'end', '', !w.end, 'Both') + w.ends.map(function (e) { return tchip(key, 'end', e, w.end === e, esc((sv.end_words || {})[e] || e)); }).join('')));
+    }
+    var bits = [];
+    if (ctrlOn(key, 'filter_status') && st.filter.inside && w.nIn && w.nIn < p.settings.length) { bits.push('Showing ' + w.list.length + ' of ' + p.settings.length + ' settings (a window that ends inside the range)'); }
+    if (ctrlOn(key, 'sort') && st.sort === 'room' && w.typedRoom) { bits.push('least room first'); }
+    if (w.end) { bits.push('one friction end: ' + ((sv.end_words || {})[w.end] || w.end)); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+  function movesState(sv) {
+    var key = 'moves', st = tst(key), sets = [], names = {};
+    sv.moves.forEach(function (g) { g.items.forEach(function (m) { m.moved_by.forEach(function (x) { var id = x.id || x.setting; if (sets.indexOf(id) < 0) { sets.push(id); names[id] = x.setting; } }); }); });
+    var pick = ctrlOn(key, 'filter_status') && sets.indexOf(st.filter.setting) >= 0 ? st.filter.setting : null;
+    var typed = sv.moves.some(function (g) { return g.items.some(function (m) { return m.moved_by.some(function (x) { return x.num && isNum(x.num.change); }); }); });
+    var order = ctrlOn(key, 'sort') && typed && (st.sort === 'more' || st.sort === 'less') ? st.sort : null;
+    return {key: key, st: st, sets: sets, names: names, pick: pick, order: order, typed: typed};
+  }
+  function movesBy(m, s) {
+    var list = m.moved_by;
+    if (s.pick) { list = list.filter(function (x) { return (x.id || x.setting) === s.pick; }); }
+    if (s.order) { list = sortBy(list, function (x) { return x.num ? x.num.change : null; }, s.order === 'more'); }
+    return list;
+  }
+  function movesTools(sv, s) {
+    var key = s.key, g = [];
+    if (ctrlOn(key, 'sort') && s.typed) {
+      g.push(tgroup('Order', tchip(key, 'msort', 'more', s.order === 'more', 'Most room gained first') + tchip(key, 'msort', 'less', s.order === 'less', 'Most room lost first')));
+    }
+    if (ctrlOn(key, 'filter_status') && s.sets.length > 1) {
+      g.push(tgroup('Setting', s.sets.map(function (id) { return tchip(key, 'setting', id, s.pick === id, esc(s.names[id])); }).join('')));
+    }
+    var bits = [];
+    if (s.pick) { bits.push('Showing only ' + s.names[s.pick]); }
+    if (s.order) { bits.push(s.order === 'more' ? 'most room gained first' : 'most room lost first'); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+
+  // ------------------------------------------------------------------ T9, T10, T11: the cause-finding result
+  var STAND_ORDER = ['CONSISTENT_LEADING', 'CONSISTENT', 'WEAKENED', 'NOT_ASSESSABLE', 'CONTRADICTED'];
+  function shortlistState(sum, ids) {
+    var key = 'shortlist', st = tst(key), by = {};
+    sum.causes.forEach(function (c) { by[c.id] = c; });
+    var list = ids.filter(function (id) { return by[id]; });
+    var stands = STAND_ORDER.filter(function (s) { return list.some(function (id) { return by[id].standing === s; }); });
+    var act = ctrlOn(key, 'filter_status') ? activeOf(st, stands) : [];
+    if (act.length) { list = list.filter(function (id) { return act.indexOf(by[id].standing) >= 0; }); }
+    var typed = list.some(function (id) { return by[id].sort; });
+    var srt = ctrlOn(key, 'sort') && typed ? st.sort : null;
+    if (srt === 'score') { list = sortBy(list, function (id) { return (by[id].sort || {}).score; }, true); }
+    if (srt === 'standing') { list = sortBy(list, function (id) { return (by[id].sort || {}).standing; }); }
+    if (srt === 'open') { list = sortBy(list, function (id) { return (by[id].sort || {}).open_questions; }, true); }
+    return {key: key, st: st, by: by, ids: list, all: ids.filter(function (id) { return by[id]; }), stands: stands, act: act, srt: srt, typed: typed};
+  }
+  var SORT_WORDS = {score: 'highest score first', standing: 'best standing first', open: 'most open questions first'};
+  function shortlistTools(sum, s) {
+    var key = s.key, g = [];
+    if (ctrlOn(key, 'sort') && s.typed) {
+      g.push(tgroup('Order', [['score', 'Score'], ['standing', 'Standing'], ['open', 'Open questions']].map(function (x) { return tchip(key, 'sort', x[0], s.srt === x[0], x[1]); }).join('')));
+    }
+    if (ctrlOn(key, 'filter_status') && s.stands.length > 1) {
+      g.push(tgroup('Show only', s.stands.map(function (x) {
+        var n = s.all.filter(function (id) { return s.by[id].standing === x; }).length;
+        return tchip(key, 'filter', x, !!s.st.filter[x], '<span aria-hidden="true">' + SICON[x] + '</span> ' + esc(standingWordsOf(x)) + ' <span class="n">' + n + '</span>');
+      }).join('')));
+    }
+    if (ctrlOn(key, 'copy')) { g.push(tgroup('Take the list', tbtn(key, 'copy', 'Copy as text'))); }
+    var bits = [];
+    if (s.act.length) { bits.push(shownWords(s.ids.length, s.all.length, 'causes') || 'Showing ' + s.act.map(standingWordsOf).join(' or ')); }
+    if (s.srt) { bits.push(SORT_WORDS[s.srt]); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+  function shortlistCopy(sum, s, el) {
+    var lines = ['The shortlist: ' + sum.case_name, 'A shortlist from a screening model that has not been compared with plant data, not a finding.'];
+    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + ': ' + c.standing_words + ', score ' + c.score); });
+    copyText(lines.join('\n') + '\n', el, 'the shortlist');
+  }
+  function notesState(sum) {
+    var key = 'notes', st = tst(key), ns = sum.notes_screen;
+    var all = ns ? ns.shown.concat(ns.folded) : [];
+    var typed = all.some(function (f) { return f.asks_for_input !== undefined; });
+    var ask = ctrlOn(key, 'filter_status') && typed && st.filter.asks;
+    var q = ctrlOn(key, 'search') ? st.q : '';
+    var on = !!(ask || String(q || '').trim());
+    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || '']); });
+    return {key: key, st: st, all: all, typed: typed, ask: ask, q: q, on: on, hits: hits, nAsk: all.filter(function (f) { return f.asks_for_input; }).length};
+  }
+  function notesTools(sum, s) {
+    var key = s.key, g = [];
+    if (!sum.notes_screen || !s.all.length) { return ''; }
+    if (ctrlOn(key, 'search')) { g.push('<div class="tgrp tsearch"><label class="tlab" for="ts-' + key + '">Search the notes</label><input type="search" id="ts-' + key + '" data-tsearch="' + key + '" value="' + esc(s.st.q) + '" autocomplete="off"></div>'); }
+    if (ctrlOn(key, 'filter_status') && s.typed && s.nAsk) { g.push(tgroup('Show only', tchip(key, 'filter', 'asks', !!s.st.filter.asks, 'Asks for something <span class="n">' + s.nAsk + '</span>'))); }
+    return toolsHtml(key, g);
+  }
+  function checksState(sum, list) {
+    var key = 'next_checks', st = tst(key);
+    var nOpen = list.filter(function (x) { return !x.c.answered; }).length, nDone = list.length - nOpen;
+    var on = ctrlOn(key, 'filter_status') && nOpen && nDone ? (st.filter.open ? 'open' : st.filter.answered ? 'answered' : null) : null;
+    return {key: key, st: st, nOpen: nOpen, nDone: nDone, on: on, list: on ? list.filter(function (x) { return on === 'open' ? !x.c.answered : x.c.answered; }) : list};
+  }
+  function checksTools(s) {
+    var key = s.key;
+    if (!ctrlOn(key, 'filter_status') || !s.nOpen || !s.nDone) { return ''; }
+    return toolsHtml(key, [tgroup('Show only', tchip(key, 'cfilter', 'open', s.on === 'open', 'Still open <span class="n">' + s.nOpen + '</span>') + tchip(key, 'cfilter', 'answered', s.on === 'answered', 'Answered <span class="n">' + s.nDone + '</span>'))]) +
+      activeLine(key, [s.on ? 'Showing the ' + (s.on === 'open' ? 'checks still open' : 'checks answered') : '']);
+  }
+
+  // ------------------------------------------------------------------ T8: previous runs
+  function runsState() {
+    var key = 'runs', st = tst(key);
+    var ways = [], stats = [];
+    S.runs.forEach(function (r) { var w = r.way_in || 'causes'; if (ways.indexOf(w) < 0) { ways.push(w); } if (stats.indexOf(r.status) < 0) { stats.push(r.status); } });
+    var fw = ctrlOn(key, 'filter_status') && ways.indexOf(st.filter.way) >= 0 ? st.filter.way : null;
+    var fs = ctrlOn(key, 'filter_status') && stats.indexOf(st.filter.status) >= 0 ? st.filter.status : null;
+    var q = ctrlOn(key, 'search') ? st.q : '';
+    var list = S.runs.filter(function (r) {
+      return (!fw || (r.way_in || 'causes') === fw) && (!fs || r.status === fs) &&
+        textHit(q, [r.name || '', r.name_change || '', r.product ? productName(r.product) : '', r.product || '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '']);
+    });
+    var cmp = ctrlOn(key, 'compare_two');
+    var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes'; };
+    st.picked = st.picked.filter(function (id) { return S.runs.some(function (r) { return r.id === id && pickable(r); }); });
+    return {key: key, st: st, ways: ways, stats: stats, fw: fw, fs: fs, q: q, list: list, cmp: cmp, pickable: pickable,
+      on: !!(fw || fs || String(q || '').trim())};
+  }
+  var WAY_WORDS = {causes: 'Cause finding', setup: 'Set-up check'};
+  var STATUS_RUN_WORDS = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
+  function runsTools(s) {
+    var key = s.key, g = [];
+    if (!S.runs.length) { return ''; }
+    if (ctrlOn(key, 'search')) { g.push('<div class="tgrp tsearch"><label class="tlab" for="ts-runs">Search name, product or gauge</label><input type="search" id="ts-runs" data-tsearch="runs" value="' + esc(s.st.q) + '" autocomplete="off"></div>'); }
+    if (ctrlOn(key, 'filter_status') && s.ways.length > 1) { g.push(tgroup('Way in', tchip(key, 'way', '', !s.fw, 'All') + s.ways.map(function (w) { return tchip(key, 'way', w, s.fw === w, esc(WAY_WORDS[w] || w)); }).join(''))); }
+    if (ctrlOn(key, 'filter_status') && s.stats.length > 1) { g.push(tgroup('Status', tchip(key, 'rstatus', '', !s.fs, 'All') + s.stats.map(function (x) { return tchip(key, 'rstatus', x, s.fs === x, esc(STATUS_RUN_WORDS[x] || x)); }).join(''))); }
+    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Select two cause-finding runs to compare'))); }
+    return toolsHtml(key, g);
+  }
+  function runsBodyTop(s) {
+    var bits = [];
+    if (s.on) { bits.push('Showing ' + s.list.length + ' of ' + S.runs.length + ' runs'); }
+    var h = activeLine(s.key, bits);
+    if (s.cmp && s.st.comparing) {
+      var two = s.st.picked.length === 2;
+      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs of the cause-finding path (' + s.st.picked.length + ' of 2).') +
+        ' <button type="button" class="btn small primary" data-tc="runs" data-act="compare" data-v=""' + (two ? '' : ' disabled') + '>Compare the two</button></p>';
+    }
+    return h;
+  }
+  // the comparison of two runs: the app's own words (band_plain.compare_summaries), in a dialog
+  function runsCompare(s, el) {
+    if (s.st.picked.length !== 2) { return; }
+    var ids = s.st.picked.slice();
+    el.disabled = true;
+    api('POST', '/api/compare', {runs: ids}).then(function (r) {
+      el.disabled = false;
+      if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The two runs could not be compared.'); return; }
+      showCompare(r.data, el);
+    }).catch(pageFailed);
+  }
+  function runById(id) { return S.runs.filter(function (r) { return r.id === id; })[0] || {name: id}; }
+  function showCompare(d, back) {
+    var dlg = document.createElement('dialog'), c = d.comparison, a = runById(d.runs[0]), b = runById(d.runs[1]);
+    dlg.className = 'ask cmpdlg'; dlg.setAttribute('aria-labelledby', 'cmp-h');
+    dlg.innerHTML = '<h2 id="cmp-h">Two runs compared</h2><p class="small">From <b>' + esc(a.name) + '</b> (' + esc(whenWords(a.created)) + ') to <b>' + esc(b.name) + '</b> (' + esc(whenWords(b.created)) + ').</p>' +
+      (c.line ? '<p><strong>' + esc(c.line) + '</strong></p>' : '') +
+      (c.changes.length ? '<ul class="small">' + c.changes.map(function (x) {
+        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ' → <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
+          'score ' + esc(x.score_before) + ' → ' + esc(x.score_after) + ', place ' + esc(x.rank_before) + ' → ' + esc(x.rank_after) + '</li>';
+      }).join('') + '</ul>' : '<p>No cause changed its standing, place or score.</p>') +
+      (c.trust ? '<p>' + esc(c.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
+      '<p class="small soft">A comparison of two screening results, not a finding. The answers of the two runs may differ in more than one place.</p>' +
+      '<div class="askbtns"><button type="button" class="btn" data-open-run="' + esc(d.runs[0]) + '">Open the older</button><button type="button" class="btn" data-open-run="' + esc(d.runs[1]) + '">Open the newer</button><button type="button" class="btn primary" data-cmp-close="1">Close</button></div>';
+    document.body.appendChild(dlg);
+    function close() { if (dlg.open) { dlg.close(); } dlg.remove(); if (back && back.isConnected) { back.focus({preventScroll: true}); } }
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
+    dlg.addEventListener('click', function (e) { if (e.target.closest('[data-cmp-close]')) { close(); } else if (e.target.closest('[data-open-run]')) { if (dlg.open) { dlg.close(); } dlg.remove(); } });
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+    var f = dlg.querySelector('[data-cmp-close]'); if (f) { f.focus(); }
+    announce('Two runs compared.');
+  }
   // ------------------------------------------------------------------ render and navigation
   function render() {
     var active = document.activeElement && document.activeElement.id;
@@ -5605,6 +6746,7 @@ APP_JS = r''''use strict';
       return;
     }
     var b = body(), rev = S.rev, nav = S.nav; b.profile = S.profile;
+    if (isSetup() && setupViewQ()) { b.display = {setup_view: setupViewNow()}; }     // SPEC28 package 9: beside the answers, never in them
     runButton(false);
     startCall('/api/runs', b, nav, function (waiting) { runMsg(waiting ? CONN_LINE : ''); }).then(function (r) {
       // the run is what was pressed; it is opened unless the person went elsewhere meanwhile
@@ -5722,7 +6864,7 @@ APP_JS = r''''use strict';
     if (d.way) { chooseWay(d.way); }
     else if (d.front) { stopPoll(); renderFront(); }
     else if (d.pass) {
-      S.setupPass = d.pass; rerenderResult();
+      pickPassTab(d.pass); rerenderResult();
       if (d.gotoTable) { var tb = document.getElementById('setup-table'); if (tb) { tb.scrollIntoView({block: 'start'}); } }
       var tab = app.querySelector('.ptab[data-pass="' + d.pass.replace(/"/g, '\\"') + '"]'); if (tab && !d.gotoTable) { tab.focus({preventScroll: true}); }
     }
@@ -5888,6 +7030,7 @@ APP_JS = r''''use strict';
       S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null;
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
+      if (ro.display && ['pass', 'route', 'both'].indexOf(ro.display.setup_view) >= 0) { S.setupView = ro.display.setup_view; }   // SPEC28 package 9
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
       S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
@@ -6070,9 +7213,10 @@ APP_JS = r''''use strict';
   function chartStops(root) {
     root = root || app;
     var groups = Array.prototype.slice.call(root.querySelectorAll('.result svg')).filter(function (s) { return !s.parentElement.closest('svg') && !s.querySelector('.rv'); });
-    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody')));
+    // SPEC28 package 9: the cells of the whole route are one stop too (the arrow keys move)
+    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody, .result .rmat')));
     groups.forEach(function (g) {
-      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : '.s2.mark[data-tip]'));
+      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : g.classList.contains('rmat') ? '.rcell[data-tip]' : '.s2.mark[data-tip]'));
       if (!it.length) { return; }
       g.setAttribute('data-cg', it.length);
       it.forEach(function (x, i) { x.classList.add('cg-i'); x.setAttribute('tabindex', i ? '-1' : '0'); });
@@ -6149,7 +7293,7 @@ APP_JS = r''''use strict';
     if (n < 0) { return; }
     e.preventDefault();
     var pass = tabs[n].getAttribute('data-pass');
-    S.setupPass = pass; rerenderResult();
+    pickPassTab(pass); rerenderResult();
     var nt = app.querySelector('.ptab[data-pass="' + pass.replace(/"/g, '\\"') + '"]'); if (nt) { nt.focus({preventScroll: true}); }
   });
   // the stop of a chart is the point last visited in it

@@ -154,6 +154,7 @@
       return;
     }
     var b = body(), rev = S.rev, nav = S.nav; b.profile = S.profile;
+    if (isSetup() && setupViewQ()) { b.display = {setup_view: setupViewNow()}; }     // SPEC28 package 9: beside the answers, never in them
     runButton(false);
     startCall('/api/runs', b, nav, function (waiting) { runMsg(waiting ? CONN_LINE : ''); }).then(function (r) {
       // the run is what was pressed; it is opened unless the person went elsewhere meanwhile
@@ -271,7 +272,7 @@
     if (d.way) { chooseWay(d.way); }
     else if (d.front) { stopPoll(); renderFront(); }
     else if (d.pass) {
-      S.setupPass = d.pass; rerenderResult();
+      pickPassTab(d.pass); rerenderResult();
       if (d.gotoTable) { var tb = document.getElementById('setup-table'); if (tb) { tb.scrollIntoView({block: 'start'}); } }
       var tab = app.querySelector('.ptab[data-pass="' + d.pass.replace(/"/g, '\\"') + '"]'); if (tab && !d.gotoTable) { tab.focus({preventScroll: true}); }
     }
@@ -437,6 +438,7 @@
       S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null;
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
+      if (ro.display && ['pass', 'route', 'both'].indexOf(ro.display.setup_view) >= 0) { S.setupView = ro.display.setup_view; }   // SPEC28 package 9
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
       S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
@@ -619,9 +621,10 @@
   function chartStops(root) {
     root = root || app;
     var groups = Array.prototype.slice.call(root.querySelectorAll('.result svg')).filter(function (s) { return !s.parentElement.closest('svg') && !s.querySelector('.rv'); });
-    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody')));
+    // SPEC28 package 9: the cells of the whole route are one stop too (the arrow keys move)
+    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody, .result .rmat')));
     groups.forEach(function (g) {
-      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : '.s2.mark[data-tip]'));
+      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : g.classList.contains('rmat') ? '.rcell[data-tip]' : '.s2.mark[data-tip]'));
       if (!it.length) { return; }
       g.setAttribute('data-cg', it.length);
       it.forEach(function (x, i) { x.classList.add('cg-i'); x.setAttribute('tabindex', i ? '-1' : '0'); });
@@ -698,7 +701,7 @@
     if (n < 0) { return; }
     e.preventDefault();
     var pass = tabs[n].getAttribute('data-pass');
-    S.setupPass = pass; rerenderResult();
+    pickPassTab(pass); rerenderResult();
     var nt = app.querySelector('.ptab[data-pass="' + pass.replace(/"/g, '\\"') + '"]'); if (nt) { nt.focus({preventScroll: true}); }
   });
   // the stop of a chart is the point last visited in it

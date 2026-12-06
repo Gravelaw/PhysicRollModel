@@ -639,7 +639,8 @@ class SensitivityViewTest(unittest.TestCase):
                          {'no link in the model'})
         js = assets.APP_JS
         win = js[js.index('function windowsCard('):js.index('function renderSetupResult(')]
-        self.assertLess(win.index('frictionBox(st)'), win.index('p.settings.map'))
+        # SPEC28 package 9: the settings are drawn by windowsBlock (with the table tools)
+        self.assertLess(win.index('frictionBox(st)'), win.index('h += windowsBlock(sv, p, w);'))
 
     def test_plan_and_offer(self):
         r = demo()

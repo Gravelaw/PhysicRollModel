@@ -934,3 +934,99 @@ dialog.sheetdlg .err:empty{display:none}
 @media (max-width:600px){.sheetline .btn.link{min-height:40px}dialog.ask.sheetdlg{padding:.8rem .8rem}
 dialog.sheetdlg .askbtns .btn{flex:1 1 auto;min-height:44px}.sheetnote .btn.link{min-height:40px}}
 @media print{.sheetnote{display:none}}
+/* SPEC28 package 9: interactive tables. The controls are quiet: one small fold "Table tools"
+   above a table, closed by default; a line says what a control changed while one is in force.
+   Chips are buttons with a word (aria-pressed), never an icon alone */
+.ttools{margin:.2rem 0 .4rem;font-size:.86rem}
+.ttools>summary{cursor:pointer;color:var(--soft);font-weight:600;min-height:32px;padding:.3rem 0;width:max-content}
+.ttools>summary:hover{color:var(--ink)}
+.tbar{display:flex;flex-direction:column;gap:.35rem;border-left:3px solid var(--line);padding:.3rem 0 .35rem .6rem;margin:.1rem 0 .3rem}
+.tgrp{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .35rem;margin:0}
+.tgrp .tlab{font-size:.8rem;color:var(--soft);min-width:5.5rem;font-weight:600}
+.tchip{display:inline-flex;align-items:center;gap:.3em;border:1px solid var(--line);background:var(--card);border-radius:999px;
+padding:.15rem .65rem;min-height:30px;font-size:.84rem;color:var(--ink)}
+.tchip:hover{border-color:var(--soft)}
+.tchip.on,.tchip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tchip .n{font-variant-numeric:tabular-nums;color:inherit;opacity:.75;font-size:.78rem}
+.tchip .mk{width:11px;height:11px}
+.tchip.on .mk .k{stroke:var(--ink)}
+.tbtn{min-height:30px;padding:.1rem .6rem;font-size:.84rem}
+[data-done]::after{content:' — ' attr(data-done);color:var(--green);font-weight:600}
+.tcheck{display:inline-flex;align-items:center;gap:.3rem;font-size:.84rem;min-height:30px;padding:0 .4rem 0 0;cursor:pointer}
+.tsearch input{flex:1 1 12rem;min-width:0;max-width:22rem;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:.25rem .5rem;background:var(--card)}
+.tnote{margin:0}
+.tactive{font-size:.84rem;color:var(--soft);margin:.1rem 0 .4rem}
+.tactive .btn.link{font-size:.84rem}
+.thsort{white-space:nowrap}
+.thsort,.thpin{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;font-weight:inherit}
+.thsort:hover,.thpin:hover{text-decoration:underline}
+.thsort .sarr{color:var(--soft);font-size:.8em}
+th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
+.copybox{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.4rem .6rem;margin:.2rem 0 .6rem;background:var(--panel)}
+.copybox p{margin:.1rem 0 .3rem}.copybox textarea{width:100%;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.tag.pin{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.pinline{font-size:.88rem;margin:.1rem 0 .4rem}
+/* T1: the view choice at the top of the card; "Both" stacks the whole route over the pass tabs
+   (a phone: two tabs); the whole route is a table, checks as rows and passes as columns */
+.vswitch{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin:.1rem 0 .5rem}
+.vswitch .vlab{font-size:.86rem;color:var(--soft);font-weight:600}
+.vseg{flex-wrap:wrap;font-size:.9rem}
+.vseg label{padding:.25rem .7rem;min-height:34px}
+.vhead{margin:1rem 0 .3rem;font-size:1rem;padding-top:.6rem;border-top:1px solid var(--line)}
+.vhead:first-of-type{border-top:0;padding-top:0;margin-top:.4rem}
+.rmatw{max-width:100%;overflow-x:auto;margin:.2rem 0 .6rem}
+.rmat{border-collapse:separate;border-spacing:0;width:100%;font-size:.86rem}
+.rmat th,.rmat td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:middle}
+.rmat .c0{position:sticky;left:0;background:var(--card);z-index:1;min-width:11rem;max-width:18rem;font-weight:600}
+.rmat thead th{vertical-align:bottom;border-bottom:2px solid var(--ink)}
+.rmat thead .c0{font-size:.8rem;color:var(--soft)}
+.rmat tbody th.c0{font-weight:600}
+.rmat tr.gh th{font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);padding-top:.7rem;font-weight:700;background:var(--card)}
+.phead{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:.25rem .45rem;min-width:5.5rem;width:100%;text-align:left}
+.phead:hover{border-color:var(--soft)}
+.phead .pt{font-weight:700}.phead .pg{font-size:.76rem;color:var(--soft);font-weight:400;line-height:1.2}
+.phead .pc{display:flex;flex-wrap:wrap;gap:2px}.phead .cnt{font-size:.68rem;margin:0;padding:0 .2rem}
+.rmat th.pinned .phead{border:2px solid var(--ink);background:var(--panel)}
+.rmat td.pinned,.rmat th.pinned{background:var(--panel)}
+.rcell{display:flex;align-items:center;gap:.3rem;min-height:26px;outline-offset:1px}
+.rcell .mbar2{width:100%;max-width:130px;height:16px}
+.cmk{display:inline-flex;flex:none;background:none!important;border:0}
+.cmk .mk{width:13px;height:13px}
+.cmk.none{color:var(--soft);width:13px;justify-content:center}
+.rcell .nw,.cmark .nw{font-size:.74rem;color:var(--soft);white-space:nowrap}
+.rmat .nw[aria-hidden]{color:var(--soft)}
+.ptab.pinned{box-shadow:inset 0 -3px 0 var(--ink)}
+.vtabs{display:flex;gap:4px;margin:.2rem 0 .6rem;border-bottom:2px solid var(--ink)}
+.vtab{flex:1 1 0;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--card);padding:.4rem .5rem;min-height:44px;font-weight:600;color:var(--soft)}
+.vtab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cblocks{list-style:none;padding:0;margin:.2rem 0}
+.cblock{border-top:1px solid var(--line);padding:.4rem 0}
+.cblock .cbn{margin:0 0 .25rem;font-weight:600;font-size:.92rem}
+.cmarks{display:flex;flex-wrap:wrap;gap:4px}
+.cmark{display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:.15rem .4rem;min-height:34px;min-width:44px;font-size:.8rem}
+.cmark[aria-expanded=true]{border:2px solid var(--ink)}
+.cmark.pinned{background:var(--panel);box-shadow:inset 0 -3px 0 var(--ink)}
+.cdet{margin:.3rem 0 0;padding:.2rem .5rem;background:var(--paper);border-radius:6px}
+.routepass{margin:.4rem 0}
+/* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
+.rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
+.rcblock.rc-pin{border:2px solid var(--ink)}
+.rctab thead .thpin{font-size:.72rem;color:var(--soft);font-weight:600;line-height:1.15;text-decoration:underline dotted}
+@media (min-width:861px){.result .actab thead th,.result .rctab thead th{position:sticky;top:54px;z-index:2;background:var(--card)}}
+.runrow.picking{grid-template-columns:auto minmax(0,1fr) auto}
+.runrow .rpick{display:flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;cursor:pointer}
+.runrow .rpick input{width:1.15rem;height:1.15rem;margin:0}
+.cmpbar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:.88rem;margin:.2rem 0 .4rem}
+dialog.ask.cmpdlg{max-width:min(620px,calc(100% - 24px));max-height:calc(100vh - 32px);overflow:auto;border-top-color:var(--blue)}
+dialog.cmpdlg h2{font-size:1.1rem;margin:0 0 .4rem}
+dialog.cmpdlg p,dialog.cmpdlg li{font-weight:400}
+/* the run bar of the set-up path: "Show the set-up result" beside the quick or detailed choice */
+.vpick{display:inline-flex;align-items:center;gap:.4rem;font-size:.9rem}
+.vpick label{color:var(--soft);font-weight:600}
+.vpick select{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:.3rem .4rem;min-height:36px;max-width:16rem}
+@media (max-width:860px){.vpick select{max-width:9.5rem;min-height:36px}.vpick{font-size:.86rem}
+.tgrp .tlab{min-width:0;flex-basis:100%}
+.vseg label{padding:.25rem .5rem}}
+@media (min-width:861px){.tnarrow{display:none}}
+@media (max-width:600px),(pointer:coarse){.tchip,.tbtn,.thpin,.thsort,.tcheck,.ttools>summary{min-height:32px}.thpin,.thsort{min-width:32px;display:inline-flex;align-items:center}}
+@media print{.ttools,.tactive,.pinline,.vswitch,.copybox{display:none!important}}

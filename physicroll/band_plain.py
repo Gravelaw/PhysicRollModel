@@ -101,7 +101,10 @@ SCHEMA = 'physicroll.band_plain.v1'
 # files of any other summary (L-APP-21).
 # Revision 2 (SPEC28 package 8): typed values, ids and complete chart descriptions, added keys
 # only (``TYPED_KEYS``); every key of revision 1 keeps its name, type and value.
-SCHEMA_REVISION = 2
+# Revision 3 (SPEC28 package 9): ``room_share`` in the numbers of "How far each setting can go"
+# (a direction's room as a share of the range searched; a setting's smallest), for its sort, and
+# ``friction_ends`` of "The recipe, state by state", for its friction-end switch.
+SCHEMA_REVISION = 3
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -2270,6 +2273,103 @@ RECIPE_FOLD_SUBHEADINGS = {'recipe_values': tuple(
      tuple(c[0] for c in RECIPE_PLANT_CELLS if c[1] == st))
     for st in (s_ for s_, _, _ in rrec.STATES) if any(c[1] == st for c in RECIPE_PLANT_CELLS))}
 RECIPE_ORIGINS = ('product',)                # the product gauge filled in from the product
+
+# ============================================================================= display choices
+# SPEC28 package 9 (A4): how the set-up result is shown. A display preference, not a case
+# question: it has its own table (as RECIPE_QUESTIONS has), is sent as ``meta.display_questions``,
+# never enters QUESTIONS, ``case_from_answers``, the data sheet or a case, and changes nothing
+# the engine computes (L-APP-25). The page sends the choice as ``display.setup_view`` beside the
+# answers; the app keeps it in the run's ``meta.json`` as ``view_pref``; a run stored without it
+# opens as the default.
+SETUP_VIEWS = ('pass', 'route', 'both')
+SETUP_VIEW_DEFAULT = 'both'                  # O26: both, the whole route first
+DISPLAY_QUESTIONS = (
+    {'id': 'setup_view', 'way_in': 'setup', 'kind': 'choice',
+     'wording': 'Show the set-up result',
+     'help': ('How the result shows the margins: one pass at a time, the whole route at once '
+              '(checks as rows, passes as columns), or both. A display choice only: it changes '
+              'nothing the tool computes, and you can change it on the result.'),
+     'choices': [{'value': 'pass', 'label': 'Pass by pass', 'short': 'Pass by pass'},
+                 {'value': 'route', 'label': 'The whole route (all passes)',
+                  'short': 'The whole route'},
+                 {'value': 'both', 'label': 'Both', 'short': 'Both'}],
+     'default': SETUP_VIEW_DEFAULT},
+)
+DISPLAY_QUESTION_BY_ID = {q['id']: q for q in DISPLAY_QUESTIONS}
+if set(DISPLAY_QUESTION_BY_ID) & (set(QUESTION_BY_ID) | set(RECIPE_QUESTION_BY_ID)) or \
+        len(DISPLAY_QUESTION_BY_ID) != len(DISPLAY_QUESTIONS) or \
+        [c['value'] for c in DISPLAY_QUESTION_BY_ID['setup_view']['choices']] != \
+        list(SETUP_VIEWS):
+    raise RuntimeError('display question ids or choices')
+
+
+def display_choice(display):
+    """The set-up view of a start request's ``display`` object: one of ``SETUP_VIEWS``, or None
+    when none is given. Anything else is a ValueError (the app answers 400)."""
+    if display is None:
+        return None
+    if not isinstance(display, dict) or set(display) - {'setup_view'}:
+        raise ValueError('display must be an object with "setup_view" only')
+    v = display.get('setup_view')
+    if v is None:
+        return None
+    if v not in SETUP_VIEWS:
+        raise ValueError('setup_view must be one of ' + ', '.join(SETUP_VIEWS))
+    return v
+
+
+# SPEC28 package 9 (A5): the interactive tables of the results and the controls each shows. The
+# page draws a control on a table only when the control's row lists that table, so a control the
+# owner finds noise is dropped by deleting its row (or one table from its row); nothing else
+# changes. Package 10 adds the rows of its chart controls. Sent as ``meta.result_tables`` and
+# ``meta.result_controls``.
+RESULT_TABLES = (
+    ('limits', 'T1', 'How close each limit is (the set-up result)'),
+    ('limits_grid', 'T2', 'Can the mill do these passes? (the mill data sheet card)'),
+    ('recipe_states', 'T3', 'The recipe, state by state'),
+    ('along_tables', 'T4', 'The tables of "Along the coil"'),
+    ('windows', 'T5', 'How far each setting can go'),
+    ('moves', 'T6', 'What moves the closest limits'),
+    ('proposed_passes', 'T7', 'The proposed passes: what binds, pass by pass'),
+    ('runs', 'T8', 'Previous runs'),
+    ('shortlist', 'T9', 'The shortlist'),
+    ('notes', 'T10', 'How far to trust this: the notes'),
+    ('next_checks', 'T11', 'What to check next'),
+)
+RESULT_CONTROLS = (
+    {'id': 'route_view', 'tables': ['limits'],
+     'words': 'Pass by pass, the whole route, or both: the three choices at the top of the card '
+              '(remembered for the run)'},
+    {'id': 'sort', 'tables': ['limits', 'limits_grid', 'windows', 'moves', 'proposed_passes',
+                              'shortlist'],
+     'words': 'Sort the rows by a value the result carries (closest margin, worst share, room, '
+              'effect, gauge, score); a second press goes back to the app\'s order'},
+    {'id': 'filter_status', 'tables': ['limits', 'limits_grid', 'recipe_states', 'windows',
+                                       'moves', 'runs', 'shortlist', 'notes', 'next_checks'],
+     'words': 'Chips that keep only the rows of one kind (a status, a standing, a setting, '
+              'outside only, asks for something, open or answered)'},
+    {'id': 'search', 'tables': ['runs', 'notes'],
+     'words': 'A search box over the words of a list'},
+    {'id': 'columns', 'tables': ['limits_grid'],
+     'words': 'Show or hide a column (a limit of the mill data sheet)'},
+    {'id': 'pin_pass', 'tables': ['limits'],
+     'words': 'Pin a pass: its column is marked in the whole route and its tab opens below '
+              '(package 10 marks it in the charts)'},
+    {'id': 'pin_state', 'tables': ['recipe_states'],
+     'words': 'Pin a state of the coil: its column is marked and "Copy" copies it'},
+    {'id': 'end_switch', 'tables': ['recipe_states', 'along_tables', 'windows'],
+     'words': 'Show one friction end or both'},
+    {'id': 'copy', 'tables': ['limits', 'recipe_states', 'shortlist'],
+     'words': 'Copy the rows shown as text (for a mail or the recipe sheet)'},
+    {'id': 'csv', 'tables': ['limits', 'limits_grid', 'along_tables', 'proposed_passes'],
+     'words': 'Download the rows shown as a CSV file (each value with its SI number and unit)'},
+    {'id': 'compare_two', 'tables': ['runs'],
+     'words': 'Select two runs of the cause-finding path and compare them'},
+)
+RESULT_TABLE_IDS = tuple(t[0] for t in RESULT_TABLES)
+if any(t not in RESULT_TABLE_IDS for c in RESULT_CONTROLS for t in c['tables']) or \
+        len({c['id'] for c in RESULT_CONTROLS}) != len(RESULT_CONTROLS):
+    raise RuntimeError('result control rows')
 
 # nullable sub-objects the form may create when the starting point has none:
 # path -> (plain name, required keys, defaults)
@@ -11368,6 +11468,12 @@ def _window_num(w, s, kind, near, far):
         b = (w.get('check') or {}).get('between') or []
         if len(b) == 2 and _isnum(b[0]) and _isnum(b[1]):
             out['change_range'] = [b[0], b[1]]
+    # SPEC28 package 9 (T5, sort by room): the room the bar draws (``near``) as a share of the
+    # range searched in this direction (1: no margin used up to the range end); revision 3
+    v = w.get('value')
+    end = rng[1] if w.get('direction') == 'raise' else rng[0]
+    if kind is not None and _isnum(near) and _isnum(v) and _isnum(end) and abs(end - v) > 0:
+        out['room_share'] = near / abs(end - v)
     return r6({k: v for k, v in out.items() if v is not None})
 
 
@@ -11401,10 +11507,14 @@ def _windows_view(sv, sc_, result):
                     rows.append(_window_end_view(ws, s, names, end))
                     if end == 'entered_law':          # SPEC25 package 9: with its provenance
                         rows[-1]['end_note'] = _ac_entered_law(result) or ''
+            # SPEC28 package 9: the smallest room of the setting's rows (revision 3)
+            rooms = [d['num']['room_share'] for r in rows for d in r['directions']
+                     if 'room_share' in d['num']]
             settings.append({'id': s['name'], 'num': r6({k: v for k, v in {
                                  'value': s.get('value') if _isnum(s.get('value')) else None,
                                  'range': list(s['range']) if len(s.get('range') or []) == 2
-                                 else None, 'unit': s.get('unit') or None}.items()
+                                 else None, 'unit': s.get('unit') or None,
+                                 'room_share': min(rooms) if rooms else None}.items()
                                  if v is not None}),
                              'words': clean(short), 'qualifier': clean(qual),
                              'now': _unit_words(scheck.q(s.get('value'), s.get('unit')))
@@ -12839,6 +12949,11 @@ def recipe_states_view(result):
            'ends_key': (f'Where a value rests on friction it is given per friction end: '
                         f'{ends_key}. Each end is one of the tool\'s assumptions, not a bound.'
                         if ends_key else ''),
+           # SPEC28 package 9 (T3, the friction-end switch; revision 3): the friction ends a
+           # cell's lines are named by (a line's ``end`` is one of these ``end`` words; other
+           # line names are points of a state, such as "start" and "end")
+           'friction_ends': [{'id': e, 'end': breport.RC_END_SHORT.get(e, e), 'words': w}
+                             for e, w in breport._rc_items(ends, breport.RC_END_SHORT)],
            'plant_entered': bool(cmp_) and not cmp_.get('not_supplied'),
            'comparison': [rc_plain(t) for t in (cmp_.get('sentences') or [])
                           if t and not cmp_.get('not_supplied')],

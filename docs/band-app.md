@@ -15,14 +15,14 @@ trust level is never higher than "fair".
 1. [Starting it](#1-starting-it)
 2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor))
 3. [Running](#3-running)
-4. [The result, block by block](#4-the-result-block-by-block)
+4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
 6. [The trust level](#6-the-trust-level)
 7. [Where runs are kept](#7-where-runs-are-kept)
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me))
+11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me))
 
 ## 1. Starting it
 
@@ -860,6 +860,57 @@ bound the header's rows choose (the oil following the valves), the carry-over bo
 as before) beside it as a second mark, and whether the two coincide, with the ratio of the remaining
 supply to the film's need at the worst lane.
 
+### 4.1 Table tools: sort, filter, copy and CSV
+
+Most tables of a result have a small fold **Table tools** above them, closed until you open it.
+With no tool used, every table reads as it always has. What each table offers:
+
+- **How close each limit is** (set-up path): "Closest margin first", "Show only" one or more
+  statuses (outside, close, depends, within), the pinned pass (section 11.3), **Copy** (the rows
+  as text, pass by pass, for a mail) and **Download CSV**.
+- **Can the mill do these passes?** (the mill data sheet card): passes "Worst margin first",
+  "passes with a value outside" only, the limits shown (a tick per column) and CSV.
+- **The recipe, state by state**: rows where your value differs from the tool's, where it lies
+  outside the window, or where the tool has no model; one friction end in place of "+1" (its line
+  in each cell); a state pinned by its column head (its column marked; **Copy** then copies that
+  state for the recipe sheet, else the whole table, tab separated). Its header stays in sight
+  while you scroll.
+- **The tables of "Along the coil"**: one friction end only, CSV. Each row carries the id of its
+  point, so a later version can mark it in the chart.
+- **How far each setting can go**: "Least room first" (the room each window leaves as a share of
+  the range searched), the settings whose window ends inside the range, one friction end.
+- **What moves the closest limits**: the most room gained or lost first, one setting only.
+- **The proposed passes, what binds**: sort by the exit gauge or the reduction (the column
+  heads; on a phone the same as chips), CSV.
+- **Previous runs**: a search over the name, product and gauge, "Way in" and "Status" chips,
+  and "Select two cause-finding runs to compare": tick two finished runs and **Compare the two**
+  shows, from the older to the newer, which causes changed standing, place or score and whether
+  the trust level moved (the words of an update's comparison). Delete works as before.
+- **The shortlist**: order by score, standing or open questions, one or more standings only,
+  **Copy as text** (the causes in order with their standing and score).
+- **How far to trust this**: a search over the notes, "Asks for something" only.
+- **What to check next**: the checks still open, or those answered.
+
+While a tool is in force a line under the fold says what it changed ("Showing only rows outside;
+closest margin first") with **Show all, in the app's order**. The choices stay when the page
+redraws, when the window is resized and when you open the run again. Sorting and filters use the
+numbers and statuses the result carries, never its words; every number shown or exported is the
+result's own, rounded as the result states it (L-APP-22).
+
+**CSV.** A file in UTF-8 with a byte-order mark (Excel opens it with the right characters),
+comma separated, "." as the decimal point, one header row. Beside each text column with a number
+comes the number in SI units and a column with its unit (for example "Value (SI)" and "Value unit
+(SI)"); a column with a fixed unit names it in its header ("Exit gauge (m)", "Share of the limit,
+low (fraction)"). Numbers stay numbers; a text cell that would start with =, +, - or @ starts with
+' so no spreadsheet reads it as a formula. The file holds the rows shown (after the filters).
+
+**Copy** uses the clipboard; where the browser offers none, the text appears selected in a box
+under the tools: press Ctrl+C (on a Mac ⌘C).
+
+Every tool is a button or a tick box with a word, works by keyboard (Tab to it, Enter or Space)
+and keeps the focus where it was after the table redraws. Each tool is listed with the tables it
+appears on in `band_plain.RESULT_CONTROLS`; a tool found to be noise is dropped there.
+
 ## 5. Quick and detailed runs
 
 **Quick** is the default. It leaves out up to eight things; most of them apply only when the case
@@ -991,6 +1042,10 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **Deleting a run** goes through the same checks (address, token, JSON only); the run is named
   only by its id, so nothing outside the runs folder can be removed. The app's icon
   (`/favicon.ico`) is served without the token, like the page itself, its script and its style.
+- **The set-up view of a run and a comparison of two runs** (`POST /api/runs/<id>/view` with
+  `{"setup_view": "pass" | "route" | "both"}`, `POST /api/compare` with `{"runs": [id, id]}`)
+  go through the same checks; runs are named only by their ids, any other value or key is
+  refused, and nothing is run: the view is written into that run's `meta.json` (`view_pref`).
 - **A page error report** (`POST /api/client-error`) goes through the same checks, is at most
   4 KiB, takes only the error's own words and where it happened (an unknown key is refused, so
   an answer cannot be sent in it), and stays on this computer: in the app's log or its window.
@@ -1158,7 +1213,29 @@ roughly 58 s to 3 minutes. Shows which settings move the closest limits and how 
 go."), with the counts behind "How it is computed"; the box "Two ends, each an assumption of
 the tool." is shown once, on the first card that needs it, and later cards point back to it.
 
-### 11.3 How close each limit is, pass by pass
+### 11.3 How close each limit is: pass by pass, the whole route, or both
+
+**Show the set-up result.** In the bar at the foot of both set-up steps, beside "Quick" and
+"Detailed": **Pass by pass**, **The whole route (all passes)** or **Both** (the default). It is a
+display choice only: it changes nothing the tool computes, the case, the run or the report
+(L-APP-25); it is not a question of the case and is never in a data sheet. It is kept with your
+unsent answers and goes with the run; the same three choices sit at the top of the card on the
+result ("Show"), and a change there redraws the card at once and is remembered for that run
+(nothing is run again). A run stored before this choice existed opens as "Both"; a run whose
+result has no whole-route table (made by an older version) opens pass by pass, without the choice.
+
+- **The whole route**: one table, the checks as rows (grouped as in the pass table), the passes
+  as columns, each column head with the pass's gauges and its counts; each cell the status mark
+  and the margin bar of that check on that pass (its tooltip is the row's; the cells are one Tab
+  stop, the arrow keys go from cell to cell); a dash where the pass has no such check. Select a
+  column head to pin that pass: its column is marked, its tab opens below, and later versions mark
+  it in the charts; "Unpin" or Escape clears it. Choosing a pass tab pins that pass too. With
+  "The whole route" alone, the pinned pass's rows open in a fold under the table, followed by the
+  route's own rows. On a phone the whole route is one block per check with the passes as a row
+  of marks; a mark opens that pass's line.
+- **Both**: the whole route first, "Pass by pass" under it; on a phone two tabs, "The whole route"
+  and "Pass by pass", with the pin shared between them.
+- **Pass by pass**: the card described here, as it was.
 
 One pass at a time, on desktop and phone alike: a row of buttons, one per checked pass in rolling
 order, each with the number of its rows within, close to and outside a limit (the last checked

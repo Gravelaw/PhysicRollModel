@@ -128,7 +128,7 @@
     h += rcList(v.more);
     var d = v.details || {};
     h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
-    h += rcFold('What binds, pass by pass', acTable(d.binds), 'rc_binds');
+    h += rcFold('What binds, pass by pass', d.binds ? bindsBlock(d.binds) : '', 'rc_binds');     // SPEC28 package 9 (T7)
     h += rcFold('The speed window of each pass, one row per friction end', acTable(d.windows), 'rc_windows');
     h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
     h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
@@ -143,13 +143,16 @@
   function rcPlant(c) {
     return (c.plant || []).map(function (q) { return '<span class="rcpl">' + chip(q.kind, q.text) + '<span class="sr"> (' + esc(q.words) + ')</span></span>'; }).join('');
   }
-  // a matrix cell: the first value (the other friction ends and points behind the tooltip)
-  function rcMatCell(c, col) {
-    if (!c || c.kind === 'blank') { return '<td class="rc-blank" data-col="' + col + '"></td>'; }
-    if (c.kind === 'na') { return '<td class="rc-na" data-col="' + col + '"><span class="sr">not applicable</span><span aria-hidden="true">·</span></td>'; }
-    var tip = rcCellTip(c), first = c.lines[0] || {end: '', text: ''}, more = c.lines.length - 1;
-    return '<td class="rc-' + esc(c.kind) + '" data-col="' + col + '">' + (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') +
-      (first.end ? '<span class="rcend">' + esc(first.end) + ':</span> ' : '') + esc(first.text) + (more > 0 ? ' <span class="rcmore">+' + more + '</span>' : '') + '</span>' + rcPlant(c) + '</td>';
+  // a matrix cell: the first value (the other friction ends and points behind the tooltip); with
+  // the friction-end switch (SPEC28 package 9, T3) the line of that end in place of "+N"
+  function rcMatCell(c, col, sw) {
+    var pin = sw && sw.pin === col ? ' rc-pin' : '';
+    if (!c || c.kind === 'blank') { return '<td class="rc-blank' + pin + '" data-col="' + col + '"></td>'; }
+    if (c.kind === 'na') { return '<td class="rc-na' + pin + '" data-col="' + col + '"><span class="sr">not applicable</span><span aria-hidden="true">·</span></td>'; }
+    var tip = rcCellTip(c), pick = sw ? rcLinesFor(c, sw.end, sw.shorts) : null;
+    var ls = pick || [c.lines[0] || {end: '', text: ''}], more = pick ? 0 : c.lines.length - 1;
+    return '<td class="rc-' + esc(c.kind) + pin + '" data-col="' + col + '">' + (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') +
+      (ls.length ? ls.map(function (first) { return (first.end ? '<span class="rcend">' + esc(first.end) + ':</span> ' : '') + esc(first.text); }).join('; ') : '<span class="soft">no line for this end</span>') + (more > 0 ? ' <span class="rcmore">+' + more + '</span>' : '') + '</span>' + rcPlant(c) + '</td>';
   }
   // a block cell (the phone): every line of the cell, with its friction end or point
   function rcBlockCell(c) {
@@ -166,26 +169,7 @@
     h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
     h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
     if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
-    // the wide screen: rows are the quantities, columns the states
-    h += '<div class="rcmat"><table class="rctab"><caption class="sr">' + esc(v.title + ', ' + v.pass_name) + '</caption><thead><tr><th scope="col">Setting or value</th>' +
-      v.columns.map(function (c) { return '<th scope="col"' + (c.short !== c.words ? ' title="' + esc(c.words) + '"' : '') + '>' + esc(c.short) + '</th>'; }).join('') + '</tr></thead><tbody>';
-    v.rows.forEach(function (r) {
-      h += '<tr data-row="' + esc(r.id) + '"><th scope="row">' + esc(r.name) + (r.note ? '<span class="rcnote">' + esc(r.note) + '</span>' : '') + '</th>';
-      if (r.every_state) {
-        h += '<td class="rc-' + esc(r.every_state.kind) + ' rc-all" colspan="' + v.columns.length + '" data-col="every">' + '<span class="mark rcv" tabindex="0" data-tip="' + esc(rcCellTip(r.every_state)) + '">' +
-          esc(r.every_state.lines.map(function (l) { return l.text; }).join('; ')) + ', every state</span>' + rcPlant(r.every_state) + '</td>';
-      } else {
-        h += v.columns.map(function (c) { return rcMatCell(r.cells[c.id], c.id); }).join('');
-      }
-      h += '</tr>';
-    });
-    h += '</tbody></table></div>';
-    // the phone: one block per state, stacked; the same cells
-    h += '<div class="rcblocks">' + v.blocks.map(function (b) {
-      return '<section class="rcblock" data-col="' + esc(b.id) + '"><h4>' + esc(b.words) + '</h4>' + (b.items.length ? '<dl>' + b.items.map(function (it) {
-        return '<div class="rcitem rc-' + esc(it.cell.kind) + '" data-row="' + esc(it.id) + '"><dt>' + esc(it.name) + '</dt><dd>' + rcBlockCell(it.cell) + '</dd></div>';
-      }).join('') + '</dl>' : '<p class="small soft">No value in this state.</p>') + '</section>';
-    }).join('') + '</div>';
+    h += rcStatesBlock(v);
     if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }
     h += '<details class="actd"><summary>Every value, state by state</summary>' + v.lists.map(function (b) {
       return '<p class="acbt">' + esc(b.words) + '</p><ul class="small rcall">' + b.items.map(function (it) {
@@ -193,4 +177,42 @@
       }).join('') + '</ul>';
     }).join('') + '</details>';
     return h + '<p class="small soft">' + esc(v.statement) + '</p></details>';
+  }
+  // SPEC28 package 9 (T3): the matrix and the phone's blocks with the table controls: rows kept
+  // where mine differs, outside the window or no model; one friction end in place of "+1"; a
+  // state pinned (its column marked, "Copy" copies it); a fixed header (06f_tables.js)
+  function rcStatesBlock(v) {
+    var sw = rcState(v), key = sw.key, pinOn = ctrlOn(key, 'pin_state');
+    TBL[key] = {draw: function () { return rcStatesBlock(v); }, copy: function (el) { rcCopy(v, el); },
+      say: function () { var s2 = rcState(v); return s2.rows.length + ' of ' + v.rows.length + ' rows shown.'; }};
+    var h = '<div class="tblock" data-table="' + key + '">' + rcTools(v, sw);
+    if (sw.pin) { var pc = v.columns.filter(function (c) { return c.id === sw.pin; })[0]; h += '<p class="pinline noprint"><span class="tag pin">pinned</span> <b>' + esc(pc.words) + '</b> <button type="button" class="btn link" data-tc="' + key + '" data-act="unpinstate" data-v="">Unpin</button></p>'; }
+    // the wide screen: rows are the quantities, columns the states
+    h += '<div class="rcmat"><table class="rctab"><caption class="sr">' + esc(v.title + ', ' + v.pass_name) + '</caption><thead><tr><th scope="col">Setting or value</th>' +
+      v.columns.map(function (c) {
+        var on = sw.pin === c.id;
+        return '<th scope="col"' + (on ? ' class="rc-pin"' : '') + (c.short !== c.words ? ' title="' + esc(c.words) + '"' : '') + '>' + (pinOn ? '<button type="button" class="thpin" data-tc="' + key + '" data-act="pinstate" data-v="' + esc(c.id) + '" data-words="' + esc(c.words) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc((on ? 'Unpin ' : 'Pin ') + c.words) + '">' + esc(c.short) + '</button>' : esc(c.short)) + '</th>';
+      }).join('') + '</tr></thead><tbody>';
+    sw.rows.forEach(function (r) {
+      h += '<tr data-row="' + esc(r.id) + '"><th scope="row">' + esc(r.name) + (r.note ? '<span class="rcnote">' + esc(r.note) + '</span>' : '') + '</th>';
+      if (r.every_state) {
+        h += '<td class="rc-' + esc(r.every_state.kind) + ' rc-all" colspan="' + v.columns.length + '" data-col="every">' + '<span class="mark rcv" tabindex="0" data-tip="' + esc(rcCellTip(r.every_state)) + '">' +
+          esc(r.every_state.lines.map(function (l) { return l.text; }).join('; ')) + ', every state</span>' + rcPlant(r.every_state) + '</td>';
+      } else {
+        h += v.columns.map(function (c) { return rcMatCell(r.cells[c.id], c.id, sw); }).join('');
+      }
+      h += '</tr>';
+    });
+    if (!sw.rows.length) { h += '<tr><td colspan="' + (v.columns.length + 1) + '" class="small soft">No row of the kind chosen.</td></tr>'; }
+    h += '</tbody></table></div>';
+    // the phone: one block per state, stacked; the same cells
+    var keep = {}; sw.rows.forEach(function (r) { keep[r.id] = 1; });
+    h += '<div class="rcblocks">' + v.blocks.map(function (b) {
+      var on = sw.pin === b.id, items = b.items.filter(function (it) { return keep[it.id]; });
+      return '<section class="rcblock' + (on ? ' rc-pin' : '') + '" data-col="' + esc(b.id) + '"><h4>' + (pinOn ? '<button type="button" class="thpin" data-tc="' + key + '" data-act="pinstate" data-v="' + esc(b.id) + '" data-words="' + esc(b.words) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(b.words) + (on ? ' <span class="tag pin">pinned</span>' : '') + '</button>' : esc(b.words)) + '</h4>' + (items.length ? '<dl>' + items.map(function (it) {
+        var pick = rcLinesFor(it.cell, sw.end, sw.shorts);
+        return '<div class="rcitem rc-' + esc(it.cell.kind) + '" data-row="' + esc(it.id) + '"><dt>' + esc(it.name) + '</dt><dd>' + (pick ? rcBlockCell({lines: pick, tip: it.cell.tip, plant: it.cell.plant}) : rcBlockCell(it.cell)) + '</dd></div>';
+      }).join('') + '</dl>' : '<p class="small soft">' + (b.items.length ? 'No row of the kind chosen in this state.' : 'No value in this state.') + '</p>') + '</section>';
+    }).join('') + '</div>';
+    return h + '</div>';
   }

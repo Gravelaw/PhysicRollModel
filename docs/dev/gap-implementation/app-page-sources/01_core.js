@@ -119,8 +119,9 @@
   // equal). A summary stored without "schema_revision" is revision 1. Any other summary (another
   // name, a higher revision) is not drawn: its run opens with its report and files only.
   // Revision 2 (SPEC28 package 8) only adds keys, so revision 1 and unversioned summaries open
-  // as before.
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 2};
+  // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
+  // need them are drawn only where a summary has them).
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 3};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -284,7 +285,8 @@
     ssSet({v: 1, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
-      flow_estimated: pfe === true || pfe === false ? pfe : null});
+      flow_estimated: pfe === true || pfe === false ? pfe : null,
+      setup_view: S.setupView || null});        // SPEC28 package 9: a display choice, kept with the unsent answers
   }
   // a stored answer is put back only in a shape the question takes; the server then checks the
   // whole as it checks typing, and an answer it refuses is dropped, not applied
@@ -336,6 +338,7 @@
       S.answers.own_mill = saved.own_mill === true;
       if (saved.flow_estimated === true || saved.flow_estimated === false) { S.answers.pass_flow_stress_estimated = saved.flow_estimated; }
       if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
+      if (['pass', 'route', 'both'].indexOf(saved.setup_view) >= 0) { S.setupView = saved.setup_view; }
       if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
       touch();
       return dropRefused(ids, info, 0);
