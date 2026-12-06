@@ -21,7 +21,10 @@
       }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
     renderDrawer();
     histSet({screen: 'front'}); schedulePersist();
-    var q = app.querySelector('.front-q'); if (q) { q.setAttribute('tabindex', '-1'); q.focus({preventScroll: true}); }
+    // the question takes the focus when the person came from another screen; on a fresh page the
+    // focus stays at the page's start, so the first Tab reaches the skip link (SPEC28 5.4)
+    var q = app.querySelector('.front-q'), here = document.activeElement && document.activeElement !== document.body;
+    if (q) { q.setAttribute('tabindex', '-1'); if (here) { q.focus({preventScroll: true}); } }
     window.scrollTo(0, 0);
   }
   // interface review package 3 (finding 5): one line of links under the two cards, each opening

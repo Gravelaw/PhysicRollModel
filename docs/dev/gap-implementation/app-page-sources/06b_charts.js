@@ -668,9 +668,16 @@
     // the data, comes after what they added and says where it comes from
     var h = addonSplit(sum).added.concat(addonSplit(sum).start).map(function (sec) {
       var open = S.openSections && S.openSections[sec.group], start = sec.in_use === false;
+      // SPEC28 5.2: each card is drawn on its own; one that fails is a small card in its place,
+      // and the closed heading says so
+      var failed = 0, cardsHtml = sec.cards.map(function (id) {
+        var c = by[id];
+        try { return addonCard(c, start); } catch (err) { CUR_KEY = null; failed += 1; return partFailed(c && c.title ? c.title : id, err); }
+      }).join('');
       return '<details class="addon-section card noprint' + (start ? ' from-start' : '') + '" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
-        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
-        sec.cards.map(function (id) { return addonCard(by[id], start); }).join('') + '</details>';
+        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span>' +
+        (failed ? '<span class="s-fail">' + (failed === 1 ? 'One card' : failed + ' cards') + ' could not be drawn</span>' : '') + '<span class="s-line">' + esc(sec.summary) + '</span></summary>' +
+        cardsHtml + '</details>';
     }).join('');
     // interface review package 2 (A8): what more can be added, as one closed fold
     var mg = sum.addon_more && sum.addon_more.groups;
@@ -744,6 +751,6 @@
       else { S.answers.values[id] = null; }
       S.touched[id] = true;
     });
-    touch(); render(); checkNow();
+    touch(); render(); checkNow().catch(pageFailed);
     announce(g.title + ': cleared');
   }

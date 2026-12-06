@@ -89,6 +89,10 @@ class StoredResults(BrowserCase):
                     self.screenshot(page, f'b4-{demo}-{vp}')
                     self.open_every_fold(page)
                     self.assertEqual(self.sideways_overflow(page), 0, 'with every fold open')
+                    # SPEC28 5.2: the guard of a part never triggers on a good summary
+                    self.assertEqual(page.locator('#app .partfail').count(), 0)
+                    self.assertNotRegex(_words(page.inner_text('#app')),
+                                        re.compile('could not be drawn', re.I))
                     if vp == 'phone':
                         self.screenshot(page, f'b4-{demo}-{vp}-folds-open')
 

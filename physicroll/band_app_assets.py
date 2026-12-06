@@ -17,7 +17,8 @@ PAGE_TEMPLATE = """<!doctype html>
 <script src="/app.js" defer></script>
 </head>
 <body>
-<main id="app"><p>Loading the band screening tool.</p></main>
+<a class="skip" href="#app">Skip to the content</a>
+<main id="app" tabindex="-1"><p>Loading the band screening tool.</p></main>
 <noscript><p>This page needs JavaScript (it runs only on this computer).</p></noscript>
 </body>
 </html>
@@ -888,6 +889,37 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
 .connbar .btn.primary,.delask .btn,.banner .takeaway .btn.primary{min-height:44px}
 .btn.rundel{min-height:40px}}
 @media print{.connbar,.connline{display:none!important}}
+/* SPEC28 package 5: the skip link, the error bar, a part that could not be drawn, "Previous
+   runs" as a modal dialog, and tap targets of at least 32 px on a phone or a touch screen */
+.skip{position:absolute;left:8px;top:-80px;z-index:60;background:var(--card);color:var(--blue);padding:.6rem 1rem;
+border:2px solid var(--focus);border-radius:6px;font-weight:700;text-decoration:underline}
+.skip:focus{top:8px}
+/* on a wide screen the link sits in the empty middle of the top bar, over no text */
+@media (min-width:1000px){.skip{left:50%;transform:translateX(-50%)}}
+#app:focus{outline:none}
+.errbar{position:sticky;top:0;z-index:26;background:var(--card);color:var(--ink);border-bottom:3px solid var(--red);border-top:3px solid var(--red);padding:.5rem 16px}
+.errbar p{margin:0 auto;max-width:1180px;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem}
+body.has-errbar .resbar{top:var(--errbar-h,0)}
+.partfail{border-left:5px solid var(--amber)}
+.partfail p{margin:0}
+.addon-section>summary .s-fail{grid-column:2;display:block;font-size:.875rem;font-weight:600;color:var(--orange-text)}
+dialog.drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:none;max-width:none;width:min(440px,100%);
+color:var(--ink);border:0;border-left:2px solid var(--ink)}
+dialog.drawer::backdrop{background:rgba(0,0,0,.35)}
+@media (max-width:600px){dialog.drawer{width:100%;border-left:0;box-shadow:none}}
+@media print{.errbar,.skip{display:none!important}}
+@media (max-width:600px),(pointer:coarse){
+button,.btn,.btn.link,[role=tab],.rb-chip{min-height:32px;min-width:32px}
+.btn.link{display:inline-flex;align-items:center;justify-content:center}
+.btn.primary{min-height:44px}
+details>summary{min-height:32px;padding-top:5px;padding-bottom:5px}
+.srow .s2.mark{display:flex;align-items:center;min-height:32px}
+.rcv.mark{display:inline-block;padding:5px 0}
+.term.mark,.flabt.mark{padding:8px 8px;margin:0 -8px}
+details.inline>summary{padding-top:8px;padding-bottom:8px}
+.addon-index a,.endsref a{padding:8px 0}
+.takeaway,.askbtns,.pbtns{gap:.6rem}
+}
 '''
 
 APP_JS = r''''use strict';
@@ -915,6 +947,68 @@ APP_JS = r''''use strict';
     active: {}, doneRun: null, popping: false, restoring: false, bannerSpot: null
   };
   var app = document.getElementById('app');
+
+  // ------------------------------------------------------------------ a script error (SPEC28 package 5)
+  // 5.1: an error the page did not catch (window "error", "unhandledrejection", and the shared
+  // .catch at the end of every request chain) shows one bar: "Part of this page failed to
+  // draw…", and is sent to the app (POST /api/client-error: the error's own words and where it
+  // happened, never an answer; at most 4 KiB). The app writes it to its log (desktop mode) or to
+  // the window it was started from. A page in an error loop sends at most ERR_SENT_MAX reports,
+  // each different message once; the app has a cap of its own.
+  var ERR_SENT_MAX = 10, ERR_BYTES_MAX = 4096;
+  var ERR = {sent: 0, seen: {}};
+  function errText(x, n) { return String(x === null || x === undefined ? '' : x).slice(0, n); }
+  function reportError(kind, err, where) {
+    try {
+      var e = err && typeof err === 'object' ? err : {message: err};
+      var msg = errText(e.message || e.name || 'unknown error', 300);
+      var key = kind + '|' + msg + '|' + (where && where.part || '');
+      if (ERR.sent >= ERR_SENT_MAX || ERR.seen[key]) { return; }
+      ERR.seen[key] = true; ERR.sent += 1;
+      var b = {kind: kind, message: msg, view: S && S.view ? S.view : 'start'};
+      if (where && where.part) { b.part = errText(where.part, 120); }
+      if (where && where.source) { b.source = errText(String(where.source).replace(/^.*\//, ''), 80); }
+      if (where && isFinite(where.line)) { b.line = Number(where.line); }
+      if (where && isFinite(where.column)) { b.column = Number(where.column); }
+      if (e.stack) { b.stack = errText(String(e.stack).split('\n').slice(0, 8).join('\n'), 1500); }
+      var text = JSON.stringify(b);
+      if (text.length > ERR_BYTES_MAX - 100) { delete b.stack; text = JSON.stringify(b); }
+      fetch('/api/client-error', {method: 'POST', headers: {'X-Band-App-Token': TOKEN, 'Content-Type': 'application/json'}, body: text})
+        .then(function (r) { return r.text(); }).then(function () { /* sent */ }, function () { /* the app does not answer: nothing more to do */ });
+      if (window.console && console.error) { console.error('band app page: ' + kind + ': ' + msg); }
+    } catch (ignore) { /* reporting never fails the page */ }
+  }
+  var ERR_BAR = '<p><span><strong>Part of this page failed to draw.</strong> Your answers and runs are safe. Reload the page.</span>' +
+    '<button type="button" class="btn primary" data-reload="1">Reload the page</button></p>';
+  function showErrBar() {
+    var b = document.getElementById('errbar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'errbar'; b.className = 'errbar'; b.setAttribute('role', 'alert');
+      document.body.insertBefore(b, app);
+    }
+    if (b.innerHTML !== ERR_BAR) { b.innerHTML = ERR_BAR; }
+    errBarHeight();
+  }
+  // the result's own sticky bar stays below the error bar (both stay at the top)
+  function errBarHeight() {
+    var b = document.getElementById('errbar');
+    if (b) { document.body.classList.add('has-errbar'); document.documentElement.style.setProperty('--errbar-h', b.offsetHeight + 'px'); }
+  }
+  window.addEventListener('resize', errBarHeight);
+  // the shared end of every request chain (and the window's own error events)
+  function pageFailed(err, where) { reportError(where && where.kind || 'error', err, where); showErrBar(); }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target !== window) { return; }          // a file that did not load, not a script error
+    pageFailed(e.error || e.message, {kind: 'error', source: e.filename, line: e.lineno, column: e.colno});
+  });
+  window.addEventListener('unhandledrejection', function (e) { pageFailed(e.reason, {kind: 'rejection'}); });
+  // 5.2: one part of a result (a card, an add-on card) that fails to draw is a small card in
+  // its place; the rest of the result is drawn as it is
+  function partFailed(title, err) {
+    reportError('part', err, {part: title});
+    return '<section class="card partfail" role="note"><p>This part could not be drawn: <strong>' + esc(title) + '</strong>. The full report has it.</p></section>';
+  }
+  function drawPart(title, fn) { try { return fn(); } catch (err) { return partFailed(title, err); } }
 
   // ------------------------------------------------------------------ helpers
   function esc(s) {
@@ -1000,7 +1094,7 @@ APP_JS = r''''use strict';
   }
   function probe() {
     CONN.timer = null; CONN.probing = true; CONN.tries += 1;
-    api('GET', '/api/runs?limit=1').then(function (r) { CONN.probing = false; if (r.status === 0) { connLost(); } });
+    api('GET', '/api/runs?limit=1').then(function (r) { CONN.probing = false; if (r.status === 0) { connLost(); } }).catch(pageFailed);
   }
   function connBack() {
     if (!CONN.down) { return; }
@@ -1072,7 +1166,7 @@ APP_JS = r''''use strict';
           if (r.status !== 0 || nav !== S.nav) { if (onWait && n) { onWait(false); } resolve(r); return; }
           if (onWait) { onWait(true); }
           setTimeout(send, retryDelay(n++));
-        });
+        }).catch(pageFailed);
       })();
     });
   }
@@ -1436,7 +1530,7 @@ APP_JS = r''''use strict';
   // use the check; going back to the answers sends it (holdCheck, resumeCheck)
   function timedCheck() {
     if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
-    runCheck();
+    runCheck().catch(pageFailed);
   }
   function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
   function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
@@ -1496,6 +1590,7 @@ APP_JS = r''''use strict';
         return runCheck();
       });
     });
+    S.editChain.catch(pageFailed);        // SPEC28 5.1: the chain's end (settle() waits on it too)
     return S.editChain;
   }
   function takeCheck(r) {
@@ -2570,7 +2665,10 @@ APP_JS = r''''use strict';
       }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
     renderDrawer();
     histSet({screen: 'front'}); schedulePersist();
-    var q = app.querySelector('.front-q'); if (q) { q.setAttribute('tabindex', '-1'); q.focus({preventScroll: true}); }
+    // the question takes the focus when the person came from another screen; on a fresh page the
+    // focus stays at the page's start, so the first Tab reaches the skip link (SPEC28 5.4)
+    var q = app.querySelector('.front-q'), here = document.activeElement && document.activeElement !== document.body;
+    if (q) { q.setAttribute('tabindex', '-1'); if (here) { q.focus({preventScroll: true}); } }
     window.scrollTo(0, 0);
   }
   // interface review package 3 (finding 5): one line of links under the two cards, each opening
@@ -3275,49 +3373,71 @@ APP_JS = r''''use strict';
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
     var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
-    h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
-      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
-    var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
-    if (sum.roll_gap_failed && missing.length) {
-      h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
-        '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
-    }
-    h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
-      '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
-      barsHtml(sum, shortIds, {old: S.baseSummary}) +
-      (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
-      '</section>';
+    // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
+    // place ("This part could not be drawn: …") and the rest is drawn as it is
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    part('The headline', function () {
+      h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
+        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
+    });
+    part('What could not be assessed', function () {
+      var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
+      if (sum.roll_gap_failed && missing.length) {
+        h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
+          '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
+      }
+    });
+    part('The shortlist', function () {
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
+        '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
+        barsHtml(sum, shortIds, {old: S.baseSummary}) +
+        (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
+        '</section>';
+    });
     // on a phone the trust panel follows the shortlist (it sits beside the headline on a wide screen)
-    h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>';
+    part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {
-      h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
-        (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+      part('Along the strip', function () {
+        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
+          (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+      });
     } else {
-      h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
-        shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
+      part('Where across the width', function () {
+        h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
+          shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
+      });
     }
-    h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>';
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>'; });
     resetGloss();
-    h += addonCards(sum);
-    h += phase3aPrint(sum);
-    h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>';
-    if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
-      h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
-    } else if (sum.gauge_view.available) {
-      h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
-        multiples(sum.gauge_view) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
-    }
-    if (sum.temperature_view.available) {
-      h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-        '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
-    }
-    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-      '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
-      '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
-      '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
-    h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
-      '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section></div>';
+    part('The add-on cards', function () { h += addonCards(sum); });
+    part('The printed cards', function () { h += phase3aPrint(sum); });
+    part('What if', function () { h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>'; });
+    part('Thinner or thicker', function () {
+      if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
+        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
+      } else if (sum.gauge_view.available) {
+        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
+          multiples(sum.gauge_view) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+      }
+    });
+    part('Temperature', function () {
+      if (sum.temperature_view.available) {
+        h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
+          '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+      }
+    });
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
+        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
+        '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
+        '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+    });
+    h += '</div>';
     app.innerHTML = h;
     barFade();
     animateBars();
@@ -3337,10 +3457,23 @@ APP_JS = r''''use strict';
     return '<button type="button" class="btn" data-del-ask="' + run.id + '">Delete this run</button>';
   }
   // ------------------------------------------------------------------ previous runs drawer
+  // SPEC28 5.3: a modal dialog (showModal) named by its heading: the page behind it cannot be
+  // reached; Tab and Shift-Tab stay inside it; Escape and "Close" give the focus back to the
+  // "Previous runs" button (closeDrawer, in 07_events.js). On a phone it fills the screen.
   function renderDrawer() {
     var d = document.getElementById('drawer');
-    if (!S.drawer) { if (d) { d.remove(); } S.delAsk = null; S.delDone = null; return; }
-    if (!d) { d = document.createElement('aside'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-label', 'Previous runs'); document.body.appendChild(d); }
+    if (!S.drawer) {
+      if (d) { if (d.open && d.close) { d.close(); } d.remove(); }
+      S.delAsk = null; S.delDone = null; return;
+    }
+    var opening = !d;
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-labelledby', 'drawer-h');
+      d.addEventListener('cancel', function (e) { e.preventDefault(); closeDrawer(); });     // Escape
+      d.addEventListener('close', function () { if (S.drawer && this.isConnected) { closeDrawer(); } });   // closed by the browser itself
+      d.addEventListener('keydown', drawerTab);
+      document.body.appendChild(d);
+    }
     // SPEC28 4.7: a redraw keeps the focus on the same control (or on the line after a delete)
     var act = document.activeElement, keep = null;
     if (act && d.contains(act)) {
@@ -3377,12 +3510,31 @@ APP_JS = r''''use strict';
     // SPEC28 4.2: a list that could not be read is never shown as "No runs yet"; 4.7 (O10): the
     // newest 100 runs, with the total
     var more = isNum(S.runsTotal) && S.runsTotal > S.runs.length;
-    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
+    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2 id="drawer-h">Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
       (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
       (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
         (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
         (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+    if (opening) {
+      if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); }
+      // the first run (or, with none, the first button) takes the focus
+      var first = d.querySelector('[data-open-run]') || d.querySelector('button');
+      if (first) { first.focus({preventScroll: true}); }
+      return;
+    }
     var back = keep && d.querySelector(keep); if (back) { back.focus({preventScroll: true}); }
+    // the focus never falls out of the dialog when a redraw removed the control it was on
+    else if (keep && !d.contains(document.activeElement)) { var c0 = d.querySelector('[data-open-run]') || d.querySelector('button'); if (c0) { c0.focus({preventScroll: true}); } }
+  }
+  // Tab and Shift-Tab go round inside the dialog (the browser would leave it after the last)
+  function drawerTab(e) {
+    if (e.key !== 'Tab') { return; }
+    var d = document.getElementById('drawer');
+    var all = Array.prototype.slice.call(d.querySelectorAll('button:not([disabled]),a[href],[tabindex="0"]')).filter(function (x) { return x.getClientRects().length; });
+    if (!all.length) { return; }
+    var a = document.activeElement, i = all.indexOf(a);
+    if (e.shiftKey && (i <= 0)) { all[all.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && (i < 0 || i === all.length - 1)) { all[0].focus(); e.preventDefault(); }
   }
   // interface review A10: the time a run was started in local time ("today 08:05")
   function whenWords(iso) {
@@ -4070,9 +4222,16 @@ APP_JS = r''''use strict';
     // the data, comes after what they added and says where it comes from
     var h = addonSplit(sum).added.concat(addonSplit(sum).start).map(function (sec) {
       var open = S.openSections && S.openSections[sec.group], start = sec.in_use === false;
+      // SPEC28 5.2: each card is drawn on its own; one that fails is a small card in its place,
+      // and the closed heading says so
+      var failed = 0, cardsHtml = sec.cards.map(function (id) {
+        var c = by[id];
+        try { return addonCard(c, start); } catch (err) { CUR_KEY = null; failed += 1; return partFailed(c && c.title ? c.title : id, err); }
+      }).join('');
       return '<details class="addon-section card noprint' + (start ? ' from-start' : '') + '" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
-        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
-        sec.cards.map(function (id) { return addonCard(by[id], start); }).join('') + '</details>';
+        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span>' +
+        (failed ? '<span class="s-fail">' + (failed === 1 ? 'One card' : failed + ' cards') + ' could not be drawn</span>' : '') + '<span class="s-line">' + esc(sec.summary) + '</span></summary>' +
+        cardsHtml + '</details>';
     }).join('');
     // interface review package 2 (A8): what more can be added, as one closed fold
     var mg = sum.addon_more && sum.addon_more.groups;
@@ -4146,7 +4305,7 @@ APP_JS = r''''use strict';
       else { S.answers.values[id] = null; }
       S.touched[id] = true;
     });
-    touch(); render(); checkNow();
+    touch(); render(); checkNow().catch(pageFailed);
     announce(g.title + ': cleared');
   }
   // ------------------------------------------------------------------ the set-up path (SPEC24 package 10)
@@ -4511,24 +4670,39 @@ APP_JS = r''''use strict';
     if (v.available && rv && rv.available) { bar.splice(0, 0, ['recipe-passes', 'Proposed passes']); }
     bar.push(['trust', 'Trust']);
     var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
+    // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
+    // place ("This part could not be drawn: …") and the rest is drawn as it is
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
-      h += setupTop(sum, run) + recipeCard(sum) + passCard(v);   // SPEC27 package 7: above the per-pass tables
+      part('Set-up check', function () { h += setupTop(sum, run); });
+      // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
+      part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is, pass by pass', function () { h += recipeCard(sum) + passCard(v); });
       var sv = sum.setup_sensitivity_view;
-      if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
+      if (sv && sv.available) {
+        part('What moves the closest limits', function () { h += movesCard(sv); });
+        part('How far each setting can go', function () { h += windowsCard(sv); });
+      }
       else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }
-      else { h += offerCard(sum, run); }
-      h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
+      else { part('What moves it, and how far each setting can go', function () { h += offerCard(sum, run); }); }
+      part('Along the coil', function () {
+        h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
+      });
     }
-    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
-      notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
-    h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
-      (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
-      '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
-      (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section></div>';
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
+        notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
+        (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
+        '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
+        (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section>';
+    });
+    h += '</div>';
     app.innerHTML = h;
     barFade();
     chartStops();
@@ -5096,7 +5270,7 @@ APP_JS = r''''use strict';
       // SPEC28 package 3: a summary this page cannot read is not drawn (its report and files are)
       if (run.status === 'done' && !summaryReadable(st.summary)) { renderUnreadable(st); return; }
       if (run.status !== 'done') {
-        api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
+        api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); }).catch(pageFailed);
         return;
       }
       Promise.all([api('GET', '/api/runs/' + id + '/answers.json'),
@@ -5112,8 +5286,8 @@ APP_JS = r''''use strict';
         // package 3 (finding 4): a finished second step opens at "What moves the closest limits"
         else if ((first || fromWaiting) && run.kind === 'sensitivity' && document.getElementById('setup-moves')) { window.scrollTo(0, 0); jumpTo('setup-moves'); }
         else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
-      });
-    });
+      }).catch(pageFailed);
+    }).catch(pageFailed);
   }
   // SPEC28 4.1: the line of the waiting view while the app does not answer (null: answered). A
   // run opened while the app does not answer gets a waiting card of its own
@@ -5141,7 +5315,7 @@ APP_JS = r''''use strict';
   // an action on the run shown was refused with 404: if the run itself is gone, say so;
   // otherwise the action's own message
   function goneOr(id, otherwise) {
-    api('GET', '/api/runs/' + id).then(function (s) { if (s.status === 404) { renderGone(false); } else { otherwise(); } });
+    api('GET', '/api/runs/' + id).then(function (s) { if (s.status === 404) { renderGone(false); } else { otherwise(); } }).catch(pageFailed);
   }
   // a chip of the result bar: the card's heading lands below the bar (its scroll margin) and
   // takes the focus
@@ -5170,7 +5344,7 @@ APP_JS = r''''use strict';
     if (S.starting) { return; }
     runButton(false);
     // first let pending edits and checks settle, so the run starts from what is drawn
-    settle().then(startRunNow);
+    settle().then(startRunNow).catch(pageFailed);
   }
   function startRunNow() {
     S.runTried = true;       // from now on an empty product is marked as any other answer
@@ -5188,19 +5362,19 @@ APP_JS = r''''use strict';
       if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
       runButton(true);
       if (r.status === 0) { return; }                    // the person went elsewhere meanwhile
-      if (!accept(rev)) { runCheck(); return; }          // refused for inputs no longer held
+      if (!accept(rev)) { runCheck().catch(pageFailed); return; }          // refused for inputs no longer held
       var e = r.data.error || {text: 'The run could not be started.'};
       var patched = applyReconciled(r.data);
       if (patched) { touch(); }
       if (patched || (r.data.reconciled || []).length) {
         // a run is never started from answers the person has not seen: show the redrawn header
-        S.check = null; runCheck();
+        S.check = null; runCheck().catch(pageFailed);
         goStep(Q[e.question] ? stepOf(e.question) : S.step, e.question);
         return;
       }
       if (e.question) { S.errors[e.question] = e.text; goStep(Q[e.question] ? stepOf(e.question) : S.step, e.question); markErrors(); }
       else { S.generalError = e.text; updateSide(); }
-    });
+    }).catch(pageFailed);
   }
 
   function setPreset(id, info) {
@@ -5273,7 +5447,7 @@ APP_JS = r''''use strict';
     setVal('band_positions', list.length ? list : null);
     // drawn when the server's model of the new case arrives (redrawn on any difference)
     S.focusSel = focusIndex !== undefined ? '[data-band="' + focusIndex + '"]' : null;
-    checkNow();
+    checkNow().catch(pageFailed);
   }
   // edits compose on the stored answer (what was typed); what is drawn is the model
   function bandsList() { var v = val('band_positions'); return Array.isArray(v) ? v.slice() : []; }
@@ -5305,7 +5479,7 @@ APP_JS = r''''use strict';
     }
     else if (d.sens) {
       var navS = S.nav; t.disabled = true;
-      startCall('/api/runs/' + d.sens + '/sensitivity', {}, navS).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.sens, function () { t.disabled = false; alertBox((r.data.error || {}).text); }); } else { t.disabled = false; alertBox((r.data.error || {}).text); } });
+      startCall('/api/runs/' + d.sens + '/sensitivity', {}, navS).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.sens, function () { t.disabled = false; alertBox((r.data.error || {}).text); }); } else { t.disabled = false; alertBox((r.data.error || {}).text); } }).catch(pageFailed);
     }
     else if (d.step) { goStep(d.step); }
     else if (d.run) { startRun(); }
@@ -5318,26 +5492,25 @@ APP_JS = r''''use strict';
         if (navU !== S.nav) { return; }
         t.disabled = false;
         if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else if (r.status === 404) { goneOr(upId, function () { alertBox((r.data.error || {}).text || 'The update could not be started.'); }); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
-      });
+      }).catch(pageFailed);
     }
     else if (d.discard) { S.pending = {}; S.openChecks = {}; rerenderResult(); }
     else if (d.openRun) { openRun(d.openRun); }
-    else if (d.rerun) { var navR = S.nav; t.disabled = true; startCall('/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}, navR).then(function (r) { if (navR !== S.nav) { return; } t.disabled = false; if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.rerun, function () { alertBox((r.data.error || {}).text); }); } else { alertBox((r.data.error || {}).text); } }); }
-    else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }); }
+    else if (d.rerun) { var navR = S.nav; t.disabled = true; startCall('/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}, navR).then(function (r) { if (navR !== S.nav) { return; } t.disabled = false; if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.rerun, function () { alertBox((r.data.error || {}).text); }); } else { alertBox((r.data.error || {}).text); } }).catch(pageFailed); }
+    else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }).catch(pageFailed); }
     else if (d.backInput) { if (S.run && S.view !== 'input') { reopenRun(S.run.id, null); } else { goStep(S.step); } }
     else if (d.goto) { if (S.view !== 'input' && S.run) { reopenRun(S.run.id, d.goto); } else { goStep(stepOf(d.goto), d.goto); } }
-    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { goneOr(d.report, function () { alertBox('The report is not available.'); }); }); }
+    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { goneOr(d.report, function () { alertBox('The report is not available.'); }); }).catch(pageFailed); }
     else if (d.download) {
       var dlRun = S.run;
       apiBlob('/api/runs/' + dlRun.id + '/' + d.download).then(function (b) {
         var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (dlRun.name || 'band').replace(/[^A-Za-z0-9_.-]+/g, '-') + '.' + d.download;
         document.body.appendChild(a); a.click(); a.remove();
-      }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); });
+      }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); }).catch(pageFailed);
     }
     else if (d.print) { window.print(); }
     else if (d.drawer !== undefined) {
-      S.drawer = d.drawer === '1'; refreshRuns();
-      if (!S.drawer) { var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+      if (d.drawer === '1') { S.drawer = true; refreshRuns(); } else { closeDrawer(); }
     }
     else if (d.trywhatif) { tryWhatIf(); }
     else if (d.wstep) {
@@ -5368,7 +5541,7 @@ APP_JS = r''''use strict';
         if (isNum(r0.measured_roll_force_n) && !isNum(r0.friction_coefficient)) {
           S.answers.values.friction = clone(pv('friction')); S.answers.origins.friction = 'preset'; S.touched.friction = true; touch();
         }
-        render(); checkNow();
+        render(); checkNow().catch(pageFailed);
       }
     }
     else if (d.estRow !== undefined || d.estAll) {
@@ -5379,7 +5552,7 @@ APP_JS = r''''use strict';
         rs.forEach(function (row, i) {
           if ((d.estAll && !isNum(row.mean_flow_stress_pa)) || String(i) === d.estRow) { row.mean_flow_stress_pa = est.value_mpa; row.mean_flow_stress_estimated = true; }
         });
-        setVal('route', rs); render(); checkNow();
+        setVal('route', rs); render(); checkNow().catch(pageFailed);
       }
     }
     else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv) && bandInRange(nv, nb)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
@@ -5465,7 +5638,7 @@ APP_JS = r''''use strict';
       S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
-    });
+    }).catch(pageFailed);
   }
 
   function renderSummaryError(st) {
@@ -5511,8 +5684,8 @@ APP_JS = r''''use strict';
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
-    else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow(); } }   // drawings follow the model
-    else if (d.bandpos !== undefined) { checkNow(); }
+    else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow().catch(pageFailed); } }   // drawings follow the model
+    else if (d.bandpos !== undefined) { checkNow().catch(pageFailed); }
     else if (d.nozlevel !== undefined) {
       var x = Number(t.value);
       if (t.value !== '' && isFinite(x)) { sendEdit({op: 'set_level', index: Number(d.nozlevel), level: x}, '#nz-' + d.nozlevel); }
@@ -5631,7 +5804,7 @@ APP_JS = r''''use strict';
     } else if (e.key === 'Escape') {
       hideTip();
       // closing "Previous runs" puts focus back on the button that opened it
-      if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+      if (S.drawer) { closeDrawer(); e.preventDefault(); }
     }
   });
   // interface review package 5 (E2, C2): each chart of a result is ONE tab stop; inside it the
@@ -5655,7 +5828,44 @@ APP_JS = r''''use strict';
         first.setAttribute('aria-label', (first.getAttribute('aria-label') || first.getAttribute('data-tip') || '') + ' (point 1 of ' + it.length + '; the arrow keys go to the others)');
       }
     });
+    hitAreas(root);
   }
+  // SPEC28 5.5: on a phone or a touch screen every focusable mark of a result's charts has a tap
+  // area of at least TAP_MIN px each way: an invisible rectangle in its group (the drawing does
+  // not change; a tap on it picks the nearest point, as a tap beside a point does). A mark drawn
+  // as one shape is put in a group first (the group takes its tab stop, tip and name). Marks in
+  // a closed fold get theirs when the fold opens.
+  var TAP_MIN = 34, TAP_MQ = '(max-width: 600px), (pointer: coarse)';
+  function tapWide() { return !!(window.matchMedia && window.matchMedia(TAP_MQ).matches); }
+  var MOVE_ATTR = /^(tabindex|role|aria-.*|data-.*)$/;
+  function hitAreas(root) {
+    if (!tapWide()) { return; }
+    var marks = Array.prototype.slice.call((root || app).querySelectorAll('svg [tabindex]'))
+      .filter(function (m) { return m.closest('.result') && !m.closest('[data-hit]') && m.tagName.toLowerCase() !== 'svg' && !m.classList.contains('rv'); });
+    marks.forEach(function (m) {
+      var box, ctm;
+      try { box = m.getBBox(); ctm = m.getScreenCTM(); } catch (err) { return; }
+      if (!ctm || (!box.width && !box.height)) { return; }          // not drawn (a closed fold)
+      var sx = Math.abs(ctm.a) || 1, sy = Math.abs(ctm.d) || 1;
+      if (box.width * sx >= TAP_MIN && box.height * sy >= TAP_MIN) { return; }
+      var g = m;
+      if (m.tagName.toLowerCase() !== 'g') {
+        g = document.createElementNS(m.namespaceURI, 'g');
+        Array.prototype.slice.call(m.attributes).forEach(function (at) {
+          if (MOVE_ATTR.test(at.name)) { g.setAttribute(at.name, at.value); m.removeAttribute(at.name); }
+        });
+        ['mark', 'cg-i'].forEach(function (c) { if (m.classList.contains(c)) { g.classList.add(c); m.classList.remove(c); } });
+        m.parentNode.insertBefore(g, m); g.appendChild(m);
+      }
+      var w = Math.max(box.width, TAP_MIN / sx), h = Math.max(box.height, TAP_MIN / sy);
+      var hit = document.createElementNS(m.namespaceURI, 'rect');
+      hit.setAttribute('class', 'hit'); hit.setAttribute('fill', 'transparent'); hit.setAttribute('stroke', 'none');
+      hit.setAttribute('x', (box.x + box.width / 2 - w / 2).toFixed(1)); hit.setAttribute('y', (box.y + box.height / 2 - h / 2).toFixed(1));
+      hit.setAttribute('width', w.toFixed(1)); hit.setAttribute('height', h.toFixed(1));
+      g.appendChild(hit); g.setAttribute('data-hit', '1');
+    });
+  }
+  document.addEventListener('toggle', function (e) { if (e.target.open && e.target.closest && e.target.closest('.result')) { hitAreas(e.target); } }, true);
   function cgMove(t, how) {
     var g = t.closest('[data-cg]'), items = cgItems(g);
     var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
@@ -5694,7 +5904,7 @@ APP_JS = r''''use strict';
   });
   document.addEventListener('pointerdown', function (e) {
     var svg = e.target.closest && e.target.closest('svg[data-cg]');
-    if (!svg || e.target.closest('.cg-i')) { return; }
+    if (!svg || (e.target.closest('.cg-i') && !e.target.classList.contains('hit'))) { return; }   // a tap on a tap area (5.5): the nearest point
     var best = null, bd = 30;
     cgItems(svg).forEach(function (x) {
       var r = x.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
@@ -5763,8 +5973,8 @@ APP_JS = r''''use strict';
           var info = r.data.preset; info.id = 'case_file';
           S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
           setPreset('case_file'); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
-        });
-      });
+        }).catch(pageFailed);
+      }).catch(pageFailed);
     };
     reader.readAsText(file);
   }
@@ -5795,7 +6005,7 @@ APP_JS = r''''use strict';
       S.productInfo = 'Filled in ' + esc(r.data.label) + '. They are marked "suggested — confirm" until you change or confirm them.' +
         (cur.kind === 'mill' && cur.id !== kind + '_mill' ? ' This product is usually rolled on a ' + kind + ' mill: you may want the typical ' + kind + ' mill in step 3.' : '');
       scheduleCheck(); render();
-    });
+    }).catch(pageFailed);
   }
 
   function tryWhatIf() {
@@ -5841,9 +6051,9 @@ APP_JS = r''''use strict';
           var after = s.data.summary;
           S.compare = {before: before, after: after, afterId: id, changes: words, diff: after.compared_with_base ? after.compared_with_base.text : ''};
           rerenderResult(); var c = app.querySelector('.compare'); if (c) { c.scrollIntoView({block: 'start'}); }
-        });
+        }).catch(pageFailed);
       })();
-    });
+    }).catch(pageFailed);
   }
 
   // SPEC28 4.2, 4.7: the list of "Previous runs" (the newest 100 and the total); a list that
@@ -5855,9 +6065,16 @@ APP_JS = r''''use strict';
         S.runsBad = true;
         if (r.status === 0) { whenBack('runs', function () { if (S.drawer) { refreshRuns(true); } }); }
       }
-      renderDrawer();
-      if (S.drawer && !keepFocus) { var c = document.querySelector('#drawer button'); if (c) { c.focus(); } }
-    });
+      var wasOpen = !!document.getElementById('drawer');
+      renderDrawer();          // SPEC28 5.3: opening it focuses the first run (renderDrawer)
+      if (S.drawer && wasOpen && !keepFocus) { var c = document.querySelector('#drawer [data-open-run]') || document.querySelector('#drawer button'); if (c) { c.focus(); } }
+    }).catch(pageFailed);
+  }
+  // SPEC28 5.3: Escape and "Close": the dialog closes and the focus goes back to "Previous runs"
+  function closeDrawer() {
+    if (!S.drawer && !document.getElementById('drawer')) { return; }
+    S.drawer = false; renderDrawer();
+    var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); }
   }
   // SPEC28 4.7 (O11): delete one run, after a question on the page itself, no undo; never a run
   // that waits or runs (the app refuses it as well). Asked in "Previous runs" (S.delAsk.where
@@ -5919,7 +6136,7 @@ APP_JS = r''''use strict';
         renderDrawer(); refreshRuns(true);
         var dn = document.getElementById('deldone'); if (dn) { dn.focus({preventScroll: true}); dn.scrollIntoView({block: 'nearest'}); }
       }
-    });
+    }).catch(pageFailed);
   }
   // package 3 (finding 5): a starting point or worked example replaces answers only after asking
   // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
@@ -5931,7 +6148,7 @@ APP_JS = r''''use strict';
       if (!ok) { return; }
       setPreset(id); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
       var s2 = document.getElementById('f-preset'); if (s2) { s2.focus({preventScroll: true}); }
-    });
+    }).catch(pageFailed);
   }
   // the "Loaded ..." notice where the person is looking: under the select, brought into view
   // when it is off the screen (finding 5, bug 11)
@@ -5953,13 +6170,13 @@ APP_JS = r''''use strict';
       goStep(stepIds()[0]);
       var bn = app.querySelector('.banner[role=status]');
       if (bn) { bn.setAttribute('tabindex', '-1'); bn.focus({preventScroll: true}); }
-    });
+    }).catch(pageFailed);
   }
   function newScreening(btn) {
     // finding 10: asked first when answers would be lost
     var n = givenCount('example');
     if (n) {
-      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } });
+      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } }).catch(pageFailed);
       return;
     }
     newScreeningNow();
@@ -5982,6 +6199,13 @@ APP_JS = r''''use strict';
   }
 
   document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
+  // SPEC28 5.4: the skip link (the first element of the page) puts the focus on the content; the
+  // address stays as it is (a "#app" in it would be one more history entry)
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.skip');
+    if (!a) { return; }
+    e.preventDefault(); app.focus();
+  });
   window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
@@ -6048,7 +6272,7 @@ APP_JS = r''''use strict';
       api('GET', '/api/runs/' + id).then(function (r) {
         if (S.active[id]) { S.active[id].busy = false; }
         if (r.status === 200) { watchUpdate(r.data.run); } else if (r.status === 404) { delete S.active[id]; paintMark(); }
-      });
+      }).catch(pageFailed);
     });
     paintMark();
   }
@@ -6099,7 +6323,7 @@ APP_JS = r''''use strict';
       if (r.status === 0) { whenBack('watch', watchInit); }
       if (r.status !== 200) { return; }
       (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
-    });
+    }).catch(pageFailed);
   }
   // finding 10: after a reload the screen of the address, with the answers not yet run
   function restoreWords(info) {
@@ -6120,7 +6344,7 @@ APP_JS = r''''use strict';
         if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); }
         scheduleCheck(); goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
       } else { renderFront(); }
-    });
+    }).catch(pageFailed);
     return true;
   }
   // SPEC28 4.1: the questions read at start; while the app does not answer, the page says so
@@ -6133,7 +6357,7 @@ APP_JS = r''''use strict';
         return;
       }
       fn(r);
-    });
+    }).catch(pageFailed);
   }
   onMeta(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }

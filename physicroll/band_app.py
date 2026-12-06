@@ -43,6 +43,11 @@ Routes (all JSON unless stated):
   POST /api/runs/<id>/delete     delete a finished, failed, cancelled or interrupted run: its
                                  folder is removed from the runs folder (SPEC28 package 4)
   GET  /favicon.ico              the app's icon (no token: the browser asks for it by itself)
+  POST /api/client-error         a script error of the page (SPEC28 package 5): its own words and
+                                 where it happened, never an answer; at most 4 KiB; written to
+                                 the log (desktop mode) or to the console. At most 20 a minute
+                                 and 200 per start of the app are written; the reply says whether
+                                 this one was (``{"logged": true|false}``)
 
 The four routes that start a run (``POST /api/runs``, ``.../variant``, ``.../rerun``,
 ``.../sensitivity``) take an optional ``request_id``: a repeat of one of the last 100 ids answers
@@ -127,6 +132,74 @@ DESKTOP_META_KEYS = ('version', 'build', 'data_folder_name', 'window')
 STAGES = ('Checking the inputs', 'Roll gap and stand vibration (chatter)',
           'Roll temperature across the width and strip flatness', 'Scoring the twenty causes',
           'Writing the report')
+# SPEC28 5.1: a script error of the page. Only these keys, each of this type and length; the
+# report never carries an answer (the page sends none, and an unknown key is refused)
+CLIENT_ERROR_MAX_BYTES = 4096
+CLIENT_ERROR_KINDS = ('error', 'rejection', 'part')
+CLIENT_ERROR_TEXT_KEYS = {'kind': 20, 'message': 300, 'part': 120, 'source': 80,
+                          'stack': 1500, 'view': 20}
+CLIENT_ERROR_INT_KEYS = ('line', 'column')
+CLIENT_ERRORS_PER_MINUTE = 20             # analyst choice: a page in an error loop cannot flood the log
+CLIENT_ERRORS_MAX = 200                   # analyst choice: written per start of the app
+CLIENT_ERROR_TOO_LARGE_TEXT = 'A page error report is at most 4 KiB.'
+CLIENT_ERROR_FORM_TEXT = 'The page error report was not in the expected form.'
+
+
+class ClientErrorLimit:
+    """How many page error reports are written: at most ``per_minute`` in any 60 s and
+    ``total`` in all; one line says when reports stop being written."""
+
+    def __init__(self, per_minute=CLIENT_ERRORS_PER_MINUTE, total=CLIENT_ERRORS_MAX,
+                 clock=time.monotonic):
+        self.per_minute, self.total, self.clock = per_minute, total, clock
+        self.recent, self.count, self.lock = [], 0, threading.Lock()
+        self.said = False
+
+    def allow(self):
+        """(write this one, the line to write when the cap is first reached or None)."""
+        with self.lock:
+            now = self.clock()
+            self.recent = [t for t in self.recent if now - t < 60]
+            if self.count < self.total and len(self.recent) < self.per_minute:
+                self.recent.append(now)
+                self.count += 1
+                self.said = False
+                return True, None
+            if self.said:
+                return False, None
+            self.said = True
+            return False, ('band app page: further page errors are not written for now '
+                           f'(at most {self.per_minute} a minute and {self.total} per start)')
+
+
+def client_error_line(body):
+    """The one log line of a page error report (a dict checked by the caller)."""
+    where = ', '.join(f'{k} {body[k]}' for k in ('view', 'part', 'source', 'line', 'column')
+                      if k in body)
+    line = f"band app page: {body['kind']}: {body['message']}" + (f' ({where})' if where else '')
+    if body.get('stack'):
+        line += '\n  ' + body['stack'].replace('\n', '\n  ')
+    return line
+
+
+def check_client_error(body):
+    """The report as sent, or RequestError(400): only the known keys, each of its type."""
+    out = {}
+    for key, value in body.items():
+        if key in CLIENT_ERROR_TEXT_KEYS:
+            if not isinstance(value, str):
+                raise RequestError(400, CLIENT_ERROR_FORM_TEXT)
+            out[key] = ''.join(c if c.isprintable() or c == '\n' else ' '
+                               for c in value[:CLIENT_ERROR_TEXT_KEYS[key]])
+        elif key in CLIENT_ERROR_INT_KEYS:
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < 10**7:
+                raise RequestError(400, CLIENT_ERROR_FORM_TEXT)
+            out[key] = value
+        else:
+            raise RequestError(400, CLIENT_ERROR_FORM_TEXT)
+    if out.get('kind') not in CLIENT_ERROR_KINDS or not out.get('message'):
+        raise RequestError(400, CLIENT_ERROR_FORM_TEXT)
+    return out
 
 
 def way_in_of(answers):
@@ -873,6 +946,20 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
     token = secrets.token_urlsafe(32)
     log = logging.getLogger('physicroll.band_app') if desktop is not None else None
     store.logger = log
+    error_limit = ClientErrorLimit()
+
+    def _client_error(raw, body_of):
+        """SPEC28 5.1: write one page error report (log in desktop mode, else the console)."""
+        if len(raw) > CLIENT_ERROR_MAX_BYTES:
+            raise RequestError(413, CLIENT_ERROR_TOO_LARGE_TEXT)
+        report = check_client_error(body_of(raw))
+        logged, capped = error_limit.allow()
+        for line in ([client_error_line(report)] if logged else []) + ([capped] if capped else []):
+            if log is not None:
+                log.warning('%s', line)
+            elif not quiet:
+                print(line, file=sys.stderr, flush=True)
+        return {'logged': logged}
     quit_requested = threading.Event()
 
     def _quit():
@@ -1087,6 +1174,9 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     raise RequestError(403, TOKEN_TEXT, code='token')
                 if len(parts) < 2 or parts[0] != 'api':
                     raise RequestError(404, 'Unknown request.')
+                if parts == ['api', 'client-error']:     # SPEC28 5.1: at most 4 KiB
+                    self._json(200, _client_error(raw, self._body))
+                    return
                 body = self._body(raw)
                 if parts == ['api', 'case', 'check']:
                     self._json(200, store.check(body.get('answers'), store.preset(body)))

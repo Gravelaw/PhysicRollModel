@@ -422,49 +422,71 @@
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
     var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
-    h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
-      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
-    var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
-    if (sum.roll_gap_failed && missing.length) {
-      h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
-        '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
-    }
-    h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
-      '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
-      barsHtml(sum, shortIds, {old: S.baseSummary}) +
-      (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
-      '</section>';
+    // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
+    // place ("This part could not be drawn: …") and the rest is drawn as it is
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    part('The headline', function () {
+      h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
+        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
+    });
+    part('What could not be assessed', function () {
+      var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
+      if (sum.roll_gap_failed && missing.length) {
+        h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
+          '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
+      }
+    });
+    part('The shortlist', function () {
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
+        '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
+        barsHtml(sum, shortIds, {old: S.baseSummary}) +
+        (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
+        '</section>';
+    });
     // on a phone the trust panel follows the shortlist (it sits beside the headline on a wide screen)
-    h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>';
+    part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {
-      h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
-        (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+      part('Along the strip', function () {
+        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
+          (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+      });
     } else {
-      h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
-        shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
+      part('Where across the width', function () {
+        h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
+          shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
+      });
     }
-    h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>';
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>'; });
     resetGloss();
-    h += addonCards(sum);
-    h += phase3aPrint(sum);
-    h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>';
-    if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
-      h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
-    } else if (sum.gauge_view.available) {
-      h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
-        multiples(sum.gauge_view) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
-    }
-    if (sum.temperature_view.available) {
-      h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-        '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
-    }
-    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-      '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
-      '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
-      '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
-    h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
-      '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section></div>';
+    part('The add-on cards', function () { h += addonCards(sum); });
+    part('The printed cards', function () { h += phase3aPrint(sum); });
+    part('What if', function () { h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>'; });
+    part('Thinner or thicker', function () {
+      if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
+        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
+      } else if (sum.gauge_view.available) {
+        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
+          multiples(sum.gauge_view) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+      }
+    });
+    part('Temperature', function () {
+      if (sum.temperature_view.available) {
+        h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
+          '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+      }
+    });
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
+        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
+        '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
+        '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+    });
+    h += '</div>';
     app.innerHTML = h;
     barFade();
     animateBars();
@@ -484,10 +506,23 @@
     return '<button type="button" class="btn" data-del-ask="' + run.id + '">Delete this run</button>';
   }
   // ------------------------------------------------------------------ previous runs drawer
+  // SPEC28 5.3: a modal dialog (showModal) named by its heading: the page behind it cannot be
+  // reached; Tab and Shift-Tab stay inside it; Escape and "Close" give the focus back to the
+  // "Previous runs" button (closeDrawer, in 07_events.js). On a phone it fills the screen.
   function renderDrawer() {
     var d = document.getElementById('drawer');
-    if (!S.drawer) { if (d) { d.remove(); } S.delAsk = null; S.delDone = null; return; }
-    if (!d) { d = document.createElement('aside'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-label', 'Previous runs'); document.body.appendChild(d); }
+    if (!S.drawer) {
+      if (d) { if (d.open && d.close) { d.close(); } d.remove(); }
+      S.delAsk = null; S.delDone = null; return;
+    }
+    var opening = !d;
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-labelledby', 'drawer-h');
+      d.addEventListener('cancel', function (e) { e.preventDefault(); closeDrawer(); });     // Escape
+      d.addEventListener('close', function () { if (S.drawer && this.isConnected) { closeDrawer(); } });   // closed by the browser itself
+      d.addEventListener('keydown', drawerTab);
+      document.body.appendChild(d);
+    }
     // SPEC28 4.7: a redraw keeps the focus on the same control (or on the line after a delete)
     var act = document.activeElement, keep = null;
     if (act && d.contains(act)) {
@@ -524,12 +559,31 @@
     // SPEC28 4.2: a list that could not be read is never shown as "No runs yet"; 4.7 (O10): the
     // newest 100 runs, with the total
     var more = isNum(S.runsTotal) && S.runsTotal > S.runs.length;
-    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
+    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2 id="drawer-h">Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
       (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
       (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
         (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
         (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+    if (opening) {
+      if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); }
+      // the first run (or, with none, the first button) takes the focus
+      var first = d.querySelector('[data-open-run]') || d.querySelector('button');
+      if (first) { first.focus({preventScroll: true}); }
+      return;
+    }
     var back = keep && d.querySelector(keep); if (back) { back.focus({preventScroll: true}); }
+    // the focus never falls out of the dialog when a redraw removed the control it was on
+    else if (keep && !d.contains(document.activeElement)) { var c0 = d.querySelector('[data-open-run]') || d.querySelector('button'); if (c0) { c0.focus({preventScroll: true}); } }
+  }
+  // Tab and Shift-Tab go round inside the dialog (the browser would leave it after the last)
+  function drawerTab(e) {
+    if (e.key !== 'Tab') { return; }
+    var d = document.getElementById('drawer');
+    var all = Array.prototype.slice.call(d.querySelectorAll('button:not([disabled]),a[href],[tabindex="0"]')).filter(function (x) { return x.getClientRects().length; });
+    if (!all.length) { return; }
+    var a = document.activeElement, i = all.indexOf(a);
+    if (e.shiftKey && (i <= 0)) { all[all.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && (i < 0 || i === all.length - 1)) { all[0].focus(); e.preventDefault(); }
   }
   // interface review A10: the time a run was started in local time ("today 08:05")
   function whenWords(iso) {

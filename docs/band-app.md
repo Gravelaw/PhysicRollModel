@@ -62,6 +62,12 @@ folder of a source checkout, which a wheel does not contain. Everything else wor
 
 ## 2. The three steps
 
+With the keyboard, the first Tab on the page reaches a "Skip to the content" link (shown only
+while it has the focus): Enter on it moves the focus past the top bar to the page's content. On a
+phone or a touch screen every button, link button, chip, tab, fold heading and chart point is at
+least 32 by 32 pixels to tap (the main buttons 44 pixels high); a tap close to a chart point
+picks the nearest point.
+
 **What do you want to solve?** The first screen asks one question, with two cards and nothing
 else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see; the tool
 shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
@@ -641,6 +647,15 @@ updates and what-ifs are listed under the run they came from, each said as what 
 inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose
 name you left as the example's, with one or two numbers changed, shows them after its name
 ("Worked example: battery foil (exit speed 700 m/min)"); the stored case keeps its name.
+"Previous runs" opens over the page as a dialog (on a phone it fills the screen): the first run
+in it takes the keyboard focus, Tab and Shift-Tab stay inside it, and Escape or "Close" closes it
+and puts the focus back on the "Previous runs" button.
+
+**A part that could not be drawn.** If one card of a result cannot be drawn (a script error in
+that card), a small card in its place says "This part could not be drawn: <its title>. The full
+report has it." and the rest of the result is drawn as usual; in a closed group of add-on cards
+its heading says "One card could not be drawn". Read that part in the full engineering report
+(L-APP-26).
 
 **The cards of the add-on groups** (each only when its group is in use). Several results are ranges or not
 decided, and they look the same everywhere: one **range chart**, a bar from low to high, the
@@ -870,6 +885,9 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **Deleting a run** goes through the same checks (address, token, JSON only); the run is named
   only by its id, so nothing outside the runs folder can be removed. The app's icon
   (`/favicon.ico`) is served without the token, like the page itself, its script and its style.
+- **A page error report** (`POST /api/client-error`) goes through the same checks, is at most
+  4 KiB, takes only the error's own words and where it happened (an unknown key is refused, so
+  an answer cannot be sent in it), and stays on this computer: in the app's log or its window.
 
 ## 9. What it cannot tell you
 
@@ -911,6 +929,13 @@ act on it. You can still delete a folder by hand while the app is stopped.
   happens again at once, it asks you to reload the page with a button. After a restart on
   another port (the Python command without `--port` picks a free one) the old tab cannot reach
   the app: open the address the app shows.
+- **"Part of this page failed to draw. Your answers and runs are safe. Reload the page."** A
+  script error the page did not expect. Press "Reload the page": the answers you had not run yet
+  come back after the reload, and your runs are in the runs folder. The page sends the error's
+  own words and where it happened (never your answers) to the app, which writes them to its log
+  (the installed app) or to the window it was started from, so the error can be fixed (at most
+  20 a minute and 200 per start of the app are written). A single card that fails shows a
+  small card in its place instead (section 4).
 - **"The run list could not be read."** "Previous runs" could not get the list (the app did not
   answer): press "Try again", or wait until the bar says the app answers again.
 - **No worked examples are offered.** The app was started from an installed wheel; the examples

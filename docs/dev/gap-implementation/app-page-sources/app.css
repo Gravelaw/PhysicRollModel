@@ -858,3 +858,34 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
 .connbar .btn.primary,.delask .btn,.banner .takeaway .btn.primary{min-height:44px}
 .btn.rundel{min-height:40px}}
 @media print{.connbar,.connline{display:none!important}}
+/* SPEC28 package 5: the skip link, the error bar, a part that could not be drawn, "Previous
+   runs" as a modal dialog, and tap targets of at least 32 px on a phone or a touch screen */
+.skip{position:absolute;left:8px;top:-80px;z-index:60;background:var(--card);color:var(--blue);padding:.6rem 1rem;
+border:2px solid var(--focus);border-radius:6px;font-weight:700;text-decoration:underline}
+.skip:focus{top:8px}
+/* on a wide screen the link sits in the empty middle of the top bar, over no text */
+@media (min-width:1000px){.skip{left:50%;transform:translateX(-50%)}}
+#app:focus{outline:none}
+.errbar{position:sticky;top:0;z-index:26;background:var(--card);color:var(--ink);border-bottom:3px solid var(--red);border-top:3px solid var(--red);padding:.5rem 16px}
+.errbar p{margin:0 auto;max-width:1180px;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem}
+body.has-errbar .resbar{top:var(--errbar-h,0)}
+.partfail{border-left:5px solid var(--amber)}
+.partfail p{margin:0}
+.addon-section>summary .s-fail{grid-column:2;display:block;font-size:.875rem;font-weight:600;color:var(--orange-text)}
+dialog.drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:none;max-width:none;width:min(440px,100%);
+color:var(--ink);border:0;border-left:2px solid var(--ink)}
+dialog.drawer::backdrop{background:rgba(0,0,0,.35)}
+@media (max-width:600px){dialog.drawer{width:100%;border-left:0;box-shadow:none}}
+@media print{.errbar,.skip{display:none!important}}
+@media (max-width:600px),(pointer:coarse){
+button,.btn,.btn.link,[role=tab],.rb-chip{min-height:32px;min-width:32px}
+.btn.link{display:inline-flex;align-items:center;justify-content:center}
+.btn.primary{min-height:44px}
+details>summary{min-height:32px;padding-top:5px;padding-bottom:5px}
+.srow .s2.mark{display:flex;align-items:center;min-height:32px}
+.rcv.mark{display:inline-block;padding:5px 0}
+.term.mark,.flabt.mark{padding:8px 8px;margin:0 -8px}
+details.inline>summary{padding-top:8px;padding-bottom:8px}
+.addon-index a,.endsref a{padding:8px 0}
+.takeaway,.askbtns,.pbtns{gap:.6rem}
+}

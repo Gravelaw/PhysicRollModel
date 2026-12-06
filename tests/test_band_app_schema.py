@@ -33,8 +33,10 @@ from tests_browser import fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / 'physicroll' / '_resources' / 'schemas'
-NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete')   # runs, delete: SPEC28 package 4
-REVISIONS = {'summary': 1, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1}
+NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: SPEC28 package 4
+         'client-error')                                     # SPEC28 package 5
+REVISIONS = {'summary': 1, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1,
+             'client-error': 1}
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 NEEDS_VALIDATOR = unittest.skipIf(Draft202012Validator is None,
@@ -327,6 +329,24 @@ class Contract(unittest.TestCase):
         self.valid('check', refused)
         self.invalid('delete', {'ok': True, 'id': '../x'}, 'a bad id')
         self.invalid('check', {'error': {'text': 'x', 'code': 'other'}}, 'an unknown code')
+
+    # ------------------------------------------------------------------ SPEC28 package 5
+    def test_client_error_replies_validate(self):
+        st, out = self.client.json('POST', '/api/client-error',
+                                   {'kind': 'part', 'message': 'x', 'part': 'The shortlist'})
+        self.assertEqual((st, out), (200, {'logged': True}))
+        self.valid('client-error', out)
+        st, bad = self.client.json('POST', '/api/client-error', {'kind': 'part', 'message': 'x',
+                                                                 'answers': {}})
+        self.assertEqual(st, 400)
+        self.valid('client-error', bad)
+        st, refused = self.client.json('POST', '/api/client-error', {'kind': 'error',
+                                                                     'message': 'x'},
+                                       token='stale')
+        self.assertEqual(st, 403)
+        self.valid('client-error', refused)
+        self.invalid('client-error', {'logged': 'yes'}, 'a retyped logged')
+        self.invalid('client-error', {'logged': True, 'answers': {}}, 'an added key')
 
 
 if __name__ == '__main__':

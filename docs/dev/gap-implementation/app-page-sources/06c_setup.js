@@ -360,24 +360,39 @@
     if (v.available && rv && rv.available) { bar.splice(0, 0, ['recipe-passes', 'Proposed passes']); }
     bar.push(['trust', 'Trust']);
     var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
+    // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
+    // place ("This part could not be drawn: …") and the rest is drawn as it is
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
-      h += setupTop(sum, run) + recipeCard(sum) + passCard(v);   // SPEC27 package 7: above the per-pass tables
+      part('Set-up check', function () { h += setupTop(sum, run); });
+      // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
+      part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is, pass by pass', function () { h += recipeCard(sum) + passCard(v); });
       var sv = sum.setup_sensitivity_view;
-      if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
+      if (sv && sv.available) {
+        part('What moves the closest limits', function () { h += movesCard(sv); });
+        part('How far each setting can go', function () { h += windowsCard(sv); });
+      }
       else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }
-      else { h += offerCard(sum, run); }
-      h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
+      else { part('What moves it, and how far each setting can go', function () { h += offerCard(sum, run); }); }
+      part('Along the coil', function () {
+        h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
+      });
     }
-    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
-      notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
-    h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
-      (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
-      '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
-      (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section></div>';
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
+        notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
+        (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
+        '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
+        (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section>';
+    });
+    h += '</div>';
     app.innerHTML = h;
     barFade();
     chartStops();

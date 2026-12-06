@@ -10,7 +10,7 @@ import re
 import shutil
 import unittest
 
-from tests_browser.base import BrowserCase, known_defect
+from tests_browser.base import BrowserCase
 
 BROKEN_ID = 'b' * 32                 # K10: a copy of the battery-foil run with one broken card
 BROKEN_CARD = 'friction'             # its add-on card "A friction or oil-film stripe"
@@ -145,7 +145,8 @@ class ConnectionDefects(BrowserCase):
 
 
 class AccessDefects(BrowserCase):
-    """K7 to K10: access and robustness (fixed in package 5)."""
+    """K7 to K10: access and robustness (fixed in package 5: their expected-failure marks are
+    removed, so each must pass as written)."""
 
     @classmethod
     def prepare_runs(cls, root, ids):
@@ -162,8 +163,6 @@ class AccessDefects(BrowserCase):
         ids['broken'] = BROKEN_ID
 
     # K7 ------------------------------------------------------------------------------------
-    @known_defect('K7', '"Previous runs" is an <aside>, not a modal dialog; Tab leaves it '
-                  '(FS-O9, package 5)')
     def test_k7_drawer_is_a_modal_dialog_keeping_focus(self):
         page = self.open_page()
         self.goto(page)
@@ -185,8 +184,6 @@ class AccessDefects(BrowserCase):
             self.assertTrue(inside, 'Tab left the dialog')
 
     # K8 ------------------------------------------------------------------------------------
-    @known_defect('K8', 'there is no skip link: the first tab stop is a control of the page '
-                  '(FS-O12, package 5)')
     def test_k8_skip_link_is_first_tab_stop(self):
         page = self.open_page()
         self.goto(page)
@@ -202,8 +199,6 @@ class AccessDefects(BrowserCase):
         self.assertTrue(inside, 'the focus did not move to the content')
 
     # K9 ------------------------------------------------------------------------------------
-    @known_defect('K9', 'at 390 px many controls are smaller than 32 x 32 px '
-                  '(FS-O10, package 5)')
     def test_k9_phone_targets_at_least_32px(self):
         small = {}
         for demo in ('along-coil-demo', 'recipe-demo'):
@@ -217,8 +212,6 @@ class AccessDefects(BrowserCase):
             {k: {'count': len(v), 'first': v[:8]} for k, v in small.items()}, indent=1))
 
     # K10 -----------------------------------------------------------------------------------
-    @known_defect('K10', 'one broken card throws and the whole result stays blank '
-                  '(FS-I2, package 5)')
     def test_k10_one_broken_card_costs_one_card(self):
         self.allow_script_errors = True               # the card is broken on purpose
         good = self.summary_of(self.ids['battery-foil-demo'])

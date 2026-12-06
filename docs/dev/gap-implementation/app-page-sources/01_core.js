@@ -24,6 +24,68 @@
   };
   var app = document.getElementById('app');
 
+  // ------------------------------------------------------------------ a script error (SPEC28 package 5)
+  // 5.1: an error the page did not catch (window "error", "unhandledrejection", and the shared
+  // .catch at the end of every request chain) shows one bar: "Part of this page failed to
+  // draw…", and is sent to the app (POST /api/client-error: the error's own words and where it
+  // happened, never an answer; at most 4 KiB). The app writes it to its log (desktop mode) or to
+  // the window it was started from. A page in an error loop sends at most ERR_SENT_MAX reports,
+  // each different message once; the app has a cap of its own.
+  var ERR_SENT_MAX = 10, ERR_BYTES_MAX = 4096;
+  var ERR = {sent: 0, seen: {}};
+  function errText(x, n) { return String(x === null || x === undefined ? '' : x).slice(0, n); }
+  function reportError(kind, err, where) {
+    try {
+      var e = err && typeof err === 'object' ? err : {message: err};
+      var msg = errText(e.message || e.name || 'unknown error', 300);
+      var key = kind + '|' + msg + '|' + (where && where.part || '');
+      if (ERR.sent >= ERR_SENT_MAX || ERR.seen[key]) { return; }
+      ERR.seen[key] = true; ERR.sent += 1;
+      var b = {kind: kind, message: msg, view: S && S.view ? S.view : 'start'};
+      if (where && where.part) { b.part = errText(where.part, 120); }
+      if (where && where.source) { b.source = errText(String(where.source).replace(/^.*\//, ''), 80); }
+      if (where && isFinite(where.line)) { b.line = Number(where.line); }
+      if (where && isFinite(where.column)) { b.column = Number(where.column); }
+      if (e.stack) { b.stack = errText(String(e.stack).split('\n').slice(0, 8).join('\n'), 1500); }
+      var text = JSON.stringify(b);
+      if (text.length > ERR_BYTES_MAX - 100) { delete b.stack; text = JSON.stringify(b); }
+      fetch('/api/client-error', {method: 'POST', headers: {'X-Band-App-Token': TOKEN, 'Content-Type': 'application/json'}, body: text})
+        .then(function (r) { return r.text(); }).then(function () { /* sent */ }, function () { /* the app does not answer: nothing more to do */ });
+      if (window.console && console.error) { console.error('band app page: ' + kind + ': ' + msg); }
+    } catch (ignore) { /* reporting never fails the page */ }
+  }
+  var ERR_BAR = '<p><span><strong>Part of this page failed to draw.</strong> Your answers and runs are safe. Reload the page.</span>' +
+    '<button type="button" class="btn primary" data-reload="1">Reload the page</button></p>';
+  function showErrBar() {
+    var b = document.getElementById('errbar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'errbar'; b.className = 'errbar'; b.setAttribute('role', 'alert');
+      document.body.insertBefore(b, app);
+    }
+    if (b.innerHTML !== ERR_BAR) { b.innerHTML = ERR_BAR; }
+    errBarHeight();
+  }
+  // the result's own sticky bar stays below the error bar (both stay at the top)
+  function errBarHeight() {
+    var b = document.getElementById('errbar');
+    if (b) { document.body.classList.add('has-errbar'); document.documentElement.style.setProperty('--errbar-h', b.offsetHeight + 'px'); }
+  }
+  window.addEventListener('resize', errBarHeight);
+  // the shared end of every request chain (and the window's own error events)
+  function pageFailed(err, where) { reportError(where && where.kind || 'error', err, where); showErrBar(); }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target !== window) { return; }          // a file that did not load, not a script error
+    pageFailed(e.error || e.message, {kind: 'error', source: e.filename, line: e.lineno, column: e.colno});
+  });
+  window.addEventListener('unhandledrejection', function (e) { pageFailed(e.reason, {kind: 'rejection'}); });
+  // 5.2: one part of a result (a card, an add-on card) that fails to draw is a small card in
+  // its place; the rest of the result is drawn as it is
+  function partFailed(title, err) {
+    reportError('part', err, {part: title});
+    return '<section class="card partfail" role="note"><p>This part could not be drawn: <strong>' + esc(title) + '</strong>. The full report has it.</p></section>';
+  }
+  function drawPart(title, fn) { try { return fn(); } catch (err) { return partFailed(title, err); } }
+
   // ------------------------------------------------------------------ helpers
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -108,7 +170,7 @@
   }
   function probe() {
     CONN.timer = null; CONN.probing = true; CONN.tries += 1;
-    api('GET', '/api/runs?limit=1').then(function (r) { CONN.probing = false; if (r.status === 0) { connLost(); } });
+    api('GET', '/api/runs?limit=1').then(function (r) { CONN.probing = false; if (r.status === 0) { connLost(); } }).catch(pageFailed);
   }
   function connBack() {
     if (!CONN.down) { return; }
@@ -180,7 +242,7 @@
           if (r.status !== 0 || nav !== S.nav) { if (onWait && n) { onWait(false); } resolve(r); return; }
           if (onWait) { onWait(true); }
           setTimeout(send, retryDelay(n++));
-        });
+        }).catch(pageFailed);
       })();
     });
   }
@@ -544,7 +606,7 @@
   // use the check; going back to the answers sends it (holdCheck, resumeCheck)
   function timedCheck() {
     if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
-    runCheck();
+    runCheck().catch(pageFailed);
   }
   function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
   function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
@@ -604,6 +666,7 @@
         return runCheck();
       });
     });
+    S.editChain.catch(pageFailed);        // SPEC28 5.1: the chain's end (settle() waits on it too)
     return S.editChain;
   }
   function takeCheck(r) {

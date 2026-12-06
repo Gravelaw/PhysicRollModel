@@ -68,7 +68,7 @@
       // SPEC28 package 3: a summary this page cannot read is not drawn (its report and files are)
       if (run.status === 'done' && !summaryReadable(st.summary)) { renderUnreadable(st); return; }
       if (run.status !== 'done') {
-        api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
+        api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); }).catch(pageFailed);
         return;
       }
       Promise.all([api('GET', '/api/runs/' + id + '/answers.json'),
@@ -84,8 +84,8 @@
         // package 3 (finding 4): a finished second step opens at "What moves the closest limits"
         else if ((first || fromWaiting) && run.kind === 'sensitivity' && document.getElementById('setup-moves')) { window.scrollTo(0, 0); jumpTo('setup-moves'); }
         else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
-      });
-    });
+      }).catch(pageFailed);
+    }).catch(pageFailed);
   }
   // SPEC28 4.1: the line of the waiting view while the app does not answer (null: answered). A
   // run opened while the app does not answer gets a waiting card of its own
@@ -113,7 +113,7 @@
   // an action on the run shown was refused with 404: if the run itself is gone, say so;
   // otherwise the action's own message
   function goneOr(id, otherwise) {
-    api('GET', '/api/runs/' + id).then(function (s) { if (s.status === 404) { renderGone(false); } else { otherwise(); } });
+    api('GET', '/api/runs/' + id).then(function (s) { if (s.status === 404) { renderGone(false); } else { otherwise(); } }).catch(pageFailed);
   }
   // a chip of the result bar: the card's heading lands below the bar (its scroll margin) and
   // takes the focus
@@ -142,7 +142,7 @@
     if (S.starting) { return; }
     runButton(false);
     // first let pending edits and checks settle, so the run starts from what is drawn
-    settle().then(startRunNow);
+    settle().then(startRunNow).catch(pageFailed);
   }
   function startRunNow() {
     S.runTried = true;       // from now on an empty product is marked as any other answer
@@ -160,19 +160,19 @@
       if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
       runButton(true);
       if (r.status === 0) { return; }                    // the person went elsewhere meanwhile
-      if (!accept(rev)) { runCheck(); return; }          // refused for inputs no longer held
+      if (!accept(rev)) { runCheck().catch(pageFailed); return; }          // refused for inputs no longer held
       var e = r.data.error || {text: 'The run could not be started.'};
       var patched = applyReconciled(r.data);
       if (patched) { touch(); }
       if (patched || (r.data.reconciled || []).length) {
         // a run is never started from answers the person has not seen: show the redrawn header
-        S.check = null; runCheck();
+        S.check = null; runCheck().catch(pageFailed);
         goStep(Q[e.question] ? stepOf(e.question) : S.step, e.question);
         return;
       }
       if (e.question) { S.errors[e.question] = e.text; goStep(Q[e.question] ? stepOf(e.question) : S.step, e.question); markErrors(); }
       else { S.generalError = e.text; updateSide(); }
-    });
+    }).catch(pageFailed);
   }
 
   function setPreset(id, info) {
@@ -245,7 +245,7 @@
     setVal('band_positions', list.length ? list : null);
     // drawn when the server's model of the new case arrives (redrawn on any difference)
     S.focusSel = focusIndex !== undefined ? '[data-band="' + focusIndex + '"]' : null;
-    checkNow();
+    checkNow().catch(pageFailed);
   }
   // edits compose on the stored answer (what was typed); what is drawn is the model
   function bandsList() { var v = val('band_positions'); return Array.isArray(v) ? v.slice() : []; }
@@ -277,7 +277,7 @@
     }
     else if (d.sens) {
       var navS = S.nav; t.disabled = true;
-      startCall('/api/runs/' + d.sens + '/sensitivity', {}, navS).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.sens, function () { t.disabled = false; alertBox((r.data.error || {}).text); }); } else { t.disabled = false; alertBox((r.data.error || {}).text); } });
+      startCall('/api/runs/' + d.sens + '/sensitivity', {}, navS).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.sens, function () { t.disabled = false; alertBox((r.data.error || {}).text); }); } else { t.disabled = false; alertBox((r.data.error || {}).text); } }).catch(pageFailed);
     }
     else if (d.step) { goStep(d.step); }
     else if (d.run) { startRun(); }
@@ -290,26 +290,25 @@
         if (navU !== S.nav) { return; }
         t.disabled = false;
         if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else if (r.status === 404) { goneOr(upId, function () { alertBox((r.data.error || {}).text || 'The update could not be started.'); }); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
-      });
+      }).catch(pageFailed);
     }
     else if (d.discard) { S.pending = {}; S.openChecks = {}; rerenderResult(); }
     else if (d.openRun) { openRun(d.openRun); }
-    else if (d.rerun) { var navR = S.nav; t.disabled = true; startCall('/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}, navR).then(function (r) { if (navR !== S.nav) { return; } t.disabled = false; if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.rerun, function () { alertBox((r.data.error || {}).text); }); } else { alertBox((r.data.error || {}).text); } }); }
-    else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }); }
+    else if (d.rerun) { var navR = S.nav; t.disabled = true; startCall('/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}, navR).then(function (r) { if (navR !== S.nav) { return; } t.disabled = false; if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.rerun, function () { alertBox((r.data.error || {}).text); }); } else { alertBox((r.data.error || {}).text); } }).catch(pageFailed); }
+    else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }).catch(pageFailed); }
     else if (d.backInput) { if (S.run && S.view !== 'input') { reopenRun(S.run.id, null); } else { goStep(S.step); } }
     else if (d.goto) { if (S.view !== 'input' && S.run) { reopenRun(S.run.id, d.goto); } else { goStep(stepOf(d.goto), d.goto); } }
-    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { goneOr(d.report, function () { alertBox('The report is not available.'); }); }); }
+    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { goneOr(d.report, function () { alertBox('The report is not available.'); }); }).catch(pageFailed); }
     else if (d.download) {
       var dlRun = S.run;
       apiBlob('/api/runs/' + dlRun.id + '/' + d.download).then(function (b) {
         var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (dlRun.name || 'band').replace(/[^A-Za-z0-9_.-]+/g, '-') + '.' + d.download;
         document.body.appendChild(a); a.click(); a.remove();
-      }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); });
+      }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); }).catch(pageFailed);
     }
     else if (d.print) { window.print(); }
     else if (d.drawer !== undefined) {
-      S.drawer = d.drawer === '1'; refreshRuns();
-      if (!S.drawer) { var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+      if (d.drawer === '1') { S.drawer = true; refreshRuns(); } else { closeDrawer(); }
     }
     else if (d.trywhatif) { tryWhatIf(); }
     else if (d.wstep) {
@@ -340,7 +339,7 @@
         if (isNum(r0.measured_roll_force_n) && !isNum(r0.friction_coefficient)) {
           S.answers.values.friction = clone(pv('friction')); S.answers.origins.friction = 'preset'; S.touched.friction = true; touch();
         }
-        render(); checkNow();
+        render(); checkNow().catch(pageFailed);
       }
     }
     else if (d.estRow !== undefined || d.estAll) {
@@ -351,7 +350,7 @@
         rs.forEach(function (row, i) {
           if ((d.estAll && !isNum(row.mean_flow_stress_pa)) || String(i) === d.estRow) { row.mean_flow_stress_pa = est.value_mpa; row.mean_flow_stress_estimated = true; }
         });
-        setVal('route', rs); render(); checkNow();
+        setVal('route', rs); render(); checkNow().catch(pageFailed);
       }
     }
     else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv) && bandInRange(nv, nb)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
@@ -437,7 +436,7 @@
       S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
-    });
+    }).catch(pageFailed);
   }
 
   function renderSummaryError(st) {
@@ -483,8 +482,8 @@
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
-    else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow(); } }   // drawings follow the model
-    else if (d.bandpos !== undefined) { checkNow(); }
+    else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow().catch(pageFailed); } }   // drawings follow the model
+    else if (d.bandpos !== undefined) { checkNow().catch(pageFailed); }
     else if (d.nozlevel !== undefined) {
       var x = Number(t.value);
       if (t.value !== '' && isFinite(x)) { sendEdit({op: 'set_level', index: Number(d.nozlevel), level: x}, '#nz-' + d.nozlevel); }
@@ -603,7 +602,7 @@
     } else if (e.key === 'Escape') {
       hideTip();
       // closing "Previous runs" puts focus back on the button that opened it
-      if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+      if (S.drawer) { closeDrawer(); e.preventDefault(); }
     }
   });
   // interface review package 5 (E2, C2): each chart of a result is ONE tab stop; inside it the
@@ -627,7 +626,44 @@
         first.setAttribute('aria-label', (first.getAttribute('aria-label') || first.getAttribute('data-tip') || '') + ' (point 1 of ' + it.length + '; the arrow keys go to the others)');
       }
     });
+    hitAreas(root);
   }
+  // SPEC28 5.5: on a phone or a touch screen every focusable mark of a result's charts has a tap
+  // area of at least TAP_MIN px each way: an invisible rectangle in its group (the drawing does
+  // not change; a tap on it picks the nearest point, as a tap beside a point does). A mark drawn
+  // as one shape is put in a group first (the group takes its tab stop, tip and name). Marks in
+  // a closed fold get theirs when the fold opens.
+  var TAP_MIN = 34, TAP_MQ = '(max-width: 600px), (pointer: coarse)';
+  function tapWide() { return !!(window.matchMedia && window.matchMedia(TAP_MQ).matches); }
+  var MOVE_ATTR = /^(tabindex|role|aria-.*|data-.*)$/;
+  function hitAreas(root) {
+    if (!tapWide()) { return; }
+    var marks = Array.prototype.slice.call((root || app).querySelectorAll('svg [tabindex]'))
+      .filter(function (m) { return m.closest('.result') && !m.closest('[data-hit]') && m.tagName.toLowerCase() !== 'svg' && !m.classList.contains('rv'); });
+    marks.forEach(function (m) {
+      var box, ctm;
+      try { box = m.getBBox(); ctm = m.getScreenCTM(); } catch (err) { return; }
+      if (!ctm || (!box.width && !box.height)) { return; }          // not drawn (a closed fold)
+      var sx = Math.abs(ctm.a) || 1, sy = Math.abs(ctm.d) || 1;
+      if (box.width * sx >= TAP_MIN && box.height * sy >= TAP_MIN) { return; }
+      var g = m;
+      if (m.tagName.toLowerCase() !== 'g') {
+        g = document.createElementNS(m.namespaceURI, 'g');
+        Array.prototype.slice.call(m.attributes).forEach(function (at) {
+          if (MOVE_ATTR.test(at.name)) { g.setAttribute(at.name, at.value); m.removeAttribute(at.name); }
+        });
+        ['mark', 'cg-i'].forEach(function (c) { if (m.classList.contains(c)) { g.classList.add(c); m.classList.remove(c); } });
+        m.parentNode.insertBefore(g, m); g.appendChild(m);
+      }
+      var w = Math.max(box.width, TAP_MIN / sx), h = Math.max(box.height, TAP_MIN / sy);
+      var hit = document.createElementNS(m.namespaceURI, 'rect');
+      hit.setAttribute('class', 'hit'); hit.setAttribute('fill', 'transparent'); hit.setAttribute('stroke', 'none');
+      hit.setAttribute('x', (box.x + box.width / 2 - w / 2).toFixed(1)); hit.setAttribute('y', (box.y + box.height / 2 - h / 2).toFixed(1));
+      hit.setAttribute('width', w.toFixed(1)); hit.setAttribute('height', h.toFixed(1));
+      g.appendChild(hit); g.setAttribute('data-hit', '1');
+    });
+  }
+  document.addEventListener('toggle', function (e) { if (e.target.open && e.target.closest && e.target.closest('.result')) { hitAreas(e.target); } }, true);
   function cgMove(t, how) {
     var g = t.closest('[data-cg]'), items = cgItems(g);
     var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
@@ -666,7 +702,7 @@
   });
   document.addEventListener('pointerdown', function (e) {
     var svg = e.target.closest && e.target.closest('svg[data-cg]');
-    if (!svg || e.target.closest('.cg-i')) { return; }
+    if (!svg || (e.target.closest('.cg-i') && !e.target.classList.contains('hit'))) { return; }   // a tap on a tap area (5.5): the nearest point
     var best = null, bd = 30;
     cgItems(svg).forEach(function (x) {
       var r = x.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
@@ -735,8 +771,8 @@
           var info = r.data.preset; info.id = 'case_file';
           S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
           setPreset('case_file'); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
-        });
-      });
+        }).catch(pageFailed);
+      }).catch(pageFailed);
     };
     reader.readAsText(file);
   }
@@ -767,7 +803,7 @@
       S.productInfo = 'Filled in ' + esc(r.data.label) + '. They are marked "suggested — confirm" until you change or confirm them.' +
         (cur.kind === 'mill' && cur.id !== kind + '_mill' ? ' This product is usually rolled on a ' + kind + ' mill: you may want the typical ' + kind + ' mill in step 3.' : '');
       scheduleCheck(); render();
-    });
+    }).catch(pageFailed);
   }
 
   function tryWhatIf() {
@@ -813,9 +849,9 @@
           var after = s.data.summary;
           S.compare = {before: before, after: after, afterId: id, changes: words, diff: after.compared_with_base ? after.compared_with_base.text : ''};
           rerenderResult(); var c = app.querySelector('.compare'); if (c) { c.scrollIntoView({block: 'start'}); }
-        });
+        }).catch(pageFailed);
       })();
-    });
+    }).catch(pageFailed);
   }
 
   // SPEC28 4.2, 4.7: the list of "Previous runs" (the newest 100 and the total); a list that
@@ -827,9 +863,16 @@
         S.runsBad = true;
         if (r.status === 0) { whenBack('runs', function () { if (S.drawer) { refreshRuns(true); } }); }
       }
-      renderDrawer();
-      if (S.drawer && !keepFocus) { var c = document.querySelector('#drawer button'); if (c) { c.focus(); } }
-    });
+      var wasOpen = !!document.getElementById('drawer');
+      renderDrawer();          // SPEC28 5.3: opening it focuses the first run (renderDrawer)
+      if (S.drawer && wasOpen && !keepFocus) { var c = document.querySelector('#drawer [data-open-run]') || document.querySelector('#drawer button'); if (c) { c.focus(); } }
+    }).catch(pageFailed);
+  }
+  // SPEC28 5.3: Escape and "Close": the dialog closes and the focus goes back to "Previous runs"
+  function closeDrawer() {
+    if (!S.drawer && !document.getElementById('drawer')) { return; }
+    S.drawer = false; renderDrawer();
+    var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); }
   }
   // SPEC28 4.7 (O11): delete one run, after a question on the page itself, no undo; never a run
   // that waits or runs (the app refuses it as well). Asked in "Previous runs" (S.delAsk.where
@@ -891,7 +934,7 @@
         renderDrawer(); refreshRuns(true);
         var dn = document.getElementById('deldone'); if (dn) { dn.focus({preventScroll: true}); dn.scrollIntoView({block: 'nearest'}); }
       }
-    });
+    }).catch(pageFailed);
   }
   // package 3 (finding 5): a starting point or worked example replaces answers only after asking
   // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
@@ -903,7 +946,7 @@
       if (!ok) { return; }
       setPreset(id); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
       var s2 = document.getElementById('f-preset'); if (s2) { s2.focus({preventScroll: true}); }
-    });
+    }).catch(pageFailed);
   }
   // the "Loaded ..." notice where the person is looking: under the select, brought into view
   // when it is off the screen (finding 5, bug 11)
@@ -925,13 +968,13 @@
       goStep(stepIds()[0]);
       var bn = app.querySelector('.banner[role=status]');
       if (bn) { bn.setAttribute('tabindex', '-1'); bn.focus({preventScroll: true}); }
-    });
+    }).catch(pageFailed);
   }
   function newScreening(btn) {
     // finding 10: asked first when answers would be lost
     var n = givenCount('example');
     if (n) {
-      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } });
+      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } }).catch(pageFailed);
       return;
     }
     newScreeningNow();
@@ -954,6 +997,13 @@
   }
 
   document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
+  // SPEC28 5.4: the skip link (the first element of the page) puts the focus on the content; the
+  // address stays as it is (a "#app" in it would be one more history entry)
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.skip');
+    if (!a) { return; }
+    e.preventDefault(); app.focus();
+  });
   window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
@@ -1020,7 +1070,7 @@
       api('GET', '/api/runs/' + id).then(function (r) {
         if (S.active[id]) { S.active[id].busy = false; }
         if (r.status === 200) { watchUpdate(r.data.run); } else if (r.status === 404) { delete S.active[id]; paintMark(); }
-      });
+      }).catch(pageFailed);
     });
     paintMark();
   }
@@ -1071,7 +1121,7 @@
       if (r.status === 0) { whenBack('watch', watchInit); }
       if (r.status !== 200) { return; }
       (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
-    });
+    }).catch(pageFailed);
   }
   // finding 10: after a reload the screen of the address, with the answers not yet run
   function restoreWords(info) {
@@ -1092,7 +1142,7 @@
         if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); }
         scheduleCheck(); goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
       } else { renderFront(); }
-    });
+    }).catch(pageFailed);
     return true;
   }
   // SPEC28 4.1: the questions read at start; while the app does not answer, the page says so
@@ -1105,7 +1155,7 @@
         return;
       }
       fn(r);
-    });
+    }).catch(pageFailed);
   }
   onMeta(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
