@@ -69,6 +69,7 @@ import multiprocessing
 import os
 import re
 import sys
+import warnings
 from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
@@ -726,7 +727,10 @@ def run_states(jobs, workers, runner=None):
         ctx = multiprocessing.get_context('spawn')
         with ProcessPoolExecutor(max_workers=min(workers, len(jobs)), mp_context=ctx) as ex:
             return list(ex.map(runner, jobs))
-    except Exception:                       # noqa: BLE001 (no pool: the same states here)
+    except Exception as exc:                # noqa: BLE001 (no pool: the same states here)
+        # SPEC28 O7: say so (as band_survey._parallel_rows does); the result is the same
+        warnings.warn(f'setup_sensitivity.run_states: process pool failed ({exc!r}); the '
+                      'states ran in this process', RuntimeWarning, stacklevel=2)
         return [runner(j) for j in jobs]
 
 

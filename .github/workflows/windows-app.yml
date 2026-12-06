@@ -1,0 +1,150 @@
+name: Windows app
+
+# SPEC28 package 1: today's band app frozen with PyInstaller (folder build, Python 3.12),
+# wrapped in an Inno Setup per-user installer, installed, smoke-tested and uninstalled on the
+# Windows runner. The installer is kept as a workflow artifact. packaging/README.md says how to
+# build the same locally.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - dev/**
+      - claude/**
+    paths:
+      - physicroll/band_desktop.py
+      - physicroll/band_app.py
+      - physicroll/band_app_assets.py
+      - packaging/**
+      - pyproject.toml
+      - .github/workflows/windows-app.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-app:
+    name: Windows frozen app, installer and smoke test
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: '1'
+      BAND_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Build environment (a clean venv with the pinned build tools)
+        run: |
+          python -m venv "$env:RUNNER_TEMP\build-venv"
+          $py = "$env:RUNNER_TEMP\build-venv\Scripts\python.exe"
+          & $py -m pip install --disable-pip-version-check -r packaging/build-requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py -m pip install --disable-pip-version-check --no-deps .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py --version
+          & $py -m pip list --disable-pip-version-check
+          "BUILD_PY=$py" >> $env:GITHUB_ENV
+
+      - name: Build information
+        run: |
+          & $env:BUILD_PY packaging/build_info.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $info = Get-Content build/build_info.json -Raw | ConvertFrom-Json
+          $short = $env:BAND_BUILD_COMMIT.Substring(0, 7)
+          "APP_VERSION=$($info.version)" >> $env:GITHUB_ENV
+          "FILE_VERSION=$($info.file_version)" >> $env:GITHUB_ENV
+          "SETUP_NAME=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_ENV
+          Write-Host "version $($info.version), file version $($info.file_version), commit $($info.commit), Python $($info.python)"
+
+      - name: Freeze with PyInstaller (folder build)
+        run: |
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          & $env:BUILD_PY -m PyInstaller packaging/windows/band-app.spec --noconfirm --clean
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+          "BUILD_SECONDS=$seconds" >> $env:GITHUB_ENV
+          $files = Get-ChildItem dist/BandScreening -Recurse -File
+          $bytes = ($files | Measure-Object Length -Sum).Sum
+          Write-Host ("build {0} s; folder dist/BandScreening: {1:N1} MB in {2} files" -f $seconds, ($bytes / 1MB), $files.Count)
+          $files | Sort-Object FullName | ForEach-Object { "{0,12} {1}" -f $_.Length, $_.FullName.Substring((Get-Location).Path.Length + 1) } | Set-Content build/folder-listing.txt
+          Write-Host "binaries collected (for packaging/THIRD-PARTY-NOTICES.md):"
+          $files | Where-Object { $_.Extension -in '.dll', '.pyd', '.exe' } | ForEach-Object { "  {0,12} {1}" -f $_.Length, $_.Name }
+          Write-Host "PyInstaller warnings file: $((Get-Content build/band-app/warn-band-app.txt).Count) lines"
+
+      - name: Find Inno Setup (ISCC.exe)
+        run: |
+          # on the image (runner-images Windows 2025 lists InnoSetup 6.7.1): PATH, then the
+          # uninstall registry key, then the standard folders; else install it, pinned
+          $iscc = $null; $how = $null
+          $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          if ($cmd) { $iscc = $cmd.Source; $how = 'PATH' }
+          if (-not $iscc) {
+            foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+                             'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+                             'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1') {
+              $loc = (Get-ItemProperty $key -ErrorAction SilentlyContinue).InstallLocation
+              if ($loc -and (Test-Path (Join-Path $loc 'ISCC.exe'))) { $iscc = Join-Path $loc 'ISCC.exe'; $how = "registry $key"; break }
+            }
+          }
+          if (-not $iscc) {
+            foreach ($p in "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") {
+              if (Test-Path $p) { $iscc = $p; $how = 'standard folder'; break }
+            }
+          }
+          if (-not $iscc) {
+            Write-Host "Inno Setup not on the image: installing innosetup 6.7.1 with Chocolatey"
+            choco install innosetup --version=6.7.1 -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"; $how = 'installed by this job'
+          }
+          if (-not (Test-Path $iscc)) { Write-Host "ISCC.exe not found"; exit 1 }
+          Write-Host "ISCC.exe: $iscc (found by $how), version $((Get-Item $iscc).VersionInfo.ProductVersion)"
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+
+      - name: Compile the installer
+        run: |
+          $root = (Get-Location).Path
+          & $env:ISCC "/DAppVersion=$env:APP_VERSION" "/DFileVersion=$env:FILE_VERSION" "/DDistDir=$root\dist\BandScreening" "/DOutDir=$root\build\installer" "/F$env:SETUP_NAME" packaging\windows\band-app.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $setup = Get-Item "build\installer\$env:SETUP_NAME.exe"
+          Write-Host ("installer {0}: {1:N1} MB" -f $setup.Name, ($setup.Length / 1MB))
+
+      - name: Smoke test (install, start, run a worked example, quit, uninstall)
+        run: |
+          New-Item -ItemType Directory -Force build\smoke | Out-Null
+          python packaging/windows/smoke_installed.py --installer "build\installer\$env:SETUP_NAME.exe" --out build\smoke --build-seconds $env:BUILD_SECONDS 2>&1 | Tee-Object -FilePath build\smoke\smoke-output.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Keep the installer
+        if: always() && hashFiles('build/installer/*.exe') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.SETUP_NAME }}
+          path: build/installer/${{ env.SETUP_NAME }}.exe
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Keep the logs, the warnings file and the folder listing
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frozen-app-diagnostics
+          path: |
+            build/smoke/
+            build/band-app/warn-band-app.txt
+            build/band-app/xref-band-app.html
+            build/folder-listing.txt
+            build/build_info.json
+          if-no-files-found: warn
+          retention-days: 30

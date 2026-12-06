@@ -39,6 +39,8 @@ Routes (all JSON unless stated):
                                  run's case with a few changed answers
   POST /api/runs/<id>/cancel     cancel a queued run
   POST /api/runs/<id>/rerun      the same inputs again (e.g. in detail after a quick run)
+  POST /api/quit                 stop the app (desktop mode only, SPEC28 package 1: the
+                                 installed program, ``physicroll.band_desktop``; 404 otherwise)
 
 Status: every result is ``SCREENING_RESULT_NOT_PLANT_VALIDATED``; the page says so on every
 screen that shows a ranking. Nothing here adds physics.
@@ -49,6 +51,7 @@ from datetime import datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import logging
 from pathlib import Path
 import queue
 import re
@@ -94,6 +97,7 @@ SUMMARY_ERROR_TEXT = ('The screening ran, but the visual summary could not be bu
                       'or download the result below. The details are in the window where the '
                       'app was started.')
 SENSITIVITY_CHANGE = 'what moves it, and how far each setting can go'
+DESKTOP_META_KEYS = ('version', 'build', 'data_folder_name', 'window')
 STAGES = ('Checking the inputs', 'Roll gap and stand vibration (chatter)',
           'Roll temperature across the width and strip flatness', 'Scoring the twenty causes',
           'Writing the report')
@@ -158,6 +162,7 @@ class RunStore:
 
     def __init__(self, root, worked_examples=None, engine=None, quiet=False, summarise=None):
         self.quiet = quiet
+        self.logger = None              # desktop mode (SPEC28 package 1): tracebacks to the log too
         self.summarise = summarise or bpl.plain_summary
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
@@ -221,6 +226,8 @@ class RunStore:
     def log_exception(self):
         if not self.quiet:
             traceback.print_exc(file=sys.stderr)
+        if self.logger is not None:     # a program without a console has no stderr to print to
+            self.logger.exception('band app: internal error')
 
     def _write(self, run_id, name, content):
         # On Windows a file being read at that moment (or held by a virus scanner) can make the
@@ -644,7 +651,14 @@ def _preset_info(p):
     return out
 
 
-def page_meta(store):
+def page_meta(store, desktop=None):
+    out = _page_meta(store)
+    if desktop is not None:             # SPEC28 package 1: only for the installed program
+        out['desktop'] = {k: desktop.get(k) for k in DESKTOP_META_KEYS}
+    return out
+
+
+def _page_meta(store):
     return {'engine': engine_version(), 'steps': [{'id': i, 'label': lab}
                                                   for i, lab in bpl.STEPS],
             'questions': bpl.questions(), 'units': {k: v[0] for k, v in bpl.UNITS.items()},
@@ -699,11 +713,25 @@ def page_meta(store):
 
 # ============================================================================= server
 def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False,
-                summarise=None):
+                summarise=None, desktop=None):
     """Create the server (bound to 127.0.0.1). The caller owns serve_forever / shutdown /
-    server_close; ``server.store.stop()`` stops the worker."""
+    server_close; ``server.store.stop()`` stops the worker.
+
+    ``desktop`` (SPEC28 package 1, set only by ``physicroll.band_desktop``): a dict with the
+    keys of ``DESKTOP_META_KEYS``. With it the server adds ``POST /api/quit`` (behind the same
+    host, origin and token checks: answers 200, then shuts the server down from another thread
+    and stops the run store; ``server.quit_requested`` is set), ``meta.desktop``, a log line
+    per page load, and internal errors go to the ``logging`` module as well as to the console.
+    Without it nothing changes."""
     store = RunStore(runs_dir, worked_examples, engine, quiet, summarise)
     token = secrets.token_urlsafe(32)
+    log = logging.getLogger('physicroll.band_app') if desktop is not None else None
+    store.logger = log
+    quit_requested = threading.Event()
+
+    def _quit():
+        server.shutdown()               # waits for serve_forever to return
+        store.stop()
 
     class Handler(BaseHTTPRequestHandler):
         server_version = 'band-app'
@@ -830,6 +858,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             try:
                 if parts == []:
                     self._send(200, page_html(token), 'text/html; charset=utf-8')
+                    if log is not None:
+                        log.info('page served (%s)', self.headers.get('User-Agent', '-')[:160])
                     return
                 if parts == ['app.js']:
                     self._send(200, APP_JS, 'text/javascript; charset=utf-8')
@@ -843,7 +873,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     raise RequestError(403, 'Request refused: missing or wrong session token. '
                                             'Reload the page.')
                 if parts == ['api', 'meta']:
-                    self._json(200, page_meta(store))
+                    self._json(200, page_meta(store, desktop))
                 elif parts == ['api', 'runs']:
                     self._json(200, {'runs': store.list(), 'skipped_unreadable': store.skipped})
                 elif len(parts) == 3 and parts[1] == 'runs':
@@ -932,6 +962,13 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     self._json(202, {'id': self._rerun(parts[2], body)})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'sensitivity':
                     self._json(202, {'id': self._sensitivity(parts[2])})
+                elif parts == ['api', 'quit'] and desktop is not None:
+                    busy = [m['id'] for m in store.list() if m['status'] in ('queued', 'running')]
+                    log.info('quit asked from the page%s', f' ({len(busy)} run(s) not finished)'
+                             if busy else '')
+                    quit_requested.set()
+                    self._json(200, {'ok': True, 'unfinished_runs': len(busy)})
+                    threading.Thread(target=_quit, name='band-app-quit', daemon=True).start()
                 else:
                     raise RequestError(404, 'Unknown request.')
             except RequestError as exc:
@@ -1057,6 +1094,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
     server.daemon_threads = True
     server.store = store
     server.token = token
+    server.desktop = desktop
+    server.quit_requested = quit_requested
     return server
 
 
