@@ -2287,13 +2287,16 @@ tool's) and the margin, and a plain `sentence`. A value that depends on the fric
 friction end (`by_end`: friction held, and the end "friction from the tool's unfitted placeholder
 law", named in every sentence), with `spread` naming the ends that gave a value and those that
 were refused; an end the roll gap refuses reads `REFUSED` with its reason and is never filled
-from the other end. The two readings of the along-coil block stay apart ("if the gauge is held at
+from the other end (so does an end whose state has no heating, in the strip exit temperature: the
+cell needs the oil inputs when they are missing). The two readings of the along-coil block stay apart ("if the gauge is held at
 the run gauge", "if the screw stays at its run position").
 
 Statuses of a cell: `COMPUTED`; `NEEDS_INPUT` (the input named with its key; nothing assumed in
 its place); `NO_MODEL` (the reason); `NO_VALUE_AT_ANY_END` (the model exists and refuses at every
 friction end, the reasons named); `NOT_COMPUTED` (the part of the result the cell is read from was
-not formed or failed). Each pass and state table has its `counts` by status and by build.
+not formed or failed; or, on a coil too short to reach the run speed, a cell of the state at the
+run speed: the time it is reached, the screw move and roll force there, each saying at which speed
+the coil peaks). Each pass and state table has its `counts` by status and by build.
 
 Six cells are formed from values already computed: the largest draft a closed gap draws in
 (friction squared times the roll radius, against the pass's draft: at foil drafts the head is laid

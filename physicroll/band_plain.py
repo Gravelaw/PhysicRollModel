@@ -11148,6 +11148,7 @@ _RC_KEY_WORDS = (
     (r'setup_check\.recipe\.stop_time_s', 'the stop time (in a case file)'),
     (r'\s*\(setup_check\.recipe\.plant\)', ' ("Your recipe values" in Your mill)'),
     (r'setup_check\.recipe\.friction_levels', 'friction levels (in a case file)'),
+    (r'the oil inputs \(tribology\)', 'the rolling-oil inputs ("Rolling oil" in Your mill)'),
     (r'setup_check\.recipe\.final_thickness_m', 'the question "Product gauge"'),
     (r'setup_check\.recipe\.stock_thickness_m', 'the question "Stock gauge"'),
     (r'setup_check\.recipe\.transfer_thickness_m', 'the question "Transfer gauges, if your mill '

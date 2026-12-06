@@ -298,6 +298,128 @@ class SlowDownTest(unittest.TestCase):
         self.check_plain(c)
 
 
+def _edited(edit):
+    res = copy.deepcopy(D['result'])
+    edit(res['setup_check']['along_coil']['passes'][F2])
+    states = build(result=res, stop_time_s=75.0)[1]
+    return cells_of(states), states
+
+
+class HeatTest(unittest.TestCase):
+    """A computed state whose heating is not available has a force and no temperature: the
+    temperature cell says why, never a computed cell with no value."""
+
+    def no_heat(self, reason):
+        def edit(ent):
+            for st in ent['speed_states']['states'].values():
+                for s in st:
+                    if s.get('status') == 'COMPUTED':
+                        for k in ('strip_exit_temperature_k', 'strip_temperature_rise_k',
+                                  'bite_heat_per_width_w_m', 'strip_heat_fraction'):
+                            s.pop(k, None)
+                        s.update(heat_status='NOT_AVAILABLE', heat_reason=reason)
+        return _edited(edit)
+
+    def test_without_the_oil_inputs(self):
+        from physicroll import band_plain as bpl
+        cells, states = self.no_heat(rr.OIL_INPUTS_NEEDED)
+        c = cells['threading.strip_exit_temperature']
+        self.assertEqual(c['status'], 'NEEDS_INPUT')
+        self.assertEqual(c['by_end'][HELD], {'status': 'REFUSED',
+                                             'reason': rr.OIL_INPUTS_NEEDED})
+        self.assertEqual(c['by_end'][LAW]['status'], 'REFUSED')       # the roll gap refuses
+        self.assertIsNone(c['margin'])
+        self.assertTrue(c['sentence'].startswith(
+            'Strip exit temperature (threading): needs the oil inputs (tribology); friction '
+            'from the tool\'s unfitted placeholder law: no value ('), c['sentence'])
+        app = bpl.rc_plain(c['sentence'])
+        self.assertIn('needs the rolling-oil inputs ("Rolling oil" in Your mill)', app)
+        self.assertNotIn('tribology', app)
+        self.assertEqual(states[F2]['counts']['by_status'],
+                         {'COMPUTED': 75, 'NEEDS_INPUT': 3, 'NO_MODEL': 8})
+
+    def test_heating_refused(self):
+        cells, _ = self.no_heat('the heating needs a film thickness above zero')
+        c = cells['threading.strip_exit_temperature']
+        self.assertEqual(c['status'], 'NO_VALUE_AT_ANY_END')
+        self.assertEqual(c['by_end'][HELD]['reason'], 'the heating of the roll gap is refused '
+                                                      'here: the heating needs a film thickness '
+                                                      'above zero')
+        self.assertIn('no value at any friction end', c['sentence'])
+        self.assertIsNone(BAD.search(KEY.sub('', c['sentence'])), c['sentence'])
+
+    def test_no_gauge_response(self):
+        def edit(ent):
+            for st in ent['speed_states']['states'].values():
+                for s in st:
+                    for x in (s.get('held_screw') or {}).values():
+                        x.update(status='NOT_FOUND', change_fraction=None,
+                                 reason='No gauge was found')
+        cells, _ = _edited(edit)
+        c = cells['threading.gauge_change_held_screw']
+        self.assertEqual(c['by_end'][HELD], {
+            'status': 'REFUSED', 'reason': 'with the gap open: no gauge was found; with the '
+                                           'work rolls touching outside the strip: no gauge '
+                                           'was found'})
+        self.assertIn('no value at any friction end', c['sentence'])
+
+
+class ShortCoilTest(unittest.TestCase):
+    """A coil too short to reach the run speed (it peaks at 5.33 m/s below the 10 m/s run
+    speed): the state at the run speed is not what the coil does."""
+    PEAK = 5.33
+
+    def short(self):
+        def edit(ent):
+            ent['timeline'].update(status='RUN_SPEED_NOT_REACHED',
+                                   peak_exit_speed_m_s=self.PEAK)
+        return _edited(edit)[0]
+
+    def points(self, c):
+        return [p['exit_speed_m_s'] for p in c['by_end'][HELD]['points']]
+
+    def test_the_cells_of_a_short_coil(self):
+        from physicroll import band_plain as bpl
+        cells = self.short()
+        peak = 'the coil is too short to reach the run speed of 10 m/s with these ramps: it ' \
+               'peaks at 5.33 m/s'
+        t_up = next(p for p in D['result']['setup_check']['along_coil']['passes'][F2][
+            'timeline']['phases'] if p['phase'] == 'ramp_up')['end_time_s']
+        c = cells['reach_run.run_reached_time']
+        self.assertEqual((c['status'], c['value']), ('NOT_COMPUTED', None))
+        self.assertEqual(c['reason'], f'{peak} at {rr._q(t_up, "s")}, the end of speeding up')
+        for i in ('reach_run.screw_move', 'reach_run.roll_force'):
+            self.assertEqual(cells[i]['status'], 'NOT_COMPUTED', i)
+            self.assertIn(peak, cells[i]['sentence'])
+        self.assertEqual(self.points(cells['ramp_up.screw_schedule']), [0.3, 1.0, 2.0, 4.0])
+        self.assertEqual(self.points(cells['ramp_down.screw_schedule']), [4.0, 2.0, 1.0, 0.3])
+        for i in ('ramp_up.screw_schedule', 'ramp_down.screw_schedule', 'ramp_up.largest_force'):
+            self.assertIn(peak + ', so the states above it are not listed', cells[i]['sentence'])
+        self.assertLessEqual(cells['ramp_up.largest_force']['by_end'][HELD]['at_speed_m_s'],
+                             self.PEAK)
+        for i in ('reach_run.crown_share', 'reach_run.bending_move_to_hot', 'run.crown_run_end'):
+            self.assertEqual(cells[i]['status'], 'COMPUTED', i)
+            self.assertIn('the run has no length', cells[i]['sentence'])
+        self.assertIn('set for the run speed of 10 m/s, which this coil does not reach: it '
+                      'peaks at 5.33 m/s', cells['run.roll_force']['sentence'])
+        self.assertIn('the stop is taken from the run speed',
+                      cells['quick_stop.quick_stop']['sentence'])
+        for c in cells.values():
+            for t in (c['sentence'], bpl.rc_plain(c['sentence'])):
+                self.assertIsNone(BAD.search(KEY.sub('', t)), t)
+
+    def test_a_coil_that_reaches_the_run_speed_is_unchanged(self):
+        self.assertEqual(D['result']['setup_check']['along_coil']['passes'][F2]['timeline'][
+            'status'], 'COMPUTED')
+        cells = cells_of(D['stop'][1])
+        self.assertEqual(cells['reach_run.run_reached_time']['status'], 'COMPUTED')
+        self.assertEqual(self.points(cells['ramp_up.screw_schedule']),
+                         [0.3, 1.0, 2.0, 4.0, 6.0, 8.0, 10.0])
+        for c in cells.values():
+            self.assertNotIn('too short', c['sentence'])
+            self.assertNotIn('the run has no length', c['sentence'])
+
+
 class EndsTest(unittest.TestCase):
     def test_refused_end_named_never_filled(self):
         cells = cells_of(D['stop'][1])

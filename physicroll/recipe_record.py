@@ -67,6 +67,8 @@ END_STATUSES = ('COMPUTED', 'REFUSED')
 BUILDS = ('TODAY', 'NEW', 'NO_MODEL')
 ROLL_STARTS = ('as_entered', 'both')
 STOP_TIME_MAX_S = 120.0
+# a speed state's ``heat_reason`` without the oil inputs (``coil_states.PassStates.state``)
+OIL_INPUTS_NEEDED = 'needs the oil inputs (tribology)'
 ROOTS = ('setup_check.', 'thermal_check.', 'inputs.', 'schedule_sweep.', 'process.')
 FRACTION_90 = 0.9               # the share of the bending move the time is asked for (T.2)
 
@@ -1149,19 +1151,25 @@ def _force_cell(ctx, spec_id, u, name='the mill\'s maximum roll force'):
                                '.held_gauge.force_n', **_force_limit(ctx, by, name))
 
 
+def _held_screw_read(s, path):
+    """The exit gauge change of a computed state per gauge response; with no response giving
+    one, the end has no value and says why (each response's own reason)."""
+    hs = s.get('held_screw') or {}
+    by = {k: {'value': x['change_fraction'], 'source': f'{path}.held_screw.{k}.change_fraction'}
+          for k, x in hs.items() if isinstance(x, dict) and x.get('change_fraction') is not None}
+    if by:
+        return {'status': 'COMPUTED', 'by_response': by}
+    why = '; '.join(f'{KEY_WORDS.get(k, k.replace("_", " "))}: '
+                    f'{_lower(_strip(x.get("reason") or "no gauge found"))}'
+                    for k, x in hs.items() if isinstance(x, dict))
+    return {'status': 'REFUSED', 'reason': why or 'no gauge response is formed at this state'}
+
+
 def _gauge_change_cell(ctx, spec_id, u):
     if ctx.gates['speed_states']:
         return _gated(spec_id, ctx.gates['speed_states'])
 
-    def read(s, path):
-        hs = s.get('held_screw') or {}
-        by = {}
-        for k, x in hs.items():
-            if isinstance(x, dict) and x.get('change_fraction') is not None:
-                by[k] = {'value': x['change_fraction'],
-                         'source': f'{path}.held_screw.{k}.change_fraction'}
-        return {'status': 'COMPUTED', 'by_response': by}
-    by = _ends_at(ctx, u, read)
+    by = _ends_at(ctx, u, _held_screw_read)
     c = _by_end_cell(spec_id, by, reading=cs_words(ctx)[1],
                      source=f'{ctx.path["speed_states"]}.states.<end>[exit_speed_m_s {u}]'
                             '.held_screw.<response>.change_fraction')
@@ -1180,10 +1188,29 @@ def _temperature_state_cell(ctx, spec_id, u):
     if ctx.gates['speed_states']:
         return _gated(spec_id, ctx.gates['speed_states'])
 
+    needs = []
+
     def read(s, path):
-        return {'status': 'COMPUTED', 'value': s.get('strip_exit_temperature_k'),
+        # the heating of a computed state has its own status: without the oil inputs, or with
+        # the heating refused, the state has a force and no temperature
+        if s.get('heat_status') != 'COMPUTED' or s.get('strip_exit_temperature_k') is None:
+            why = _strip(s.get('heat_reason') or 'the heating of the roll gap is not computed')
+            if why == OIL_INPUTS_NEEDED:
+                needs.append(why)
+                return {'status': 'REFUSED', 'reason': why}
+            return {'status': 'REFUSED', 'reason': 'the heating of the roll gap is refused '
+                                                   'here: ' + _lower(why)}
+        return {'status': 'COMPUTED', 'value': s['strip_exit_temperature_k'],
                 'source': f'{path}.strip_exit_temperature_k'}
     by = _ends_at(ctx, u, read)
+    if needs and by and all(x['status'] == 'REFUSED' for x in by.values()):
+        # the oil inputs are what stops every end that has a state: an input to enter
+        others = {e: x for e, x in by.items() if x['reason'] != OIL_INPUTS_NEEDED}
+        return _cell(spec_id, status='NEEDS_INPUT', by_end=by, spread=_spread(by),
+                     reason=OIL_INPUTS_NEEDED[len('needs '):] + (
+                         '; ' + _by_end_words(others, 'K', ctx.end_words) if others else ''),
+                     source=f'{ctx.path["speed_states"]}.states.<end>'
+                            f'[exit_speed_m_s {u}].heat_reason')
     lim = _published_coil_limit(ctx)
     kw = {'limit_words': 'no published coil limit for this product'}
     if lim is not None:
@@ -1597,12 +1624,41 @@ def _ramp_cell(ctx, spec_id, ramp, phase):
                  source_words=r.get('from') or '')
 
 
+def _peak(ctx):
+    """The peak exit speed of a coil too short to reach the run speed (the timeline's
+    ``RUN_SPEED_NOT_REACHED``); None when the run speed is reached."""
+    if ctx.tl.get('status') != 'RUN_SPEED_NOT_REACHED':
+        return None
+    return ctx.tl.get('peak_exit_speed_m_s')
+
+
+def _peak_words(ctx, peak):
+    return (f'the coil is too short to reach the run speed of '
+            f'{_q(ctx.tl.get("run_speed_m_s"), "m/s")} with these ramps: it peaks at '
+            f'{_q(peak, "m/s")}')
+
+
+def _up_to_peak(speeds, peak):
+    return [u for u in speeds if u <= peak or math.isclose(u, peak, rel_tol=1e-9,
+                                                            abs_tol=1e-12)]
+
+
+def _peak_note(ctx, peak):
+    return (f'{_peak_words(ctx, peak)}, so the states above it are not listed (none is computed '
+            'at the peak itself)')
+
+
 def _schedule_cell(ctx, spec_id, reverse=False):
     if ctx.gates['speed_states']:
         return _gated(spec_id, ctx.gates['speed_states'])
     speeds = list(ctx.ss.get('speeds_m_s') or [])
     reason = ('quasi-static: a state has no memory, so slowing down passes the speed-up states '
               'in reverse order' if reverse else 'quasi-static: as if steady at each speed')
+    peak = _peak(ctx)
+    if peak is not None and speeds:
+        # the speed-up ends and the slow-down starts at the peak, below the run speed
+        speeds = _up_to_peak(speeds, peak)
+        reason += '; ' + _peak_note(ctx, peak)
     if reverse:
         speeds = speeds[::-1]
         # the slow-down ends at the timeline's tail speed, entered apart from the thread speed
@@ -1656,8 +1712,11 @@ def _largest_force_cell(ctx):
     if ctx.gates['speed_states']:
         return _gated(spec_id, ctx.gates['speed_states'])
     by = {}
+    peak = _peak(ctx)
     for e in ctx.ss.get('ends') or []:
         st = (ctx.ss.get('states') or {}).get(e) or []
+        if peak is not None:
+            st = [s for s in st if _up_to_peak([s['exit_speed_m_s']], peak)]
         ok = [s for s in st if s.get('status') == 'COMPUTED']
         refused = [s['exit_speed_m_s'] for s in st if s.get('status') != 'COMPUTED']
         if not ok:
@@ -1678,6 +1737,8 @@ def _largest_force_cell(ctx):
         c['reason'] = 'refused speeds are not counted, they are named: ' + '; '.join(
             f'{_end_words(ctx.end_words, e)} at {", ".join(_q(u, "m/s") for u in v)}'
             for e, v in named.items())
+    if peak is not None and c['status'] in ('COMPUTED', 'NO_VALUE_AT_ANY_END'):
+        c['reason'] = '; '.join(x for x in (c['reason'], _peak_note(ctx, peak)) if x)
     return c
 
 
@@ -1758,12 +1819,7 @@ def _tail_cells(ctx):
                                  '.held_gauge.screw_move_m',
                           limit_words='no screw stroke limit is an input, so no margin'))
 
-    def gauge(s, path):
-        return {'status': 'COMPUTED', 'by_response': {
-            k: {'value': x['change_fraction'], 'source': f'{path}.held_screw.{k}.change_fraction'}
-            for k, x in (s.get('held_screw') or {}).items()
-            if isinstance(x, dict) and x.get('change_fraction') is not None}}
-    c = _tail_cell(ctx, 'tail.tail_gauge_change', gauge, reading=held_s,
+    c = _tail_cell(ctx, 'tail.tail_gauge_change', _held_screw_read, reading=held_s,
                    source=f'{ctx.path["tail"]}.states.<end>[no entry tension]'
                           '.held_screw.<response>.change_fraction')
     if c.get('by_end'):
@@ -1855,6 +1911,39 @@ def _draw_in_cell(ctx):
                         limit_words=f'against the pass\'s draft of {_q(draft, "m")}',
                         roll_radius_m=radius,
                         reason='at foil drafts the head is laid through an open gap')
+
+
+# a coil too short to reach the run speed (the timeline's RUN_SPEED_NOT_REACHED): the cells that
+# are the state at the run speed are not what this coil does; the set-points of the run and the
+# cells of the coil's own course at the peak keep their values with a mark in their words
+_AT_RUN_SPEED = ('reach_run.run_reached_time', 'reach_run.screw_move', 'reach_run.roll_force')
+_AT_THE_PEAK = ('reach_run.crown_share', 'reach_run.bending_move_to_hot',
+                'reach_run.time_to_90_percent_bending', 'run.crown_run_end', 'run.bending_warm')
+
+
+def _short_coil(ctx, c, peak):
+    words = _peak_words(ctx, peak)
+    if c['status'] in ('NEEDS_INPUT', 'NO_MODEL'):
+        return c
+    if c['id'] in _AT_RUN_SPEED:
+        if c['status'] != 'COMPUTED':
+            return c
+        ph, _ = ctx.phase('ramp_up')
+        at = f' at {_q(ph["end_time_s"], "s")}, the end of speeding up' if ph else ''
+        return _cell(c['id'], status='NOT_COMPUTED', reason=words + at + (
+            '' if c['id'] == 'reach_run.run_reached_time' else
+            '; the state at the run speed is not what this coil does'))
+    if c['id'] in _AT_THE_PEAK:
+        note = (words + ', so the run has no length and "reaching the run speed" is the end of '
+                'speeding up, at the peak')
+    elif c['state'] == 'run':
+        note = (f'set for the run speed of {_q(ctx.tl.get("run_speed_m_s"), "m/s")}, which this '
+                f'coil does not reach: it peaks at {_q(peak, "m/s")}')
+    elif c['id'] == 'quick_stop.quick_stop':
+        note = words + '; the stop is taken from the run speed all the same'
+    else:
+        return c
+    return dict(c, reason='; '.join(x for x in (_strip(c.get('reason') or ''), note) if x))
 
 
 def state_table(ctx):
@@ -1968,6 +2057,9 @@ def state_table(ctx):
             'exit_length_m': coil.get('heel_exit_length_m')},
             source={'entry_length_m': f'{ctx.path["timeline"]}.coil.heel_entry_length_m',
                     'exit_length_m': f'{ctx.path["timeline"]}.coil.heel_exit_length_m'}))
+    peak = _peak(ctx)
+    if peak is not None:
+        cells = [_short_coil(ctx, c, peak) for c in cells]
     for c in cells:
         if c['id'] in NO_MODEL_CELLS:
             c.update(no_model_cell(c['id']))      # L30: whatever else is entered
