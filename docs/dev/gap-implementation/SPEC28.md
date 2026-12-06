@@ -1641,3 +1641,30 @@ with no person at the screen; a first run on a real desktop is part of package 7
 Left for package 7: quitting during a run takes about 5.5 s (the run store waits for the engine
 thread); the browser asks for `/favicon.ico` and gets a 404 (found by package 2: add a small icon
 route with package 4 or 5).
+
+**A8 (packages 2 to 5 and 7 as built), 2026-12-06.** Packages 2 to 5 were accepted on their branch
+workflows (commits `f153b6c`, `66367ec`, `507d333`, `0043329`); all ten pinned defects K1 to K10
+are now passing tests and the browser suite has no expected failure. Package 7 (commit `cc52602`,
+fix `b3df304`) was accepted on its second run on the Windows runner. Measured there on `b3df304`:
+installer 12.7 MB; installed folder 30.0 MB in 120 files; front page 0.53 s after start; a set-up
+check done in 17.4 s with four pool child processes; a quit during a run exits in 1.5 s (5.5 s in
+A7) with no process left; the program killed during a run leaves no process (the job object); a
+second start exits in 0.1 s, opens the first and leaves one process; two starts in a row use the
+same port; installing a higher version over the old keeps the folder, the settings and the run;
+uninstall keeps the runs. **The defect the first run found:** the second start could not read the
+first's lock line. The operating-system lock sat on byte 4096 of `app.lock` and the line was read
+through a buffered file; on Windows a read whose range touches a byte locked by another process is
+refused whole. The locked byte now lies at 1 GiB and the line is read unbuffered. **As built
+differently from the package text:** the mutex keeps package 1's name (7.4's `Local\BandScreeningApp`
+is not used, and no second mutex is added); the lock is `msvcrt.locking` on Windows and
+`fcntl.flock` elsewhere, and a lock whose operating-system lock is free is stale (the owner is
+recognised by `GET /` with the `band-app` server name only when the lock is held); the tag trigger
+is `v[0-9]*`, narrower than `v*`; a new schema for the quit reply, because the page now reads it;
+smoke S9b (the program killed during a run) and S10b (the last port, recorded only) are added;
+register row L-APP-27 (one instance per data folder). **Not built:** signing in the workflow
+(7.11): the exact published action could not be verified, so `packaging/README.md` lists the steps
+and the workflow uses only the actions it already used; the second Start menu entry "Band
+Screening (in my browser)" from the risks (the switch is `"window": "browser"` in
+`settings.json`). **Still owed for package 7's acceptance:** a first run on a real desktop with a
+person at the screen, and the installer refusing to proceed while the app runs seen by hand on a
+plant PC (the runner covers the silent case).
