@@ -5902,6 +5902,36 @@ computed_strip_share` shows the computed share beside the rows (which keep their
 share of the case pass F1 is 0.338 against the entered 0.22 (F2 0.210, ALT2 0.117); the stripe
 heights stay those of the entered 0.22.
 
+**The measured foil-mill heat split, as a record** (SPEC29 package 4,
+`bite_tribology.MEASURED_FOIL_PARTITION_RECORD`; register L-HEAT-02). The only measured
+foil-mill partition, held so far as an abstract (PT-T16 in the product survey, TM-LA19 in the gap
+study, `yin_2003` in `bite_tribology.SOURCES`), has been read in full [L2-YIN03 FT, through a
+text copy of the journal PDF whose nozzle table is damaged]; one paper, one record, three ids.
+What it is: six coils of 3A21 (3003 type), 1010 mm wide, one pass 85 -> 45 um at 5.0 to 6.4 m/s
+and 1280 to 1300 kN on a "1350" foil mill (the force column stands under a header that reads MN;
+kN is meant [derived: 1300 MN is not a mill force]), coolant 38 C in and 42 C out, strip entering
+at room temperature. Strip share per coil 0.111, 0.137, 0.136, 0.174, 0.288, 0.332; roll share
+0.668 to 0.889. Method: the strip share is the heat the strip carries out, from its exit surface
+temperature; the roll share is the heat the coolant carries off; the authors say the coolant
+also takes heat from the strip and that part cannot be separated. What it is not: a split inside
+the roll gap. It is a net balance after cooling, so a lower bound on the share the strip
+receives in the roll gap [derived]; it is one foil pass of a 3xxx alloy, with no value at sheet
+gauge and no interface conductance. The demos' 0.22 (L-DATA-07) and the measured high and low
+of the sensitivity rows (0.33, 0.11) stay. Each measured-share row of
+`width.thermal_sensitivity` (`shares[]` and `rows[]` whose basis begins "measured") carries
+`published_record` pointing at this record; the row's basis words ("abstract only") are kept as
+they were, because changing them is not additive.
+
+**A closed cooling zone, as a record** (`band_thermal.CLOSED_ZONE_RECORD`, the same paper and
+pass). Strip exit surface temperatures by infra-red at five points across the 1010 mm, three
+nozzle states, two coils each. With every zone nozzle open or evenly set, four coil levels of
+85 to 87, 82 to 83, 69 to 70 and 65 to 67 C, each flat within 2 K across the width; with the
+zone nozzles closed over one part of the width (state III) the strip there is 69 to 71 C against
+61 to 62 C beside it: 7 to 10 K hotter, at 85 -> 45 um and 5 to 6 m/s. Which nozzles were closed
+in which state is in the damaged table, and the roll surface temperature and the flatness or
+gauge that went with it are not given. The record is shown here only; a comparison with
+`width.local_state` on a matching case waits for the nozzle table to be re-read (SPEC29 N.R7).
+
 ### 8.3 Work hardening
 
 Equivalent strain `eps = prior + (2/sqrt(3))*ln(h_ref/h)` (as `physicroll.materials`). Laws:

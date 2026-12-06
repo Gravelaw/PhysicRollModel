@@ -46,6 +46,62 @@ PREVIOUS_DEMO_SPRAY_HTC = 2000.0            # the battery demo's value before SP
 LINEARITY_TOLERANCE = 1e-3
 
 
+# ---------------------------------------------- published records beside the shares (SPEC29 p4)
+# L2 G-TH-05 [L2-YIN03 FT, text copy; the nozzle table damaged]: strip exit surface temperatures
+# across the width for three nozzle states on the pass of bite_tribology.
+# MEASURED_FOIL_PARTITION_RECORD. A reference record, shown in the guide (section 8); it is not
+# compared with width.local_state (that waits for the nozzle table, SPEC29 N.R7).
+CLOSED_ZONE_RECORD = {
+    'id': 'CLOSED_ZONE_RECORD',
+    'source': 'L2-YIN03', 'read_level': 'FT',
+    'read_note': 'text copy of the journal PDF; the nozzle table is damaged in the copy',
+    'same_pass_as': 'bite_tribology.MEASURED_FOIL_PARTITION_RECORD',
+    'pass': {'alloy': '3A21 (3003 type)', 'width_m': 1.010, 'entry_thickness_m': 85e-6,
+             'exit_thickness_m': 45e-6, 'speed_m_s': [5.0, 6.4]},
+    'measurement': ('strip exit surface temperature by infra-red at five points across the '
+                    '1010 mm width, three nozzle states, two coils each'),
+    'open_or_even_c': [[85.0, 87.0], [82.0, 83.0], [69.0, 70.0], [65.0, 67.0]],
+    'open_or_even_note': ('all zone nozzles open or evenly set: four coil levels, each flat '
+                          'within 2 K across the width (which coil and state each level belongs '
+                          'to is not given in the research note)'),
+    'closed_zone_c': [69.0, 71.0], 'beside_closed_zone_c': [61.0, 62.0],
+    'difference_k': [7.0, 10.0],
+    'reading': ('with the zone nozzles closed over one part of the width (state III) the strip '
+                'there leaves 7 to 10 K hotter than beside it, at 85 → 45 µm and 5 to 6 m/s'),
+    'lacks': ('which nozzles or rows were closed or open in each state (the table is damaged; '
+              'SPEC29 N.R7)', 'the five temperatures point by point',
+              'the roll surface temperature', 'the flatness or gauge that went with it'),
+    'use': ('reference only; not compared with width.local_state until the nozzle table is '
+            're-read (SPEC29 N.R7)')}
+
+
+def published_share_record():
+    """The ``published_record`` of a measured-share row of ``width.thermal_sensitivity``
+    (SPEC29 package 4): where the measured high and low come from, read in full since. The
+    row's own basis words are kept as they were (changing them is not additive)."""
+    from .bite_tribology import MEASURED_FOIL_PARTITION_RECORD as rec
+    p = rec['pass']
+    return {'record': 'bite_tribology.MEASURED_FOIL_PARTITION_RECORD',
+            'source': f"{rec['source']} {rec['read_level']}",
+            'same_source_as': sorted(rec['same_source_as']),
+            'strip_shares': list(rec['strip_shares']),
+            'pass': (f"{p['alloy']}, {p['width_m'] * 1e3:.0f} mm, "
+                     f"{p['entry_thickness_m'] * 1e6:.0f} → {p['exit_thickness_m'] * 1e6:.0f} µm, "
+                     f"{p['speed_m_s'][0]:.1f} to {p['speed_m_s'][1]:.1f} m/s, "
+                     f"{p['force_n'][0] / 1e3:.0f} to {p['force_n'][1] / 1e3:.0f} kN (kN "
+                     'inferred; the table header reads MN)'),
+            'reading': rec['reading'],
+            'note': ('the basis words of this row ("abstract only") are kept as they were; the '
+                     'full text has since been read (L-HEAT-02)')}
+
+
+def _with_record(row, basis):
+    """Add ``published_record`` to a measured-share row (SPEC29 package 4, added key)."""
+    if isinstance(basis, str) and basis.startswith('measured '):
+        row['published_record'] = published_share_record()
+    return row
+
+
 def share_to_fraction(share):
     """Strip share of the bite heat -> roll heat fraction per work roll, as the engine uses it:
     (1 - strip share) / 2 (two work rolls share the rest equally)."""
@@ -437,12 +493,12 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                 else:
                     ev_k = (None if ev_direct.get(k) is None
                             else _event_rows(ev_direct[k], 1.0))
-            row = {'strip_heat_share': share, 'share_basis': swhy,
+            row = _with_record({'strip_heat_share': share, 'share_basis': swhy,
                    'roll_heat_fraction_per_roll': share_to_fraction(share),
                    'spray_htc_w_m2k': htc, 'spray_basis': hwhy,
                    'thermal_crown_m': crown_k,
                    'largest_deviation_in_strip_m': largest_k,
-                   'events': ev_k}
+                   'events': ev_k}, swhy)
             if s_row is None:
                 row.update(status='NO_STEADY_STRIPE_ABOVE_THRESHOLD', stripe_peak_m=None,
                            stripe_threshold_m=bw.STRIPE_THRESHOLD_M,
@@ -519,8 +575,9 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
         'case_strip_heat_share': case_share, 'case_roll_heat_fraction_per_roll': case_frac,
         'case_spray_htc_w_m2k': case_htc,
         'share_conversion': 'roll heat fraction per work roll = (1 - strip share) / 2',
-        'shares': [{'strip_heat_share': s, 'roll_heat_fraction_per_roll': share_to_fraction(s),
-                    'basis': b} for s, b in shares],
+        'shares': [_with_record({'strip_heat_share': s,
+                                 'roll_heat_fraction_per_roll': share_to_fraction(s),
+                                 'basis': b}, b) for s, b in shares],
         'spray_coefficients': htc_info, 'rows': rows,
         'combinations_changing_a_state': changed,
         'steady_build_up': build,

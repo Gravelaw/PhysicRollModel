@@ -24930,6 +24930,26 @@
           "largest_deviation_in_strip_m": 1.1369555714921488e-05,
           "linear_feedback_i_units": 213.31618498303408,
           "onset_basis": "the stripe extent at strip share 0.84 (one window per spray coefficient; a direct run at another share isolates its own extent, onsets differ by about 1 %)",
+          "published_record": {
+            "note": "the basis words of this row (\"abstract only\") are kept as they were; the full text has since been read (L-HEAT-02)",
+            "pass": "3A21 (3003 type), 1010 mm, 85 \u2192 45 \u00b5m, 5.0 to 6.4 m/s, 1280 to 1300 kN (kN inferred; the table header reads MN)",
+            "reading": "a net balance after cooling: a lower bound on the share the strip receives in the roll gap [derived]",
+            "record": "bite_tribology.MEASURED_FOIL_PARTITION_RECORD",
+            "same_source_as": [
+              "PT-T16",
+              "TM-LA19",
+              "yin_2003"
+            ],
+            "source": "L2-YIN03 FT",
+            "strip_shares": [
+              0.111,
+              0.137,
+              0.136,
+              0.174,
+              0.288,
+              0.332
+            ]
+          },
           "ratio_stripe_to_after_release_onset": 104.80370710687039,
           "ratio_stripe_to_in_mill_onset": 4.653784720073129,
           "roll_heat_fraction_per_roll": 0.33499999999999996,
@@ -24993,6 +25013,26 @@
           "largest_deviation_in_strip_m": 1.5102842666089739e-05,
           "linear_feedback_i_units": 284.02143224034484,
           "onset_basis": "the stripe extent at strip share 0.84 (one window per spray coefficient; a direct run at another share isolates its own extent, onsets differ by about 1 %)",
+          "published_record": {
+            "note": "the basis words of this row (\"abstract only\") are kept as they were; the full text has since been read (L-HEAT-02)",
+            "pass": "3A21 (3003 type), 1010 mm, 85 \u2192 45 \u00b5m, 5.0 to 6.4 m/s, 1280 to 1300 kN (kN inferred; the table header reads MN)",
+            "reading": "a net balance after cooling: a lower bound on the share the strip receives in the roll gap [derived]",
+            "record": "bite_tribology.MEASURED_FOIL_PARTITION_RECORD",
+            "same_source_as": [
+              "PT-T16",
+              "TM-LA19",
+              "yin_2003"
+            ],
+            "source": "L2-YIN03 FT",
+            "strip_shares": [
+              0.111,
+              0.137,
+              0.136,
+              0.174,
+              0.288,
+              0.332
+            ]
+          },
           "ratio_stripe_to_after_release_onset": 139.21686466435023,
           "ratio_stripe_to_in_mill_onset": 6.1818931356195295,
           "roll_heat_fraction_per_roll": 0.445,
@@ -25020,11 +25060,51 @@
         },
         {
           "basis": "measured high [PT-T16, abstract only, net balance]",
+          "published_record": {
+            "note": "the basis words of this row (\"abstract only\") are kept as they were; the full text has since been read (L-HEAT-02)",
+            "pass": "3A21 (3003 type), 1010 mm, 85 \u2192 45 \u00b5m, 5.0 to 6.4 m/s, 1280 to 1300 kN (kN inferred; the table header reads MN)",
+            "reading": "a net balance after cooling: a lower bound on the share the strip receives in the roll gap [derived]",
+            "record": "bite_tribology.MEASURED_FOIL_PARTITION_RECORD",
+            "same_source_as": [
+              "PT-T16",
+              "TM-LA19",
+              "yin_2003"
+            ],
+            "source": "L2-YIN03 FT",
+            "strip_shares": [
+              0.111,
+              0.137,
+              0.136,
+              0.174,
+              0.288,
+              0.332
+            ]
+          },
           "roll_heat_fraction_per_roll": 0.33499999999999996,
           "strip_heat_share": 0.33
         },
         {
           "basis": "measured low [PT-T16, abstract only, net balance]",
+          "published_record": {
+            "note": "the basis words of this row (\"abstract only\") are kept as they were; the full text has since been read (L-HEAT-02)",
+            "pass": "3A21 (3003 type), 1010 mm, 85 \u2192 45 \u00b5m, 5.0 to 6.4 m/s, 1280 to 1300 kN (kN inferred; the table header reads MN)",
+            "reading": "a net balance after cooling: a lower bound on the share the strip receives in the roll gap [derived]",
+            "record": "bite_tribology.MEASURED_FOIL_PARTITION_RECORD",
+            "same_source_as": [
+              "PT-T16",
+              "TM-LA19",
+              "yin_2003"
+            ],
+            "source": "L2-YIN03 FT",
+            "strip_shares": [
+              0.111,
+              0.137,
+              0.136,
+              0.174,
+              0.288,
+              0.332
+            ]
+          },
           "roll_heat_fraction_per_roll": 0.445,
           "strip_heat_share": 0.11
         }

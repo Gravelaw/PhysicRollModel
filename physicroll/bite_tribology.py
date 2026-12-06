@@ -1216,6 +1216,8 @@ STATUS_HEAT_PARTITION = 'UNVALIDATED_COMPUTED_HEAT_PARTITION'
 HEAT_PARTITION_STEPS = 400
 PUBLISHED_OIL_CONDUCTIVITIES_W_MK = (0.125, 0.25)    # ambient / in the nip [E6 FT]
 MEASURED_FOIL_STRIP_SHARE = (0.11, 0.33)             # [V abstract: Yin et al. 2003; TM-LA19 AB]
+# SPEC29 package 4: the full text of that paper is now read; its record is
+# MEASURED_FOIL_PARTITION_RECORD (end of this module); this pair is kept as it was
 HEAT_SHARE_OUTSIDE_FLAG = 'HEAT_SHARE_OUTSIDE_0_1_TEMPERATURE_DIFFERENCE_DOMINATES'
 STRIP_NOT_THIN_FLAG = 'STRIP_NOT_THERMALLY_THIN_LUMPED_MODEL_INDICATIVE'
 FRICTION_SIDE_LABEL = ('half of the friction heat released on the strip side of the film '
@@ -1792,3 +1794,43 @@ def schedule_flow_stress(gauges_m, law, *, prior_equivalent_strain=0.0):
             'No redundant shear, recovery, ageing or temperature dependence between passes.',
             'Voce coefficients are never defaulted; they must be supplied and sourced.'],
         'sources': [SOURCES['kazaoka_2015'], SOURCES['hirsch'], SOURCES['ryen_2006']]})
+
+
+# ------------------------------------- the measured foil-mill heat split as a record (SPEC29 p4)
+# L2 G-TH-03 [L2-YIN03 FT, read in a text copy of the journal PDF; the nozzle table damaged].
+# The same paper the repository holds as PT-T16 (product survey) and TM-LA19 (gap study), both
+# read there as an abstract only: one record, three ids. A reference record: it changes no
+# number (the demos' strip share stays 0.22, L-DATA-07; ``MEASURED_FOIL_STRIP_SHARE`` stays).
+MEASURED_FOIL_PARTITION_RECORD = {
+    'id': 'MEASURED_FOIL_PARTITION_RECORD',
+    'source': 'L2-YIN03', 'read_level': 'FT',
+    'read_note': 'text copy of the journal PDF; the nozzle table is damaged in the copy',
+    'citation': ('Yin F., Li M., Zhang S., Li D. (2003) "Distribution of heat production in '
+                 'aluminum foil mills" (in Chinese), J. Univ. Sci. Technol. Beijing 25(6):568-571, '
+                 'doi 10.13374/j.issn1001-053x.2003.06.020'),
+    'same_source_as': {'PT-T16': 'AB (product survey, abstract only)',
+                       'TM-LA19': 'AB (gap study, abstract only)',
+                       'yin_2003': 'bite_tribology.SOURCES (abstract)'},
+    'strip_shares': [0.111, 0.137, 0.136, 0.174, 0.288, 0.332],      # six coils, as printed
+    'roll_share_range': [0.668, 0.889],
+    'pass': {'mill': 'a "1350" foil mill', 'alloy': '3A21 (3003 type)', 'width_m': 1.010,
+             'entry_thickness_m': 85e-6, 'exit_thickness_m': 45e-6,
+             'speed_m_s': [5.0, 6.4],
+             'force_n': [1280e3, 1300e3],
+             'force_note': ('the force column stands under a header that reads MN; kN is meant '
+                            '[derived: 1300 MN is not a mill force]'),
+             'coolant_inlet_c': 38.0, 'coolant_outlet_c': 42.0,
+             'strip_entry_temperature': 'room temperature'},
+    'method': ('the strip share is the heat the strip carries out, from its exit surface '
+               'temperature (infra-red); the roll share is the heat the coolant carries off; the '
+               'authors say the coolant also takes heat from the strip and that this part '
+               'cannot be separated'),
+    'reading': ('a net balance after cooling: a lower bound on the share the strip receives in '
+                'the roll gap [derived]'),
+    'lacks': ('which coil ran at which speed (the six shares are not paired with speeds in the '
+              'research note)', 'the roll surface temperature', 'a value at sheet gauge',
+              'an interface conductance',
+              'a forward slip (the two speeds printed per coil contradict mass flow as '
+              'labelled; not used)'),
+    'use': ('reference only: the share the tool uses is the case\'s input; the measured high and '
+            'low (0.33, 0.11) are the sensitivity rows of width.thermal_sensitivity')}
