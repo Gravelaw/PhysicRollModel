@@ -1034,3 +1034,305 @@ def stone_context(src, work_roll_radius_m, *, roll_youngs_modulus_pa, roll_poiss
             'sentence': (f'Stone\'s minimum gauge as printed: {v * 1e6:.3g} µm at friction '
                          f'{mu:g} ({less * 1e6:.3g} µm less the mean tension); the pass exits '
                          f'at {h1 * 1e6:.3g} µm. ' + STONE_SENTENCE)}
+
+
+# ============================================= rule rows of the doubled pass (SPEC29 package 14)
+# Published practice of the doubled pass, as RULE rows inside ``setup_check.doubled_pass``: each
+# row marks and never blocks (SPEC29 O20), names its source and read level, and reads "needs this
+# input" where its value is not entered; no rule has a default (H7). Sources: TF Part 3.1 (the
+# doubled-pass records of thin-foil-4-to-8-micron.md and "what these records have in common"),
+# LG Parts 3.2, 5.1 (thin-foil-lowest-gauge.md). The numbers are those of the research notes,
+# read levels never upgraded; nothing here changes a roll gap, a mark, a status or a count.
+RULE_KIND = 'RULE'
+RULE_INSIDE = 'RULE_INSIDE_PUBLISHED_PRACTICE'
+RULE_OUTSIDE = 'RULE_OUTSIDE_PUBLISHED_PRACTICE'
+RULE_NEEDS_INPUT = 'RULE_NEEDS_INPUT'
+RULE_NOT_APPLICABLE = 'RULE_NOT_APPLICABLE'
+RULE_NO_LIMIT = 'RULE_SHOWN_NO_PUBLISHED_LIMIT'
+RULE_REFUSED = 'RULE_REFUSED_NOT_MODELLED'
+RULE_REFERENCE = 'RULE_REFERENCE_ONLY'
+RULE_STATUSES = (RULE_INSIDE, RULE_OUTSIDE, RULE_NEEDS_INPUT, RULE_NOT_APPLICABLE, RULE_NO_LIMIT,
+                 RULE_REFUSED, RULE_REFERENCE)
+RULE_STATUS_WORDS = {
+    RULE_INSIDE: 'inside published practice',
+    RULE_OUTSIDE: 'outside published practice (a mark, not a block)',
+    RULE_NEEDS_INPUT: 'needs this input',
+    RULE_NOT_APPLICABLE: 'the published practice is for another case',
+    RULE_NO_LIMIT: 'shown; no published limit',
+    RULE_REFUSED: 'refused: not modelled',
+    RULE_REFERENCE: 'a published reference, not compared'}
+RULE_FLAG = 'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE'
+DOUBLED_RULE_FLAGS = {
+    RULE_FLAG: ('A rule of published doubled-pass practice (reduction, speed, roll roughness, '
+                'partner sheet, width) marks the doubled pass as outside that practice: a mark, '
+                'not a block.')}
+DOUBLED_RULES_BASIS = ('SPEC29 package 14: published practice of the doubled pass as rule rows; '
+                       'each marks and never blocks (O20); no rule has a default (H7); the rows '
+                       'are not counted and are not the headline of the set-up check')
+RECORDS_TF31 = ('the published doubled-pass records of TF Part 3.1 (patents TF-CN1011, TF-CN1048, '
+                'TF-CN2016, TF-CN2022, TF-CN1028, PQF-CN102, LG-CN45B EX; a thesis PK-S16 FT)')
+HARD_PACK_REDUCTION_MAX = 0.5          # at most 50 % for a hard doubled pass [LG-CN45B EX]
+PUBLISHED_DOUBLED_REDUCTION = (0.50, 0.62)   # the doubled-pass records [TF Part 3.1, EX and FT]
+PUBLISHED_DOUBLED_SPEED_M_MIN = (350.0, 750.0)   # the doubled-pass records [TF Part 3.1]
+FINISHING_ROLL_RA_M = (0.03e-6, 0.06e-6)      # finishing work roll, 6.5 µm and thinner [TF Part 3.1]
+FINISHING_RA_GAUGE_M = 6.5e-6          # the gauge per sheet up to which TF Part 3.1 states that window
+PARTNER_SHEET_MAX_M = 6.5e-6           # partner of a 4.5 µm sheet at most 6.5 µm [TF-CN2022 EX, LG Part 3.2]
+PARTNER_RULE_UP_TO_M = 4.6e-6          # [D, SPEC29: analyst choice] the rule applies to a thinner sheet up to 4.6 µm, the top of the patent's printed 4.45 to 4.6 µm
+WIDTH_STANDARD_MAX_M = 1.05            # GB/T 22642 at 4.5 µm [LG-GB22642 EX]
+WIDTH_VENDOR_MAX_M = 1.35              # vendor pages at 4.5 µm: up to 1000 to 1350 mm [LG-CHAL VP]
+WIDTH_RULE_BELOW_M = 5.0e-6            # [D, SPEC29: analyst choice] the 4.5 µm widths apply below 5 µm per sheet; at 5 µm a 1695 mm width is published [LG-NEWS26 VP]
+MATT_RA_REFERENCE_M = (0.45e-6, 0.62e-6)   # measured matt side at 10 to 18 µm per sheet [TF-EP136 EX]
+RA_WORDS = 'roughness Ra (the arithmetic mean height of the surface profile)'
+DOUBLED_INPUT_KEYS = ('provenance', 'partner_sheet_entry_thickness_m',
+                      'partner_sheet_exit_thickness_m', 'sheets', 'finishing_roll_ra_m')
+MAX_SHEETS = 6
+
+
+def validate_doubled_inputs(section):
+    """``setup_check.doubled_inputs`` (SPEC29 package 14; kept in the validated case only when
+    entered): the inputs of the doubled-pass rules. ``provenance`` (text, required); the other
+    sheet's entry and exit gauges (m; the route's gauges are the first sheet's); ``sheets``
+    (whole number 2 to 6: more than two is refused as not modelled); the finishing work roll's
+    roughness Ra (m). Each optional; none has a default."""
+    if not isinstance(section, dict):
+        raise ValueError('setup_check.doubled_inputs must be an object or null')
+    extra = sorted(set(section) - set(DOUBLED_INPUT_KEYS))
+    if extra:
+        raise ValueError(f'setup_check.doubled_inputs has unknown keys {extra}; allowed: '
+                         f'{list(DOUBLED_INPUT_KEYS)}')
+    p = section.get('provenance')
+    if not isinstance(p, str) or not p.strip():
+        raise ValueError('setup_check.doubled_inputs.provenance must be a non-empty text')
+    out = {'provenance': p}
+
+    def num(key, hi):
+        v = section.get(key)
+        if v is None:
+            return None
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) \
+                or not 0 < v < hi:
+            raise ValueError(f'setup_check.doubled_inputs.{key} must be null or a number above '
+                             f'0 and below {hi:g}')
+        return float(v)
+    out['partner_sheet_entry_thickness_m'] = num('partner_sheet_entry_thickness_m', 1e-3)
+    out['partner_sheet_exit_thickness_m'] = num('partner_sheet_exit_thickness_m', 1e-3)
+    pe, px = out['partner_sheet_entry_thickness_m'], out['partner_sheet_exit_thickness_m']
+    if pe is not None and px is not None and not px < pe:
+        raise ValueError('setup_check.doubled_inputs.partner_sheet_exit_thickness_m must be '
+                         'below partner_sheet_entry_thickness_m')
+    out['finishing_roll_ra_m'] = num('finishing_roll_ra_m', 5e-6)
+    s = section.get('sheets')
+    if s is not None and (isinstance(s, bool) or not isinstance(s, int)
+                          or not 2 <= s <= MAX_SHEETS):
+        raise ValueError(f'setup_check.doubled_inputs.sheets must be null or a whole number '
+                         f'from 2 to {MAX_SHEETS}')
+    out['sheets'] = s
+    return out
+
+
+def _um(x):
+    return f'{x * 1e6:.3g} µm'
+
+
+def _rule(rule, name, status, sentence, *, value=None, unit=None, published=None, source,
+          inp=None):
+    return {'rule': rule, 'kind': RULE_KIND, 'blocks': False, 'name': name, 'value': value,
+            'unit': unit, 'published': published, 'source': source, 'input': inp,
+            'status': status, 'status_words': RULE_STATUS_WORDS[status],
+            'sentence': sentence}
+
+
+def _window(v, lo, hi, tol=1e-12):
+    return RULE_INSIDE if lo - tol <= v <= hi + tol else RULE_OUTSIDE
+
+
+def doubled_rule_rows(src, temper, inputs=None):
+    """The rule rows of a doubled pass (``src``: the pass with gauges PER SHEET, its width and
+    exit speed; ``temper``: ``material.temper``; ``inputs``: the validated
+    ``setup_check.doubled_inputs`` or None). Each row: rule id, ``kind`` 'RULE', ``blocks``
+    False, the value with its unit, the published window, the source with its read level, the
+    input key where one is needed, the status (``RULE_STATUSES``) in words and a plain
+    sentence. Reference practice only: never a block, a count or a headline (SPEC29 O20)."""
+    inputs = inputs or {}
+    h0, h1 = src['entry_thickness_m'], src['exit_thickness_m']
+    rows = []
+    red = (h0 - h1) / h0
+    # reduction against the hard-pack rule [LG-CN45B EX]
+    cls = temper_class(temper)
+    if cls == 'hard':
+        st = RULE_INSIDE if red <= HARD_PACK_REDUCTION_MAX + 1e-12 else RULE_OUTSIDE
+        s = (f'Reduction of the doubled pass {red:.0%} against at most 50 % for a hard pack '
+             f'(temper {temper}) [LG-CN45B EX]: {RULE_STATUS_WORDS[st]}.')
+    else:
+        st = RULE_NOT_APPLICABLE
+        s = (f'Reduction of the doubled pass {red:.0%}: the rule "at most 50 %" is published '
+             f'for a hard pack (H18, H19) [LG-CN45B EX]; the temper entered is '
+             f'{temper or "not given"}.')
+    rows.append(_rule('reduction_hard_pack', 'reduction, hard pack', st, s, value=red,
+                      unit='fraction', published={'high': HARD_PACK_REDUCTION_MAX},
+                      source='LG-CN45B EX'))
+    lo, hi = PUBLISHED_DOUBLED_REDUCTION
+    st = _window(red, lo, hi)
+    rows.append(_rule('reduction_published', 'reduction, published records', st,
+                      f'Reduction of the doubled pass {red:.0%} against the 50 to 62 % of the '
+                      f'published doubled passes: {RULE_STATUS_WORDS[st]} [TF Part 3.1].',
+                      value=red, unit='fraction', published={'low': lo, 'high': hi},
+                      source=RECORDS_TF31))
+    # speed
+    v = src.get('exit_speed_m_s')
+    lo, hi = PUBLISHED_DOUBLED_SPEED_M_MIN
+    if v is None:
+        rows.append(_rule('speed', 'exit speed', RULE_NEEDS_INPUT,
+                          'Speed of the doubled pass: not entered; the published doubled passes '
+                          'run at 350 to 750 m/min, slower than the single-sheet passes before '
+                          'them [TF Part 3.1].', unit='m/min',
+                          published={'low': lo, 'high': hi}, source=RECORDS_TF31,
+                          inp='exit_speed_m_s of the doubled pass'))
+    else:
+        vm = v * 60.0
+        st = _window(vm, lo, hi)
+        rows.append(_rule('speed', 'exit speed', st,
+                          f'Exit speed of the doubled pass {vm:.0f} m/min against the 350 to 750 '
+                          f'm/min of the published doubled passes: {RULE_STATUS_WORDS[st]}; '
+                          'they run slower than the single-sheet passes before them to keep the '
+                          'tension and the edges under control [TF Part 3.1; TF-EP136 EX].',
+                          value=vm, unit='m/min', published={'low': lo, 'high': hi},
+                          source=RECORDS_TF31))
+    # finishing roll roughness
+    lo, hi = FINISHING_ROLL_RA_M
+    ra = inputs.get('finishing_roll_ra_m')
+    pub = {'low': lo, 'high': hi, 'gauge_per_sheet_up_to_m': FINISHING_RA_GAUGE_M}
+    src_ra = ('TF Part 3.1: PQF-CN102, TF-CN1048, TF-CN2016, TF-CN2022, TF-CN1028 EX; one patent '
+              'used 0.09 µm at 2 x 4.5 µm, LG-CN45B EX')
+    if h1 > FINISHING_RA_GAUGE_M + GAUGE_TOL_M:
+        rows.append(_rule('finishing_roll_roughness', 'finishing work roll roughness',
+                          RULE_NOT_APPLICABLE,
+                          f'Finishing work roll {RA_WORDS}: the published 0.03 to 0.06 µm is for '
+                          f'6.5 µm per sheet and thinner; this pass ends at {_um(h1)} per sheet '
+                          '[TF Part 3.1].', value=ra, unit='m', published=pub, source=src_ra,
+                          inp='setup_check.doubled_inputs.finishing_roll_ra_m'))
+    elif ra is None:
+        rows.append(_rule('finishing_roll_roughness', 'finishing work roll roughness',
+                          RULE_NEEDS_INPUT,
+                          f'Finishing work roll {RA_WORDS}: not entered; the published doubled '
+                          'passes of 6.5 µm per sheet and thinner use 0.03 to 0.06 µm, the '
+                          'smoothest rolls of the route (one patent used 0.09 µm at 2 x 4.5 µm) '
+                          '[TF Part 3.1; LG-CN45B EX].', unit='m', published=pub, source=src_ra,
+                          inp='setup_check.doubled_inputs.finishing_roll_ra_m'))
+    else:
+        st = _window(ra, lo, hi, 1e-15)
+        rows.append(_rule('finishing_roll_roughness', 'finishing work roll roughness', st,
+                          f'Finishing work roll {RA_WORDS} {ra * 1e6:.3g} µm against the 0.03 to '
+                          f'0.06 µm of the published doubled passes of 6.5 µm per sheet and '
+                          f'thinner: {RULE_STATUS_WORDS[st]} (one patent used 0.09 µm at 2 x 4.5 '
+                          'µm) [TF Part 3.1; LG-CN45B EX].', value=ra, unit='m', published=pub,
+                          source=src_ra, inp='setup_check.doubled_inputs.finishing_roll_ra_m'))
+    # mismatch of the two entry gauges
+    pe = inputs.get('partner_sheet_entry_thickness_m')
+    src_mm = 'TF-EP136 EX'
+    if pe is None:
+        rows.append(_rule('entry_gauge_mismatch', 'mismatch of the two entry gauges',
+                          RULE_NEEDS_INPUT,
+                          'Mismatch of the two entry gauges: the other sheet\'s entry gauge is '
+                          'not entered; a mismatch of gauge or flatness between the two sheets '
+                          'can make them slip on each other or buckle, more so the thinner the '
+                          'sheets; no published limit [TF-EP136 EX].', unit='fraction',
+                          source=src_mm,
+                          inp='setup_check.doubled_inputs.partner_sheet_entry_thickness_m'))
+    else:
+        mm = abs(pe - h0) / min(pe, h0)
+        rows.append(_rule('entry_gauge_mismatch', 'mismatch of the two entry gauges',
+                          RULE_NO_LIMIT,
+                          f'The two sheets enter at {_um(h0)} and {_um(pe)}, a mismatch of '
+                          f'{mm:.0%} of the thinner; a mismatch of gauge or flatness between the '
+                          'two sheets can make them slip on each other or buckle, more so the '
+                          'thinner the sheets; no published limit [TF-EP136 EX].', value=mm,
+                          unit='fraction', source=src_mm,
+                          inp='setup_check.doubled_inputs.partner_sheet_entry_thickness_m'))
+    # partner sheet of a 4.5 µm sheet
+    px = inputs.get('partner_sheet_exit_thickness_m')
+    pub = {'high': PARTNER_SHEET_MAX_M, 'thinner_sheet_up_to_m': PARTNER_RULE_UP_TO_M}
+    src_p = 'TF-CN2022 EX (LG Part 3.2)'
+    key = 'setup_check.doubled_inputs.partner_sheet_exit_thickness_m'
+    thin = h1 if px is None else min(h1, px)
+    if thin > PARTNER_RULE_UP_TO_M + GAUGE_TOL_M:
+        rows.append(_rule('partner_sheet', 'partner sheet of a 4.5 µm sheet', RULE_NOT_APPLICABLE,
+                          f'Partner sheet: the published "at most 6.5 µm" is for the partner of '
+                          f'a 4.5 µm sheet; the thinner sheet here ends at {_um(thin)} '
+                          '[TF-CN2022 EX].', value=px, unit='m', published=pub, source=src_p,
+                          inp=key))
+    elif px is None:
+        rows.append(_rule('partner_sheet', 'partner sheet of a 4.5 µm sheet', RULE_NEEDS_INPUT,
+                          'Partner sheet: the other sheet\'s exit gauge is not entered; one '
+                          'patent rolls 4.5 µm sheets against a partner of at most 6.5 µm: with a '
+                          'thicker partner the pinholes multiply, breaks rise and slitting gets '
+                          'hard [TF-CN2022 EX].', unit='m', published=pub, source=src_p,
+                          inp=key))
+    else:
+        thick = max(h1, px)
+        st = RULE_INSIDE if thick <= PARTNER_SHEET_MAX_M + GAUGE_TOL_M else RULE_OUTSIDE
+        rows.append(_rule('partner_sheet', 'partner sheet of a 4.5 µm sheet', st,
+                          f'Partner sheet {_um(thick)} beside a sheet of {_um(thin)} against at '
+                          f'most 6.5 µm: {RULE_STATUS_WORDS[st]}; with a thicker partner the '
+                          'pinholes multiply, breaks rise and slitting gets hard [TF-CN2022 EX].',
+                          value=thick, unit='m', published=pub, source=src_p, inp=key))
+    # number of sheets
+    n = inputs.get('sheets')
+    if n is not None and n > 2:
+        rows.append(_rule('sheets', 'number of sheets', RULE_REFUSED, MORE_THAN_TWO_SENTENCE,
+                          value=n, unit='sheets', source='LG Part 5.1',
+                          inp='setup_check.doubled_inputs.sheets'))
+    else:
+        rows.append(_rule('sheets', 'number of sheets', RULE_INSIDE,
+                          'Two sheets in one roll gap: a doubled pass'
+                          + (' (as entered).' if n == 2 else ' (the meaning of "doubled"; enter '
+                             'the number of sheets if more).')
+                          + ' More than two is refused as not modelled (LG Part 5.1).',
+                          value=2, unit='sheets', source='LG Part 5.1',
+                          inp='setup_check.doubled_inputs.sheets'))
+    # width at 4.5 µm per sheet
+    w = src.get('width_m')
+    pub = {'standard_high': WIDTH_STANDARD_MAX_M, 'vendor_high': WIDTH_VENDOR_MAX_M,
+           'gauge_per_sheet_below_m': WIDTH_RULE_BELOW_M}
+    src_w = 'LG-GB22642 EX, LG-CHAL VP (LG Parts 3.1, 5.1)'
+    if thin >= WIDTH_RULE_BELOW_M - GAUGE_TOL_M:
+        rows.append(_rule('width', 'width at 4.5 µm per sheet', RULE_NOT_APPLICABLE,
+                          f'Width: the published widths of 1050 to 1350 mm are for 4.5 µm per '
+                          f'sheet; this pass ends at {_um(thin)} per sheet, and at 5 µm a width of '
+                          '1695 mm is published [LG-GB22642 EX, LG-CHAL VP, LG-NEWS26 VP].',
+                          value=w, unit='m', published=pub, source=src_w))
+    elif w is None:
+        rows.append(_rule('width', 'width at 4.5 µm per sheet', RULE_NEEDS_INPUT,
+                          'Width: not entered; at 4.5 µm per sheet the published widths end at '
+                          '1050 mm (the standard) to 1350 mm (vendor pages) [LG-GB22642 EX, '
+                          'LG-CHAL VP].', unit='m', published=pub, source=src_w,
+                          inp='width_m of the doubled pass'))
+    else:
+        st = RULE_INSIDE if w <= WIDTH_VENDOR_MAX_M + 1e-12 else RULE_OUTSIDE
+        where = ('within the standard\'s 1050 mm' if w <= WIDTH_STANDARD_MAX_M + 1e-12 else
+                 'above the standard\'s 1050 mm, within the vendors\' 1350 mm'
+                 if st == RULE_INSIDE else 'wider than any published pack at this gauge')
+        rows.append(_rule('width', 'width at 4.5 µm per sheet', st,
+                          f'Width {w * 1e3:.0f} mm at {_um(thin)} per sheet: {where} '
+                          f'[LG-GB22642 EX, LG-CHAL VP]; {RULE_STATUS_WORDS[st]}.',
+                          value=w, unit='m', published=pub, source=src_w))
+    # matt side roughness, a reference
+    lo, hi = MATT_RA_REFERENCE_M
+    rows.append(_rule('matt_side_roughness', 'matt side roughness', RULE_REFERENCE,
+                      f'Matt side {RA_WORDS}: 0.45 to 0.62 µm measured on doubled packs at 10 to '
+                      '18 µm per sheet, against 0.24 to 0.25 µm on the bright side '
+                      '[TF-EP136 EX]; a published level, not compared: the tool does not predict '
+                      'the matt side.', published={'low': lo, 'high': hi},
+                      source='TF-EP136 EX'))
+    return rows
+
+
+def doubled_rules(src, temper, inputs=None):
+    """The rule rows with their flag (``DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE`` when any row is
+    outside published practice), the basis and the provenance of the entered inputs."""
+    rows = doubled_rule_rows(src, temper, inputs)
+    out = {'rows': rows, 'basis': DOUBLED_RULES_BASIS,
+           'inputs_provenance': (inputs or {}).get('provenance'),
+           'flags': [RULE_FLAG] if any(r['status'] == RULE_OUTSIDE for r in rows) else []}
+    out['flag_sentences'] = {f: DOUBLED_RULE_FLAGS[f] for f in out['flags']}
+    return out

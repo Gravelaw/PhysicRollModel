@@ -13682,6 +13682,33 @@
     "not_supplied": false,
     "note": "Rule checks against published limits: no model, no score; neither rule touches an evidence item or a hypothesis.",
     "pinholes": {
+      "context": {
+        "items": [
+          {
+            "read_status": "excerpt",
+            "sources": [
+              "TM-LB15"
+            ],
+            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
+            "topic": "",
+            "use": "context only, not used by the rule",
+            "values": []
+          },
+          {
+            "applies_to": "battery pouch foil of about 40 \u00b5m (alloy 8021), not thin foil",
+            "read_note": "full text read as a text copy in research step N.R8 (SPEC29)",
+            "read_status": "FT, text copy",
+            "sources": [
+              "TM-LB15"
+            ],
+            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
+            "topic": "pouch_foil",
+            "use": "context only, not used by the rule"
+          }
+        ],
+        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
+        "use": "context only, not used by the rule"
+      },
       "final_gauge": {
         "basis": "smallest exit gauge of the pass list",
         "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",

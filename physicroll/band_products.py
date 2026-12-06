@@ -7630,6 +7630,30 @@ PINHOLE_CONTEXT = (
        'the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, '
        'not used by the rule.', 'TM-LB15'),
 )
+# SPEC29 package 14 (A1, research step N.R8 done): what the full paper of TM-LB15 says, read as a
+# text copy (literature-reread-steps.md section 5): context for pouch foil of about 40 µm, never
+# a rule or a count for thin foil. The "55 to 83 µm" of an earlier digest is one inclusion of
+# 55 x 83 µm. Not in PINHOLE_CONTEXT, whose text and tag stay as they were.
+PINHOLE_POUCH_FOIL_CONTEXT = {
+    'source': 'TM-LB15', 'read_tag': 'FT, text copy',
+    'read_note': 'full text read as a text copy in research step N.R8 (SPEC29)',
+    'applies_to': 'battery pouch foil of about 40 µm (alloy 8021), not thin foil',
+    'text': ('On 40 µm pouch foil (alloy 8021) the same study saw holes started by a silica '
+             'particle of about 10 µm, a filter-aid particle of about 32 µm and melt inclusions '
+             'of 55 x 83 µm and 61 x 71 µm, while iron-bearing particles of 2 to 3 µm did not '
+             'perforate; one plant\'s counts fell from 70 to under 18 per 10 000 m² with a '
+             'second melt filter, then to under 1 per 10 000 m². These are counts for 40 µm '
+             'foil, not for thin foil.')}
+# a measured count at 6.35 µm, shown at a final gauge of 6 to 7 µm only [PK-S3 FT, read in full
+# in literature-second-pass.md]; a reference, not a limit and not a prediction
+PINHOLE_REFERENCE_COUNT = {
+    'source': 'PK-S3', 'read_tag': 'FT',
+    'read_note': 'read in full in the second literature pass (literature-second-pass.md)',
+    'gauge_m': 6.35e-6, 'shown_from_m': 6e-6, 'shown_to_m': 7e-6,
+    'count_per_m2': 1000.0,
+    'text': ('About 10 pinholes per dm² (1000 per m²) were counted on 6.35 µm foil of '
+             'twin-roll-cast alloy 8079, holes about 1 µm across: one measured route, a '
+             'reference, not a limit.')}
 
 _ONSET_CONDITION_LB6 = ('as-rolled 50 µm foil of an industrial route without intermediate '
                         'anneal (1050, 1200, 8079, 8021); the heating rate and time of the test '

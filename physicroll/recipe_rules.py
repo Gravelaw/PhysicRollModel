@@ -320,6 +320,33 @@ def standards_for(case, entered):
     return [], NO_TABLE, f'material.product {pid}'
 
 
+PINHOLE_CONTEXT_USE = 'context only, not used by the rule'
+
+
+def pinhole_context(gauge_m):
+    """The context of the pinhole rule at a final gauge (SPEC29 package 14): the repository's
+    particle statement (``band_products.PINHOLE_CONTEXT``, TM-LB15, unchanged), what the full
+    paper adds for 40 µm pouch foil (research step N.R8, context for that foil only) and, at a
+    final gauge of 6 to 7 µm, the measured count at 6.35 µm [PK-S3 FT]. Never used by the rule:
+    no status, no flag, nothing compared."""
+    items = [dict(s.to_dict(), use=PINHOLE_CONTEXT_USE) for s in bpr.PINHOLE_CONTEXT]
+    pc = bpr.PINHOLE_POUCH_FOIL_CONTEXT
+    items.append({'topic': 'pouch_foil', 'text': pc['text'], 'sources': [pc['source']],
+                  'read_status': pc['read_tag'], 'read_note': pc['read_note'],
+                  'applies_to': pc['applies_to'],
+                  'use': PINHOLE_CONTEXT_USE})
+    rc = bpr.PINHOLE_REFERENCE_COUNT
+    if rc['shown_from_m'] - GAUGE_TOL_M <= gauge_m <= rc['shown_to_m'] + GAUGE_TOL_M:
+        items.append({'topic': 'reference_count', 'text': rc['text'], 'sources': [rc['source']],
+                      'read_status': rc['read_tag'], 'read_note': rc['read_note'],
+                      'gauge_m': rc['gauge_m'],
+                      'count_per_m2': rc['count_per_m2'], 'use': 'reference, not a limit'})
+    words = ' '.join(f'{x["text"]} [{", ".join(x["sources"])}; {x["read_status"]}]'
+                     for x in items)
+    return {'use': PINHOLE_CONTEXT_USE, 'items': items,
+            'sentence': 'Context, not used by the rule: ' + words}
+
+
 def pinholes(case, rc):
     stds, status, basis = standards_for(case, rc['pinhole_standard'])
     h, gb = final_gauge(case, rc['final_gauge_m'])
@@ -336,6 +363,8 @@ def pinholes(case, rc):
             'band': None if band is None else {'low_m': band['low_m'], 'high_m': band['high_m'],
                                                'label': band['label']},
             'uncovered': list(t['uncovered']), 'rows': rows})
+    if stds:     # SPEC29 package 14 (added key): context, never used by the rule
+        out['context'] = pinhole_context(h)
     if status == NO_PRODUCT:
         out['sentence'] = ('No pinhole limit looked up: no product is entered '
                            '(material.product) and no standard either '

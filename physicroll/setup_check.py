@@ -70,7 +70,7 @@ from . import thin_gauge
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
-        'sensitivity', 'along_coil', 'provenance', 'recipe')
+        'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs')
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -224,6 +224,9 @@ def validate(section, case):
     if section.get('recipe') is not None:
         from . import recipe_search
         out['recipe'] = recipe_search.validate(section['recipe'], case)
+    # SPEC29 package 14: the inputs of the doubled-pass rules, kept only when entered (R3)
+    if section.get('doubled_inputs') is not None:
+        out['doubled_inputs'] = thin_gauge.validate_doubled_inputs(section['doubled_inputs'])
     return out
 
 
@@ -3870,8 +3873,10 @@ def doubled_pass_block(case, last, doubled_from):
     the wrinkle rule, the pinhole tables at the sheet's gauge). Not the headline, not in the
     counts; an error is the block's FAILED status (L6)."""
     try:
+        inputs = (case.get('setup_check') or {}).get('doubled_inputs')
+        sheets = (inputs or {}).get('sheets') or 2
         est = thin_gauge.one_strip(case, last['src'], 'doubled', label=last['label'],
-                                   kind_from=doubled_from or 'not entered')
+                                   kind_from=doubled_from or 'not entered', sheets=sheets)
         lim = case.get('mill_limits') or {}
         src_words = 'the mill limits you entered (mill_limits)'
         nu = est.get('not_used_reason')
@@ -3896,6 +3901,7 @@ def doubled_pass_block(case, last, doubled_from):
                          'is the pack\'s tension as a stress (the split between the sheets is '
                          'not modelled).')}]
         stds, st_status, basis = recipe_rules.standards_for(case, None)
+        rules = thin_gauge.doubled_rules(last['src'], case['material'].get('temper'), inputs)
         tables = {t['standard']: t for t in bpr.PINHOLE_LIMITS}
         pin = []
         for sname in stds:
@@ -3908,8 +3914,10 @@ def doubled_pass_block(case, last, doubled_from):
                 'last_pass_doubled_from': doubled_from, 'estimate': est,
                 'limit_rows': rows, 'per_sheet_rows': per_sheet,
                 'not_built': list(DOUBLED_NOT_BUILT),
+                # SPEC29 package 14: published practice of the doubled pass, marks only (O20)
+                'rules': rules,
                 'headline': False, 'counted': False,
-                'flags': [thin_gauge.ESTIMATE_FLAG],
+                'flags': [thin_gauge.ESTIMATE_FLAG] + rules['flags'],
                 'sentence': DOUBLED_BLOCK_SENTENCE + ' ' + est['sentence']}
     except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
         return {'status': 'FAILED', 'not_supplied': False,

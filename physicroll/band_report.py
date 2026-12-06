@@ -4330,6 +4330,9 @@ def _recipe_block(r):
     if prow:
         out.append(_table(('standard', 'grade', 'gauge band', 'maximum per m²', 'status',
                            'source', 'what it means'), prow, 'wrapall'))
+    ctx = pn.get('context')
+    if isinstance(ctx, dict) and ctx.get('sentence'):     # SPEC29 package 14: context only
+        out.append(f'<p class="note">{_e(ctx["sentence"])}</p>')
     out.append('<h3>What the sources do not give</h3>')
     out.append(_ul([_e(t) for t in rc.get('missing') or []]))
     flags = rc.get('flags') or []
@@ -5116,7 +5119,19 @@ def _doubled_pass_part(d):
             + ('<p>Per sheet, without a roll gap:</p>' + _ul(sheet) if sheet else '')
             + ('<p class="note">Not built here: ' + _e('; '.join(d.get('not_built') or []))
                + '.</p>' if d.get('not_built') else '')
+            + _doubled_rules_part(d.get('rules'))
             + '</details>')
+
+
+def _doubled_rules_part(rules):
+    """SPEC29 package 14: the rule rows of the doubled pass (published practice; marks, never
+    blocks); '' without them."""
+    if not isinstance(rules, dict) or not rules.get('rows'):
+        return ''
+    rows = [[_e(x.get('name') or ''), _e(x.get('status_words') or ''),
+             _e(x.get('sentence') or '')] for x in rules['rows']]
+    return ('<p>Published practice of the doubled pass (rules that mark and never block):</p>'
+            + _table(('rule', 'status', 'what it means'), rows, 'wrapall'))
 
 
 # ============================================================================== along the coil
