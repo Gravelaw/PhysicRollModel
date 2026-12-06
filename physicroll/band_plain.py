@@ -8918,7 +8918,7 @@ def _phase2_cards(views):
                    'no_authority': v['no_authority']},
                   {'title': 'time', 'unit': 's'}, {'title': 'valve', 'unit': None,
                                                    'categories': True},
-                  [_mk('level', 'valve level (pale = closed, dark = open)', 'bar', 'solid',
+                  [_mk('level', 'valve level (the fuller the colour, the more open)', 'bar', 'solid',
                        'blue'),
                    _mk('error', 'largest zone error, I-units', 'line', 'solid', 'orange')]),
             [x for x in (v['no_authority_text'],) if x]

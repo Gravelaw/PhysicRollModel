@@ -642,8 +642,9 @@ STRIP_EDGES_JS = """(id) => {
   const el = document.querySelector('.ecchart[data-chart-id="' + id + '"]'), inst = echarts.getInstanceByDom(el);
   const sv = document.querySelector('.result svg[data-barrel]'), rs = sv.getBoundingClientRect(), k = rs.width / sv.viewBox.baseVal.width;
   const ml = +sv.getAttribute('data-ml'), sx = +sv.getAttribute('data-sx'), edge = +sv.getAttribute('data-edge'), w = +sv.getAttribute('data-width');
-  const re = el.getBoundingClientRect(), o = inst.getOption(), sw = o.xAxis[0].axisLabel.customValues[1];
-  return {strip: [rs.left + (ml + edge * sx) * k, rs.left + (ml + (edge + w) * sx) * k],
+  const re = el.getBoundingClientRect(), o = inst.getOption(), sw = w * 1000;
+  const ruler = [...sv.querySelectorAll('text.softtext')].map(t => t.textContent).filter(t => /^\\d+$/.test(t)).map(Number);
+  return {ruler: ruler, labels: o.xAxis[0].axisLabel.customValues, strip: [rs.left + (ml + edge * sx) * k, rs.left + (ml + (edge + w) * sx) * k],
           chart: [re.left + inst.convertToPixel({xAxisIndex: 0}, 0), re.left + inst.convertToPixel({xAxisIndex: 0}, sw)]}; }"""
 
 
@@ -669,6 +670,8 @@ class WidthAndTimeCardsTest(ChartCase):
                         e = page.evaluate(STRIP_EDGES_JS, cid)
                         for a, b in zip(e['strip'], e['chart']):
                             self.assertLessEqual(abs(a - b), 1.0, (cid, e))
+                        # the same numbers along the width as the drawing's ruler at this size
+                        self.assertEqual(e['labels'], e['ruler'], (cid, e))
                     page.context.close()
                     self.contexts.remove(page.context)
 

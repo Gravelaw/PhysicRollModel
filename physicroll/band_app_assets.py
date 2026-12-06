@@ -6090,7 +6090,7 @@ APP_JS = r''''use strict';
     var ys = [];
     var ylo = ya && isNum(ya.min) ? ya.min : null, yhi = ya && isNum(ya.max) ? ya.max : null;
     var xlo = isNum(xa.min) ? xa.min : null, xhi = isNum(xa.max) ? xa.max : null;
-    var endLabs = [];
+    var endLabs = [], wlNames = [];
     // the proposed passes: room below the last gauge for its step's words
     if (shape === 'recipe' && isNum(ylo)) { ylo = ylo / 1.5; }
     var logPy = function (v) { return grid.top + plotH * (1 - (Math.log(v) - Math.log(ylo)) / ((Math.log(yhi) - Math.log(ylo)) || 1)); };
@@ -6140,8 +6140,8 @@ APP_JS = r''''use strict';
           var dots = dictWith(dictWith(base, {id: 's:' + s.id + ':pts', type: 'scatter', data: data}), sym);
           if (src0.type === 'width_lines') {
             // the line's name beside its marked point (today's chart names its lines there)
-            var q0 = pts[0], right = isNum(q0.x) && isNum(xhi) && (q0.x - xlo) / ((xhi - xlo) || 1) > 0.7;
-            dots.label = {show: true, position: right ? 'left' : 'right', distance: 8, offset: [0, k ? 14 : -10], formatter: '{n|' + s.label + '}', rich: {n: {color: col, fontSize: 12, fontWeight: 600}}};
+            // (placed once the y range is known: clear of every line and of the other names)
+            wlNames.push({dots: dots, q: pts[0], text: s.label, col: col});
           }
           if (src0.type === 'width_band') {
             dots.data = data.map(function (o, i) { var f = pts[i].fill; return dictWith(o, {itemStyle: {color: f === 'open' ? T.card : col, borderColor: col, borderWidth: 2}}); });
@@ -6231,6 +6231,8 @@ APP_JS = r''''use strict';
     if (xa.log && !xCat) { xAxis.axisLabel = dictWith(A.axisLabel, {formatter: function (v) { return sig(v, 1); }}); xAxis.min = null; xAxis.max = null; }
     if (shape === 'tail') { xAxis.interval = 25; }
     if (mag || xa.log) { xAxis.logBase = 10; }
+    if (wlNames.length) { ecPlaceNames(wlNames, d, box, {left: grid.left, top: grid.top, w: plotW, h: Math.max(40, H - grid.top - grid.bottom),
+      x0: box.o.xmin !== undefined ? box.o.xmin : xlo, x1: box.o.xmax !== undefined ? box.o.xmax : xhi, y0: ylo, y1: yhi}); }
     var yName = ya ? ecAxisWords(ya) : '';
     var yAxis = [dictWith(A, {type: yCat ? 'category' : ya && ya.log ? 'log' : 'value', name: yCat ? '' : yName, nameLocation: 'end', nameGap: d.phases && d.phases.length || shape === 'step' && (d.references || []).length ? 32 : 12,
       nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -50]}, min: yCat ? null : ylo, max: yCat ? null : yhi, scale: false})];
@@ -6247,12 +6249,17 @@ APP_JS = r''''use strict';
     }
     if (!yCat) { yAxis[0].axisLabel = dictWith(yAxis[0].axisLabel, {showMaxLabel: false, showMinLabel: shape === 'cycle' ? false : null}); }
     if (wid) {
-      yAxis[0].axisLabel = dictWith(yAxis[0].axisLabel, {inside: true, verticalAlign: 'bottom', padding: [0, 0, 2, 2], showMinLabel: false}); yAxis[0].axisTick = {show: false}; yAxis[0].splitNumber = 4;
+      // (the numbers drawn over the plot's marks on the card's colour, so a band, a bar or a
+      // limit line never covers a digit)
+      yAxis[0].axisLabel = dictWith(yAxis[0].axisLabel, {inside: true, verticalAlign: 'bottom', padding: [0, 2, 1, 2], backgroundColor: T.card, showMinLabel: false}); yAxis[0].axisTick = {show: false}; yAxis[0].splitNumber = 4; yAxis[0].z = 6;
       if (grid.left < 6) { yAxis[0].nameTextStyle.padding = [0, 0, 0, 2]; }   // the barrel starts at or left of the box
       var sw = (xa.strip || [0, 0])[1];
       xAxis.splitLine = {show: false};
-      xAxis.axisLabel = dictWith(A.axisLabel, {customValues: [0, sw], hideOverlap: false, showMinLabel: true, showMaxLabel: true, formatter: function (v) { return Math.round(v).toLocaleString('en-GB'); }});
-      xAxis.axisTick = {customValues: [0, sw], lineStyle: {color: T.soft}};
+      // the strip drawing's ruler at this size: the same step and the same numbers (03_drawings)
+      var ppm = ctx.strip ? ctx.strip.ppm : plotW / ((sw || 1)), step = [50, 100, 200, 250, 500].filter(function (st) { return st * ppm >= 28; })[0] || 500, tks = [], tls = [];
+      for (var tt = 0; tt <= sw + 0.1; tt += step) { tks.push(tt); if (tt % (step * 2) === 0 || step * ppm >= 55) { tls.push(tt); } }
+      xAxis.axisLabel = dictWith(A.axisLabel, {customValues: tls, hideOverlap: false, showMinLabel: true, showMaxLabel: true, formatter: function (v) { return String(Math.round(v)); }});
+      xAxis.axisTick = {customValues: tks, lineStyle: {color: T.soft}};
       // the strip, shaded across the plot (as on the hand-drawn chart); not where a shaded band
       // between two lines is the chart's own fill (it would vanish into the strip's shade)
       if (!(d.references || []).some(function (r) { return r.between; })) series.push({type: 'line', id: 'aux:strip', data: [], silent: true, symbol: 'none', z: 0, tooltip: {show: false},
@@ -6393,6 +6400,42 @@ APP_JS = r''''use strict';
       var y = Math.min(a[1], b[1]), h = Math.max(1, Math.abs(a[1] - b[1]));
       return {type: 'rect', shape: {x: x, y: y, width: w, height: h}, style: open ? {fill: T.card, stroke: col, lineWidth: 2} : {fill: col}};
     };
+  }
+  // the names of the lines of a width chart beside their marked points: the first place around
+  // the point (right or left, above or below, near or a little farther) that no line crosses and
+  // no other name takes; pixels from the plot box and the axis ranges
+  function ecPlaceNames(names, d, box, g) {
+    if (!names.every(function (n) { return n.q && isNum(n.q.x) && isNum(n.q.y); }) || !isNum(g.x0) || !isNum(g.x1) || !isNum(g.y0) || !isNum(g.y1)) { return; }
+    var px = function (x) { return g.left + g.w * (x - g.x0) / ((g.x1 - g.x0) || 1); }, py = function (y) { return g.top + g.h * (1 - (y - g.y0) / ((g.y1 - g.y0) || 1)); };
+    var lines = d.series.map(function (s) { return (ecDense(box, s) || ecPts(box, s).map(function (q) { return [q.x, q.y]; })).filter(function (p) { return isNum(p[0]) && isNum(p[1]); }).map(function (p) { return [px(p[0]), py(p[1])]; }); });
+    var segHits = function (r, a, b) {   // a segment against a box: sampled every 2 px
+      var n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / 2));
+      for (var i = 0; i <= n; i++) { var x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) { return true; } }
+      return false;
+    };
+    var taken = [];
+    names.forEach(function (n) {
+      var P = [px(n.q.x), py(n.q.y)], tw = n.text.length * 6.6 + 4, th = 15, best = null;
+      var cand = [];
+      [8, 20, 36, 60].forEach(function (dx) { [-6, 6, -20, 20, -36, 36].forEach(function (dy) { cand.push([dx, dy], [-dx, dy]); }); });
+      cand.forEach(function (o) {
+        var L = o[0] > 0 ? P[0] + o[0] : P[0] + o[0] - tw, Tp = o[1] < 0 ? P[1] + o[1] - th : P[1] + o[1], r = [L, Tp, L + tw, Tp + th];
+        if (r[0] < g.left + 2 || r[2] > g.left + g.w - 2 || r[1] < g.top + 2 || r[3] > g.top + g.h - 2) { return; }
+        var hits = 0, rr = [r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3];
+        lines.forEach(function (l) { for (var i = 1; i < l.length; i++) { if (segHits(rr, l[i - 1], l[i])) { hits++; break; } } });
+        // (nor beside another line's marked point, where it would read as that line's name)
+        var dist = function (X) { var dx = Math.max(r[0] - X[0], 0, X[0] - r[2]), dy = Math.max(r[1] - X[1], 0, X[1] - r[3]); return Math.sqrt(dx * dx + dy * dy); };
+        names.forEach(function (m) { if (m !== n && dist([px(m.q.x), py(m.q.y)]) < dist(P) + 10) { hits++; } });
+        taken.forEach(function (t) { if (r[0] < t[2] + 4 && r[2] > t[0] - 4 && r[1] < t[3] + 2 && r[3] > t[1] - 2) { hits += 2; } });
+        if (!best || hits < best.hits) { best = {hits: hits, r: r}; }   // (the nearest clear place: the candidates go outward)
+      });
+      if (!best) { return; }
+      taken.push(best.r);
+      // a label's position: from the top left of the mark's own box (8 px)
+      n.dots.data = n.dots.data.map(function (o, i) {
+        return i ? o : dictWith(o, {label: {show: true, position: [best.r[0] - (P[0] - 4), best.r[1] - (P[1] - 4)], align: 'left', verticalAlign: 'top', color: n.col, fontSize: 12, fontWeight: 600, formatter: '{n|' + n.text + '}', rich: {n: {color: n.col, fontSize: 12, fontWeight: 600}}}});
+      });
+    });
   }
   function ecSpanItem(col, kind, off, T) {
     return function (params, api) {
@@ -6688,7 +6731,7 @@ APP_JS = r''''use strict';
     // (a chart narrower than the drawing, a card inside a card: the barrel's ends may lie outside
     // the chart box; the strip's edges are what must meet)
     if (w - left - right < 120) { return null; }
-    return {left: left, right: right, a: a, b: b};
+    return {left: left, right: right, a: a, b: b, ppm: sx / 1000};   // ppm: the drawing's own units per mm (its ruler's step)
   }
   function ecDraw(id, force) {
     var box = EC.box[id], el = document.querySelector(ecSel(id)), lib = ecLib();

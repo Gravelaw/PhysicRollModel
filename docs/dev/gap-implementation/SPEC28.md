@@ -1716,3 +1716,39 @@ the new one; the old functions and the three unit tests that cut on them stay un
 - **Known, to fix in step 3:** on the card types `bars` and `records` the name of the reference
   line sits on the axis numbers (clearly so at 390 px); in the proposed-passes chart a two-line
   step label can straddle a step line.
+
+**A10 (package 10, steps 3 to 5 as built; the package is complete), 2026-12-06.** Every trend
+and plot of the result pages is drawn by ECharts through the one adapter; the developer flag and
+the replaced drawing functions are gone, and a unit test greps the built script for every
+removed name. The page script went from 589,048 to about 544,000 bytes. Hand-drawn for good: the
+limits grid, the shortlist bars, the marks inside table cells, the strip and mill drawings, the
+"along the strip" picture and the pictograms (O24 and O25 stay open for the owner).
+
+- **Width charts** (`zones`, `width_lines`, `width_band`, the flatness-roll print block) take
+  their x scale from the strip drawing's own millimetre-to-pixel map, so both strip edges sit at
+  the same pixel on the drawing and on every chart (browser test, within 1 px, three worked
+  examples, both sizes), and they carry the drawing's ruler numbers. One pointer line is shared
+  by the charts and the drawing in both directions.
+- **Time and range charts.** `step_response`; `valve_map` as a custom series (one rectangle per
+  valve and constant-level span) over a second grid with the largest zone error on the same time
+  axis; `range` as a custom low-to-high bar per row with its points. The print-only blocks draw
+  through the adapter.
+- **Fixes after review:** the two collisions of A9; a `width_band` no longer shades the strip
+  (the band vanished into it); print-only charts do not use the strip geometry and carry a plain
+  key; width-chart labels are placed by the layer's own routine clear of every line; axis numbers
+  of the width charts are drawn above the marks on the card's colour; the valve map's key reads
+  "the fuller the colour, the more open", true in both themes.
+- **View-model changes beyond A9** (no new schema revision; texts and one control row): the text
+  under the speed timeline now says that Start and End show the start and the end magnified and
+  that paper prints them under the whole coil; the `zoom` control row names the card charts and
+  "Whole time"; the valve map's key sentence as above. `meta.chart_engine` is no longer sent;
+  the schema keeps the key so that stored runs stay valid.
+- **A result stored before chart descriptions existed** shows "This chart is not drawn for a
+  result stored by an earlier version of the app; the full report has it."
+- **Tests.** 73 browser tests (58 before the package); the unit tests of 10.6 replaced as named
+  there; `OldDrawingsRemovedTest` and `AdapterCoversCardTypesTest` added. Four card types have no
+  worked example (`bars`, `records`, `route_friction`, `cycle`); a fixture builds them with the
+  view-model's own card builder.
+- **The guide:** section 4.2 "Reading a chart"; the picture of the along-coil result retaken.
+- **Not done here, left to the end steps:** the other guide pictures were checked and show no
+  chart that changed.
