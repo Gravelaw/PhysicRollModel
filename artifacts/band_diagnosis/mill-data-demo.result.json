@@ -874,6 +874,33 @@
             "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN"
           ],
           "force_per_width_within_reported_range": true,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 1,
+            "force_per_width_n_m": 1536047.3999197013,
+            "gauge_class": "13_to_20_um",
+            "gauge_class_words": "13 to 20 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 1,
+              "four_sheets": 1
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "INSIDE_PRINTED_RECORDS",
+            "records": [
+              "TF-CN1207-before-last"
+            ],
+            "sentence": "Against the published force records: 1.54 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+            "span_n_m": [
+              1437500.0,
+              2916666.666666667
+            ],
+            "strip_exit_gauge_m": 1.8e-05,
+            "with_printed_width": 0
+          },
           "label": "F2 0.030->0.018 mm (plant pass 2, final)",
           "separating_force_per_width_n_m": 1536047.3999197013
         },
@@ -890,6 +917,27 @@
             "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN"
           ],
           "force_per_width_within_reported_range": false,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 0,
+            "force_per_width_n_m": 6187753.433178965,
+            "gauge_class": "10_to_13_um",
+            "gauge_class_words": "10 to 13 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 4
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "NO_RECORD_FOR_THIS_CLASS",
+            "records": [],
+            "sentence": "Against the published force records: 6.19 kN/mm: no printed record of single-sheet passes with a strip exit of 10 to 13 \u00b5m; in the same class 4 records of doubled passes, not compared.",
+            "span_n_m": null,
+            "strip_exit_gauge_m": 1.2e-05,
+            "with_printed_width": 0
+          },
           "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",
           "separating_force_per_width_n_m": 6187753.433178965
         }
@@ -12453,6 +12501,33 @@
         "exit_tension_pa": 42000000.0,
         "exit_thickness_m": 1.8e-05,
         "extended_domain_note": "roll bite from the extended domain (EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN): the critical speeds of this row are open-gap screening numbers, not predictions",
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 1,
+          "force_per_width_n_m": 1536047.3999197013,
+          "gauge_class": "13_to_20_um",
+          "gauge_class_words": "13 to 20 \u00b5m",
+          "kind": "single_sheet",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": null,
+          "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+          "other_kinds_in_class": {
+            "doubled": 1,
+            "four_sheets": 1
+          },
+          "per_barrel_lower_bounds": [],
+          "position": "INSIDE_PRINTED_RECORDS",
+          "records": [
+            "TF-CN1207-before-last"
+          ],
+          "sentence": "Against the published force records: 1.54 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+          "span_n_m": [
+            1437500.0,
+            2916666.666666667
+          ],
+          "strip_exit_gauge_m": 1.8e-05,
+          "with_printed_width": 0
+        },
         "forward_slip_fraction": 0.3078665799118516,
         "friction_coefficient": 0.03,
         "label": "F2 0.030->0.018 mm (plant pass 2, final)",
@@ -12559,6 +12634,27 @@
         "exit_tension_pa": 42000000.0,
         "exit_thickness_m": 1.2e-05,
         "extended_domain_note": "roll bite from the extended domain (REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN, EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN): the critical speeds of this row are open-gap screening numbers, not predictions",
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 0,
+          "force_per_width_n_m": 6187753.433178965,
+          "gauge_class": "10_to_13_um",
+          "gauge_class_words": "10 to 13 \u00b5m",
+          "kind": "single_sheet",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": null,
+          "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+          "other_kinds_in_class": {
+            "doubled": 4
+          },
+          "per_barrel_lower_bounds": [],
+          "position": "NO_RECORD_FOR_THIS_CLASS",
+          "records": [],
+          "sentence": "Against the published force records: 6.19 kN/mm: no printed record of single-sheet passes with a strip exit of 10 to 13 \u00b5m; in the same class 4 records of doubled passes, not compared.",
+          "span_n_m": null,
+          "strip_exit_gauge_m": 1.2e-05,
+          "with_printed_width": 0
+        },
         "forward_slip_fraction": 0.42185542006403387,
         "friction_coefficient": 0.03,
         "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",
@@ -20448,6 +20544,33 @@
           "exit_tension_pa": 42000000.0,
           "exit_thickness_m": 1.8e-05,
           "feedback_i_units": 10.064041704146826,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 1,
+            "force_per_width_n_m": 1536047.3999197013,
+            "gauge_class": "13_to_20_um",
+            "gauge_class_words": "13 to 20 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 1,
+              "four_sheets": 1
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "INSIDE_PRINTED_RECORDS",
+            "records": [
+              "TF-CN1207-before-last"
+            ],
+            "sentence": "Against the published force records: 1.54 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+            "span_n_m": [
+              1437500.0,
+              2916666.666666667
+            ],
+            "strip_exit_gauge_m": 1.8e-05,
+            "with_printed_width": 0
+          },
           "friction_coefficient": 0.03,
           "kernel_feedback_ratio_to_pointwise": 0.12507785596467824,
           "label": "F2 0.030->0.018 mm (plant pass 2, final)",
@@ -20567,6 +20690,27 @@
           "exit_tension_pa": 42000000.0,
           "exit_thickness_m": 1.2e-05,
           "feedback_i_units": 0.7789741784842206,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 0,
+            "force_per_width_n_m": 6187753.433178965,
+            "gauge_class": "10_to_13_um",
+            "gauge_class_words": "10 to 13 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 4
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "NO_RECORD_FOR_THIS_CLASS",
+            "records": [],
+            "sentence": "Against the published force records: 6.19 kN/mm: no printed record of single-sheet passes with a strip exit of 10 to 13 \u00b5m; in the same class 4 records of doubled passes, not compared.",
+            "span_n_m": null,
+            "strip_exit_gauge_m": 1.2e-05,
+            "with_printed_width": 0
+          },
           "friction_coefficient": 0.03,
           "kernel_feedback_ratio_to_pointwise": null,
           "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",

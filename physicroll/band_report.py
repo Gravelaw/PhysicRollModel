@@ -4018,6 +4018,7 @@ def _foil_block(r):
             + (f'<p class="warn"><strong>Extended roll-bite domain.</strong> '
                f'{_e(_get(fr, "extended_bite_domain", "text"))}</p>'
                if _get(fr, 'extended_bite_domain', 'text') else '')
+            + _force_records_lines(fr)
             + (f'<p class="warn"><strong>Below the roll-bite model floor.</strong> '
                f'{_e(_get(fr, "below_bite_model_floor", "text"))}</p>'
                if _get(fr, 'below_bite_model_floor', 'text') else '')
@@ -4028,6 +4029,19 @@ def _foil_block(r):
             f'<p><strong>Ask the plant.</strong> {_e(pq.get("text") or "")}</p>'
             '<p class="note">Flags: ' + _e(', '.join(fr.get('flags') or [])) + '. '
             + _e(' '.join(fr.get('limitations') or [])) + '</p></div>')
+
+
+def _force_records_lines(fr):
+    """SPEC29 package 3: one sentence per extended-domain pass the report marks not credible,
+    against the published force records of its gauge class (reference only; after the mark)."""
+    out = []
+    for x in _get(fr, 'extended_bite_domain', 'passes') or []:
+        rec = x.get('force_records') if isinstance(x, dict) else None
+        if x.get('bite_credibility') == NOT_CREDIBLE and isinstance(rec, dict):
+            out.append(f'<p class="note">{_e(x.get("label") or "")}: '
+                       f'{_e(rec.get("sentence") or "")} (Reference only; the mark above is '
+                       'unchanged.)</p>')
+    return ''.join(out)
 
 
 # ------------------------------------------------------------------------------ product check

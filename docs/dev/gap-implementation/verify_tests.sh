@@ -46,7 +46,7 @@ python -m unittest tests.test_band_event_position tests.test_band_material_selec
   tests.test_band_thermal_sensitivity tests.test_mill_dynamics \
   tests.test_band_stack_operating_state tests.test_setup_check tests.test_setup_check_targets \
   tests.test_setup_check_sensitivity tests.test_setup_check_speed tests.test_speed_law tests.test_setup_check_forces tests.test_route_friction_closure > "$S/f.txt" 2>&1 &
-(python -m unittest tests.test_thin_floors > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
+(python -m unittest tests.test_thin_floors tests.test_thin_force_records > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
 wait
 for f in a b c d e f; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
 python scripts/smoke.py > "$S/smoke.txt" 2>&1; echo "smoke exit $?"

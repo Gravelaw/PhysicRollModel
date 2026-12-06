@@ -3835,13 +3835,24 @@ def _apply_credibility(result, eff, bite, flags):
     """SPEC12 B, coordinator item 2: mark extended-domain bites whose force lies outside the
     reported battery-foil range, keep their rows and numbers, exclude them from the generated
     gauge-trend statement, and flag a case pass resting on such a bite (its bite-dependent
-    model evidence is gated to NEUTRAL in ``_hypotheses``, before scoring)."""
+    model evidence is gated to NEUTRAL in ``_hypotheses``, before scoring).
+
+    SPEC29 package 3 (added keys): beside every mark, ``force_records``, the published force
+    records of the pass's strip exit gauge class (``thin_gauge.force_records_view``); reference
+    only, the mark and the gate are unchanged."""
+    limit_entered = (eff.get('mill_limits') or {}).get('max_separating_force_n') is not None
+
+    def records(exit_m, fpw):
+        return thin_gauge.force_records_view(exit_m, thin_gauge.KIND_OF_MODEL_BITE, fpw,
+                                             force_limit_entered=limit_entered)
     for row in (result.get('schedule_sweep') or {}).get('rows') or []:
         mark, ratio = _bite_credibility(row.get('bite_flags'),
                                         row.get('separating_force_per_width_n_m'))
         if mark:
             row['bite_credibility'] = mark
             row['bite_force_ratio_to_reported_range'] = ratio
+            row['force_records'] = records(row['exit_thickness_m'],
+                                           row['separating_force_per_width_n_m'])
     w = result.get('width')
     g = w.get('gauge_trend') if isinstance(w, dict) else None
     if isinstance(g, dict) and isinstance(g.get('rows'), list):
@@ -3853,6 +3864,8 @@ def _apply_credibility(result, eff, bite, flags):
                 row['bite_credibility'] = mark
                 row['bite_force_ratio_to_reported_range'] = ratio
                 row['bite_credibility_basis'] = CREDIBILITY_BASIS
+                row['force_records'] = records(row['exit_thickness_m'],
+                                               row['separating_force_per_width_n_m'])
             if mark == CREDIBILITY_OUTSIDE:
                 excluded.append(_credibility_note(row['label'],
                                                   row['separating_force_per_width_n_m'], ratio))
@@ -3874,6 +3887,8 @@ def _apply_credibility(result, eff, bite, flags):
                 row['bite_credibility'] = mark
                 row['bite_force_ratio_to_reported_range'] = ratio
                 row['bite_credibility_basis'] = CREDIBILITY_BASIS
+                row['force_records'] = records(row['exit_thickness_m'],
+                                               row['force_per_width_n_m'])
             if mark == CREDIBILITY_OUTSIDE:
                 excluded.append(_credibility_note(row['label'], row['force_per_width_n_m'],
                                                   ratio))
@@ -3893,6 +3908,8 @@ def _apply_credibility(result, eff, bite, flags):
             if mark:
                 x['bite_credibility'] = mark
                 x['bite_force_ratio_to_reported_range'] = ratio
+                x['force_records'] = records(x['exit_thickness_m'],
+                                             x['separating_force_per_width_n_m'])
             if mark == CREDIBILITY_OUTSIDE:
                 notes.append(_credibility_note(x['label'], x['separating_force_per_width_n_m'],
                                                ratio))
@@ -3908,7 +3925,10 @@ def _apply_credibility(result, eff, bite, flags):
                                            'ratio_to_reported_range': ratio,
                                            'basis': (CREDIBILITY_BASIS_HALF_SPACE
                                                      if bp.is_half_space(bite)
-                                                     else CREDIBILITY_BASIS)}
+                                                     else CREDIBILITY_BASIS),
+                                           # SPEC29 package 3 (added key)
+                                           'force_records': records(
+                                               eff['pass']['exit_thickness_m'], fpw)}
     if mark == CREDIBILITY_OUTSIDE:
         flags.append(CASE_NOT_CREDIBLE_FLAG)
         result['limitations'].append(

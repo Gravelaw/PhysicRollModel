@@ -835,7 +835,27 @@ def _fill_model_domain(ctx, row, p):
     # SPEC29 package 2 (added key): the gauge floor of this pass (thin_gauge.FLOORS); the
     # row's status and reason are unchanged
     row['gauge_floor'] = pass_floor(ctx, p)
+    # SPEC29 package 3 (added key): the published force records beside the credibility mark,
+    # as the engine wrote them for this pass (only where the pass carries a mark); reference
+    # only, the row's status and reason are unchanged
+    if mr['bite_credibility']:
+        fr = pass_force_records(ctx, p)
+        if fr is not None:
+            row['force_records'] = fr
     return row
+
+
+def pass_force_records(ctx, p):
+    """The engine's ``force_records`` of a checked pass (``thin_gauge.force_records_view``):
+    the case pass from ``case_bite_credibility``, a schedule pass from its extended-domain
+    entry or its per-pass row; None where the engine wrote none."""
+    if p['row_index'] == 0:
+        fr = _get(ctx.result, 'case_bite_credibility', 'force_records')
+    else:
+        ebd = _by_label(_get(ctx.result, 'foil_regime', 'extended_bite_domain', 'passes'), p)
+        sw = _by_label(_get(ctx.result, 'schedule_sweep', 'rows'), p)
+        fr = (ebd or {}).get('force_records') or (sw or {}).get('force_records')
+    return copy.deepcopy(fr) if isinstance(fr, dict) else None
 
 
 def pass_floor(ctx, p):

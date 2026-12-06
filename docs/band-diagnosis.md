@@ -6635,6 +6635,63 @@ under study inside `foil_regime.gauge_floor`, also when it has no roll gap):
 result: every part that needs one is not assessed); a sheet-gauge pass reads
 `SHEET_GAUGE_MODEL` and supplied values `SUPPLIED_ROLL_GAP`. Each carries its sentence.
 
+**Published force records by gauge** (SPEC29 package 3, `thin_gauge.FORCE_RECORDS`,
+`force_records_view`; register L-THIN-02). Beside the credibility mark, which stays the
+0.9 to 2.3 kN/mm range of section 3.3 with its gate (L-BITE-14; open point O1 of SPEC29), every
+marked pass carries `force_records`: the published records of single-sheet passes in its class
+of strip exit gauge (below 10, 10 to 13, 13 to 20, 20 to 50 um, lower end included; a record
+printed with a range of exit gauges is classed by its thinnest exit) [D, SPEC29: analyst
+choice], its `position` against their span of force per strip width (`INSIDE_PRINTED_RECORDS`,
+`ABOVE_PRINTED_RECORDS`, `BELOW_PRINTED_RECORDS`, `NO_RECORD_FOR_THIS_CLASS`), the count of
+records and how many have a printed width, the records of other kinds of pass in the class
+(counted, not compared), the line "printed forces are load-cell totals; with the rolls touching
+beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an
+upper bound on the strip's share", and, only when no mill force limit is entered
+(`mill_limits.max_separating_force_n`), the mill-capacity reference of about 3 to 6 kN/mm
+derived from builders' force and width ranges [LG-HY VP, LG-VIG VP; derived]
+(`ABOVE_MILL_CAPACITY_REFERENCE` above 6 kN/mm, `INSIDE_MILL_CAPACITY_REFERENCE`,
+`BELOW_MILL_CAPACITY_REFERENCE`). The roll gap of the tool is one sheet of the entered gauge, so
+it is compared with single-sheet records. The keys sit on every schedule row, gauge-trend row,
+friction-stripe row and extended-domain entry that carries `bite_credibility`, in
+`case_bite_credibility`, and on the set-up check's model-domain row of a marked pass; the
+report's foil part adds one sentence after each pass it marks not credible. Nothing here changes
+a number, a mark or a status. In the demos the 12 um pass ALT2 (6.19 kN/mm) has no single-sheet
+record in its class and lies above the capacity reference where it is shown; the 18 um final
+passes (1.54 and 1.96 kN/mm) lie inside the one single-sheet record of their class and the
+recipe's P4 (1.29 kN/mm) below it.
+
+| source, read level | kind | pass (gauge per sheet) | class (strip exit) | force as printed | width | kN/mm (per strip width unless said) | lacks |
+|---|---|---|---|---|---|---|---|
+| TF-CN1207 EX | single | 13.8 → 8 µm | below 10 µm | 3000 to 4500 kN | not printed; 1.2 to 1.6 m assumed in TF Part 3.1 | 1.88 to 3.75 | strip width, exit (rewind) tension, forward slip, ranges, not one operating point |
+| TF-CN1207 EX | single | 30 → 13.8 µm | 13 to 20 µm | 2300 to 3500 kN | not printed; 1.2 to 1.6 m, the range TF Part 3.1 assumes for the same patent's last pass [D, SPEC29: analyst choice] | 1.44 to 2.92 | strip width, exit (rewind) tension, roll diameter of this pass, forward slip, ranges, not one operating point |
+| LG-CN45B EX | single | 19 → 9 µm | below 10 µm | 1800 ± 100 kN | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.06 to 1.9 | strip width, roll diameter, speed, forward slip |
+| LG-CN45B EX | doubled | 2 × 9 → 2 × 4.5 µm | below 10 µm | 1800 ± 100 kN | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.06 to 1.9 | strip width, roll diameter, speed, forward slip |
+| TF-CN1048 EX | doubled | (14 + 11.8) → (6 + 5) µm, unequal sheets | 10 to 13 µm | 250 to 350 t on 1240 mm | 1240 mm, printed | 1.98 to 2.77 | roll diameter, forward slip, flow stress |
+| PK-S16 FT | doubled | 2 × 14 → 2 × 6.5 µm | 13 to 20 µm | about 500 t (4903 kN) | 840 to 1480 mm, the range of widths rolled (not per coil) | 3.31 to 5.84 | roll diameter, forward slip, flow stress, the width of the coil the force belongs to |
+| PQF-CN102 EX | doubled | 2 × 13 → 2 × 5 µm | 10 to 13 µm | 2600 to 3000 kN | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.62 to 3 | strip width, roll diameter, forward slip, flow stress |
+| TF-CN1011 EX | doubled | 2 × 14.5 → 2 × 6 µm | 10 to 13 µm | 1400 kN | not printed; 1.0 to 1.6 m assumed as in LG Part 4.3 [D, SPEC29: analyst choice] | 0.875 to 1.4 | strip width, roll diameter, forward slip |
+| TF-CN2016 EX | doubled | 2 × 14 to 2 × 15 → 2 × 6 to 2 × 6.5 µm | 10 to 13 µm | 2700 to 3100 kN | not printed; 1.0 to 1.6 m assumed as in LG Part 4.3 [D, SPEC29: analyst choice] | 1.69 to 3.1 | strip width, roll diameter, tensions, forward slip |
+| TF-EP136 EX | doubled | 2 × 27 → 2 × 13 µm | 20 to 50 µm | 373 t on 1490 mm | 1490 mm, printed | 2.45 | roll diameter, forward slip, flow stress |
+| TF-EP136 EX | doubled | 2 × 55 → 2 × 27 µm | above 50 µm (no class) | 363 t on 1520 mm | 1520 mm, printed | 2.34 | roll diameter, forward slip, flow stress |
+| TF-CN1028 EX | four sheets | 4 × 10 to 12 → 4 × 4 to 4.8 µm | 13 to 20 µm | 250 to 350 t | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.53 to 3.43 | strip width, roll diameter, forward slip |
+| L2-EP152 FT | single | 40 → 20 µm | 20 to 50 µm | 1100 kN total, 1000 N/mm of barrel (barrel 1100 mm) | strip width not printed; force per barrel length of 1100 mm | 1 per barrel length (a lower bound per strip width) | strip width, tensions, forward slip |
+| L2-EP152 FT | single | 40 → 20 µm | 20 to 50 µm | 550 N/mm of barrel (barrel 1100 mm) | strip width not printed; force per barrel length of 1100 mm | 0.55 per barrel length (a lower bound per strip width) | strip width, tensions, forward slip |
+| L2-YIN03 FT | single | 85 → 45 µm | 20 to 50 µm | 1280 to 1300 kN (the table header reads MN; kN inferred [derived]) | 1010 mm, printed | 1.27 to 1.29 | roll diameter, tensions, forward slip (the two printed speeds per coil contradict mass flow as labelled; not used) |
+| L2-WAN97 FT | single | 0.40 → 0.24 mm | above 50 µm (no class) | 1533 kN | 840 mm, printed | 1.82 | roll radius, friction |
+| L2-WAN97 FT | single | 0.24 → 0.15 mm | above 50 µm (no class) | 1564 kN | 840 mm, printed | 1.86 | roll radius, friction |
+| L2-WAN97 FT | single | 0.16 → 0.11 mm | above 50 µm (no class) | 1105 kN | 840 mm, printed | 1.32 | roll radius, friction |
+| S3, S4 V | route | battery-foil routes of 260 or 280 µm down to doubled passes of 2 × 15 and 2 × 12 µm | none | about 0.9 to 2.3 kN per mm of width (conversion D) | not given per pass | 0.9 to 2.3 | the pass each load belongs to, strip width, roll diameter, tensions per pass |
+
+Widths: "assumed in" the research note where the note assumed them; three records without a
+printed or a noted width take 1.0 to 1.6 m (or the range the note assumes for the same patent)
+[D, SPEC29: analyst choice]. 1 t (force) = 9.80665 kN. The three L2-WAN97 passes are the only
+measured ones; the paper's set-up force model is not used until it is re-read (SPEC29 N.R6).
+The 0.9 to 2.3 kN/mm of S3, S4 is a load range over battery-foil routes, not given per pass,
+and is in no class. Stone's minimum gauge as printed is `3.58 mu D (1.15 sigma_s - sigma_p) /
+E` [TF-REN20 EX, TF-WAN21 EX]; the tool's coded form (flow stress less mean tension, without the
+factor 1.15) is about 15 % lower at the scenario's inputs and still drives the flag
+`BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY` (SPEC29 O7).
+
 ### 10.2 Experimental mattress (elastic-foundation) model (`foil_bite.py`)
 
 Status `UNVALIDATED_EXPERIMENTAL_MATTRESS_FOIL_BITE`. A planner reduction [D]: a plain

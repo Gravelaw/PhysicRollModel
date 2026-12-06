@@ -269,3 +269,350 @@ def table():
                            'sources': list(r['sources']), 'sentence': r['sentence']}
                           for r in FLOORS[k]] for k in KINDS},
             'needs_kind': NEEDS_KIND_SENTENCE, 'flags': dict(FLAGS)}
+
+
+# ================================================== force records by gauge (SPEC29 package 3)
+# Published forces of thin passes, one record per pass, kept BESIDE the credibility gate
+# (``band_diagnosis.FOIL_LOAD_RANGE_N_M``, 0.9 to 2.3 kN/mm), which stays as it is (SPEC29 O1).
+# A record is a reference: it never changes a number, a mark, a gate or a status. Sources: TF
+# Part 3.1 (thin-foil-4-to-8-micron.md), LG Parts 2.2, 2.3, 4.3, 5.3 (thin-foil-lowest-gauge.md),
+# L2 G-RG-02 (literature-second-pass.md), and the two trade pages S3, S4 behind today's range
+# (guide section 3, ``band_diagnosis.FOIL_SOURCES``). Read levels are copied as the notes give
+# them, never upgraded. Every record is a set-up table, a patent claim or a trade figure except
+# the three passes of L2-WAN97 (measured); none carries width, roll diameter and force together
+# for a pass below 13 µm (L2 G-RG-02).
+TONNE_FORCE_N = 9.80665e3        # 1 t (force) = 9.80665 kN, the conversion of the notes
+RECORD_KINDS = ('single_sheet', 'doubled', 'four_sheets', 'route')
+RECORD_KIND_WORDS = {'single_sheet': 'single-sheet passes', 'doubled': 'doubled passes',
+                     'four_sheets': 'passes of four sheets',
+                     'route': 'a route (load not given per pass)'}
+# strip exit gauge classes [D, SPEC29: analyst choice]: lower end included, upper end excluded
+GAUGE_CLASSES = (('below_10_um', None, 10e-6, 'below 10 µm'),
+                 ('10_to_13_um', 10e-6, 13e-6, '10 to 13 µm'),
+                 ('13_to_20_um', 13e-6, 20e-6, '13 to 20 µm'),
+                 ('20_to_50_um', 20e-6, 50e-6, '20 to 50 µm'))
+GAUGE_CLASSES_SOURCE = ('[D, SPEC29: analyst choice] classes of strip exit gauge (the strip in the '
+                        'roll gap, twice the sheet for a doubled pass), lower end included; a '
+                        'record whose exit gauge is printed as a range is classed by its '
+                        'thinnest exit; above 50 µm no class')
+MILL_CAPACITY_N_M = (3e6, 6e6)   # reference only [LG-HY VP, LG-VIG VP; derived]
+MILL_CAPACITY_SOURCE = ('about 3 to 6 kN per mm of strip width, derived from builders\' force and '
+                        'width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 '
+                        'mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part '
+                        '2.1]; a reference, not a limit: an entered mill force limit stays the '
+                        'limit')
+LOAD_CELL_NOTE = ('printed forces are load-cell totals; with the rolls touching beside the strip '
+                  'part of the load passes roll to roll (L-BITE-15): force per strip width is '
+                  'an upper bound on the strip\'s share')
+RECORDS_BASIS = ('reference only (SPEC29 package 3): the records sit beside the credibility '
+                 'mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes '
+                 'a number, a mark or a status')
+WIDTH_BASES = {
+    'printed': 'width printed in the source',
+    'assumed_in_note': 'width not printed; the range assumed in the research note',
+    'assumed_in_spec29': ('width not printed and not assumed in the research note; 1.0 to 1.6 m '
+                          'assumed here as in LG Part 4.3, or the range the note assumes for '
+                          'the same patent [D, SPEC29: analyst choice]'),
+    'per_barrel': 'force printed per length of roll barrel, not per strip width',
+    'not_attributed': 'a load per width printed for a route, not for one pass'}
+INSIDE_RECORDS = 'INSIDE_PRINTED_RECORDS'
+ABOVE_RECORDS = 'ABOVE_PRINTED_RECORDS'
+BELOW_RECORDS = 'BELOW_PRINTED_RECORDS'
+NO_RECORD = 'NO_RECORD_FOR_THIS_CLASS'
+ABOVE_CAPACITY = 'ABOVE_MILL_CAPACITY_REFERENCE'
+INSIDE_CAPACITY = 'INSIDE_MILL_CAPACITY_REFERENCE'
+BELOW_CAPACITY = 'BELOW_MILL_CAPACITY_REFERENCE'
+POSITION_WORDS = {INSIDE_RECORDS: 'inside the printed records',
+                  ABOVE_RECORDS: 'above the printed records',
+                  BELOW_RECORDS: 'below the printed records',
+                  NO_RECORD: 'no printed record for this class'}
+CAPACITY_WORDS = {ABOVE_CAPACITY: 'above what foil mills are built to apply',
+                  INSIDE_CAPACITY: 'within what foil mills are built to apply, near its top',
+                  BELOW_CAPACITY: 'below what foil mills are built to apply'}
+KIND_OF_MODEL_BITE = 'single_sheet'
+MODEL_BITE_KIND_NOTE = ('the roll gap of the tool is one sheet of the entered gauge (a doubled '
+                        'pass is not modelled), so it is compared with single-sheet records')
+
+
+def _t(lo, hi=None):
+    """A printed force in tonnes (force) -> (low, high) in N."""
+    return (lo * TONNE_FORCE_N, (lo if hi is None else hi) * TONNE_FORCE_N)
+
+
+def _rec(rid, source, read_level, cited, kind, sheets, gauge_words, strip_entry_m, strip_exit_m,
+         force_printed, force_n, width_m, width_basis, width_words, lacks, *, alloy, speed,
+         tensions, roll_diameter_m=None, strip_exit_high_m=None, force_per_width_n_m=None,
+         per_width_basis='per strip width', read_note=None, note=None):
+    if force_per_width_n_m is None and force_n is not None and width_m is not None:
+        force_per_width_n_m = (force_n[0] / width_m[1], force_n[1] / width_m[0])
+    return {'id': rid, 'source': source, 'read_level': read_level, 'read_note': read_note,
+            'cited_from': cited, 'kind': kind, 'sheets': sheets, 'gauge_words': gauge_words,
+            'strip_entry_m': strip_entry_m, 'strip_exit_m': strip_exit_m,
+            'strip_exit_high_m': strip_exit_high_m,
+            'force_printed': force_printed,
+            'force_n': None if force_n is None else list(force_n),
+            'width_m': None if width_m is None else list(width_m),
+            'width_basis': width_basis, 'width_words': width_words,
+            'force_per_width_n_m': (None if force_per_width_n_m is None
+                                    else list(force_per_width_n_m)),
+            'force_per_width_basis': per_width_basis,
+            'roll_diameter_m': roll_diameter_m, 'alloy': alloy, 'speed': speed,
+            'tensions': tensions, 'lacks': list(lacks), 'note': note}
+
+
+_W_LG = (1.0, 1.6)        # the width range LG Part 4.3 assumes where none is printed
+FORCE_RECORDS = (
+    _rec('TF-CN1207-last', 'TF-CN1207', 'EX', 'TF Part 3.1; LG Parts 2.2, 4.3, 5.3',
+         'single_sheet', 1, '13.8 → 8 µm', 13.8e-6, 8e-6, '3000 to 4500 kN', (3000e3, 4500e3),
+         (1.2, 1.6), 'assumed_in_note', 'not printed; 1.2 to 1.6 m assumed in TF Part 3.1',
+         ('strip width', 'exit (rewind) tension', 'forward slip',
+          'ranges, not one operating point'),
+         alloy='two-side-bright battery foil (alloy printed in the patent, not in the note)',
+         speed='600 to 850 m/min', tensions='unwind 45 to 85 N/mm²; rewind not printed',
+         roll_diameter_m=0.240),
+    _rec('TF-CN1207-before-last', 'TF-CN1207', 'EX', 'TF Part 3.1', 'single_sheet', 1,
+         '30 → 13.8 µm', 30e-6, 13.8e-6, '2300 to 3500 kN', (2300e3, 3500e3), (1.2, 1.6),
+         'assumed_in_spec29', 'not printed; 1.2 to 1.6 m, the range TF Part 3.1 assumes for '
+         'the same patent\'s last pass [D, SPEC29: analyst choice]',
+         ('strip width', 'exit (rewind) tension', 'roll diameter of this pass', 'forward slip',
+          'ranges, not one operating point'),
+         alloy='two-side-bright battery foil (alloy printed in the patent, not in the note)',
+         speed='850 to 1150 m/min', tensions='unwind 30 to 85 N/mm²; rewind not printed'),
+    _rec('LG-CN45B-single', 'LG-CN45B', 'EX', 'LG Parts 2.2, 4.3, 5.3', 'single_sheet', 1,
+         '19 → 9 µm', 19e-6, 9e-6, '1800 ± 100 kN', (1700e3, 1900e3), _W_LG, 'assumed_in_note',
+         'not printed; 1.0 to 1.6 m assumed in LG Part 4.3',
+         ('strip width', 'roll diameter', 'speed', 'forward slip'),
+         alloy='hard 1235', speed='not printed', tensions='50 to 70 / 35 to 45 N/mm²'),
+    _rec('LG-CN45B-doubled', 'LG-CN45B', 'EX', 'LG Parts 2.3, 4.3, 5.3', 'doubled', 2,
+         '2 × 9 → 2 × 4.5 µm', 18e-6, 9e-6, '1800 ± 100 kN', (1700e3, 1900e3), _W_LG,
+         'assumed_in_note', 'not printed; 1.0 to 1.6 m assumed in LG Part 4.3',
+         ('strip width', 'roll diameter', 'speed', 'forward slip'),
+         alloy='hard 1235 after a temper anneal of 120 °C for 15 h at 9 µm',
+         speed='not printed', tensions='35 to 40 / 30 to 40 N/mm²',
+         note='the same printed force as the single-sheet pass 19 → 9 µm of the same route'),
+    _rec('TF-CN1048', 'TF-CN1048', 'EX', 'TF Part 3.1; LG Part 4.3', 'doubled', 2,
+         '(14 + 11.8) → (6 + 5) µm, unequal sheets', 25.8e-6, 11e-6, '250 to 350 t on 1240 mm',
+         _t(250, 350), (1.24, 1.24), 'printed', '1240 mm, printed',
+         ('roll diameter', 'forward slip', 'flow stress'),
+         alloy='not stated in the note; annealed at 170 to 190 °C before the pass',
+         speed='400 to 600 m/min',
+         tensions='4.5 to 5.5 / 3.0 to 4.0 kgf/mm² (44 to 54 / 29 to 39 MPa)'),
+    _rec('PK-S16', 'PK-S16', 'FT', 'TF Part 3.1; LG Part 4.3; P4 Part 1.3', 'doubled', 2,
+         '2 × 14 → 2 × 6.5 µm', 28e-6, 13e-6, 'about 500 t (4903 kN)', (4903e3, 4903e3),
+         (0.84, 1.48), 'printed', '840 to 1480 mm, the range of widths rolled (not per coil)',
+         ('roll diameter', 'forward slip', 'flow stress', 'the width of the coil the force '
+          'belongs to'),
+         alloy='1145', speed='466 to 530 m/min', tensions='37 to 52 / 34 to 39 MPa',
+         note='plant targets and logged ranges of a thesis; below 460 t "can result in creases"'),
+    _rec('PQF-CN102', 'PQF-CN102', 'EX', 'TF Part 3.1; LG Part 4.3', 'doubled', 2,
+         '2 × 13 → 2 × 5 µm', 26e-6, 10e-6, '2600 to 3000 kN', (2600e3, 3000e3), _W_LG,
+         'assumed_in_note', 'not printed; 1.0 to 1.6 m assumed in LG Part 4.3',
+         ('strip width', 'roll diameter', 'forward slip', 'flow stress'),
+         alloy='not stated in the note', speed='550 to 750 m/min',
+         tensions='50 to 55 / 40 N/mm²'),
+    _rec('TF-CN1011', 'TF-CN1011', 'EX', 'TF Parts 3.1, 3.9', 'doubled', 2,
+         '2 × 14.5 → 2 × 6 µm', 29e-6, 12e-6, '1400 kN', (1400e3, 1400e3), _W_LG,
+         'assumed_in_spec29', 'not printed; 1.0 to 1.6 m assumed as in LG Part 4.3 [D, SPEC29: '
+         'analyst choice]',
+         ('strip width', 'roll diameter', 'forward slip'),
+         alloy='not stated in the note', speed='580 m/min', tensions='back 30 / front 45 N/mm²'),
+    _rec('TF-CN2016', 'TF-CN2016', 'EX', 'TF Parts 3.1, 3.9', 'doubled', 2,
+         '2 × 14 to 2 × 15 → 2 × 6 to 2 × 6.5 µm', 30e-6, 12e-6, '2700 to 3100 kN',
+         (2700e3, 3100e3), _W_LG, 'assumed_in_spec29', 'not printed; 1.0 to 1.6 m assumed as '
+         'in LG Part 4.3 [D, SPEC29: analyst choice]',
+         ('strip width', 'roll diameter', 'tensions', 'forward slip'),
+         alloy='not stated in the note', strip_exit_high_m=13e-6,
+         speed='350 to 650 m/min (printed "350 to 6500", read as 650 in the note)',
+         tensions='not printed'),
+    _rec('TF-EP136-second-doubled', 'TF-EP136', 'EX', 'TF Part 3.1', 'doubled', 2,
+         '2 × 27 → 2 × 13 µm', 54e-6, 26e-6, '373 t on 1490 mm', _t(373), (1.49, 1.49),
+         'printed', '1490 mm, printed', ('roll diameter', 'forward slip', 'flow stress'),
+         alloy='8006', speed='686 m/min',
+         tensions='7.23 / 4.83 kgf/mm² (70.9 / 47.4 MPa)'),
+    _rec('TF-EP136-first-doubled', 'TF-EP136', 'EX', 'TF Part 3.1', 'doubled', 2,
+         '2 × 55 → 2 × 27 µm', 110e-6, 54e-6, '363 t on 1520 mm', _t(363), (1.52, 1.52),
+         'printed', '1520 mm, printed', ('roll diameter', 'forward slip', 'flow stress'),
+         alloy='8006', speed='582 m/min',
+         tensions='3.97 / 5.10 kgf/mm² (38.9 / 50.0 MPa)'),
+    _rec('TF-CN1028', 'TF-CN1028', 'EX', 'TF Part 3.1; LG Parts 2.3, 4.3', 'four_sheets', 4,
+         '4 × 10 to 12 → 4 × 4 to 4.8 µm', 48e-6, 16e-6, '250 to 350 t', _t(250, 350), _W_LG,
+         'assumed_in_note', 'not printed; 1.0 to 1.6 m assumed in LG Part 4.3',
+         ('strip width', 'roll diameter', 'forward slip'),
+         alloy='not stated in the note', strip_exit_high_m=19.2e-6, speed='600 to 700 m/min',
+         tensions='35 to 50 / 30 to 45 N/mm²',
+         note='about 67 % reduction: above the 65 % limit of both foil models of the tool'),
+    _rec('L2-EP152-a', 'L2-EP152', 'FT', 'L2 G-RG-02, G-RG-06', 'single_sheet', 1,
+         '40 → 20 µm', 40e-6, 20e-6, '1100 kN total, 1000 N/mm of barrel (barrel 1100 mm)',
+         (1100e3, 1100e3), None, 'per_barrel', 'strip width not printed; force per barrel '
+         'length of 1100 mm', ('strip width', 'tensions', 'forward slip'),
+         alloy='alloyed foil (as printed)', speed='320 m/min', tensions='not given',
+         roll_diameter_m=0.165, force_per_width_n_m=(1.0e6, 1.0e6),
+         per_width_basis=('per barrel length, not per strip width: a lower bound on the force '
+                          'per strip width [derived]'),
+         note='work rolls 165 mm diameter, backup rolls 380 mm; the only record with the roll '
+              'diameter printed'),
+    _rec('L2-EP152-b', 'L2-EP152', 'FT', 'L2 G-RG-02, G-RG-06', 'single_sheet', 1,
+         '40 → 20 µm', 40e-6, 20e-6, '550 N/mm of barrel (barrel 1100 mm)', None, None,
+         'per_barrel', 'strip width not printed; force per barrel length of 1100 mm',
+         ('strip width', 'tensions', 'forward slip'),
+         alloy='alloyed foil (as printed)', speed='450 m/min', tensions='not given',
+         roll_diameter_m=0.165, force_per_width_n_m=(0.55e6, 0.55e6),
+         per_width_basis=('per barrel length, not per strip width: a lower bound on the force '
+                          'per strip width [derived]'),
+         note='the same gauge after the backup rolls were changed; not a clean speed test'),
+    _rec('L2-YIN03', 'L2-YIN03', 'FT', 'L2 G-RG-02, G-TH-03', 'single_sheet', 1, '85 → 45 µm',
+         85e-6, 45e-6, '1280 to 1300 kN (the table header reads MN; kN inferred [derived])',
+         (1280e3, 1300e3), (1.01, 1.01), 'printed', '1010 mm, printed',
+         ('roll diameter', 'tensions', 'forward slip (the two printed speeds per coil contradict '
+          'mass flow as labelled; not used)'),
+         alloy='3A21 (3003 type)', speed='5.0 to 6.4 m/s', tensions='not given',
+         read_note='text mirror of the journal PDF; one table damaged',
+         note='six coils on a "1350" foil mill'),
+    _rec('L2-WAN97-1', 'L2-WAN97', 'FT', 'L2 G-RG-02', 'single_sheet', 1, '0.40 → 0.24 mm',
+         400e-6, 240e-6, '1533 kN', (1533e3, 1533e3), (0.84, 0.84), 'printed',
+         '840 mm, printed', ('roll radius', 'friction'), alloy='1100', speed='not stated here',
+         tensions='10.4 / 6.7 kN', read_note='text mirror of the journal PDF; one table header '
+         'damaged', note='measured; the paper\'s set-up force model is not used (re-read first, '
+         'SPEC29 N.R6)'),
+    _rec('L2-WAN97-2', 'L2-WAN97', 'FT', 'L2 G-RG-02', 'single_sheet', 1, '0.24 → 0.15 mm',
+         240e-6, 150e-6, '1564 kN', (1564e3, 1564e3), (0.84, 0.84), 'printed',
+         '840 mm, printed', ('roll radius', 'friction'), alloy='1100', speed='not stated here',
+         tensions='11.7 / 4.9 kN', read_note='text mirror of the journal PDF; one table header '
+         'damaged', note='measured; the paper\'s set-up force model is not used (re-read first, '
+         'SPEC29 N.R6)'),
+    _rec('L2-WAN97-3', 'L2-WAN97', 'FT', 'L2 G-RG-02', 'single_sheet', 1, '0.16 → 0.11 mm',
+         160e-6, 110e-6, '1105 kN', (1105e3, 1105e3), (0.84, 0.84), 'printed',
+         '840 mm, printed', ('roll radius', 'friction'), alloy='1100', speed='not stated here',
+         tensions='6.1 / 2.6 kN', read_note='text mirror of the journal PDF; one table header '
+         'damaged', note='measured; the paper\'s set-up force model is not used (re-read first, '
+         'SPEC29 N.R6)'),
+    _rec('S3-S4', 'S3, S4', 'V', 'guide section 3; band_diagnosis.FOIL_SOURCES', 'route', None,
+         'battery-foil routes of 260 or 280 µm down to doubled passes of 2 × 15 and 2 × 12 µm',
+         None, None, 'about 0.9 to 2.3 kN per mm of width (conversion D)', None, None,
+         'not_attributed', 'not given per pass', ('the pass each load belongs to', 'strip width',
+                                                  'roll diameter', 'tensions per pass'),
+         alloy='battery foil (1235D on S4)', speed='per route, not per load', tensions='29 to 49 / '
+         '34 to 44 MPa [V S3]', force_per_width_n_m=(0.9e6, 2.3e6),
+         per_width_basis='per width as converted (conversion D); not per pass',
+         read_note='two trade pages', note='the range behind the credibility mark '
+         '(band_diagnosis.FOIL_LOAD_RANGE_N_M), unchanged; in no gauge class (no gauge per load)'),
+)
+
+
+def gauge_class(strip_exit_m):
+    """``(id, words)`` of the strip exit gauge class (``GAUGE_CLASSES``), or ``(None, words)``."""
+    if strip_exit_m is None:
+        return None, 'no strip exit gauge'
+    for cid, lo, hi, words in GAUGE_CLASSES:
+        if (lo is None or strip_exit_m >= lo - GAUGE_TOL_M) and strip_exit_m < hi - GAUGE_TOL_M:
+            return cid, words
+    return None, 'above 50 µm (no class)'
+
+
+def _check_records():
+    ids = [r['id'] for r in FORCE_RECORDS]
+    if len(set(ids)) != len(ids):
+        raise ValueError('FORCE_RECORDS: ids must be unique')
+    for r in FORCE_RECORDS:
+        if r['kind'] not in RECORD_KINDS or r['width_basis'] not in WIDTH_BASES:
+            raise ValueError(f'FORCE_RECORDS {r["id"]}: kind or width basis')
+        if not (r['source'] and r['read_level'] and r['lacks'] and r['force_printed']):
+            raise ValueError(f'FORCE_RECORDS {r["id"]}: source, read level, force and lacks '
+                             'are required')
+
+
+_check_records()
+
+
+def record_class(r):
+    """The gauge class id of a record (by its thinnest strip exit; None for a route)."""
+    return gauge_class(r['strip_exit_m'])[0]
+
+
+def _per_strip_width(r):
+    return r['width_basis'] not in ('per_barrel', 'not_attributed')
+
+
+def _kn(x):
+    return f'{x * 1e-6:.3g}'
+
+
+def force_records_view(strip_exit_m, kind, force_per_width_n_m, *, force_limit_entered=False):
+    """The records of the pass's strip exit gauge class and kind beside a force per strip width
+    (N/m): ``position`` against their span (``INSIDE_PRINTED_RECORDS``,
+    ``ABOVE_PRINTED_RECORDS``, ``BELOW_PRINTED_RECORDS``, ``NO_RECORD_FOR_THIS_CLASS``), the
+    count, how many have a printed width, the load-cell line, and the mill-capacity reference
+    (``ABOVE_MILL_CAPACITY_REFERENCE`` above 6 kN/mm) only when no mill force limit is entered.
+    Reference only: nothing here changes a mark or a gate."""
+    if force_per_width_n_m is None or not force_per_width_n_m > 0:
+        raise ValueError('force_records_view needs a positive force per width (N/m)')
+    if kind not in RECORD_KINDS:
+        raise ValueError(f'kind must be one of {list(RECORD_KINDS)}')
+    cid, cwords = gauge_class(strip_exit_m)
+    in_class = [r for r in FORCE_RECORDS if cid is not None and record_class(r) == cid]
+    mine = [r for r in in_class if r['kind'] == kind]
+    others = {}
+    for r in in_class:
+        if r['kind'] != kind:
+            others[r['kind']] = others.get(r['kind'], 0) + 1
+    spanned = [r for r in mine if _per_strip_width(r) and r['force_per_width_n_m']]
+    span = ([min(r['force_per_width_n_m'][0] for r in spanned),
+             max(r['force_per_width_n_m'][1] for r in spanned)] if spanned else None)
+    f = force_per_width_n_m
+    if span is None:
+        pos = NO_RECORD
+    elif f > span[1]:
+        pos = ABOVE_RECORDS
+    elif f < span[0]:
+        pos = BELOW_RECORDS
+    else:
+        pos = INSIDE_RECORDS
+    printed = sum(r['width_basis'] == 'printed' for r in mine)
+    lower = [r['id'] for r in mine if r['width_basis'] == 'per_barrel']
+    what = f'{RECORD_KIND_WORDS[kind]} with a strip exit of {cwords}'
+    if span is None:
+        words = (f'{_kn(f)} kN/mm: no printed record of {what}'
+                 + (f' ({len(mine)} per barrel length only)' if mine else ''))
+    else:
+        words = (f'{_kn(f)} kN/mm: {POSITION_WORDS[pos]} of {what} ({len(spanned)} record'
+                 f'{"" if len(spanned) == 1 else "s"}, {printed} with a printed width; '
+                 f'{_kn(span[0])} to {_kn(span[1])} kN/mm per strip width)')
+    if others:
+        words += ('; in the same class ' + ', '.join(
+            f'{n} record{"" if n == 1 else "s"} of {RECORD_KIND_WORDS[k]}'
+            for k, n in sorted(others.items())) + ', not compared')
+    out = {'strip_exit_gauge_m': strip_exit_m, 'kind': kind,
+           'gauge_class': cid, 'gauge_class_words': cwords,
+           'force_per_width_n_m': f, 'position': pos,
+           'records': [r['id'] for r in mine], 'count': len(mine),
+           'with_printed_width': printed,
+           'span_n_m': span, 'per_barrel_lower_bounds': lower,
+           'other_kinds_in_class': others,
+           'load_cell_note': LOAD_CELL_NOTE}
+    if force_limit_entered:
+        out['mill_capacity'] = None
+        out['mill_capacity_note'] = ('a mill force limit is entered '
+                                     '(mill_limits.max_separating_force_n): it is the limit, '
+                                     'so the capacity reference is not shown')
+    else:
+        lo, hi = MILL_CAPACITY_N_M
+        cap = ABOVE_CAPACITY if f > hi else BELOW_CAPACITY if f < lo else INSIDE_CAPACITY
+        out['mill_capacity'] = {'range_n_m': list(MILL_CAPACITY_N_M), 'position': cap,
+                                'source': MILL_CAPACITY_SOURCE}
+        words += (f'; {CAPACITY_WORDS[cap]}, about {_kn(lo)} to {_kn(hi)} kN/mm (from builders\' '
+                  'pages)')
+    out['sentence'] = 'Against the published force records: ' + words + '.'
+    out['basis'] = RECORDS_BASIS
+    return out
+
+
+def records_table():
+    """The force records, the classes and the capacity reference as one JSON-safe dict."""
+    return {'schema': SCHEMA, 'basis': RECORDS_BASIS,
+            'classes': [{'id': c, 'low_m': lo, 'high_m': hi, 'words': w}
+                        for c, lo, hi, w in GAUGE_CLASSES],
+            'classes_source': GAUGE_CLASSES_SOURCE,
+            'mill_capacity_n_m': list(MILL_CAPACITY_N_M),
+            'mill_capacity_source': MILL_CAPACITY_SOURCE,
+            'load_cell_note': LOAD_CELL_NOTE, 'width_bases': dict(WIDTH_BASES),
+            'records': [dict(r, gauge_class=record_class(r)) for r in FORCE_RECORDS]}
