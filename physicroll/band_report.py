@@ -5074,7 +5074,49 @@ def _setup_check_block(r):
                   if sc.get('provenance') else '') + '</details>')
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
+    out.append(_doubled_pass_part(sc.get('doubled_pass')))
     return ''.join(out) + '</section>'
+
+
+def _doubled_estimate_line(e):
+    """One sentence of a doubled-pass estimate (``thin_gauge.one_strip``)."""
+    if not isinstance(e, dict):
+        return ''
+    if e.get('status') == 'FAILED':
+        return 'No estimate: ' + str(e.get('error'))
+    return str(e.get('sentence') or '')
+
+
+def _doubled_pass_part(d):
+    """SPEC29 package 12: "The doubled pass, estimated as one strip of twice the gauge" ('' when
+    the set-up check has no doubled last pass). An estimate: not the headline, not counted."""
+    if not isinstance(d, dict):
+        return ''
+    head = ('<details class="acd"><summary>The doubled pass, estimated as one strip of twice '
+            'the gauge</summary>')
+    if d.get('status') == 'FAILED':
+        return head + _state_p('The estimate: ' + str(d.get('error'))) + '</details>'
+
+    def val(v, unit):
+        return '-' if v is None else f'{v:.4g} {unit}'
+    rows = ''.join(f'<tr><td>{_e(x["name"])}</td><td>{_e(val(x["value"], x["unit"]))}</td>'
+                   f'<td>{_e(val(x["limit"], x["unit"]))}</td>'
+                   f'<td>{_e(x["status_words"])}</td></tr>'
+                   for x in d.get('limit_rows') or [])
+    sheet = [_e(x['sentence']) for x in d.get('per_sheet_rows') or [] if x.get('sentence')]
+    for x in d.get('per_sheet_rows') or []:
+        if x.get('item') == 'pinholes':
+            for st in x.get('standards') or []:
+                for pr in st.get('rows') or []:
+                    if pr.get('sentence'):
+                        sheet.append(_e(pr['sentence']))
+    return (head + f'<p class="warn">{_e(d.get("sentence") or "")}</p>'
+            + ('<table><tr><th>quantity</th><th>estimate</th><th>entered limit</th>'
+               '<th>status</th></tr>' + rows + '</table>' if rows else '')
+            + ('<p>Per sheet, without a roll gap:</p>' + _ul(sheet) if sheet else '')
+            + ('<p class="note">Not built here: ' + _e('; '.join(d.get('not_built') or []))
+               + '.</p>' if d.get('not_built') else '')
+            + '</details>')
 
 
 # ============================================================================== along the coil
@@ -7117,6 +7159,11 @@ def _recipe_part(sc):
         for _, st in _rc_items(states, order):       # in the order of the passes
             out.append(_rc_states(st))
     out.append(_rc_comparison(block.get('comparison')))
+    dp = block.get('doubled_pass')
+    if isinstance(dp, dict) and isinstance(dp.get('estimate'), dict):
+        # SPEC29 package 12: the doubled pass after the proposal, an estimate
+        out.append('<p class="warn"><strong>The doubled pass, estimated as one strip of twice '
+                   'the gauge:</strong> ' + _e(_doubled_estimate_line(dp['estimate'])) + '</p>')
     how = _ul([_e(t) for t in (block.get('sentences') or [])
                + (record.get('sentences') or [])])
     how += _ul([_e(t) for t in block.get('limitations') or []])

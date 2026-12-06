@@ -531,14 +531,18 @@ class DoubledLastPassTest(unittest.TestCase):
                          ['setup_check.recipe.transfer_thickness_m'])
 
     def test_without_a_route_the_gauge_before_doubling_is_asked_for(self):
+        # SPEC29 package 12 (O5): without a route the gauge before doubling is proposed from
+        # the product gauge per sheet (the tool's rule, 50 %); it is asked for only when the
+        # product gauge is missing too ("needs input" only where an input still lacks)
+        keys = dict(SEARCH_KEYS, final_thickness_m=None)
         for doubled, product, words in ((True, None, 'you entered material.final_pass_doubled'),
                                         (None, 'household_foil', 'the catalogue gives')):
-            case = self.case(doubled)
+            case = self.case(doubled, final_thickness_m=None)
             case['schedule'] = []
             case['setup_check']['product'] = product
-            out = rs.search_case(case, rs._route_of(case)[1], **SEARCH_KEYS)
+            out = rs.search_case(case, rs._route_of(case)[1], **keys)
             self.assertEqual(out['status'], 'NOT_PROPOSED_NEEDS_INPUT')
-            self.assertIn('schedule', [k for _, k in out['missing']])
+            self.assertIn('setup_check.recipe.final_thickness_m', [k for _, k in out['missing']])
             d = out['doubled_pass']
             self.assertEqual(d['status'], rs.DOUBLED_NOT_PROPOSED)
             self.assertIsNone(d['entry_thickness_m'])
@@ -547,6 +551,16 @@ class DoubledLastPassTest(unittest.TestCase):
             plain(self, d['sentence'])
         self.assertEqual(d['catalogue_entry_span_m'], [23e-6, 23e-6])
         self.assertIn('The catalogue publishes 23 µm', d['sentence'])
+        # with the product gauge the rule gives the gauge before doubling
+        case = self.case(True)
+        case['schedule'] = []
+        out = rs.search_case(case, rs._route_of(case)[1], **SEARCH_KEYS)
+        self.assertNotIn('setup_check.recipe.final_thickness_m',
+                         [k for _, k in out['missing']])
+        d = out['doubled_pass']
+        self.assertAlmostEqual(d['entry_thickness_m'], 36e-6, delta=1e-15)
+        self.assertEqual(d['status'], rs.DOUBLED_NOT_PROPOSED)
+        plain(self, d['sentence'])
 
     def test_a_last_pass_not_doubled_changes_nothing(self):
         for doubled in (False, None):     # None: the catalogue's 'either' is not known

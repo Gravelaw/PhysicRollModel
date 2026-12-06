@@ -305,6 +305,9 @@ BLOCK_FLAG_REGISTER = {
     # SPEC29 package 11: inside foil_regime.thin_pass_friction_pair and the set-up check's
     # model-domain row (a pass with a strip exit below 12 µm only); SPEC29 package 18 moves it
     'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': ('L-THIN-03',),
+    # SPEC29 package 12: inside the doubled-pass estimates (foil_regime.doubled_pass_estimate,
+    # setup_check.doubled_pass, the recipe's doubled_pass, the survey's one_strip_estimate)
+    'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': ('L-THIN-05',),
 }
 
 # SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
@@ -374,10 +377,11 @@ def render_discrepancies(result=None):
 
 def render_flag_index():
     from .band_plain import FLAGS
-    from .thin_gauge import FLAGS as THIN_FLAGS, THIN_PASS_FLAGS
+    from .thin_gauge import FLAGS as THIN_FLAGS, ONE_STRIP_FLAGS, THIN_PASS_FLAGS
     from .spray_rows import LAYOUT_FLAGS
     from .wound_roll import STACK_LAW_FLAGS
-    BLOCK_FLAGS = dict(THIN_FLAGS, **LAYOUT_FLAGS, **STACK_LAW_FLAGS, **THIN_PASS_FLAGS)
+    BLOCK_FLAGS = dict(THIN_FLAGS, **LAYOUT_FLAGS, **STACK_LAW_FLAGS, **THIN_PASS_FLAGS,
+                       **ONE_STRIP_FLAGS)
     L = ['| flag | what it says | register row |', '|---|---|---|']
     for flag in sorted(set(FLAGS) | set(BLOCK_FLAG_REGISTER)):
         if flag in FLAGS:

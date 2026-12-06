@@ -1051,6 +1051,15 @@ a not-credible bite with credible ones, and lists every excluded row with its re
 
 The generated summary (`summary`): "29 catalogue products, one synthetic final pass each: 22 with a roll bite, 7 doubled (bite not modelled), 1 with a bite marked not credible, 21 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 8 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 8 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 14 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates."
 
+**The doubled rows, estimated as one strip of twice the gauge** (SPEC29 package 12; register
+L-THIN-05). Each doubled row keeps "doubled pass not modelled" (`bite_status`
+`DOUBLED_PASS_NOT_MODELLED`, no force key) and gains `one_strip_estimate`: its survey pass as one
+strip of twice the gauge on the foil mill (`thin_gauge.one_strip`), with status, model, force per
+strip width, forward slip, the published force records of doubled passes in the strip's class,
+the floor per sheet and the sentence "an estimate". No ranking, count or summary reads it; the
+report adds one line per doubled row under the table ("The doubled pass, estimated as one strip
+of twice the gauge").
+
 **How to read it.** The bite-free thresholds fall with gauge, so the thinnest products
 (aseptic carton, plain capacitor, cigarette liner and converter foil, all doubled) are the most
 sensitive to coil ridges, troughs and roller wrinkles. The two vendor-level products of SPEC29
@@ -1576,6 +1585,44 @@ known whether the last pass is doubled" with the single-sheet reading beside. Ca
 end stock (tandem or six-high mills) and brazing sheet and clad fin stock (layered strip) are
 checked as entered with the catalogue's scope sentence first and the flag
 `PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE`.
+
+**The doubled pass, estimated as one strip of twice the gauge** (SPEC29 package 12; register
+L-THIN-05). When the last pass is doubled ("yes") the route is still checked up to the pass
+before it, with `LAST_PASS_DOUBLED_NOT_CHECKED`, and the result gains `setup_check.doubled_pass`:
+the doubled pass of the route as one strip of twice the gauge (`thin_gauge.one_strip`: entry and
+exit gauge twice the sheet's, tensions as stresses, width and flow stress as entered, the case's
+model rule with the second foil model below a 12 µm strip exit), with force, torque per work roll
+and roll power against the entered mill limits (`limit_rows`, each status an estimate:
+"estimate within the entered limit", "estimate above the entered limit", "estimate; no limit
+entered"; where the one strip's roll gap is a not-credible thin fallback, "not credible: not
+used" and no comparison), and per-sheet rows that need no roll gap (`per_sheet_rows`: the floor of the doubled
+pass per sheet, the wrinkle rule, the pinhole tables at the sheet's gauge). Troughs and the gauge
+tolerance per sheet are not formed (`not_built`, with the reason). The block says "an estimate",
+names what it leaves out (the sheet-to-sheet interface, how the matt sides form, unequal sheets),
+gives the pass heating [derived in SPEC29: the pack's strip temperature is that of one strip of
+twice the gauge, each sheet carries half the heat] and the published force records of doubled
+passes in the strip's class. It is never the headline (`headline` false, not in `sentences`) and
+never counted (`counted` false, not in `status_counts`; its flag
+`ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` stays inside the block). The report adds the collapsed
+part "The doubled pass, estimated as one strip of twice the gauge" at the end of the set-up part.
+The engine writes the same estimate for a doubled case pass as `foil_regime.doubled_pass_estimate`
+(information only: the cause path's bite stays one sheet of the entered gauge and
+`DOUBLED_FINAL_PASS_NOT_MODELLED` stays). Probe on the battery-foil demo mill (185 MPa, 38 / 42
+MPa, width 1 m; `[run, SPEC29 package 12, not a mill value]`), force per strip width of the pack
+as one strip at friction 0.015 / 0.02 / 0.03:
+
+| doubled pass (per sheet) | as one strip | kN/mm | model |
+|---|---|---|---|
+| 2 × 10.3 → 2 × 6 µm | 20.6 → 12 µm | 0.67 / 1.18 / 4.79 | default foil model at all three |
+| 2 × 8.6 → 2 × 5 µm | 17.2 → 10 µm | 0.80 / 1.58 / 10.1 | default; second foil model at 0.03 |
+| 2 × 9 → 2 × 4.5 µm | 18 → 9 µm | 1.08 / 2.49 / 16.15 | default; second foil model at 0.03 |
+| 2 × 7.74 → 2 × 4.5 µm | 15.5 → 9 µm | 0.90 / 2.05 / 12.3 | default; second foil model at 0.03 |
+| 2 × 7.22 → 2 × 4.2 µm | 14.4 → 8.4 µm | 1.00 / 2.66 / 14.0 | default; second foil model at 0.03; covered with a mark (4.0 to 4.5 µm per sheet) |
+| 2 × 6.71 → 2 × 3.9 µm | – | refused below the doubled floor (4.0 µm per sheet) | – |
+
+LG-CN45B prints 1800 ± 100 kN for 2 × 9 → 2 × 4.5 µm on a width it does not print (1.06 to 1.9
+kN/mm on the 1.0 to 1.6 m assumed): the estimate at 0.015 lies inside, at 0.02 and 0.03 above
+(a records view, not a judgement).
 
 **Bending beyond the entered range (SPEC24 package 7 review).** Where the bending for a flat
 strip lies beyond the data sheet's bending range at a roll-model level (the roll model then
@@ -2298,9 +2345,19 @@ the search stops at the gauge before doubling, the entry gauge of the doubled la
 route, and says so (`doubled_pass`, status `DOUBLED_PASS_NOT_PROPOSED`, and a sentence). The
 doubled pass stays the last pass of the proposed route, so the set-up check names it and checks
 the proposed passes before it. An entered `final_thickness_m` is then the exit gauge of the
-doubled pass and must equal it. Without a route that ends with the doubled pass the gauge before
-doubling is not known: the block reads `NOT_PROPOSED_NEEDS_INPUT` naming `schedule`, and the
-catalogue's published final-pass entry span, where it has one, is quoted and not used. A product
+doubled pass and must equal it. Without a route that ends with the doubled pass (SPEC29 package
+12, open point O5; register L-RECIPE-10) the gauge before doubling is proposed as the product
+gauge per sheet / (1 − 0.5) [rule: at most 50 % for a hard doubled pass, LG-CN45B EX; the same 50 %
+for other tempers is the tool's rule], or with the entered `setup_check.recipe.doubled_reduction`
+(0.02 to 0.65, kept only when entered), and the search runs to it (`gauge_before_doubling_from`,
+`doubled_reduction`, `doubled_reduction_from` in the block); only without a product gauge as well
+does the block read `NOT_PROPOSED_NEEDS_INPUT`, naming `setup_check.recipe.final_thickness_m`. The
+catalogue's published final-pass entry span, where it has one, is quoted and not used. In every
+case the doubled pass follows the proposal as an estimate: `doubled_pass.estimate` (one strip of
+twice the gauge, as in section 3.14; the route's doubled pass, or without a route the gauges
+before and after doubling with the flow stress, friction, tensions and speed of the pass under
+study as entered, said in `pass_from`) and the record's `doubled_pass_row`; the report's recipe
+part adds one sentence. The search itself, its tiers and its counts are unchanged. A product
 that may be doubled (`either`, `inferred_yes`, `not_published`, as the battery foils) is proposed
 and checked to the product gauge, with its last pass read as "whether the last pass is doubled is
 not entered".
@@ -6818,7 +6875,7 @@ came from, level, evidence, sources, sentence, and a flag inside the block:
 `GAUGE_FLOOR_COVERED_WITH_MARK`, `GAUGE_BELOW_FLOOR_REFUSED` or
 `LAST_PASS_KIND_NEEDED_BELOW_8_UM`; none when built to); for a pass under study below the guard
 the floor sentence is added to `below_bite_model_floor.text`, and for a doubled case that text
-says that the guard is on the strip and that the pack is not yet estimated. The set-up check
+says that the guard is on the strip and that the pack is not modelled, only shown as an estimate (SPEC29 package 12). The set-up check
 writes the same record as `gauge_floor` on each checked pass's model-domain row (the last
 checked pass takes the kind of last pass, every other pass is a single sheet; the row's status
 and reason are unchanged). The recipe search reads it for the product gauge (section 3.14.2):

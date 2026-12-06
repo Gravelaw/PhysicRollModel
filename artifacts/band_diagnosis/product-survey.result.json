@@ -4549,6 +4549,63 @@
           ]
         }
       ],
+      "one_strip_estimate": {
+        "basis": "SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of twice the gauge with the case's model rule; an estimate, information only (no hypothesis, no headline, no count reads it)",
+        "bite_credibility": null,
+        "bite_source": {
+          "source": "SHEET_GAUGE_MODEL",
+          "text": "The roll gap comes from the sheet-gauge model (slab with Hitchcock flattening)."
+        },
+        "flag": "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+        "floor": {
+          "level": "build",
+          "level_words": "built to",
+          "sentence": "Doubled pass of 2 x 4.5 \u00b5m and above: inside the floors the tool is built to; capacitor foil of 4.5 \u00b5m is a standard product rolled doubled, and patents print doubled set-ups ending at 4.5 to 5 \u00b5m per sheet [LG-GB22642 EX, TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP, LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX]. The 8 \u00b5m guard of the roll-gap models is on the strip in the roll gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 \u00b5m is a strip of 8 \u00b5m); the tool does not model the pack, and shows it only as an estimate, one strip of twice the gauge, beside that statement (SPEC29 package 12)."
+        },
+        "force_per_width_n_m": 754623.3272962293,
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 0,
+          "force_per_width_n_m": 754623.3272962293,
+          "gauge_class": null,
+          "gauge_class_words": "above 50 \u00b5m (no class)",
+          "kind": "doubled",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": {
+            "position": "BELOW_MILL_CAPACITY_REFERENCE",
+            "range_n_m": [
+              3000000.0,
+              6000000.0
+            ],
+            "source": "about 3 to 6 kN per mm of strip width, derived from builders' force and width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part 2.1]; a reference, not a limit: an entered mill force limit stays the limit"
+          },
+          "other_kinds_in_class": {},
+          "per_barrel_lower_bounds": [],
+          "position": "NO_RECORD_FOR_THIS_CLASS",
+          "records": [],
+          "sentence": "Against the published force records: 0.755 kN/mm: no printed record of doubled passes with a strip exit of above 50 \u00b5m (no class); below what foil mills are built to apply, about 3 to 6 kN/mm (from builders' pages).",
+          "span_n_m": null,
+          "strip_exit_gauge_m": 5.36e-05,
+          "with_printed_width": 0
+        },
+        "forward_slip_fraction": 0.10759384763647173,
+        "leaves_out": [
+          "sheet-to-sheet interface (its oil film and its friction, not modelled)",
+          "how the matt sides form (not modelled)",
+          "sheets of unequal gauge, width or flatness (the two sheets are taken as equal)"
+        ],
+        "marks": [
+          "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE"
+        ],
+        "model": "hitchcock",
+        "not_used": false,
+        "not_used_reason": null,
+        "sentence": "The doubled pass 2 \u00d7 55.8 \u2192 2 \u00d7 26.8 \u00b5m as one strip of 112 \u2192 53.6 \u00b5m: 0.755 kN/mm, forward slip 0.11, from the sheet-gauge model, not validated. The two sheets are treated as one strip of twice the gauge: an estimate. One published route prints the same force for a single pass 19 \u2192 9 \u00b5m and the doubled pass 2 \u00d7 9 \u2192 2 \u00d7 4.5 \u00b5m [LG-CN45B EX]; the tool's models give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests it. It leaves out the sheet-to-sheet interface (its oil film and friction), how the matt sides form, and sheets of unequal gauge, width or flatness. Against the published force records: 0.755 kN/mm: no printed record of doubled passes with a strip exit of above 50 \u00b5m (no class); below what foil mills are built to apply, about 3 to 6 kN/mm (from builders' pages).",
+        "sheets": 2,
+        "status": "ESTIMATE",
+        "strip_entry_thickness_m": 0.0001116,
+        "strip_exit_thickness_m": 5.36e-05
+      },
       "product_check": [
         {
           "item": "final_gauge",
@@ -5319,6 +5376,71 @@
           ]
         }
       ],
+      "one_strip_estimate": {
+        "basis": "SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of twice the gauge with the case's model rule; an estimate, information only (no hypothesis, no headline, no count reads it)",
+        "bite_credibility": null,
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
+        "flag": "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+        "floor": {
+          "level": "build",
+          "level_words": "built to",
+          "sentence": "Doubled pass of 2 x 4.5 \u00b5m and above: inside the floors the tool is built to; capacitor foil of 4.5 \u00b5m is a standard product rolled doubled, and patents print doubled set-ups ending at 4.5 to 5 \u00b5m per sheet [LG-GB22642 EX, TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP, LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX]. The 8 \u00b5m guard of the roll-gap models is on the strip in the roll gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 \u00b5m is a strip of 8 \u00b5m); the tool does not model the pack, and shows it only as an estimate, one strip of twice the gauge, beside that statement (SPEC29 package 12)."
+        },
+        "force_per_width_n_m": 1966352.5309909321,
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 1,
+          "force_per_width_n_m": 1966352.5309909321,
+          "gauge_class": "20_to_50_um",
+          "gauge_class_words": "20 to 50 \u00b5m",
+          "kind": "doubled",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": {
+            "position": "BELOW_MILL_CAPACITY_REFERENCE",
+            "range_n_m": [
+              3000000.0,
+              6000000.0
+            ],
+            "source": "about 3 to 6 kN per mm of strip width, derived from builders' force and width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part 2.1]; a reference, not a limit: an entered mill force limit stays the limit"
+          },
+          "other_kinds_in_class": {
+            "single_sheet": 3
+          },
+          "per_barrel_lower_bounds": [],
+          "position": "BELOW_PRINTED_RECORDS",
+          "records": [
+            "TF-EP136-second-doubled"
+          ],
+          "sentence": "Against the published force records: 1.97 kN/mm: below the printed records of doubled passes with a strip exit of 20 to 50 \u00b5m (1 record, 1 with a printed width; 2.45 to 2.45 kN/mm per strip width); in the same class 3 records of single-sheet passes, not compared; below what foil mills are built to apply, about 3 to 6 kN/mm (from builders' pages).",
+          "span_n_m": [
+            2454953.3221476506,
+            2454953.3221476506
+          ],
+          "strip_exit_gauge_m": 2.1e-05,
+          "with_printed_width": 1
+        },
+        "forward_slip_fraction": 0.4156810805400184,
+        "leaves_out": [
+          "sheet-to-sheet interface (its oil film and its friction, not modelled)",
+          "how the matt sides form (not modelled)",
+          "sheets of unequal gauge, width or flatness (the two sheets are taken as equal)"
+        ],
+        "marks": [
+          "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+          "FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL"
+        ],
+        "model": "experimental_mattress",
+        "not_used": false,
+        "not_used_reason": null,
+        "sentence": "The doubled pass 2 \u00d7 23 \u2192 2 \u00d7 10.5 \u00b5m as one strip of 46 \u2192 21 \u00b5m: 1.97 kN/mm, forward slip 0.42, from the default foil model (experimental mattress model), not validated. The two sheets are treated as one strip of twice the gauge: an estimate. One published route prints the same force for a single pass 19 \u2192 9 \u00b5m and the doubled pass 2 \u00d7 9 \u2192 2 \u00d7 4.5 \u00b5m [LG-CN45B EX]; the tool's models give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests it. It leaves out the sheet-to-sheet interface (its oil film and friction), how the matt sides form, and sheets of unequal gauge, width or flatness. Against the published force records: 1.97 kN/mm: below the printed records of doubled passes with a strip exit of 20 to 50 \u00b5m (1 record, 1 with a printed width; 2.45 to 2.45 kN/mm per strip width); in the same class 3 records of single-sheet passes, not compared; below what foil mills are built to apply, about 3 to 6 kN/mm (from builders' pages).",
+        "sheets": 2,
+        "status": "ESTIMATE",
+        "strip_entry_thickness_m": 4.6e-05,
+        "strip_exit_thickness_m": 2.1e-05
+      },
       "product_check": [
         {
           "item": "final_gauge",
@@ -5563,6 +5685,70 @@
           ]
         }
       ],
+      "one_strip_estimate": {
+        "basis": "SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of twice the gauge with the case's model rule; an estimate, information only (no hypothesis, no headline, no count reads it)",
+        "bite_credibility": null,
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
+        "flag": "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+        "floor": {
+          "level": "build",
+          "level_words": "built to",
+          "sentence": "Doubled pass of 2 x 4.5 \u00b5m and above: inside the floors the tool is built to; capacitor foil of 4.5 \u00b5m is a standard product rolled doubled, and patents print doubled set-ups ending at 4.5 to 5 \u00b5m per sheet [LG-GB22642 EX, TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP, LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX]. The 8 \u00b5m guard of the roll-gap models is on the strip in the roll gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 \u00b5m is a strip of 8 \u00b5m); the tool does not model the pack, and shows it only as an estimate, one strip of twice the gauge, beside that statement (SPEC29 package 12)."
+        },
+        "force_per_width_n_m": 1119643.5174545427,
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 1,
+          "force_per_width_n_m": 1119643.5174545427,
+          "gauge_class": "20_to_50_um",
+          "gauge_class_words": "20 to 50 \u00b5m",
+          "kind": "doubled",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": {
+            "position": "BELOW_MILL_CAPACITY_REFERENCE",
+            "range_n_m": [
+              3000000.0,
+              6000000.0
+            ],
+            "source": "about 3 to 6 kN per mm of strip width, derived from builders' force and width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part 2.1]; a reference, not a limit: an entered mill force limit stays the limit"
+          },
+          "other_kinds_in_class": {
+            "single_sheet": 3
+          },
+          "per_barrel_lower_bounds": [],
+          "position": "BELOW_PRINTED_RECORDS",
+          "records": [
+            "TF-EP136-second-doubled"
+          ],
+          "sentence": "Against the published force records: 1.12 kN/mm: below the printed records of doubled passes with a strip exit of 20 to 50 \u00b5m (1 record, 1 with a printed width; 2.45 to 2.45 kN/mm per strip width); in the same class 3 records of single-sheet passes, not compared; below what foil mills are built to apply, about 3 to 6 kN/mm (from builders' pages).",
+          "span_n_m": [
+            2454953.3221476506,
+            2454953.3221476506
+          ],
+          "strip_exit_gauge_m": 4.24e-05,
+          "with_printed_width": 1
+        },
+        "forward_slip_fraction": 0.17724897034969977,
+        "leaves_out": [
+          "sheet-to-sheet interface (its oil film and its friction, not modelled)",
+          "how the matt sides form (not modelled)",
+          "sheets of unequal gauge, width or flatness (the two sheets are taken as equal)"
+        ],
+        "marks": [
+          "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE"
+        ],
+        "model": "experimental_mattress",
+        "not_used": false,
+        "not_used_reason": null,
+        "sentence": "The doubled pass 2 \u00d7 44.2 \u2192 2 \u00d7 21.2 \u00b5m as one strip of 88.4 \u2192 42.4 \u00b5m: 1.12 kN/mm, forward slip 0.18, from the default foil model (experimental mattress model), not validated. The two sheets are treated as one strip of twice the gauge: an estimate. One published route prints the same force for a single pass 19 \u2192 9 \u00b5m and the doubled pass 2 \u00d7 9 \u2192 2 \u00d7 4.5 \u00b5m [LG-CN45B EX]; the tool's models give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests it. It leaves out the sheet-to-sheet interface (its oil film and friction), how the matt sides form, and sheets of unequal gauge, width or flatness. Against the published force records: 1.12 kN/mm: below the printed records of doubled passes with a strip exit of 20 to 50 \u00b5m (1 record, 1 with a printed width; 2.45 to 2.45 kN/mm per strip width); in the same class 3 records of single-sheet passes, not compared; below what foil mills are built to apply, about 3 to 6 kN/mm (from builders' pages).",
+        "sheets": 2,
+        "status": "ESTIMATE",
+        "strip_entry_thickness_m": 8.84e-05,
+        "strip_exit_thickness_m": 4.24e-05
+      },
       "product_check": [
         {
           "item": "final_gauge",
@@ -5793,6 +5979,72 @@
           ]
         }
       ],
+      "one_strip_estimate": {
+        "basis": "SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of twice the gauge with the case's model rule; an estimate, information only (no hypothesis, no headline, no count reads it)",
+        "bite_credibility": "FORCE_OUTSIDE_REPORTED_RANGE",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
+        "flag": "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+        "floor": {
+          "level": "build",
+          "level_words": "built to",
+          "sentence": "Doubled pass of 2 x 4.5 \u00b5m and above: inside the floors the tool is built to; capacitor foil of 4.5 \u00b5m is a standard product rolled doubled, and patents print doubled set-ups ending at 4.5 to 5 \u00b5m per sheet [LG-GB22642 EX, TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP, LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX]. The 8 \u00b5m guard of the roll-gap models is on the strip in the roll gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 \u00b5m is a strip of 8 \u00b5m); the tool does not model the pack, and shows it only as an estimate, one strip of twice the gauge, beside that statement (SPEC29 package 12)."
+        },
+        "force_per_width_n_m": 3991157.6863350878,
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 1,
+          "force_per_width_n_m": 3991157.6863350878,
+          "gauge_class": "13_to_20_um",
+          "gauge_class_words": "13 to 20 \u00b5m",
+          "kind": "doubled",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": {
+            "position": "INSIDE_MILL_CAPACITY_REFERENCE",
+            "range_n_m": [
+              3000000.0,
+              6000000.0
+            ],
+            "source": "about 3 to 6 kN per mm of strip width, derived from builders' force and width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part 2.1]; a reference, not a limit: an entered mill force limit stays the limit"
+          },
+          "other_kinds_in_class": {
+            "four_sheets": 1,
+            "single_sheet": 1
+          },
+          "per_barrel_lower_bounds": [],
+          "position": "INSIDE_PRINTED_RECORDS",
+          "records": [
+            "PK-S16"
+          ],
+          "sentence": "Against the published force records: 3.99 kN/mm: inside the printed records of doubled passes with a strip exit of 13 to 20 \u00b5m (1 record, 1 with a printed width; 3.31 to 5.84 kN/mm per strip width); in the same class 1 record of passes of four sheets, 1 record of single-sheet passes, not compared; within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+          "span_n_m": [
+            3312837.837837838,
+            5836904.761904762
+          ],
+          "strip_exit_gauge_m": 1.3e-05,
+          "with_printed_width": 1
+        },
+        "forward_slip_fraction": 0.5165213058453266,
+        "leaves_out": [
+          "sheet-to-sheet interface (its oil film and its friction, not modelled)",
+          "how the matt sides form (not modelled)",
+          "sheets of unequal gauge, width or flatness (the two sheets are taken as equal)"
+        ],
+        "marks": [
+          "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+          "FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL"
+        ],
+        "model": "experimental_mattress",
+        "not_used": false,
+        "not_used_reason": null,
+        "sentence": "The doubled pass 2 \u00d7 14 \u2192 2 \u00d7 6.5 \u00b5m as one strip of 28 \u2192 13 \u00b5m: 3.99 kN/mm, forward slip 0.52, from the default foil model (experimental mattress model), not validated; outside the 0.9 to 2.3 kN/mm reported for battery-foil passes: not credible. The two sheets are treated as one strip of twice the gauge: an estimate. One published route prints the same force for a single pass 19 \u2192 9 \u00b5m and the doubled pass 2 \u00d7 9 \u2192 2 \u00d7 4.5 \u00b5m [LG-CN45B EX]; the tool's models give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests it. It leaves out the sheet-to-sheet interface (its oil film and friction), how the matt sides form, and sheets of unequal gauge, width or flatness. Against the published force records: 3.99 kN/mm: inside the printed records of doubled passes with a strip exit of 13 to 20 \u00b5m (1 record, 1 with a printed width; 3.31 to 5.84 kN/mm per strip width); in the same class 1 record of passes of four sheets, 1 record of single-sheet passes, not compared; within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+        "sheets": 2,
+        "status": "ESTIMATE",
+        "strip_entry_thickness_m": 2.8e-05,
+        "strip_exit_thickness_m": 1.3e-05
+      },
       "product_check": [
         {
           "item": "final_gauge",
@@ -6040,6 +6292,72 @@
           ]
         }
       ],
+      "one_strip_estimate": {
+        "basis": "SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of twice the gauge with the case's model rule; an estimate, information only (no hypothesis, no headline, no count reads it)",
+        "bite_credibility": "FORCE_OUTSIDE_REPORTED_RANGE",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
+        "flag": "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+        "floor": {
+          "level": "build",
+          "level_words": "built to",
+          "sentence": "Doubled pass of 2 x 4.5 \u00b5m and above: inside the floors the tool is built to; capacitor foil of 4.5 \u00b5m is a standard product rolled doubled, and patents print doubled set-ups ending at 4.5 to 5 \u00b5m per sheet [LG-GB22642 EX, TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP, LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX]. The 8 \u00b5m guard of the roll-gap models is on the strip in the roll gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 \u00b5m is a strip of 8 \u00b5m); the tool does not model the pack, and shows it only as an estimate, one strip of twice the gauge, beside that statement (SPEC29 package 12)."
+        },
+        "force_per_width_n_m": 3864671.4609137946,
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 4,
+          "force_per_width_n_m": 3864671.4609137946,
+          "gauge_class": "10_to_13_um",
+          "gauge_class_words": "10 to 13 \u00b5m",
+          "kind": "doubled",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": {
+            "position": "INSIDE_MILL_CAPACITY_REFERENCE",
+            "range_n_m": [
+              3000000.0,
+              6000000.0
+            ],
+            "source": "about 3 to 6 kN per mm of strip width, derived from builders' force and width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part 2.1]; a reference, not a limit: an entered mill force limit stays the limit"
+          },
+          "other_kinds_in_class": {},
+          "per_barrel_lower_bounds": [],
+          "position": "ABOVE_PRINTED_RECORDS",
+          "records": [
+            "TF-CN1048",
+            "PQF-CN102",
+            "TF-CN1011",
+            "TF-CN2016"
+          ],
+          "sentence": "Against the published force records: 3.86 kN/mm: above the printed records of doubled passes with a strip exit of 10 to 13 \u00b5m (4 records, 1 with a printed width; 0.875 to 3.1 kN/mm per strip width); within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+          "span_n_m": [
+            875000.0,
+            3100000.0
+          ],
+          "strip_exit_gauge_m": 1.296e-05,
+          "with_printed_width": 1
+        },
+        "forward_slip_fraction": 0.4987303001784107,
+        "leaves_out": [
+          "sheet-to-sheet interface (its oil film and its friction, not modelled)",
+          "how the matt sides form (not modelled)",
+          "sheets of unequal gauge, width or flatness (the two sheets are taken as equal)"
+        ],
+        "marks": [
+          "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+          "FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL"
+        ],
+        "model": "experimental_mattress",
+        "not_used": false,
+        "not_used_reason": null,
+        "sentence": "The doubled pass 2 \u00d7 13.5 \u2192 2 \u00d7 6.48 \u00b5m as one strip of 27 \u2192 13 \u00b5m: 3.86 kN/mm, forward slip 0.50, from the default foil model (experimental mattress model), not validated; outside the 0.9 to 2.3 kN/mm reported for battery-foil passes: not credible. The two sheets are treated as one strip of twice the gauge: an estimate. One published route prints the same force for a single pass 19 \u2192 9 \u00b5m and the doubled pass 2 \u00d7 9 \u2192 2 \u00d7 4.5 \u00b5m [LG-CN45B EX]; the tool's models give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests it. It leaves out the sheet-to-sheet interface (its oil film and friction), how the matt sides form, and sheets of unequal gauge, width or flatness. Against the published force records: 3.86 kN/mm: above the printed records of doubled passes with a strip exit of 10 to 13 \u00b5m (4 records, 1 with a printed width; 0.875 to 3.1 kN/mm per strip width); within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+        "sheets": 2,
+        "status": "ESTIMATE",
+        "strip_entry_thickness_m": 2.7e-05,
+        "strip_exit_thickness_m": 1.296e-05
+      },
       "product_check": [
         {
           "item": "final_gauge",
@@ -9295,6 +9613,72 @@
           ]
         }
       ],
+      "one_strip_estimate": {
+        "basis": "SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of twice the gauge with the case's model rule; an estimate, information only (no hypothesis, no headline, no count reads it)",
+        "bite_credibility": "FORCE_OUTSIDE_REPORTED_RANGE",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
+        "flag": "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+        "floor": {
+          "level": "build",
+          "level_words": "built to",
+          "sentence": "Doubled pass of 2 x 4.5 \u00b5m and above: inside the floors the tool is built to; capacitor foil of 4.5 \u00b5m is a standard product rolled doubled, and patents print doubled set-ups ending at 4.5 to 5 \u00b5m per sheet [LG-GB22642 EX, TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP, LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX]. The 8 \u00b5m guard of the roll-gap models is on the strip in the roll gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 \u00b5m is a strip of 8 \u00b5m); the tool does not model the pack, and shows it only as an estimate, one strip of twice the gauge, beside that statement (SPEC29 package 12)."
+        },
+        "force_per_width_n_m": 4112876.193802017,
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 4,
+          "force_per_width_n_m": 4112876.193802017,
+          "gauge_class": "10_to_13_um",
+          "gauge_class_words": "10 to 13 \u00b5m",
+          "kind": "doubled",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": {
+            "position": "INSIDE_MILL_CAPACITY_REFERENCE",
+            "range_n_m": [
+              3000000.0,
+              6000000.0
+            ],
+            "source": "about 3 to 6 kN per mm of strip width, derived from builders' force and width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part 2.1]; a reference, not a limit: an entered mill force limit stays the limit"
+          },
+          "other_kinds_in_class": {},
+          "per_barrel_lower_bounds": [],
+          "position": "ABOVE_PRINTED_RECORDS",
+          "records": [
+            "TF-CN1048",
+            "PQF-CN102",
+            "TF-CN1011",
+            "TF-CN2016"
+          ],
+          "sentence": "Against the published force records: 4.11 kN/mm: above the printed records of doubled passes with a strip exit of 10 to 13 \u00b5m (4 records, 1 with a printed width; 0.875 to 3.1 kN/mm per strip width); within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+          "span_n_m": [
+            875000.0,
+            3100000.0
+          ],
+          "strip_exit_gauge_m": 1.272e-05,
+          "with_printed_width": 1
+        },
+        "forward_slip_fraction": 0.49710130372429906,
+        "leaves_out": [
+          "sheet-to-sheet interface (its oil film and its friction, not modelled)",
+          "how the matt sides form (not modelled)",
+          "sheets of unequal gauge, width or flatness (the two sheets are taken as equal)"
+        ],
+        "marks": [
+          "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+          "FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL"
+        ],
+        "model": "experimental_mattress",
+        "not_used": false,
+        "not_used_reason": null,
+        "sentence": "The doubled pass 2 \u00d7 13.3 \u2192 2 \u00d7 6.36 \u00b5m as one strip of 26.6 \u2192 12.7 \u00b5m: 4.11 kN/mm, forward slip 0.50, from the default foil model (experimental mattress model), not validated; outside the 0.9 to 2.3 kN/mm reported for battery-foil passes: not credible. The two sheets are treated as one strip of twice the gauge: an estimate. One published route prints the same force for a single pass 19 \u2192 9 \u00b5m and the doubled pass 2 \u00d7 9 \u2192 2 \u00d7 4.5 \u00b5m [LG-CN45B EX]; the tool's models give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests it. It leaves out the sheet-to-sheet interface (its oil film and friction), how the matt sides form, and sheets of unequal gauge, width or flatness. Against the published force records: 4.11 kN/mm: above the printed records of doubled passes with a strip exit of 10 to 13 \u00b5m (4 records, 1 with a printed width; 0.875 to 3.1 kN/mm per strip width); within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+        "sheets": 2,
+        "status": "ESTIMATE",
+        "strip_entry_thickness_m": 2.66e-05,
+        "strip_exit_thickness_m": 1.272e-05
+      },
       "product_check": [
         {
           "item": "final_gauge",
@@ -9522,6 +9906,72 @@
           ]
         }
       ],
+      "one_strip_estimate": {
+        "basis": "SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of twice the gauge with the case's model rule; an estimate, information only (no hypothesis, no headline, no count reads it)",
+        "bite_credibility": "FORCE_OUTSIDE_REPORTED_RANGE",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
+        "flag": "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+        "floor": {
+          "level": "build",
+          "level_words": "built to",
+          "sentence": "Doubled pass of 2 x 4.5 \u00b5m and above: inside the floors the tool is built to; capacitor foil of 4.5 \u00b5m is a standard product rolled doubled, and patents print doubled set-ups ending at 4.5 to 5 \u00b5m per sheet [LG-GB22642 EX, TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP, LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX]. The 8 \u00b5m guard of the roll-gap models is on the strip in the roll gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 \u00b5m is a strip of 8 \u00b5m); the tool does not model the pack, and shows it only as an estimate, one strip of twice the gauge, beside that statement (SPEC29 package 12)."
+        },
+        "force_per_width_n_m": 4606723.282443037,
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 4,
+          "force_per_width_n_m": 4606723.282443037,
+          "gauge_class": "10_to_13_um",
+          "gauge_class_words": "10 to 13 \u00b5m",
+          "kind": "doubled",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": {
+            "position": "INSIDE_MILL_CAPACITY_REFERENCE",
+            "range_n_m": [
+              3000000.0,
+              6000000.0
+            ],
+            "source": "about 3 to 6 kN per mm of strip width, derived from builders' force and width ranges (500 to 700 t, or up to 8000 kN, on widths of 1450 to 2300 mm, for strips of 1.2 to 1.7 m) [LG-HY VP, LG-VIG VP; derived, LG Part 2.1]; a reference, not a limit: an entered mill force limit stays the limit"
+          },
+          "other_kinds_in_class": {},
+          "per_barrel_lower_bounds": [],
+          "position": "ABOVE_PRINTED_RECORDS",
+          "records": [
+            "TF-CN1048",
+            "PQF-CN102",
+            "TF-CN1011",
+            "TF-CN2016"
+          ],
+          "sentence": "Against the published force records: 4.61 kN/mm: above the printed records of doubled passes with a strip exit of 10 to 13 \u00b5m (4 records, 1 with a printed width; 0.875 to 3.1 kN/mm per strip width); within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+          "span_n_m": [
+            875000.0,
+            3100000.0
+          ],
+          "strip_exit_gauge_m": 1.23e-05,
+          "with_printed_width": 1
+        },
+        "forward_slip_fraction": 0.48309447366880853,
+        "leaves_out": [
+          "sheet-to-sheet interface (its oil film and its friction, not modelled)",
+          "how the matt sides form (not modelled)",
+          "sheets of unequal gauge, width or flatness (the two sheets are taken as equal)"
+        ],
+        "marks": [
+          "ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE",
+          "FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL"
+        ],
+        "model": "experimental_mattress",
+        "not_used": false,
+        "not_used_reason": null,
+        "sentence": "The doubled pass 2 \u00d7 12.8 \u2192 2 \u00d7 6.15 \u00b5m as one strip of 25.6 \u2192 12.3 \u00b5m: 4.61 kN/mm, forward slip 0.48, from the default foil model (experimental mattress model), not validated; outside the 0.9 to 2.3 kN/mm reported for battery-foil passes: not credible. The two sheets are treated as one strip of twice the gauge: an estimate. One published route prints the same force for a single pass 19 \u2192 9 \u00b5m and the doubled pass 2 \u00d7 9 \u2192 2 \u00d7 4.5 \u00b5m [LG-CN45B EX]; the tool's models give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests it. It leaves out the sheet-to-sheet interface (its oil film and friction), how the matt sides form, and sheets of unequal gauge, width or flatness. Against the published force records: 4.61 kN/mm: above the printed records of doubled passes with a strip exit of 10 to 13 \u00b5m (4 records, 1 with a printed width; 0.875 to 3.1 kN/mm per strip width); within what foil mills are built to apply, near its top, about 3 to 6 kN/mm (from builders' pages).",
+        "sheets": 2,
+        "status": "ESTIMATE",
+        "strip_entry_thickness_m": 2.56e-05,
+        "strip_exit_thickness_m": 1.23e-05
+      },
       "product_check": [
         {
           "item": "final_gauge",

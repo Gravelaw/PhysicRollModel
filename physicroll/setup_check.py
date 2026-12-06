@@ -3813,8 +3813,107 @@ def section(case, result, gauge_forces=None, back_out=None):
            # SPEC27 package 2: the recipe, last and in its own guard (L6); package 3: with the
            # rows of the check, for the check of a proposed route
            'recipe': recipe_block(case, result, passes, checked, out_passes, along_coil, ctx)}
+    if doubled == 'yes' and passes:
+        # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
+        # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
+        out['doubled_pass'] = doubled_pass_block(case, passes[-1], doubled_from)
     json.dumps(out, allow_nan=False)
     return out
+
+
+# SPEC29 package 12: the doubled pass of the set-up check, an estimate
+DOUBLED_ESTIMATE_STATUSES = ('ESTIMATE_WITHIN_ENTERED_LIMIT', 'ESTIMATE_ABOVE_ENTERED_LIMIT',
+                             'ESTIMATE_LIMIT_NOT_ENTERED', 'ESTIMATE_NOT_AVAILABLE',
+                             'ESTIMATE_NOT_CREDIBLE_NOT_USED')
+DOUBLED_ESTIMATE_WORDS = {
+    'ESTIMATE_NOT_CREDIBLE_NOT_USED': 'not credible: not used',
+    'ESTIMATE_WITHIN_ENTERED_LIMIT': 'estimate within the entered limit',
+    'ESTIMATE_ABOVE_ENTERED_LIMIT': 'estimate above the entered limit',
+    'ESTIMATE_LIMIT_NOT_ENTERED': 'estimate; no limit entered',
+    'ESTIMATE_NOT_AVAILABLE': 'no estimate'}
+DOUBLED_NOT_BUILT = (
+    'troughs per sheet: they need the lateral stress of the spans of the doubled pass, which '
+    'the route check does not form for a pass it does not check',
+    'the gauge tolerance per sheet: the gauge budget needs the force derivatives of a solved '
+    'pass, and the pack is an estimate')
+DOUBLED_BLOCK_SENTENCE = ('Not the headline and not counted: the route is checked up to the pass '
+                          'before the doubled pass, and the doubled pass is shown here only as '
+                          'an estimate (one strip of twice the gauge).')
+
+
+def _doubled_limit_row(quantity, words, value, unit, limit, source, not_used=None):
+    row = {'quantity': quantity, 'name': words, 'value': value, 'unit': unit,
+           'limit': limit, 'limit_kind': 'maximum',
+           'limit_source': source if limit is not None else None}
+    if not_used:     # ruling B: a not-credible thin fallback is never compared with a limit
+        row.update(status='ESTIMATE_NOT_CREDIBLE_NOT_USED',
+                   status_words=DOUBLED_ESTIMATE_WORDS['ESTIMATE_NOT_CREDIBLE_NOT_USED'],
+                   reason=not_used)
+        return row
+    if value is None:
+        st = 'ESTIMATE_NOT_AVAILABLE'
+    elif limit is None:
+        st = 'ESTIMATE_LIMIT_NOT_ENTERED'
+    else:
+        m, f, fs, _ = margin_of(value, limit, 'maximum')
+        row.update(margin=m, margin_fraction=f, margin_fraction_status=fs)
+        st = ('ESTIMATE_WITHIN_ENTERED_LIMIT' if m >= 0 else 'ESTIMATE_ABOVE_ENTERED_LIMIT')
+    row.update(status=st, status_words=DOUBLED_ESTIMATE_WORDS[st])
+    return row
+
+
+def doubled_pass_block(case, last, doubled_from):
+    """``setup_check.doubled_pass`` (SPEC29 package 12): the doubled last pass of the route
+    (``last``, gauges per sheet) as one strip of twice the gauge (``thin_gauge.one_strip``):
+    force, torque and roll power against the entered mill limits with their margins, each row
+    an ESTIMATE status; per-sheet rows that need no roll gap (the floor of the doubled pass,
+    the wrinkle rule, the pinhole tables at the sheet's gauge). Not the headline, not in the
+    counts; an error is the block's FAILED status (L6)."""
+    try:
+        est = thin_gauge.one_strip(case, last['src'], 'doubled', label=last['label'],
+                                   kind_from=doubled_from or 'not entered')
+        lim = case.get('mill_limits') or {}
+        src_words = 'the mill limits you entered (mill_limits)'
+        nu = est.get('not_used_reason')
+        rows = [_doubled_limit_row('separating_force_n', 'roll force', est.get('force_n'), 'N',
+                                   lim.get('max_separating_force_n'), src_words, nu),
+                _doubled_limit_row('torque_per_work_roll_nm', 'torque per work roll',
+                                   est.get('torque_per_work_roll_nm'), 'N m',
+                                   lim.get('max_torque_per_work_roll_nm'), src_words, nu),
+                _doubled_limit_row('roll_mechanical_power_w', 'roll power',
+                                   est.get('roll_mechanical_power_w'), 'W',
+                                   lim.get('max_roll_mechanical_power_w'), src_words, nu)]
+        h1 = last['src']['exit_thickness_m']
+        e_strip = case['material']['youngs_modulus_pa']
+        per_sheet = [{
+            'item': 'floor', 'gauge_per_sheet_m': h1, 'record': est['floor'],
+            'sentence': est['floor']['sentence']}, {
+            'item': 'wrinkle_rule', 'gauge_per_sheet_m': h1,
+            'wrinkle_onset_i_units': 1e5 * last['src']['exit_tension_pa'] / e_strip,
+            'sentence': ('Wrinkle rule of thumb per sheet: residual compression above '
+                         f'{1e5 * last["src"]["exit_tension_pa"] / e_strip:.3g} I-units at the '
+                         'exit tension wrinkles a sheet [V S27; D]; the tension of each sheet '
+                         'is the pack\'s tension as a stress (the split between the sheets is '
+                         'not modelled).')}]
+        stds, st_status, basis = recipe_rules.standards_for(case, None)
+        tables = {t['standard']: t for t in bpr.PINHOLE_LIMITS}
+        pin = []
+        for sname in stds:
+            band, prow = recipe_rules.pinhole_lookup(tables[sname], h1)
+            pin.append({'standard': sname, 'band': None if band is None else band['label'],
+                        'rows': prow})
+        per_sheet.append({'item': 'pinholes', 'gauge_per_sheet_m': h1, 'status': st_status,
+                          'standard_basis': basis, 'standards': pin})
+        return {'status': est['status'], 'not_supplied': False, 'label': last['label'],
+                'last_pass_doubled_from': doubled_from, 'estimate': est,
+                'limit_rows': rows, 'per_sheet_rows': per_sheet,
+                'not_built': list(DOUBLED_NOT_BUILT),
+                'headline': False, 'counted': False,
+                'flags': [thin_gauge.ESTIMATE_FLAG],
+                'sentence': DOUBLED_BLOCK_SENTENCE + ' ' + est['sentence']}
+    except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+        return {'status': 'FAILED', 'not_supplied': False,
+                'error': f'doubled_pass: {type(exc).__name__}: {exc}'}
 
 
 def recipe_block(case, result, passes, checked, out_passes=None, along_coil=None, ctx=None):

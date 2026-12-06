@@ -3450,6 +3450,17 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         del out['extended_bite_domain']
     if thin_pair is not None:              # SPEC29 package 11 (key only with a thin pass)
         out['thin_pass_friction_pair'] = thin_pair
+    if doubled is True:
+        # SPEC29 package 12 (key only when material.final_pass_doubled is true: the case states
+        # that the pass under study is the doubled pass): the case pass as one strip of
+        # twice the gauge, information only; the bite above stays one sheet of the entered
+        # gauge and DOUBLED_FINAL_PASS_NOT_MODELLED stays (H6: no hypothesis reads it)
+        try:
+            out['doubled_pass_estimate'] = thin_gauge.one_strip(
+                eff, p, 'doubled', label='case pass', kind_from=kind_from)
+        except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+            out['doubled_pass_estimate'] = {'status': 'FAILED',
+                                            'error': f'doubled_pass_estimate: {exc}'}
     return out
 
 

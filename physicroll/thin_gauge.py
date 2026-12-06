@@ -125,9 +125,9 @@ REACH_SENTENCE = ('The roll gap of the tool reaches a strip of 8 µm today (the 
                   'strip, so no roll gap is solved for it.')
 DOUBLED_STRIP_SENTENCE = ('The 8 µm guard of the roll-gap models is on the strip in the roll '
                           'gap: a doubled pack is two sheets in one roll gap (a pack of 2 x 4.0 '
-                          'µm is a strip of 8 µm); the tool does not yet estimate a pack as one '
-                          'strip of twice the gauge (a later step), so a doubled pass has no '
-                          'roll gap here.')
+                          'µm is a strip of 8 µm); the tool does not model the pack, and shows '
+                          'it only as an estimate, one strip of twice the gauge, beside that '
+                          'statement (SPEC29 package 12).')
 
 
 def _check_table():
@@ -832,4 +832,147 @@ def friction_pair_block(label, src, temper, solve, *, width_m, force_limit_enter
            'basis': FRICTION_PAIR_BASIS}
     if gauge_floor is not None:
         out['gauge_floor'] = gauge_floor
+    return out
+
+
+# ============================ the doubled pass as one strip of twice the gauge (SPEC29 package 12)
+# A doubled pack (two sheets in one roll gap, one matt side each) solved as ONE strip of twice
+# the gauge: entry and exit gauge twice the sheet's, tensions as stresses unchanged, width and
+# flow stress as entered, by the case's model rule (with the thin fallback of package 11). An
+# estimate everywhere it appears (H5): never the headline of a set-up check, never counted among
+# the limits within or outside, never read by a hypothesis.
+ESTIMATE_FLAG = 'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE'
+ESTIMATE = 'ESTIMATE'
+ESTIMATE_STATUSES = ('ESTIMATE', 'REFUSED_BELOW_FLOOR', 'NOT_MODELLED_MORE_THAN_TWO_SHEETS',
+                     'NO_ROLL_GAP')
+ESTIMATE_SENTENCE = ('The two sheets are treated as one strip of twice the gauge: an estimate. '
+                     'One published route prints the same force for a single pass 19 → 9 µm '
+                     'and the doubled pass 2 × 9 → 2 × 4.5 µm [LG-CN45B EX]; the tool\'s models '
+                     'give the two within 12 to 22 % at friction 0.015 to 0.02. No source tests '
+                     'it.')
+LEAVES_OUT = ('sheet-to-sheet interface (its oil film and its friction, not modelled)',
+              'how the matt sides form (not modelled)',
+              'sheets of unequal gauge, width or flatness (the two sheets are taken as equal)')
+LEAVES_OUT_SENTENCE = ('It leaves out the sheet-to-sheet interface (its oil film and friction), '
+                       'how the matt sides form, and sheets of unequal gauge, width or flatness.')
+HEATING_BASIS = ('[derived in SPEC29] the pack\'s strip temperature equals that of one strip of '
+                 'twice the gauge (twice the heat, twice the mass); each sheet carries half the '
+                 'strip\'s heat; the matt interface is not modelled')
+MORE_THAN_TWO_SENTENCE = ('More than two sheets in one roll gap is not modelled: no published '
+                          'force model, no interface friction, no data; it is the published '
+                          'route to 4.0 µm (LG Part 5.1).')
+CAPACITOR_SENTENCE = ('4.5 to 6 µm per sheet: capacitor-foil gauge; pinholes by agreement, '
+                      'thousands per m² published [TF-GB3198 EX; LG Part 5.1].')
+CAPACITOR_BAND_M = (4.5e-6, 6e-6)
+ONE_STRIP_BASIS = ('SPEC29 package 12: one nominal roll-gap solve of the pack as one strip of '
+                   'twice the gauge with the case\'s model rule; an estimate, information only '
+                   '(no hypothesis, no headline, no count reads it)')
+ONE_STRIP_FLAGS = {
+    ESTIMATE_FLAG: ('A doubled pass is estimated as one strip of twice the gauge: an estimate, '
+                    'shown beside the "not modelled" statement and read by nothing else.')}
+
+
+def doubled_floor(gauge_per_sheet_m, kind_from, label, sheets=2):
+    """The floor record of a doubled pass per sheet (``record`` with the kind 'doubled'), with
+    the capacitor-foil sentence from 4.5 to 6 µm per sheet; more than two sheets reads not
+    modelled."""
+    rec = record(gauge_per_sheet_m, 'doubled', kind_from, label)
+    rec['sheets'] = sheets
+    lo, hi = CAPACITOR_BAND_M
+    if rec['level'] == 'build' and lo - GAUGE_TOL_M <= gauge_per_sheet_m < hi - GAUGE_TOL_M:
+        rec['sentence'] += ' ' + CAPACITOR_SENTENCE
+    if sheets != 2:
+        rec['sentence'] += ' ' + MORE_THAN_TWO_SENTENCE
+    return rec
+
+
+def one_strip(case, src, kind, *, nominal=None, label='doubled pass', kind_from='entered',
+              sheets=2):
+    """The doubled pass ``src`` (gauges PER SHEET) as one strip of twice the gauge (SPEC29
+    package 12). ``case``: a validated case (width, roll radius, tribology, model rule);
+    ``nominal``: a ``band_diagnosis.NominalPassStates`` of it (made when None). Returns force,
+    force per strip width, torque, roll power, forward slip, the model, the pass heating (the
+    pack's strip temperature; each sheet half the heat), the force records of doubled passes
+    in the strip's class, the floor record per sheet, the flag and the sentences. Below the
+    refuse floor nothing is solved (H4); more than two sheets is not modelled. Never raises for
+    a pass the models refuse: the status says so."""
+    from . import band_process as bproc
+    from . import mill_limits as ml
+    if kind != 'doubled':
+        raise ValueError('one_strip is for a doubled pass (kind "doubled")')
+    h0, h1 = src['entry_thickness_m'], src['exit_thickness_m']
+    floor = doubled_floor(h1, kind_from, label, sheets)
+    out = {'label': label, 'sheets': sheets, 'status': ESTIMATE, 'flag': ESTIMATE_FLAG,
+           'gauge_per_sheet_entry_m': h0, 'gauge_per_sheet_exit_m': h1,
+           'strip_entry_thickness_m': 2 * h0, 'strip_exit_thickness_m': 2 * h1,
+           'floor': floor, 'leaves_out': list(LEAVES_OUT),
+           'sentence': ESTIMATE_SENTENCE + ' ' + LEAVES_OUT_SENTENCE,
+           'basis': ONE_STRIP_BASIS}
+    if sheets != 2:
+        out.update(status='NOT_MODELLED_MORE_THAN_TWO_SHEETS',
+                   sentence=MORE_THAN_TWO_SENTENCE)
+        return out
+    if floor['level'] == 'refuse':
+        out.update(status='REFUSED_BELOW_FLOOR', sentence=floor['sentence'])
+        return out
+    strip = dict(src, entry_thickness_m=2 * h0, exit_thickness_m=2 * h1)
+    if nominal is None:
+        from .band_diagnosis import NominalPassStates
+        nominal = NominalPassStates(case)
+    try:
+        st = nominal.state(strip)
+    except ValueError as exc:
+        out.update(status='NO_ROLL_GAP', refused=str(exc),
+                   bite_source=bite_source(None, str(exc)),
+                   sentence=(f'No roll-gap model gives a result for the pack as one strip of '
+                             f'{2 * h0 * 1e6:.3g} → {2 * h1 * 1e6:.3g} µm: {exc}. '
+                             + ESTIMATE_SENTENCE))
+        return out
+    width = case['pass']['width_m']
+    q, qflags = ml.pass_quantities(case, strip, st, 1.0)
+    fpw = st['force_n'] / width
+    try:
+        heat = bproc.nominal_heating(case, strip, st)
+        heating = {'pack_exit_temperature_k': heat['exit_temperature_k'],
+                   'pack_temperature_rise_k': heat['strip_temperature_rise_k'],
+                   'entry_temperature_k': heat['entry_temperature_k'],
+                   'strip_heat_fraction': heat['strip_heat_fraction'],
+                   'heat_per_sheet_share': 0.5,
+                   'bite_heat_per_width_w_m': heat['bite_heat_per_width_w_m'],
+                   'basis': HEATING_BASIS}
+    except (ValueError, KeyError, TypeError) as exc:
+        heating = {'status': 'NOT_ASSESSABLE', 'reason': str(exc), 'basis': HEATING_BASIS}
+    marks = [ESTIMATE_FLAG]
+    if st['model'] == 'reduced_half_space':
+        marks.append(FALLBACK_FLAG)
+    if st['forward_slip_fraction'] is not None and \
+            st['forward_slip_fraction'] >= PAIR_SLIP_LIMIT:
+        marks.append(PAIR_SLIP_MARK)
+    rec = force_records_view(2 * h1, 'doubled', fpw)
+    from .band_diagnosis import bite_credibility
+    mark, _ = bite_credibility(st.get('flags'), fpw)
+    # ruling B (SPEC29 package 11): a not-credible thin fallback is shown, not used
+    not_used = fallback_not_used(case['model_options']['bite_model'], st['model'], 2 * h1,
+                                 st.get('flags'), fpw)
+    out.update(bite_credibility=mark, not_used=not_used,
+               not_used_reason=FALLBACK_NOT_USED_REASON if not_used else None)
+    out.update(model=st['model'], model_words=MODEL_WORDS.get(st['model'], st['model']),
+               bite_source=bite_source(st['model']),
+               force_n=st['force_n'], force_per_width_n_m=fpw,
+               torque_per_work_roll_nm=q['torque_per_work_roll_nm'],
+               roll_mechanical_power_w=q['roll_mechanical_power_w'],
+               roll_surface_speed_m_s=q['roll_surface_speed_m_s'],
+               forward_slip_fraction=st['forward_slip_fraction'],
+               friction_coefficient=src['friction_coefficient'],
+               pass_heating=heating, force_records=rec, marks=marks,
+               quantity_flags=qflags,
+               sentence=(f'The doubled pass 2 × {h0 * 1e6:.3g} → 2 × {h1 * 1e6:.3g} µm '
+                         f'as one strip of {2 * h0 * 1e6:.3g} → {2 * h1 * 1e6:.3g} µm: '
+                         f'{_kn(fpw)} kN/mm, forward slip {st["forward_slip_fraction"]:.2f}, '
+                         f'from {MODEL_WORDS.get(st["model"], st["model"])}, not validated'
+                         + ('; outside the 0.9 to 2.3 kN/mm reported for battery-foil passes: '
+                            'not credible' + (', not used' if not_used else '')
+                            if mark == NOT_CREDIBLE else '') + '. '
+                         + ESTIMATE_SENTENCE + ' ' + LEAVES_OUT_SENTENCE + ' '
+                         + rec['sentence']))
     return out
