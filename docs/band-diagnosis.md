@@ -443,7 +443,12 @@ and `schedule_sweep.rows` (friction 0.03 supplied on every pass, `bite_model: au
 - **The extended roll-bite domain.** `chatter.BitePass.validate` keeps a 20 um floor and a
   50 % reduction limit for the slab and Hitchcock path; the mattress model
   (`foil_bite.py`) accepts an exit gauge down to 8 um (`BITE_FLOOR_M`) and a reduction up to
-  65 %. Probe runs of this project found its solution converged and continuous across 20 um
+  65 %. The 8 um is a guard on the strip in the roll gap, not a range the model solves: a
+  single sheet of 8 um meets it, and so does a doubled pack of 2 x 4.0 um (one strip of 8 um;
+  the doubled pass itself is not modelled); only a single-sheet last pass of 7 or 6 um needs a
+  roll gap below it. On this demo mill at the demo friction (0.03) and a 42 % pass the default
+  foil model refuses an 8 um exit and its solved range ends near 11 um [TF Part 2.2, run on the
+  tool; not a mill value]. Probe runs of this project found its solution converged and continuous across 20 um
   and across 50 %, and published foil passes reach 64 % (section 3.1); no source validates it
   there. A bite below 20 um exit gauge carries `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN`,
   one above 50 % `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` (both in the row's
@@ -3540,9 +3545,10 @@ Not modelled: the per-revolution surface temperature cycle, the bite contact con
 and roll-strip temperature coupling (`q` is supplied or computed from the pass, not coupled
 back), the flow distribution inside a fan, spray drift, temperature-dependent properties,
 neck and chock losses, axial mechanical coupling of the expansion, roll wear, bending and
-flattening. No measured spray heat-transfer coefficient for kerosene-based coolant was found
-(planner estimate 0.5-2 kW/m2K [D]; an Innoval blog gives 4.65-5.5 kW/m2K overall for an
-unspecified coolant); the coefficients are inputs.
+flattening. No measured spray heat-transfer coefficient for kerosene-based coolant is
+published (planner estimate 0.5-2 kW/m2K [D]; an Innoval blog gives 4.65-5.5 kW/m2K overall for
+an unspecified coolant); a mill builder measured kerosene sprays in 1985 and did not publish the
+result [TR-COL89, reference list, EX]; the coefficients are inputs.
 
 **Fitting the spray coefficient to a measurement (A5).**
 `python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json [--numerics case]`
@@ -6563,7 +6569,10 @@ keeps an exit thickness of at least 2e-5 m (its **20 um floor**) and a reduction
 and 0.5, so `bite_model: "hitchcock"` rejects a thinner or heavier pass. The mattress model
 (`foil_bite.py`) accepts an exit thickness down to 8e-6 m (`BITE_FLOOR_M`, the **8 um floor**;
 the engine checks it first and reports `EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR`) and a reduction
-up to 0.65. Between 8 and 20 um, and between 50 and 65 %, its bite is in the **extended
+up to 0.65. The floor is a guard on the strip in the roll gap, which a single sheet of 8 um and
+a doubled pack of 2 x 4.0 um (one strip of 8 um) both meet; it is not the gauge to which the
+model solves: at friction 0.03 on the battery-foil demo mill the default foil model's solved
+range ends near 11 um exit for a 42 % pass [TF Part 2.2, run on the tool]. Between 8 and 20 um, and between 50 and 65 %, its bite is in the **extended
 domain**, flagged `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN` and
 `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` and, below 20 um, given a credibility mark
 against the force range reported for battery-foil passes (section 3.3). Below the 8 um floor no

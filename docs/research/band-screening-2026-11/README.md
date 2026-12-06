@@ -230,3 +230,34 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 - **Disagreements between the gap reports** (the size of the elastic strip zones at foil gauge,
   the share of load carried outside the strip in a closed gap, which gap best explains "worse at
   thin gauge") are listed in the merged gap study and were not resolved.
+
+Found by the second literature pass ([literature-second-pass.md](literature-second-pass.md), its
+last table) and the two thin-foil notes ([thin-foil-4-to-8-micron.md](thin-foil-4-to-8-micron.md)
+Part 6, [thin-foil-lowest-gauge.md](thin-foil-lowest-gauge.md) Part 7), corrected in the
+maintained documents by SPEC29 package 1 (the notes themselves are not edited):
+
+- **Stack law of wound foil "not published"**: one measured law for 13 µm 8079 foil, oily, given
+  as figures [L2-OND20 FT, read by eye]; register `L-COIL-09`, gap study section 11 row G9.
+- **Foil-mill heat partition "abstract only"**: read in full through a text copy, with its pass
+  data and a closed-zone strip temperature of 7 to 10 K [L2-YIN03 FT]; register `L-HEAT-02`
+  and `L-DATA-07`, gap study section 7.2, section 10 and appendix A.1.
+- **Rate sensitivity "measured five decades below rolling rates"**: true of TM-LB1; two more
+  sources disagree with it [L2-TAN09 FT by figure, L2-WAN97 FT]; register `L-MAT-01`, gap study
+  section 11 row B1.
+- **"No hardening curve of foil alloys to large strain"**: one printed table for 1xxx battery
+  foil to strain 5.7 [L2-FAN22 FT]; register `L-MAT-04`, gap study section 11 row B2.
+- **"No measured spray coefficient for kerosene"**: still none published; a 1985 measurement is
+  known from a reference list [TR-COL89 EX]; register part 4 (spray coefficient row) and
+  `L-HEAT-02`, guide 7.1.
+- **"No pinching model for cold strip or foil was found"**: not found for foil; two steel leads
+  not read (N.R5 of SPEC29); gap study section 11 row TR-TAIL.
+- **"No nip film formula in the reports"**: three open web-handling papers not read (N.R4 of
+  SPEC29); gap study section 11 row G10.
+- **The 0.9 to 2.3 kN/mm credibility range** (qualified, not contradicted): it depends on roll and
+  gauge [L2-EP152 FT, L2-YIN03 FT]; register `L-BITE-14`.
+- **Foil forward slip "generally 10 to 15 %"** (qualified, not settled): 6.0 to 6.9 % on one
+  reading of L2-YIN03's speeds [derived]; gap study section 6 row X34.
+- **"The foil model accepts an exit gauge down to 8 µm"**: the 8 µm is a guard on the strip in
+  the roll gap, which a 2 × 4.0 µm pack meets; at the demo friction the default foil model's
+  solved range ends near 11 µm [TF Part 2.2, run]; register `L-BITE-12`, `L-BITE-13`, guide 3.3
+  and 10.1.
