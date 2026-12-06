@@ -10,8 +10,10 @@ list them. The route: ``GET /vendor/echarts.min.js`` with the headers and the Ho
 loads it before ``app.js``. The adapter: every card type the plain layer can emit is drawn either
 by the adapter or (until its step) by today's drawing (10.6, replacing the ``chartSvg`` line of
 ``test_band_app_route_force``)."""
+import contextlib
 import hashlib
 import inspect
+import io
 import json
 from pathlib import Path
 import re
@@ -122,22 +124,24 @@ class VendorRouteTest(ServerCase):
                          (VENDOR / 'echarts.min.js').read_bytes()[:20])
 
 
-class ChartEngineFlagTest(unittest.TestCase):
-    """SPEC28 10.7: ``--charts svg`` (build only) is ``meta.chart_engine``; absent by default."""
+class FlagRemovedTest(unittest.TestCase):
+    """SPEC28 10.7, step 5: the developer flag ``--charts svg`` and ``meta.chart_engine`` are gone;
+    the meta carries the chart families and each control's families."""
 
-    def store(self, engine):
+    def store(self):
         s = band_app.RunStore.__new__(band_app.RunStore)
         s.presets = {p['id']: p for p in bpl.presets(fixtures.worked_examples())}
-        s.chart_engine = engine
         return s
 
-    def test_flag(self):
-        self.assertNotIn('chart_engine', band_app.page_meta(self.store(None)))
-        self.assertEqual(band_app.page_meta(self.store('svg'))['chart_engine'], 'svg')
-        with self.assertRaises(ValueError):
-            band_app.make_server(ROOT / 'nonexistent-never-created', 0, chart_engine='canvas')
+    def test_no_flag(self):
+        meta = band_app.page_meta(self.store())
+        self.assertNotIn('chart_engine', meta)
+        self.assertFalse(hasattr(band_app, 'CHART_ENGINES'))
+        self.assertNotIn('chart_engine', inspect.signature(band_app.make_server).parameters)
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            band_app.main(['--runs-dir', str(ROOT / 'nonexistent-never-created'), '--charts', 'svg'])
         self.assertFalse((ROOT / 'nonexistent-never-created').exists())
-        meta = band_app.page_meta(self.store(None))
+        self.assertNotIn('chart_engine', assets.APP_JS)
         self.assertEqual([c['id'] for c in meta['result_charts']], list(bpl.RESULT_CHART_IDS))
         for c in meta['result_controls']:
             self.assertEqual(c.get('charts'), next(x for x in bpl.RESULT_CONTROLS
@@ -154,15 +158,15 @@ class ChartControlsTest(unittest.TestCase):
                 self.assertTrue(by[cid]['charts'])
                 self.assertLessEqual(set(by[cid]['charts']), set(bpl.RESULT_CHART_IDS))
                 self.assertIn("'" + cid + "'", assets.APP_JS)
-        self.assertEqual(by['zoom']['charts'], ['along_coil'])
+        self.assertEqual(by['zoom']['charts'], ['along_coil', 'cards'])   # step 4: time cards
         self.assertIn('charts', by['pin_pass'])
         self.assertEqual(by['pin_pass']['tables'], ['limits'])
 
 
 class AdapterCoversCardTypesTest(unittest.TestCase):
     """10.6 (replacing the ``chartSvg`` line of ``test_band_app_route_force``): every card type
-    the plain layer can emit is drawn, by the adapter (``EC_CARD_TYPES``) or, until its step of
-    the package, by today's drawing (``chartSvg``)."""
+    the plain layer can emit is drawn by the adapter (``EC_CARD_TYPES``), except the limits grid,
+    which stays hand-drawn (``chartSvg``, O25)."""
 
     def test_every_card_type_is_drawn(self):
         emitted = set(re.findall(r"t == '(\w+)'", inspect.getsource(bpl._card_series)))
@@ -170,11 +174,31 @@ class AdapterCoversCardTypesTest(unittest.TestCase):
         js = assets.APP_JS
         m = re.search(r"var EC_CARD_TYPES = \[([^\]]*)\]", js)
         adapter = set(re.findall(r"'(\w+)'", m.group(1)))
-        old = set(re.findall(r"if \(c\.type === '(\w+)'\)", js[js.index('function chartSvg('):]))
-        self.assertEqual(adapter, {'bars', 'pass_levels', 'records', 'route_friction', 'cycle',
-                                   'shares', 'loads'})
-        self.assertEqual(emitted - adapter - old, set())
+        cut = js[js.index('function chartSvg('):]
+        old = set(re.findall(r"if \(c\.type === '(\w+)'\)", cut[:cut.index('\n  }\n')]))
+        self.assertEqual(old, {'limits_grid'})
+        self.assertEqual(emitted - adapter, {'limits_grid'})
         self.assertLessEqual(adapter, emitted)
+
+
+class OldDrawingsRemovedTest(unittest.TestCase):
+    """SPEC28 10.7, step 5: no replaced drawing function is left in the built script; the drawings
+    that stay hand-drawn are still there."""
+
+    REMOVED = ('multiples', 'tempSvg', 'recipeChart', 'timelineChart', 'speedPanel', 'crownChart',
+               'crownMag', 'tailChart', 'widthLines', 'widthBand', 'shapemeterSvg', 'stepResponse',
+               'valveMap', 'rangeChart', 'barsChart', 'passLevels', 'recordsChart',
+               'routeFrictionChart', 'cycleChart', 'sharesChart', 'loadsChart', 'ecSide')
+    KEPT = ('limitsGrid', 'barsHtml', 'marginBar', 'moveBar', 'windowBar', 'endsHtml', 'drawStrip',
+            'stripResult', 'alongSvg')
+
+    def test_removed_and_kept(self):
+        js = assets.APP_JS
+        for name in self.REMOVED:
+            self.assertIsNone(re.search(r'function ' + name + r'\(', js), name)
+            self.assertIsNone(re.search(r'(?<![\w.\'])' + name + r'\(', js), name)
+        for name in self.KEPT:
+            self.assertIn('function ' + name + '(', js, name)
 
 
 class ViewModelFixesTest(unittest.TestCase):

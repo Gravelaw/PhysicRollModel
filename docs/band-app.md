@@ -15,7 +15,7 @@ trust level is never higher than "fair".
 1. [Starting it](#1-starting-it)
 2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor))
 3. [Running](#3-running)
-4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv))
+4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
 6. [The trust level](#6-the-trust-level)
 7. [Where runs are kept](#7-where-runs-are-kept)
@@ -659,10 +659,8 @@ in.". The heading's
    surface lines are listed in the legend instead). Charts across the width use the strip
    picture's scale. Passes are named the way the route is entered, by their gauges ("50 → 30
    µm"), with "(this pass)" on the pass where the bands show and "(alternative route)" where the
-   route row says so. Hover, tap or keyboard focus on a mark gives its exact value. Each chart
-   of a result is one Tab stop: the arrow keys go from point to point inside it (Home and End to
-   the first and last), Escape leaves it; a tap that misses a point picks the nearest one within
-   reach. Chart text is 12 px or more on the screen; the data-sheet grid names its columns on a
+   route row says so. How to read a value off a chart, hide a line, zoom or save a chart is in
+   section 4.2. Chart text is 12 px or more on the screen; the data-sheet grid names its columns on a
    phone by number, with the key under it. A technical
    term (I-unit, forward slip, heat share, half-space model, ...) is underlined with its plain
    meaning on its first use on a screen; the meanings come from one glossary in the plain layer.
@@ -910,6 +908,70 @@ under the tools: press Ctrl+C (on a Mac ⌘C).
 Every tool is a button or a tick box with a word, works by keyboard (Tab to it, Enter or Space)
 and keeps the focus where it was after the table redraws. Each tool is listed with the tables it
 appears on in `band_plain.RESULT_CONTROLS`; a tool found to be noise is dropped there.
+
+### 4.2 Reading a chart
+
+Every chart of a result works the same way, in the cause-finding result and in a set-up result.
+
+**A value.** Hover over a point, a bar or a line with the mouse, or tap it on a phone or a touch
+screen: a small box gives its exact value with its unit and what the point is (the pass, the
+zone, the time). The same words appear in a line under the chart, so they stay readable when the
+box would hide something. A tap that misses a point picks the nearest one within reach. The
+numbers are the result's own, rounded as the result states them.
+
+**With the keyboard.** Each chart is one Tab stop. Once the chart has the focus, the arrow keys
+go from point to point (Left and Right along a line, Up and Down from one line to the next;
+Home and End go to the first and the last point), and the line under the chart says the value of
+the point you are on. Escape leaves the chart; the next Tab goes on to what follows it.
+
+**Lines on and off.** Where a chart has more than one line or kind of bar, its key above the
+chart is a row of buttons, one per line, each with the mark it stands for. Press one to hide
+that line; press it again to show it. A hidden line keeps its button, drawn faded. Lines that
+belong together (a response and its linear estimate) go on and off together. Reference lines
+(a limit, the band level, the measured range) are grey and are named on the chart or in the key;
+they cannot be hidden.
+
+**Pinning a pass.** On a set-up result, select a point of a pass (click, tap, or Enter on the
+point with the keyboard) to pin that pass: it is marked in every chart and in the table of
+limits ("Pinned: 50 → 30 µm" above each chart that shows it). Select it again, press **Unpin**
+or Escape in the table to clear it.
+
+**Across the width.** The charts across the width of the strip (what a flatness roll would show,
+the roll surface across the barrel, the rolls stacked up) use the same scale as the strip
+drawing above them: both strip edges sit at the same place on the drawing and on every chart.
+Pointing at one of them draws a dashed line at that width on the strip drawing and on the other
+charts, so you can see what lies at the same place in each.
+
+**Zoom in time.** A chart over time (the coil from threading to the tail, a step test, the
+valves over time) has buttons over it: **Zoom in**, **Zoom out** and **Whole coil** (**Whole
+time** on a card). Where the result names a crowded start or end, **Start** and **End** show
+those few seconds magnified, as the earlier separate start and end panels did; the line under
+the buttons says what each shows ("Start: the first 6 s."). When zoomed in, drag
+the chart sideways with the mouse to move in time; on a phone the page scrolls as usual and the
+buttons do the zooming. The scale of the time axis always says which part is shown.
+
+**Save this chart.** A closed fold under the chart. **Picture (PNG)** and **Drawing (SVG)** save
+the chart as it is shown, in the page's colours (the lines you hid stay hidden); **Points (CSV)**
+saves its points, one row per point, with the words of the value box. Not every chart offers all
+three.
+
+**The chart as a list.** A closed fold under the chart with the same content in words: what it
+shows, then one line per point or bar with its value. A screen reader announces the chart by its
+one-sentence description, and this list is the chart for anyone who would rather read it.
+
+**On paper.** Printing (or saving the page as PDF) draws each chart as a drawing scaled to the
+width of the paper, without the buttons, the value box and the folds. A chart over time is printed whole, and its
+Start and End, where it has them, as charts of their own under it, each with its heading. Charts
+that appear only on paper (the flatness roll of the one-page summary, the valve loop) are drawn
+the same way.
+
+**When the chart library is missing.** The charts are drawn by one chart library that comes with
+the app; the page loads nothing from the internet. If that file is missing or damaged, the page
+says "Charts could not be drawn: the chart library is missing. Reinstall the app." once at the
+top of the result, and every chart shows its list ("The chart as a list") open in its place, so
+no value is lost. The strip and mill drawings, the shortlist and the table of limits are drawn by
+the page itself and still show. A result stored by a much older version of the app may lack a
+chart's description; the place of that chart then says so and points to the full report.
 
 ## 5. Quick and detailed runs
 

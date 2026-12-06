@@ -2378,9 +2378,9 @@ RESULT_CONTROLS = (
     {'id': 'series_toggle', 'tables': [], 'charts': ['along_coil', 'recipe', 'cards'],
      'words': 'Show or hide one line of a chart (its key is a row of buttons); kept when the '
               'chart is drawn again'},
-    {'id': 'zoom', 'tables': [], 'charts': ['along_coil'],
-     'words': 'Zoom in time: "Zoom in", "Zoom out", "Whole coil", and the magnified start and end '
-              'as "Start" and "End"'},
+    {'id': 'zoom', 'tables': [], 'charts': ['along_coil', 'cards'],
+     'words': 'Zoom in time: "Zoom in", "Zoom out", "Whole coil" (or "Whole time"), and on '
+              '"Along the coil" the magnified start and end as "Start" and "End"'},
     {'id': 'export_png', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
      'words': 'Save a chart as a picture (PNG)'},
     {'id': 'export_svg', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
@@ -11608,8 +11608,8 @@ def setup_sensitivity_view(result):
 AC_CHART_HOW = {
     'timeline': ('The exit strip speed against the time from the start of threading. Points are '
                  'the phase boundaries of the table; between them the speed is a straight line '
-                 '(constant acceleration). The start and the end are drawn again, magnified, each '
-                 'with its own time axis.'),
+                 '(constant acceleration). Start and End show the start and the end magnified, '
+                 'each with its own time axis; on paper they are printed under the whole coil.'),
     'crown': ('One line per estimate of the roll model: the bending that keeps the strip flat, at '
               'each time the roll stack was re-solved. The dashed line is the end of the bender '
               'range you entered, where it is in sight; the small panel below is the roll crown. '

@@ -29,7 +29,9 @@ from tests_browser.base import BrowserCase, OUT, VIEWPORTS
 
 SHOTS = OUT / 'charts'
 FAMILY_DEMOS = ('along-coil-demo', 'recipe-demo', 'battery-foil-demo', 'mill-data-demo')
-MOVED_CARD_TYPES = ('bars', 'pass_levels', 'records', 'route_friction', 'cycle', 'shares', 'loads')
+MOVED_CARD_TYPES = ('bars', 'pass_levels', 'records', 'route_friction', 'cycle', 'shares', 'loads',
+                    'zones', 'width_lines', 'width_band', 'step_response', 'valve_map', 'range')
+WIDTH_TYPES = ('zones', 'width_lines', 'width_band')
 
 
 def control_listed(cid, family):
@@ -122,11 +124,18 @@ TOOLTIP_JS = """(id) => {
   return tips.length ? tips[tips.length - 1].innerText.trim() : null; }"""
 PIXEL_JS = """([id, si, di]) => {
   const el = document.querySelector('.ecchart[data-chart-id="' + id + '"]');
-  const inst = echarts.getInstanceByDom(el), o = inst.getOption(), d = o.series[si].data[di];
-  const v = d.value !== undefined ? d.value : d;
-  const p = inst.convertToPixel({seriesIndex: si}, v), r = el.getBoundingClientRect();
-  const off = o.series[si].type === 'custom' && v.length > 4 ? v[4] : 0;   // a span drawn off its row's middle
-  return [r.left + p[0] + (o.series[si].type === 'custom' ? 2 : 0), r.top + p[1] + off]; }"""
+  const inst = echarts.getInstanceByDom(el), o = inst.getOption(), s = o.series[si], d = s.data[di];
+  const v = d.value !== undefined ? d.value : d, r = el.getBoundingClientRect();
+  if (s.type === 'custom' && v.length > 2 && typeof v[2] === 'number') {
+    // a span: the middle of the drawn shape (a zone's bar between 0 and its reading; a valve's
+    // span in its row; a row's span at its offset from the row's middle)
+    const xq = v[0] + (v[2] - v[0]) * 0.3, m = inst.convertToPixel({seriesIndex: si}, [xq, v[1]]);
+    if (s.id === 's:level' || typeof v[1] !== 'number') { return [r.left + m[0], r.top + m[1] + (s.id !== 's:level' && v.length > 4 ? v[4] : 0)]; }
+    const z = inst.convertToPixel({seriesIndex: si}, [xq, 0]);
+    return [r.left + m[0], r.top + (v[4] === 1 ? z[1] : (m[1] + z[1]) / 2)];
+  }
+  const p = inst.convertToPixel({seriesIndex: si}, v);
+  return [r.left + p[0], r.top + p[1]]; }"""
 
 
 class ChartCase(BrowserCase):
@@ -327,7 +336,7 @@ class FamiliesTest(ChartCase):
                     self.contexts.remove(page.context)
 
     def test_print_every_chart_is_svg_without_controls(self):
-        for demo in ('along-coil-demo', 'recipe-demo', 'battery-foil-demo'):
+        for demo in ('along-coil-demo', 'recipe-demo', 'battery-foil-demo', 'mill-data-demo'):
             with self.subTest(demo=demo):
                 page = self.open_page('desktop')
                 self.open_run(page, self.ids[demo])
@@ -627,6 +636,91 @@ class LayerTest(ChartCase):
 
 
 EXTRA_ID = 'b' * 31 + '4'
+
+
+STRIP_EDGES_JS = """(id) => {
+  const el = document.querySelector('.ecchart[data-chart-id="' + id + '"]'), inst = echarts.getInstanceByDom(el);
+  const sv = document.querySelector('.result svg[data-barrel]'), rs = sv.getBoundingClientRect(), k = rs.width / sv.viewBox.baseVal.width;
+  const ml = +sv.getAttribute('data-ml'), sx = +sv.getAttribute('data-sx'), edge = +sv.getAttribute('data-edge'), w = +sv.getAttribute('data-width');
+  const re = el.getBoundingClientRect(), o = inst.getOption(), sw = o.xAxis[0].axisLabel.customValues[1];
+  return {strip: [rs.left + (ml + edge * sx) * k, rs.left + (ml + (edge + w) * sx) * k],
+          chart: [re.left + inst.convertToPixel({xAxisIndex: 0}, 0), re.left + inst.convertToPixel({xAxisIndex: 0}, sw)]}; }"""
+
+
+class WidthAndTimeCardsTest(ChartCase):
+    """Steps 3 and 4: the width charts on the strip drawing's scale and their shared pointer with
+    the strip drawing, and the valve map's rectangles."""
+
+    def width_cards(self, demo):
+        return [c for c in self.summary_of(self.ids[demo])['addon_cards']
+                if (c.get('chart') or {}).get('type') in WIDTH_TYPES]
+
+    def test_width_charts_on_the_strip_scale(self):
+        for demo in ('battery-foil-demo', 'mill-data-demo', 'realistic-header-demo'):
+            cards = self.width_cards(demo)
+            self.assertTrue(cards, demo)
+            for vp in VIEWPORTS:
+                with self.subTest(demo=demo, viewport=vp):
+                    page = self.open_result(demo, vp)
+                    page.evaluate("document.querySelector('.result svg[data-barrel]').scrollIntoView({block: 'center'})")
+                    for card in cards:
+                        cid = card['chart_description']['chart_id']
+                        self.chart(page, cid)
+                        e = page.evaluate(STRIP_EDGES_JS, cid)
+                        for a, b in zip(e['strip'], e['chart']):
+                            self.assertLessEqual(abs(a - b), 1.0, (cid, e))
+                    page.context.close()
+                    self.contexts.remove(page.context)
+
+    def test_width_pointer_both_ways(self):
+        page = self.open_result('battery-foil-demo')
+        cards = self.width_cards('battery-foil-demo')
+        ids = [c['chart_description']['chart_id'] for c in cards]
+        # pointing at a width chart: a line at that width on the strip drawing
+        cid = ids[0]
+        self.chart(page, cid)
+        box = page.locator(f'.ecchart[data-chart-id="{cid}"]').bounding_box()
+        mm = page.evaluate("""([id, x]) => { const el = document.querySelector('.ecchart[data-chart-id="' + id + '"]');
+          const inst = echarts.getInstanceByDom(el); return inst.convertFromPixel({xAxisIndex: 0}, x); }""", [cid, box['width'] / 2])
+        page.mouse.move(box['x'] + box['width'] / 2, box['y'] + 120)
+        self.expect_js(page, "() => !!document.querySelector('.result svg[data-barrel] line.ecwline')", 5000,
+                       'the strip drawing shows the line')
+        got = float(page.get_attribute('.result svg[data-barrel] line.ecwline', 'data-mm'))
+        self.assertLess(abs(got - mm), 5.0)
+        page.mouse.move(2, 2)
+        self.expect_js(page, "() => !document.querySelector('.result svg[data-barrel] line.ecwline')", 5000,
+                       'the line goes with the pointer')
+        # pointing at the strip drawing: the pointer line on every width chart, at that width
+        sv = page.locator('.result svg[data-barrel]').first
+        sv.scroll_into_view_if_needed()
+        count = {i: page.evaluate("(id) => document.querySelectorAll('.ecchart[data-chart-id=\"' + id + '\"] svg path').length", i) for i in ids}
+        sb = sv.bounding_box()
+        page.mouse.move(sb['x'] + sb['width'] * 0.45, sb['y'] + sb['height'] * 0.7)
+        for i in ids:
+            self.expect_js(page, f"() => document.querySelectorAll('.ecchart[data-chart-id=\"{i}\"] svg path').length > {count[i]}",
+                           5000, f'{i} shows the pointer line')
+        self.shot(page, 'width-pointer-from-strip', '#where')
+
+    def test_valve_map_rectangles_are_the_spans(self):
+        summary = self.summary_of(self.ids['battery-foil-demo'])
+        card = next(c for c in summary['addon_cards'] if (c.get('chart') or {}).get('type') == 'valve_map')
+        d = card['chart_description']
+        spans = next(s for s in d['series'] if s['id'] == 'level')['points']
+        page = self.open_result('battery-foil-demo')
+        cid = d['chart_id']
+        self.chart(page, cid)
+        data = page.evaluate("""(id) => { const o = echarts.getInstanceByDom(document.querySelector('.ecchart[data-chart-id="' + id + '"]')).getOption();
+          return o.series.filter(s => s.id === 's:level')[0].data.map(d => d.value); }""", cid)
+        self.assertEqual(len(data), len(spans))
+        for v, q in zip(data, spans):
+            self.assertEqual(v[:4], [q['x'], q['y'], q['x2'], q['value']])
+        # every span is drawn: a filled rectangle and its outline each
+        rects = page.evaluate("(id) => document.querySelectorAll('.ecchart[data-chart-id=\"' + id + '\"] svg path').length", cid)
+        self.assertGreaterEqual(rects, 2 * len(spans))
+        # the blocked valves say so on their row (the card's own flags)
+        dead = [i + 1 for i, x in enumerate(card['chart'].get('no_authority') or []) if x]
+        text = page.evaluate("(id) => Array.from(document.querySelectorAll('.ecchart[data-chart-id=\"' + id + '\"] svg text')).map(t => t.textContent).join('|')", cid)
+        self.assertEqual(text.count('no authority (blocked)'), len(dead))
 
 
 class MoreCardTypesTest(ChartCase):

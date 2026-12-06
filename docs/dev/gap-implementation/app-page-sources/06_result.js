@@ -254,57 +254,15 @@
     return '<div class="fig">' + svg + '</div>' + legend(items) + '<details><summary>The same as a list</summary><ul class="small">' + (listRows || '<li>No band positions entered.</li>') + '</ul></details>';
   }
 
-  // ------------------------------------------------------------------ flatness roll and the other measurements
-  // the flatness roll chart: one bar per zone, the modelled flatness, the neutral band level.
-  // On the screen (spec = the card's chart) with its legend and axis titles; on the printed page
-  // (print) at its earlier size, the caption above it saying the same.
-  function shapemeterSvg(v, print, spec) {
-    W = print ? drawW() : chartWidth();
-    var barrel = v.barrel_length_m || (v.strip_end_m + v.strip_start_m);
-    var sx = (W - ML - MR) / barrel;
-    function X(m) { return ML + m * sx; }
-    var t = v.threshold_i_units, mx = t;
-    v.zones.forEach(function (z) { if (isNum(z.reading_i_units)) { mx = Math.max(mx, Math.abs(z.reading_i_units)); } });
-    v.profile.i_units.forEach(function (y) { mx = Math.max(mx, Math.abs(y)); });
-    var lg = print ? {s: '', h: 0} : chartLegend(spec || {legend: ['zone_shows', 'zone_not', 'profile']}, W, 0);
-    var top = print ? 18 : lg.h + 24, hh = 150, y0 = top + hh / 2, k = (hh / 2 - 6) / mx;
-    function Y(val) { return y0 - val * k; }
-    var edge = v.strip_start_m, ms = markOf(spec, 'zone_shows'), mn = markOf(spec, 'zone_not'), mp = markOf(spec, 'profile');
-    var s = lg.s + (print ? '' : yTitle(spec, 4, top - 10));
-    s += '<rect x="' + X(v.strip_start_m) + '" y="' + top + '" width="' + ((v.strip_end_m - v.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".45"/>';
-    s += '<line class="tick" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + y0 + '" y2="' + y0 + '"/>';
-    [t, -t].forEach(function (y) { s += refLine(X(0), Y(y), X(barrel), Y(y), 'band_level'); });
-    s += refText(X(barrel) - 2, Y(t) - 4, '± ' + sig(t, 3) + ' I-units: band level', 'end');
-    v.zones.forEach(function (z) {
-      var r = z.reading_i_units, x0 = X(z.start_m) + 1, wpx = Math.max(1, (z.end_m - z.start_m) * sx - 2);
-      var where = 'Zone ' + (z.index + 1) + ' (' + mmInt(z.start_m - edge) + ' to ' + mmInt(z.end_m - edge) + ' from the strip edge)';
-      if (!isNum(r)) {
-        s += '<g class="mark" tabindex="0" aria-label="' + esc(where + ': does not cover the strip') + '" data-tip="' + esc(where + ': does not cover the strip') + '"><rect x="' + x0 + '" y="' + (y0 - 2) + '" width="' + wpx + '" height="4" fill="none" stroke="var(--soft)"/></g>';
-        return;
-      }
-      var shows = Math.abs(r) >= t;
-      var words = where + ' would read ' + sig(r, 3) + ' I-units: ' + (shows ? 'would show' : 'would probably not show');
-      s += markG(barRect(shows ? ms : mn, x0, Math.min(Y(r), y0), wpx, Math.abs(Y(r) - y0)).replace('class="glyph"', 'class="glyph zbar' + (shows ? ' shows' : '') + '"'), words);
-    });
-    var pts = [];
-    v.profile.z_m.forEach(function (z, i) { pts.push(X(z).toFixed(1) + ',' + Y(v.profile.i_units[i]).toFixed(1)); });
-    if (pts.length) { s += lineOf(mp, pts); }
-    var yb = top + hh;
-    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
-    var label = 'What each shapemeter zone would read, with the modelled flatness as a line';
-    if (print) {
-      s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 32) + '" font-size="12" class="softtext">mm from the strip edge nearest nozzle 1; up = longer (loose), down = shorter (tight)</text>';
-      return '<svg viewBox="0 0 ' + W + ' ' + (yb + 40) + '" role="group" aria-label="' + label + '">' + s + '</svg>';
-    }
-    var xt = xTitle(spec, yb + 32, W);
-    return svgOpen(W, yb + 22 + xt.h, label) + s + xt.s + '</svg>';
-  }
   // the printed page: the flatness roll chart beside the strip picture (the page has room there)
   function shapemeterPrint(sum) {
     var v = sum.shapemeter_view;
     if (!v || !v.available) { return ''; }
+    // SPEC28 package 10: the flatness roll card's chart, drawn by the adapter for the printed page
+    var card = (sum.addon_cards || []).filter(function (x) { return x.chart && x.chart.type === 'zones'; })[0];
+    if (!card || !card.chart_description) { return ''; }
     return '<div class="printonly smprint"><p class="smprint-h"><strong>What your flatness roll would show</strong> (bars: zone readings; line: modelled flatness; dashed: band level)</p>' +
-      shapemeterSvg(v, true) + '<p class="smprint-w">' + esc(v.caveat) + '</p></div>';
+      ecPrintChart(card) + '<p class="smprint-w">' + esc(v.caveat) + '</p></div>';
   }
   // the printed page: the flatness-control card in a compact form (takeaway, valve map, the
   // fixed sentence); its card on the screen is folded under its heading
@@ -312,7 +270,7 @@
     var c = (sum.addon_cards || []).filter(function (x) { return x.id === 'loop' && x.chart; })[0];
     if (!c) { return ''; }
     return '<div class="printonly lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
-      chartSvg(c.chart) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
+      ecPrintChart(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
   }
   // the printed page: the cards of the mill's data sheet, the roll drawings and the product
   // rules (SPEC23 package 11) in a compact form: title and takeaway, the chart, the caveat
@@ -321,7 +279,7 @@
     if (!cs.length) { return ''; }
     return '<section class="card printonly p3print">' + cs.map(function (c) {
       return '<div class="lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
-        (c.chart ? chartSvg(c.chart) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
+        (c.chart ? (ecCardMoved(c.chart) ? ecPrintChart(c) : chartSvg(c.chart)) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
     }).join('') + '</section>';
   }
   // interface review package 2 (finding 3, A8): the items still to do first, the answered ones
@@ -493,13 +451,13 @@
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
       } else if (sum.gauge_view.available) {
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
-          ecGauge((sum.pass_view_charts || {}).gauge, function () { return multiples(sum.gauge_view); }) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+          ecGauge((sum.pass_view_charts || {}).gauge) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
       }
     });
     part('Temperature', function () {
       if (sum.temperature_view.available) {
         h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-          '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature, function () { return tempSvg(sum.temperature_view); }) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+          '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
       }
     });
     part('How far to trust this', function () {

@@ -55,7 +55,6 @@
   function recipeReadyLine() { var t = ((model().setup || {}).recipe_ready_short || {})[S.profile] || ''; return t ? ' ' + t : ''; }
 
   // ------------------------------------------------------------------ the card "The proposed passes"
-  var RC_COL = ['var(--more)', 'var(--less)'];
   function rcLog(v) { return Math.log(v) / Math.LN10; }
   function rcTicks(lo, hi) {
     var out = [];
@@ -63,50 +62,6 @@
       [1, 2, 5].forEach(function (k) { var t = k * Math.pow(10, e); if (t >= lo * 0.999 && t <= hi * 1.001) { out.push(t); } });
     }
     return out;
-  }
-  function recipeChart(c) {
-    var lines = [{pts: c.proposal, name: c.proposal_name, col: RC_COL[0], dash: '', sh: 'circle', id: 'proposal'}];
-    if (c.plant && c.plant.length > 1) { lines.push({pts: c.plant, name: c.plant_name, col: RC_COL[1], dash: '6 3', sh: 'square', id: 'plant'}); }
-    var all = [];
-    lines.forEach(function (l) { l.pts.forEach(function (q) { all.push(q.gauge_m * 1e6); }); });
-    var n = Math.max.apply(null, lines.map(function (l) { return l.pts[l.pts.length - 1].pass; }));
-    var lo = Math.min.apply(null, all) / 1.25, hi = Math.max.apply(null, all) * 1.25;
-    var W = acW(), R = acR(W), L = 48, top = 30, H = W >= 600 ? 250 : 210;
-    var p = {l: L, t: top, w: W - L - R - 8, h: H};
-    p.x = function (v) { return p.l + p.w * v / (n + 0.6); };
-    p.y = function (v) { return p.t + p.h - p.h * (rcLog(v) - rcLog(lo)) / (rcLog(hi) - rcLog(lo)); };
-    var xt = []; for (var i = 0; i <= n; i++) { xt.push(i); }
-    var s = acFrame(p, xt, rcTicks(lo, hi), c.x_label + ' (0: the stock)', c.y_label, function (v) { return String(v); }, 16);
-    var step = p.x(1) - p.x(0), inChart = step >= 118, labs = [];
-    lines.forEach(function (l, li) {
-      var pts = [], last = l.pts[0];
-      l.pts.forEach(function (q, k) {
-        if (k) { pts.push([p.x(q.pass), p.y(last.gauge_m * 1e6)]); }
-        pts.push([p.x(q.pass), p.y(q.gauge_m * 1e6)]);
-        last = q;
-      });
-      pts.push([p.x(last.pass + 0.45), p.y(last.gauge_m * 1e6)]);
-      s += acLine(pts, l.col, l.dash, 'rcline', 2.2);
-      l.pts.forEach(function (q) {
-        s += acDot(p.x(q.pass), p.y(q.gauge_m * 1e6), l.col, q.tip, {pass: q.pass, g: q.gauge_m, line: l.id}, l.sh);
-        // the proposal's steps carry what ended them (a phone: the list under the chart)
-        if (li === 0 && q.pass > 0 && q.label && inChart) {
-          var ls = wrapLines(q.label, step - 14, 11).slice(0, 3), x = p.x(q.pass) + 7, y = p.y(q.gauge_m * 1e6) + 15;
-          s += '<text class="rcbind" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '">' + ls.map(function (t, j) { return '<tspan x="' + x.toFixed(1) + '" dy="' + (j ? 13 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
-        }
-      });
-      labs.push({text: l.name, y: p.y(last.gauge_m * 1e6), col: l.col});
-    });
-    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
-    var key = lines.map(function (l) { return {label: l.name, col: l.col, dash: l.dash, shape: l.sh}; });
-    var h = '<div class="acfig rcfig" data-chart="recipe"><svg class="acs"' + dwAttr('recipe', W) + ' viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' +
-      esc(c.y_label + ' against ' + c.x_label.toLowerCase() + ': ' + lines.map(function (l) { return l.name; }).join('; ')) + '">' + s + '</svg>' + acKey(key) + '</div>';
-    if (!inChart) {
-      h += '<ol class="rcbinds small">' + c.proposal.filter(function (q) { return q.pass > 0; }).map(function (q) {
-        return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>';
-      }).join('') + '</ol>';
-    }
-    return h;
   }
   function rcList(items) { return items && items.length ? '<ul class="small">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : ''; }
   function rcFold(title, inner, id) {
@@ -127,7 +82,7 @@
     // SPEC28 package 10: the ECharts adapter draws it from its description (today's drawing for
     // a summary stored before package 8)
     var binds = '<ol class="rcbinds small">' + (v.chart.proposal || []).filter(function (q) { return q.pass > 0; }).map(function (q) { return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>'; }).join('') + '</ol>';
-    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, function () { return recipeChart(v.chart); }, binds) : recipeChart(v.chart));
+    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
     var d = v.details || {};
     h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');

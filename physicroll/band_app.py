@@ -129,9 +129,6 @@ VENDOR_FILES = ('echarts.min.js',)
 # the licence files that ship beside them (in the wheel and the installer; never served)
 VENDOR_LICENCES = ('echarts.LICENSE', 'echarts.NOTICE', 'zrender.LICENSE', 'tslib.LICENSE',
                    'echarts.LICENSE-d3')
-# SPEC28 package 10.7: during the build only, ``--charts svg`` draws the old charts beside the new
-# for side-by-side review (``meta.chart_engine``); removed with the old drawings (step 5)
-CHART_ENGINES = ('svg',)
 MAX_BODY_BYTES = 1024 * 1024
 WRITE_RETRIES = 6
 DRAIN_LIMIT_BYTES = 4 * MAX_BODY_BYTES   # an oversized body up to this size is read and dropped
@@ -350,7 +347,6 @@ class RunStore:
         self.quiet = quiet
         self.logger = None              # desktop mode (SPEC28 package 1): tracebacks to the log too
         self.desktop = False            # desktop mode (SPEC28 7.9): the error texts name the log
-        self.chart_engine = None        # SPEC28 10.7: the developer flag (make_server sets it)
         self.summarise = summarise or bpl.plain_summary
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
@@ -1014,9 +1010,6 @@ def app_icon():
 
 def page_meta(store, desktop=None):
     out = _page_meta(store)
-    engine = getattr(store, 'chart_engine', None)
-    if engine is not None:              # SPEC28 package 10.7: the developer flag (build only)
-        out['chart_engine'] = engine
     if desktop is not None:             # SPEC28 package 1: only for the installed program
         out['desktop'] = {k: desktop.get(k) for k in DESKTOP_META_KEYS}
     return out
@@ -1090,7 +1083,7 @@ def _page_meta(store):
 
 # ============================================================================= server
 def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False,
-                summarise=None, desktop=None, chart_engine=None):
+                summarise=None, desktop=None):
     """Create the server (bound to 127.0.0.1). The caller owns serve_forever / shutdown /
     server_close; ``server.store.stop()`` stops the worker.
 
@@ -1102,15 +1095,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
     SPEC28 package 7 adds, in desktop mode only: ``POST /api/alive`` and ``server.heard`` (when
     a page was last heard from), ``POST /api/open-folder`` (the dict's ``logs_folder`` and
     ``open_folder``, a callable that opens a folder; neither is sent to the page) and the error
-    texts that name the log (``error_text``). Without it nothing changes.
-
-    ``chart_engine`` (SPEC28 package 10.7, the developer flag ``--charts svg``; build only): one
-    of ``CHART_ENGINES``, sent as ``meta.chart_engine``; the page then draws the old charts beside
-    the new ones for side-by-side review."""
-    if chart_engine is not None and chart_engine not in CHART_ENGINES:
-        raise ValueError('chart_engine must be one of ' + ', '.join(CHART_ENGINES))
+    texts that name the log (``error_text``). Without it nothing changes."""
     store = RunStore(runs_dir, worked_examples, engine, quiet, summarise)
-    store.chart_engine = chart_engine
     token = secrets.token_urlsafe(32)
     log = logging.getLogger('physicroll.band_app') if desktop is not None else None
     store.logger = log
@@ -1660,12 +1646,9 @@ def main(argv=None):
     parser.add_argument('--port', type=int, default=0, help='port (default: a free port)')
     parser.add_argument('--no-browser', action='store_true',
                         help='do not open the browser, only print the address')
-    parser.add_argument('--charts', choices=CHART_ENGINES, default=None,
-                        help='developer review only (SPEC28 package 10.7): draw the old charts '
-                             'beside the new ones')
     args = parser.parse_args(argv)
     try:
-        server = make_server(args.runs_dir, args.port, chart_engine=args.charts)
+        server = make_server(args.runs_dir, args.port)
     except OSError as exc:
         if args.port and getattr(exc, 'errno', None) in (48, 98, 10013, 10048):
             parser.error(f'port {args.port} is already in use (another band app may be running). '

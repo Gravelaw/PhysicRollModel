@@ -403,7 +403,8 @@
     "chart_engine": {
       "enum": [
         "svg"
-      ]
+      ],
+      "description": "Sent only during the build of SPEC28 package 10 (the developer flag --charts svg); the flag was removed in its step 5 and the app no longer sends this key. Kept declared so that the schema stays additive."
     }
   }
 }

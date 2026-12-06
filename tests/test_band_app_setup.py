@@ -780,11 +780,21 @@ class ReviewPageFixesTest(unittest.TestCase):
         # bugs 4 and 5: no text inside the hatched band; the passes by exit gauge in µm; the
         # temperature chart drawn at its own width on a phone; the limit in the legend
         self.assertNotIn("'not credible' : p.outside_model_range", js)
-        self.assertIn("'Hatched pass: ' + HATCH_WORDS[k]", js)
-        self.assertIn("exit gauge of each pass, µm; thinner →", js)
-        temp = js[js.index('function tempSvg(tv)'):js.index('function tempSvg(tv)') + 600]
-        self.assertIn('return gb - ga || a.i - b.i;', temp)          # thick to thin, stable
-        self.assertIn("var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;", js)
+        # SPEC28 package 10 (10.6): the charts are the adapter's; the hatch words, the axis
+        # wording and the order of the passes are made in Python (the chart descriptions), the
+        # drawn order and the hatch reason in the tooltip and the list are checked in the browser
+        # (tests_browser/test_charts.py, test_recipe_steps_and_hatch_reasons); the phone width
+        # by the no-overflow checks there
+        import inspect
+        self.assertIn("'Hatched pass: ' + HATCH_WORDS[k]", inspect.getsource(bpl.gauge_charts))
+        self.assertIn("exit gauge of each pass, µm; thinner →",
+                      inspect.getsource(bpl.temperature_chart))
+        rows = [{'label': lab, 'pass_id': lab, 'exit_thickness_m': g, 'value_c': 50.0,
+                 'is_final_pass': False} for lab, g in (('A1', 50e-6), ('A2', 85e-6),
+                                                        ('A3', 50e-6), ('A4', None))]
+        tc = bpl.temperature_chart({'available': True, 'rows': rows, 'caveat': ''})
+        self.assertEqual([c['pass_id'] for c in tc['x_axis']['categories']],
+                         ['A2', 'A1', 'A3', 'A4'])                   # thick to thin, stable
         self.assertIn('.fig .legend svg', css)
         # bug 9: no file name and no source id in the page's own words
         self.assertNotIn('limitations.md', js)

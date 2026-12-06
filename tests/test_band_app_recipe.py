@@ -444,7 +444,10 @@ class PageTest(unittest.TestCase):
     def test_the_page_code(self):
         js, css = assets.APP_JS, assets.APP_CSS
         for name in ('function recipeChoiceHtml()', 'function recipeCard(sum)',
-                     'function recipeStatesFold(sum)', 'function recipeChart(c)',
+                     # SPEC28 package 10 (10.6): the chart is the adapter's; that it draws both
+                     # step lines with their end labels is checked in the browser
+                     # (tests_browser/test_charts.py, test_recipe_steps_and_hatch_reasons)
+                     'function recipeStatesFold(sum)', 'ecRecipe(v.chart, binds)',
                      "['recipe-passes', 'Proposed passes']", 'recipeCard(sum) + passCard(v)',
                      'h += recipeStatesFold(sum);', 'M.recipe_route_wording',
                      "(M.recipe_questions || []).forEach(function (q) { Q[q.id] = q; });",

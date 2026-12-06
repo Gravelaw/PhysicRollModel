@@ -17,7 +17,9 @@
   var EC_MISSING = 'Charts could not be drawn: the chart library is missing. Reinstall the app.';
   var EC_KEYS = 'The arrow keys go from point to point, Up and Down from line to line; Escape leaves.';
   // the card types drawn here (the others keep their drawing until their step of package 10)
-  var EC_CARD_TYPES = ['bars', 'pass_levels', 'records', 'route_friction', 'cycle', 'shares', 'loads'];
+  var EC_CARD_TYPES = ['bars', 'pass_levels', 'records', 'route_friction', 'cycle', 'shares', 'loads', 'zones', 'width_lines', 'width_band',
+    'step_response', 'valve_map', 'range'];
+  var EC_WIDTH_TYPES = ['zones', 'width_lines', 'width_band'];
   function ecLib() { return window.echarts && typeof window.echarts.init === 'function' ? window.echarts : null; }
   function ecCardMoved(c) { return !!c && EC_CARD_TYPES.indexOf(c.type) >= 0; }
   // a chart control is drawn only where its row of RESULT_CONTROLS names the chart's family
@@ -26,16 +28,13 @@
     for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return (list[i].charts || []).indexOf(fam) >= 0; } }
     return false;
   }
-  // SPEC28 10.7, during the build only: the old drawing beside the new one for review
-  function ecSide(oldFn, newHtml) {
-    if (!(M && M.chart_engine === 'svg')) { return newHtml; }
-    return '<div class="ecside"><div class="ecold"><p class="small soft">Before: drawn by hand</p>' + oldFn() + '</div><div><p class="small soft">After: ECharts</p>' + newHtml + '</div></div>';
-  }
+  // a result stored before package 8 carries no chart descriptions: its charts are in the report
+  function ecNoChart() { return '<p class="small soft ecnochart">This chart is not drawn for a result stored by an earlier version of the app; the full report has it.</p>'; }
 
   // ------------------------------------------------------------------ colours, from the page's own variables
   function ecVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
   function ecTheme() {
-    var T = {ink: ecVar('--ink'), soft: ecVar('--soft'), line: ecVar('--line'), card: ecVar('--card'), paper: ecVar('--paper'),
+    var T = {ink: ecVar('--ink'), soft: ecVar('--soft'), line: ecVar('--line'), card: ecVar('--card'), paper: ecVar('--paper'), strip: ecVar('--strip'),
       panel: ecVar('--panel'), pinBg: ecVar('--cl-bg'), pin: ecVar('--cl'), focus: ecVar('--focus'), tok: {}};
     Object.keys(EC_TOKEN).forEach(function (k) { T.tok[k] = ecVar(EC_TOKEN[k]) || T.ink; });
     return T;
@@ -82,7 +81,8 @@
     if (k === 'multiples') { var cols = w >= 900 ? 4 : w >= 520 ? 2 : 1; return Math.ceil(d.length / cols) * 250; }
     if (k === 'rows') { return ecRowsOf(box).length * (narrow ? 44 : 36) + ecRowsTop(box) + 32 + 16 * ecTitleLines(box.desc.x_axis, w).length; }
     return ({timeline: narrow ? 250 : 262, crown: narrow ? 390 : 400, tail: narrow ? 290 : 300, recipe: narrow ? 300 : 340,
-      temperature: narrow ? 290 : 300, loads: 170, cycle: narrow ? 280 : 290})[k] || 300;
+      temperature: narrow ? 290 : 300, loads: 170, cycle: narrow ? 280 : 290, width: narrow ? 250 : 270, step: narrow ? 280 : 290,
+      valves: ecValvesHeight(box, w)})[k] || 300;
   }
   // an axis title as lines that fit the chart box (a number and its unit never apart)
   function ecTitleLines(a, w) {
@@ -90,13 +90,15 @@
     return t ? wrapLines(t, Math.max(120, w - 24), 12) : [];
   }
   // the room above the rows of a row chart: for the name of a shaded range above it
-  function ecRowsTop(box) { return (box.desc.references || []).some(function (r) { return isNum(r.from) && (r.label || ''); }) ? 26 : 12; }
+  function ecRowsTop(box) { return (box.desc.references || []).some(function (r) { return (isNum(r.from) || isNum(r.value)) && (r.label || ''); }) ? 26 : 12; }
   function ecKeyNotes(box) {
     var ds = box.o.shape === 'multiples' ? box.desc : [box.desc], seen = {}, out = [];
     ds.forEach(function (d) { (d.key_notes || []).forEach(function (k) { if (!seen[k.id]) { seen[k.id] = true; out.push(k); } }); });
+    // the band between two lines (width band): its words as a key line, the band as its swatch
+    ds.forEach(function (d) { (d.references || []).forEach(function (r) { if (r.between && r.tip) { out.push({id: r.id, words: r.tip, mark: {shape: 'band'}}); } }); });
     if (!out.length) { return ''; }
     return '<ul class="eckey eknotes">' + out.map(function (k) {
-      var g = k.mark && k.mark.shape === 'hatch' ? '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect x=".5" y=".5" width="13" height="13" fill="var(--card)" stroke="var(--soft)"/><path d="M0 14 14 0M-4 10 10-4M4 18 18 4" stroke="var(--soft)" stroke-width="1.6"/></svg>' : ecKeyGlyph(k.mark || {shape: 'line'});
+      var g = k.mark && k.mark.shape === 'band' ? '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect x=".5" y="3.5" width="13" height="7" fill="var(--panel)" stroke="var(--soft)"/></svg>' : k.mark && k.mark.shape === 'hatch' ? '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect x=".5" y=".5" width="13" height="13" fill="var(--card)" stroke="var(--soft)"/><path d="M0 14 14 0M-4 10 10-4M4 18 18 4" stroke="var(--soft)" stroke-width="1.6"/></svg>' : ecKeyGlyph(k.mark || {shape: 'line'});
       return '<li>' + g + esc(k.words) + '</li>';
     }).join('') + '</ul>';
   }
@@ -121,7 +123,7 @@
     }
     var label = o.label || desc.description || '';
     var saves = [['export_png', 'png', 'Picture (PNG)'], ['export_svg', 'svg', 'Drawing (SVG)'], ['export_csv', 'csv', 'Points (CSV)']].filter(function (x) { return ecCtl(fam, x[0]); });
-    return '<figure class="ecfig" data-ecfig="' + esc(id) + '">' + (bar ? '<div class="ecbar noprint">' + bar + '</div>' : '') +
+    return '<figure class="ecfig' + (o.shape === 'width' ? ' ecw' : '') + '" data-ecfig="' + esc(id) + '">' + (bar ? '<div class="ecbar noprint">' + bar + '</div>' : '') +
       (pre.length ? '<p class="acbt printonly">' + esc('The whole coil' + (desc.total_words ? ': ' + desc.total_words : '')) + '</p>' : '') +
       '<div class="ecchart" data-chart-id="' + esc(id) + '" tabindex="0" role="img" aria-label="' + esc(label) + '" aria-describedby="eck-' + esc(id) + '" style="height:' + h + 'px"></div>' +
       '<span class="sr" id="eck-' + esc(id) + '">' + EC_KEYS + '</span>' +
@@ -157,8 +159,8 @@
   }
   function dictWith(a, b) { var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; }); Object.keys(b).forEach(function (k) { o[k] = b[k]; }); return o; }
   function ecSeriesBar(box) {
-    var items = ecKeyItems(box), refs = box.o.refKey ? (box.desc.references || []).filter(function (r) { return r.label; }) : [];
-    var refKey = refs.map(function (r) { return '<li>' + ecKeyGlyph({shape: 'line', dash: r.dash || 'dashed', colour: r.colour || 'neutral'}) + esc(r.label) + '</li>'; }).join('');
+    var items = ecKeyItems(box), refs = box.o.refKey ? (box.desc.references || []).filter(function (r) { return r.label && isNum(r.value); }) : [];
+    var refKey = refs.map(function (r) { return '<li>' + ecKeyGlyph({shape: 'line', dash: r.dash || 'dashed', colour: r.colour || 'neutral'}) + esc(r.values && r.values.length > 1 && r.tip ? r.tip : r.label) + '</li>'; }).join('');
     if (items.length < 2) { return refKey ? '<ul class="eckey">' + refKey + '</ul>' : ''; }
     var hid = S.ix.hidden[box.id] || {};
     if (!ecCtl(box.o.fam, 'series_toggle')) {
@@ -222,6 +224,7 @@
   function ecOption(box, ctx) {
     if (box.o.shape === 'multiples') { return ecMultiples(box, ctx); }
     if (box.o.shape === 'loads') { return ecLoads(box, ctx); }
+    if (box.o.shape === 'valves') { return ecValves(box, ctx); }
     var d = box.desc, T = ctx.T, W = ctx.w, H = ctx.h, narrow = W < 600, shape = box.o.shape, hid = S.ix.hidden[box.id] || {};
     var xa = d.x_axis || {}, ya = d.y_axis || d.y_axis_desc || null;
     var xCat = Array.isArray(xa.categories), yCat = !!(ya && ya.categories === true), rows = yCat ? ecRowsOf(box) : [];
@@ -231,7 +234,20 @@
     var grid = {left: yCat ? 8 : 58, right: ends ? (y2R ? 196 : 150) : y2R ? 54 : 22, top: shape === 'timeline' || shape === 'crown' ? 62 : yCat ? ecRowsTop(box) : 40, bottom: 56, containLabel: yCat};
     var CROWN_H = 64, CROWN_GAP = 34;
     if (two) { grid.bottom += CROWN_H + CROWN_GAP; }
+    // a width chart: its plot is the barrel at the strip drawing's own pixels (both strip edges at
+    // the same x as on the drawing above), its y numbers inside the plot
+    var wid = shape === 'width';
+    if (wid) {
+      var sg = ctx.strip || {left: Math.round(W * ML / 1000), right: Math.round(W * MR / 1000)};
+      // (a plot cannot start left of its box: where the barrel's end lies outside the box, the
+      // plot starts at the box's edge and its axis at the mm the drawing has there)
+      grid.left = Math.max(0, sg.left); grid.right = Math.max(0, sg.right); grid.top = 40;
+      if (ctx.strip) { box.o.xmin = (grid.left - sg.a) / sg.b; box.o.xmax = (W - grid.right - sg.a) / sg.b; }
+    }
+    if (shape === 'step' && ends) { grid.right = 150; }
+    if (shape === 'step' && (d.references || []).length) { grid.top = 58; }
     var plotW = Math.max(60, W - grid.left - grid.right - (yCat ? Math.min(200, W * 0.4) : 0)), plotH = Math.max(40, H - grid.top - grid.bottom);
+    var src0 = box.o.src || {};
     var cats = xCat ? xa.categories.map(function (c) { var code = ecPassCode(c.pass_id); return (code ? code + '\n' : '') + c.label; }) : null;
     var catIdx = function (q) { if (!xCat) { return q.x; } for (var i = 0; i < xa.categories.length; i++) { if (xa.categories[i].pass_id === (q.pass_id || q.x)) { return i; } } return null; };
     var mag = !!xa.magnitude, clip = !!xa.clip;
@@ -255,14 +271,20 @@
       var yIdx = s.y_axis === 'y2' && y2 ? 1 : 0, items = [];
       var data = pts.map(function (q, i) {
         var it = {x: q.x, y: q.y, tip: q.tip || '', pid: q.pass_id || null, di: i};
-        if (q.tip && (yCat ? typeof q.y === 'string' : shape === 'loads' || isNum(q.y))) { items.push(it); }
+        if (q.tip && (yCat ? typeof q.y === 'string' : shape === 'loads' || isNum(q.y) || s.bars === 'spans')) { items.push(it); }
         return {value: [xv(q), yv(q)], tip: q.tip || '', pid: q.pass_id || null};
       });
       // marks of today's size: 8 px on the lines, 11 px where a mark stands alone (row charts)
       var sym = {symbol: ecSym(m.shape), symbolSize: shape === 'rows' ? 11 : 8, itemStyle: {color: open ? T.card : col, borderColor: open ? col : T.card, borderWidth: open ? 2 : 1}};
       var base = {id: 's:' + s.id, name: s.label, xAxisIndex: 0, yAxisIndex: yIdx, z: 3, emphasis: {scale: 1.6, focus: 'none'}};
       var ser = null, extra = [];
-      if (s.bars === 'from_axis') {
+      if (s.bars === 'spans') {
+        // the zones of a flatness roll: a bar from 0 to its reading across the zone's width; a
+        // zone that does not cover the strip, a thin outline at 0 (the fifth value says so)
+        ser = dictWith(base, {type: 'custom', encode: {x: [0, 2], y: 1}, data: pts.map(function (q, i) {
+          return {value: [q.x, isNum(q.y) ? q.y : 0, q.x2, i, isNum(q.y) ? 0 : 1], tip: q.tip || '', pid: null};
+        }), renderItem: ecZoneItem(col, open, T)});
+      } else if (s.bars === 'from_axis') {
         // a bar's value above it; above the limit line where that line runs there (today's
         // chart puts it inside the bar's top; a label inside a bar is drawn under the bars here)
         var lim = !yCat ? (d.references || []).filter(function (r) { return isNum(r.value); })[0] : null;
@@ -273,17 +295,27 @@
         ser = dictWith(base, {type: 'bar', data: data, barGap: '-100%', barMaxWidth: yCat ? 18 : 60, barCategoryGap: '30%', itemStyle: {color: col},
           label: {show: true, position: yCat ? 'right' : 'top', color: T.ink, fontSize: 12, formatter: function (p) { return ecBarLabel(p.value, ya, xa, yCat, narrow); }}});
       } else if (pts.some(function (q) { return isNum(q.x2); })) {
-        // a span per row (the ends a flow stress allows, the roll-contact range)
+        // a span per row (the ends a flow stress allows, the roll-contact range, a possible range)
         var off = shape === 'rows' && s.id === 'contact' ? 6 : s.id === 'ends' ? -5 : 0;
+        var spanKind = s.id === 'contact' ? 'bar' : s.id === 'range' ? (open ? 'rangeopen' : 'range') : 'line';
         // (the fifth value: the span's offset from its row's middle, in pixels)
         ser = dictWith(base, {type: 'custom', data: pts.map(function (q, i) { return {value: [q.x, q.y, q.x2, i, off], tip: q.tip || '', pid: q.pass_id || null}; }), encode: {x: [0, 2], y: 1},
-          renderItem: ecSpanItem(col, s.id === 'contact' ? 'bar' : 'line', off)});
+          renderItem: ecSpanItem(col, spanKind, off, T), z: s.id === 'range' ? 2 : 3});
       } else if (dense) {
         // a line drawn through many values (no marks of its own) and its marked points on it
         ser = dictWith(base, {type: 'line', data: dense.map(function (p) { return [p[0], p[1]]; }), symbol: 'none', silent: true, z: 2,
           lineStyle: {color: col, width: 2, type: ecDash(m.dash)}, connectNulls: false, step: s.step ? 'end' : false});
         if (pts.length) {
-          extra.push(dictWith(dictWith(base, {id: 's:' + s.id + ':pts', type: 'scatter', data: data}), sym));
+          var dots = dictWith(dictWith(base, {id: 's:' + s.id + ':pts', type: 'scatter', data: data}), sym);
+          if (src0.type === 'width_lines') {
+            // the line's name beside its marked point (today's chart names its lines there)
+            var q0 = pts[0], right = isNum(q0.x) && isNum(xhi) && (q0.x - xlo) / ((xhi - xlo) || 1) > 0.7;
+            dots.label = {show: true, position: right ? 'left' : 'right', distance: 8, offset: [0, k ? 14 : -10], formatter: '{n|' + s.label + '}', rich: {n: {color: col, fontSize: 12, fontWeight: 600}}};
+          }
+          if (src0.type === 'width_band') {
+            dots.data = data.map(function (o, i) { var f = pts[i].fill; return dictWith(o, {itemStyle: {color: f === 'open' ? T.card : col, borderColor: col, borderWidth: 2}}); });
+          }
+          extra.push(dots);
           if (s.end_label && ends) { endLabs.push({ser: ser, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: dense.length ? dense[dense.length - 1][1] : null, yIdx: yIdx}); }
         } else if (s.end_label && ends) { endLabs.push({ser: ser, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: dense.length ? dense[dense.length - 1][1] : null, yIdx: yIdx}); }
       } else if (yCat || shape === 'loads' || box.desc.kind === 'card') {
@@ -311,15 +343,18 @@
           if (s.end_label && ends) { endLabs.push({ser: run, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: lastq.y, yIdx: yIdx, past: (box.o.xmax !== undefined ? 0 : (xhi - lastq.x - 0.45)) }); }
         } else if (s.end_label && ends) { endLabs.push({ser: ser, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: lastq ? lastq.y : null, yIdx: yIdx}); }
         if (shape === 'recipe' && s.id === 'proposal' && box.o.stepLabels) {
-          ser.label = {show: true, position: 'right', distance: 6, offset: [0, 14], color: T.soft, fontSize: 11, align: 'left', width: box.o.stepLabels, overflow: 'break', lineHeight: 13,
-            formatter: function (p) { var q = pts[p.dataIndex]; return q && q.x > 0 && q.step_label ? q.step_label : ''; }};
+          // the words broken into lines here (never by ECharts), so the height the layer places is
+          // the height drawn: one line where it fits before the next step, else lines that fit
+          var stepLines = function (t) { return t.length * 6.1 <= box.o.stepLabels ? [t] : wrapLines(t, box.o.stepLabels, 11); };
+          ser.label = {show: true, position: 'right', distance: 6, offset: [0, 14], color: T.soft, fontSize: 11, align: 'left', lineHeight: 13,
+            formatter: function (p) { var q = pts[p.dataIndex]; return q && q.x > 0 && q.step_label ? stepLines(q.step_label).join('\n') : ''; }};
           // each step's words below its step, or above it where "your passes" runs below; never
           // across a line or the axis
           var plant = (d.series.filter(function (x) { return x.id !== s.id; })[0] || {}).points || [];
           data.forEach(function (o, i) {
             var q = pts[i];
             if (!q || !(q.x > 0) || !q.step_label || !isNum(q.y)) { return; }
-            var hh = wrapLines(q.step_label, box.o.stepLabels, 11).length * 13, y0 = logPy(q.y);
+            var hh = stepLines(q.step_label).length * 13, y0 = logPy(q.y);
             var other = plant.filter(function (r) { return isNum(r.y) && r.x <= q.x; }).pop(), oy = other ? logPy(other.y) : null;
             var hits = function (a, b) { return oy !== null && oy >= a - 4 && oy <= b + 4; };
             var below = [y0 + 6, y0 + 6 + hh], above = [y0 - 6 - hh, y0 - 6];
@@ -339,7 +374,7 @@
       var lo = Math.min.apply(null, ys.concat([0])), hi = Math.max.apply(null, ys.concat([0]));
       (d.references || []).forEach(function (r) { if (isNum(r.value)) { lo = Math.min(lo, r.value); hi = Math.max(hi, r.value); } });
       ylo = lo; yhi = hi > lo ? hi + (hi - lo) * 0.12 : lo + 1;
-      if (shape === 'cycle') {           // the roll surface: its own range, 8 % room each way (today's)
+      if (shape === 'cycle' || src0.type === 'width_band') {   // its own range, 8 % room each way (today's)
         lo = Math.min.apply(null, ys); hi = Math.max.apply(null, ys);
         var pad = ((hi - lo) || 2) * 0.08; ylo = lo - pad; yhi = hi + pad;
       }
@@ -366,7 +401,7 @@
     if (shape === 'tail') { xAxis.interval = 25; }
     if (mag || xa.log) { xAxis.logBase = 10; }
     var yName = ya ? ecAxisWords(ya) : '';
-    var yAxis = [dictWith(A, {type: yCat ? 'category' : ya && ya.log ? 'log' : 'value', name: yCat ? '' : yName, nameLocation: 'end', nameGap: d.phases && d.phases.length ? 32 : 12,
+    var yAxis = [dictWith(A, {type: yCat ? 'category' : ya && ya.log ? 'log' : 'value', name: yCat ? '' : yName, nameLocation: 'end', nameGap: d.phases && d.phases.length || shape === 'step' && (d.references || []).length ? 32 : 12,
       nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -50]}, min: yCat ? null : ylo, max: yCat ? null : yhi, scale: false})];
     if (yCat) {
       yAxis[0].data = rows; yAxis[0].inverse = true; yAxis[0].axisTick = {show: false};
@@ -380,15 +415,29 @@
       })}});
     }
     if (!yCat) { yAxis[0].axisLabel = dictWith(yAxis[0].axisLabel, {showMaxLabel: false, showMinLabel: shape === 'cycle' ? false : null}); }
+    if (wid) {
+      yAxis[0].axisLabel = dictWith(yAxis[0].axisLabel, {inside: true, verticalAlign: 'bottom', padding: [0, 0, 2, 2], showMinLabel: false}); yAxis[0].axisTick = {show: false}; yAxis[0].splitNumber = 4;
+      if (grid.left < 6) { yAxis[0].nameTextStyle.padding = [0, 0, 0, 2]; }   // the barrel starts at or left of the box
+      var sw = (xa.strip || [0, 0])[1];
+      xAxis.splitLine = {show: false};
+      xAxis.axisLabel = dictWith(A.axisLabel, {customValues: [0, sw], hideOverlap: false, showMinLabel: true, showMaxLabel: true, formatter: function (v) { return Math.round(v).toLocaleString('en-GB'); }});
+      xAxis.axisTick = {customValues: [0, sw], lineStyle: {color: T.soft}};
+      // the strip, shaded across the plot (as on the hand-drawn chart); not where a shaded band
+      // between two lines is the chart's own fill (it would vanish into the strip's shade)
+      if (!(d.references || []).some(function (r) { return r.between; })) series.push({type: 'line', id: 'aux:strip', data: [], silent: true, symbol: 'none', z: 0, tooltip: {show: false},
+        markArea: {silent: true, data: [[{xAxis: 0, itemStyle: {color: T.strip, opacity: 0.45}}, {xAxis: sw}]]}});
+    }
+    if (yCat && narrow && !xa.log) { xAxis.splitNumber = 2; }   // a phone: fewer numbers that never meet
     if (shape === 'loads') { yAxis = [{type: 'value', show: false, min: -1, max: 1}]; }
     if (y2R) {
       yAxis.push(dictWith(A, {type: 'value', name: ecAxisWords(y2), nameLocation: 'end', position: 'right', min: y2.min, max: y2.max, splitLine: {show: false}, axisLabel: dictWith(A.axisLabel, {showMaxLabel: false}),
         nameGap: d.phases && d.phases.length ? 32 : 12, nameTextStyle: {color: T.ink, fontSize: 12, align: 'right', padding: [0, -46, 0, 0]}}));
     }
     // the y title sits above the plot at its left; its x lies under the axis labels
-    if (!yCat && yAxis[0].name) { yAxis[0].nameTextStyle.padding = [0, 0, 0, -(grid.left - 6)]; }
+    if (!yCat && yAxis[0].name && !(wid && grid.left < 6)) { yAxis[0].nameTextStyle.padding = [0, 0, 0, -(grid.left - 6)]; }
     // references: limit lines and bands, with their own tips
-    var yNum = !yCat && shape !== 'loads';
+    // (a step response's references are times: lines across the time axis)
+    var yNum = !yCat && shape !== 'loads' && shape !== 'step';
     (d.references || []).forEach(function (r) {
       var col = r.colour ? ecCol(T, r.colour) : T.soft, ls = {color: col, type: r.dash === 'solid' ? 'solid' : [7, 4], width: 1.6};
       var lab = r.label || '';
@@ -399,7 +448,10 @@
           // a limit line's name on the side of the line away from the top of the plot (where the
           // names of the phases are)
           var upper = yNum && isNum(ylo) && isNum(yhi) && (v - ylo) / ((yhi - ylo) || 1) > 0.5;
-          it.label = {show: !!lab && j === 0 && !box.o.refKey, formatter: lab, color: col, fontSize: 12, fontWeight: 600, position: yNum ? (upper ? 'insideEndBottom' : 'insideEndTop') : 'end', distance: 4};
+          // a line across a row chart: its name above the plot at the line (the rows run from the
+          // top, so that is the line's start), never in the row of the axis numbers
+          var words = r.values && r.values.length > 1 && r.tip ? r.tip : lab;
+          it.label = {show: !!lab && j === 0 && !box.o.refKey, formatter: words, color: col, fontSize: 12, fontWeight: 600, position: yNum ? (upper ? 'insideEndBottom' : 'insideEndTop') : yCat ? 'start' : 'end', distance: 4};
           frame.markLine.data.push(it);
         });
       } else if (isNum(r.from) && isNum(r.to)) {
@@ -408,6 +460,7 @@
         frame.markArea.data.push([a, b]);
       }
     });
+    if (wid) { frame.markLine.silent = true; }   // a width chart names its limit lines in its key; the bars take the pointer
     // the phases of the coil (time charts): a dashed line where each begins, its name above
     // (their own series, silent: a phase line never takes a point's tooltip)
     if (d.phases && d.phases.length && d.x_kind === 'time') {
@@ -428,6 +481,16 @@
     // pass levels: a thin line joins the two levels of each pass (today's chart); a pass that is
     // not credible says so in its row's name
     var src = box.o.src || {};
+    if (src.type === 'width_band') {
+      (d.references || []).forEach(function (r) {
+        if (!r.between || r.between.some(function (id) { return hid[id]; })) { return; }
+        var ls = r.between.map(function (id) { var x = d.series.filter(function (q) { return q.id === id; })[0]; return x ? ecDense(box, x) || [] : []; });
+        if (!ls[0].length || !ls[1].length) { return; }
+        var poly = ls[0].concat(ls[1].slice().reverse());
+        series.push({type: 'custom', id: 'aux:band', z: 1, data: [{value: [poly[0][0], poly[0][1]], tip: r.tip || ''}], encode: {x: 0, y: 1},
+          renderItem: function (params, api) { return {type: 'polygon', shape: {points: poly.map(function (q) { return api.coord(q); })}, style: {fill: T.panel, opacity: 0.85}}; }});
+      });
+    }
     if (src.type === 'pass_levels' && !hid['with'] && !hid['without']) {   // no bar to a hidden end
       series.push({type: 'custom', id: 'aux:join', silent: true, z: 2, tooltip: {show: false}, encode: {x: [0, 2], y: 1}, renderItem: ecSpanItem(T.soft, 'plain', 0),
         data: (src.rows || []).filter(function (r) { return isNum(r.with_feedback) && isNum(r.compliance_only); }).map(function (r) { return [Math.abs(r.with_feedback), r.label, Math.abs(r.compliance_only)]; })});
@@ -489,9 +552,23 @@
     row.points.forEach(function (p, i) { if (p.kind === sid) { k = i; } });
     return (k - (n - 1) / 2) * 10;
   }
-  function ecSpanItem(col, kind, off) {
+  // a zone of a flatness roll: a bar from 0 to the reading across the zone (an outline at 0 where
+  // the zone does not cover the strip)
+  function ecZoneItem(col, open, T) {
+    return function (params, api) {
+      var a = api.coord([api.value(0), 0]), b = api.coord([api.value(2), api.value(1)]), none = api.value(4) === 1;
+      var x = a[0] + 1, w = Math.max(1, b[0] - a[0] - 2);
+      if (none) { return {type: 'rect', shape: {x: x, y: a[1] - 2, width: w, height: 4}, style: {fill: 'none', stroke: T.soft, lineWidth: 1}}; }
+      var y = Math.min(a[1], b[1]), h = Math.max(1, Math.abs(a[1] - b[1]));
+      return {type: 'rect', shape: {x: x, y: y, width: w, height: h}, style: open ? {fill: T.card, stroke: col, lineWidth: 2} : {fill: col}};
+    };
+  }
+  function ecSpanItem(col, kind, off, T) {
     return function (params, api) {
       var a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(2), api.value(1)]), y = a[1] + (off || 0);
+      if (kind === 'range' || kind === 'rangeopen') {     // a possible range: a bar 14 px high
+        return {type: 'rect', shape: {x: a[0], y: y - 7, width: Math.max(1, b[0] - a[0]), height: 14}, style: kind === 'rangeopen' ? {fill: (T || {}).card || '#fff', stroke: col, lineWidth: 2} : {fill: col, opacity: 0.85}};
+      }
       // a span a pointer can reach: a clear band of 10 px around it takes the pointer
       var hit = {type: 'rect', shape: {x: a[0] - 4, y: y - 5, width: Math.max(8, b[0] - a[0] + 8), height: 10}, style: {fill: 'rgba(0,0,0,0)'}};
       if (kind === 'bar') { return {type: 'group', children: [hit, {type: 'rect', shape: {x: a[0], y: y - 4, width: Math.max(1, b[0] - a[0]), height: 8}, style: {fill: 'none', stroke: col, lineWidth: 2}}]}; }
@@ -617,6 +694,60 @@
     void H;
     return {option: opt, sers: sers, plotW: plotW, grid0: grid};
   }
+  // the valve map of a flatness loop: one row per valve, one rectangle per span of constant level
+  // (shade by level, a line where the level changes, "no authority" written on a blocked valve's
+  // row), and under it, on the same time axis, the largest zone error as a line
+  function ecValvesRows(box) { return (((box.o.src || {}).levels || [])[0] || []).length; }
+  function ecValvesRowH(n) { return Math.max(5, Math.min(14, Math.floor(190 / Math.max(1, n)))); }
+  function ecValvesHeight(box) { var n = ecValvesRows(box); return 44 + n * ecValvesRowH(n) + 44 + 70 + 56; }
+  function ecValves(box, ctx) {
+    var d = box.desc, c = box.o.src || {}, T = ctx.T, W = ctx.w, narrow = W < 600, hid = S.ix.hidden[box.id] || {}, zoom = ctx.zoom;
+    var n = ecValvesRows(box), rowH = ecValvesRowH(n), mapH = n * rowH, errH = 70, t1 = d.x_axis.max || 1;
+    var dead = c.no_authority || [], every = narrow ? Math.max(1, Math.ceil(n / 7)) : rowH >= 13 ? 1 : 2;
+    var g0 = {left: 40, right: 14, top: 44, height: mapH}, g1 = {left: 40, right: 14, top: 44 + mapH + 44, height: errH};
+    var A = ecAxisBase(T, narrow), series = [], sers = [];
+    var lev = d.series.filter(function (x) { return x.id === 'level'; })[0], er = d.series.filter(function (x) { return x.id === 'error'; })[0];
+    if (lev && !hid.level) {
+      var col = ecCol(T, (lev.mark || {}).colour), items = [];
+      var data = ecPts(box, lev).map(function (q, i) { items.push({x: q.x, y: q.y, tip: q.tip, pid: null, di: i}); return {value: [q.x, q.y, q.x2, q.value, i], tip: q.tip || ''}; });
+      series.push({type: 'custom', id: 's:level', name: lev.label, xAxisIndex: 0, yAxisIndex: 0, clip: true, z: 2, encode: {x: [0, 2], y: 1}, data: data,
+        renderItem: function (params, api) {
+          var a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(2), api.value(1)]), hh = api.size([0, 1])[1], y = a[1] - hh / 2;
+          var lv = api.value(3), z = api.value(1), w = Math.max(1, b[0] - a[0]), kids = [
+            {type: 'rect', shape: {x: a[0], y: y, width: w, height: hh - 1}, style: {fill: col, opacity: 0.1 + 0.9 * Math.pow(lv, 2.2)}},
+            {type: 'rect', shape: {x: a[0], y: y, width: w, height: hh - 1}, style: {fill: 'none', stroke: T.line, lineWidth: 0.6}}];
+          if (api.value(2) < t1 - 1e-9) { kids.push({type: 'line', shape: {x1: b[0], y1: y, x2: b[0], y2: y + hh - 1}, style: {stroke: T.ink, lineWidth: 1}}); }
+          if (dead[z - 1] && api.value(0) <= 0 && hh >= 9) { kids.push({type: 'text', style: {x: a[0] + 4, y: y + hh / 2, text: 'no authority (blocked)', fill: T.ink, font: '12px ' + EC_FONT, verticalAlign: 'middle'}}); }
+          return {type: 'group', children: kids};
+        }});
+      sers.push({sid: 'level', label: lev.label, eIdx: series.length - 1, items: items, pass: false});
+    }
+    var emax = 1;
+    if (er && !hid.error) {
+      var ecol = ecCol(T, (er.mark || {}).colour), dense = ecDense(box, er) || [], eitems = [];
+      dense.forEach(function (q) { if (isNum(q[1])) { emax = Math.max(emax, q[1]); } });
+      series.push({type: 'line', id: 's:error', name: er.label, xAxisIndex: 1, yAxisIndex: 1, silent: true, symbol: 'none', z: 2, data: dense, lineStyle: {color: ecol, width: 2}});
+      series.push({type: 'scatter', id: 's:error:pts', name: er.label, xAxisIndex: 1, yAxisIndex: 1, z: 3, symbolSize: 9, itemStyle: {color: ecol, borderColor: T.card, borderWidth: 1},
+        data: ecPts(box, er).map(function (q, i) { eitems.push({x: q.x, y: q.y, tip: q.tip, pid: null, di: i}); return {value: [q.x, q.y], tip: q.tip || ''}; })});
+      sers.push({sid: 'error', label: er.label, eIdx: series.length - 1, items: eitems, pass: false});
+    }
+    var xb = {type: 'value', min: 0, max: t1, splitLine: {show: false}};
+    var x0 = dictWith(A, dictWith(xb, {gridIndex: 0, axisLabel: {show: false}, axisTick: {show: false}}));
+    var x1 = dictWith(A, dictWith(xb, {gridIndex: 1, name: ecAxisWords(d.x_axis), nameLocation: 'middle', nameGap: 30}));
+    if (zoom) { x1.axisLabel = dictWith(A.axisLabel, {showMinLabel: false, showMaxLabel: false}); }
+    var y0 = dictWith(A, {type: 'value', gridIndex: 0, min: 0.5, max: n + 0.5, inverse: true, interval: 1, splitLine: {show: false}, axisTick: {show: false},
+      name: ecAxisWords(d.y_axis) + ' (control zone), 1 at the top', nameLocation: 'start', nameGap: 12,
+      nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -34]},
+      axisLabel: dictWith(A.axisLabel, {hideOverlap: false, customValues: Array.apply(null, Array(n)).map(function (x, i) { return i + 1; }).filter(function (v) { return (v - 1) % every === 0; }), formatter: function (v) { return String(v); }})});
+    var y1 = dictWith(A, {type: 'value', gridIndex: 1, min: 0, max: emax, splitNumber: 2, name: er ? er.label : '', nameLocation: 'end', nameGap: 10,
+      nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -34]}, axisLabel: dictWith(A.axisLabel, {formatter: function (v) { return sig(v, 2); }})});
+    var opt = {animation: false, backgroundColor: 'transparent', textStyle: {fontFamily: EC_FONT, fontSize: 12, color: T.ink},
+      aria: {enabled: true, label: {description: box.o.label || d.description || ''}}, grid: [g0, g1], xAxis: [x0, x1], yAxis: [y0, y1], series: series,
+      axisPointer: {link: [{xAxisIndex: 'all'}]}, tooltip: dictWith(ecTip(T), {formatter: function (p) { return ecTipHtml(box, p); }}),
+      dataZoom: [{type: 'inside', xAxisIndex: [0, 1], filterMode: 'none', disabled: true, zoomOnMouseWheel: false, moveOnMouseWheel: false, moveOnMouseMove: false,
+        startValue: zoom ? zoom.from : 0, endValue: zoom ? zoom.to : t1}]};
+    return {option: opt, sers: sers, plotW: W - 54, grid0: g0};
+  }
   // "Thinner or thicker": one small chart per quantity, in one instance
   function ecMultiples(box, ctx) {
     var list = box.desc, T = ctx.T, W = ctx.w, cols = W >= 900 ? 4 : W >= 520 ? 2 : 1, cw = W / cols, ch = 250;
@@ -709,7 +840,24 @@
     if (bar && bar.parentNode === res) { res.insertBefore(p, bar.nextSibling); } else { res.insertBefore(p, res.firstChild); }
   }
   function ecCtx(r) {
-    return {T: ecTheme(), w: r.w, h: r.h, zoom: r.box.o.fixedZoom || S.ix.zoom[r.id] || null};
+    return {T: ecTheme(), w: r.w, h: r.h, zoom: r.box.o.fixedZoom || S.ix.zoom[r.id] || null, strip: r.box.o.shape === 'width' && !r.box.o.printOnly ? ecStripGeom(r.el, r.w) : null};   // a print-only chart sits beside the drawing, not under it
+  }
+  // the hand-drawn strip drawing of the result: where its barrel starts and ends, in pixels from
+  // the left and the right of a chart box (null where there is no drawing, or it does not fit)
+  function ecStripSvg(el) { return ((el && el.closest('.result')) || app).querySelector('svg[data-barrel]'); }
+  function ecStripGeom(el, w) {
+    var sv = ecStripSvg(el);
+    if (!sv || !el.getClientRects().length) { return null; }
+    var rs = sv.getBoundingClientRect(), re = el.getBoundingClientRect(), vb = sv.viewBox && sv.viewBox.baseVal;
+    if (!rs.width || !re.width || !vb || !vb.width) { return null; }
+    var k = rs.width / vb.width, ml = Number(sv.getAttribute('data-ml')), sx = Number(sv.getAttribute('data-sx')), barrel = Number(sv.getAttribute('data-barrel'));
+    var left = rs.left + ml * k - re.left, right = re.right - (rs.left + (ml + barrel * sx) * k);
+    // the drawing's own map of mm from the strip edge to pixels of this box: px = a + b * mm
+    var edge = Number(sv.getAttribute('data-edge')), b = sx * k / 1000, a = rs.left - re.left + (ml + edge * sx) * k;
+    // (a chart narrower than the drawing, a card inside a card: the barrel's ends may lie outside
+    // the chart box; the strip's edges are what must meet)
+    if (w - left - right < 120) { return null; }
+    return {left: left, right: right, a: a, b: b};
   }
   function ecDraw(id, force) {
     var box = EC.box[id], el = document.querySelector(ecSel(id)), lib = ecLib();
@@ -784,7 +932,43 @@
       ecPinFromChart(p.data.pid);
     });
     if (r.box.desc.x_kind === 'time') { ecPan(r); }
+    if (r.box.o.shape === 'width') {
+      // pointing anywhere over a width chart: a line at that width on the strip drawing and the
+      // pointer line on the other width charts
+      var zr = r.inst.getZr();
+      zr.on('mousemove', function (e) {
+        var at = [e.offsetX, e.offsetY];
+        if (!r.inst.containPixel({gridIndex: 0}, at)) { ecStripLine(null); return; }
+        var v = r.inst.convertFromPixel({xAxisIndex: 0}, at[0]);
+        ecStripLine(v); ecGroupPointer(r, v);
+      });
+      zr.on('globalout', function () { ecStripLine(null); ecGroupPointer(r, null); });
+    }
   }
+  // a vertical line on the hand-drawn strip drawing at mm from the strip edge (null: none)
+  function ecStripLine(mm) {
+    var sv = ecStripSvg(app);
+    if (!sv) { return; }
+    var old = sv.querySelector('line.ecwline'); if (old) { old.remove(); }
+    if (mm === null || !isNum(mm)) { return; }
+    var x = Number(sv.getAttribute('data-ml')) + (Number(sv.getAttribute('data-edge')) + mm / 1000) * Number(sv.getAttribute('data-sx'));
+    var ln = document.createElementNS(sv.namespaceURI, 'line');
+    ln.setAttribute('class', 'ecwline'); ln.setAttribute('x1', x.toFixed(1)); ln.setAttribute('x2', x.toFixed(1));
+    ln.setAttribute('y1', '0'); ln.setAttribute('y2', String(sv.viewBox.baseVal.height)); ln.setAttribute('data-mm', String(mm));
+    sv.appendChild(ln);
+  }
+  // pointing at the strip drawing of a result: the pointer line at that width on every width chart
+  document.addEventListener('pointermove', function (e) {
+    var sv = e.target.closest && e.target.closest('.result svg[data-barrel]');
+    if (!sv || !Object.keys(EC.reg).some(function (id) { return EC.reg[id].box.o.group === 'width'; })) { return; }
+    var rc = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, xv = (e.clientX - rc.left) / rc.width * vb.width;
+    var mm = ((xv - Number(sv.getAttribute('data-ml'))) / Number(sv.getAttribute('data-sx')) - Number(sv.getAttribute('data-edge'))) * 1000;
+    Object.keys(EC.reg).forEach(function (id) { var o = EC.reg[id]; if (o.box.o.group === 'width') { ecPointerAt(o, mm); } });
+  });
+  document.addEventListener('pointerout', function (e) {
+    var sv = e.target.closest && e.target.closest('.result svg[data-barrel]');
+    if (sv && !(e.relatedTarget && sv.contains(e.relatedTarget))) { Object.keys(EC.reg).forEach(function (id) { var o = EC.reg[id]; if (o.box.o.group === 'width') { ecPointerAt(o, null); } }); }
+  });
   // a drag on desktop moves the window in time (when zoomed in); a touch scrolls the page
   function ecPan(r) {
     var zr = r.inst.getZr(), drag = null;
@@ -816,12 +1000,16 @@
     Object.keys(EC.reg).forEach(function (id) {
       var o = EC.reg[id];
       if (o === r || o.box.o.group !== g) { return; }
-      if (x === null) { o.inst.dispatchAction({type: 'updateAxisPointer', currTrigger: 'leave'}); return; }
-      try {
-        var gp = o.inst.convertToPixel({xAxisIndex: 0}, x), gr = o.model.grid0;
-        o.inst.dispatchAction({type: 'updateAxisPointer', currTrigger: 'mousemove', x: gp, y: gr.top + 4});
-      } catch (err) { /* not drawn yet */ }
+      ecPointerAt(o, x);
     });
+    if (g === 'width') { ecStripLine(x); }
+  }
+  function ecPointerAt(o, x) {
+    if (x === null) { o.inst.dispatchAction({type: 'updateAxisPointer', currTrigger: 'leave'}); return; }
+    try {
+      var gp = o.inst.convertToPixel({xAxisIndex: 0}, x), gr = o.model.grid0;
+      o.inst.dispatchAction({type: 'updateAxisPointer', currTrigger: 'mousemove', x: gp, y: gr.top + 4});
+    } catch (err) { /* not drawn yet */ }
   }
   function ecReadout(r, s, it) {
     var out = document.getElementById('ecr-' + r.id);
@@ -1043,24 +1231,24 @@
   // ------------------------------------------------------------------ the families
   // "Along the coil": the speed timeline (zoom presets: today's magnified start and end), the
   // crown and bending chart per friction end (the roll crown on a second axis), the tail chart
-  function ecAlong(desc, shape, group, old) {
+  function ecAlong(desc, shape, group) {
     var o = {fam: 'along_coil', shape: shape, group: group, whole: 'Whole coil', refKey: shape === 'crown' && ecW0() < 600};
     if (shape === 'timeline') { o.label = desc.description; }
-    return ecSide(old, ecBox(desc, o));
+    return ecBox(desc, o);
   }
-  function ecRecipe(desc, old, binds) {
+  function ecRecipe(desc, binds) {
     var w = ecW0(), n = Math.max.apply(null, desc.series.map(function (s) { return ecPts({desc: desc}, s).length; })) || 1;
     var step = (w - 58 - 150) / (n + 0.6);
     var o = {fam: 'recipe', shape: 'recipe', pass: true, xmin: 0, stepLabels: step >= 118 && w >= 600 ? Math.floor(step - 14) : 0, extra: step >= 118 && w >= 600 ? '' : binds};
-    return ecSide(old, ecBox(desc, o));
+    return ecBox(desc, o);
   }
-  function ecGauge(list, old) {
-    if (!list || !list.length) { return old(); }
+  function ecGauge(list) {
+    if (!list || !list.length) { return ecNoChart(); }
     var readings = '<ul class="small soft ecreadings">' + list.map(function (d) { return '<li><b>' + esc(d.y_axis.title) + '</b>: ' + esc(d.description.split('. ').slice(1).join('. ')) + '</li>'; }).join('') + '</ul>';
     var lead = list.map(function (d) { return d.description; }).join(' ');
     var desc = list.slice();
     desc.chart_id = 'gauge'; desc.series = [];
-    return ecSide(old, ecBox(desc, {id: 'gauge', fam: 'pass_views', shape: 'multiples', pass: true, label: lead, list: false, extra: readings + ecMultiList(list)}));
+    return (ecBox(desc, {id: 'gauge', fam: 'pass_views', shape: 'multiples', pass: true, label: lead, list: false, extra: readings + ecMultiList(list)}));
   }
   function ecMultiList(list) {
     return '<details class="more eclist"' + (ecLib() ? '' : ' open') + ' data-eclist="gauge"><summary>The charts as a list</summary>' + list.map(function (d) {
@@ -1068,15 +1256,30 @@
       return '<p class="small"><b>' + esc(ta.lead || d.y_axis.title) + '</b></p><ul class="small">' + d.series[0].points.map(function (q) { return '<li>' + esc(q.tip) + '</li>'; }).join('') + (ta.lines || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     }).join('') + '</details>';
   }
-  function ecTemperature(desc, old) {
-    if (!desc) { return old(); }
-    return ecSide(old, ecBox(desc, {fam: 'pass_views', shape: 'temperature', pass: true, refKey: true}));
+  function ecTemperature(desc) {
+    if (!desc) { return ecNoChart(); }
+    return ecBox(desc, {fam: 'pass_views', shape: 'temperature', pass: true, refKey: true});
   }
   // a card chart (types EC_CARD_TYPES): the card keeps its own "chart as a list"
-  function ecCard(card, old) {
+  function ecCard(card) {
     var d = card.chart_description, c = card.chart;
-    if (!d || !ecCardMoved(c)) { return old(); }
-    var shape = c.type === 'loads' ? 'loads' : c.type === 'cycle' ? 'cycle' : 'rows';
+    if (!d || !ecCardMoved(c)) { return ecNoChart(); }
+    var shape = ecCardShape(c);
     var pass = d.series.some(function (s) { return ecPts({desc: d, o: {}}, s).some(function (q) { return q.pass_id; }); });
-    return ecSide(old, ecBox(d, {fam: 'cards', shape: shape, src: c, list: false, pass: pass, label: d.description}));
+    // a width chart names its limit lines in the key (the barrel's end is where its bars run)
+    return (ecBox(d, {fam: 'cards', shape: shape, src: c, list: false, pass: pass, label: d.description, group: shape === 'width' ? 'width' : null, whole: 'Whole time', refKey: shape === 'width'}));
+  }
+  function ecCardShape(c) {
+    return c.type === 'loads' ? 'loads' : c.type === 'cycle' ? 'cycle' : EC_WIDTH_TYPES.indexOf(c.type) >= 0 ? 'width' : c.type === 'step_response' ? 'step' : c.type === 'valve_map' ? 'valves' : 'rows';
+  }
+  // a card's chart on the printed page only (the print blocks of the result): drawn when the
+  // page is printed, without controls
+  function ecPrintChart(card) {
+    var d = card && card.chart_description, c = card && card.chart;
+    if (!d || !ecCardMoved(c) || !ecLib()) { return ''; }
+    var id = d.chart_id + '~print', box = {id: id, desc: d, o: {id: id, fam: 'cards', shape: ecCardShape(c), src: c, list: false, label: d.description, printOnly: true, refKey: ecCardShape(c) === 'width'}};   // the print heading names the dashed lines
+    EC.box[id] = box;
+    // paper has no series buttons: the same marks as a plain key, where there is more than one line
+    var items = ecKeyItems(box), key = items.length > 1 ? '<ul class="eckey">' + items.map(function (k) { return '<li>' + ecKeyGlyph(k.mark) + esc(k.label) + '</li>'; }).join('') + '</ul>' : '';
+    return key + '<div class="ecchart" data-chart-id="' + esc(id) + '" role="img" aria-label="' + esc(d.description || '') + '" style="height:' + ecHeight(box, ecW0()) + 'px"></div>';
   }
