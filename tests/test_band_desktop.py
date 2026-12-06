@@ -868,6 +868,14 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(smoke.EDGE_GRACE_S, bdk.EDGE_GRACE_S)
         self.assertEqual((smoke.LOCK_NAME, smoke.LOCK_LINE_BYTES),
                          (bdk.LOCK_NAME, bdk.LOCK_LINE_BYTES))
+        # the locked byte lies beyond any block a buffered read of the line asks for (on
+        # Windows such a read is refused whole), and both readers of the line are unbuffered
+        self.assertGreaterEqual(bdk.LOCK_BYTE, 1 << 20)
+        for path in (Path(bdk.__file__), WIN / 'smoke_installed.py'):
+            text = path.read_text(encoding='utf-8')
+            self.assertIn("'rb', buffering=0) as f:", text)
+            self.assertNotIn("LOCK_NAME, 'rb') as f:", text)
+            self.assertNotIn("open(self.path, 'rb') as f:", text)
         iss = (WIN / 'band-app.iss').read_text(encoding='utf-8')
         self.assertIn('AppId={' + smoke.APP_ID + '\n', iss)
         self.assertIn('PrivilegesRequired=lowest', iss)

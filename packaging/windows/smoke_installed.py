@@ -133,7 +133,9 @@ QUIT_IN_RUN_LIMIT_S = 5                 # SPEC28 7.6: a quit during a run (A7: 5
 def lock_line(data):
     """The JSON line of the program's lock file (a dict, or None)."""
     try:
-        with open(Path(data) / LOCK_NAME, 'rb') as f:
+        # unbuffered: a buffered read asks for more than the line, and Windows refuses a read
+        # whose range touches the byte the program has locked
+        with open(Path(data) / LOCK_NAME, 'rb', buffering=0) as f:
             got = json.loads(f.read(LOCK_LINE_BYTES).decode('utf-8').strip() or 'null')
     except (OSError, ValueError, UnicodeDecodeError):
         return None

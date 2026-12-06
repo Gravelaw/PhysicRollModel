@@ -69,7 +69,11 @@ IDLE_CHECK_S = 1.0                      # how often the idle rule is checked
 STOP_WAIT_S = 1.0                       # [SPEC28 7.6] the run store's worker is waited this long
 LOCK_NAME = 'app.lock'
 LOCK_LINE_BYTES = 1024                  # the JSON line of the lock file, padded with spaces
-LOCK_BYTE = 4096                        # the byte the OS lock is on (the line stays readable)
+# The byte the OS lock is on. It lies far beyond the line: on Windows a read whose requested
+# range touches a byte another process has locked is refused whole, and a buffered read asks
+# for a block of several KiB even when one line is wanted (the first Windows run of SPEC28
+# package 7 failed on this with the byte at 4096: the second start could not read the line).
+LOCK_BYTE = 1 << 30
 LOCK_WAIT_S = 15                        # a second start waits this long for the first to answer
 SETTINGS_NAME = 'settings.json'
 SERVER_NAME = 'band-app'                # the Server header of band_app (Handler.server_version)
@@ -243,7 +247,8 @@ class InstanceLock:
     def read(self):
         """The line written by the owner (a dict), or None."""
         try:
-            with open(self.path, 'rb') as f:
+            # unbuffered: exactly the line's bytes are asked for, never the locked byte
+            with open(self.path, 'rb', buffering=0) as f:
                 got = json.loads(f.read(LOCK_LINE_BYTES).decode('utf-8').strip() or 'null')
         except (OSError, ValueError, UnicodeDecodeError):
             return None
