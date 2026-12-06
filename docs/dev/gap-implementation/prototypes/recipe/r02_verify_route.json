@@ -1,0 +1,815 @@
+{
+ "cpu_s_main_process": 20.874237557,
+ "wall_s": 52.35020184516907,
+ "passes": [
+  {
+   "label": "P1 260->133.4 um (proposed)",
+   "force_search_n": 1016765.9049114133,
+   "force_check_n": 1016765.9049114133,
+   "power_search_w": 262562.3390035583,
+   "power_check_w": 262562.3390035583,
+   "exit_temperature_search_c": 55.77697657578972,
+   "exit_temperature_engine_c": 55.776906084855625,
+   "model_search": "hitchcock",
+   "model_range_check": {
+    "bite_credibility": null,
+    "engine_reasons": [],
+    "reasons": [],
+    "status": "INSIDE_MODEL_RANGE"
+   },
+   "rows": [
+    {
+     "class_id": "thickness",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.06935014853011698,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "flatness",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 206.33708792823478,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "chatter_marks",
+     "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
+     "value": 9.5,
+     "limit": 0.8056725590876169,
+     "limit_origin": "computed",
+     "margin_fraction": -10.79139079871141
+    },
+    {
+     "class_id": "herringbone",
+     "status": "OUTSIDE_LIMIT",
+     "value": 0.48705028921724813,
+     "limit": 0.4,
+     "limit_origin": "published",
+     "margin_fraction": -0.21762572304312028
+    },
+    {
+     "class_id": "mill_force",
+     "status": "WITHIN_LIMIT",
+     "value": 1016765.9049114133,
+     "limit": 5970000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.829687453113666
+    },
+    {
+     "class_id": "mill_torque",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 1969.4109181515942,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "mill_power",
+     "status": "WITHIN_LIMIT",
+     "value": 262562.3390035583,
+     "limit": 650000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.5960579399945256
+    },
+    {
+     "class_id": "mill_speed",
+     "status": "WITHIN_LIMIT",
+     "value": 8.999116293807393,
+     "limit": 25.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.6400353482477042
+    },
+    {
+     "class_id": "reel_tension_entry",
+     "status": "WITHIN_LIMIT",
+     "value": 4354.999995645,
+     "limit": 4355.0,
+     "limit_origin": "entered",
+     "margin_fraction": 9.999999709787697e-10
+    },
+    {
+     "class_id": "reel_tension_exit",
+     "status": "WITHIN_LIMIT",
+     "value": 2484.999997515,
+     "limit": 2485.0,
+     "limit_origin": "entered",
+     "margin_fraction": 1.0000000384208039e-09
+    },
+    {
+     "class_id": "bending_range",
+     "status": "WITHIN_FOR_EVERY_ESTIMATE",
+     "value": 16556.859204417957,
+     "limit": [
+      -250000.0,
+      400000.0
+     ],
+     "limit_origin": "entered",
+     "margin_fraction": 1.0662274368176718
+    },
+    {
+     "class_id": "roll_kiss",
+     "status": "WITHIN_FOR_EVERY_ESTIMATE",
+     "value": 0.0,
+     "limit": -122916.45784157014,
+     "limit_origin": "computed",
+     "margin_fraction": 1.0
+    },
+    {
+     "class_id": "edge_tension",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "fire",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 328.9269060848556,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "model_domain",
+     "status": "WITHIN_LIMIT",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "off_gauge_speed_change",
+     "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "skidding",
+     "status": "WITHIN_LIMIT",
+     "value": 0.055659210286823635,
+     "limit": 0.005,
+     "limit_origin": "tool_threshold",
+     "margin_fraction": 10.131842057364727
+    },
+    {
+     "class_id": "heat_stripes",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.0,
+     "limit": null,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "troughs_creases",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 89053.38472687134,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_ridges",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 7.348789734071262e-07,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_locked_gauge_marks",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.0004637726245280327,
+     "limit": null,
+     "limit_origin": "none",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "profile_flatness_mismatch",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    }
+   ]
+  },
+  {
+   "label": "P2 133.4->68.41 um (proposed)",
+   "force_search_n": 977488.6097643229,
+   "force_check_n": 977488.6097643229,
+   "power_search_w": 185734.56368997248,
+   "power_check_w": 185734.56368997248,
+   "exit_temperature_search_c": 59.78505846980357,
+   "exit_temperature_engine_c": 59.784974358841,
+   "model_search": "hitchcock",
+   "model_range_check": {
+    "bite_credibility": null,
+    "engine_reasons": [],
+    "reasons": [],
+    "status": "INSIDE_MODEL_RANGE"
+   },
+   "rows": [
+    {
+     "class_id": "thickness",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.08068959402475424,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "flatness",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 520.0198630469207,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "chatter_marks",
+     "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
+     "value": 10.5,
+     "limit": 2.0488729905894902,
+     "limit_origin": "computed",
+     "margin_fraction": -4.12476861583255
+    },
+    {
+     "class_id": "herringbone",
+     "status": "OUTSIDE_LIMIT",
+     "value": 0.48705028921724824,
+     "limit": 0.4,
+     "limit_origin": "published",
+     "margin_fraction": -0.21762572304312056
+    },
+    {
+     "class_id": "mill_force",
+     "status": "WITHIN_LIMIT",
+     "value": 977488.6097643229,
+     "limit": 5970000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.8362665645285892
+    },
+    {
+     "class_id": "mill_torque",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 1303.174743325202,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "mill_power",
+     "status": "WITHIN_LIMIT",
+     "value": 185734.56368997248,
+     "limit": 650000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.7142545174000423
+    },
+    {
+     "class_id": "mill_speed",
+     "status": "WITHIN_LIMIT",
+     "value": 9.620415921416123,
+     "limit": 25.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.6151833631433551
+    },
+    {
+     "class_id": "reel_tension_entry",
+     "status": "WITHIN_LIMIT",
+     "value": 4354.999995645,
+     "limit": 4355.0,
+     "limit_origin": "entered",
+     "margin_fraction": 9.999999709787697e-10
+    },
+    {
+     "class_id": "reel_tension_exit",
+     "status": "WITHIN_LIMIT",
+     "value": 2484.999997515,
+     "limit": 2485.0,
+     "limit_origin": "entered",
+     "margin_fraction": 1.0000000384208039e-09
+    },
+    {
+     "class_id": "bending_range",
+     "status": "WITHIN_FOR_EVERY_ESTIMATE",
+     "value": 47094.22102801085,
+     "limit": [
+      -250000.0,
+      400000.0
+     ],
+     "limit_origin": "entered",
+     "margin_fraction": 1.1883768841120432
+    },
+    {
+     "class_id": "roll_kiss",
+     "status": "WITHIN_FOR_EVERY_ESTIMATE",
+     "value": 0.0,
+     "limit": -62722.46207523119,
+     "limit_origin": "computed",
+     "margin_fraction": 1.0
+    },
+    {
+     "class_id": "edge_tension",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 27135010.83812995,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "fire",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 332.934974358841,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "model_domain",
+     "status": "WITHIN_LIMIT",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "off_gauge_speed_change",
+     "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "skidding",
+     "status": "WITHIN_LIMIT",
+     "value": 0.09142890346620303,
+     "limit": 0.005,
+     "limit_origin": "tool_threshold",
+     "margin_fraction": 17.285780693240604
+    },
+    {
+     "class_id": "heat_stripes",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.0,
+     "limit": null,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "troughs_creases",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 63780.486169812495,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_ridges",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 3.769559568695109e-07,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_locked_gauge_marks",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.0005834201351124065,
+     "limit": null,
+     "limit_origin": "none",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "profile_flatness_mismatch",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    }
+   ]
+  },
+  {
+   "label": "P3 68.41->35.09 um (proposed)",
+   "force_search_n": 1256013.905606059,
+   "force_check_n": 1256013.905606059,
+   "power_search_w": 148807.12727927451,
+   "power_check_w": 148807.12727927451,
+   "exit_temperature_search_c": 65.51176248869092,
+   "exit_temperature_engine_c": 65.51176248873423,
+   "model_search": "experimental_mattress",
+   "model_range_check": {
+    "bite_credibility": null,
+    "engine_reasons": [],
+    "reasons": [],
+    "status": "INSIDE_MODEL_RANGE"
+   },
+   "rows": [
+    {
+     "class_id": "thickness",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.07531788357440153,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "flatness",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 1441.722365543275,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "chatter_marks",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "herringbone",
+     "status": "OUTSIDE_LIMIT",
+     "value": 0.487050289217248,
+     "limit": 0.4,
+     "limit_origin": "published",
+     "margin_fraction": -0.21762572304312
+    },
+    {
+     "class_id": "mill_force",
+     "status": "WITHIN_LIMIT",
+     "value": 1256013.905606059,
+     "limit": 5970000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.7896124111212631
+    },
+    {
+     "class_id": "mill_torque",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 931.4239910602151,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "mill_power",
+     "status": "WITHIN_LIMIT",
+     "value": 148807.12727927451,
+     "limit": 650000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.7710659580318854
+    },
+    {
+     "class_id": "mill_speed",
+     "status": "WITHIN_LIMIT",
+     "value": 10.784005123077906,
+     "limit": 25.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.5686397950768838
+    },
+    {
+     "class_id": "reel_tension_entry",
+     "status": "WITHIN_LIMIT",
+     "value": 2837.974772708082,
+     "limit": 4355.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.348341039561864
+    },
+    {
+     "class_id": "reel_tension_exit",
+     "status": "WITHIN_LIMIT",
+     "value": 1875.0000018750002,
+     "limit": 1875.0,
+     "limit_origin": "entered",
+     "margin_fraction": 1.0000000960038353e-09
+    },
+    {
+     "class_id": "bending_range",
+     "status": "WITHIN_FOR_EVERY_ESTIMATE",
+     "value": 102621.62369189359,
+     "limit": [
+      -250000.0,
+      400000.0
+     ],
+     "limit_origin": "entered",
+     "margin_fraction": 0.7369885826533895
+    },
+    {
+     "class_id": "roll_kiss",
+     "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
+     "value": 0.0,
+     "limit": 6404.095303293079,
+     "limit_origin": "computed",
+     "margin_fraction": -1.0
+    },
+    {
+     "class_id": "edge_tension",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "fire",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 338.6617624887342,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "model_domain",
+     "status": "WITHIN_LIMIT",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "off_gauge_speed_change",
+     "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "skidding",
+     "status": "WITHIN_LIMIT",
+     "value": 0.20548904156024905,
+     "limit": 0.005,
+     "limit_origin": "tool_threshold",
+     "margin_fraction": 40.09780831204981
+    },
+    {
+     "class_id": "heat_stripes",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.0,
+     "limit": null,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "troughs_creases",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 39679.17738416199,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_ridges",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 1.933594490540511e-07,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_locked_gauge_marks",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.0003781636684561031,
+     "limit": null,
+     "limit_origin": "none",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "profile_flatness_mismatch",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    }
+   ]
+  },
+  {
+   "label": "P4 35.09->18 um (proposed)",
+   "force_search_n": 1557486.509777569,
+   "force_check_n": 1557486.509777569,
+   "power_search_w": 71010.15526018587,
+   "power_check_w": 71010.15526018587,
+   "exit_temperature_search_c": 74.36311949658187,
+   "exit_temperature_engine_c": 74.36311949952488,
+   "model_search": "experimental_mattress",
+   "model_range_check": {
+    "bite_credibility": "FORCE_INSIDE_REPORTED_RANGE_UNVALIDATED",
+    "engine_reasons": [],
+    "reasons": [],
+    "status": "INSIDE_MODEL_RANGE"
+   },
+   "rows": [
+    {
+     "class_id": "thickness",
+     "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
+     "value": 0.0758050777276271,
+     "limit": 0.03,
+     "limit_origin": "published",
+     "margin_fraction": -1.5268359242542366
+    },
+    {
+     "class_id": "flatness",
+     "status": "LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED",
+     "value": 955.0015225759827,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "chatter_marks",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "herringbone",
+     "status": "OUTSIDE_LIMIT",
+     "value": 0.48705028921724813,
+     "limit": 0.4,
+     "limit_origin": "published",
+     "margin_fraction": -0.21762572304312028
+    },
+    {
+     "class_id": "mill_force",
+     "status": "WITHIN_LIMIT",
+     "value": 1557486.509777569,
+     "limit": 5970000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.739114487474444
+    },
+    {
+     "class_id": "mill_torque",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 688.2994624333546,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "mill_power",
+     "status": "WITHIN_LIMIT",
+     "value": 71010.15526018587,
+     "limit": 650000.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.8907536072920218
+    },
+    {
+     "class_id": "mill_speed",
+     "status": "WITHIN_LIMIT",
+     "value": 6.963808257407513,
+     "limit": 25.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.7214476697036994
+    },
+    {
+     "class_id": "reel_tension_entry",
+     "status": "WITHIN_LIMIT",
+     "value": 1515.9380805837607,
+     "limit": 1125.0,
+     "limit_origin": "entered",
+     "margin_fraction": 0.3475005160744539
+    },
+    {
+     "class_id": "reel_tension_exit",
+     "status": "WITHIN_LIMIT",
+     "value": 1875.0000018750002,
+     "limit": 1875.0,
+     "limit_origin": "entered",
+     "margin_fraction": 1.0000000960038353e-09
+    },
+    {
+     "class_id": "bending_range",
+     "status": "WITHIN_FOR_EVERY_ESTIMATE",
+     "value": 226779.68281064587,
+     "limit": [
+      -250000.0,
+      400000.0
+     ],
+     "limit_origin": "entered",
+     "margin_fraction": 0.4244585664144907
+    },
+    {
+     "class_id": "roll_kiss",
+     "status": "OUTSIDE_FOR_EVERY_ESTIMATE",
+     "value": 0.0,
+     "limit": 164804.32708875407,
+     "limit_origin": "computed",
+     "margin_fraction": -1.0
+    },
+    {
+     "class_id": "edge_tension",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "fire",
+     "status": "LIMIT_NOT_ENTERED",
+     "value": 347.51311949952486,
+     "limit": null,
+     "limit_origin": "entered",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "model_domain",
+     "status": "WITHIN_LIMIT",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "off_gauge_speed_change",
+     "status": "NOT_ASSESSED_NEEDS_YOUR_VALUE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "skidding",
+     "status": "WITHIN_LIMIT",
+     "value": 0.4359958847750929,
+     "limit": 0.005,
+     "limit_origin": "tool_threshold",
+     "margin_fraction": 86.19917695501857
+    },
+    {
+     "class_id": "heat_stripes",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.0,
+     "limit": null,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "troughs_creases",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 28418.428251121142,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_ridges",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": 9.918367346938777e-08,
+     "limit_origin": "computed",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "coil_locked_gauge_marks",
+     "status": "NO_PUBLISHED_LIMIT",
+     "value": 0.00026772642226528766,
+     "limit": null,
+     "limit_origin": "none",
+     "margin_fraction": null
+    },
+    {
+     "class_id": "profile_flatness_mismatch",
+     "status": "NOT_ASSESSABLE",
+     "value": null,
+     "limit": null,
+     "limit_origin": "published",
+     "margin_fraction": null
+    }
+   ]
+  }
+ ],
+ "weakest": {
+  "class_id": "thickness",
+  "label": "P4 35.09->18 um (proposed)",
+  "margin_fraction": -1.5268359242542366,
+  "sentence": "Closest to an entered or published limit: Thickness against the tolerance on P4, 35.1 \u2192 18 \u00b5m: 7.58 % of the gauge with the gap open and 4.96 % with the work rolls touching outside the strip, if every stated disturbance acts at once in the worst direction (3.73 % and 2.54 % if they are independent); 4.87 % by the roll model's other estimate of the touching rolls; limit at most 3 %, published: GB/T 33143 ultra-high precision catalogue (BF-S2, read as EX), the tightest of the 3 classes that apply here. Outside the limit for both estimates. Outside the limit by 1.96 percentage points to 4.58 percentage points. The standard does not say how thickness is judged, so it is read as a local limit: the edge drop of the roll model, 0.349 % of the gauge, is added. It is named to read first, not a verdict on the pass.",
+  "status": "NAMED"
+ },
+ "status_counts": {
+  "LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED": 1,
+  "LIMIT_NOT_ENTERED": 9,
+  "LIMIT_ONLY_NO_MODEL": 1,
+  "NOT_ASSESSABLE": 17,
+  "NOT_ASSESSED_NEEDS_YOUR_VALUE": 4,
+  "NO_MODEL": 6,
+  "NO_PUBLISHED_LIMIT": 14,
+  "OUTSIDE_FOR_EVERY_ESTIMATE": 5,
+  "OUTSIDE_LIMIT": 4,
+  "SET_BEFORE_OR_AFTER_ROLLING": 1,
+  "WITHIN_FOR_EVERY_ESTIMATE": 6,
+  "WITHIN_LIMIT": 29
+ }
+}

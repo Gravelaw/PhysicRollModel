@@ -945,6 +945,7 @@
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
     M = r.data;
     M.questions.forEach(function (q) { Q[q.id] = q; });
+    (M.recipe_questions || []).forEach(function (q) { Q[q.id] = q; });   // SPEC27 package 7: set-up path only
     topbar();
     setPreset('foil_mill');
     S.banner = null;

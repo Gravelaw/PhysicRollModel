@@ -1,0 +1,95 @@
+=== live: mill-data scenario, case pass F1 with the demo's along-coil inputs
+  live run: 36.0 s CPU, 62.9 s wall
+  cells: 82; build class {'TODAY': 68, 'NO_MODEL': 8, 'NEW': 6}; user status {'computed': 71, 'no model': 7, 'needs this input': 4}
+  -- threading (Threading): 15 cells
+     [TODAY   |computed        ] strip speed while threading                                            0.3
+     [TODAY   |computed        ] time and exit length of threading                                      [40.0, 12.0]
+     [NO_MODEL|no model        ] tensions while threading                                               null
+     [NO_MODEL|no model        ] gauge of the strip head at thread speed                                null
+     [NEW     |computed        ] draw-in of the head through a closed gap (largest draft mu^2 R)        null
+     [TODAY   |computed        ] screw move from the run position that holds the gauge                  {"friction_held": 0.0, "placeholder_law": "refused: the foil roll-gap model refuses the pass at a friction of 0.0552: the friction reaches the"}
+     [TODAY   |computed        ] expected roll force (gauge held at the run gauge)                      1150325.599127737  limit 5970000.0 (entered)  margin 4.82e+06
+     [TODAY   |computed        ] exit gauge change if the screw stays at its run position               {"friction_held": {"gap_open": 0.0, "rolls_touch": 0.0}, "placeholder_law": "refused: the foil roll-gap model refuses the pass at a friction of 0.0...
+     [TODAY   |computed        ] strip exit temperature                                                 {"friction_held": 333.4311536187264, "placeholder_law": "refused: the foil roll-gap model refuses the pass at a friction of 0.0552: the friction re...
+     [TODAY   |computed        ] main drive motor power                                                 {"friction_held": 2365.357252580389, "placeholder_law": "refused"}  limit 650000.0 (entered)
+     [TODAY   |computed        ] bending for a flat strip per chock (cold roll, cold start)             {"pointwise": 196879.9769520682, "kernel": 200424.2166381832}  limit [-250000.0, 400000.0] (entered)  margin 2.031e+05
+     [NEW     |needs this input] bending for a flat strip per chock (warm roll: back-to-back coil)      null
+     [TODAY   |computed        ] thermal crown of the work roll (on radius)                             4.2681060012026143e-08
+     [TODAY   |computed        ] work rolls touching outside the strip (roll contact force)             261839.68054649126
+     [NO_MODEL|no model        ] coolant and spray setting                                              null
+  -- tension_on (Tension coming on): 7 cells
+     [TODAY   |computed        ] time with tension coming on at thread speed                            20.0
+     [NO_MODEL|needs this input] wraps on the rewind before tension                                     null
+     [NO_MODEL|no model        ] tension build-up in the spans (time)                                   null
+     [TODAY   |computed        ] unwind reel motor torque (motor shaft, tension_on end)                 1049.6389745226888
+     [TODAY   |computed        ] rewind reel motor torque (motor shaft, tension_on end)                 216.82348946826534
+     [TODAY   |computed        ] entry tension as unwind reel force (set-point reached)                 2100.0  limit 4355.0 (entered)  margin 2255
+     [TODAY   |computed        ] exit tension as rewind reel force (set-point reached)                  1440.0  limit 1875.0 (entered)  margin -435
+  -- ramp_up (Speeding up): 14 cells
+     [TODAY   |computed        ] speed-up rate; time; exit length                                       [0.5, 25.4, 168.91]
+     [TODAY   |computed        ] screw schedule against speed (move from the run position)              {"friction_held": [[0.3, 0.0], [1.3, 0.0], [2.6, 0.0], [5.2, 0.0], [7.8, 0.0], [10.4, 0.0], [13.0, 0.0]], "placeholder_law": [[0.3, null], [1.3, nu...
+     [TODAY   |computed        ] largest roll force during the ramp                                     {"friction_held": 1150325.599127737, "placeholder_law": 2983382.755169719}  limit 5970000.0 (entered)
+     [TODAY   |computed        ] gauge error left by the tension error (ramp only)                      {"without_compensation.gap_open": 0.09807676881790377, "without_compensation.rolls_touch": 0.07118348671122975, "with_compensation.gap_open": 0.005...
+     [NO_MODEL|no model        ] gauge loop through the ramp (delay changing with speed)                null
+     [TODAY   |computed        ] bending for a flat strip per chock (cold roll, cold start)             {"pointwise": 189280.96349255388, "kernel": 192852.47793994928}  limit [-250000.0, 400000.0] (entered)  margin 2.107e+05
+     [TODAY   |computed        ] unwind reel motor torque (motor shaft, ramp_up start)                  830.5201293393548
+     [TODAY   |computed        ] unwind tension error without inertia compensation (ramp_up start)      438.3884231187672  limit 2100.0 (computed)
+     [TODAY   |computed        ] rewind reel motor torque (motor shaft, ramp_up start)                  382.98838180823793
+     [TODAY   |computed        ] rewind tension error without inertia compensation (ramp_up start)      -1103.5586852529723  limit 1440.0 (computed)
+     [TODAY   |computed        ] unwind reel motor torque (motor shaft, ramp_up end)                    828.8773157827529
+     [TODAY   |computed        ] unwind tension error without inertia compensation (ramp_up end)        436.29577522729187  limit 2100.0 (computed)
+     [TODAY   |computed        ] rewind reel motor torque (motor shaft, ramp_up end)                    386.192468977153
+     [TODAY   |computed        ] rewind tension error without inertia compensation (ramp_up end)        -1038.1980283954824  limit 1440.0 (computed)
+  -- reach_run (Reaching run speed (hand-over to the run)): 6 cells
+     [TODAY   |computed        ] time when the run speed is reached                                     85.4
+     [TODAY   |computed        ] thermal crown when the run speed is reached (share of steady)          0.09015212036037372
+     [NEW     |computed        ] bending move from reaching run speed to the hot roll                   -70936.65474751232
+     [NEW     |computed        ] time until the bending has moved 90 % of the way to the hot roll       null
+     [TODAY   |computed        ] screw move from the run position that holds the gauge                  {"friction_held": 0.0, "placeholder_law": 0.0}
+     [TODAY   |computed        ] expected roll force (gauge held at the run gauge)                      1150325.599127737  limit 5970000.0 (entered)  margin 4.82e+06
+  -- run (Run at speed): 13 cells
+     [TODAY   |computed        ] roll force                                                             1150325.599127737  limit 5970000.0 (entered)  margin 4.82e+06
+     [TODAY   |computed        ] main drive power                                                       102498.81427848352  limit 650000.0 (entered)  margin 5.475e+05
+     [TODAY   |computed        ] roll surface speed                                                     10.927593108131608  limit 25.0 (entered)  margin 14.07
+     [TODAY   |computed        ] entry tension as unwind reel force                                     2100.0  limit 4355.0 (entered)  margin 2255
+     [TODAY   |computed        ] exit tension as rewind reel force                                      1440.0  limit 1875.0 (entered)  margin -435
+     [TODAY   |computed        ] bending for a flat strip (hot roll, steady state)                      118131.90697133307  limit [-250000.0, 400000.0] (entered)  margin 2.787e+05
+     [TODAY   |computed        ] chatter critical speed (a computed limit)                              null
+     [TODAY   |computed        ] gauge budget against the tolerance                                     null
+     [TODAY   |computed        ] reduction against the herringbone band                                 0.4  limit 0.4 (published)  margin 0
+     [TODAY   |computed        ] roll-gap model range                                                   null
+     [TODAY   |computed        ] run speed (set-point)                                                  13.0
+     [TODAY   |computed        ] thermal crown of the work roll (on radius)                             8.934781052306347e-06
+     [NEW     |needs this input] bending for a flat strip per chock (warm roll: back-to-back coil)      null
+  -- slow_down (Slow-down trigger (hand-over to slowing down)): 3 cells
+     [TODAY   |computed        ] slow-down trigger: entry coil radius                                   0.15622567373847945
+     [TODAY   |computed        ] time of the trigger                                                    1888.2607805012208
+     [TODAY   |computed        ] bending for a flat strip per chock (hot roll, cold start)              {"pointwise": 118344.30874504156, "kernel": 121510.70713801368}  limit [-250000.0, 400000.0] (entered)  margin 2.817e+05
+  -- ramp_down (Slowing down): 11 cells
+     [TODAY   |computed        ] slow-down rate; time; exit length                                      [0.5, 25.4, 168.91]
+     [TODAY   |computed        ] screw schedule against speed (as the speed-up, reversed)               null
+     [TODAY   |computed        ] bending for a flat strip per chock (hot roll, cold start)              {"pointwise": 124549.06621043777, "kernel": 127768.40085713634}  limit [-250000.0, 400000.0] (entered)  margin 2.755e+05
+     [TODAY   |computed        ] unwind reel motor torque (motor shaft, deceleration start)             424.9628288771811
+     [TODAY   |computed        ] unwind tension error without inertia compensation (deceleration start) -620.1856052710357  limit 2100.0 (computed)
+     [TODAY   |computed        ] rewind reel motor torque (motor shaft, deceleration start)             355.1893906474884
+     [TODAY   |computed        ] rewind tension error without inertia compensation (deceleration start) 726.897008889889  limit 1440.0 (computed)
+     [TODAY   |computed        ] unwind reel motor torque (motor shaft, deceleration end)               416.53631707655256
+     [TODAY   |computed        ] unwind tension error without inertia compensation (deceleration end)   -658.9730904892097  limit 2100.0 (computed)
+     [TODAY   |computed        ] rewind reel motor torque (motor shaft, deceleration end)               354.5995977918505
+     [TODAY   |computed        ] rewind tension error without inertia compensation (deceleration end)   730.3841525696486  limit 1440.0 (computed)
+  -- quick_stop (Quick or emergency stop): 1 cells
+     [NEW     |needs this input] stop time and the reel torque and tension error at that rate           null
+  -- tail (Tail): 10 cells
+     [TODAY   |computed        ] tail speed; length                                                     [0.3, 15.0]
+     [TODAY   |computed        ] roll force at no entry tension (gauge held)                            1306467.4203835295  limit 5970000.0 (entered)
+     [TODAY   |computed        ] screw move at no entry tension (gauge held)                            -6.766145587751005e-05
+     [TODAY   |computed        ] gauge change at no entry tension (screw held)                          {"gap_open": 0.0531978242215479, "rolls_touch": 0.03884310905810296}
+     [TODAY   |computed        ] where the tail leaves the tolerance (share of the entry tension)       {"gap_open": "leaves it between 25 % and 50 % of the entry tension", "rolls_touch": "leaves it between 25 % and 50 % of the entry tension"}
+     [TODAY   |computed        ] entry-span trough threshold (share of its run value)                   [[1.0, 1.0], [0.5, 0.7071067811865476], [0.25, 0.5], [0.1, 0.316227766016838], [0.02, 0.1414213562373095], [0.0, 0.0]]
+     [NO_MODEL|no model        ] tail pinching, fold-over, tail through the gap                         null
+     [NO_MODEL|no model        ] press board or strip press before tension is lost                      null
+     [TODAY   |computed        ] unwind reel motor torque (motor shaft, tailout end)                    316.0499999999999
+     [TODAY   |computed        ] rewind reel motor torque (motor shaft, tailout end)                    719.7836074821377
+  -- heel (Heel left on the entry spool): 2 cells
+     [TODAY   |computed        ] wraps left on the entry spool                                          10.0
+     [TODAY   |computed        ] heel length (entry strip; exit-gauge equivalent)                       [9.440485924037327, 15.734143206728879]

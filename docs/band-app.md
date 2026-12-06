@@ -22,7 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces))
+11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me))
 
 ## 1. Starting it
 
@@ -1188,3 +1188,78 @@ The worked example **the battery-foil route from logged roll forces** (set-up pa
 are synthetic (the screw loads the tool computes for the set-up example at friction 0.03,
 rounded), not a mill. It opens at once; a quick check took about 20 s through the app and a
 detailed one about 43 s on the engine (development machine).
+
+### 11.8 Propose passes for me
+
+On the set-up path, "What are you rolling?" asks above the route **Where the passes come from**:
+
+- **Use my passes** (the default, and what "Don't know" means): the route you enter is checked,
+  as before.
+- **Propose passes for me (stock gauge to product gauge)**: three questions appear.
+  **Stock gauge** (µm; "Don't know": the entry gauge of the first of your passes, when you enter
+  them), **Product gauge** (µm; filled in from the chosen product's typical final gauge in the
+  catalogue and marked **from the product** until you type your order's gauge) and **Transfer
+  gauges, if your mill has one** (up to four, each between the stock and the product gauge).
+  The fold **How the tool chooses** holds the largest reduction in one pass, how the reduction is
+  split among the passes, what happens when a tension falls outside a reel's range, and whether
+  the roll-gap model's range or the herringbone band may stop a pass. Each "Don't know" is the
+  tool's own choice, stated in the question's help (at most 60 % per pass, equal reductions where
+  the limits allow, a tension moved onto the reel's limit, the model's range and the herringbone
+  band marking a pass without stopping it); none is a value of your mill.
+
+The route question then reads **Your passes (optional: the tool compares them with its
+proposal)**. A product whose last pass is rolled doubled (two sheets in one roll gap) needs your
+passes: the tool does not model the doubled pass, so it proposes the passes up to the gauge
+before doubling, takes the doubled pass from your route, and the product gauge is that pass's
+exit gauge; the page says so at the route question when the passes are missing.
+
+**Your recipe values** is a fold of "Your mill" on the set-up path, outside the add-on groups: per
+state of the coil (threading to the heel) the values a plant has on its recipe sheet for the last
+pass: thread speed, wraps on the rewind before tension, speed-up and slow-down rates, the entry
+coil diameter at the slow-down trigger, tail speed, wraps left on the entry spool, the screw move
+at threading and at the run speed, and the bending at threading, at the end of speeding up, in
+the run and at the slow-down trigger, with one answer for where they come from (measured or read
+from the recipe sheet, or estimated). Its line says how many are filled in. Nothing is filled in
+for you.
+
+The run bar names the time a proposal adds ("Proposes the passes (about 68 s more)"); the waiting
+view of a first proposal says the same, from `band_plain.RECIPE_ADDED_S` (measured once on the
+worked example: 68 s on a quick run, 120 s on a detailed one, development machine; register
+L-APP-15), and from then on the time the last run of its kind took.
+
+**The result.** A first card **The proposed passes**, above the per-pass tables: one sentence
+(how many passes, from which gauge to which, and what binds: what stops a pass going further);
+one chart of the gauge against the pass number, the proposal as a step line and your passes as
+a second, dashed step line, each named at its right end; on a wide screen each step of the
+proposal is labelled with what ended it, on a phone the same labels are a list under the chart;
+each point's tooltip gives the gauges, the reduction and what bound it. "How to read this: Each
+step is one pass; the label says what ended it. Within the limits the tool knows of, not a set-up
+for a mill." Folded below: the fewest passes under each set of limits, what binds pass by pass,
+the speed window of each pass (one row per friction end), the friction levels, your passes
+beside the proposal and how the proposal was checked. The per-pass tables then check the
+proposed passes, named by their gauges with "(proposed)", for example "35.1 → 18 µm
+(proposed)". When no proposal could be made the card says why and what it needs, with a button
+to the question.
+
+**The recipe, state by state** is the first fold of "Along the coil" (it needs "How a coil is
+run" filled in): on a wide screen a table, one row per setting or value that recurs from state to
+state and one column per state; a cell shows the value (where it rests on friction, the held
+friction end first, the others behind the tooltip and counted as "+1"); "no model" cells are grey
+with the reason in the tooltip; "not applicable" cells are a dot. On a phone the same cells are
+one block per state, stacked; no table scrolls sideways. Where you entered your recipe values,
+yours stand beside the tool's with a mark: inside or outside the window the tool computes, or
+beside its value with no window. Under it: how your values compare in numbers and every value of
+each state in a list.
+
+**What it can and cannot say.** A proposal is the fewest passes within the limits the tool knows
+of (your mill's entered limits and the product's published limits), from a screening model on
+the values entered; it is not a set-up for a mill and not a verdict, and nothing of it feeds the
+cause-finding shortlist. Your passes are compared with it at the search's level only; a full
+check of your route is one more run with "Use my passes". Speeds are not proposed: each pass
+runs at the speed of your nearest route row, with its speed window beside. Values that rest on
+the tool's unfitted placeholder friction law say so. Nothing here has been compared with a mill.
+
+The worked example **proposing passes for battery foil, and comparing them with the plant's**
+(scenario `band_diagnosis_recipe.json`) proposes four passes from a 260 µm stock to 18 µm and
+sets them beside the plant's five passes and eight recipe values; every mill, coil and recipe
+value is synthetic. A quick run took about 102 s through the app (development machine).

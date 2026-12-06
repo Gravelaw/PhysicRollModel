@@ -14,6 +14,7 @@ after-tension-release states and thresholds) are used when present and omitted w
 """
 from html import escape
 import math
+import re
 
 COLOURS = ('#0b62a4', '#c2410c', '#15803d', '#7e22ce', '#a16207', '#0e7490', '#374151')
 DASHES = ('', '7 4', '2 3', '9 3 2 3', '4 2', '1 2', '12 4')
@@ -4949,7 +4950,7 @@ def _setup_check_block(r):
         return head + _state_p(_bad(sc)) + _along_coil_block(sc.get('along_coil')) + '</section>'
     pr = sc.get('product') or {}
     scope = sc.get('product_scope') or {}
-    out = [head, '<div class="top">']
+    out = [head, _recipe_part(sc), '<div class="top">']
     out.append(f'<p class="prod">Product: <strong>{_e(pr.get("name") or "")}</strong>.</p>')
     if scope.get('sentence'):
         out.append(f'<p class="warn">{_e(scope["sentence"])}</p>')
@@ -6451,6 +6452,661 @@ CSS5 = (
     'font-size:.82rem}.sc .ackey li{margin:.1rem 0}.sc .ackey .sw{vertical-align:middle;'
     'margin-right:.45rem}'
     '@media print{.sc details.acd{border:0;padding:0}}')
+
+
+# ============================================================================== the recipe
+# SPEC27 package 6: the part "Recipe" inside the set-up part, first when the result carries a
+# recipe (``setup_check.recipe`` supplied): the not-a-verdict statement; the proposed passes with
+# what set each value and what binds it; per pass of the record one state table (the quantities
+# as rows, the ten states of the coil as columns; a list per state on a narrow screen); the
+# plant's values beside the tool's; what the recipe does not cover. Presentation only: every
+# number, status and sentence is read from the result (the record's and the comparison's own
+# words); nothing is rendered when the block is absent or not supplied, so every other report is
+# unchanged, and its style (CSS6) is added only when the part is on the page.
+RC_CELL_KIND = {'COMPUTED': 'computed', 'NEEDS_INPUT': 'not_assessed', 'NO_MODEL': 'no_comparison',
+                'NO_VALUE_AT_ANY_END': 'not_assessed', 'NOT_COMPUTED': 'not_assessed'}
+RC_CMP_KIND = {'INSIDE_WINDOW': 'within', 'OUTSIDE_WINDOW': 'outside',
+               'NO_WINDOW_COMPARED_WITH_THE_PROPOSAL': 'computed',
+               'NOT_COMPARED_NO_MODEL': 'no_comparison', 'NOT_COMPARED_NO_VALUE': 'not_assessed'}
+# the short names of the friction ends and of the parts of a value inside the state table (the
+# key above the table gives each in full)
+RC_END_SHORT = {'friction_held': 'held', 'placeholder_law': 'placeholder law',
+                'load_sharing_law': 'closure', 'entered_law': 'your law'}
+RC_PART_SHORT = (('with the work rolls touching outside the strip', 'rolls touching'),
+                 ('with the work rolls touching, the other estimate', 'rolls touching, other'),
+                 ('with the gap open', 'gap open'), ('pointwise level', 'pointwise'),
+                 ('kernel level', 'kernel'), ('without inertia compensation', 'no compensation'),
+                 ('with inertia compensation', 'compensated'))
+# the column heads of the state table (the full words head each state's list and the sentences)
+RC_STATE_SHORT = {'threading': 'threading', 'tension_on': 'tension coming on',
+                  'ramp_up': 'speeding up', 'reach_run': 'reaching the run speed',
+                  'run': 'the run', 'slow_down': 'slow-down trigger', 'ramp_down': 'slowing down',
+                  'quick_stop': 'a quick stop', 'tail': 'the tail', 'heel': 'the heel'}
+RC_POINT_WORDS = {'start': 'at the start of the state', 'end': 'at the end of the state'}
+RC_PASS_COLUMNS = ('Pass', 'Entry → exit', 'Reduction', 'Run speed', 'Entry tension',
+                   'Exit tension', 'Roll force', 'Main drive', 'Strip exit')
+
+
+_RC_NUM_UNIT = re.compile(r'(\d) (?=[^\s,;:]*[^\s\d,;:])')
+
+
+def _rc_nb(html):
+    """A number kept with its unit on one line in a narrow table cell."""
+    return _RC_NUM_UNIT.sub('\\1\u00a0', html)
+
+
+def _rc_cap(t):
+    return t[:1].upper() + t[1:] if t else t
+
+
+def _rc_short(t):
+    for a, b in RC_PART_SHORT:
+        t = t.replace(a, b)
+    return t
+
+
+def _rc_cells(p):
+    return {c['id']: c for c in p.get('rows') or []}
+
+
+def _rc_ordered(x, order=None):
+    """The block with every dict in a fixed order (friction ends in their order, the parts of a
+    value in the record's order of key words, the rest sorted), so a result read back from its
+    file (its keys sorted there) renders as the one written."""
+    from . import recipe_record as rec
+    if isinstance(x, list):
+        return [_rc_ordered(y) for y in x]
+    if not isinstance(x, dict):
+        return x
+    return {k: _rc_ordered(y, RC_END_SHORT if k in ('by_end', 'end_words') else None)
+            for k, y in _rc_items(x, order or rec.KEY_WORDS)}
+
+
+def _rc_val(c):
+    """The value of a run-row cell in the record's words, '' where it has none."""
+    from . import recipe_record as rec
+    if not c or c.get('status') != 'COMPUTED':
+        return ''
+    return rec.value_words(c)
+
+
+def _rc_gauges(c):
+    from . import recipe_record as rec
+    v = (c or {}).get('value') or {}
+    if not isinstance(v, dict) or v.get('exit_thickness_m') is None:
+        return ''
+    return f'{rec._q(v["entry_thickness_m"], "m")} → {rec._q(v["exit_thickness_m"], "m")}'
+
+
+def _rc_tension(c):
+    from . import recipe_record as rec
+    v = (c or {}).get('value') or {}
+    if not isinstance(v, dict) or v.get('stress_pa') is None:
+        return ''
+    return f'{rec._q(v["stress_pa"], "Pa")} ({rec._q(v["reel_force_n"], "N")})'
+
+
+def _rc_margin_unit(c):
+    u = c.get('unit') or ''
+    return 'N' if u == 'Pa, N' else u
+
+
+def _rc_room(c):
+    """The room to the limit of a run-row cell: the search's own margin where a proposed value
+    was set by it (L27), else the cell's margin; in the words of the set-up table."""
+    b = c.get('binds') or {}
+    m = b.get('margin') if b.get('margin') is not None else c.get('margin')
+    if m is None or (isinstance(c.get('value'), str) and not c.get('limit')):
+        return ''
+    return _sc_margin({'margin': m, 'value_unit': _rc_margin_unit(c)})
+
+
+def _rc_check_chip(c):
+    """The set-up table's status of the row, its colour from the same margin the room shows
+    (at the limit, or less than 10 % of a single limit left, reads "close", L17)."""
+    st = c.get('check_status')
+    if not st:
+        return ''
+    bm = (c.get('binds') or {}).get('margin')
+    m = bm if bm is not None else c.get('margin')
+    lim = c.get('limit')
+    f = None
+    if m == 0:
+        f = 0.0
+    elif m is not None and isinstance(lim, (int, float)) and lim:
+        f = m / abs(lim)
+    kind, words = sc_status_words({'status': st, 'margin': m, 'margin_fraction': f})
+    return _sc_chip(kind, words)
+
+
+def _rc_overview(passes):
+    rows = []
+    for p in passes:
+        cs = _rc_cells(p)
+        tag = ' <span class="tag">proposed</span>' if p.get('proposed') else ''
+        rows.append([f'<b>{_e(_sc_short_label(p["label"]))}</b>{tag}',
+                     _e(_rc_gauges(cs.get('run.gauges'))),
+                     _e(_rc_val(cs.get('run.reduction'))),
+                     _e(_rc_val(cs.get('run.exit_speed'))),
+                     _e(_rc_tension(cs.get('run.entry_tension'))),
+                     _e(_rc_tension(cs.get('run.exit_tension'))),
+                     _e(_rc_val(cs.get('run.roll_force'))),
+                     _e(_rc_val(cs.get('run.motor_power'))),
+                     _e(_rc_val(cs.get('run.strip_exit_temperature')))])
+    return _rc_table(RC_PASS_COLUMNS, rows, 'rco')
+
+
+def _rc_table(heads, rows, cls, cols=''):
+    """A table whose cells carry their column head (``data-l``), so that on a narrow screen
+    each row reads as a card of labelled lines (CSS6)."""
+    head = ''.join(f'<th scope="col">{_e(h)}</th>' for h in heads)
+    body = ''.join('<tr>' + ''.join(f'<td data-l="{_e(h)}">{c}</td>' for h, c in zip(heads, r))
+                   + '</tr>' for r in rows)
+    return (f'<div class="scroll"><table class="{cls} rck">{cols}<thead><tr>{head}</tr></thead>'
+            f'<tbody>{body}</tbody></table></div>')
+
+
+def _rc_run_table(p):
+    """The run row of one pass: each quantity with its value, what set it (and what binds it,
+    L27), the limit with the room left, and the set-up table's status where it has one."""
+    from . import recipe_record as rec
+    body = []
+    for c in p.get('rows') or []:
+        if c.get('status') != 'COMPUTED':
+            kind = RC_CELL_KIND.get(c.get('status'), 'not_assessed')
+            body.append([_e(_rc_cap(c['plain_name'])), _e(c.get('sentence') or ''), '', '',
+                         _sc_chip(kind, rec.STATUS_WORDS.get(c['status'], ''))])
+            continue
+        if c.get('quantity_id') == 'weakest':
+            continue                     # the set-up table above names it, with its condition
+        b = c.get('binds') or {}
+        set_by = b.get('what') or c.get('source_words') or ''
+        if b.get('nearest_limit'):
+            set_by += f'; nearest limit: {b["nearest_limit"]}'
+        lim = c.get('limit_words') or ''
+        if lim.startswith('against '):
+            lim = lim[len('against '):]
+        room = _rc_room(c)
+        val = _rc_gauges(c) if c['quantity_id'] == 'gauges' else (
+            _rc_tension(c) if c['quantity_id'] in ('entry_tension', 'exit_tension') else
+            _rc_val(c))
+        body.append([_e(_rc_cap(c['plain_name'])), _e(_rc_short(val)), _e(_rc_cap(set_by)),
+                     _e(_rc_cap(lim)) + (f'<span class="cond">{_e(room)}</span>' if room
+                                         else ''), _rc_check_chip(c)])
+    return _rc_table(('Quantity', 'Value', 'What set it', 'Limit and room', 'Set-up table'),
+                     body, 'rcr', '<colgroup><col class="r1"><col class="r2"><col class="r3">'
+                     '<col class="r4"><col class="r5"></colgroup>')
+
+
+def _rc_passes(block, sc):
+    """(2) The proposed passes: the overview, the search's words (the count under each tier
+    set, the closest blocking limit, the marks), then per pass what binds each value."""
+    passes = block.get('passes')
+    search = block.get('search') if isinstance(block.get('search'), dict) else {}
+    sp = {x.get('pass'): x for x in search.get('passes') or []}
+    out = []
+    if _bad(passes):
+        return _state_p('The run rows of the passes: ' + _bad(passes))
+    if not passes:
+        return ''
+    proposed = any(p.get('proposed') for p in passes)
+    out.append('<h4>' + ('The proposed passes' if proposed else 'The passes') + '</h4>')
+    out.append(_rc_overview(passes))
+    for i, p in enumerate(passes):
+        s = sp.get(i + 1) if p.get('proposed') else None
+        lines = [_e(t) for t in (s or {}).get('sentences') or []]
+        summ = (f'<summary><span class="pn">{_e(p.get("pass_name") or p["label"])}</span>'
+                + (' <span class="tag">proposed</span>' if p.get('proposed') else '')
+                + '<span class="cnts">what set each value and what binds it</span></summary>')
+        out.append(f'<details class="pass">{summ}' + _ul(lines) + _rc_run_table(p)
+                   + '</details>')
+    return ''.join(out)
+
+
+def _rc_items(d, order):
+    """The items of a dict in a fixed order (the keys of ``order`` first, the rest sorted), so
+    a result read back from its file renders as the one written (its keys are sorted there)."""
+    rank = {k: i for i, k in enumerate(order)}
+    return sorted(d.items(), key=lambda kv: (rank.get(kv[0], len(rank)), kv[0]))
+
+
+def _rc_parts(d, unit):
+    """The parts of a value (two estimates, two responses), one line each."""
+    from . import recipe_record as rec
+    parts = [(_rc_short(rec._kw(k)), x['words'] if x.get('words') else
+              _rc_short(rec._words(x.get('value'), unit)))
+             for k, x in _rc_items(d, rec.KEY_WORDS)
+             if isinstance(x, dict) and x.get('value') is not None]
+    if len(parts) > 1 and len({w for _, w in parts}) == 1:
+        return [' and '.join(k for k, _ in parts) + ': ' + parts[0][1]]   # the same for both
+    return [f'{k} {w}' for k, w in parts]
+
+
+def _rc_numbers(x):
+    if isinstance(x, dict):
+        if isinstance(x.get('value'), (int, float)) and not isinstance(x['value'], bool):
+            return [x['value']]
+        return [v for k, y in x.items() if k in ('by_level', 'by_response') or
+                isinstance(y, dict) for v in _rc_numbers(y)]
+    return []
+
+
+def _rc_points(points, unit):
+    """A value at each speed of a ramp, in the table as its smallest and largest value and the
+    number of speeds (each speed is in the cell's sentence below the table)."""
+    from . import recipe_record as rec
+    got = [p for p in points if p.get('status') == 'COMPUTED' or (
+        p.get('status') is None and _rc_numbers(p))]
+    vals = [v for p in got for v in _rc_numbers(p)]
+    out = ''
+    if vals:
+        lo, hi = min(vals), max(vals)
+        what = 'speeds' if any('exit_speed_m_s' in p for p in got) else 'points'
+        out = (f'{rec._q(lo, unit)} at {len(got)} {what}' if lo == hi else
+               f'{rec._q(lo, unit)} to {rec._q(hi, unit)} over {len(got)} {what}')
+    n = len(points) - len(got)
+    if n:
+        out += ('; ' if out else '') + f'no value at {n} speed' + ('s' if n > 1 else '')
+    return out
+
+
+def _rc_value_lines(x, unit):
+    """[lines] of one reading of a state cell (a friction end, or the cell itself)."""
+    from . import recipe_record as rec
+    if x.get('points'):
+        return [_rc_points(x['points'], unit)]
+    if x.get('value_words'):
+        return [x['value_words']]
+    if x.get('value') is not None:
+        return [_rc_short(rec._words(x['value'], unit))]
+    for k in ('by_level', 'by_response'):
+        if x.get(k):
+            return _rc_parts(x[k], unit)
+    return []
+
+
+def _rc_end_lines(c, end_words):
+    """The value of a state cell per friction end, one line each; a refused end reads "no
+    value" with its reason on hover (never filled from the other end, L15)."""
+    from . import recipe_record as rec
+    out = []
+    for e, x in _rc_items(c['by_end'], RC_END_SHORT):
+        name = RC_END_SHORT.get(e) or rec._end_words(end_words, e)
+        if x.get('status') == 'REFUSED':
+            out.append(f'<span class="rf" title="{_e(x.get("reason") or "")}">{_e(name)}: no '
+                       'value</span>')
+            continue
+        lines = _rc_value_lines(x, c['unit'])
+        out.append(f'<span class="en">{_e(name)}:</span> ' + '<br>'.join(_e(t) for t in lines))
+    return '<br>'.join(out)
+
+
+def _rc_cell_html(c, end_words):
+    from . import recipe_record as rec
+    st = c.get('status')
+    if st != 'COMPUTED':
+        kind = RC_CELL_KIND.get(st, 'not_assessed')
+        return (f'<span class="mkw" title="{_e(c.get("reason") or "")}">{_sc_icon(kind)}'
+                f'{_e(rec.STATUS_WORDS.get(st, ""))}</span>')
+    if c.get('by_end'):
+        return _rc_end_lines(c, end_words)
+    if c['quantity_id'] in ('entry_tension', 'exit_tension'):
+        return _e(_rc_tension(c))
+    if c['quantity_id'] == 'gauges':
+        return _e(_rc_gauges(c))
+    if c.get('value_words'):
+        return _e(c['value_words'])
+    lines = _rc_value_lines(c, c['unit'])
+    return '<br>'.join(_e(t) for t in lines) if lines else _e(rec.value_words(c, end_words))
+
+
+def _rc_row_head(name, cells):
+    # an entered or published limit heads its row; a limit the tool computes stays with the
+    # cell's words below the table (read apart, as in the set-up part)
+    lim = next((c.get('limit_words') for c in cells.values()
+                if c.get('limit_words') and c.get('limit') is not None
+                and c.get('limit_origin') in ('entered', 'published')), '')
+    if lim.startswith('against '):
+        lim = lim[len('against '):]
+    return (f'<th scope="row">{_e(_rc_cap(name))}'
+            + (f'<span class="cond">{_e(_rc_cap(lim))}</span>' if lim else '') + '</th>')
+
+
+def _rc_glance_nums(x, part=None):
+    """The numbers a cell part holds (its value, the named part of its value, its levels,
+    responses and speeds), skipping a refused or not computed part."""
+    if isinstance(x, list):
+        return [v for y in x for v in _rc_glance_nums(y, part)]
+    if not isinstance(x, dict) or x.get('status') not in (None, 'COMPUTED'):
+        return []
+    v = x.get('value')
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return [v]
+    if isinstance(v, dict) and part and isinstance(v.get(part), (int, float)):
+        return [v[part]]
+    out = []
+    for k in ('by_level', 'by_response'):
+        if isinstance(x.get(k), dict):
+            out += [n for y in x[k].values() for n in _rc_glance_nums(y, part)]
+    if isinstance(x.get('points'), list):
+        out += _rc_glance_nums(x['points'], part)
+    return out
+
+
+def _rc_glance_span(x, unit, part):
+    """A value in short: one number, or the smallest to the largest (its parts, speeds)."""
+    from . import recipe_record as rec
+    vals = _rc_glance_nums(x, part)
+    if not vals:
+        return ''
+    lo, hi = min(vals), max(vals)
+    t, u = rec._q(lo, unit), rec._q(hi, unit)
+    if u != t:
+        a, _, rest = t.partition(' ')
+        t = (f'{a} to {u}' if rest and u.endswith(' ' + rest) else f'{t} to {u}')
+    pts = x.get('points') if isinstance(x, dict) else None
+    if isinstance(pts, list) and any(p.get('status') not in (None, 'COMPUTED') for p in pts):
+        t += ', not at every speed'
+    return t
+
+
+def _rc_glance_cell(c, fam):
+    """One cell of the recipe at a glance: its status mark where it has no value, else the value
+    in short (per friction end on its own line, "no value" where an end is refused)."""
+    from . import recipe_record as rec
+    if c.get('status') != 'COMPUTED':
+        return _rc_cell_html(c, {})
+    part = rec.FAMILY_PART.get(fam)
+    unit = rec.UNIT_OF.get(part, c['unit']) if part else c['unit']
+    if c.get('by_end'):
+        out = []
+        for e, x in _rc_items(c['by_end'], RC_END_SHORT):
+            name = RC_END_SHORT.get(e, e.replace('_', ' '))
+            v = ('no value' if x.get('status') == 'REFUSED'
+                 else _rc_glance_span(x, unit, part) or 'no value')
+            cls = 'ln rf' if v == 'no value' else 'ln'
+            out.append(f'<span class="{cls}"><span class="en">{_e(name)}:</span> {_e(v)}</span>')
+        return ''.join(out)
+    v = _rc_glance_span(c, unit, part)
+    return _e(v or c.get('value_words') or _rc_short(rec.value_words(c)))
+
+
+def _rc_glance(cells, order, words):
+    """(3a) The recipe at a glance: one row per family of the settings and expected values that
+    recur across the states (``recipe_record.FAMILIES``), the states as columns."""
+    from . import recipe_record as rec
+    by = {}
+    for c in cells:
+        f = rec.cell_family(c)
+        if f:
+            by.setdefault(f, {}).setdefault(c['state'], []).append(c)
+    head = '<th scope="col">Setting or value</th>' + ''.join(
+        f'<th scope="col" title="{_e(_rc_cap(words.get(s, s)))}">'
+        f'{_e(_rc_cap(RC_STATE_SHORT.get(s) or words.get(s, s)))}</th>' for s in order)
+    body = []
+    for fam, name, note, states in rec.FAMILIES:
+        got = by.get(fam)
+        if not got:
+            continue
+        flat = {f'{s}{i}': c for s, cs in got.items() for i, c in enumerate(cs)}
+        th = _rc_row_head(name, flat)
+        if note:
+            th = th.replace('</th>', f'<span class="nt">{_e(_rc_cap(note))}</span></th>', 1)
+        if fam in rec.EVERY_STATE_FAMILIES:
+            c = next(iter(got.values()))[0]
+            tds = (f'<td colspan="{len(order)}" class="c-{RC_CELL_KIND.get(c["status"], "na")}"'
+                   f' data-l="Every state"><div>{_rc_glance_cell(c, fam)}</div></td>')
+            body.append(f'<tr>{th}{tds}</tr>')
+            continue
+        tds = []
+        for s in order:
+            lab = f' data-l="{_e(_rc_cap(RC_STATE_SHORT.get(s) or words.get(s, s)))}"'
+            cs = got.get(s) or []
+            if s not in states:
+                tds.append(f'<td class="na"{lab}><div><span class="na">not applicable</span></div></td>')
+            elif not cs:
+                tds.append(f'<td class="nc"{lab}></td>')
+            elif len(cs) == 1:
+                tds.append(f'<td class="c-{RC_CELL_KIND.get(cs[0]["status"], "na")}"{lab}>'
+                           f'<div>{_rc_glance_cell(cs[0], fam)}</div></td>')
+            else:
+                lines = [(RC_POINT_WORDS.get(c.get('point'), '').replace(' of the state', '')
+                          .replace('at the ', ''), _rc_glance_cell(c, fam)) for c in cs]
+                if len({v for _, v in lines}) == 1:
+                    inner = (f'<span class="ln"><span class="en">'
+                             f'{_e(" and ".join(k for k, _ in lines))}:</span> {lines[0][1]}'
+                             '</span>')
+                else:
+                    inner = ''.join(f'<span class="ln"><span class="en">{_e(k)}:</span> {v}'
+                                    '</span>' for k, v in lines)
+                tds.append(f'<td class="c-computed"{lab}><div>{inner}</div></td>')
+        body.append(f'<tr>{th}{_rc_nb("".join(tds))}</tr>')
+    key = ('<p class="legend"><span class="na">not applicable</span>: the setting does not '
+           'belong to that state. A blank cell: the record gives no value of it in that '
+           'state. Every cell of a state, also those not in this table, is in the state\'s list '
+           'below. On a narrow screen each setting is a card that lists only the states with a '
+           'value or a mark.</p>')
+    return (f'<div class="rcm"><table class="rcg"><thead><tr>{head}</tr></thead><tbody>'
+            + ''.join(body) + '</tbody></table></div>' + key)
+
+
+def _rc_states(st):
+    """(3) The states of one pass: the recipe at a glance (the settings that recur across the
+    states, the states as columns), then one list per state with every cell of that state, then
+    every cell's sentence."""
+    from . import recipe_record as rec
+    order = st.get('order') or [s for s, _, _ in rec.STATES]
+    words = dict(rec.STATE_WORDS, **(st.get('state_words') or {}))
+    ends = st.get('end_words') or {}
+    # the closest margin of the pass is named, with its condition, by the set-up part's summary
+    every_cell = st.get('cells') or []
+    cells = [c for c in every_cell if c.get('quantity_id') != 'weakest']
+    table = _rc_glance(cells, order, words)
+    lst = []
+    for s in order:
+        items = [f'<li><span class="nm">{_e(_rc_cap(c["plain_name"]))}</span>: '
+                 f'{_rc_cell_html(c, ends)}</li>' for c in cells if c['state'] == s]
+        if items:
+            op = ' open' if not lst else ''
+            lst.append(f'<details class="rcl-s"{op}><summary>{_e(_rc_cap(words.get(s, s)))} '
+                       f'<span class="mute">({len(items)})</span></summary><ul>'
+                       + ''.join(items) + '</ul></details>')
+    n = (st.get('counts') or {}).get('by_status') or {}
+    counts = ' '.join(_sc_chip(RC_CELL_KIND[k], f'{n[k]} {rec.STATUS_WORDS[k]}', 'cnt')
+                      for k in rec.STATUSES if n.get(k))
+    key = '; '.join(f'“{RC_END_SHORT.get(e, e)}”: {w}'
+                    for e, w in _rc_items(ends, RC_END_SHORT))
+    key_html = (f'<p class="legend">Where a value rests on friction it is given per friction end: '
+                f'{_e(key)}. An end with no value is refused by the roll-gap model there '
+                '(the reason is in the cell\'s words in the lists below); it is never filled '
+                'from the other end. Each '
+                'friction end is one of the tool\'s assumptions, not a bound.</p>' if ends
+                else '')
+    every = _ul([_e(c.get('sentence') or '') for c in every_cell])
+    return (f'<h4>The states of the coil: {_e(st.get("pass_name") or st.get("label") or "")}'
+            f'</h4><p class="cnts">{counts}</p>{key_html}'
+            '<p class="lab2">The recipe at a glance:</p>' + table
+            + '<p class="lab2">Every value, state by state:</p><div class="rcl">'
+            + ''.join(lst) + '</div><details class="acd"><summary>Every cell in words, with its '
+            f'limit and reason ({len(every_cell)})</summary>{every}</details>')
+
+
+def _rc_tool_lines(e):
+    """The tool's value of a comparison entry, one line per reading (friction end, part)."""
+    from . import recipe_record as rec
+    out = []
+    unit = e.get('words_unit') or ''
+    for r in e.get('readings') or []:
+        name = ''
+        if r.get('end') is not None:
+            name = RC_END_SHORT.get(r['end'], r['end'].replace('_', ' '))
+        if r.get('sub'):
+            name = (name + ', ' if name else '') + _rc_short(rec._kw(r['sub']))
+        pre = f'{name}: ' if name else ''
+        if r.get('status') != 'COMPUTED':
+            out.append(f'<span class="ln rf" title="{_e(r.get("reason") or "")}">{_e(pre)}no '
+                       'value</span>')
+            continue
+        d = r.get('difference')
+        dw = '' if d is None else rec._difference_words(d, e['value'], r['tool'], unit)
+        out.append(f'<span class="ln">{_e(pre + rec._q(r["tool"], unit))}'
+                   + (f'<span class="cond">{_e(dw)}</span>' if dw else '') + '</span>')
+    return ''.join(out)
+
+
+def _rc_cmp_status(e):
+    from . import recipe_record as rec
+    st = e.get('status')
+    chip = _sc_chip(RC_CMP_KIND.get(st, 'not_assessed'), rec.STATUS_PLAIN.get(st, ''))
+    if st in ('INSIDE_WINDOW', 'OUTSIDE_WINDOW'):
+        lims = (e.get('window') or {}).get('limits') or []
+        if st == 'OUTSIDE_WINDOW':
+            lims = [x for x in lims if not x.get('plant_within')] or lims
+        why = 'from ' + ' and '.join(x.get('words') or '' for x in lims)
+        if st == 'OUTSIDE_WINDOW' and lims and all(x.get('marks') for x in lims):
+            why += ' (a marking tier: it marks, it does not block)'
+    else:
+        why = e.get('reason') or ''
+    return chip + (f'<span class="cond">{_e(why)}</span>' if why else '')
+
+
+def _rc_cmp_table(entries, with_state=True):
+    from . import recipe_record as rec
+    body = []
+    for e in entries:
+        what = _rc_cap(e.get('name') or '')
+        if with_state:
+            what += f' ({rec.STATE_WORDS.get(e.get("state"), e.get("state") or "")})'
+        yours = rec._q(e.get('value'), e.get('words_unit') or '')
+        body.append([_e(what), _e(yours), _rc_tool_lines(e), _rc_cmp_status(e)])
+    return _rc_table(('Quantity', 'Your value', 'The tool\'s value', 'Status'), body, 'rcc',
+                     '<colgroup><col class="q1"><col class="q2"><col class="q3"><col class="q4">'
+                     '</colgroup>')
+
+
+def _rc_comparison(cmp_):
+    """(4) The plant's values beside the tool's (a comparison, never a verdict, L29)."""
+    if not isinstance(cmp_, dict) or cmp_.get('not_supplied'):
+        return ''
+    head = '<h4>Your recipe values beside the tool\'s</h4>'
+    if _bad(cmp_):
+        return head + _state_p(_bad(cmp_))
+    out = [head, _ul([_e(t) for t in cmp_.get('sentences') or []])]
+    if cmp_.get('provenance'):
+        out.append(f'<p class="prov">Your values from: {_e(cmp_["provenance"])}.</p>')
+    if cmp_.get('cells'):
+        out.append('<p class="lab2">Your values of the states of the coil:</p>')
+        out.append(_rc_cmp_table(cmp_['cells']))
+    for r in cmp_.get('run_rows') or []:
+        summ = f'<summary>{_e(r.get("sentence") or "")}</summary>'
+        out.append(f'<details class="acd">{summ}'
+                   + (_rc_cmp_table(r['entries'], with_state=False) if r.get('entries') else '')
+                   + '</details>')
+    return ''.join(out)
+
+
+def _recipe_part(sc):
+    """SPEC27 package 6: the part "Recipe" of the set-up part ('' without a supplied recipe,
+    so a result without it renders as before)."""
+    from . import recipe_record as rec
+    block = sc.get('recipe') if isinstance(sc, dict) else None
+    if not isinstance(block, dict) or block.get('not_supplied'):
+        return ''
+    block = _rc_ordered(block)
+    head = '<div class="rcp"><h3>Recipe</h3>'
+    record = block.get('record') if isinstance(block.get('record'), dict) else {}
+    statement = record.get('statement') or rec.STATEMENT
+    oos = record.get('out_of_scope') or list(rec.OUT_OF_SCOPE)
+    out = [head, '<div class="top">', f'<p class="stmt">{_e(statement)}</p>']
+    if _bad(block):
+        return (''.join(out) + _state_p(_bad(block)) + '</div></div>')
+    search = block.get('search')
+    if isinstance(search, dict) and not search.get('not_supplied'):
+        out.append(_bad(search) and _state_p(_bad(search))
+                   or _ul([_e(t) for t in search.get('sentences') or []]))
+    for t in block.get('sentences') or []:
+        if t.startswith('The set-up check in this result checks the proposed passes'):
+            out.append(f'<p>{_e(t)}</p>')
+    out.append('</div>')
+    out.append(_rc_passes(block, sc))
+    states = block.get('states')
+    if _bad(states):
+        out.append(_state_p('The state table: ' + _bad(states)))
+    elif isinstance(states, dict):
+        order = [p.get('label') for p in block.get('passes') or [] if isinstance(p, dict)]
+        for _, st in _rc_items(states, order):       # in the order of the passes
+            out.append(_rc_states(st))
+    out.append(_rc_comparison(block.get('comparison')))
+    how = _ul([_e(t) for t in (block.get('sentences') or [])
+               + (record.get('sentences') or [])])
+    how += _ul([_e(t) for t in block.get('limitations') or []])
+    how += ''.join(f'<p class="prov">{_e(t)}</p>' for t in record.get('basis') or [])
+    if block.get('provenance'):
+        how += f'<p class="prov">Provenance: {_e(block["provenance"])}.</p>'
+    out.append('<details class="acd"><summary>How the recipe was formed: the check, the rules, '
+               f'the limits</summary>{how}</details>')
+    out.append('<div class="oos"><p class="lab2">Not covered by the recipe:</p>'
+               + _ul([_e(t) for t in oos]) + '</div>')
+    out.append('</div>')
+    return ''.join(out)
+
+
+# SPEC27 package 6: the style of the part "Recipe", added only when the part is on the page.
+# The state table is wider than the page column on a wide screen; on a narrow one it gives way
+# to a list per state; on paper the table is printed.
+CSS6 = (
+    '.sc .rcp{margin:1rem 0 1.6rem;border-bottom:2px solid var(--line);padding-bottom:.6rem}'
+    '.sc .rcp>h3{font-size:1.15rem;margin:.6rem 0 .2rem}'
+    '.sc .rcp h4{margin:1.1rem 0 .3rem}'
+    '.sc .k-computed{color:var(--acc);background:var(--box)}'
+    '.sc table.rco{min-width:52rem;font-size:.84rem}.sc table.rco td{white-space:nowrap}'
+    '.sc table.rcr{table-layout:fixed;min-width:46rem;font-size:.84rem}'
+    '.sc .rcr col.r1{width:19%}.sc .rcr col.r2{width:17%}.sc .rcr col.r3{width:27%}'
+    '.sc .rcr col.r4{width:23%}.sc .rcr col.r5{width:14%}'
+    '.sc table.rcc{table-layout:fixed;min-width:42rem;font-size:.84rem}'
+    '.sc .rcc col.q1{width:26%}.sc .rcc col.q2{width:14%}.sc .rcc col.q3{width:28%}'
+    '.sc .rcc col.q4{width:32%}'
+    '.sc .rcm{overflow-x:auto;width:min(96vw,92rem);position:relative;left:50%;'
+    'transform:translateX(-50%);margin:.4rem 0}'
+    '.sc table.rcg{table-layout:fixed;width:100%;min-width:48rem;font-size:.78rem;'
+    'line-height:1.3;margin:0}'
+    '.sc .rcg th[scope=row]{font-weight:600;background:var(--head);width:12.5rem}'
+    '.sc .rcg thead th:first-child{width:12.5rem}'
+    '.sc .rcg td.c-no_comparison,.sc .rcg td.c-not_assessed{color:var(--mute)}'
+    '.sc .rcg td{overflow-wrap:break-word}.sc .rcg .cond,.sc .rcg .nt{font-weight:400}'
+    '.sc .rcg .nt{display:block;color:var(--mute);font-size:.72rem;font-style:italic}'
+    '.sc .rcg .ln{display:block}.sc .rf{color:var(--mute)}.sc .rcg .en{color:var(--mute)}'
+    '.sc .rcg td.na{background:var(--box)}'
+    '.sc span.na{color:var(--mute);font-style:italic;font-size:.72rem}'
+    '.sc .mkw{display:inline-flex;gap:.25em;align-items:center}'
+    '.sc .mkw .mk{flex:none}.sc .c-no_comparison .mk .o{stroke:var(--na)}'
+    '.sc .rcc .ln{display:block;margin-bottom:.3rem}.sc .rcc .ln:last-child{margin-bottom:0}'
+    '.sc .rcl ul{padding-left:1.1rem;margin:.2rem 0 .5rem}'
+    '.sc .rcl li{margin:.25rem 0;font-size:.88rem}'
+    '.sc details.rcl-s{border:1px solid var(--line);border-radius:6px;margin:.35rem 0;'
+    'padding:0 .6rem}.sc details.rcl-s>summary{padding:.4rem 0;font-weight:600}'
+    '.sc details.pass .cnts{font-size:.84rem}'
+    '@media (max-width:760px){.sc .rcm{width:auto;left:0;transform:none;overflow:visible}'
+    '.sc table.rcg{min-width:0;table-layout:auto}.sc table.rcg thead{display:none}'
+    '.sc table.rcg,.sc .rcg tbody,.sc .rcg tr,.sc .rcg th,.sc .rcg td{display:block;'
+    'width:auto}.sc .rcg tr{border:1px solid var(--line);border-radius:6px;margin:.5rem 0;'
+    'padding:.2rem 0}.sc .rcg th[scope=row]{width:auto;background:none;border:0;'
+    'padding:.3rem .6rem}.sc .rcg td{border:0;padding:.15rem .6rem;display:grid;'
+    'grid-template-columns:7.5rem 1fr;align-items:baseline}'
+    '.sc .rcg td.na,.sc .rcg td.nc{display:none}'
+    '.sc .rcg td::before{content:attr(data-l);color:var(--mute);font-size:.8rem}'
+    '.sc table.rck{min-width:0;table-layout:auto}.sc table.rck thead{display:none}'
+    '.sc table.rck,.sc .rck tbody,.sc .rck tr,.sc .rck td{display:block;width:auto}'
+    '.sc .rck tr{border:1px solid var(--line);border-radius:6px;margin:.5rem 0;padding:.2rem 0}'
+    '.sc .rck td{border:0;padding:.15rem .6rem}.sc .rck td:empty{display:none}'
+    '.sc .rck td::before{content:attr(data-l);display:block;font-size:.72rem;'
+    'color:var(--mute);text-transform:uppercase;letter-spacing:.03em}'
+    '.sc .rck td:first-child{font-weight:600}.sc .rck td:first-child::before{display:none}'
+    '.sc table.rco td{white-space:normal;display:grid;grid-template-columns:8rem 1fr;'
+    'align-items:baseline}.sc .rco td::before{text-transform:none;font-size:.8rem}}'
+    '@media print{.sc .rcm{width:auto;left:0;transform:none;overflow:visible}'
+    '.sc .rcc .ln{display:block;margin-bottom:.3rem}.sc .rcc .ln:last-child{margin-bottom:0}'
+    '.sc table.rcg{min-width:0;font-size:.66rem}.sc details.rcl-s{display:block}}')
 
 
 # ------------------------------------------------------------------------------ Part B
@@ -8089,6 +8745,8 @@ def render_band_report(result):
         css += CSS4                      # SPEC24 package 9: only with the set-up part
     if any('<div class="acp">' in x for x in s):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
+    if any('<div class="rcp">' in x for x in s):
+        css += CSS6                      # SPEC27 package 6: only with the recipe part
     title = f'Band screening: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -8124,6 +8782,8 @@ def _setup_path_report(r):
     css = CSS + CSS2 + CSS3 + CSS4
     if any('<div class="acp">' in x for x in s if x):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
+    if any('<div class="rcp">' in x for x in s if x):
+        css += CSS6                      # SPEC27 package 6: only with the recipe part
     title = f'Set-up check: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'

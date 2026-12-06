@@ -68,7 +68,7 @@ from . import strip_shape as ss
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
-        'sensitivity', 'along_coil', 'provenance')
+        'sensitivity', 'along_coil', 'provenance', 'recipe')
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -218,6 +218,10 @@ def validate(section, case):
         raise ValueError(f'setup_check.per_pass_workers must be null or a whole number from 1 '
                          f'to {MAX_WORKERS} (the processes that compute the passes)')
     out['per_pass_workers'] = w
+    # SPEC27 package 2: the recipe, kept in the validated case only when entered (R5)
+    if section.get('recipe') is not None:
+        from . import recipe_search
+        out['recipe'] = recipe_search.validate(section['recipe'], case)
     return out
 
 
@@ -3714,9 +3718,31 @@ def section(case, result, gauge_forces=None, back_out=None):
                         'passes': ctx.flat_passes, 'classes': ctx.flat_classes or [],
                         'basis': list(FLATNESS_BASIS)},
            'sensitivity': sensitivity,
-           'along_coil': along_coil}
+           'along_coil': along_coil,
+           # SPEC27 package 2: the recipe, last and in its own guard (L6); package 3: with the
+           # rows of the check, for the check of a proposed route
+           'recipe': recipe_block(case, result, passes, checked, out_passes, along_coil, ctx)}
     json.dumps(out, allow_nan=False)
     return out
+
+
+def recipe_block(case, result, passes, checked, out_passes=None, along_coil=None, ctx=None):
+    """``setup_check.recipe`` (SPEC27 package 2): not supplied without the input, else the
+    block of ``recipe_search.section``; an error is the block's FAILED status (L6), never the
+    table's. ``out_passes`` (package 3): the table's passes with their rows (None where the
+    table did not finish), read by the check of a proposed route. Package 4: the block gains
+    the record (``passes``, ``states``, ``record``; ``recipe_record.add_to_block``) from the
+    table's passes and the along-coil block ``along_coil``; ``ctx``: the table's context (for
+    a second roll start). A fault there is the record's own FAILED status; the block stands."""
+    if (case.get('setup_check') or {}).get('recipe') is None:
+        return bproc.not_supplied('setup_check.recipe is null or absent')
+    from . import recipe_search
+    try:
+        block = recipe_search.section(case, result, passes, checked, out_passes)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.recipe', exc)
+    from . import recipe_record
+    return recipe_record.add_to_block(block, case, result, checked, out_passes, along_coil, ctx)
 
 
 def along_coil_block(case, checked=None, ctx=None):

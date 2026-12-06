@@ -1,0 +1,3327 @@
+{
+ "battery_foil": {
+  "scenario": "band_diagnosis_battery_foil.json",
+  "stock_m": 0.00026,
+  "target_m": 1.8e-05,
+  "checkpoints_m": [],
+  "greedy": {
+   "status": "REACHED",
+   "passes": [
+    {
+     "entry_m": 0.00026,
+     "exit_m": 0.000104,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 0.000104,
+     "exit_m": 4.16e-05,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 4.16e-05,
+     "exit_m": 1.9358149739583332e-05,
+     "binds": "[P] strip exit temperature (coil limit)"
+    },
+    {
+     "entry_m": 1.9358149739583332e-05,
+     "exit_m": 1.8e-05,
+     "binds": "the target gauge"
+    }
+   ],
+   "solves": 34,
+   "cpu_s": 0.775924855
+  },
+  "grid": {
+   "E+P": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00010675946784963838,
+     5.0847227476693226e-05,
+     2.8090274224342893e-05,
+     1.8e-05
+    ],
+    "marks_outside": 3,
+    "smallest_margin_fraction": 0.36149165946991246,
+    "grid_steps": 36,
+    "grid_points": 37,
+    "edges_tried": 761,
+    "solves_added": 553,
+    "cpu_s_added": 47.55173439,
+    "proposal": {
+     "split": "equal reductions",
+     "gauges_m": [
+      0.00026,
+      0.00013336692480351548,
+      6.841052550594828e-05,
+      3.5091159272772244e-05,
+      1.8e-05
+     ],
+     "marks_outside": 4,
+     "smallest_margin_fraction": 0.11859307296470974
+    }
+   },
+   "E+P+M": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00010675946784963838,
+     5.47622381567925e-05,
+     3.02531005779652e-05,
+     1.8e-05
+    ],
+    "marks_outside": 4,
+    "smallest_margin_fraction": 0.29522160527900315,
+    "grid_steps": 36,
+    "grid_points": 37,
+    "edges_tried": 761,
+    "solves_added": 0,
+    "cpu_s_added": 0.003031319999998061,
+    "proposal": {
+     "split": "equal reductions",
+     "gauges_m": [
+      0.00026,
+      0.00013336692480351548,
+      6.841052550594828e-05,
+      3.5091159272772244e-05,
+      1.8e-05
+     ],
+     "marks_outside": 4,
+     "smallest_margin_fraction": 0.11859307296470974
+    }
+   },
+   "E+P+M+H": {
+    "status": "REACHED",
+    "passes": 6,
+    "gauges_m": [
+     0.00026,
+     0.00016660570710784784,
+     0.00010675946784963838,
+     6.841052550594826e-05,
+     4.383686144437682e-05,
+     2.8090274224342893e-05,
+     1.8e-05
+    ],
+    "marks_outside": 0,
+    "smallest_margin_fraction": 0.10197795296007534,
+    "grid_steps": 36,
+    "grid_points": 37,
+    "edges_tried": 951,
+    "solves_added": 0,
+    "cpu_s_added": 0.002958572000004267,
+    "proposal": {
+     "split": "equal reductions",
+     "gauges_m": [
+      0.00026,
+      0.00016660570710784784,
+      0.0001067594678496384,
+      6.841052550594829e-05,
+      4.3836861444376835e-05,
+      2.8090274224342903e-05,
+      1.8e-05
+     ],
+     "marks_outside": 0,
+     "smallest_margin_fraction": 0.10197795296007534
+    }
+   }
+  },
+  "proposal_rows": [
+   {
+    "pass": 1,
+    "entry_m": 0.00026,
+    "exit_m": 0.00013336692480351548,
+    "reduction": 0.48705028921724813,
+    "model": "hitchcock",
+    "force_n": 858224.8389456176,
+    "force_per_width_n_m": 715187.3657880146,
+    "motor_power_w": 247683.77872974012,
+    "exit_temperature_k": 328.30706786763506,
+    "src": {
+     "entry_thickness_m": 0.00026,
+     "exit_thickness_m": 0.00013336692480351548,
+     "mean_flow_stress_pa": 150263078.18615645,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 30052615.63723129,
+     "exit_tension_pa": 34560507.98281599,
+     "exit_speed_m_s": 9.5
+    },
+    "tension_moved": [],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 328.30706786763506,
+      "limit": 353.15,
+      "margin_k": 24.842932132364922,
+      "margin_fraction": 0.621073303309123,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.48705028921724813,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312028,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 9.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0,
+        40.0
+       ],
+       "status": "TOP_OF_GRID",
+       "highest_m_s": 40.0,
+       "binds": "no entered or published limit up to the top of the grid",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0,
+        20.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 22.2119140625,
+       "binds": "the roll gap gives no state: hitchcock: no unique interior neutral point; slab case out of domain; mattress: the entry slip branch already reaches th",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 2,
+    "entry_m": 0.00013336692480351548,
+    "exit_m": 6.841052550594828e-05,
+    "reduction": 0.48705028921724824,
+    "model": "hitchcock",
+    "force_n": 920777.2803183113,
+    "force_per_width_n_m": 767314.4002652594,
+    "motor_power_w": 180253.11998486627,
+    "exit_temperature_k": 332.5258611922675,
+    "src": {
+     "entry_thickness_m": 0.00013336692480351548,
+     "exit_thickness_m": 6.841052550594826e-05,
+     "mean_flow_stress_pa": 163273471.57411763,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 32654694.314823527,
+     "exit_tension_pa": 37552898.462047055,
+     "exit_speed_m_s": 10.5
+    },
+    "tension_moved": [],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 332.5258611922675,
+      "limit": 353.15,
+      "margin_k": 20.624138807732493,
+      "margin_fraction": 0.5156034701933123,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.48705028921724824,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312056,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 10.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0,
+        40.0
+       ],
+       "status": "TOP_OF_GRID",
+       "highest_m_s": 40.0,
+       "binds": "no entered or published limit up to the top of the grid",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 25.68359375,
+       "binds": "the roll gap gives no state: hitchcock: no unique interior neutral point; slab case out of domain; mattress: the entry slip branch already reaches th",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 3,
+    "entry_m": 6.841052550594828e-05,
+    "exit_m": 3.5091159272772244e-05,
+    "reduction": 0.487050289217248,
+    "model": "experimental_mattress",
+    "force_n": 1291417.7465661094,
+    "force_per_width_n_m": 1076181.4554717578,
+    "motor_power_w": 152184.11207267793,
+    "exit_temperature_k": 338.7883265630629,
+    "src": {
+     "entry_thickness_m": 6.841052550594826e-05,
+     "exit_thickness_m": 3.509115927277224e-05,
+     "mean_flow_stress_pa": 172851981.45796302,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 34570396.291592605,
+     "exit_tension_pa": 39755955.7353315,
+     "exit_speed_m_s": 13.0
+    },
+    "tension_moved": [],
+    "reduction_headroom": 0.5875862630208333,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 338.7883265630629,
+      "limit": 353.15,
+      "margin_k": 14.361673436937053,
+      "margin_fraction": 0.3590418359234263,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.487050289217248,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 13.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0,
+        40.0
+       ],
+       "status": "TOP_OF_GRID",
+       "highest_m_s": 40.0,
+       "binds": "no entered or published limit up to the top of the grid",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 31.6796875,
+       "binds": "the roll gap gives no state: hitchcock: no unique interior neutral point; slab case out of domain; mattress: the entry slip branch already reaches th",
+       "lowest_on_grid_m_s": 2.0,
+       "below_lowest": "[P] strip exit temperature (coil limit)",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 4,
+    "entry_m": 3.5091159272772244e-05,
+    "exit_m": 1.8e-05,
+    "reduction": 0.48705028921724813,
+    "model": "experimental_mattress",
+    "force_n": 2389440.896444071,
+    "force_per_width_n_m": 1991200.747036726,
+    "motor_power_w": 82948.66688405152,
+    "exit_temperature_k": 348.4062770814116,
+    "src": {
+     "entry_thickness_m": 3.509115927277224e-05,
+     "exit_thickness_m": 1.8e-05,
+     "mean_flow_stress_pa": 180000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 36000000.0,
+     "exit_tension_pa": 41400000.0,
+     "exit_speed_m_s": 10.0
+    },
+    "tension_moved": [],
+    "reduction_headroom": 0.5241204427083332,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 348.4062770814116,
+      "limit": 353.15,
+      "margin_k": 4.743722918588389,
+      "margin_fraction": 0.11859307296470974,
+      "within": true
+     },
+     {
+      "tier": "M",
+      "name": "force per width in the reported range",
+      "value": 1991200.747036726,
+      "limit": [
+       900000.0,
+       2300000.0
+      ],
+      "margin_fraction": 0.13426054476664087,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.48705028921724813,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312028,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 10.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0,
+        40.0
+       ],
+       "status": "TOP_OF_GRID",
+       "highest_m_s": 40.0,
+       "binds": "no entered or published limit up to the top of the grid",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 25.7275390625,
+       "binds": "the roll gap gives no state: hitchcock: slab/Hitchcock bite domain requires exit thickness >= 2e-05 m; mattress: the entry slip branch already reache",
+       "lowest_on_grid_m_s": 3.0,
+       "below_lowest": "the roll gap gives no state: hitchcock: slab/Hitchcock bite domain requires exit thickness >= 2e-05 m; mattress: Coulomb shear mu*p reaches 1.02 x th",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   }
+  ],
+  "describe_solves": 226,
+  "describe_cpu_s": 14.790152507000002,
+  "friction_levels": [],
+  "own_route": [
+   {
+    "label": "S1 0.260->0.135 mm (assumed stock route)",
+    "reduction": 0.4807692307692307,
+    "model": "hitchcock",
+    "force_n": 851149.7983244208,
+    "exit_temperature_k": 327.92191473944587,
+    "motor_power_w": 243412.1072051709,
+    "outside": [
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "S2 0.135->0.085 mm (assumed stock route)",
+    "reduction": 0.37037037037037035,
+    "model": "hitchcock",
+    "force_n": 734729.7673856566,
+    "exit_temperature_k": 324.69832286482296,
+    "motor_power_w": 131257.98502449004,
+    "outside": []
+   },
+   {
+    "label": "S3 0.085->0.050 mm (assumed stock route)",
+    "reduction": 0.4117647058823529,
+    "model": "hitchcock",
+    "force_n": 883733.6616793189,
+    "exit_temperature_k": 330.2615167898735,
+    "motor_power_w": 126963.09182536804,
+    "outside": [
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1150325.599127737,
+    "exit_temperature_k": 333.4311536186437,
+    "motor_power_w": 102498.81427848352,
+    "outside": []
+   },
+   {
+    "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1843256.8799036415,
+    "exit_temperature_k": 339.21281022415366,
+    "motor_power_w": 61317.126502062696,
+    "outside": []
+   }
+  ],
+  "cpu_s": 64.0479082,
+  "wall_s": 64.5933895111084,
+  "solves_main_search_object": 813,
+  "solve_cpu_s_main_search_object": 62.97644806200005
+ },
+ "mill_data": {
+  "scenario": "band_diagnosis_mill_data.json",
+  "stock_m": 0.00026,
+  "target_m": 1.8e-05,
+  "checkpoints_m": [],
+  "greedy": {
+   "status": "REACHED",
+   "passes": [
+    {
+     "entry_m": 0.00026,
+     "exit_m": 0.000104,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 0.000104,
+     "exit_m": 4.16e-05,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 4.16e-05,
+     "exit_m": 1.9109680598958335e-05,
+     "binds": "[P] strip exit temperature (coil limit)"
+    },
+    {
+     "entry_m": 1.9109680598958335e-05,
+     "exit_m": 1.8e-05,
+     "binds": "the target gauge"
+    }
+   ],
+   "solves": 34,
+   "cpu_s": 1.3485821239999893
+  },
+  "grid": {
+   "E+P": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00011497947270682815,
+     5.89786872709208e-05,
+     3.258245495472332e-05,
+     1.8e-05
+    ],
+    "marks_outside": 4,
+    "smallest_margin_fraction": 0.24915818364775505,
+    "grid_steps": 36,
+    "grid_points": 37,
+    "edges_tried": 761,
+    "solves_added": 557,
+    "cpu_s_added": 49.827579678999996,
+    "proposal": {
+     "split": "equal reductions",
+     "gauges_m": [
+      0.00026,
+      0.00013336692480351548,
+      6.841052550594828e-05,
+      3.5091159272772244e-05,
+      1.8e-05
+     ],
+     "marks_outside": 4,
+     "smallest_margin_fraction": 0.14092201258545317
+    }
+   },
+   "E+P+M": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00011497947270682815,
+     5.89786872709208e-05,
+     3.509115927277224e-05,
+     1.8e-05
+    ],
+    "marks_outside": 4,
+    "smallest_margin_fraction": 0.14092201258545317,
+    "grid_steps": 36,
+    "grid_points": 37,
+    "edges_tried": 761,
+    "solves_added": 0,
+    "cpu_s_added": 0.005916497999990611,
+    "proposal": {
+     "split": "equal reductions",
+     "gauges_m": [
+      0.00026,
+      0.00013336692480351548,
+      6.841052550594828e-05,
+      3.5091159272772244e-05,
+      1.8e-05
+     ],
+     "marks_outside": 4,
+     "smallest_margin_fraction": 0.14092201258545317
+    }
+   },
+   "E+P+M+H": {
+    "status": "REACHED",
+    "passes": 6,
+    "gauges_m": [
+     0.00026,
+     0.0001729007313569706,
+     0.00011497947270682815,
+     7.367783212772535e-05,
+     4.7212105076203816e-05,
+     2.915163616971899e-05,
+     1.8e-05
+    ],
+    "marks_outside": 0,
+    "smallest_margin_fraction": 0.017888720808933115,
+    "grid_steps": 72,
+    "grid_points": 73,
+    "edges_tried": 6352,
+    "retried_from_steps": 36,
+    "solves_added": 1649,
+    "cpu_s_added": 166.14109401899998,
+    "proposal": {
+     "split": "the grid route (equal reductions outside a blocking limit: [(28.09, 18.0, ['[M] force per width in the reported range'])])",
+     "gauges_m": [
+      0.00026,
+      0.0001729007313569706,
+      0.00011497947270682815,
+      7.367783212772535e-05,
+      4.7212105076203816e-05,
+      2.915163616971899e-05,
+      1.8e-05
+     ],
+     "marks_outside": 0,
+     "smallest_margin_fraction": 0.017888720808933115
+    }
+   }
+  },
+  "proposal_rows": [
+   {
+    "pass": 1,
+    "entry_m": 0.00026,
+    "exit_m": 0.00013336692480351548,
+    "reduction": 0.48705028921724813,
+    "model": "hitchcock",
+    "force_n": 1016765.9049114133,
+    "force_per_width_n_m": 847304.9207595112,
+    "motor_power_w": 262562.3390035583,
+    "exit_temperature_k": 328.9269765757897,
+    "src": {
+     "entry_thickness_m": 0.00026,
+     "exit_thickness_m": 0.00013336692480351548,
+     "mean_flow_stress_pa": 150263078.18615645,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 13958333.319375003,
+     "exit_tension_pa": 15527338.088610664,
+     "exit_speed_m_s": 9.5
+    },
+    "tension_moved": [
+     {
+      "side": "entry",
+      "rule_pa": 30052615.63723129,
+      "used_pa": 13958333.319375003,
+      "reel_end": "maximum",
+      "reel_force_n": 4354.999995645,
+      "share_of_flow_stress": 0.09289263528917223
+     },
+     {
+      "side": "exit",
+      "rule_pa": 34560507.98281599,
+      "used_pa": 15527338.088610664,
+      "reel_end": "maximum",
+      "reel_force_n": 2484.999997515,
+      "share_of_flow_stress": 0.10333435382825253
+     }
+    ],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1016765.9049114133,
+      "limit": 5970000.0,
+      "margin_fraction": 0.829687453113666,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 262562.3390035583,
+      "limit": 650000.0,
+      "margin_fraction": 0.5960579399945256,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 8.999116293807393,
+      "limit": 25.0,
+      "margin_fraction": 0.6400353482477042,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 4354.999995645,
+      "limit": 1125.0,
+      "margin_fraction": 2.87111110724,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 4354.999995645,
+      "limit": 4355.0,
+      "margin_fraction": 9.999999709787697e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 2484.999997515,
+      "limit": 1875.0,
+      "margin_fraction": 0.32533333200799996,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 2484.999997515,
+      "limit": 2485.0,
+      "margin_fraction": 1.0000000384208039e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 328.9269765757897,
+      "limit": 353.15,
+      "margin_k": 24.223023424210282,
+      "margin_fraction": 0.605575585605257,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.48705028921724813,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312028,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 9.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0,
+        20.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 23.515625,
+       "binds": "[E] motor_power_w.power_curve",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 25.0146484375,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 2,
+    "entry_m": 0.00013336692480351548,
+    "exit_m": 6.841052550594828e-05,
+    "reduction": 0.48705028921724824,
+    "model": "hitchcock",
+    "force_n": 977488.6097643229,
+    "force_per_width_n_m": 814573.8414702691,
+    "motor_power_w": 185734.56368997248,
+    "exit_temperature_k": 332.93505846980355,
+    "src": {
+     "entry_thickness_m": 0.00013336692480351548,
+     "exit_thickness_m": 6.841052550594826e-05,
+     "mean_flow_stress_pa": 163273471.57411763,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 27211894.316257324,
+     "exit_tension_pa": 30270682.997201096,
+     "exit_speed_m_s": 10.5
+    },
+    "tension_moved": [
+     {
+      "side": "entry",
+      "rule_pa": 32654694.314823527,
+      "used_pa": 27211894.316257324,
+      "reel_end": "maximum",
+      "reel_force_n": 4354.999995645,
+      "share_of_flow_stress": 0.16666451722933168
+     },
+     {
+      "side": "exit",
+      "rule_pa": 37552898.462047055,
+      "used_pa": 30270682.997201096,
+      "reel_end": "maximum",
+      "reel_force_n": 2484.999997515,
+      "share_of_flow_stress": 0.1853986609420489
+     }
+    ],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 977488.6097643229,
+      "limit": 5970000.0,
+      "margin_fraction": 0.8362665645285892,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 185734.56368997248,
+      "limit": 650000.0,
+      "margin_fraction": 0.7142545174000423,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 9.620415921416123,
+      "limit": 25.0,
+      "margin_fraction": 0.6151833631433551,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 4354.999995645,
+      "limit": 1125.0,
+      "margin_fraction": 2.87111110724,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 4354.999995645,
+      "limit": 4355.0,
+      "margin_fraction": 9.999999709787697e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 2484.999997515,
+      "limit": 1875.0,
+      "margin_fraction": 0.32533333200799996,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 2484.999997515,
+      "limit": 2485.0,
+      "margin_fraction": 1.0000000384208039e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 332.93505846980355,
+      "limit": 353.15,
+      "margin_k": 20.214941530196427,
+      "margin_fraction": 0.5053735382549107,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.48705028921724824,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312056,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 10.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 27.28515625,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 25.13671875,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 3,
+    "entry_m": 6.841052550594828e-05,
+    "exit_m": 3.5091159272772244e-05,
+    "reduction": 0.487050289217248,
+    "model": "experimental_mattress",
+    "force_n": 1256013.905606059,
+    "force_per_width_n_m": 1046678.2546717158,
+    "motor_power_w": 148807.12727927451,
+    "exit_temperature_k": 338.6617624886909,
+    "src": {
+     "entry_thickness_m": 6.841052550594826e-05,
+     "exit_thickness_m": 3.509115927277224e-05,
+     "mean_flow_stress_pa": 172851981.45796302,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 34570396.291592605,
+     "exit_tension_pa": 44526884.66108521,
+     "exit_speed_m_s": 13.0
+    },
+    "tension_moved": [
+     {
+      "side": "exit",
+      "rule_pa": 39755955.7353315,
+      "used_pa": 44526884.66108521,
+      "reel_end": "minimum",
+      "reel_force_n": 1875.0000018750002,
+      "share_of_flow_stress": 0.25760123942758495
+     }
+    ],
+    "reduction_headroom": 0.59081005859375,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1256013.905606059,
+      "limit": 5970000.0,
+      "margin_fraction": 0.7896124111212631,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 148807.12727927451,
+      "limit": 650000.0,
+      "margin_fraction": 0.7710659580318854,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 10.784005123077906,
+      "limit": 25.0,
+      "margin_fraction": 0.5686397950768838,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 2837.974772708082,
+      "limit": 1125.0,
+      "margin_fraction": 1.5226442424071842,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 2837.974772708082,
+      "limit": 4355.0,
+      "margin_fraction": 0.348341039561864,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 1875.0000018750002,
+      "limit": 1875.0,
+      "margin_fraction": 1.0000000960038353e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 1875.0000018750002,
+      "limit": 2485.0,
+      "margin_fraction": 0.24547283626760555,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 338.6617624886909,
+      "limit": 353.15,
+      "margin_k": 14.48823751130908,
+      "margin_fraction": 0.362205937782727,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.487050289217248,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 13.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 30.13671875,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 26.2939453125,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 2.0,
+       "below_lowest": "[P] strip exit temperature (coil limit)",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 4,
+    "entry_m": 3.5091159272772244e-05,
+    "exit_m": 1.8e-05,
+    "reduction": 0.48705028921724813,
+    "model": "experimental_mattress",
+    "force_n": 1557486.509777569,
+    "force_per_width_n_m": 1297905.4248146408,
+    "motor_power_w": 71010.15526018587,
+    "exit_temperature_k": 347.51311949658185,
+    "src": {
+     "entry_thickness_m": 3.509115927277224e-05,
+     "exit_thickness_m": 1.8e-05,
+     "mean_flow_stress_pa": 180000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 36000000.0,
+     "exit_tension_pa": 86805555.64236112,
+     "exit_speed_m_s": 10.0
+    },
+    "tension_moved": [
+     {
+      "side": "exit",
+      "rule_pa": 41400000.0,
+      "used_pa": 86805555.64236112,
+      "reel_end": "minimum",
+      "reel_force_n": 1875.0000018750002,
+      "share_of_flow_stress": 0.48225308690200624
+     }
+    ],
+    "reduction_headroom": 0.526310546875,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1557486.509777569,
+      "limit": 5970000.0,
+      "margin_fraction": 0.739114487474444,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 71010.15526018587,
+      "limit": 650000.0,
+      "margin_fraction": 0.8907536072920218,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 6.963808257407513,
+      "limit": 25.0,
+      "margin_fraction": 0.7214476697036994,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 1515.9380805837607,
+      "limit": 1125.0,
+      "margin_fraction": 0.3475005160744539,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 1515.9380805837607,
+      "limit": 4355.0,
+      "margin_fraction": 0.651908592288459,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 1875.0000018750002,
+      "limit": 1875.0,
+      "margin_fraction": 1.0000000960038353e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 1875.0000018750002,
+      "limit": 2485.0,
+      "margin_fraction": 0.24547283626760555,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 347.51311949658185,
+      "limit": 353.15,
+      "margin_k": 5.636880503418126,
+      "margin_fraction": 0.14092201258545317,
+      "within": true
+     },
+     {
+      "tier": "M",
+      "name": "force per width in the reported range",
+      "value": 1297905.4248146408,
+      "limit": [
+       900000.0,
+       2300000.0
+      ],
+      "margin_fraction": 0.17300235861506122,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.48705028921724813,
+      "limit": 0.4,
+      "margin_fraction": -0.21762572304312028,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 10.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 35.8984375,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 25.8447265625,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 8.0,
+       "below_lowest": "[P] strip exit temperature (coil limit)",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   }
+  ],
+  "describe_solves": 216,
+  "describe_cpu_s": 14.882002089000025,
+  "refinement": {
+   "24": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00011932385310894905,
+     5.476223815679251e-05,
+     3.139618267914533e-05,
+     1.8e-05
+    ],
+    "marks_outside": 4,
+    "smallest_margin_fraction": 0.20561341487918072,
+    "grid_steps": 24,
+    "grid_points": 25,
+    "edges_tried": 332
+   },
+   "48": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00011286696177216706,
+     5.789507539796099e-05,
+     3.319229499373223e-05,
+     1.8e-05
+    ],
+    "marks_outside": 4,
+    "smallest_margin_fraction": 0.22208752106078436,
+    "grid_steps": 48,
+    "grid_points": 49,
+    "edges_tried": 1367
+   }
+  },
+  "friction_levels": [
+   {
+    "friction": 0.02,
+    "blocking": "E+P",
+    "status": "REACHED",
+    "passes": 3,
+    "gauges_um": [
+     260.0,
+     106.76,
+     43.84,
+     18.0
+    ],
+    "solves": 376
+   },
+   {
+    "friction": 0.02,
+    "blocking": "E+P+M",
+    "status": "NOT_REACHED",
+    "passes": null,
+    "gauges_um": [],
+    "solves": 2040
+   },
+   {
+    "friction": 0.04,
+    "blocking": "E+P",
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     114.98,
+     54.76,
+     30.25,
+     18.0
+    ],
+    "solves": 577
+   },
+   {
+    "friction": 0.04,
+    "blocking": "E+P+M",
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_um": [
+     260.0,
+     114.98,
+     54.76,
+     30.25,
+     18.0
+    ],
+    "solves": 577
+   }
+  ],
+  "own_route": [
+   {
+    "label": "S1 0.260->0.135 mm (assumed stock route)",
+    "reduction": 0.4807692307692307,
+    "model": "hitchcock",
+    "force_n": 851149.7983244208,
+    "exit_temperature_k": 327.92191473944587,
+    "motor_power_w": 243412.1072051709,
+    "outside": [
+     "[E] entry_reel_tension_n.maximum",
+     "[E] exit_reel_tension_n.maximum",
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "S2 0.135->0.085 mm (assumed stock route)",
+    "reduction": 0.37037037037037035,
+    "model": "hitchcock",
+    "force_n": 734729.7673856566,
+    "exit_temperature_k": 324.69832286482296,
+    "motor_power_w": 131257.98502449004,
+    "outside": [
+     "[E] entry_reel_tension_n.maximum",
+     "[E] exit_reel_tension_n.maximum"
+    ]
+   },
+   {
+    "label": "S3 0.085->0.050 mm (assumed stock route)",
+    "reduction": 0.4117647058823529,
+    "model": "hitchcock",
+    "force_n": 883733.6616793189,
+    "exit_temperature_k": 330.2615167898735,
+    "motor_power_w": 126963.09182536804,
+    "outside": [
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1150325.599127737,
+    "exit_temperature_k": 333.4311536186437,
+    "motor_power_w": 102498.81427848352,
+    "outside": [
+     "[E] exit_reel_tension_n.minimum"
+    ]
+   },
+   {
+    "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1843256.8799036415,
+    "exit_temperature_k": 339.21281022415366,
+    "motor_power_w": 61317.126502062696,
+    "outside": [
+     "[E] exit_reel_tension_n.minimum"
+    ]
+   }
+  ],
+  "cpu_s": 688.16528214,
+  "wall_s": 696.506676197052,
+  "solves_main_search_object": 2456,
+  "solve_cpu_s_main_search_object": 231.6253643360001
+ },
+ "mill_data_transfer_50um": {
+  "scenario": "band_diagnosis_mill_data.json",
+  "stock_m": 0.00026,
+  "target_m": 1.8e-05,
+  "checkpoints_m": [
+   5e-05
+  ],
+  "greedy": {
+   "status": "REACHED",
+   "passes": [
+    {
+     "entry_m": 0.00026,
+     "exit_m": 0.000104,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 0.000104,
+     "exit_m": 4.16e-05,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 4.16e-05,
+     "exit_m": 1.9109680598958335e-05,
+     "binds": "[P] strip exit temperature (coil limit)"
+    },
+    {
+     "entry_m": 1.9109680598958335e-05,
+     "exit_m": 1.8e-05,
+     "binds": "the target gauge"
+    }
+   ],
+   "solves": 34,
+   "cpu_s": 1.101575169000057
+  },
+  "grid": {
+   "E+P": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.0001238323814292506,
+     5e-05,
+     3.509115927277224e-05,
+     1.8e-05
+    ],
+    "marks_outside": 3,
+    "smallest_margin_fraction": 0.06704225352112672,
+    "grid_steps": 36,
+    "grid_points": 38,
+    "edges_tried": 629,
+    "solves_added": 457,
+    "cpu_s_added": 40.47582790800004,
+    "proposal": {
+     "split": "equal reductions",
+     "gauges_m": [
+      0.00026,
+      0.0001140175425099138,
+      5e-05,
+      3e-05,
+      1.8e-05
+     ],
+     "marks_outside": 2,
+     "smallest_margin_fraction": 0.06704225352112672
+    }
+   },
+   "E+P+M": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.0001238323814292506,
+     5e-05,
+     3.509115927277224e-05,
+     1.8e-05
+    ],
+    "marks_outside": 3,
+    "smallest_margin_fraction": 0.06704225352112672,
+    "grid_steps": 36,
+    "grid_points": 38,
+    "edges_tried": 629,
+    "solves_added": 0,
+    "cpu_s_added": 0.004388405999975475,
+    "proposal": {
+     "split": "equal reductions",
+     "gauges_m": [
+      0.00026,
+      0.0001140175425099138,
+      5e-05,
+      3e-05,
+      1.8e-05
+     ],
+     "marks_outside": 2,
+     "smallest_margin_fraction": 0.04165780270525113
+    }
+   },
+   "E+P+M+H": {
+    "status": "REACHED",
+    "passes": 7,
+    "gauges_m": [
+     0.00026,
+     0.0001729007313569706,
+     0.00011932385310894904,
+     7.935069796488084e-05,
+     5e-05,
+     4.549319189420441e-05,
+     2.915163616971899e-05,
+     1.8e-05
+    ],
+    "marks_outside": 0,
+    "smallest_margin_fraction": 0.017888720808933115,
+    "grid_steps": 72,
+    "grid_points": 74,
+    "edges_tried": 6099,
+    "retried_from_steps": 36,
+    "solves_added": 1335,
+    "cpu_s_added": 116.42536770499999,
+    "proposal": {
+     "split": "the grid route (equal reductions outside a blocking limit: [(25.3, 18.0, ['[M] force per width in the reported range'])])",
+     "gauges_m": [
+      0.00026,
+      0.0001729007313569706,
+      0.00011932385310894904,
+      7.935069796488084e-05,
+      5e-05,
+      4.549319189420441e-05,
+      2.915163616971899e-05,
+      1.8e-05
+     ],
+     "marks_outside": 0,
+     "smallest_margin_fraction": 0.017888720808933115
+    }
+   }
+  },
+  "proposal_rows": [
+   {
+    "pass": 1,
+    "entry_m": 0.00026,
+    "exit_m": 0.0001140175425099138,
+    "reduction": 0.5614709903464854,
+    "model": "hitchcock",
+    "force_n": 1120894.359287344,
+    "force_per_width_n_m": 934078.6327394533,
+    "motor_power_w": 302200.4931932241,
+    "exit_temperature_k": 334.5797895096108,
+    "src": {
+     "entry_thickness_m": 0.00026,
+     "exit_thickness_m": 0.0001140175425099138,
+     "mean_flow_stress_pa": 153651402.32181144,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 13958333.319375003,
+     "exit_tension_pa": 18162409.798320655,
+     "exit_speed_m_s": 9.5
+    },
+    "tension_moved": [
+     {
+      "side": "entry",
+      "rule_pa": 30730280.46436229,
+      "used_pa": 13958333.319375003,
+      "reel_end": "maximum",
+      "reel_force_n": 4354.999995645,
+      "share_of_flow_stress": 0.09084416483320024
+     },
+     {
+      "side": "exit",
+      "rule_pa": 35339822.53401663,
+      "used_pa": 18162409.798320655,
+      "reel_end": "maximum",
+      "reel_force_n": 2484.999997515,
+      "share_of_flow_stress": 0.1182052979918845
+     }
+    ],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1120894.359287344,
+      "limit": 5970000.0,
+      "margin_fraction": 0.8122455009568939,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 302200.4931932241,
+      "limit": 650000.0,
+      "margin_fraction": 0.5350761643181168,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 8.921775133288275,
+      "limit": 25.0,
+      "margin_fraction": 0.643128994668469,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 4354.999995645,
+      "limit": 1125.0,
+      "margin_fraction": 2.87111110724,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 4354.999995645,
+      "limit": 4355.0,
+      "margin_fraction": 9.999999709787697e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 2484.999997515,
+      "limit": 1875.0,
+      "margin_fraction": 0.32533333200799996,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 2484.999997515,
+      "limit": 2485.0,
+      "margin_fraction": 1.0000000384208039e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 334.5797895096108,
+      "limit": 353.15,
+      "margin_k": 18.570210490389172,
+      "margin_fraction": 0.4642552622597293,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.5614709903464854,
+      "limit": 0.4,
+      "margin_fraction": -0.40367747586621344,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 9.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0,
+        20.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 20.4296875,
+       "binds": "[E] motor_power_w.power_curve",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0,
+        20.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 24.00390625,
+       "binds": "[E] motor_power_w.power_curve",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 2,
+    "entry_m": 0.0001140175425099138,
+    "exit_m": 5e-05,
+    "reduction": 0.5614709903464854,
+    "model": "hitchcock",
+    "force_n": 1157863.7708484053,
+    "force_per_width_n_m": 964886.4757070044,
+    "motor_power_w": 220141.30896985656,
+    "exit_temperature_k": 342.65131900190033,
+    "src": {
+     "entry_thickness_m": 0.0001140175425099138,
+     "exit_thickness_m": 5e-05,
+     "mean_flow_stress_pa": 168000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 31829897.252187707,
+     "exit_tension_pa": 38640000.0,
+     "exit_speed_m_s": 11.5
+    },
+    "tension_moved": [
+     {
+      "side": "entry",
+      "rule_pa": 33600000.0,
+      "used_pa": 31829897.252187707,
+      "reel_end": "maximum",
+      "reel_force_n": 4354.999995645,
+      "share_of_flow_stress": 0.18946367412016493
+     }
+    ],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1157863.7708484053,
+      "limit": 5970000.0,
+      "margin_fraction": 0.8060529697071348,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 220141.30896985656,
+      "limit": 650000.0,
+      "margin_fraction": 0.6613210631232975,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 10.242387687065794,
+      "limit": 25.0,
+      "margin_fraction": 0.5903044925173683,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 4354.999995645,
+      "limit": 1125.0,
+      "margin_fraction": 2.87111110724,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 4354.999995645,
+      "limit": 4355.0,
+      "margin_fraction": 9.999999709787697e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 2318.4,
+      "limit": 1875.0,
+      "margin_fraction": 0.23648000000000005,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 2318.4,
+      "limit": 2485.0,
+      "margin_fraction": 0.06704225352112672,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 342.65131900190033,
+      "limit": 353.15,
+      "margin_k": 10.498680998099644,
+      "margin_fraction": 0.2624670249524911,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.5614709903464854,
+      "limit": 0.4,
+      "margin_fraction": -0.40367747586621344,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 11.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        11.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 28.06640625,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        11.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 25.419921875,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 3,
+    "entry_m": 5e-05,
+    "exit_m": 3e-05,
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1061360.7257505453,
+    "force_per_width_n_m": 884467.2714587877,
+    "motor_power_w": 95298.14595021639,
+    "exit_temperature_k": 333.13214283212875,
+    "src": {
+     "entry_thickness_m": 5e-05,
+     "exit_thickness_m": 3e-05,
+     "mean_flow_stress_pa": 175000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 35000000.0,
+     "exit_tension_pa": 52083333.385416664,
+     "exit_speed_m_s": 13.0
+    },
+    "tension_moved": [
+     {
+      "side": "exit",
+      "rule_pa": 40250000.0,
+      "used_pa": 52083333.385416664,
+      "reel_end": "minimum",
+      "reel_force_n": 1875.0000018749997,
+      "share_of_flow_stress": 0.29761904791666666
+     }
+    ],
+    "reduction_headroom": 0.5575053710937501,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1061360.7257505453,
+      "limit": 5970000.0,
+      "margin_fraction": 0.8222176338776307,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 95298.14595021639,
+      "limit": 650000.0,
+      "margin_fraction": 0.853387467768898,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 10.893295430801412,
+      "limit": 25.0,
+      "margin_fraction": 0.5642681827679435,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 2100.0,
+      "limit": 1125.0,
+      "margin_fraction": 0.8666666666666667,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 2100.0,
+      "limit": 4355.0,
+      "margin_fraction": 0.5177956371986223,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 1875.0000018749997,
+      "limit": 1875.0,
+      "margin_fraction": 9.999998534719149e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 1875.0000018749997,
+      "limit": 2485.0,
+      "margin_fraction": 0.24547283626760574,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 333.13214283212875,
+      "limit": 353.15,
+      "margin_k": 20.017857167871227,
+      "margin_fraction": 0.5004464291967807,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.4,
+      "limit": 0.4,
+      "margin_fraction": 0.0,
+      "within": true
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 13.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 29.833984375,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 26.2744140625,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 2.0,
+       "below_lowest": "the roll gap gives no state: hitchcock: Coulomb shear exceeds material shear yield; sticking model required; mattress: Coulomb shear mu*p reaches 1.0",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 4,
+    "entry_m": 3e-05,
+    "exit_m": 1.8e-05,
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1194975.535466493,
+    "force_per_width_n_m": 995812.9462220776,
+    "motor_power_w": 49203.299578489714,
+    "exit_temperature_k": 338.3729193556484,
+    "src": {
+     "entry_thickness_m": 3e-05,
+     "exit_thickness_m": 1.8e-05,
+     "mean_flow_stress_pa": 180000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 36000000.0,
+     "exit_tension_pa": 86805555.64236112,
+     "exit_speed_m_s": 10.0
+    },
+    "tension_moved": [
+     {
+      "side": "exit",
+      "rule_pa": 41400000.0,
+      "used_pa": 86805555.64236112,
+      "reel_end": "minimum",
+      "reel_force_n": 1875.0000018750002,
+      "share_of_flow_stress": 0.48225308690200624
+     }
+    ],
+    "reduction_headroom": 0.5149729817708333,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1194975.535466493,
+      "limit": 5970000.0,
+      "margin_fraction": 0.7998365937242055,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 49203.299578489714,
+      "limit": 650000.0,
+      "margin_fraction": 0.9243026160330927,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 7.5034452938818585,
+      "limit": 25.0,
+      "margin_fraction": 0.6998621882447256,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 1296.0,
+      "limit": 1125.0,
+      "margin_fraction": 0.152,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 1296.0,
+      "limit": 4355.0,
+      "margin_fraction": 0.7024110218140069,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 1875.0000018750002,
+      "limit": 1875.0,
+      "margin_fraction": 1.0000000960038353e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 1875.0000018750002,
+      "limit": 2485.0,
+      "margin_fraction": 0.24547283626760555,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 338.3729193556484,
+      "limit": 353.15,
+      "margin_k": 14.7770806443516,
+      "margin_fraction": 0.36942701610879,
+      "within": true
+     },
+     {
+      "tier": "M",
+      "name": "force per width in the reported range",
+      "value": 995812.9462220776,
+      "limit": [
+       900000.0,
+       2300000.0
+      ],
+      "margin_fraction": 0.04165780270525113,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.4,
+      "limit": 0.4,
+      "margin_fraction": 0.0,
+      "within": true
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 10.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 33.3154296875,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 26.15234375,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 2.0,
+       "below_lowest": "the roll gap gives no state: hitchcock: slab/Hitchcock bite domain requires exit thickness >= 2e-05 m; mattress: Coulomb shear mu*p reaches 1.01 x th",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   }
+  ],
+  "describe_solves": 197,
+  "describe_cpu_s": 9.516929001999983,
+  "friction_levels": [],
+  "own_route": [
+   {
+    "label": "S1 0.260->0.135 mm (assumed stock route)",
+    "reduction": 0.4807692307692307,
+    "model": "hitchcock",
+    "force_n": 851149.7983244208,
+    "exit_temperature_k": 327.92191473944587,
+    "motor_power_w": 243412.1072051709,
+    "outside": [
+     "[E] entry_reel_tension_n.maximum",
+     "[E] exit_reel_tension_n.maximum",
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "S2 0.135->0.085 mm (assumed stock route)",
+    "reduction": 0.37037037037037035,
+    "model": "hitchcock",
+    "force_n": 734729.7673856566,
+    "exit_temperature_k": 324.69832286482296,
+    "motor_power_w": 131257.98502449004,
+    "outside": [
+     "[E] entry_reel_tension_n.maximum",
+     "[E] exit_reel_tension_n.maximum"
+    ]
+   },
+   {
+    "label": "S3 0.085->0.050 mm (assumed stock route)",
+    "reduction": 0.4117647058823529,
+    "model": "hitchcock",
+    "force_n": 883733.6616793189,
+    "exit_temperature_k": 330.2615167898735,
+    "motor_power_w": 126963.09182536804,
+    "outside": [
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1150325.599127737,
+    "exit_temperature_k": 333.4311536186437,
+    "motor_power_w": 102498.81427848352,
+    "outside": [
+     "[E] exit_reel_tension_n.minimum"
+    ]
+   },
+   {
+    "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1843256.8799036415,
+    "exit_temperature_k": 339.21281022415366,
+    "motor_power_w": 61317.126502062696,
+    "outside": [
+     "[E] exit_reel_tension_n.minimum"
+    ]
+   }
+  ],
+  "cpu_s": 168.173147116,
+  "wall_s": 169.85362935066223,
+  "solves_main_search_object": 2023,
+  "solve_cpu_s_main_search_object": 167.03652584999895
+ },
+ "mill_data_12um": {
+  "scenario": "band_diagnosis_mill_data.json",
+  "stock_m": 0.00026,
+  "target_m": 1.2e-05,
+  "checkpoints_m": [],
+  "greedy": {
+   "status": "REACHED",
+   "passes": [
+    {
+     "entry_m": 0.00026,
+     "exit_m": 0.000104,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 0.000104,
+     "exit_m": 4.16e-05,
+     "binds": "the reduction rule (at most 0.60)"
+    },
+    {
+     "entry_m": 4.16e-05,
+     "exit_m": 1.910974270833333e-05,
+     "binds": "[P] strip exit temperature (coil limit)"
+    },
+    {
+     "entry_m": 1.910974270833333e-05,
+     "exit_m": 1.2e-05,
+     "binds": "the target gauge"
+    }
+   ],
+   "solves": 38,
+   "cpu_s": 0.8737191210000219
+  },
+  "grid": {
+   "E+P": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00011064199202797446,
+     4.7083270768916785e-05,
+     2.182320836158759e-05,
+     1.2e-05
+    ],
+    "marks_outside": 4,
+    "smallest_margin_fraction": 0.05863596626992092,
+    "grid_steps": 36,
+    "grid_points": 37,
+    "edges_tried": 564,
+    "solves_added": 461,
+    "cpu_s_added": 41.8037960449999,
+    "proposal": {
+     "split": "the grid route (equal reductions outside a blocking limit: [(25.89, 12.0, ['[P] strip exit temperature (coil limit)'])])",
+     "gauges_m": [
+      0.00026,
+      0.00011064199202797446,
+      4.7083270768916785e-05,
+      2.182320836158759e-05,
+      1.2e-05
+     ],
+     "marks_outside": 4,
+     "smallest_margin_fraction": 0.05863596626992092
+    }
+   },
+   "E+P+M": {
+    "status": "REACHED",
+    "passes": 4,
+    "gauges_m": [
+     0.00026,
+     0.00011064199202797446,
+     4.7083270768916785e-05,
+     2.182320836158759e-05,
+     1.2e-05
+    ],
+    "marks_outside": 4,
+    "smallest_margin_fraction": 0.048155422751554745,
+    "grid_steps": 36,
+    "grid_points": 37,
+    "edges_tried": 564,
+    "solves_added": 0,
+    "cpu_s_added": 0.004043497999987267,
+    "proposal": {
+     "split": "the grid route (equal reductions outside a blocking limit: [(25.89, 12.0, ['[P] strip exit temperature (coil limit)'])])",
+     "gauges_m": [
+      0.00026,
+      0.00011064199202797446,
+      4.7083270768916785e-05,
+      2.182320836158759e-05,
+      1.2e-05
+     ],
+     "marks_outside": 4,
+     "smallest_margin_fraction": 0.048155422751554745
+    }
+   },
+   "E+P+M+H": {
+    "status": "NOT_REACHED",
+    "passes": null,
+    "grid_steps": 72,
+    "grid_points": 73,
+    "edges_tried": 9344,
+    "retried_from_steps": 36,
+    "solves_added": 1605,
+    "cpu_s_added": 138.92895742899987,
+    "proposal": null
+   }
+  },
+  "proposal_rows": [
+   {
+    "pass": 1,
+    "entry_m": 0.00026,
+    "exit_m": 0.00011064199202797446,
+    "reduction": 0.5744538768154828,
+    "model": "hitchcock",
+    "force_n": 1139583.1373687787,
+    "force_per_width_n_m": 949652.6144739822,
+    "motor_power_w": 309163.4292429971,
+    "exit_temperature_k": 335.7719262417511,
+    "src": {
+     "entry_thickness_m": 0.00026,
+     "exit_thickness_m": 0.00011064199202797446,
+     "mean_flow_stress_pa": 154301015.34428868,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 13958333.319375003,
+     "exit_tension_pa": 18716522.482159536,
+     "exit_speed_m_s": 9.5
+    },
+    "tension_moved": [
+     {
+      "side": "entry",
+      "rule_pa": 30860203.068857737,
+      "used_pa": 13958333.319375003,
+      "reel_end": "maximum",
+      "reel_force_n": 4354.999995645,
+      "share_of_flow_stress": 0.0904617075152102
+     },
+     {
+      "side": "exit",
+      "rule_pa": 35489233.5291864,
+      "used_pa": 18716522.482159536,
+      "reel_end": "maximum",
+      "reel_force_n": 2484.999997515,
+      "share_of_flow_stress": 0.1212987642394818
+     }
+    ],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1139583.1373687787,
+      "limit": 5970000.0,
+      "margin_fraction": 0.8091150523670387,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 309163.4292429971,
+      "limit": 650000.0,
+      "margin_fraction": 0.5243639550107737,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 8.906888499496397,
+      "limit": 25.0,
+      "margin_fraction": 0.6437244600201442,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 4354.999995645,
+      "limit": 1125.0,
+      "margin_fraction": 2.87111110724,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 4354.999995645,
+      "limit": 4355.0,
+      "margin_fraction": 9.999999709787697e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 2484.999997515,
+      "limit": 1875.0,
+      "margin_fraction": 0.32533333200799996,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 2484.999997515,
+      "limit": 2485.0,
+      "margin_fraction": 1.0000000384208039e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 335.7719262417511,
+      "limit": 353.15,
+      "margin_k": 17.37807375824889,
+      "margin_fraction": 0.4344518439562222,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.5744538768154828,
+      "limit": 0.4,
+      "margin_fraction": -0.43613469203870686,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 9.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 19.97265625,
+       "binds": "[E] motor_power_w.power_curve",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        9.5,
+        10.0,
+        13.0,
+        16.0,
+        20.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 23.330078125,
+       "binds": "[E] motor_power_w.power_curve",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 2,
+    "entry_m": 0.00011064199202797446,
+    "exit_m": 4.7083270768916785e-05,
+    "reduction": 0.5744538768154828,
+    "model": "hitchcock",
+    "force_n": 1208813.9301059328,
+    "force_per_width_n_m": 1007344.941754944,
+    "motor_power_w": 225099.2185392129,
+    "exit_temperature_k": 345.0607415886919,
+    "src": {
+     "entry_thickness_m": 0.00011064199202797446,
+     "exit_thickness_m": 4.7083270768916785e-05,
+     "mean_flow_stress_pa": 168823640.69171914,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 32800988.092476774,
+     "exit_tension_pa": 38829437.3590954,
+     "exit_speed_m_s": 11.5
+    },
+    "tension_moved": [
+     {
+      "side": "entry",
+      "rule_pa": 33764728.13834383,
+      "used_pa": 32800988.092476774,
+      "reel_end": "maximum",
+      "reel_force_n": 4354.999995645,
+      "share_of_flow_stress": 0.19429143903117874
+     }
+    ],
+    "reduction_headroom": 0.6,
+    "headroom_ends_with": "the reduction rule (at most 0.60)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1208813.9301059328,
+      "limit": 5970000.0,
+      "margin_fraction": 0.797518604672373,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 225099.2185392129,
+      "limit": 650000.0,
+      "margin_fraction": 0.6536935099396725,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 10.189405014482048,
+      "limit": 25.0,
+      "margin_fraction": 0.5924237994207181,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 4354.999995645,
+      "limit": 1125.0,
+      "margin_fraction": 2.87111110724,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 4354.999995645,
+      "limit": 4355.0,
+      "margin_fraction": 9.999999709787697e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 2193.860295579578,
+      "limit": 1875.0,
+      "margin_fraction": 0.17005882430910838,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 2193.860295579578,
+      "limit": 2485.0,
+      "margin_fraction": 0.1171588347768297,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 345.0607415886919,
+      "limit": 353.15,
+      "margin_k": 8.089258411308094,
+      "margin_fraction": 0.20223146028270236,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.5744538768154828,
+      "limit": 0.4,
+      "margin_fraction": -0.43613469203870686,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 11.5,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        11.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 28.212890625,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        11.5,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 25.4248046875,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 3.0,
+       "below_lowest": "[P] strip exit temperature (coil limit)",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 3,
+    "entry_m": 4.7083270768916785e-05,
+    "exit_m": 2.182320836158759e-05,
+    "reduction": 0.5364976135856149,
+    "model": "experimental_mattress",
+    "force_n": 1737533.951920875,
+    "force_per_width_n_m": 1447944.9599340626,
+    "motor_power_w": 129394.92073780918,
+    "exit_temperature_k": 350.80456134920314,
+    "src": {
+     "entry_thickness_m": 4.7083270768916785e-05,
+     "exit_thickness_m": 2.182320836158759e-05,
+     "mean_flow_stress_pa": 178827398.08290327,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 35765479.61658066,
+     "exit_tension_pa": 71598088.405404,
+     "exit_speed_m_s": 13.0
+    },
+    "tension_moved": [
+     {
+      "side": "exit",
+      "rule_pa": 41130301.559067756,
+      "used_pa": 71598088.405404,
+      "reel_end": "minimum",
+      "reel_force_n": 1875.0000018750002,
+      "share_of_flow_stress": 0.40037538527631866
+     }
+    ],
+    "reduction_headroom": 0.5517941080729167,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1737533.951920875,
+      "limit": 5970000.0,
+      "margin_fraction": 0.708955786947927,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 129394.92073780918,
+      "limit": 650000.0,
+      "margin_fraction": 0.8009308911726013,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 9.185746086962384,
+      "limit": 25.0,
+      "margin_fraction": 0.6325701565215046,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 2020.7469131611692,
+      "limit": 1125.0,
+      "margin_fraction": 0.7962194783654838,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 2020.7469131611692,
+      "limit": 4355.0,
+      "margin_fraction": 0.5359938201696511,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 1875.0000018750002,
+      "limit": 1875.0,
+      "margin_fraction": 1.0000000960038353e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 1875.0000018750002,
+      "limit": 2485.0,
+      "margin_fraction": 0.24547283626760555,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 350.80456134920314,
+      "limit": 353.15,
+      "margin_k": 2.3454386507968366,
+      "margin_fraction": 0.05863596626992092,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.5364976135856149,
+      "limit": 0.4,
+      "margin_fraction": -0.34124403396403713,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 13.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 35.380859375,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        13.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 27.4072265625,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 13.0,
+       "below_lowest": "[P] strip exit temperature (coil limit)",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   },
+   {
+    "pass": 4,
+    "entry_m": 2.182320836158759e-05,
+    "exit_m": 1.2e-05,
+    "reduction": 0.4501266815963706,
+    "model": "experimental_mattress",
+    "force_n": 1212908.966794291,
+    "force_per_width_n_m": 1010757.4723285759,
+    "motor_power_w": 39872.38125318514,
+    "exit_temperature_k": 346.11749947249604,
+    "src": {
+     "entry_thickness_m": 2.182320836158759e-05,
+     "exit_thickness_m": 1.2e-05,
+     "mean_flow_stress_pa": 185000000.0,
+     "friction_coefficient": 0.03,
+     "entry_tension_pa": 42958853.043242395,
+     "exit_tension_pa": 130208333.46354169,
+     "exit_speed_m_s": 10.0
+    },
+    "tension_moved": [
+     {
+      "side": "entry",
+      "rule_pa": 37000000.0,
+      "used_pa": 42958853.043242395,
+      "reel_end": "minimum",
+      "reel_force_n": 1125.000001125,
+      "share_of_flow_stress": 0.2322100164499589
+     },
+     {
+      "side": "exit",
+      "rule_pa": 42550000.0,
+      "used_pa": 130208333.46354169,
+      "reel_end": "minimum",
+      "reel_force_n": 1875.0000018750004,
+      "share_of_flow_stress": 0.7038288295326578
+     }
+    ],
+    "reduction_headroom": 0.5108193359375,
+    "headroom_ends_with": "[P] strip exit temperature (coil limit)",
+    "checks": [
+     {
+      "tier": "E",
+      "name": "separating_force_n.maximum",
+      "value": 1212908.966794291,
+      "limit": 5970000.0,
+      "margin_fraction": 0.7968326688786781,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "motor_power_w.power_curve",
+      "value": 39872.38125318514,
+      "limit": 650000.0,
+      "margin_fraction": 0.9386578749950999,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "roll_surface_speed_m_s.maximum",
+      "value": 6.539014177902088,
+      "limit": 25.0,
+      "margin_fraction": 0.7384394328839164,
+      "within": true,
+      "set_by_rule": false
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.minimum",
+      "value": 1125.000001125,
+      "limit": 1125.0,
+      "margin_fraction": 9.999999343158884e-10,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "entry_reel_tension_n.maximum",
+      "value": 1125.000001125,
+      "limit": 4355.0,
+      "margin_fraction": 0.7416762339552239,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.minimum",
+      "value": 1875.0000018750004,
+      "limit": 1875.0,
+      "margin_fraction": 1.0000002172697957e-09,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "E",
+      "name": "exit_reel_tension_n.maximum",
+      "value": 1875.0000018750004,
+      "limit": 2485.0,
+      "margin_fraction": 0.24547283626760547,
+      "within": true,
+      "set_by_rule": true
+     },
+     {
+      "tier": "P",
+      "name": "strip exit temperature (coil limit)",
+      "value": 346.11749947249604,
+      "limit": 353.15,
+      "margin_k": 7.032500527503942,
+      "margin_fraction": 0.17581251318759855,
+      "within": true
+     },
+     {
+      "tier": "M",
+      "name": "force per width in the reported range",
+      "value": 1010757.4723285759,
+      "limit": [
+       900000.0,
+       2300000.0
+      ],
+      "margin_fraction": 0.048155422751554745,
+      "within": true
+     },
+     {
+      "tier": "H",
+      "name": "reduction against the herringbone band",
+      "value": 0.4501266815963706,
+      "limit": 0.4,
+      "margin_fraction": -0.12531670399092643,
+      "within": false
+     }
+    ],
+    "speed_window": {
+     "reference_speed_m_s": 10.0,
+     "ends": {
+      "friction_held": {
+       "grid_within_m_s": [
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 38.2275390625,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 0.3,
+       "below_lowest": "the grid starts here",
+       "friction_at_reference": 0.03
+      },
+      "placeholder_law": {
+       "grid_within_m_s": [
+        6.0,
+        8.0,
+        10.0,
+        10.0,
+        13.0,
+        16.0,
+        20.0,
+        25.0
+       ],
+       "status": "FOUND",
+       "highest_m_s": 28.0810546875,
+       "binds": "[E] roll_surface_speed_m_s.maximum",
+       "lowest_on_grid_m_s": 6.0,
+       "below_lowest": "[P] strip exit temperature (coil limit)",
+       "friction_at_reference": 0.03
+      }
+     }
+    }
+   }
+  ],
+  "describe_solves": 198,
+  "describe_cpu_s": 10.760534221999933,
+  "friction_levels": [],
+  "own_route": [
+   {
+    "label": "S1 0.260->0.135 mm (assumed stock route)",
+    "reduction": 0.4807692307692307,
+    "model": "hitchcock",
+    "force_n": 851149.7983244208,
+    "exit_temperature_k": 327.92191473944587,
+    "motor_power_w": 243412.1072051709,
+    "outside": [
+     "[E] entry_reel_tension_n.maximum",
+     "[E] exit_reel_tension_n.maximum",
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "S2 0.135->0.085 mm (assumed stock route)",
+    "reduction": 0.37037037037037035,
+    "model": "hitchcock",
+    "force_n": 734729.7673856566,
+    "exit_temperature_k": 324.69832286482296,
+    "motor_power_w": 131257.98502449004,
+    "outside": [
+     "[E] entry_reel_tension_n.maximum",
+     "[E] exit_reel_tension_n.maximum"
+    ]
+   },
+   {
+    "label": "S3 0.085->0.050 mm (assumed stock route)",
+    "reduction": 0.4117647058823529,
+    "model": "hitchcock",
+    "force_n": 883733.6616793189,
+    "exit_temperature_k": 330.2615167898735,
+    "motor_power_w": 126963.09182536804,
+    "outside": [
+     "[H] reduction against the herringbone band"
+    ]
+   },
+   {
+    "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1150325.599127737,
+    "exit_temperature_k": 333.4311536186437,
+    "motor_power_w": 102498.81427848352,
+    "outside": [
+     "[E] exit_reel_tension_n.minimum"
+    ]
+   },
+   {
+    "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+    "reduction": 0.4,
+    "model": "experimental_mattress",
+    "force_n": 1843256.8799036415,
+    "exit_temperature_k": 339.21281022415366,
+    "motor_power_w": 61317.126502062696,
+    "outside": [
+     "[E] exit_reel_tension_n.minimum"
+    ]
+   }
+  ],
+  "cpu_s": 192.9942120190001,
+  "wall_s": 194.83715748786926,
+  "solves_main_search_object": 2302,
+  "solve_cpu_s_main_search_object": 191.77896259500199
+ },
+ "mill_data_reel_minimum_reported_only": {
+  "status": "REACHED",
+  "passes": 4,
+  "gauges_um": [
+   260.0,
+   114.98,
+   54.76,
+   30.25,
+   18.0
+  ],
+  "smallest_margin_fraction": 0.33150489237695807
+ }
+}

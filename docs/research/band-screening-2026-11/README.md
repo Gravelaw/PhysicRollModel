@@ -3,9 +3,11 @@
 These are the research reports written for the band screening work: the nine literature reports
 of the first round, and the later research notes and reports listed in the table below (the
 equations and constants the gap reports cite, roll grinding, spray nozzles, the Phase 3 research
-and the two Phase 4 reports, literature side and repository side), fifteen in all. They are kept as they were delivered: only file
-names in cross-references were changed when they were moved here. They are working research
-notes, not maintained documents. Where a later check corrected a statement,
+and the two Phase 4 reports, literature side and repository side, the two product-requirements
+reports, the coil transitions, the aluminium friction-against-speed data, what else the tool
+could simulate and final gauges of 4 to 8 µm), twenty-one in all. They are kept as they were
+delivered: only file names in cross-references were changed when they were moved here. They are
+working research notes, not maintained documents. Where a later check corrected a statement,
 the maintained documents below carry the correction and the report does not.
 
 Maintained documents built from these reports:
@@ -39,6 +41,8 @@ Maintained documents built from these reports:
 | [product-requirements-strip.md](product-requirements-strip.md) (2026-11-25) | The same for the 8 thin strip products (fin stock, brazing sheet, litho sheet, can stock, closure sheet, transformer strip) | `PQS` |
 | [transitions-models-and-open-data.md](transitions-models-and-open-data.md) (2026-11-25) | Threading, acceleration, deceleration and tail-out: which published equations are complete enough to code, which open data exist to check them (one steel pilot-mill table for the steady speed effect; no time series through a ramp), a judgement per phase, and the plant measurements that would close the gap | `TR` |
 | [aluminium-friction-speed-data.md](aluminium-friction-speed-data.md) (2026-11-30) | Friction against rolling speed for aluminium: what is openly readable (one laboratory speed series on thick strip, read off figures; friction against an oil-film measure from a 1968 paper; thin-oil laboratory cases), what the sources say together about the form, level and speed scale of the law, an estimate for foil in kerosene, and the paywalled sources that would settle it | `AS` |
+| [what-else-to-simulate.md](what-else-to-simulate.md) (2026-12-05) | What the tool could simulate after the recipe, ranked by value to a foil plant per unit of work: mill set-up beyond the recipe (roll and coolant plan, cambers, presets, doubled pass, two mills), defects class by class (published model, rule only or nothing; what the tool has today), optimisation of the present mill settings (how published optimisers pose it; inside the model against calibrate first), replay and calibration from a coil log, energy, roll life, downstream steps, and what is not worth building | `WE` |
+| [thin-foil-4-to-8-micron.md](thin-foil-4-to-8-micron.md) (2026-12-05) | Final gauges of 4 to 8 µm: which products they are and what each is rejected on (converter, aseptic-carton, cigarette-liner and plain capacitor foil, all finished doubled; thin battery collector foil at 8 µm, single sheet); what the code does there today, by reading and by run (no roll gap below 8 µm; the default foil model refuses a realistic 8 µm pass; the doubled pass marked and not modelled; a table per part); what is published (set-ups of single-sheet and doubled passes with force and tensions, foil roll-gap models and their stated validity, minimum gauge, pack rolling, pinholes against gauge, gauge measurement) and what is not; a ranked build list with the questions for the owner | `TF` |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.

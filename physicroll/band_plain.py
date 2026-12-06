@@ -80,7 +80,10 @@ from . import band_width as bw
 from . import mill_limits as mlim
 from . import band_roll_stack as brs
 from . import spray_rows as bsr
+from . import recipe_record as rrec
 from . import recipe_rules as rrules
+from . import recipe_search as rsearch
+from . import reject_register as rreg
 from . import roll_thermal as rt
 from . import band_report as breport
 from . import setup_check as scheck
@@ -2092,6 +2095,171 @@ if len(QUESTION_BY_ID) != len(QUESTIONS):
     raise RuntimeError('duplicate question id')
 QUESTION_BY_KEY = {k: q for q in QUESTIONS for k in (q.key,) + q.also_keys}
 
+# SPEC27 package 7: "Propose passes for me" and "Your recipe values", on the set-up path only.
+# These questions are kept OUT of ``QUESTIONS`` (their own table, sent to the page apart): the
+# cause-finding path, its steps and every pinned count stay as they are, and nothing of the
+# recipe is ever asked there. Every answer is optional and stays "Don't know" (null); a default
+# of the pass search is stated in the help as the tool's choice, never as a mill value.
+RECIPE_CHOICE_GROUP = 'The route'
+RECIPE_CHOOSE_GROUP = 'How the tool chooses'
+RECIPE_VALUES_GROUP = 'Your recipe values'
+RECIPE_MODE_WORDS = {'mine': 'Use my passes',
+                     'propose': 'Propose passes for me (stock gauge to product gauge)'}
+RECIPE_SPLIT_WORDS = {'equal_reductions_else_margin': 'Equal reductions where the limits allow, '
+                                                      'else the largest smallest margin',
+                      'largest_smallest_margin': 'The largest smallest margin to the limits'}
+RECIPE_REEL_WORDS = {'move_tension': 'Move the tension onto the reel\'s limit and say so',
+                     'report_minimum': 'Keep the tension and only report it'}
+RECIPE_ORIGIN_WORDS = {'measured': 'Measured or read from the recipe sheet',
+                       'estimated': 'Estimated'}
+RECIPE_ROUTE_WORDING = 'Your passes (optional: the tool compares them with its proposal)'
+_PROPOSE = ('recipe_mode', ('propose',))
+
+
+def _rq(id_, step, group, key, kind, wording, help_, **kw):
+    kw.setdefault('unknown', 'null')
+    return _q(id_, step, group, key, kind, wording, help_, **kw)
+
+
+RECIPE_INPUT_QUESTIONS = (
+    _rq('recipe_mode', 'rolling', RECIPE_CHOICE_GROUP, 'setup_check.recipe.mode', 'choice',
+        'Where the passes come from',
+        '"Use my passes": the tool checks the route you enter, as before. "Propose passes for '
+        'me": the tool proposes the passes from the stock gauge to the product gauge within the '
+        'limits it knows of, checks them as a route, and compares them with your passes where '
+        'you enter them. A proposal takes longer to run.',
+        choices=_choices(('mine', 'propose'), RECIPE_MODE_WORDS)),
+    _rq('recipe_stock', 'rolling', RECIPE_CHOICE_GROUP, 'setup_check.recipe.stock_thickness_m',
+        'number', 'Stock gauge',
+        'The gauge of the coil that enters the first pass. "Don\'t know": the entry gauge of '
+        'the first of your passes, when you enter them.', unit='um', lo_si=1e-9, hi_si=0.01,
+        show_if=_PROPOSE),
+    _rq('recipe_product_gauge', 'rolling', RECIPE_CHOICE_GROUP,
+        'setup_check.recipe.final_thickness_m', 'number', 'Product gauge',
+        'The gauge the last pass makes. Filled in from the product you chose (its typical '
+        'final gauge in the catalogue); change it to your order\'s gauge. When the last pass is '
+        'rolled doubled, the tool proposes the passes up to the gauge before doubling and takes '
+        'the doubled pass from your passes.', unit='um', lo_si=8e-6, hi_si=0.01,
+        show_if=_PROPOSE),
+    _rq('recipe_transfer', 'rolling', RECIPE_CHOICE_GROUP,
+        'setup_check.recipe.transfer_thickness_m', 'numbers',
+        'Transfer gauges, if your mill has one',
+        'A gauge the coil must pass through, for example where it goes from one mill to the '
+        'next. Up to four, each between the stock and the product gauge. "Don\'t know": none.',
+        unit='um', unknown='empty', show_if=_PROPOSE),
+)
+RECIPE_CHOOSE_QUESTIONS = (
+    _rq('recipe_max_reduction', 'rolling', RECIPE_CHOOSE_GROUP,
+        'setup_check.recipe.max_reduction', 'number', 'Largest reduction in one pass',
+        '"Don\'t know": the tool\'s choice, 60 %, the per-pass largest of two published mill '
+        'listings. It is not your mill\'s value; enter yours if you have one (5 to 65 %).',
+        unit='percent', lo_si=0.05, hi_si=0.65, show_if=_PROPOSE),
+    _rq('recipe_split', 'rolling', RECIPE_CHOOSE_GROUP, 'setup_check.recipe.split', 'choice',
+        'How the reduction is split among the passes',
+        'Among the routes with the fewest passes. "Don\'t know": the tool\'s choice, equal '
+        'reductions where every pass stays within the limits that block, else the route that '
+        'keeps the largest smallest margin to them.',
+        choices=_choices(rsearch.SPLITS, RECIPE_SPLIT_WORDS), show_if=_PROPOSE),
+    _rq('recipe_reel_range', 'rolling', RECIPE_CHOOSE_GROUP, 'setup_check.recipe.reel_range',
+        'choice', 'When a tension falls outside the reel\'s range',
+        'The reel\'s range is the one you enter for the reels in Your mill. "Don\'t know": the '
+        'tool\'s choice, the tension is moved onto the reel\'s limit and the result says so.',
+        choices=_choices(rsearch.REEL_RANGES, RECIPE_REEL_WORDS),
+        show_if=_PROPOSE),
+    _rq('recipe_block_model_range', 'rolling', RECIPE_CHOOSE_GROUP,
+        'setup_check.recipe.blocking', 'yesno',
+        'Let the roll-gap model\'s range stop a pass',
+        'Your mill\'s limits and the product\'s published limits always stop a pass. "Don\'t '
+        'know" or No: the tool\'s choice, a pass outside the roll-gap model\'s range is marked, '
+        'not stopped.', show_if=_PROPOSE),
+    _rq('recipe_block_herringbone', 'rolling', RECIPE_CHOOSE_GROUP,
+        'setup_check.recipe.blocking', 'yesno',
+        'Let the herringbone band stop a pass',
+        '"Don\'t know" or No: the tool\'s choice, a pass above the published herringbone band '
+        '(a screen for hard aluminium-magnesium alloys) is marked, not stopped. Yes usually '
+        'needs more passes.', show_if=_PROPOSE),
+)
+# "Your recipe values": the cells a plant has on its recipe sheet (SPEC27 package 5's plant
+# cells, the pass being the last pass followed along the coil): (id, state, quantity id, unit,
+# wording, help)
+# the sign of a bending force, as the bending questions of "Your mill" say it
+RV_BENDING_SIGN = (' Per chock; positive opens the roll gap at the barrel ends, negative closes '
+                   'it.')
+RECIPE_PLANT_CELLS = (
+    ('rv_thread_speed', 'threading', 'thread_speed', 'm_min', 'Thread speed',
+     'The exit strip speed while the head is threaded.'),
+    ('rv_wraps_before_tension', 'tension_on', 'wraps_before_tension', 'count',
+     'Wraps on the rewind before tension',
+     'The tool has no model of it: your value is shown, not compared.'),
+    ('rv_ramp_up_rate', 'ramp_up', 'ramp_rate.rate_m_s2', 'm_s2', 'Speed-up rate',
+     'The acceleration of the exit strip from thread speed to the run speed.'),
+    ('rv_ramp_down_rate', 'ramp_down', 'ramp_rate.rate_m_s2', 'm_s2', 'Slow-down rate',
+     'The deceleration of the exit strip from the run speed to the tail speed.'),
+    ('rv_trigger_radius', 'slow_down', 'trigger_radius', 'mm_dia',
+     'Entry coil diameter at the slow-down trigger',
+     'The diameter of the entry coil when the mill starts to slow down.'),
+    ('rv_tail_speed', 'tail', 'tail_speed_length.speed_m_s', 'm_min', 'Tail speed',
+     'The exit strip speed while the end of the coil runs out.'),
+    ('rv_heel_wraps', 'heel', 'heel_wraps', 'count', 'Wraps left on the entry spool',
+     'The wraps of the entry coil left on its spool, not rolled.'),
+    ('rv_screw_threading', 'threading', 'screw_move', 'um', 'Screw move at threading',
+     'The screw position at threading against its run position (negative: closed further).'),
+    ('rv_screw_run', 'reach_run', 'screw_move', 'um', 'Screw move at the run speed',
+     'The screw position when the run speed is reached, against its run position.'),
+    ('rv_bending_threading', 'threading', 'bending_cold', 'kn_per_chock',
+     'Bending at threading', 'The work-roll bending force set while threading.' + RV_BENDING_SIGN),
+    ('rv_bending_ramp_up', 'ramp_up', 'bending_cold', 'kn_per_chock',
+     'Bending at the end of speeding up',
+     'The work-roll bending force when the run speed is reached.' + RV_BENDING_SIGN),
+    ('rv_bending_run', 'run', 'bending_hot', 'kn_per_chock', 'Bending in the run',
+     'The work-roll bending force at the run speed, rolls warm.' + RV_BENDING_SIGN),
+    ('rv_bending_slow_down', 'slow_down', 'bending_hot', 'kn_per_chock',
+     'Bending at the slow-down trigger',
+     'The work-roll bending force when the mill starts to slow down.' + RV_BENDING_SIGN),
+)
+RECIPE_PLANT_BY_ID = {c[0]: c for c in RECIPE_PLANT_CELLS}
+RECIPE_PLANT_UNIT = {'m_min': 'm/s', 'count': 'wraps', 'm_s2': 'm/s²', 'mm_dia': 'm', 'um': 'm',
+                     'kn_per_chock': 'N per chock'}
+RECIPE_VALUE_QUESTIONS = tuple(
+    _rq(i, 'mill', RECIPE_VALUES_GROUP, f'setup_check.recipe.plant.cells.{st}.{qid}', 'number',
+        w, h + ' Leave it at "Don\'t know" when you have no value: nothing is filled in for you.',
+        unit=u, lo_si=(None if u in ('um', 'kn_per_chock') else 0), hi_si=None)
+    for i, st, qid, u, w, h in RECIPE_PLANT_CELLS) + (
+    _rq('rv_origin', 'mill', RECIPE_VALUES_GROUP, 'setup_check.recipe.plant.provenance',
+        'choice', 'Where these values come from',
+        'Measured on the mill or read from its recipe sheet, or estimated. "Don\'t know": the '
+        'values are marked estimated.',
+        choices=_choices(('measured', 'estimated'), RECIPE_ORIGIN_WORDS)),
+)
+RECIPE_QUESTIONS = tuple(q.validate() for q in RECIPE_INPUT_QUESTIONS + RECIPE_CHOOSE_QUESTIONS
+                         + RECIPE_VALUE_QUESTIONS)
+RECIPE_QUESTION_BY_ID = {q.id: q for q in RECIPE_QUESTIONS}
+if set(RECIPE_QUESTION_BY_ID) & set(QUESTION_BY_ID) or \
+        len(RECIPE_QUESTION_BY_ID) != len(RECIPE_QUESTIONS):
+    raise RuntimeError('duplicate recipe question id')
+RECIPE_FOLDS = (
+    ('recipe_choose', RECIPE_CHOOSE_GROUP,
+     'How the tool picks the passes it proposes: the fewest passes within the limits that '
+     'block (your mill\'s limits and the product\'s published limits), each pass at most the '
+     'largest reduction, the reduction split among them, tensions moved onto a reel\'s limit '
+     'where needed. Each "Don\'t know" is the tool\'s own choice, stated in its help; none is '
+     'a value of your mill.',
+     tuple(q.id for q in RECIPE_CHOOSE_QUESTIONS)),
+    ('recipe_values', RECIPE_VALUES_GROUP,
+     'The values on your mill\'s recipe sheet for the last pass, state by state. Each is shown '
+     'beside the tool\'s value in "The recipe, state by state" (in "Along the coil", so fill '
+     'in "How a coil is run" too), with its window where the tool has one: a comparison, not a '
+     'verdict.',
+     ('rv_origin',) + tuple(c[0] for st in (s_ for s_, _, _ in rrec.STATES)
+                            for c in RECIPE_PLANT_CELLS if c[1] == st)),
+)
+# the fold "Your recipe values": one sub-heading per state, in the coil's order
+RECIPE_FOLD_SUBHEADINGS = {'recipe_values': tuple(
+    (rrec.STATE_WORDS[st][:1].upper() + rrec.STATE_WORDS[st][1:],
+     tuple(c[0] for c in RECIPE_PLANT_CELLS if c[1] == st))
+    for st in (s_ for s_, _, _ in rrec.STATES) if any(c[1] == st for c in RECIPE_PLANT_CELLS))}
+RECIPE_ORIGINS = ('product',)                # the product gauge filled in from the product
+
 # nullable sub-objects the form may create when the starting point has none:
 # path -> (plain name, required keys, defaults)
 APP_PROV = {'provenance': 'entered in the band app'}
@@ -2631,10 +2799,12 @@ def _norm_answers(answers):
     origins = answers.get('origins') or {}
     if not isinstance(values, dict) or not isinstance(origins, dict):
         raise ValueError('answers.values and answers.origins must be JSON objects')
-    unknown = sorted(set(values) - set(QUESTION_BY_ID))
+    unknown = sorted(set(values) - set(QUESTION_BY_ID) - set(RECIPE_QUESTION_BY_ID))
     if unknown:
         raise ValueError(f'unknown question ids: {", ".join(unknown)}')
     for k, v in origins.items():
+        if k in RECIPE_QUESTION_BY_ID and v in RECIPE_ORIGINS:
+            continue                    # SPEC27 package 7: the product gauge from the product
         if k not in QUESTION_BY_ID or v not in ORIGINS:
             raise ValueError(f'origin of {k!r} must be one of {ORIGINS}')
     own = answers.get('own_mill', False)
@@ -2773,6 +2943,7 @@ def case_from_answers(answers, preset):
     if (answers or {}).get('way_in') == 'setup':
         _setup_tidy(case, values)
         _coil_run_tidy(case)
+        _recipe_tidy(case, base, values, origins)       # SPEC27 package 7
     if (answers or {}).get('way_in') != 'setup' and sensitivity_asked(case):
         # SPEC24 package 10 review: a starting point (an opened case file, the set-up example)
         # that asks for the sensitivity run never runs it unannounced on the causes path either;
@@ -2844,6 +3015,8 @@ def case_from_answers(answers, preset):
     bd.validate_case(case)
     canonical_nozzles(case)                      # one set of nozzle marks, as the engine reads
     bd.validate_case(case)
+    if (answers or {}).get('way_in') == 'setup':
+        _recipe_doubled_check(bd.validate_case(copy.deepcopy(case)))     # SPEC27 A2
     return case
 
 
@@ -3098,6 +3271,277 @@ def _coil_run_tidy(case):
                 ml_[k] = None
 
 
+# ----------------------------------------------------------------------------- the recipe
+# SPEC27 package 7: the answers of "Propose passes for me" and "Your recipe values" <-> the
+# case's ``setup_check.recipe`` (set-up path only). Keys the app does not ask (a case file's
+# grid steps, friction levels, other plant cells) are kept as the starting point has them.
+RECIPE_FROM_PRODUCT = 'the product gauge filled in from the product'
+RECIPE_CHOOSE_KEYS = (('recipe_max_reduction', 'max_reduction'), ('recipe_split', 'split'),
+                      ('recipe_reel_range', 'reel_range'))
+RECIPE_BLOCKING = (('recipe_block_model_range', 'model_range'),
+                   ('recipe_block_herringbone', 'herringbone_band'))
+MAX_TRANSFERS_ASKED = 4
+
+
+def _recipe_cell_of(cells, st, qid):
+    return next((c for c in cells if isinstance(c, dict) and c.get('pass') == rrec.LAST
+                 and c.get('state') == st and c.get('quantity_id') == qid), None)
+
+
+def _recipe_cell_origin(c):
+    prov = (c or {}).get('provenance') or ''
+    for o in ('measured', 'estimated'):
+        if prov.endswith(f'({o})'):
+            return o
+    return None
+
+
+def _recipe_plant(values, base_rc, route):
+    """``setup_check.recipe.plant`` from the answers of "Your recipe values": the starting
+    point's cells the app does not ask are kept in their place; an asked cell answered with the
+    value it already had (and the same origin) keeps its own provenance."""
+    base_plant = base_rc.get('plant') if isinstance(base_rc.get('plant'), dict) else {}
+    base_cells = [c for c in base_plant.get('cells') or [] if isinstance(c, dict)]
+    origin = values.get('rv_origin')
+    prov = f'{APP_PROV["provenance"]} ({origin or "estimated"})'
+    asked = {(st, qid): i for i, st, qid, *_ in RECIPE_PLANT_CELLS}
+    answered = {}
+    for i, st, qid, u, *_ in RECIPE_PLANT_CELLS:
+        v = values.get(i)
+        if v is None:
+            continue
+        q = RECIPE_QUESTION_BY_ID[i]
+        old = _recipe_cell_of(base_cells, st, qid)
+        if old is not None and isinstance(old.get('value'), (int, float)) and \
+                answer_from_si(q, old['value']) == v and _recipe_cell_origin(old) in (None, origin):
+            answered[(st, qid)] = copy.deepcopy(old)
+        else:
+            answered[(st, qid)] = {'pass': rrec.LAST, 'state': st, 'quantity_id': qid,
+                                   'value': answer_to_si(q, v), 'unit': RECIPE_PLANT_UNIT[u],
+                                   'provenance': prov}
+    cells = []
+    for c in base_cells:
+        key = (c.get('state'), c.get('quantity_id'))
+        if c.get('pass') == rrec.LAST and key in asked:
+            if key in answered:
+                cells.append(answered.pop(key))
+        else:
+            cells.append(copy.deepcopy(c))
+    cells += [answered[k] for k in sorted(answered, key=lambda k: list(asked).index(k))]
+    if not cells and route is None:
+        return None
+    return {'route': route, 'cells': cells,
+            'provenance': base_plant.get('provenance') or APP_PROV['provenance']}
+
+
+def _recipe_tidy(case, base, values, origins):
+    """The case's ``setup_check.recipe`` from the answers of the set-up path. "Use my passes"
+    with no recipe value entered leaves the case as before (no recipe block); with recipe values
+    the passes are checked as entered and the values compared ("check_entered"). "Propose passes
+    for me" asks for a stock and a product gauge, each of which may come from the passes you
+    entered instead. Answers that hold no recipe question at all leave the starting point's."""
+    if not any(k in values for k in RECIPE_QUESTION_BY_ID):
+        return
+    sc_ = case['setup_check']
+    base_rc = (base.get('setup_check') or {}).get('recipe') if isinstance(
+        base.get('setup_check'), dict) else None
+    base_rc = base_rc if isinstance(base_rc, dict) else {}
+    propose = values.get('recipe_mode') == 'propose'
+    has_route = bool(case.get('schedule'))
+    if not propose:
+        keep = base_rc.get('mode', 'check_entered') == 'check_entered' and bool(base_rc)
+        base_route = (base_rc.get('plant') or {}).get('route') if keep else None
+        plant = _recipe_plant(values, base_rc if keep else
+                              {'plant': base_rc.get('plant')}, base_route)
+        if not keep and plant is None:
+            if sc_.get('recipe') is not None:
+                sc_['recipe'] = None
+            return
+        rc = copy.deepcopy(base_rc) if keep else {}
+        rc.update(mode='check_entered', provenance=rc.get('provenance') or APP_PROV['provenance'],
+                  plant=plant)
+        sc_['recipe'] = rc
+        return
+    rc = copy.deepcopy(base_rc) if base_rc.get('mode') == 'propose' else {}
+    rc['mode'] = 'propose'
+    prov = rc.get('provenance') or APP_PROV['provenance']
+    if origins.get('recipe_product_gauge') == 'product' and RECIPE_FROM_PRODUCT not in prov:
+        prov += '; ' + RECIPE_FROM_PRODUCT
+    elif origins.get('recipe_product_gauge') != 'product':
+        prov = prov.replace('; ' + RECIPE_FROM_PRODUCT, '')
+    rc['provenance'] = prov
+    g = {}
+    for qid in ('recipe_stock', 'recipe_product_gauge'):
+        v = values.get(qid)
+        g[qid] = None if v is None else answer_to_si(RECIPE_QUESTION_BY_ID[qid], v)
+    tv = values.get('recipe_transfer')
+    tr = [] if not tv else answer_to_si(RECIPE_QUESTION_BY_ID['recipe_transfer'], tv)
+    stock, final = g['recipe_stock'], g['recipe_product_gauge']
+    if stock is None and not has_route:
+        raise AnswerError('"Propose passes for me" needs the stock gauge, or your passes (the '
+                          'tool then starts from the entry gauge of the first).', 'recipe_stock')
+    if final is not None and not final > 8e-6:
+        raise AnswerError('The product gauge must be above 8 µm: the roll-gap models of the '
+                          'tool stop there.', 'recipe_product_gauge')
+    if stock is not None and final is not None and not final < stock:
+        raise AnswerError(f'The product gauge ({_um_words(final * 1e6)} µm) must be below the '
+                          f'stock gauge ({_um_words(stock * 1e6)} µm).', 'recipe_product_gauge')
+    if len(tr) > MAX_TRANSFERS_ASKED:
+        raise AnswerError(f'Enter at most {MAX_TRANSFERS_ASKED} transfer gauges.',
+                          'recipe_transfer')
+    lo, hi = final, stock
+    for x in tr:
+        if not x > 0 or (lo is not None and not x > lo) or (hi is not None and not x < hi):
+            raise AnswerError(f'Each transfer gauge must lie between the stock and the product '
+                              f'gauge ({_um_words(x * 1e6)} µm does not).', 'recipe_transfer')
+    rc.update(stock_thickness_m=stock, final_thickness_m=final, transfer_thickness_m=tr)
+    for qid, key in RECIPE_CHOOSE_KEYS:
+        v = values.get(qid)
+        if v is None:
+            # the search's own default: max_reduction null reads 0.60 (and the validated case
+            # keeps it so); split and reel_range take theirs only when absent, null is refused
+            if key != 'max_reduction':
+                rc.pop(key, None)
+            elif key in rc:
+                rc[key] = None
+        else:
+            rc[key] = answer_to_si(RECIPE_QUESTION_BY_ID[qid], v)
+    blocking = [key for qid, key in RECIPE_BLOCKING if values.get(qid) is True]
+    if blocking or 'blocking' in rc:
+        rc['blocking'] = blocking
+    rc['plant'] = _recipe_plant(values, base_rc, 'entered' if has_route else None)
+    sc_['recipe'] = rc
+
+
+def _recipe_doubled_check(case):
+    """SPEC27 A2 on the app's path: a product whose last pass is rolled doubled is proposed up
+    to the gauge before doubling, which only the passes you enter give (the tool does not model
+    the doubled pass); its product gauge is the exit gauge of that doubled pass."""
+    rc = (case.get('setup_check') or {}).get('recipe')
+    if not isinstance(rc, dict) or rc.get('mode') != 'propose':
+        return
+    pid = case['material'].get('product')
+    if not pid or rreg.last_pass_doubled(pid, case)[0] != 'yes':
+        return
+    passes = []
+    if case.get('schedule'):
+        passes, _, _ = scheck.route(case, case['setup_check'])
+    if not passes:
+        raise AnswerError(DOUBLED_ROUTE_TEXT, 'route')
+    h1 = passes[-1]['src']['exit_thickness_m']
+    fin = rc.get('final_thickness_m')
+    if fin is not None and not abs(fin - h1) <= 1e-9 * max(fin, h1):
+        raise AnswerError(f'The last pass of this product is rolled doubled: the product gauge is '
+                          f'the exit gauge of your doubled last pass, {_um_words(h1 * 1e6)} µm '
+                          f'(you entered {_um_words(fin * 1e6)} µm). Set it to that gauge or '
+                          'leave it to be filled in.', 'recipe_product_gauge')
+
+
+DOUBLED_ROUTE_TEXT = ('The last pass of this product is rolled doubled (two sheets in one roll '
+                      'gap). The tool does not model that pass, so it proposes the passes up to '
+                      'the gauge before doubling, which it takes from your passes: enter them '
+                      'under "' + RECIPE_ROUTE_WORDING + '", ending with the doubled pass.')
+
+
+def recipe_product_gauge(case):
+    """The product gauge the app fills in (origin "from the product"): the catalogue's typical
+    final gauge of the chosen product (``band_survey.survey_pass``: the last pass of a published
+    schedule, else the geometric middle of the published final-gauge span); for a product whose
+    last pass is rolled doubled (A2), the exit gauge of the doubled last pass of your route, or
+    nothing until the route is entered. Returns {'gauge_m', 'words'} or None."""
+    pid = case['material'].get('product')
+    if not pid:
+        return None
+    try:
+        if rreg.last_pass_doubled(pid, case)[0] == 'yes':
+            passes = []
+            if case.get('schedule'):
+                v = bd.validate_case(copy.deepcopy(case))
+                passes, _, _ = scheck.route(v, v['setup_check'])
+            if not passes:
+                return {'gauge_m': None, 'words': DOUBLED_ROUTE_TEXT}
+            h1 = passes[-1]['src']['exit_thickness_m']
+            return {'gauge_m': h1, 'words': f'{_um_words(h1 * 1e6)} µm, the exit gauge of your '
+                                             'doubled last pass (the product is rolled doubled)'}
+        p = bprod.product(pid)
+        sp = bsurvey.survey_pass(p)
+        fg = p.final_gauge_m
+        span = (f'{_um_words(fg.low * 1e6)} to {_um_words(fg.high * 1e6)} µm'
+                if fg is not None and fg.low is not None and fg.high is not None else '')
+        how = ('the last pass of a published schedule' if sp.get('schedule') else
+               'the middle of the catalogue\'s final gauges' + (f', {span}' if span else ''))
+        return {'gauge_m': sp['exit_thickness_m'],
+                'words': f'{_um_words(sp["exit_thickness_m"] * 1e6)} µm, the product\'s typical '
+                         f'final gauge in the catalogue ({how})'}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def _recipe_prefill(answers, case, notices):
+    """SPEC27 package 7 (O13, A2): with "Propose passes for me", a product gauge left at
+    "Don't know" or still the one filled in from the product is (re)filled from the product
+    (``recipe_product_gauge``), origin "from the product"; a value the person typed is theirs.
+    Said in a notice when the value changes."""
+    vals = answers.get('values') or {}
+    if answers.get('way_in') != 'setup' or vals.get('recipe_mode') != 'propose':
+        return
+    origins = answers.setdefault('origins', {})
+    if vals.get('recipe_product_gauge') is not None and \
+            origins.get('recipe_product_gauge') != 'product':
+        return
+    got = recipe_product_gauge(case)
+    if not got or got['gauge_m'] is None:
+        if origins.get('recipe_product_gauge') == 'product':
+            vals['recipe_product_gauge'] = None
+            origins.pop('recipe_product_gauge', None)
+        return
+    v = answer_from_si(RECIPE_QUESTION_BY_ID['recipe_product_gauge'], got['gauge_m'])
+    if vals.get('recipe_product_gauge') != v:
+        vals['recipe_product_gauge'] = v
+        notices.append({'question': 'recipe_product_gauge', 'kind': 'check',
+                        'text': f'Filled in from the product: {got["words"]}. Change it to your '
+                                'order\'s gauge if it differs.'})
+    origins['recipe_product_gauge'] = 'product'
+
+
+def _recipe_answers(case):
+    """(values, origins) of the recipe questions from a case (``answers_from_case``)."""
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    rc = sc_.get('recipe') if isinstance(sc_.get('recipe'), dict) else None
+    values = {q.id: None for q in RECIPE_QUESTIONS}
+    origins = {}
+    if rc is None:
+        return values, origins
+    propose = rc.get('mode') == 'propose'
+    values['recipe_mode'] = 'propose' if propose else 'mine'
+    if propose:
+        for qid, key in (('recipe_stock', 'stock_thickness_m'),
+                         ('recipe_product_gauge', 'final_thickness_m')):
+            values[qid] = answer_from_si(RECIPE_QUESTION_BY_ID[qid], rc.get(key))
+        tr = rc.get('transfer_thickness_m') or []
+        values['recipe_transfer'] = (answer_from_si(RECIPE_QUESTION_BY_ID['recipe_transfer'], tr)
+                                     if tr else None)
+        for qid, key in RECIPE_CHOOSE_KEYS:
+            values[qid] = answer_from_si(RECIPE_QUESTION_BY_ID[qid], rc.get(key))
+        for qid, key in RECIPE_BLOCKING:
+            values[qid] = True if key in (rc.get('blocking') or []) else None
+        if RECIPE_FROM_PRODUCT in (rc.get('provenance') or '') and \
+                values['recipe_product_gauge'] is not None:
+            origins['recipe_product_gauge'] = 'product'
+    plant = rc.get('plant') if isinstance(rc.get('plant'), dict) else {}
+    cells = plant.get('cells') or []
+    found = []
+    for i, st, qid, *_ in RECIPE_PLANT_CELLS:
+        c = _recipe_cell_of(cells, st, qid)
+        if c is not None and isinstance(c.get('value'), (int, float)) and \
+                not isinstance(c.get('value'), bool):
+            values[i] = answer_from_si(RECIPE_QUESTION_BY_ID[i], c['value'])
+            found.append(_recipe_cell_origin(c))
+    if found and len(set(found)) == 1 and found[0] is not None:
+        values['rv_origin'] = found[0]
+    return values, origins
+
+
 def _speed_law_tidy(case):
     """SPEC25 package 9: the keys of the other form of an entered speed law are left out (the
     page hides them); a law with no form and no coefficient is not described."""
@@ -3328,6 +3772,9 @@ def answers_from_case(case):
             origins[q.id] = noted.get(q.key, 'preset')
     _fold_nozzle_answers(case, values, origin)
     values['control_zone_size'] = _control_zone_size(case)
+    rv, ro = _recipe_answers(case)              # SPEC27 package 7: set-up path only
+    values.update(rv)
+    origins.update(ro)
     out = {'name': case.get('name'), 'own_mill': not case.get('synthetic', True),
            'values': values, 'origins': origins}
     if case['pass'].get(bproc.ESTIMATE_MARKER):           # SPEC26 review: only when set
@@ -3476,7 +3923,7 @@ def _check_sentence(q, text, values):
 
 def _plain_error(message, values=None):
     qid = question_for_error(message)
-    q = QUESTION_BY_ID.get(qid)
+    q = QUESTION_BY_ID.get(qid) or RECIPE_QUESTION_BY_ID.get(qid)
     text = str(message)
     if isinstance(message, AnswerError):
         return {'question': qid, 'step': q.step if q else None, 'text': text}
@@ -3652,6 +4099,8 @@ def reconcile_answers(answers, preset):
     probe.setdefault('values', {})
     for qid in NOZZLE_DEPENDENT + ('band_positions', 'incoming_ridges'):
         probe['values'][qid] = None                # geometry first, then what depends on it
+    if 'recipe_mode' in probe['values']:
+        probe['values']['recipe_mode'] = None      # SPEC27 package 7: the gauge is filled first
     try:
         case = case_from_answers(probe, preset)
     except (ValueError, TypeError, KeyError):
@@ -3659,6 +4108,7 @@ def reconcile_answers(answers, preset):
         return answers, setup_product_notice(answers, preset)
     out = copy.deepcopy(answers)
     vals = out.setdefault('values', {})
+    _recipe_prefill(out, case, notices)
     try:
         n_header = len(nozzle_layout(case)) if case.get('width_model') else None
         n_cover = _coverage_nozzle_count(case)
@@ -5112,6 +5562,16 @@ FLAGS = {
     'FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE': (
         'No published pinhole limit was found for this final gauge in at least one standard.',
         'Agree the pinhole limit with the customer; no limit is assumed.'),
+    # SPEC27 packages 2 and 3: the recipe's pass search (a screening proposal, not a set-up),
+    # then the set-up check of the proposed passes
+    'RECIPE_PROPOSED': (
+        'The tool proposed the passes from the stock gauge to the product gauge (to the gauge '
+        'before doubling where the last pass is doubled) and checked them.',
+        'Read the proposed passes and what binds each value; the set-up tables check the '
+        'proposed passes, the route you entered is compared at the search\'s level only.'),
+    'RECIPE_NOT_PROPOSED_NEEDS_INPUT': (
+        'No passes were proposed: an input the search needs is not entered.',
+        'Enter the inputs the recipe block names; nothing is assumed in their place.'),
     # SPEC24 package 4: the set-up check (a table of margins, not a verdict)
     'SET_UP_CHECKED': (
         'The set-up was checked against the product\'s published limits, pass by pass.',
@@ -5160,6 +5620,14 @@ FLAGS = {
 FLAG_FALLBACK = 'no plain description yet'
 
 GLOSSARY = {
+    # SPEC27 package 7: the recipe
+    'proposed pass': 'A pass the tool proposes from the stock gauge to the product gauge, within '
+                     'the limits it knows of; checked like a pass you enter, not a set-up for a '
+                     'mill.',
+    'what binds': 'What stops a pass from taking more reduction, a value or a tension: a limit '
+                  'of your mill, a published limit of the product or one of the tool\'s rules.',
+    'no model': 'The tool has no model for this value in this state, so it gives none; the '
+                'reason is with the value.',
     # SPEC26 package 3: the sheet roll-gap model named in the friction sentences
     'Hitchcock': 'The classic rule for how much the work roll flattens under the roll force; '
                  'the sheet roll-gap model uses it.',
@@ -8806,7 +9274,63 @@ def setup_input_model(case):
                                'the catalogue\'s classes of the product are used'},
            'product': pid, 'thickness_classes': classes}
     out.update(coil_run_input_model(case))
+    out.update(recipe_input_model(case))             # SPEC27 package 7
     return out
+
+
+# SPEC27 package 7 (L-APP-15): what "Propose passes for me" adds to a set-up run, measured once
+# through the engine's set-up path on the recipe worked example (the battery-foil route, 260 µm
+# stock to 18 µm, F2 followed along the coil; development machine, 4 cores; the detailed run
+# with the proposal overlapped a short test run of about 18 s, so it may read high): the search and the check of the proposed route against the same case run on the
+# entered route: quick 34.9 s -> 102.9 s, detailed 79.5 s -> 199.3 s (wall time, the sensitivity
+# run off). Said as an estimate on the run bar and the waiting view.
+RECIPE_ADDED_S = {'quick': 68, 'detailed': 120}  # [D, SPEC27: analyst choice] measured once
+
+
+def recipe_asked(case):
+    """Whether a case asks the tool to propose the passes (SPEC27 package 7)."""
+    sc_ = case.get('setup_check') if isinstance(case, dict) else None
+    rc = sc_.get('recipe') if isinstance(sc_, dict) else None
+    return isinstance(rc, dict) and rc.get('mode') == 'propose'
+
+
+def recipe_input_model(case):
+    """The one-line state of "How the tool chooses" and "Your recipe values" (from the BUILT
+    case), the product gauge the app fills in, and the ready line's words about a proposal."""
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    rc = sc_.get('recipe') if isinstance(sc_.get('recipe'), dict) else None
+    propose = rc is not None and rc.get('mode') == 'propose'
+    values, _ = _recipe_answers(case)
+    mine = [RECIPE_QUESTION_BY_ID[q].wording.lower() for q, _ in RECIPE_CHOOSE_KEYS + RECIPE_BLOCKING
+            if values.get(q) is not None]
+    choose = {'filled': bool(mine),
+              'summary': (f'{len(mine)} of your own: ' + '; '.join(mine) if mine else
+                          'the tool\'s own choices: at most 60 % per pass, equal reductions, a '
+                          'tension moved onto a reel\'s limit; the model\'s range and the '
+                          'herringbone band mark a pass, they do not stop it')}
+    n = sum(1 for q, *_ in RECIPE_PLANT_CELLS if values.get(q) is not None)
+    total = len(RECIPE_PLANT_CELLS)
+    cells = ((rc or {}).get('plant') or {}).get('cells') or [] if rc else []
+    other = len(cells) - n
+    origin = values.get('rv_origin') or 'estimated'
+    vals = {'filled': bool(n or other),
+            'summary': (f'{n} of {total} filled in ({origin})'
+                        + (f', and {other} more from the starting point' if other > 0 else '')
+                        + ': shown beside the tool\'s values in "Along the coil"'
+                        if n or other else 'not filled in: nothing is set beside the tool\'s '
+                                            'values')}
+    gauge = None
+    if propose or values.get('recipe_mode') == 'propose':
+        gauge = recipe_product_gauge(case)
+    ready, short = '', {}
+    if propose:
+        ready = ('It proposes the passes first, then checks them: on the worked example that '
+                 f'adds about {RECIPE_ADDED_S["quick"]} s to a quick run and about '
+                 f'{RECIPE_ADDED_S["detailed"]} s to a detailed one (measured once on the '
+                 'development machine; an estimate, not a promise).')
+        short = {k: f'Proposes the passes (about {v} s more).' for k, v in RECIPE_ADDED_S.items()}
+    return {'recipe_choose': choose, 'recipe_values': vals, 'recipe_propose': propose,
+            'recipe_gauge': gauge, 'recipe_ready': ready, 'recipe_ready_short': short}
 
 
 # SPEC25 package 9: what "Along the coil" adds to the table run, measured through the engine's
@@ -9099,6 +9623,110 @@ def pass_names(case):
     return names, codes
 
 
+def proposed_pass_names(result):
+    """({label: plain name}, {code: plain name}) of the passes a recipe proposed (SPEC27
+    package 7): '260 → 133 µm (proposed)', by the gauges of the search's own passes."""
+    rc = _rc_block(result) or {}
+    search = rc.get('search') or {}
+    by_pass = {p.get('pass'): p for p in search.get('passes') or []}
+    names, codes = {}, {}
+    for i, p in enumerate([p for p in rc.get('passes') or [] if p.get('proposed')], start=1):
+        lab = p.get('label')
+        sp = by_pass.get(i) or {}
+        g = gauge_words(sp.get('entry_thickness_m'), sp.get('exit_thickness_m'))
+        if not lab or not g:
+            continue
+        names[lab] = g + ' (proposed)'
+        code = lab.split()[0]
+        if PASS_CODE.fullmatch(code):
+            codes.setdefault(code, g + ' (proposed)')
+    return names, codes
+
+
+def _rename_proposed(obj, result):
+    """SPEC27 package 7: the set-up views with the proposed passes named by their gauges
+    ('35.1 → 18 µm (proposed)'), never by the search's short codes (P1, P2, ...)."""
+    names, codes = proposed_pass_names(result)
+    if not codes:
+        return obj
+    subs = []
+    gw = r'[\d.]+ ?→ ?[\d.]+ (?:mm|µm)'
+    for code, name in sorted(codes.items(), key=lambda x: -len(x[0])):
+        subs.append((re.compile(r'(?<![\w→.-])' + re.escape(code) + r'(?:,? ' + gw + r'|'
+                                r' \(' + gw + r'\))(?: \(proposed\))?'), name))
+    for lab in sorted(names, key=len, reverse=True):
+        subs.append((re.compile(re.escape(lab)), names[lab]))
+    for code, name in sorted(codes.items(), key=lambda x: -len(x[0])):
+        subs.append((re.compile(r'(?<![\w→.-])' + re.escape(code) + r'(?![\w-])'), name))
+
+    def walk(o):
+        if isinstance(o, dict):
+            return {k: (v if k in SCREEN_RAW_KEYS else walk(v)) for k, v in o.items()}
+        if isinstance(o, list):
+            return [walk(v) for v in o]
+        if not isinstance(o, str):
+            return o
+        for rx, w in subs:
+            o = rx.sub(lambda m: w, o)
+        return o
+    return walk(obj)
+
+
+def _rename_entered(obj, result):
+    """SPEC27 package 7: in the recipe views, the passes you entered named by their gauges
+    ('your pass 85 → 50 µm'), never by the case's labels or short codes; "your" keeps them
+    apart from the proposed passes. A route row the search names by its first word and exit
+    gauge is found by that exit gauge."""
+    inputs = result.get('inputs') or {}
+    names, codes = pass_names(inputs)
+    names = {k: v for k, v in names.items() if k not in CASE_PASS_LABELS}
+    if not names:
+        return obj
+    by_exit = {}
+    for r in inputs.get('schedule') or []:
+        if r.get('label') in names and _isnum(r.get('exit_thickness_m')):
+            by_exit.setdefault(f'{_um_words(r["exit_thickness_m"] * 1e6)} µm', names[r['label']])
+    subs = [(re.compile(r'\b(?:the )?route row \S+ \(exit gauge ([^(),]+), the nearest\)'),
+             lambda m: ('your pass ' + by_exit[m.group(1)] + ' (the nearest exit gauge)')
+             if m.group(1) in by_exit else m.group(0))]
+    short = re.compile(r'(?i)pass \d+')
+    for lab in sorted(names, key=len, reverse=True):
+        e = re.escape(lab) + r'(?!\w|\.\d)'
+        w = 'your pass ' + names[lab]
+        subs += [(re.compile(r'\byour pass ' + e), lambda m, w=w: w),
+                 (re.compile(r'\byour ' + e), lambda m, w=w: w),
+                 (re.compile(r'\broute row ' + e), lambda m, w=w: w)]
+        if not short.fullmatch(lab):          # an app's "pass 1" only where it is a pass of yours
+            subs.append((re.compile(re.escape(lab)), lambda m, w=w: w))
+    for code in sorted(codes, key=len, reverse=True):
+        e = re.escape(code)
+        w = 'your pass ' + codes[code]
+        subs += [(re.compile(r'\b(?:the )?route row ' + e + r'(?![\w-])'), lambda m, w=w: w),
+                 (re.compile(r'(?<![\w→.-])' + e + r'(?![\w-])'), lambda m, w=w: w)]
+    subs.append((re.compile(r'\b(?:your (?:pass )?)+your pass '), lambda m: 'your pass '))
+
+    def walk(o):
+        if isinstance(o, dict):
+            return {k: (v if k in SCREEN_RAW_KEYS else walk(v)) for k, v in o.items()}
+        if isinstance(o, list):
+            return [walk(v) for v in o]
+        if not isinstance(o, str):
+            return o
+        for rx, f in subs:
+            o = rx.sub(f, o)
+        return o
+    return walk(obj)
+
+
+def _recipe_names(acv, result):
+    """The along-coil view with the proposed passes named plainly, and its recipe fold with
+    the entered passes named plainly too."""
+    acv = _rename_proposed(acv, result)
+    if isinstance(acv, dict) and isinstance(acv.get('recipe_states'), dict):
+        acv['recipe_states'] = _rename_entered(acv['recipe_states'], result)
+    return acv
+
+
 def _rename_passes(obj, names, codes):
     """The same structure with every pass label and pass code in its strings replaced by the
     plain pass name."""
@@ -9130,8 +9758,9 @@ WAYS_IN = (
      'Tell us what you see; the tool shortlists the causes that fit and what to check next.',
      'see'),
     ('setup', 'Check a set-up',
-     'Enter the product, the passes and the mill; the tool shows, pass by pass, how close each '
-     'published limit is, from a screening model. It is not a verdict.', 'rolling'),
+     'Enter the product, the passes and the mill, or let the tool propose the passes; the '
+     'tool shows, pass by pass, how close each published limit is, from a screening model. It '
+     'is not a verdict.', 'rolling'),
 )
 WAY_IDS = tuple(w[0] for w in WAYS_IN)
 SETUP_STEPS = ('rolling', 'mill')
@@ -9156,6 +9785,14 @@ SETUP_EXAMPLES = (
      'entered: the tool works each pass\'s friction out of its force. The forces are synthetic '
      '(what the tool computes for the set-up example at friction 0.03, rounded), not a mill. It '
      'opens at once; a quick check took about 20 s and a detailed one about 43 s on the '
+     'development machine.'),
+    # SPEC27 package 7
+    ('example_recipe', 'band_diagnosis_recipe.json',
+     'Worked example: proposing passes for battery foil, and comparing them with the plant\'s',
+     'The tool proposes the passes from a 260 µm stock to the 18 µm product within the limits it '
+     'knows of, checks them as a route, follows the last one along its coil and sets them beside '
+     'the plant\'s five passes and eight of its recipe values. Every mill, coil and recipe value '
+     'is synthetic, not taken from a mill. A quick run took about two minutes on the '
      'development machine.'),
 )
 # Interface review package 3 (finding 5): the line under the two cards of the front screen; each
@@ -10464,6 +11101,483 @@ def along_coil_view(result):
            'inputs': inputs, 'limitations': lims,
            'film': ac_plain(ac.get('bearing_film_sentence') or '')[0],
            'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
+    out['recipe_states'] = recipe_states_view(result)        # SPEC27 package 7: its first fold
+    json.dumps(out, allow_nan=False)
+    return out
+
+
+# ----------------------------------------------------------------------------- the recipe
+# SPEC27 package 7: the card "The proposed passes" and the fold "The recipe, state by state" of
+# "Along the coil". Words, order and marks are the report's recipe part (package 6: its helpers
+# are called here); every number and every chart point is read from the result (L17).
+RECIPE_CARD_TITLE = 'The proposed passes'
+RECIPE_STATES_TITLE = 'The recipe, state by state'
+RECIPE_HOW_TO_READ = ('Each step is one pass; the label says what ended it. Within the limits '
+                      'the tool knows of, not a set-up for a mill.')
+RECIPE_STATES_HOW = ('Rows: the settings and values that recur from state to state; columns: '
+                     'the states of the coil, threading to the heel. A grey cell: the tool has no '
+                     'model of it (the reason is in its tooltip). "Not applicable": the setting '
+                     'does not belong to that state; a blank cell: the record gives no value of '
+                     'it there. Where you entered your recipe values, yours stand beside the '
+                     'tool\'s with a mark: inside or outside the window the tool computes, or '
+                     'set beside its value with no window. A comparison, not a verdict.')
+RECIPE_TIER_WORDS = {'roll_gap': 'the roll-gap models give a state',
+                     'entered_mill_limits': 'your mill\'s limits',
+                     'published_product_limit': 'the product\'s published limits',
+                     'model_range': 'the roll-gap model\'s range',
+                     'herringbone_band': 'the herringbone band'}
+RECIPE_SEARCH_WORDS = {
+    'PROPOSED': 'proposed',
+    'NOT_FOUND_ON_THE_GRID': 'No route within the limits that stop a pass was found on the '
+                             'grid of gauges the tool searches, even on a grid twice as fine.',
+    'NO_PASS_FROM_THE_STOCK': 'No pass from the stock gauge stays within the limits that stop a '
+                              'pass.',
+    'NOT_PROPOSED_NEEDS_INPUT': 'No passes were proposed: the tool needs more inputs.'}
+RECIPE_WINDOW_WORDS = {'NO_LIMIT_UP_TO_THE_END_OF_THE_RANGE': 'no limit up to the end of the '
+                                                              'speeds searched',
+                       'NONE_WITHIN': 'no speed within the limits',
+                       'NOT_FORMED_LAW_REFUSED': 'not formed: the roll-gap model refuses the '
+                                                 'friction there'}
+RECIPE_CELL_KIND = dict(breport.RC_CELL_KIND, NO_MODEL='no_model')
+# a recipe input named in a sentence (the case key), as the page says it
+_RC_KEY_WORDS = (
+    (r'\s*\(setup_check\.recipe\.mode "check_entered"\)', ''),
+    (r'setup_check\.recipe\.mode "check_entered"', 'the choice "Use my passes"'),
+    (r'; the app offers it\.', '.'),
+    (r'\s*\(setup_check\.recipe\.roll_starts "both"\)', ' (both roll starts, in a case file)'),
+    (r'setup_check\.recipe\.roll_starts "both"', 'both roll starts (in a case file)'),
+    (r'\s*\(setup_check\.recipe\.states_for\)', ''),
+    (r'\(setup_check\.recipe\.stop_time_s,', '(the stop time, in a case file:'),
+    (r'setup_check\.recipe\.stop_time_s', 'the stop time (in a case file)'),
+    (r'\s*\(setup_check\.recipe\.plant\)', ' ("Your recipe values" in Your mill)'),
+    (r'setup_check\.recipe\.friction_levels', 'friction levels (in a case file)'),
+    (r'the oil inputs \(tribology\)', 'the rolling-oil inputs ("Rolling oil" in Your mill)'),
+    (r'setup_check\.recipe\.final_thickness_m', 'the question "Product gauge"'),
+    (r'setup_check\.recipe\.stock_thickness_m', 'the question "Stock gauge"'),
+    (r'setup_check\.recipe\.transfer_thickness_m', 'the question "Transfer gauges, if your mill '
+                                                   'has one"'),
+    (r'\s*\[(?:D|TR|derived)[^\[\]]*\]', ''),
+    (r'\s*\((?:P\d+R?|P\d+ \d)[^()]*\)', ''),
+    # read as a verdict out of context ("pass the ..."): the same sentence, said another way
+    (r'On every proposed pass the set-up check', 'On every proposed pass, the set-up check'),
+    (r'slowing down passes the speed-up states', 'slowing down goes through the speed-up states'),
+    (r'reduction rule \(at most (0\.\d+)\)',
+     lambda m: f'reduction rule (at most {float(m.group(1)) * 100:g} %)'),
+    (r'\s*\([^()]*SPEC\d+[^()]*\)', ''),
+    (r'Al-Mg', 'aluminium-magnesium'))
+RECIPE_NEED_KEYS = {'setup_check.recipe.stock_thickness_m': 'recipe_stock',
+                    'setup_check.recipe.final_thickness_m': 'recipe_product_gauge',
+                    'setup_check.recipe.transfer_thickness_m': 'recipe_transfer',
+                    'schedule': 'route'}
+
+
+def rc_plain(text):
+    """A recipe sentence for the page: the recipe's own case keys in the app's words, then the
+    along-coil rules (every other key the question that asks it), source tags left out."""
+    if not isinstance(text, str):
+        return text
+    for a, b in _RC_KEY_WORDS:
+        text = re.sub(a, b, text)
+    return ac_plain(text)[0]
+
+
+def _rc_block(result):
+    sc_ = result.get('setup_check') if isinstance(result, dict) else None
+    rc = sc_.get('recipe') if isinstance(sc_, dict) else None
+    return rc if isinstance(rc, dict) and not rc.get('not_supplied') else None
+
+
+def _rc_pct(f):
+    return f'{_fixed(f * 100, 3)} %'
+
+
+def _mpm(v):
+    return f'{_fixed(v * 60, 3)} m/min'
+
+
+def _rc_bind_short(rb):
+    """What ended a pass's reduction, in a few words (the chart's step label)."""
+    rb = rb or {}
+    if rb.get('status') == 'AT_THE_REDUCTION_RULE' or rb.get('by') == 'rule':
+        return f'the reduction rule (at most {_rc_pct(rb["value"])})' if _isnum(rb.get('value')) \
+            else 'the reduction rule'
+    w = rc_plain(rb.get('what') or '')
+    w = re.sub(r',\s*(?:published|entered)\)', ')', w)
+    return w or 'not known'
+
+
+def _rc_gauges_of(row_cells):
+    c = next((x for x in row_cells if x.get('quantity_id') == 'gauges'), None)
+    v = (c or {}).get('value')
+    if isinstance(v, dict) and _isnum(v.get('entry_thickness_m')) and \
+            _isnum(v.get('exit_thickness_m')):
+        return v['entry_thickness_m'], v['exit_thickness_m']
+    return None
+
+
+def _rc_needs(rc):
+    """The inputs a proposal still needs, each with the question that gives it (where the app
+    asks it)."""
+    out = []
+    for item in rc.get('missing') or (rc.get('search') or {}).get('missing') or []:
+        words_, key = (item[0], item[1]) if isinstance(item, (list, tuple)) else \
+            (item.get('words') or item.get('what'), item.get('key'))
+        qid = RECIPE_NEED_KEYS.get(key)
+        q = RECIPE_QUESTION_BY_ID.get(qid) or QUESTION_BY_ID.get(qid) if qid else None
+        if q is None and key:
+            q = _ac_question(key)
+        out.append({'text': rc_plain(words_ or ''),
+                    'question': q.id if q is not None else None,
+                    'wording': (RECIPE_ROUTE_WORDING if q is not None and q.id == 'route'
+                                else q.wording if q is not None else None),
+                    'step': q.step if q is not None else None})
+    return out
+
+
+def recipe_chart(result):
+    """The chart of the card: the gauge against pass number, the proposal from the recipe's run
+    rows (the proposed passes the set-up check checked) and your passes from the entered route
+    the search set beside it; every point a value of a result row (L17)."""
+    rc = _rc_block(result) or {}
+    search = rc.get('search') or {}
+    by_pass = {p.get('pass'): p for p in search.get('passes') or []}
+    prop = []
+    for i, p in enumerate([p for p in rc.get('passes') or [] if p.get('proposed')], start=1):
+        g = _rc_gauges_of(p.get('rows') or [])
+        if g is None:
+            continue
+        if not prop:
+            prop.append({'pass': 0, 'gauge_m': g[0], 'label': 'stock', 'tip': f'Stock: '
+                         f'{_um_words(g[0] * 1e6)} µm'})
+        sp = by_pass.get(i) or {}
+        red = next((c.get('value') for c in p.get('rows') or []
+                    if c.get('quantity_id') == 'reduction'), None)
+        rb = sp.get('reduction_binds') or {}
+        ended = _rc_bind_short(rb)
+        tip = (f'Pass {i}: {gauge_words(g[0], g[1])}'
+               + (f', {_rc_pct(red)} reduction' if _isnum(red) else '')
+               + (f'. Up to {_rc_pct(rb["value"])} was within the limits that stop a pass; '
+                  f'{ended} ends it' if _isnum(rb.get('value')) else '') + '.')
+        prop.append({'pass': i, 'gauge_m': g[1], 'reduction': red,
+                     'label': re.sub(r'^the ', '', ended),
+                     'tip': clean(tip), 'name': gauge_words(g[0], g[1]) + ' (proposed)'})
+    sched = {r.get('label'): r for r in (result.get('inputs') or {}).get('schedule') or []}
+    plant = []
+    for i, e in enumerate(search.get('entered_route') or [], start=1):
+        r = sched.get(e.get('label'))
+        if r is None:
+            continue
+        if not plant:
+            plant.append({'pass': 0, 'gauge_m': r['entry_thickness_m'], 'label': 'stock',
+                          'tip': f'Your stock: {_um_words(r["entry_thickness_m"] * 1e6)} µm'})
+        red = e.get('reduction')
+        tip = (f'Your pass {i}: {gauge_words(r["entry_thickness_m"], r["exit_thickness_m"])}'
+               + (f', {_rc_pct(red)} reduction' if _isnum(red) else '')
+               + ('; within the limits that stop a pass' if e.get('within_blocking_tiers')
+                  else '; outside a limit that stops a pass at the search\'s level'
+                  if e.get('within_blocking_tiers') is False else '') + '.')
+        plant.append({'pass': i, 'gauge_m': r['exit_thickness_m'], 'reduction': red,
+                      'label': '', 'tip': clean(tip),
+                      'name': gauge_words(r['entry_thickness_m'], r['exit_thickness_m'])})
+    return {'proposal': prop, 'plant': plant, 'x_label': 'Pass', 'y_label': 'Gauge (µm)',
+            'proposal_name': f'Proposed, {len(prop) - 1} pass{"es" if len(prop) != 2 else ""}'
+            if prop else '',
+            'plant_name': f'Your {len(plant) - 1} pass{"es" if len(plant) != 2 else ""}' if plant else ''}
+
+
+def _rc_sentence(rc):
+    """One sentence: the count and what bound it."""
+    search = rc.get('search') or {}
+    passes = search.get('passes') or []
+    g = search.get('gauges_m') or []
+    if search.get('status') != 'PROPOSED' or not passes or len(g) < 2:
+        return ''
+    groups = []
+    for p in passes:
+        w = _rc_bind_short(p.get('reduction_binds'))
+        if groups and groups[-1][0] == w:
+            groups[-1][1].append(p['pass'])
+        else:
+            groups.append((w, [p['pass']]))
+    def which(ns):
+        return (f'pass {ns[0]}' if len(ns) == 1 else f'passes {ns[0]} and {ns[1]}'
+                if len(ns) == 2 else f'passes {ns[0]} to {ns[-1]}')
+    bound = ', '.join(f'{w} on {which(ns)}' for w, ns in groups)
+    n = len(passes)
+    return (f'The tool proposes {n} pass{"es" if n != 1 else ""} from {_um_words(g[0] * 1e6)} µm '
+            f'to {_um_words(g[-1] * 1e6)} µm, the fewest within the limits that stop a pass; '
+            f'what binds (stops a pass going further): {bound}.')
+
+
+def _rc_windows(search):
+    rows = []
+    for p in search.get('passes') or []:
+        win = ((p.get('exit_speed') or {}).get('window') or {})
+        ends = win.get('ends') or {}
+        for e in win.get('end_order') or list(ends):
+            x = ends.get(e) or {}
+            end = breport.RC_END_SHORT.get(e, e.replace('_', ' '))
+            st = x.get('status')
+            if st == 'FOUND' and _isnum(x.get('lowest_m_s')) and _isnum(x.get('highest_m_s')):
+                w = (f'{_mpm(x["lowest_m_s"])} to {_mpm(x["highest_m_s"])}'
+                     + (f'; the top is set by {rc_plain(x["above_ends"])}'
+                        if x.get('above_ends') else ''))
+            else:
+                w = RECIPE_WINDOW_WORDS.get(st, 'not formed')
+            rows.append([f'Pass {p["pass"]}', f'friction {end}', clean(w)])
+    return {'head': ['Pass', 'Friction end', 'Exit speeds within the limits'], 'rows': rows}
+
+
+def _rc_binds_rows(search):
+    rows = []
+    for p in search.get('passes') or []:
+        sp = p.get('exit_speed') or {}
+        rows.append([f'Pass {p["pass"]}',
+                     gauge_words(p.get('entry_thickness_m'), p.get('exit_thickness_m')) or '',
+                     _rc_pct(p['reduction']) if _isnum(p.get('reduction')) else '',
+                     rc_plain((p.get('reduction_binds') or {}).get('words') or ''),
+                     rc_plain(((sp.get('binds') or {}).get('what')) or ''),
+                     rc_plain('; '.join(f'{s}: {(p.get(k) or {}).get("binds", {}).get("what")}'
+                                        for s, k in (('entry', 'entry_tension'),
+                                                     ('exit', 'exit_tension'))
+                                        if ((p.get(k) or {}).get('binds') or {}).get('what'))),
+                     rc_plain('; '.join(p.get('marks_outside') or []))])
+    return {'head': ['Pass', 'Gauges', 'Reduction', 'What ends a larger reduction',
+                     'Speed from', 'Tensions from', 'Marks (they do not stop a pass)'],
+            'rows': rows}
+
+
+def _rc_tiers_rows(search):
+    rows = []
+    for t in search.get('counts_by_tiers') or []:
+        blk = [RECIPE_TIER_WORDS.get(x, x.replace('_', ' ')) for x in t.get('blocking') or []]
+        who = ', '.join(blk[:-1]) + (' and ' if len(blk) > 1 else '') + (blk[-1] if blk else '')
+        n = t.get('passes')
+        close = t.get('smallest_margin_check') or {}
+        rows.append([breport._rc_cap(who) + ' stop a pass',
+                     (f'{n} pass{"es" if n != 1 else ""}' if _isnum(n) else
+                      RECIPE_SEARCH_WORDS.get(t.get('status'), 'none found')),
+                     (f'{t.get("grid_steps")} gauge steps'
+                      + (' (twice as fine, as the first grid found none)'
+                         if t.get('retried_from_steps') else '')),
+                     rc_plain(f'pass {t["smallest_margin_pass"]}, {close.get("limit_words")}')
+                     if close.get('limit_words') and t.get('smallest_margin_pass') else ''])
+    return {'head': ['Limits that stop a pass', 'Fewest passes', 'Grid', 'Closest to a limit'],
+            'rows': rows}
+
+
+def _rc_friction(search):
+    f = search.get('friction_levels') or {}
+    if f.get('not_supplied') or f.get('status') == 'NOT_SUPPLIED':
+        return ('Not run: one friction for every pass, as you entered it for the pass under '
+                'study. Other friction levels can be asked for in a case file; each level is '
+                'one more search.')
+    out = []
+    for lv in f.get('levels') or []:
+        n = lv.get('passes')
+        out.append(f'friction {_fixed(lv["friction"], 3)}: '
+                   + (f'{n} pass{"es" if n != 1 else ""}' if _isnum(n) else
+                      RECIPE_SEARCH_WORDS.get(lv.get('status'), 'none found').rstrip('.').lower()))
+    return rc_plain('Friction levels: ' + '; '.join(out) + '.') if out else ''
+
+
+def recipe_view(result):
+    """The card "The proposed passes" of a set-up result with "Propose passes for me": one
+    sentence (the count and what bound it), the chart (from ``recipe_chart``), how to read it,
+    and the folded details (the count under each set of limits that stop a pass, per pass what
+    bound it, the speed windows per friction end, the friction levels). ``available`` False
+    when the run proposed nothing (no recipe block, or the passes were the person's)."""
+    rc = _rc_block(result)
+    if rc is None or rc.get('mode') != 'propose':
+        return {'available': False}
+    search = rc.get('search') or {}
+    st = search.get('status')
+    out = {'available': True, 'title': RECIPE_CARD_TITLE,
+           'statement': rc_plain(rrec.STATEMENT), 'how_to_read': RECIPE_HOW_TO_READ}
+    if st != 'PROPOSED':
+        out.update(proposed=False, sentence=RECIPE_SEARCH_WORDS.get(
+            st, 'No passes were proposed.'), needs=_rc_needs(rc),
+            sentences=[rc_plain(t) for t in search.get('sentences') or [] if t])
+        json.dumps(out, allow_nan=False)
+        return out
+    cmp_ = rc.get('comparison') if isinstance(rc.get('comparison'), dict) else {}
+    out.update(proposed=True, sentence=_rc_sentence(rc), chart=recipe_chart(result),
+               more=[rc_plain(t) for t in (search.get('sentences') or [])[1:] if t],
+               doubled=rc_plain((rc.get('doubled_pass') or search.get('doubled_pass')
+                                 or {}).get('sentence') or ''),
+               comparison=[rc_plain(t) for t in (cmp_.get('sentences') or [])
+                           if t and not cmp_.get('not_supplied')],
+               details={'tiers': _rc_tiers_rows(search), 'binds': _rc_binds_rows(search),
+                        'windows': _rc_windows(search), 'friction': _rc_friction(search)},
+               check=[rc_plain(t) for t in rc.get('sentences') or [] if t])
+    json.dumps(out, allow_nan=False)
+    return out
+
+
+def _rc_lines(c, fam):
+    """A cell's value in short, as lines [label, text] (one per friction end or point)."""
+    part = rrec.FAMILY_PART.get(fam) if fam else None
+    unit = rrec.UNIT_OF.get(part, c.get('unit')) if part else c.get('unit')
+    if c.get('by_end'):
+        out = []
+        for e, x in breport._rc_items(c['by_end'], breport.RC_END_SHORT):
+            name = breport.RC_END_SHORT.get(e, e.replace('_', ' '))
+            v = ('no value' if x.get('status') == 'REFUSED'
+                 else breport._rc_glance_span(x, unit, part) or 'no value')
+            out.append({'end': name, 'text': v})
+        return out
+    v = breport._rc_glance_span(c, unit, part)
+    return [{'end': '', 'text': v or c.get('value_words')
+             or breport._rc_short(rrec.value_words(c))}]
+
+
+def _rc_plant_raw(c):
+    """Your values set beside a cell, each with its comparison mark and where it comes from
+    (your passes or your recipe values), before identical chips are joined."""
+    out = []
+    sts = c.get('comparison_status') or []
+    for i, p in enumerate(c.get('plant') or []):
+        st = p.get('status') or (sts[i] if i < len(sts) else None)
+        v = p.get('value')
+        unit = p.get('words_unit') or p.get('unit') or ''
+        val = (rrec._q(v, unit) if _isnum(v) else str(v)) if v is not None else ''
+        part = p['name'].rpartition(', ')[2] if p.get('part') and ', ' in (
+            p.get('name') or '') else ''
+        src = str(p.get('source') or '')
+        origin = ('your passes' if 'entered_route' in src else
+                  'your recipe value' if '.plant' in src else '')
+        out.append({'val': val, 'part': part, 'origin': origin,
+                    'kind': breport.RC_CMP_KIND.get(st, 'not_assessed'),
+                    'words': rrec.STATUS_PLAIN.get(st, ''),
+                    'tip': rc_plain(p.get('sentence') or '')})
+    return out
+
+
+def _rc_plant_tidy(raw):
+    """One chip per value: two chips with the same value and mark become one (their tooltips
+    joined); where your values for the same quantity differ, each chip says where it comes from."""
+    merged = []
+    for r in raw:
+        hit = next((m for m in merged if (m['val'], m['part'], m['kind']) ==
+                    (r['val'], r['part'], r['kind'])), None)
+        if hit is None:
+            merged.append(dict(r, tips=[r['tip']] if r['tip'] else []))
+        elif r['tip'] and r['tip'] not in hit['tips']:
+            hit['tips'].append(r['tip'])
+    out = []
+    for m in merged:
+        differ = sum(1 for x in merged if x['part'] == m['part']) > 1 and m['origin']
+        who = m['origin'] if differ else 'yours'
+        part = f' ({m["part"]})' if m['part'] else ''
+        out.append({'text': f'{who}{part}: {m["val"]}'.strip(), 'kind': m['kind'],
+                    'words': m['words'], 'tip': ' '.join(m['tips'])})
+    return out
+
+
+def _rc_plant(c):
+    """Your values set beside a cell, each with its comparison mark."""
+    return _rc_plant_tidy(_rc_plant_raw(c))
+
+
+def _rc_cell(c, fam=None):
+    st = c.get('status')
+    kind = RECIPE_CELL_KIND.get(st, 'not_assessed')
+    cell = {'kind': kind, 'tip': rc_plain(c.get('reason') or '') if st != 'COMPUTED' else
+            rc_plain(c.get('sentence') or ''), 'plant': _rc_plant(c)}
+    if st != 'COMPUTED':
+        cell['lines'] = [{'end': '', 'text': rrec.STATUS_WORDS.get(st, 'not computed')}]
+    else:
+        cell['lines'] = [dict(x, text=rc_plain(x['text'])) for x in _rc_lines(c, fam)]
+    return cell
+
+
+def recipe_states_view(result):
+    """The fold "The recipe, state by state" of "Along the coil": the recipe at a glance (one row
+    per family of settings, the states as columns; the matrix on a wide screen) and the same
+    cells per state (the stacked blocks on a phone), then every value of each state. Plant values
+    stand beside the tool's with their window mark. ``available`` False without a state table."""
+    rc = _rc_block(result)
+    states = (rc or {}).get('states') if rc else None
+    if not isinstance(states, dict) or not states:
+        return {'available': False}
+    lab, st = next(iter(states.items()))
+    order = st.get('order') or [s for s, _, _ in rrec.STATES]
+    words_ = dict(rrec.STATE_WORDS, **(st.get('state_words') or {}))
+    cols = [{'id': s, 'short': breport._rc_cap(breport.RC_STATE_SHORT.get(s) or words_.get(s, s)),
+             'words': breport._rc_cap(words_.get(s, s))} for s in order]
+    cells = [c for c in st.get('cells') or [] if c.get('quantity_id') != 'weakest']
+    by = {}
+    for c in cells:
+        f = rrec.cell_family(c)
+        if f:
+            by.setdefault(f, {}).setdefault(c['state'], []).append(c)
+    rows = []
+    for fam, name, note, fam_states in rrec.FAMILIES:
+        got = by.get(fam)
+        if not got:
+            continue
+        row = {'id': fam, 'name': breport._rc_cap(name),
+               'note': breport._rc_cap(note) if note else '', 'cells': {}}
+        if fam in rrec.EVERY_STATE_FAMILIES:
+            row['every_state'] = _rc_cell(next(iter(got.values()))[0], fam)
+            rows.append(row)
+            continue
+        for s in order:
+            cs = got.get(s) or []
+            if s not in fam_states:
+                row['cells'][s] = {'kind': 'na', 'lines': [{'end': '', 'text': 'not applicable'}],
+                                   'tip': '', 'plant': []}
+            elif not cs:
+                row['cells'][s] = {'kind': 'blank', 'lines': [], 'tip': '', 'plant': []}
+            elif len(cs) == 1:
+                row['cells'][s] = _rc_cell(cs[0], fam)
+            else:
+                parts = [_rc_cell(c, fam) for c in cs]
+                lines = []
+                for c, x in zip(cs, parts):
+                    pt = breport.RC_POINT_WORDS.get(c.get('point'), '').replace(
+                        ' of the state', '').replace('at the ', '')
+                    lines += [{'end': (pt + (', ' + y['end'] if y['end'] else '')).strip(', '),
+                               'text': y['text']} for y in x['lines']]
+                row['cells'][s] = {'kind': 'computed' if any(
+                    x['kind'] == 'computed' for x in parts) else parts[0]['kind'],
+                    'lines': lines, 'tip': ' '.join(x['tip'] for x in parts if x['tip']),
+                    'plant': _rc_plant_tidy([p for c in cs for p in _rc_plant_raw(c)])}
+        rows.append(row)
+    # the same cells per state (the phone's stacked blocks): only the families with a value or
+    # a mark in that state
+    blocks = []
+    for col in cols:
+        items = []
+        for r in rows:
+            cell = r.get('every_state') if 'every_state' in r else r['cells'].get(col['id'])
+            if cell is None or cell['kind'] in ('na', 'blank'):
+                continue
+            items.append({'id': r['id'], 'name': r['name'], 'cell': cell})
+        blocks.append(dict(col, items=items))
+    lists = []
+    for col in cols:
+        items = [dict(_rc_cell(c, rrec.cell_family(c)), name=breport._rc_cap(c['plain_name']))
+                 for c in cells if c['state'] == col['id']]
+        if items:
+            lists.append({'id': col['id'], 'words': col['words'], 'items': items})
+    n = (st.get('counts') or {}).get('by_status') or {}
+    counts = [{'kind': RECIPE_CELL_KIND[k], 'words': f'{n[k]} {rrec.STATUS_WORDS[k]}'}
+              for k in rrec.STATUSES if n.get(k)]
+    ends = st.get('end_words') or {}
+    ends_key = '; '.join(f'"{breport.RC_END_SHORT.get(e, e)}": {w}'
+                         for e, w in breport._rc_items(ends, breport.RC_END_SHORT))
+    cmp_ = rc.get('comparison') if isinstance(rc.get('comparison'), dict) else {}
+    out = {'available': True, 'title': RECIPE_STATES_TITLE, 'label': lab,
+           'pass_name': st.get('pass_name') or lab, 'how_to_read': RECIPE_STATES_HOW,
+           'columns': cols, 'rows': rows, 'blocks': blocks, 'lists': lists, 'counts': counts,
+           'ends_key': (f'Where a value rests on friction it is given per friction end: '
+                        f'{ends_key}. Each end is one of the tool\'s assumptions, not a bound.'
+                        if ends_key else ''),
+           'plant_entered': bool(cmp_) and not cmp_.get('not_supplied'),
+           'comparison': [rc_plain(t) for t in (cmp_.get('sentences') or [])
+                          if t and not cmp_.get('not_supplied')],
+           'statement': rc_plain(((rc.get('record') or {}).get('statement')) or rrec.STATEMENT)}
     json.dumps(out, allow_nan=False)
     return out
 
@@ -10538,6 +11652,21 @@ def wait_estimate(seconds=None, basis=None):
         return {'full_s': hi, 'basis': 'plan',
                 'text': f'Roughly {_span_time(lo, hi)}, estimated from the time the table took.',
                 'late': 'Taking longer than estimated.'}
+    if basis == 'recipe' and isinstance(seconds, (list, tuple)) and len(seconds) == 2 and \
+            _isnum(seconds[1]) and seconds[1] > 0:
+        # SPEC27 package 7 (L-APP-15): a first proposal, from the last set-up run of the same
+        # kind without one (when there is one) and the added time measured once
+        base, added = seconds
+        if _isnum(base) and base > 0:
+            return {'full_s': float(base) + float(added), 'basis': 'recipe',
+                    'text': f'About {_seconds(base + added)}: the last set-up check of this kind '
+                            f'took {_seconds(base)}, and proposing the passes adds about '
+                            f'{_seconds(added)} (measured once on the worked example).',
+                    'late': 'Taking longer than estimated.'}
+        return {'full_s': None, 'basis': 'recipe',
+                'text': f'Proposing the passes adds about {_seconds(added)} to a set-up check '
+                        '(measured once on the worked example); no set-up check of this kind '
+                        'has run here yet.', 'late': None}
     return {'full_s': None, 'basis': None, 'text': 'First run of this kind: no estimate yet.',
             'late': None}
 
@@ -11015,14 +12144,18 @@ def setup_summary(result, case=None):
     set-up views, the flags in plain words and the standing statements; no shortlist (the
     set-up path does not score causes)."""
     case = case if case is not None else result['inputs']
-    sv = setup_view(result)
+    sv = _rename_proposed(setup_view(result), result)
     out = {'schema': SCHEMA, 'status': result['status'], 'way_in': 'setup',
            'status_words': SETUP_STATEMENT, 'case_name': result.get('case_name'),
            'synthetic': result.get('synthetic'),
            'headline': {'text': sv.get('headline', {}).get('text') or
                         ('The set-up check could not be shown: ' + sv.get('reason', '') + '.')},
-           'setup_view': sv, 'setup_sensitivity_view': setup_sensitivity_view(result),
-           'along_coil_view': along_coil_view(result),
+           'setup_view': sv,
+           'setup_sensitivity_view': _rename_proposed(setup_sensitivity_view(result), result),
+           'along_coil_view': _recipe_names(along_coil_view(result), result),
+           # SPEC27 package 7: the card "The proposed passes" (with "Propose passes for me")
+           'setup_recipe_view': _rename_entered(_rename_proposed(recipe_view(result), result),
+                                                result),
            'flags_plain': _flags_plain(result),
            'notes_screen': trust_notes(_flags_plain(result)),
            'limitations': list(SETUP_STANDING),
@@ -11134,6 +12267,9 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'product': result['inputs']['material'].get('product'),
     }
     names, codes = pass_names(result['inputs'])
+    pn, pc = proposed_pass_names(result)          # SPEC27 package 7: the proposed passes
+    names.update(pn)
+    codes.update({k: v for k, v in pc.items() if k not in codes})
     for k in PASS_VIEWS:
         out[k] = _rename_passes(out[k], names, codes)
     out['addon_cards'], out['addon_more'] = _cards_and_more(out, result, case)

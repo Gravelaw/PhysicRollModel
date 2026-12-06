@@ -137,7 +137,8 @@
       // finding 9: the one required answer first, so that a phone does not hide it below the route
       h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
       h += productBlock();
-      h += '<h3>The route</h3>' + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
+      // SPEC27 package 7: where the passes come from, above the route ("Propose passes for me")
+      h += '<h3>The route</h3>' + recipeChoiceHtml() + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
       h += '<h3>' + esc(M.setup_words.pass_heading) + '</h3><p class="howto">' + esc(M.setup_words.pass_howto) + '</p>' + passQs;
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += setupGroupArea();
@@ -179,6 +180,7 @@
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
     h += moreGroups('mill', rest);          // package 4: each sub-group its own fold
     if (isSetup()) { h += setupMillFolds(); }       // SPEC25 package 9: own folds, set-up path only
+    if (isSetup()) { h += recipeFoldHtml('recipe_values'); }   // SPEC27 package 7: "Your recipe values"
     h += addonArea();
     h += '<div class="q"><label class="w" for="casename">Name for this case</label><input type="text" class="wide" id="casename" value="' + esc(S.answers.name || '') +
       '" placeholder="for example coil 4711, stand 2" style="padding:.4rem;border:1px solid var(--line);border-radius:5px;width:min(26rem,100%)"></div>';
@@ -248,7 +250,7 @@
       rb.className = 'msg' + (bad ? ' err' : '');
       // interface review D2: the message leads to the answer marked in red
       if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
-      else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() : 'Choose the product to check the set-up.') :
+      else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() + recipeReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
     }
     markStepErrors(); paintGroupStates();

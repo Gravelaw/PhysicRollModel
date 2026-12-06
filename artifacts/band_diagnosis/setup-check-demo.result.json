@@ -22241,6 +22241,11 @@
       "status": "SINGLE_STAND_SCREEN"
     },
     "provenance": "synthetic demonstration of the set-up check: the mill-data demo route S1 to F2 with F2 as the pass under study; nothing entered but the route, the product comes from material.product",
+    "recipe": {
+      "not_supplied": true,
+      "reason": "setup_check.recipe is null or absent",
+      "status": "NOT_SUPPLIED"
+    },
     "route": {
       "case_pass_label": "F2 0.030->0.018 mm (plant pass 2, final)",
       "case_pass_status": "CASE_PASS_IN_ROUTE",

@@ -1,0 +1,1325 @@
+{
+ "live": {
+  "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+  "cells": [
+   {
+    "state": "threading",
+    "quantity": "strip speed while threading",
+    "unit": "m/s",
+    "value": 0.3,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "your value; one foil-mill listing threads at 10-20 m/min [TR-DHM VP]; no limit is an input",
+    "source": "timeline.thread_speed_m_s"
+   },
+   {
+    "state": "threading",
+    "quantity": "time and exit length of threading",
+    "unit": "s, m",
+    "value": [
+     40.0,
+     12.0
+    ],
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.phases[threading]"
+   },
+   {
+    "state": "threading",
+    "quantity": "tensions while threading",
+    "unit": "Pa",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "no model",
+    "build": "NO_MODEL",
+    "note": "the head runs without tension until it is on the reel; the roll gap at no entry AND no exit tension is not solved (the tail estimate drops the entry tension only)",
+    "source": ""
+   },
+   {
+    "state": "threading",
+    "quantity": "gauge of the strip head at thread speed",
+    "unit": "1",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "no model",
+    "build": "NO_MODEL",
+    "note": "not buildable without plant data [TR judgement]: the foil roll-gap models stop at thread-speed friction (L-BITE-11)",
+    "source": ""
+   },
+   {
+    "state": "threading",
+    "quantity": "draw-in of the head through a closed gap (largest draft mu^2 R)",
+    "unit": "m",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "NEW",
+    "note": "TR 1.1 (a) [from memory, textbook]; one formula; at foil drafts it never limits",
+    "source": ""
+   },
+   {
+    "state": "threading",
+    "quantity": "screw move from the run position that holds the gauge",
+    "unit": "m",
+    "value": null,
+    "by_end": {
+     "friction_held": 0.0,
+     "placeholder_law": "refused: the foil roll-gap model refuses the pass at a friction of 0.0552: the friction reaches the"
+    },
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "no screw stroke limit is an input: no margin",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states.<end>[u=0.3].held_gauge.screw_move_m"
+   },
+   {
+    "state": "threading",
+    "quantity": "expected roll force (gauge held at the run gauge)",
+    "unit": "N",
+    "value": 1150325.599127737,
+    "by_end": {
+     "friction_held": 1150325.599127737,
+     "placeholder_law": "refused: the foil roll-gap model refuses the pass at a friction of 0.0552: the friction reaches the"
+    },
+    "limit": 5970000.0,
+    "limit_origin": "entered",
+    "margin": 4819674.400872263,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states.<end>[u=0.3].held_gauge.force_n"
+   },
+   {
+    "state": "threading",
+    "quantity": "exit gauge change if the screw stays at its run position",
+    "unit": "1",
+    "value": null,
+    "by_end": {
+     "friction_held": {
+      "gap_open": 0.0,
+      "rolls_touch": 0.0
+     },
+     "placeholder_law": "refused: the foil roll-gap model refuses the pass at a friction of 0.0552: the friction reaches the"
+    },
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states.<end>[u=0.3].held_screw.<response>.change_fraction"
+   },
+   {
+    "state": "threading",
+    "quantity": "strip exit temperature",
+    "unit": "K",
+    "value": null,
+    "by_end": {
+     "friction_held": 333.4311536187264,
+     "placeholder_law": "refused: the foil roll-gap model refuses the pass at a friction of 0.0552: the friction reaches the"
+    },
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states.<end>[u=0.3].strip_exit_temperature_k"
+   },
+   {
+    "state": "threading",
+    "quantity": "main drive motor power",
+    "unit": "W",
+    "value": null,
+    "by_end": {
+     "friction_held": 2365.357252580389,
+     "placeholder_law": "refused"
+    },
+    "limit": 650000.0,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.reels.main_drive.ends"
+   },
+   {
+    "state": "threading",
+    "quantity": "bending for a flat strip per chock (cold roll, cold start)",
+    "unit": "N per chock",
+    "value": {
+     "pointwise": 196879.9769520682,
+     "kernel": 200424.2166381832
+    },
+    "by_end": null,
+    "limit": [
+     -250000.0,
+     400000.0
+    ],
+    "limit_origin": "entered",
+    "margin": 203120.0230479318,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.crown.by_end.friction_held.levels.<level>.rows[phase=threading, point=start] (the placeholder end is not formed on this pass: NOT_FORMED_BITE_REFUSED_AT_LOW_SPEED)"
+   },
+   {
+    "state": "threading",
+    "quantity": "bending for a flat strip per chock (warm roll: back-to-back coil)",
+    "unit": "N per chock",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "needs this input",
+    "build": "NEW",
+    "note": "coil_crown runs one roll start per run (along_coil.roll_start); the warm column needs the crown part run a second time with roll_start 'steady' (about 27 s more on the demo, SPEC25 A8 (h))",
+    "source": ""
+   },
+   {
+    "state": "threading",
+    "quantity": "thermal crown of the work roll (on radius)",
+    "unit": "m",
+    "value": 4.2681060012026143e-08,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "crown.by_end.friction_held.levels.pointwise.rows[threading,end]"
+   },
+   {
+    "state": "threading",
+    "quantity": "work rolls touching outside the strip (roll contact force)",
+    "unit": "N",
+    "value": 261839.68054649126,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "rolls touch",
+    "source": "crown...rows[threading,start].kiss_force_n"
+   },
+   {
+    "state": "threading",
+    "quantity": "coolant and spray setting",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "no model",
+    "build": "NO_MODEL",
+    "note": "the spray header is held as entered in every state; no model proposes a coolant setting by state (the flatness loop, opt-in, gives steady zone levels only)",
+    "source": ""
+   },
+   {
+    "state": "tension_on",
+    "quantity": "time with tension coming on at thread speed",
+    "unit": "s",
+    "value": 20.0,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.phases"
+   },
+   {
+    "state": "tension_on",
+    "quantity": "wraps on the rewind before tension",
+    "unit": "wraps",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "needs this input",
+    "build": "NO_MODEL",
+    "note": "plant practice (1.5 wraps with a gripper, 2-3 under a belt wrapper [TR 1.1 (e)]); no model of first-wrap holding",
+    "source": ""
+   },
+   {
+    "state": "tension_on",
+    "quantity": "tension build-up in the spans (time)",
+    "unit": "s",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "no model",
+    "build": "NO_MODEL",
+    "note": "span-reel-gap transient, TR rank 7: planned later",
+    "source": ""
+   },
+   {
+    "state": "tension_on",
+    "quantity": "unwind reel motor torque (motor shaft, tension_on end)",
+    "unit": "N m",
+    "value": 1049.6389745226888,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.unwind.points[tension_on,end]"
+   },
+   {
+    "state": "tension_on",
+    "quantity": "rewind reel motor torque (motor shaft, tension_on end)",
+    "unit": "N m",
+    "value": 216.82348946826534,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.rewind.points[tension_on,end]"
+   },
+   {
+    "state": "tension_on",
+    "quantity": "entry tension as unwind reel force (set-point reached)",
+    "unit": "N",
+    "value": 2100.0,
+    "by_end": null,
+    "limit": 4355.0,
+    "limit_origin": "entered",
+    "margin": 2255.0,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[reel_tension_entry]"
+   },
+   {
+    "state": "tension_on",
+    "quantity": "exit tension as rewind reel force (set-point reached)",
+    "unit": "N",
+    "value": 1440.0,
+    "by_end": null,
+    "limit": 1875.0,
+    "limit_origin": "entered",
+    "margin": -435.0,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "OUTSIDE_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[reel_tension_exit]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "speed-up rate; time; exit length",
+    "unit": "m/s2, s, m",
+    "value": [
+     0.5,
+     25.4,
+     168.91
+    ],
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.ramps.up"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "screw schedule against speed (move from the run position)",
+    "unit": "m",
+    "value": null,
+    "by_end": {
+     "friction_held": [
+      [
+       0.3,
+       0.0
+      ],
+      [
+       1.3,
+       0.0
+      ],
+      [
+       2.6,
+       0.0
+      ],
+      [
+       5.2,
+       0.0
+      ],
+      [
+       7.8,
+       0.0
+      ],
+      [
+       10.4,
+       0.0
+      ],
+      [
+       13.0,
+       0.0
+      ]
+     ],
+     "placeholder_law": [
+      [
+       0.3,
+       null
+      ],
+      [
+       1.3,
+       null
+      ],
+      [
+       2.6,
+       -0.0007943247676181922
+      ],
+      [
+       5.2,
+       -0.0005193009207761386
+      ],
+      [
+       7.8,
+       -0.00030217719710931226
+      ],
+      [
+       10.4,
+       -0.00013147729717429433
+      ],
+      [
+       13.0,
+       0.0
+      ]
+     ]
+    },
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "quasi-static, as if steady at each speed (L19); a gap feed-forward of this shape is published practice [TR 1.2 (e)]",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "largest roll force during the ramp",
+    "unit": "N",
+    "value": null,
+    "by_end": {
+     "friction_held": 1150325.599127737,
+     "placeholder_law": 2983382.755169719
+    },
+    "limit": 5970000.0,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "refused speeds are not counted; they are named",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "gauge error left by the tension error (ramp only)",
+    "unit": "1",
+    "value": {
+     "without_compensation.gap_open": 0.09807676881790377,
+     "without_compensation.rolls_touch": 0.07118348671122975,
+     "with_compensation.gap_open": 0.005203143837183004,
+     "with_compensation.rolls_touch": 0.0037764082631882275
+    },
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "published",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "against the product tolerance; during the ramp only",
+    "source": "reels.gauge_error.phases[ramp_up]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "gauge loop through the ramp (delay changing with speed)",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "no model",
+    "build": "NO_MODEL",
+    "note": "TR rank 8: planned later",
+    "source": ""
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "bending for a flat strip per chock (cold roll, cold start)",
+    "unit": "N per chock",
+    "value": {
+     "pointwise": 189280.96349255388,
+     "kernel": 192852.47793994928
+    },
+    "by_end": null,
+    "limit": [
+     -250000.0,
+     400000.0
+    ],
+    "limit_origin": "entered",
+    "margin": 210719.03650744612,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.crown.by_end.friction_held.levels.<level>.rows[phase=ramp_up, point=end] (the placeholder end is not formed on this pass: NOT_FORMED_BITE_REFUSED_AT_LOW_SPEED)"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "unwind reel motor torque (motor shaft, ramp_up start)",
+    "unit": "N m",
+    "value": 830.5201293393548,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.unwind.points[ramp_up,start]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "unwind tension error without inertia compensation (ramp_up start)",
+    "unit": "N",
+    "value": 438.3884231187672,
+    "by_end": null,
+    "limit": 2100.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.unwind.points[ramp_up,start]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "rewind reel motor torque (motor shaft, ramp_up start)",
+    "unit": "N m",
+    "value": 382.98838180823793,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.rewind.points[ramp_up,start]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "rewind tension error without inertia compensation (ramp_up start)",
+    "unit": "N",
+    "value": -1103.5586852529723,
+    "by_end": null,
+    "limit": 1440.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.rewind.points[ramp_up,start]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "unwind reel motor torque (motor shaft, ramp_up end)",
+    "unit": "N m",
+    "value": 828.8773157827529,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.unwind.points[ramp_up,end]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "unwind tension error without inertia compensation (ramp_up end)",
+    "unit": "N",
+    "value": 436.29577522729187,
+    "by_end": null,
+    "limit": 2100.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.unwind.points[ramp_up,end]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "rewind reel motor torque (motor shaft, ramp_up end)",
+    "unit": "N m",
+    "value": 386.192468977153,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.rewind.points[ramp_up,end]"
+   },
+   {
+    "state": "ramp_up",
+    "quantity": "rewind tension error without inertia compensation (ramp_up end)",
+    "unit": "N",
+    "value": -1038.1980283954824,
+    "by_end": null,
+    "limit": 1440.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.rewind.points[ramp_up,end]"
+   },
+   {
+    "state": "reach_run",
+    "quantity": "time when the run speed is reached",
+    "unit": "s",
+    "value": 85.4,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.phases[ramp_up].end_time_s"
+   },
+   {
+    "state": "reach_run",
+    "quantity": "thermal crown when the run speed is reached (share of steady)",
+    "unit": "1",
+    "value": 0.09015212036037372,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "crown.by_end.friction_held.crown.ramps[ramp_up]"
+   },
+   {
+    "state": "reach_run",
+    "quantity": "bending move from reaching run speed to the hot roll",
+    "unit": "N per chock",
+    "value": -70936.65474751232,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "NEW",
+    "note": "a difference of two rows already computed (one helper, L8)",
+    "source": "crown rows [ramp_up,end] and [steady,end]"
+   },
+   {
+    "state": "reach_run",
+    "quantity": "time until the bending has moved 90 % of the way to the hot roll",
+    "unit": "s",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "NEW",
+    "note": "read from the crown rows (interval of stack times); no new physics",
+    "source": ""
+   },
+   {
+    "state": "reach_run",
+    "quantity": "screw move from the run position that holds the gauge",
+    "unit": "m",
+    "value": null,
+    "by_end": {
+     "friction_held": 0.0,
+     "placeholder_law": 0.0
+    },
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "no screw stroke limit is an input: no margin",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states.<end>[u=13.0].held_gauge.screw_move_m"
+   },
+   {
+    "state": "reach_run",
+    "quantity": "expected roll force (gauge held at the run gauge)",
+    "unit": "N",
+    "value": 1150325.599127737,
+    "by_end": {
+     "friction_held": 1150325.599127737,
+     "placeholder_law": 1150325.599127737
+    },
+    "limit": 5970000.0,
+    "limit_origin": "entered",
+    "margin": 4819674.400872263,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states.<end>[u=13.0].held_gauge.force_n"
+   },
+   {
+    "state": "run",
+    "quantity": "roll force",
+    "unit": "N",
+    "value": 1150325.599127737,
+    "by_end": null,
+    "limit": 5970000.0,
+    "limit_origin": "entered",
+    "margin": 4819674.400872263,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[mill_force]"
+   },
+   {
+    "state": "run",
+    "quantity": "main drive power",
+    "unit": "W",
+    "value": 102498.81427848352,
+    "by_end": null,
+    "limit": 650000.0,
+    "limit_origin": "entered",
+    "margin": 547501.1857215165,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[mill_power]"
+   },
+   {
+    "state": "run",
+    "quantity": "roll surface speed",
+    "unit": "m/s",
+    "value": 10.927593108131608,
+    "by_end": null,
+    "limit": 25.0,
+    "limit_origin": "entered",
+    "margin": 14.072406891868392,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[mill_speed]"
+   },
+   {
+    "state": "run",
+    "quantity": "entry tension as unwind reel force",
+    "unit": "N",
+    "value": 2100.0,
+    "by_end": null,
+    "limit": 4355.0,
+    "limit_origin": "entered",
+    "margin": 2255.0,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[reel_tension_entry]"
+   },
+   {
+    "state": "run",
+    "quantity": "exit tension as rewind reel force",
+    "unit": "N",
+    "value": 1440.0,
+    "by_end": null,
+    "limit": 1875.0,
+    "limit_origin": "entered",
+    "margin": -435.0,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "OUTSIDE_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[reel_tension_exit]"
+   },
+   {
+    "state": "run",
+    "quantity": "bending for a flat strip (hot roll, steady state)",
+    "unit": "N per chock",
+    "value": 118131.90697133307,
+    "by_end": null,
+    "limit": [
+     -250000.0,
+     400000.0
+    ],
+    "limit_origin": "entered",
+    "margin": 278706.73752839345,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_FOR_EVERY_ESTIMATE",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[bending_range]"
+   },
+   {
+    "state": "run",
+    "quantity": "chatter critical speed (a computed limit)",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_ASSESSABLE",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[chatter_marks]"
+   },
+   {
+    "state": "run",
+    "quantity": "gauge budget against the tolerance",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "published",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_ASSESSABLE",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[thickness]"
+   },
+   {
+    "state": "run",
+    "quantity": "reduction against the herringbone band",
+    "unit": "fraction",
+    "value": 0.4,
+    "by_end": null,
+    "limit": 0.4,
+    "limit_origin": "published",
+    "margin": 0.0,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[herringbone]"
+   },
+   {
+    "state": "run",
+    "quantity": "roll-gap model range",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "published",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "WITHIN_LIMIT",
+    "source": "setup_check.passes[F1 0.050->0.030 mm (plant pass 1; 30 um assumed)].rows[model_domain]"
+   },
+   {
+    "state": "run",
+    "quantity": "run speed (set-point)",
+    "unit": "m/s",
+    "value": 13.0,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "the pass speed; its window per friction end is the sensitivity run's (or the pass search's) speed window",
+    "source": "timeline.run_speed_m_s"
+   },
+   {
+    "state": "run",
+    "quantity": "thermal crown of the work roll (on radius)",
+    "unit": "m",
+    "value": 8.934781052306347e-06,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "crown.by_end.friction_held.levels.pointwise.rows[steady,end]"
+   },
+   {
+    "state": "run",
+    "quantity": "bending for a flat strip per chock (warm roll: back-to-back coil)",
+    "unit": "N per chock",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "needs this input",
+    "build": "NEW",
+    "note": "coil_crown runs one roll start per run (along_coil.roll_start); the warm column needs the crown part run a second time with roll_start 'steady' (about 27 s more on the demo, SPEC25 A8 (h))",
+    "source": ""
+   },
+   {
+    "state": "slow_down",
+    "quantity": "slow-down trigger: entry coil radius",
+    "unit": "m",
+    "value": 0.15622567373847945,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "6.23 mm above the core, 125 wraps",
+    "source": "timeline.slow_down_trigger"
+   },
+   {
+    "state": "slow_down",
+    "quantity": "time of the trigger",
+    "unit": "s",
+    "value": 1888.2607805012208,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.slow_down_trigger.time_s"
+   },
+   {
+    "state": "slow_down",
+    "quantity": "bending for a flat strip per chock (hot roll, cold start)",
+    "unit": "N per chock",
+    "value": {
+     "pointwise": 118344.30874504156,
+     "kernel": 121510.70713801368
+    },
+    "by_end": null,
+    "limit": [
+     -250000.0,
+     400000.0
+    ],
+    "limit_origin": "entered",
+    "margin": 281655.69125495845,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.crown.by_end.friction_held.levels.<level>.rows[phase=steady, point=end] (the placeholder end is not formed on this pass: NOT_FORMED_BITE_REFUSED_AT_LOW_SPEED)"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "slow-down rate; time; exit length",
+    "unit": "m/s2, s, m",
+    "value": [
+     0.5,
+     25.4,
+     168.91
+    ],
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.ramps.down"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "screw schedule against speed (as the speed-up, reversed)",
+    "unit": "m",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "a quasi-static state has no memory: the same states as speeding up, in reverse order (P4R 5.2)",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.speed_states.states"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "bending for a flat strip per chock (hot roll, cold start)",
+    "unit": "N per chock",
+    "value": {
+     "pointwise": 124549.06621043777,
+     "kernel": 127768.40085713634
+    },
+    "by_end": null,
+    "limit": [
+     -250000.0,
+     400000.0
+    ],
+    "limit_origin": "entered",
+    "margin": 275450.9337895622,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "setup_check.along_coil.passes.<F1 0.050->0.030 mm (plant pass 1; 30 um assumed)>.crown.by_end.friction_held.levels.<level>.rows[phase=deceleration, point=end] (the placeholder end is not formed on this pass: NOT_FORMED_BITE_REFUSED_AT_LOW_SPEED)"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "unwind reel motor torque (motor shaft, deceleration start)",
+    "unit": "N m",
+    "value": 424.9628288771811,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.unwind.points[deceleration,start]"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "unwind tension error without inertia compensation (deceleration start)",
+    "unit": "N",
+    "value": -620.1856052710357,
+    "by_end": null,
+    "limit": 2100.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.unwind.points[deceleration,start]"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "rewind reel motor torque (motor shaft, deceleration start)",
+    "unit": "N m",
+    "value": 355.1893906474884,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.rewind.points[deceleration,start]"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "rewind tension error without inertia compensation (deceleration start)",
+    "unit": "N",
+    "value": 726.897008889889,
+    "by_end": null,
+    "limit": 1440.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.rewind.points[deceleration,start]"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "unwind reel motor torque (motor shaft, deceleration end)",
+    "unit": "N m",
+    "value": 416.53631707655256,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.unwind.points[deceleration,end]"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "unwind tension error without inertia compensation (deceleration end)",
+    "unit": "N",
+    "value": -658.9730904892097,
+    "by_end": null,
+    "limit": 2100.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.unwind.points[deceleration,end]"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "rewind reel motor torque (motor shaft, deceleration end)",
+    "unit": "N m",
+    "value": 354.5995977918505,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.rewind.points[deceleration,end]"
+   },
+   {
+    "state": "ramp_down",
+    "quantity": "rewind tension error without inertia compensation (deceleration end)",
+    "unit": "N",
+    "value": 730.3841525696486,
+    "by_end": null,
+    "limit": 1440.0,
+    "limit_origin": "computed",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "share of the set tension; with compensation: the listing band or your error share",
+    "source": "reels.reels.rewind.points[deceleration,end]"
+   },
+   {
+    "state": "quick_stop",
+    "quantity": "stop time and the reel torque and tension error at that rate",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "needs this input",
+    "build": "NEW",
+    "note": "a foil-mill listing gives 25 / 28 / 75 s for emergency / quick / normal stops [TR-DHM VP]; the reel budget at that rate is the ramp-down code with another rate (no new physics)",
+    "source": ""
+   },
+   {
+    "state": "tail",
+    "quantity": "tail speed; length",
+    "unit": "m/s, m",
+    "value": [
+     0.3,
+     15.0
+    ],
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline"
+   },
+   {
+    "state": "tail",
+    "quantity": "roll force at no entry tension (gauge held)",
+    "unit": "N",
+    "value": 1306467.4203835295,
+    "by_end": null,
+    "limit": 5970000.0,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "tail.states.friction_held[0.0]"
+   },
+   {
+    "state": "tail",
+    "quantity": "screw move at no entry tension (gauge held)",
+    "unit": "m",
+    "value": -6.766145587751005e-05,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "tail.states.friction_held[0.0]"
+   },
+   {
+    "state": "tail",
+    "quantity": "gauge change at no entry tension (screw held)",
+    "unit": "1",
+    "value": {
+     "gap_open": 0.0531978242215479,
+     "rolls_touch": 0.03884310905810296
+    },
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "tail.states.friction_held[0.0].held_screw"
+   },
+   {
+    "state": "tail",
+    "quantity": "where the tail leaves the tolerance (share of the entry tension)",
+    "unit": "",
+    "value": {
+     "gap_open": "leaves it between 25 % and 50 % of the entry tension",
+     "rolls_touch": "leaves it between 25 % and 50 % of the entry tension"
+    },
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "published",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "tail.tolerance.by_end"
+   },
+   {
+    "state": "tail",
+    "quantity": "entry-span trough threshold (share of its run value)",
+    "unit": "1",
+    "value": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      0.5,
+      0.7071067811865476
+     ],
+     [
+      0.25,
+      0.5
+     ],
+     [
+      0.1,
+      0.316227766016838
+     ],
+     [
+      0.02,
+      0.1414213562373095
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "tail.trough_threshold.rows"
+   },
+   {
+    "state": "tail",
+    "quantity": "tail pinching, fold-over, tail through the gap",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "no model",
+    "build": "NO_MODEL",
+    "note": "not buildable without plant data [TR judgement]",
+    "source": ""
+   },
+   {
+    "state": "tail",
+    "quantity": "press board or strip press before tension is lost",
+    "unit": "",
+    "value": null,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "no model",
+    "build": "NO_MODEL",
+    "note": "plant practice [TR-US580 EX, TR-SPT15 FT]; not modelled",
+    "source": ""
+   },
+   {
+    "state": "tail",
+    "quantity": "unwind reel motor torque (motor shaft, tailout end)",
+    "unit": "N m",
+    "value": 316.0499999999999,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.unwind.points[tailout,end]"
+   },
+   {
+    "state": "tail",
+    "quantity": "rewind reel motor torque (motor shaft, tailout end)",
+    "unit": "N m",
+    "value": 719.7836074821377,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "NOT_EVALUATED_LIMIT_NOT_ENTERED",
+    "source": "reels.reels.rewind.points[tailout,end]"
+   },
+   {
+    "state": "heel",
+    "quantity": "wraps left on the entry spool",
+    "unit": "wraps",
+    "value": 10.0,
+    "by_end": null,
+    "limit": null,
+    "limit_origin": "entered",
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.coil.heel_wraps"
+   },
+   {
+    "state": "heel",
+    "quantity": "heel length (entry strip; exit-gauge equivalent)",
+    "unit": "m",
+    "value": [
+     9.440485924037327,
+     15.734143206728879
+    ],
+    "by_end": null,
+    "limit": null,
+    "limit_origin": null,
+    "margin": null,
+    "status": "computed",
+    "build": "TODAY",
+    "note": "",
+    "source": "timeline.coil"
+   }
+  ],
+  "cpu_s": 35.982612519999996,
+  "wall_s": 62.928423166275024
+ }
+}

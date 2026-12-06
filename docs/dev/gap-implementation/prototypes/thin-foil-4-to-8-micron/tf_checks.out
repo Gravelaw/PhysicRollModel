@@ -1,0 +1,501 @@
+Output of tf_checks.py, run on 2026-12-05 in two calls (sections commit catalogue engine; then the rest), python3.12, one core.
+tf_checks.py: sections commit catalogue engine
+
+== commit
+  repository commit: 5f54308109d11e315bc1b5e412a52e207f17cf80
+  uncommitted changes under physicroll/ or scenarios/: none
+  guards read from the code: chatter.BITE_MIN_EXIT_THICKNESS_M = 8e-06 m, chatter.HITCHCOCK_MIN_EXIT_THICKNESS_M = 2e-05 m, chatter.BITE_MAX_REDUCTION = 0.65, foil_bite.EXTENDED_GAUGE_M = 2e-05 m, band_diagnosis.FOIL_LOAD_RANGE_N_M = (900000.0, 2300000.0)
+
+== catalogue: products whose final or single-sheet gauge overlaps 4 to 8 um
+  battery_collector_foil (Li-ion cathode current-collector foil)
+     final gauge 8 um .. 20 um  note: GB/T 33143-2022 scope; width ≤1600 mm; bare and coated  sources ('BF-S1',)
+     single-sheet gauge 9 um .. 20 um  note: single rolling to final gauge feasible for 9–20 µm; below 9 µm high-strength foil is "difficult" single  sources ('BF-S18',)
+     rolled_mode either; final_pass_doubled either; single_stand_scope None
+     last_pass_doubled as the register reads it: ('not_known', 'catalogue')
+     schedule "BF-S12 1100, 4 passes from 300 µm": last pass 3.2e-05 -> 1.5e-05, doubled_from_index None
+     schedule "BF-S12 1100, 4 passes from 270 µm": last pass 2.6e-05 -> 1.3e-05, doubled_from_index None
+     schedule "BF-S12 1100, 4 passes from 260 µm": last pass 2.5e-05 -> 1.2e-05, doubled_from_index None
+     schedule "BF-S11 5 passes from 240 µm": last pass 2e-05 -> 1.3e-05, doubled_from_index None
+     schedule "BF-S13 5 passes from 260 µm": last pass 1.7e-05 -> 1.2e-05, doubled_from_index None
+     schedule "BF-S14 5 passes from 250 µm": last pass 1.5e-05 -> (9e-06, 1e-05), doubled_from_index None
+     schedule "BF-S15 1070, 5 passes from 360 µm": last pass 2.5e-05 -> 1.5e-05, doubled_from_index None
+     schedule "BF-S15 1070, 4 passes from 360 µm": last pass 3.2e-05 -> 2e-05, doubled_from_index None
+     schedule "BF-S16 3 passes from 220 µm": last pass 3e-05 -> 1.3e-05, doubled_from_index None
+     schedule "BF-S8 Speira, last 3 of 9 passes from 4.5 mm": last pass 2.3e-05 -> 1.5e-05, doubled_from_index None
+     schedule "BF-S17 trade-page plant 1 schedule, doubled last pass": last pass 3e-05 -> 1.5e-05, doubled_from_index 3
+     schedule "BF-S17 trade-page plant 2 schedule, doubled last pass": last pass 2.4e-05 -> 1.2e-05, doubled_from_index 3
+     schedule "BF-S17 doubled pass 28×2→15×2 µm (schedule not stated)": last pass 2.8e-05 -> 1.5e-05, doubled_from_index 0
+     estimated flow stress: {'value_pa': 180000000.0, 'origin': 'published', 'read_tag': 'vendor_or_trade_page'}
+  converter_foil (Converter / flexible-packaging foil)
+     final gauge 5.5 um .. 9 um  note: nominals 6, 6.35, 6.5, 7, 8, 9 µm; down to 5.5 µm  sources ('PK-S9', 'PK-S14', 'PK-S32')
+     single-sheet gauge: none recorded
+     rolled_mode doubled; final_pass_doubled yes; single_stand_scope None
+     last_pass_doubled as the register reads it: ('yes', 'catalogue')
+     schedule "PK-S2 converter 450 µm → 2×6.5 µm": last pass 1.4e-05 -> 6.5e-06, doubled_from_index 5
+     schedule "PK-S3 TRC 8079 8 mm → 2×6.35 µm": last pass 1.4e-05 -> 6.35e-06, doubled_from_index 6
+     schedule "PK-S16 Alcoa Yennora 1145, 0.22 mm → 2×6.5 µm": last pass 1.4e-05 -> 6.5e-06, doubled_from_index 4
+     schedule "PK-S16 Alcoa Yennora 1145, 6.35 µm variant, 0.22 mm → 2×6.35 µm": last pass 1.3e-05 -> 6.35e-06, doubled_from_index 4
+     estimated flow stress: {'value_pa': 180000000.0, 'origin': 'assumed', 'read_tag': None}
+  cigarette_liner_foil (Cigarette inner-liner foil)
+     final gauge 6 um .. 7 um  note: nominals 6.5 and 7 µm, laminated to paper  sources ('PK-S24',)
+     single-sheet gauge: none recorded
+     rolled_mode doubled; final_pass_doubled yes; single_stand_scope None
+     last_pass_doubled as the register reads it: ('yes', 'catalogue')
+     estimated flow stress: {'value_pa': 180000000.0, 'origin': 'assumed', 'read_tag': None}
+  transformer_strip (Transformer strip and cable foil)
+     final gauge 80 um .. 3500 um  note: transformer strip; cable foil 0.006–0.20 mm  sources ('HX-S39',)
+     single-sheet gauge: none recorded
+     rolled_mode not_published; final_pass_doubled no; single_stand_scope None
+     last_pass_doubled as the register reads it: ('no', 'catalogue')
+     estimated flow stress: {'value_pa': 180000000.0, 'origin': 'assumed', 'read_tag': None}
+  products with the smallest final gauge just above the range:
+     battery_carbon_coated_base_foil: from 9 um (mostly 12–16 µm; 16 µm most ordered), final_pass_doubled not_published
+     household_foil: from 10 um (EN "consumer" foil 10–24 µm; budget 9 µm), final_pass_doubled yes
+
+== engine: band_diagnosis.diagnose(case, path="setup", lean=True) on a copy of scenarios/band_diagnosis_battery_foil.json
+  inputs changed: pass gauges; flow stress 185 MPa, tensions 38 / 42 MPa, speed 10 m/s (the scenario's own values for its thinnest row ALT2); schedule emptied. Kept: R 0.135 m, friction 0.03, width 1.2 m, AA1235 H18, product battery_collector_foil, final_pass_doubled false.
+  13.8 -> 8 um, reduction 42 %, bite_model auto  (0.1 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: False; model: None
+     bite_error: slab/Hitchcock bite domain requires exit thickness >= 2e-05 m (the experimental mattress model may be used below it); experimental mattress fallback also rejected: the entry slip branch already reaches the no-slip state at h_n = 7.920e-06 m <= exit thickness 8.000e-06 m: the reduction would need a sticking exit (zero forward slip), a structure this experimental model does not represent (foil regime beyond its limit)
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: False
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE', 'BITE_MODEL_AUTO', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS', 'WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE', 'WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT']
+     sections: chatter NOT_ASSESSABLE; levers NOT_ASSESSABLE; gauge_control NOT_ASSESSABLE; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     process.friction.operating: film 1.4660990327973378e-07 m, film ratio 0.5864396131189351, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: rejected (no roll gap)
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['final_pass_entry_gauge', 'single_sheet_final_gauge']
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 1.38e-05, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        single_sheet_final_gauge: BELOW_PUBLISHED_RANGE (value 8e-06, published 9e-06 .. 2e-05, ['BF-S18'])
+  12.1 -> 7 um, reduction 42 %, bite_model auto  (0.0 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: False; model: None
+     bite_error: not derivable (exit gauge 7 um below the 8 um floor of the roll-bite models: chatter.BitePass.validate requires 8e-06 m <= exit thickness; the slab / Hitchcock model stops at 20 um)
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: True
+     below_bite_model_floor.text (printed once per wording): No roll-bite result exists for case pass (7 um): the exit gauge is below the 8 um floor of the roll-bite models (chatter.BitePass.validate; the slab / Hitchcock model stops at 20 um). For such a pass the chatter, lever, process-friction fixed point (and pass heating) and gauge-control sections are not assessable, and its strip-shape chain runs only with supplied width_model.shape_inputs (case pass). The case states (material.final_pass_doubled false) that this pass is rolled single-sheet, so the missing roll-bite result is a limit of the tool (the 8 um floor of the bite models and no closed-gap load path), not of an unmodelled doubled pass; a single-sheet pass at this gauge is closed-gap rolling. Trade sources state that the gauge is then set by tension, speed and lubrication rather than load [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap.
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE', 'BITE_MODEL_AUTO', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS', 'WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE', 'WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT']
+     sections: chatter NOT_ASSESSABLE; levers NOT_ASSESSABLE; gauge_control NOT_ASSESSABLE; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     process.friction.operating: film 1.5622941469226712e-07 m, film ratio 0.6249176587690685, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: rejected (no roll gap)
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['final_gauge', 'final_pass_entry_gauge', 'single_sheet_final_gauge']
+        final_gauge: BELOW_PUBLISHED_RANGE (value 7e-06, published 8e-06 .. 2e-05, ['BF-S1'])
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 1.21e-05, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        single_sheet_final_gauge: BELOW_PUBLISHED_RANGE (value 7e-06, published 9e-06 .. 2e-05, ['BF-S18'])
+  10.3 -> 6 um, reduction 42 %, bite_model auto  (0.0 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: False; model: None
+     bite_error: not derivable (exit gauge 6 um below the 8 um floor of the roll-bite models: chatter.BitePass.validate requires 8e-06 m <= exit thickness; the slab / Hitchcock model stops at 20 um)
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: True
+     below_bite_model_floor.text (printed once per wording): No roll-bite result exists for case pass (6 um): the exit gauge is below the 8 um floor of the roll-bite models (chatter.BitePass.validate; the slab / Hitchcock model stops at 20 um). For such a pass the chatter, lever, process-friction fixed point (and pass heating) and gauge-control sections are not assessable, and its strip-shape chain runs only with supplied width_model.shape_inputs (case pass). The case states (material.final_pass_doubled false) that this pass is rolled single-sheet, so the missing roll-bite result is a limit of the tool (the 8 um floor of the bite models and no closed-gap load path), not of an unmodelled doubled pass; a single-sheet pass at this gauge is closed-gap rolling. Trade sources state that the gauge is then set by tension, speed and lubrication rather than load [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap.
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE', 'BITE_MODEL_AUTO', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS', 'WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE', 'WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT']
+     sections: chatter NOT_ASSESSABLE; levers NOT_ASSESSABLE; gauge_control NOT_ASSESSABLE; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     process.friction.operating: film 1.705752626701612e-07 m, film ratio 0.6823010506806448, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: rejected (no roll gap)
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['final_gauge', 'final_pass_entry_gauge', 'single_sheet_final_gauge']
+        final_gauge: BELOW_PUBLISHED_RANGE (value 6e-06, published 8e-06 .. 2e-05, ['BF-S1'])
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 1.03e-05, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        single_sheet_final_gauge: BELOW_PUBLISHED_RANGE (value 6e-06, published 9e-06 .. 2e-05, ['BF-S18'])
+  8.6 -> 5 um, reduction 42 %, bite_model auto  (0.0 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: False; model: None
+     bite_error: not derivable (exit gauge 5 um below the 8 um floor of the roll-bite models: chatter.BitePass.validate requires 8e-06 m <= exit thickness; the slab / Hitchcock model stops at 20 um)
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: True
+     below_bite_model_floor.text (printed once per wording): No roll-bite result exists for case pass (5 um): the exit gauge is below the 8 um floor of the roll-bite models (chatter.BitePass.validate; the slab / Hitchcock model stops at 20 um). For such a pass the chatter, lever, process-friction fixed point (and pass heating) and gauge-control sections are not assessable, and its strip-shape chain runs only with supplied width_model.shape_inputs (case pass). The case states (material.final_pass_doubled false) that this pass is rolled single-sheet, so the missing roll-bite result is a limit of the tool (the 8 um floor of the bite models and no closed-gap load path), not of an unmodelled doubled pass; a single-sheet pass at this gauge is closed-gap rolling. Trade sources state that the gauge is then set by tension, speed and lubrication rather than load [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap.
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE', 'BITE_MODEL_AUTO', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS', 'WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE', 'WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT']
+     sections: chatter NOT_ASSESSABLE; levers NOT_ASSESSABLE; gauge_control NOT_ASSESSABLE; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     process.friction.operating: film 1.8628981162977695e-07 m, film ratio 0.7451592465191078, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: rejected (no roll gap)
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['final_gauge', 'final_pass_entry_gauge', 'single_sheet_final_gauge']
+        final_gauge: BELOW_PUBLISHED_RANGE (value 4.9999999999999996e-06, published 8e-06 .. 2e-05, ['BF-S1'])
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 8.599999999999999e-06, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        single_sheet_final_gauge: BELOW_PUBLISHED_RANGE (value 4.9999999999999996e-06, published 9e-06 .. 2e-05, ['BF-S18'])
+  6.9 -> 4 um, reduction 42 %, bite_model auto  (0.0 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: False; model: None
+     bite_error: not derivable (exit gauge 4 um below the 8 um floor of the roll-bite models: chatter.BitePass.validate requires 8e-06 m <= exit thickness; the slab / Hitchcock model stops at 20 um)
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: True
+     below_bite_model_floor.text (printed once per wording): No roll-bite result exists for case pass (4 um): the exit gauge is below the 8 um floor of the roll-bite models (chatter.BitePass.validate; the slab / Hitchcock model stops at 20 um). For such a pass the chatter, lever, process-friction fixed point (and pass heating) and gauge-control sections are not assessable, and its strip-shape chain runs only with supplied width_model.shape_inputs (case pass). The case states (material.final_pass_doubled false) that this pass is rolled single-sheet, so the missing roll-bite result is a limit of the tool (the 8 um floor of the bite models and no closed-gap load path), not of an unmodelled doubled pass; a single-sheet pass at this gauge is closed-gap rolling. Trade sources state that the gauge is then set by tension, speed and lubrication rather than load [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap.
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE', 'BITE_MODEL_AUTO', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS', 'WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE', 'WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT']
+     sections: chatter NOT_ASSESSABLE; levers NOT_ASSESSABLE; gauge_control NOT_ASSESSABLE; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     process.friction.operating: film 2.0733771359640722e-07 m, film ratio 0.8293508543856289, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: rejected (no roll gap)
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['final_gauge', 'final_pass_entry_gauge', 'single_sheet_final_gauge']
+        final_gauge: BELOW_PUBLISHED_RANGE (value 4e-06, published 8e-06 .. 2e-05, ['BF-S1'])
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 6.9e-06, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        single_sheet_final_gauge: BELOW_PUBLISHED_RANGE (value 4e-06, published 9e-06 .. 2e-05, ['BF-S18'])
+  -- the same 8 um pass with the reduced half-space model where the sheet model fails
+  13.8 -> 8 um, reduction 42 %, bite_model auto_half_space  (35.0 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: True; model: reduced_half_space
+     force per width 15.472 kN/mm; inside the reported 0.9-2.3: False; forward slip 0.424
+     bite flags: ['DERIVED_BY_HALF_SPACE_FOIL_MODEL', 'REDUCED_HALF_SPACE_FOIL_MODEL', 'HALF_SPACE_REGIME_FOIL', 'COLD_START_BY_FRICTION_CONTINUATION', 'STRIP_THICKNESS_SPRING_NOT_IN_PUBLISHED_MODEL', 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL', 'THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN', 'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN', 'BITE_FROM_REDUCED_HALF_SPACE_MODEL']
+     case_bite_credibility: {'mark': 'FORCE_OUTSIDE_REPORTED_RANGE', 'force_per_width_n_m': 15472496.86586278, 'ratio_to_reported_range': 6.727172550375122, 'basis': 'applied only to extended-domain foil-model bites (mattress or reduced half-space) (exit gauge below 20 um); the 0.9-2.3 kN/mm range is the one reported for battery-foil passes [V S3, S4; conversion D]'}
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: False
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_FROM_REDUCED_HALF_SPACE_MODEL', 'BITE_MODEL_AUTO_HALF_SPACE', 'CASE_BITE_FORCE_OUTSIDE_REPORTED_RANGE_MODEL_NOT_CREDIBLE', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'DERIVED_BY_HALF_SPACE_FOIL_MODEL', 'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL', 'HALF_SPACE_REGIME_FOIL', 'REDUCED_HALF_SPACE_FOIL_MODEL', 'THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN']
+     sections: chatter UNVALIDATED_LINEAR_CHATTER_SCREEN; levers NOT_SUPPLIED; gauge_control UNVALIDATED_LINEAR_MILL_DYNAMICS_SCREEN; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: EVALUATED
+     process.friction.operating: film 1.1899630032249139e-07 m, film ratio 0.4759852012899656, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: exit temperature 351.4071791864176 K
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['final_pass_entry_gauge', 'single_sheet_final_gauge']
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 1.38e-05, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        single_sheet_final_gauge: BELOW_PUBLISHED_RANGE (value 8e-06, published 9e-06 .. 2e-05, ['BF-S18'])
+  -- an 8 um pass at a smaller reduction (25 %), default model
+  10.7 -> 8 um, reduction 25 %, bite_model auto  (0.1 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: False; model: None
+     bite_error: slab/Hitchcock bite domain requires exit thickness >= 2e-05 m (the experimental mattress model may be used below it); experimental mattress fallback also rejected: the entry slip branch already reaches the no-slip state at h_n = 7.301e-06 m <= exit thickness 8.000e-06 m: the reduction would need a sticking exit (zero forward slip), a structure this experimental model does not represent (foil regime beyond its limit)
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: False
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE', 'BITE_MODEL_AUTO', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS', 'WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE', 'WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT']
+     sections: chatter NOT_ASSESSABLE; levers NOT_ASSESSABLE; gauge_control NOT_ASSESSABLE; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     process.friction.operating: film 2.377255405504267e-07 m, film ratio 0.9509021622017069, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: rejected (no roll gap)
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['per_pass_reduction', 'final_pass_reduction', 'final_pass_entry_gauge', 'single_sheet_final_gauge']
+        per_pass_reduction: BELOW_PUBLISHED_RANGE (value 0.25233644859813087, published 0.294117647059 .. 0.636363636364, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8', 'BF-S17'])
+        final_pass_reduction: BELOW_PUBLISHED_RANGE (value 0.25233644859813087, published 0.294117647059 .. 0.566666666667, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 1.07e-05, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+        single_sheet_final_gauge: BELOW_PUBLISHED_RANGE (value 8e-06, published 9e-06 .. 2e-05, ['BF-S18'])
+  -- a 7 um pass entered as a doubled last pass (material.final_pass_doubled true)
+  12.1 -> 7 um, reduction 42 %, bite_model auto, final_pass_doubled True  (0.0 s)
+     status SCREENING_RESULT_NOT_PLANT_VALIDATED; path setup_lean
+     roll gap solved: False; model: None
+     bite_error: not derivable (exit gauge 7 um below the 8 um floor of the roll-bite models: chatter.BitePass.validate requires 8e-06 m <= exit thickness; the slab / Hitchcock model stops at 20 um)
+     foil_regime.case_position: BELOW_EVERY_REPORTED_ONSET
+     below_bite_model_floor.case_pass_below_floor: True
+     below_bite_model_floor.text (printed once per wording): No roll-bite result exists for case pass (7 um): the exit gauge is below the 8 um floor of the roll-bite models (chatter.BitePass.validate; the slab / Hitchcock model stops at 20 um). For such a pass the chatter, lever, process-friction fixed point (and pass heating) and gauge-control sections are not assessable, and its strip-shape chain runs only with supplied width_model.shape_inputs (case pass). The case states (material.final_pass_doubled true) that the final pass is rolled DOUBLED (two sheets in one bite); the tool does not model that at all.
+     foil_regime.flags: ['CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR', 'DOUBLED_FINAL_PASS_NOT_MODELLED']
+     foil_regime.roll_kiss: NOT_SUPPLIED - width_model.roll_stack is null or absent
+     result flags (roll gap, gauge, product): ['BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE', 'BITE_MODEL_AUTO', 'CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED', 'DOUBLED_FINAL_PASS_NOT_MODELLED', 'EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS', 'WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE', 'WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT']
+     sections: chatter NOT_ASSESSABLE; levers NOT_ASSESSABLE; gauge_control NOT_ASSESSABLE; mill_limits NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     process.friction.operating: film 1.5622941469226712e-07 m, film ratio 0.6249176587690685, regime MIXED_SUBSTANTIAL_CONTACT
+     process.heating.operating: rejected (no roll gap)
+     hypotheses_status: NOT_COMPUTED_SETUP_PATH
+     product_check outside_published_range: ['final_gauge', 'final_pass_entry_gauge']
+        final_gauge: BELOW_PUBLISHED_RANGE (value 7e-06, published 8e-06 .. 2e-05, ['BF-S1'])
+        final_pass_entry_gauge: BELOW_PUBLISHED_RANGE (value 1.21e-05, published 1.5e-05 .. 3.2e-05, ['BF-S12', 'BF-S11', 'BF-S13', 'BF-S14', 'BF-S15', 'BF-S16', 'BF-S8'])
+tf_checks.py: sections sweep8 lifted doubled context recipe pinholes side
+
+== sweep8: the roll-gap models called directly for passes ending at 8 um (width 1 m)
+  columns: entry gauge, reduction, roll radius, flow stress, friction, tensions -> mattress model
+   10.7 -> 8 um (25 %), R 0.135 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.33 kN/mm, slip 0.09, foil
+   10.7 -> 8 um (25 %), R 0.135 m, Y 185 MPa, mu 0.02, 38/42 MPa: 2.32 kN/mm, slip 0.18, foil
+   10.7 -> 8 um (25 %), R 0.135 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.302e-06 m)
+   10.7 -> 8 um (25 %), R 0.135 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (7.895e-06 m)
+   10.7 -> 8 um (25 %), R 0.135 m, Y 250 MPa, mu 0.01, 38/42 MPa: 0.81 kN/mm, slip 0.10, foil
+   10.7 -> 8 um (25 %), R 0.135 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.266e-06 m)
+   10.7 -> 8 um (25 %), R 0.135 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: at or below the limiting gauge of the model
+   10.7 -> 8 um (25 %), R 0.135 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+   10.7 -> 8 um (25 %), R 0.120 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.27 kN/mm, slip 0.08, foil
+   10.7 -> 8 um (25 %), R 0.120 m, Y 185 MPa, mu 0.02, 38/42 MPa: 1.17 kN/mm, slip 0.19, foil
+   10.7 -> 8 um (25 %), R 0.120 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.743e-06 m)
+   10.7 -> 8 um (25 %), R 0.120 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (7.179e-06 m)
+   10.7 -> 8 um (25 %), R 0.120 m, Y 250 MPa, mu 0.01, 38/42 MPa: 0.60 kN/mm, slip 0.09, foil
+   10.7 -> 8 um (25 %), R 0.120 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.910e-06 m)
+   10.7 -> 8 um (25 %), R 0.120 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: at or below the limiting gauge of the model
+   10.7 -> 8 um (25 %), R 0.120 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (6.737e-06 m)
+   12.0 -> 8 um (33 %), R 0.135 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.40 kN/mm, slip 0.11, foil
+   12.0 -> 8 um (33 %), R 0.135 m, Y 185 MPa, mu 0.02, 38/42 MPa: 2.84 kN/mm, slip 0.22, foil
+   12.0 -> 8 um (33 %), R 0.135 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (6.571e-06 m)
+   12.0 -> 8 um (33 %), R 0.135 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+   12.0 -> 8 um (33 %), R 0.135 m, Y 250 MPa, mu 0.01, 38/42 MPa: 0.95 kN/mm, slip 0.12, foil
+   12.0 -> 8 um (33 %), R 0.135 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.957e-06 m)
+   12.0 -> 8 um (33 %), R 0.135 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.294e-06 m)
+   12.0 -> 8 um (33 %), R 0.135 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (6.524e-06 m)
+   12.0 -> 8 um (33 %), R 0.120 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.33 kN/mm, slip 0.10, foil
+   12.0 -> 8 um (33 %), R 0.120 m, Y 185 MPa, mu 0.02, 38/42 MPa: 1.47 kN/mm, slip 0.25, foil
+   12.0 -> 8 um (33 %), R 0.120 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.693e-06 m)
+   12.0 -> 8 um (33 %), R 0.120 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (7.432e-06 m)
+   12.0 -> 8 um (33 %), R 0.120 m, Y 250 MPa, mu 0.01, 38/42 MPa: 0.71 kN/mm, slip 0.11, foil
+   12.0 -> 8 um (33 %), R 0.120 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.985e-06 m)
+   12.0 -> 8 um (33 %), R 0.120 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.008e-06 m)
+   12.0 -> 8 um (33 %), R 0.120 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+   13.8 -> 8 um (42 %), R 0.135 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.47 kN/mm, slip 0.13, foil
+   13.8 -> 8 um (42 %), R 0.135 m, Y 185 MPa, mu 0.02, 38/42 MPa: 3.47 kN/mm, slip 0.25, foil
+   13.8 -> 8 um (42 %), R 0.135 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.920e-06 m)
+   13.8 -> 8 um (42 %), R 0.135 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (6.985e-06 m)
+   13.8 -> 8 um (42 %), R 0.135 m, Y 250 MPa, mu 0.01, 38/42 MPa: 1.09 kN/mm, slip 0.11, foil
+   13.8 -> 8 um (42 %), R 0.135 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.835e-06 m)
+   13.8 -> 8 um (42 %), R 0.135 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: at or below the limiting gauge of the model
+   13.8 -> 8 um (42 %), R 0.135 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+   13.8 -> 8 um (42 %), R 0.120 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.39 kN/mm, slip 0.11, foil
+   13.8 -> 8 um (42 %), R 0.120 m, Y 185 MPa, mu 0.02, 38/42 MPa: 1.83 kN/mm, slip 0.31, foil
+   13.8 -> 8 um (42 %), R 0.120 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.725e-06 m)
+   13.8 -> 8 um (42 %), R 0.120 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (7.949e-06 m)
+   13.8 -> 8 um (42 %), R 0.120 m, Y 250 MPa, mu 0.01, 38/42 MPa: 0.82 kN/mm, slip 0.11, foil
+   13.8 -> 8 um (42 %), R 0.120 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.378e-06 m)
+   13.8 -> 8 um (42 %), R 0.120 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: at or below the limiting gauge of the model
+   13.8 -> 8 um (42 %), R 0.120 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: no-slip state reached before the exit (7.161e-06 m)
+   16.0 -> 8 um (50 %), R 0.135 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.54 kN/mm, slip 0.14, foil
+   16.0 -> 8 um (50 %), R 0.135 m, Y 185 MPa, mu 0.02, 38/42 MPa: 4.13 kN/mm, slip 0.26, foil
+   16.0 -> 8 um (50 %), R 0.135 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.928e-06 m)
+   16.0 -> 8 um (50 %), R 0.135 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+   16.0 -> 8 um (50 %), R 0.135 m, Y 250 MPa, mu 0.01, 38/42 MPa: 1.21 kN/mm, slip 0.08, foil
+   16.0 -> 8 um (50 %), R 0.135 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.873e-06 m)
+   16.0 -> 8 um (50 %), R 0.135 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (7.258e-06 m)
+   16.0 -> 8 um (50 %), R 0.135 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+   16.0 -> 8 um (50 %), R 0.120 m, Y 185 MPa, mu 0.01, 38/42 MPa: 0.44 kN/mm, slip 0.12, foil
+   16.0 -> 8 um (50 %), R 0.120 m, Y 185 MPa, mu 0.02, 38/42 MPa: 2.21 kN/mm, slip 0.37, foil
+   16.0 -> 8 um (50 %), R 0.120 m, Y 185 MPa, mu 0.03, 38/42 MPa: refused: no-slip state reached before the exit (6.604e-06 m)
+   16.0 -> 8 um (50 %), R 0.120 m, Y 185 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+   16.0 -> 8 um (50 %), R 0.120 m, Y 250 MPa, mu 0.01, 38/42 MPa: 0.91 kN/mm, slip 0.09, foil
+   16.0 -> 8 um (50 %), R 0.120 m, Y 250 MPa, mu 0.02, 38/42 MPa: refused: no-slip state reached before the exit (7.778e-06 m)
+   16.0 -> 8 um (50 %), R 0.120 m, Y 250 MPa, mu 0.03, 38/42 MPa: refused: at or below the limiting gauge of the model
+   16.0 -> 8 um (50 %), R 0.120 m, Y 250 MPa, mu 0.04, 38/42 MPa: refused: at or below the limiting gauge of the model
+  -- tension raised to the top of the published unwind range (85 MPa entry, 60 MPa exit), Y 250 MPa
+   12.0 -> 8 um, R 0.120 m, Y 250 MPa, mu 0.01, 85/60 MPa: 0.52 kN/mm, slip 0.04, foil
+   12.0 -> 8 um, R 0.120 m, Y 250 MPa, mu 0.02, 85/60 MPa: refused: no-slip state reached before the exit (7.685e-06 m)
+   12.0 -> 8 um, R 0.120 m, Y 250 MPa, mu 0.03, 85/60 MPa: refused: no-slip state reached before the exit (6.407e-06 m)
+   13.8 -> 8 um, R 0.120 m, Y 250 MPa, mu 0.01, 85/60 MPa: 0.57 kN/mm, slip 0.02, foil
+   13.8 -> 8 um, R 0.120 m, Y 250 MPa, mu 0.02, 85/60 MPa: refused: no-slip state reached before the exit (7.667e-06 m)
+   13.8 -> 8 um, R 0.120 m, Y 250 MPa, mu 0.03, 85/60 MPa: refused: no-slip state reached before the exit (7.347e-06 m)
+  -- the reduced half-space model on the 42 % and the 33 % pass (R 0.135 m, 185 MPa, 38/42 MPa)
+   13.8 -> 8 um, mu 0.02: 4.35 kN/mm, slip 0.39, zones A B F, flat zone 74 % of 3.73 mm contact, peak 8.0 x the plane-strain strength (0.9 s)
+   13.8 -> 8 um, mu 0.03: 15.47 kN/mm, slip 0.42, zones A B F, flat zone 89 % of 6.87 mm contact, peak 13.6 x the plane-strain strength (1.4 s)
+   12.0 -> 8 um, mu 0.02: 3.33 kN/mm, slip 0.30, zones A B F, flat zone 74 % of 3.23 mm contact, peak 7.0 x the plane-strain strength (1.0 s)
+   12.0 -> 8 um, mu 0.03: 11.16 kN/mm, slip 0.32, zones A B F, flat zone 89 % of 5.82 mm contact, peak 11.6 x the plane-strain strength (1.4 s)
+  -- thinnest exit gauge the mattress model solves at 42 % reduction, R 0.135 m, 185 MPa, 38/42 MPa
+  mu 0.01: thinnest solved exit (8, '0.47 kN/mm, slip 0.13, foil')
+  mu 0.02: thinnest solved exit (8, '3.47 kN/mm, slip 0.25, foil')
+  mu 0.03: thinnest solved exit (11, '11.38 kN/mm, slip 0.17, foil')
+  mu 0.04: thinnest solved exit (15, '10.30 kN/mm, slip 0.34, foil')
+
+== lifted: PROBE with the 8 um guard lowered to 1 um in this process only (not a tool result)
+  mattress 12.1 -> 7 um, R 0.135 m, 185 MPa, mu 0.005, 38/42 MPa: refused: no-slip state reached before the exit (6.946e-06 m)
+  mattress 12.1 -> 7 um, R 0.135 m, 185 MPa, mu 0.010, 38/42 MPa: 0.53 kN/mm, slip 0.16, foil
+  mattress 12.1 -> 7 um, R 0.135 m, 185 MPa, mu 0.020, 38/42 MPa: refused: no-slip state reached before the exit (6.987e-06 m)
+  mattress 12.1 -> 7 um, R 0.135 m, 185 MPa, mu 0.030, 38/42 MPa: refused: no-slip state reached before the exit (6.385e-06 m)
+  mattress 10.3 -> 6 um, R 0.135 m, 185 MPa, mu 0.005, 38/42 MPa: 0.23 kN/mm, slip 0.00, foil
+  mattress 10.3 -> 6 um, R 0.135 m, 185 MPa, mu 0.010, 38/42 MPa: 0.63 kN/mm, slip 0.18, foil
+  mattress 10.3 -> 6 um, R 0.135 m, 185 MPa, mu 0.020, 38/42 MPa: refused: no-slip state reached before the exit (5.183e-06 m)
+  mattress 10.3 -> 6 um, R 0.135 m, 185 MPa, mu 0.030, 38/42 MPa: refused: at or below the limiting gauge of the model
+  mattress 8.6 -> 5 um, R 0.135 m, 185 MPa, mu 0.005, 38/42 MPa: 0.24 kN/mm, slip 0.01, foil
+  mattress 8.6 -> 5 um, R 0.135 m, 185 MPa, mu 0.010, 38/42 MPa: 0.86 kN/mm, slip 0.18, foil
+  mattress 8.6 -> 5 um, R 0.135 m, 185 MPa, mu 0.020, 38/42 MPa: refused: no-slip state reached before the exit (4.220e-06 m)
+  mattress 8.6 -> 5 um, R 0.135 m, 185 MPa, mu 0.030, 38/42 MPa: refused: at or below the limiting gauge of the model
+  mattress 6.9 -> 4 um, R 0.135 m, 185 MPa, mu 0.005, 38/42 MPa: 0.27 kN/mm, slip 0.02, foil
+  mattress 6.9 -> 4 um, R 0.135 m, 185 MPa, mu 0.010, 38/42 MPa: refused: no-slip state reached before the exit (3.654e-06 m)
+  mattress 6.9 -> 4 um, R 0.135 m, 185 MPa, mu 0.020, 38/42 MPa: refused: at or below the limiting gauge of the model
+  mattress 6.9 -> 4 um, R 0.135 m, 185 MPa, mu 0.030, 38/42 MPa: refused: no-slip state reached before the exit (-4.135e-06 m)
+  half-space 12.1 -> 7 um, mu 0.02: 5.51 kN/mm, slip 0.40, zones A B F, flat zone 79 % of 4.16 mm contact, peak 8.2 x the plane-strain strength (1.4 s)
+  half-space 10.3 -> 6 um, mu 0.02: 7.20 kN/mm, slip 0.40, zones A B F, flat zone 84 % of 4.72 mm contact, peak 9.3 x the plane-strain strength (1.5 s)
+  half-space 6.9 -> 4 um, mu 0.02: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= (0.0 s)
+  guard restored: 8e-06 m
+
+== doubled: a doubled pass taken as ONE strip of twice the gauge (an assumption; no sheet-to-sheet model)
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 150 MPa, mu 0.01, R 0.135 m: 0.27 kN/mm, slip 0.01, foil   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 150 MPa, mu 0.02, R 0.135 m: 0.84 kN/mm, slip 0.28, foil   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 150 MPa, mu 0.03, R 0.135 m: 2.10 kN/mm, slip 0.49, foil   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 150 MPa, mu 0.04, R 0.135 m: 5.66 kN/mm, slip 0.55, foil   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 175 MPa, mu 0.01, R 0.135 m: 0.37 kN/mm, slip 0.02, foil   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 175 MPa, mu 0.02, R 0.135 m: 1.24 kN/mm, slip 0.31, foil   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 175 MPa, mu 0.03, R 0.135 m: 3.72 kN/mm, slip 0.47, foil   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PK-S16 2x14 -> 2x6.5 um, 1145                Y 175 MPa, mu 0.04, R 0.135 m: refused: no-slip state reached before the exit (1.260e-05 m)   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  PQF-CN102 2x13 -> 2x5 um                     Y 150 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (9.849e-06 m)   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  PQF-CN102 2x13 -> 2x5 um                     Y 150 MPa, mu 0.02, R 0.135 m: 1.21 kN/mm, slip 0.38, foil   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  PQF-CN102 2x13 -> 2x5 um                     Y 150 MPa, mu 0.03, R 0.135 m: 4.19 kN/mm, slip 0.53, foil   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  PQF-CN102 2x13 -> 2x5 um                     Y 150 MPa, mu 0.04, R 0.135 m: refused: Coulomb shear above shear yield   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  PQF-CN102 2x13 -> 2x5 um                     Y 175 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (9.896e-06 m)   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  PQF-CN102 2x13 -> 2x5 um                     Y 175 MPa, mu 0.02, R 0.135 m: 1.96 kN/mm, slip 0.36, foil   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  PQF-CN102 2x13 -> 2x5 um                     Y 175 MPa, mu 0.03, R 0.135 m: refused: at or below the limiting gauge of the model   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  PQF-CN102 2x13 -> 2x5 um                     Y 175 MPa, mu 0.04, R 0.135 m: refused: no-slip state reached before the exit (9.219e-06 m)   [published: 2600 to 3000 kN, width not printed; 62 % as the gauges give it]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 180 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (2.514e-05 m)   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 180 MPa, mu 0.02, R 0.135 m: 0.57 kN/mm, slip 0.07, foil   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 180 MPa, mu 0.03, R 0.135 m: 1.21 kN/mm, slip 0.23, foil   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 180 MPa, mu 0.04, R 0.135 m: 2.24 kN/mm, slip 0.38, foil   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 220 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (2.517e-05 m)   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 220 MPa, mu 0.02, R 0.135 m: 0.91 kN/mm, slip 0.10, foil   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 220 MPa, mu 0.03, R 0.135 m: 2.00 kN/mm, slip 0.28, foil   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x27 -> 2x13 um                Y 220 MPa, mu 0.04, R 0.135 m: 3.95 kN/mm, slip 0.42, foil   [published: 373 t on 1.49 m: 2.46 kN/mm, 686 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 180 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (5.334e-05 m)   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 180 MPa, mu 0.02, R 0.135 m: 0.64 kN/mm, slip 0.04, conventional   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 180 MPa, mu 0.03, R 0.135 m: 0.95 kN/mm, slip 0.12, conventional   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 180 MPa, mu 0.04, R 0.135 m: 1.43 kN/mm, slip 0.22, foil   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 220 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (5.321e-05 m)   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 220 MPa, mu 0.02, R 0.135 m: 0.88 kN/mm, slip 0.04, conventional   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 220 MPa, mu 0.03, R 0.135 m: 1.35 kN/mm, slip 0.15, foil   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-EP136 8006 2x55 -> 2x27 um                Y 220 MPa, mu 0.04, R 0.135 m: 2.10 kN/mm, slip 0.26, foil   [published: 363 t on 1.52 m: 2.34 kN/mm, 582 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 120 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (1.082e-05 m)   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 120 MPa, mu 0.02, R 0.135 m: 0.60 kN/mm, slip 0.27, foil   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 120 MPa, mu 0.03, R 0.135 m: 1.53 kN/mm, slip 0.52, foil   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 120 MPa, mu 0.04, R 0.135 m: refused: Coulomb shear above shear yield   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 150 MPa, mu 0.01, R 0.135 m: refused: no-slip state reached before the exit (1.100e-05 m)   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 150 MPa, mu 0.02, R 0.135 m: 1.08 kN/mm, slip 0.33, foil   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 150 MPa, mu 0.03, R 0.135 m: 3.34 kN/mm, slip 0.51, foil   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  TF-CN1048 (14+11.8) -> (6+5) um              Y 150 MPa, mu 0.04, R 0.135 m: refused: Coulomb shear above shear yield   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm, 400 to 600 m/min]
+  2x12 -> 2x6 um (no published record; 50 %)   Y 150 MPa, mu 0.01, R 0.135 m: 0.27 kN/mm, slip 0.03, foil   [published: none]
+  2x12 -> 2x6 um (no published record; 50 %)   Y 150 MPa, mu 0.02, R 0.135 m: 0.81 kN/mm, slip 0.28, foil   [published: none]
+  2x12 -> 2x6 um (no published record; 50 %)   Y 150 MPa, mu 0.03, R 0.135 m: 2.06 kN/mm, slip 0.47, foil   [published: none]
+  2x12 -> 2x6 um (no published record; 50 %)   Y 150 MPa, mu 0.04, R 0.135 m: 7.04 kN/mm, slip 0.47, foil   [published: none]
+  2x9 -> 2x4.5 um (no published record; 50 %)  Y 150 MPa, mu 0.01, R 0.135 m: 0.30 kN/mm, slip 0.07, foil   [published: none]
+  2x9 -> 2x4.5 um (no published record; 50 %)  Y 150 MPa, mu 0.02, R 0.135 m: 1.12 kN/mm, slip 0.36, foil   [published: none]
+  2x9 -> 2x4.5 um (no published record; 50 %)  Y 150 MPa, mu 0.03, R 0.135 m: 5.44 kN/mm, slip 0.38, foil   [published: none]
+  2x9 -> 2x4.5 um (no published record; 50 %)  Y 150 MPa, mu 0.04, R 0.135 m: refused: no-slip state reached before the exit (8.599e-06 m)   [published: none]
+  2x8 -> 2x4 um (no published record; 50 %)    Y 150 MPa, mu 0.01, R 0.135 m: 0.32 kN/mm, slip 0.09, foil   [published: none]
+  2x8 -> 2x4 um (no published record; 50 %)    Y 150 MPa, mu 0.02, R 0.135 m: 1.35 kN/mm, slip 0.38, foil   [published: none]
+  2x8 -> 2x4 um (no published record; 50 %)    Y 150 MPa, mu 0.03, R 0.135 m: refused: no-slip state reached before the exit (7.683e-06 m)   [published: none]
+  2x8 -> 2x4 um (no published record; 50 %)    Y 150 MPa, mu 0.04, R 0.135 m: refused: no-slip state reached before the exit (6.258e-06 m)   [published: none]
+  roll radius 0.135 m and the flow stresses are ASSUMED in every row: no record prints the roll diameter with the force, and none prints a flow stress.
+
+== context: two published thin-gauge formulas evaluated for the scenario mill (not tool results)
+  R 0.135 m, Y 185 MPa, mu 0.01: Stone t_min as coded  6.67 um; Stone as printed in the review  7.86 um; 0.78-form of the review  1.71 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  17.2 um
+  R 0.135 m, Y 185 MPa, mu 0.02: Stone t_min as coded 13.35 um; Stone as printed in the review 15.72 um; 0.78-form of the review  3.42 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  40.6 um
+  R 0.135 m, Y 185 MPa, mu 0.03: Stone t_min as coded 20.02 um; Stone as printed in the review 23.58 um; 0.78-form of the review  5.14 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  67.2 um
+  R 0.135 m, Y 185 MPa, mu 0.05: Stone t_min as coded 33.37 um; Stone as printed in the review 39.30 um; 0.78-form of the review  8.56 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42 126.6 um
+  R 0.135 m, Y 250 MPa, mu 0.01: Stone t_min as coded  9.67 um; Stone as printed in the review 11.30 um; 0.78-form of the review  2.46 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  21.6 um
+  R 0.135 m, Y 250 MPa, mu 0.02: Stone t_min as coded 19.33 um; Stone as printed in the review 22.60 um; 0.78-form of the review  4.92 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  51.1 um
+  R 0.135 m, Y 250 MPa, mu 0.03: Stone t_min as coded 29.00 um; Stone as printed in the review 33.90 um; 0.78-form of the review  7.39 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  84.5 um
+  R 0.135 m, Y 250 MPa, mu 0.05: Stone t_min as coded 48.33 um; Stone as printed in the review 56.50 um; 0.78-form of the review 12.31 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42 159.1 um
+  R 0.120 m, Y 185 MPa, mu 0.01: Stone t_min as coded  5.93 um; Stone as printed in the review  6.99 um; 0.78-form of the review  1.52 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  15.3 um
+  R 0.120 m, Y 185 MPa, mu 0.02: Stone t_min as coded 11.87 um; Stone as printed in the review 13.97 um; 0.78-form of the review  3.04 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  36.1 um
+  R 0.120 m, Y 185 MPa, mu 0.03: Stone t_min as coded 17.80 um; Stone as printed in the review 20.96 um; 0.78-form of the review  4.57 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  59.7 um
+  R 0.120 m, Y 185 MPa, mu 0.05: Stone t_min as coded 29.66 um; Stone as printed in the review 34.93 um; 0.78-form of the review  7.61 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42 112.5 um
+  R 0.120 m, Y 250 MPa, mu 0.01: Stone t_min as coded  8.59 um; Stone as printed in the review 10.04 um; 0.78-form of the review  2.19 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  19.2 um
+  R 0.120 m, Y 250 MPa, mu 0.02: Stone t_min as coded 17.18 um; Stone as printed in the review 20.09 um; 0.78-form of the review  4.38 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  45.4 um
+  R 0.120 m, Y 250 MPa, mu 0.03: Stone t_min as coded 25.78 um; Stone as printed in the review 30.13 um; 0.78-form of the review  6.57 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42  75.1 um
+  R 0.120 m, Y 250 MPa, mu 0.05: Stone t_min as coded 42.96 um; Stone as printed in the review 50.22 um; 0.78-form of the review 10.94 um; Fleck eq. 29 entry gauge of the regime boundary at r 0.42 141.5 um
+  thickness tolerance in absolute terms:
+     4.00 um: +/-2 % = +/-0.080 um, +/-3 % = +/-0.120 um, +/-5 % = +/-0.200 um, +/-6 % = +/-0.240 um, +/-8 % = +/-0.320 um
+     4.50 um: +/-2 % = +/-0.090 um, +/-3 % = +/-0.135 um, +/-5 % = +/-0.225 um, +/-6 % = +/-0.270 um, +/-8 % = +/-0.360 um
+     5.00 um: +/-2 % = +/-0.100 um, +/-3 % = +/-0.150 um, +/-5 % = +/-0.250 um, +/-6 % = +/-0.300 um, +/-8 % = +/-0.400 um
+     6.00 um: +/-2 % = +/-0.120 um, +/-3 % = +/-0.180 um, +/-5 % = +/-0.300 um, +/-6 % = +/-0.360 um, +/-8 % = +/-0.480 um
+     6.35 um: +/-2 % = +/-0.127 um, +/-3 % = +/-0.190 um, +/-5 % = +/-0.318 um, +/-6 % = +/-0.381 um, +/-8 % = +/-0.508 um
+     7.00 um: +/-2 % = +/-0.140 um, +/-3 % = +/-0.210 um, +/-5 % = +/-0.350 um, +/-6 % = +/-0.420 um, +/-8 % = +/-0.560 um
+     8.00 um: +/-2 % = +/-0.160 um, +/-3 % = +/-0.240 um, +/-5 % = +/-0.400 um, +/-6 % = +/-0.480 um, +/-8 % = +/-0.640 um
+  mass per area at 2700 kg/m3 and length per tonne at 1.2 m width:
+     4 um: 10.80 g/m2, 77 km per tonne
+     5 um: 13.50 g/m2, 62 km per tonne
+     6 um: 16.20 g/m2, 51 km per tonne
+     7 um: 18.90 g/m2, 44 km per tonne
+     8 um: 21.60 g/m2, 39 km per tonne
+     12 um: 32.40 g/m2, 26 km per tonne
+
+== recipe: what the recipe input accepts as the product gauge
+  final_thickness_m 12 um: validate accepts it (final 1.2e-05)
+  final_thickness_m 9 um: validate accepts it (final 9e-06)
+  final_thickness_m 8.5 um: validate accepts it (final 8.5e-06)
+  final_thickness_m 8 um: validate refuses: setup_check.recipe.final_thickness_m must be in (8e-06, 0.01) (the product gauge, m)
+  final_thickness_m 7 um: validate refuses: setup_check.recipe.final_thickness_m must be in (8e-06, 0.01) (the product gauge, m)
+  final_thickness_m 6 um: validate refuses: setup_check.recipe.final_thickness_m must be in (8e-06, 0.01) (the product gauge, m)
+  final_thickness_m 4 um: validate refuses: setup_check.recipe.final_thickness_m must be in (8e-06, 0.01) (the product gauge, m)
+  constants: recipe_search.MODEL_MAX_REDUCTION 0.65, DEFAULT_MAX_REDUCTION 0.6, status word DOUBLED_PASS_NOT_PROPOSED
+  register reading of the last pass (catalogue):
+     battery_collector_foil: ('not_known', 'catalogue')
+     converter_foil: ('yes', 'catalogue')
+     cigarette_liner_foil: ('yes', 'catalogue')
+     household_foil: ('yes', 'catalogue')
+     capacitor_cathode_foil: ('not_known', 'catalogue')
+
+== pinholes: the limit tables the rule row reads, looked up at 4 to 9 um
+  GB/T 3198-2020 (aluminium and aluminium-alloy foil (packaging and household foil); source PK-S14, read V); not covered: below 6.0 µm; between 6.0 and 6.5 µm; between 12 and 20 µm (not in the transcription); above 40 µm
+     4.0 um: gauge not covered
+     4.5 um: gauge not covered
+     5.0 um: gauge not covered
+     6.0 um: band "6.0 µm": [('ultra_high', 500.0, 'LIMIT_FOUND'), ('high', 1000.0, 'LIMIT_FOUND'), ('ordinary', 1500.0, 'LIMIT_FOUND')]
+     6.3 um: gauge not covered
+     6.5 um: band "6.5-7 µm": [('ultra_high', 150.0, 'LIMIT_FOUND'), ('high', 300.0, 'LIMIT_FOUND'), ('ordinary', 500.0, 'LIMIT_FOUND')]
+     7.0 um: band "6.5-7 µm": [('ultra_high', 150.0, 'LIMIT_FOUND'), ('high', 300.0, 'LIMIT_FOUND'), ('ordinary', 500.0, 'LIMIT_FOUND')]
+     8.0 um: band "7-9 µm": [('ultra_high', 100.0, 'LIMIT_FOUND'), ('high', 150.0, 'LIMIT_FOUND'), ('ordinary', 200.0, 'LIMIT_FOUND')]
+     9.0 um: band "7-9 µm": [('ultra_high', 100.0, 'LIMIT_FOUND'), ('high', 150.0, 'LIMIT_FOUND'), ('ordinary', 200.0, 'LIMIT_FOUND')]
+  GB/T 33143-2022 (aluminium foil for lithium-ion batteries (collector foil); source BF-S2, read EX); not covered: above 20 µm (the standard stops at 20 µm)
+     4.0 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     4.5 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     5.0 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     6.0 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     6.3 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     6.5 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     7.0 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     8.0 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+     9.0 um: band "up to 10 µm": [('ultra_high', 15.0, 'LIMIT_FOUND'), ('high', 20.0, 'LIMIT_FOUND'), ('ordinary', 30.0, 'LIMIT_FOUND')]
+  T/ZZB 2638-2022 (battery collector foil (a group standard); source BG-G3, read FT); not covered: below 8 µm; above 20 µm
+     4.0 um: gauge not covered
+     4.5 um: gauge not covered
+     5.0 um: gauge not covered
+     6.0 um: gauge not covered
+     6.3 um: gauge not covered
+     6.5 um: gauge not covered
+     7.0 um: gauge not covered
+     8.0 um: band "8-10 µm": [('single_limit', 20.0, 'LIMIT_FOUND')]
+     9.0 um: band "8-10 µm": [('single_limit', 20.0, 'LIMIT_FOUND')]
+  IS 16011:2012 (aluminium foil for pharmaceutical packaging, 20-40 µm (a guideline); source PQF-IS16011, read FT); not covered: below 20 µm; between 20 and 25 µm, between 25 and 30 µm and between 30 and 40 µm (the guideline gives values at 20, 25 and 30 µm only); above 60 µm
+     4.0 um: gauge not covered
+     4.5 um: gauge not covered
+     5.0 um: gauge not covered
+     6.0 um: gauge not covered
+     6.3 um: gauge not covered
+     6.5 um: gauge not covered
+     7.0 um: gauge not covered
+     8.0 um: gauge not covered
+     9.0 um: gauge not covered
+  T/ZZB 1203-2019 (foil for lithium-ion power batteries, 10-16 µm (a group standard); source PQF-TZZB1203, read FT); not covered: below 10 µm; above 16 µm
+     4.0 um: gauge not covered
+     4.5 um: gauge not covered
+     5.0 um: gauge not covered
+     6.0 um: gauge not covered
+     6.3 um: gauge not covered
+     6.5 um: gauge not covered
+     7.0 um: gauge not covered
+     8.0 um: gauge not covered
+     9.0 um: gauge not covered
+
+== side: the parts beside the roll gap at 12 um and at 7 um (same scenario, lean set-up path)
+  24 -> 12 um: roll gap solved True
+     inlet film 7.8e-08 m, film ratio 0.312, regime MIXED_SUBSTANTIAL_CONTACT, friction of the placeholder closure 0.068 (supplied 0.03); method: single evaluation at the contact radius of the supplied-friction bite
+     pass heating: exit temperature 344.4 K
+     entry-span trough rule: status LATERAL_STRESS_UNKNOWN_THRESHOLDS_ONLY, wrinkle wavelength 0.109 m
+     width.thermal_steady.status: UNVALIDATED_ROLL_THERMAL_STEADY_STATE
+     width.coil_winding.status: NOT_SUPPLIED
+     width.gauge_trend.status: NOT_SUPPLIED
+     width.friction_stripes.status: SCREENING_RESULT_NOT_PLANT_VALIDATED
+     width.roll_stack.status: NOT_SUPPLIED
+     width.shape_chain.status: EVALUATED
+     chatter.status: UNVALIDATED_LINEAR_CHATTER_SCREEN
+     gauge_control.status: UNVALIDATED_LINEAR_MILL_DYNAMICS_SCREEN
+     drive.status: UNVALIDATED_LINEAR_MILL_DYNAMICS_SCREEN
+     incoming_variation.status: NOT_SUPPLIED
+  12.1 -> 7 um: roll gap solved False
+     inlet film 1.56e-07 m, film ratio 0.625, regime MIXED_SUBSTANTIAL_CONTACT, friction of the placeholder closure 0.0519 (supplied 0.03); method: single evaluation at the contact radius of the supplied-friction bite (bite rejected: undeformed roll radius used)
+     pass heating: rejected, no roll gap
+     entry-span trough rule: status LATERAL_STRESS_UNKNOWN_THRESHOLDS_ONLY, wrinkle wavelength 0.0774 m
+     width.thermal_steady.status: NOT_ASSESSABLE
+     width.coil_winding.status: NOT_SUPPLIED
+     width.gauge_trend.status: NOT_SUPPLIED
+     width.friction_stripes.status: NOT_ASSESSABLE
+     width.roll_stack.status: NOT_SUPPLIED
+     width.shape_chain.status: NOT_ASSESSABLE
+     chatter.status: NOT_ASSESSABLE
+     gauge_control.status: NOT_ASSESSABLE
+     drive.status: UNVALIDATED_LINEAR_MILL_DYNAMICS_SCREEN
+     incoming_variation.status: NOT_SUPPLIED

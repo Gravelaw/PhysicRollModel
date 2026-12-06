@@ -2138,6 +2138,265 @@ tail only, over 15 m of strip: with the gap open the gauge leaves it between 10 
 entry tension, with the work rolls touching it stays within it down to no entry tension. The
 placeholder end is refused at the tail speed of 0.3 m/s at every tension.
 
+### 3.14.2 A recipe: proposed and checked
+
+With `setup_check.recipe` (section 5.3) and `mode: "propose"` the tool proposes the passes from a
+stock gauge to a product gauge (SPEC27 package 2, `physicroll/recipe_search.py`). The result
+block `setup_check.recipe` has the status `RECIPE_SCREENING_NOT_A_VERDICT`: a screening proposal
+from a model on the rules stated, not a set-up for a mill. Without the section the block reads
+`not_supplied` and nothing else changes; with `mode: "check_entered"` (the default) the search is
+not run. In a run of the tool the proposed passes are then checked by the set-up check itself
+(SPEC27 package 3, "Propose, then check" below): the tables of the set-up check in the same result
+are for the proposed passes.
+
+**The rules** (the tool's, not a mill's; register L-RECIPE-02). Every pass takes its flow stress
+from the entered route's passes, interpolated in ln(exit gauge) (or from the points you enter, or
+from the entered work-hardening law), one friction (the case pass's, or the route's first
+friction backed out of a logged force), its entry and exit tension as shares of its flow stress
+(entered, else those of the route row with the nearest exit gauge) and its exit speed from the
+route by gauge. A tension that falls outside an entered reel range is moved onto the reel's end
+(`reel_range: "move_tension"`, the default) and says so; that check is then set by the rule and
+left out of the margins. With `"report_minimum"` the rule's tension is kept and the pass reads
+below the entered minimum, as the plant's own foil passes do. A reduction is at most 0.60 (two
+mill listings) and at least 0.02. A rule that has no source (no route, nothing entered) reads
+"needs your input" with its key (`RECIPE_NOT_PROPOSED_NEEDS_INPUT`); nothing is assumed.
+
+**The tiers** (register L-RECIPE-04). The roll gap giving a state always blocks. The entered mill
+limits (force, torque, power curve, roll surface speed, reel ranges; with the entered drive
+efficiency) and the published product limit (the 80 °C coil limit of the battery collector
+foils) block by default. The roll-gap model's range (0.9 to 2.3 kN/mm on foil) and the
+herringbone band (0.40 reduction) mark: a pass outside them is listed with the mark, never
+hidden, unless `blocking` names them. The count is shown for the chosen tiers, the default and
+every tier together.
+
+**The search** (register L-RECIPE-03). A log gauge grid (36 steps by default, with every
+transfer gauge you enter on it and never skipped); for each pass a nominal roll-gap solve
+(`band_diagnosis.NominalPassStates`, L-RECIPE-01); fewest passes first, then the largest
+smallest margin over the blocking tiers (a temperature ranked against the room from the strip's
+entry temperature to the limit; the result gives the room in K). When no route is found the grid
+is refined once to twice its steps; "not found on the grid" is never "no route exists". The
+proposal is equal reductions per segment between the transfer gauges when every pass of that
+split is within the blocking tiers, else the grid route (`split`).
+
+**What binds each value.** Every proposed value has `binds`: the gauges (the split rule, a
+transfer gauge you entered), the reduction headroom from the pass's entry gauge (the largest
+reduction within the blocking tiers and what ends it), the friction, the flow stress, each
+tension (the share rule or the reel end it was moved onto, with how far that lies from one
+plant's practice of 0.18 to 0.44 of the strength) and the speed. Each pass names its tightest
+check per tier and the marks outside a marking tier.
+
+**Speed windows** (register L-RECIPE-05). Per pass and per friction end of the sensitivity run
+(friction held; the placeholder law; an entered law) the lowest and highest exit speed from 0.3
+to 40 m/s within the blocking tiers, gauge and tensions held, and what ends each side. A window
+is reported, never used to move the speed, and says nothing about plant speeds: no quality limit
+on speed is modelled.
+
+**The plant's own route** is put through the same evaluation (`search.entered_route`): each
+route row with the same tiers, at the search's level only. With `friction_levels` the search
+runs again at the friction times each factor and says the count rests on it.
+
+**Worked examples** (stock 260 µm, product 18 µm, the tension shares entered as 0.20 and 0.23;
+`tests/test_recipe_search.py`). Battery-foil example: 4 passes in equal reductions, 260 → 133.4 →
+68.4 → 35.1 → 18 µm, roll force 858, 921, 1291 and 2389 kN, strip exit 55.2, 59.4, 65.6 and
+75.3 °C, smallest margin 0.119 (the coil limit on pass 4, 4.7 K of room), the herringbone band
+marked on every pass; with every tier blocking 6 passes in equal reductions of 35.9 %. With
+friction held and no mill data sheet no window has an entered or published limit up to 40 m/s.
+Mill-data scenario: the same 4 passes, roll force 1017, 977, 1256 and 1557 kN, strip exit 55.8,
+59.8, 65.5 and 74.4 °C; the tensions of passes 1 and 2 moved onto the reel maxima and the exit
+tensions of passes 3 and 4 onto the rewind minimum (86.8 MPa on pass 4, 0.48 of the flow
+stress, above one plant's practice); smallest margin 0.141 (the coil limit on pass 4). Its speed
+windows with friction held end at 23.5 m/s on pass 1 (the entered power curve) and at 27.3, 30.1
+and 35.9 m/s on passes 2 to 4 (the entered 25 m/s roll surface speed, reached at a higher exit
+speed through the forward slip). With the default tension shares (those of the nearest route
+row) the numbers differ. One search on the 36-step grid with its per-pass details took 795 nominal solves
+and 52 s on the battery-foil example and 1826 solves and 116 s on the mill-data scenario (where
+the 72-step retry runs for every tier blocking), measured on a 4-core machine busy with another
+run.
+
+**Propose, then check** (SPEC27 package 3; register L-RECIPE-06). In a run of the tool
+(`band_diagnosis.diagnose`, either path) the search runs once, before anything else is computed,
+on the case as the engine uses it, and when it proposes, the proposed passes become the route of
+the run: the effective case (`effective_inputs`) has them as its schedule and as
+`setup_check.route_labels`, labelled `P1 260→133 µm (proposed)` and so on, each row with exactly
+the values the search solved (gauges, flow stress, the one friction, tensions, reference speed);
+the pass under study is the last proposed pass. Then the set-up check runs unchanged: every
+proposed pass is its own lean state, the along-coil block (section 3.14.1) runs on the last
+proposed pass (`states_for: "all"`: on every one), and nothing of the search replaces a row of
+the check. `inputs` keeps the case as you entered it. Where the case asks for a computed flow
+stress or friction, the proposed rows already carry the values the search took from those models,
+so they are not applied again; a roll force logged for the entered pass under study is not used;
+each such change is said in the block (`check_case_changes`). One run checks one route: the
+route you entered is kept in `setup_check.recipe.entered_route` and evaluated at the search's
+level only; to check it fully, run it as your passes.
+
+The block compares the search's values with the check's, pass by pass (`check_identity`): the
+roll force, main-drive power and reel forces of the check's mill-limit rows are equal to the
+search's (the same nominal state and the same arithmetic), the strip exit temperature of the
+search's power balance agrees with the engine's pass heating within 0.001 K, and the roll-gap
+model is the same; a difference would read `DIFFERS` with the values, and the check's value holds
+for every row. The check adds what the search does not weigh (chatter, roll contact, the
+thickness budget, flatness, the bending range): read the set-up table of each proposed pass.
+Where a row of the check finds a proposed pass outside a limit the search blocks on (an entered
+mill limit, the published coil limit; the model's range or the herringbone band when you made
+them block), the block reads `CHECK_DISAGREES_WITH_THE_SEARCH` and names the rows; the search is
+not run again. When the search does not propose (an input missing, no route found on the grid)
+the set-up check runs on the route you entered and the block says so. `tests/test_recipe_check.py`
+pins this on two foil passes proposed from 50 µm to 18 µm through the 30 µm transfer gauge.
+
+A product whose last pass is doubled (`last_pass_doubled` "yes": `material.final_pass_doubled`
+true, or the catalogue's household, heavy-duty household, converter, cigarette-liner and blister
+lidding foils) is not proposed to the product gauge: the tool does not model the doubled pass, so
+the search stops at the gauge before doubling, the entry gauge of the doubled last pass of your
+route, and says so (`doubled_pass`, status `DOUBLED_PASS_NOT_PROPOSED`, and a sentence). The
+doubled pass stays the last pass of the proposed route, so the set-up check names it and checks
+the proposed passes before it. An entered `final_thickness_m` is then the exit gauge of the
+doubled pass and must equal it. Without a route that ends with the doubled pass the gauge before
+doubling is not known: the block reads `NOT_PROPOSED_NEEDS_INPUT` naming `schedule`, and the
+catalogue's published final-pass entry span, where it has one, is quoted and not used. A product
+that may be doubled (`either`, `inferred_yes`, `not_published`, as the battery foils) is proposed
+and checked to the product gauge, with its last pass read as "whether the last pass is doubled is
+not entered".
+
+**What it cannot do.** It does not propose a speed from the windows, model a quality limit on
+speed, see a route between grid gauges, know a mill's own practice beyond the rules entered, or
+check the proposed route and the route you entered in one result.
+
+### 3.14.3 The recipe record: a table per state of the coil
+
+With `setup_check.recipe` (any mode) the block also carries the recipe record (SPEC27 package 4,
+`physicroll/recipe_record.py`): the values the set-up check and its along-coil block (section
+3.14.1) already return, laid out per pass and per state of the coil, each with its source. It
+solves nothing again; it is a screening record from a screening model, never a set-up for a mill.
+
+- `setup_check.recipe.passes[]`, one **run row** per checked pass: the entry and exit gauge, the
+  reduction, the run speed, the entry and exit tension (stress and reel force), the mean flow
+  stress and the friction with their sources, the expected roll force, the main-drive motor
+  power, the roll surface speed, the strip exit temperature, the bending for a flat strip (hot
+  roll), the two marking tiers (the roll-gap model's range, the herringbone band) and the weakest
+  margin of the pass in the set-up table. For a proposed pass (section 3.14.2) each value also
+  says what bound it in the search (`binds`); for an entered pass it reads "entered".
+- `setup_check.recipe.states.<label>`, for the passes of the along-coil block (the last pass, or
+  every pass with `states_for: "all"`): the **cells** of the states threading, tension coming on,
+  speeding up, reaching the run speed, the run (its cells are the run row), the trigger of the
+  slow-down, slowing down, the tail, the heel and a quick stop (`order`, `state_words`).
+
+Every cell carries its value with its unit and `source` (the result path it was read from,
+`build: "TODAY"`; or the helper of the record that formed it, `"NEW"`; or the reason of a cell
+with no model, `"NO_MODEL"`), the limit that binds with its origin (entered, published, the
+tool's) and the margin, and a plain `sentence`. A value that depends on the friction is given per
+friction end (`by_end`: friction held, and the end "friction from the tool's unfitted placeholder
+law", named in every sentence), with `spread` naming the ends that gave a value and those that
+were refused; an end the roll gap refuses reads `REFUSED` with its reason and is never filled
+from the other end (so does an end whose state has no heating, in the strip exit temperature: the
+cell needs the oil inputs when they are missing). The two readings of the along-coil block stay apart ("if the gauge is held at
+the run gauge", "if the screw stays at its run position").
+
+Statuses of a cell: `COMPUTED`; `NEEDS_INPUT` (the input named with its key; nothing assumed in
+its place); `NO_MODEL` (the reason); `NO_VALUE_AT_ANY_END` (the model exists and refuses at every
+friction end, the reasons named); `NOT_COMPUTED` (the part of the result the cell is read from was
+not formed or failed; or, on a coil too short to reach the run speed, a cell of the state at the
+run speed: the time it is reached, the screw move and roll force there, each saying at which speed
+the coil peaks). Each pass and state table has its `counts` by status and by build.
+
+Six cells are formed from values already computed: the largest draft a closed gap draws in
+(friction squared times the roll radius, against the pass's draft: at foil drafts the head is laid
+through an open gap); the bending move from reaching the run speed to the hot roll (two crown
+rows); the time until 90 % of that move (between two stack times of the crown, never
+interpolated); the bending for a warm roll at threading and in the run (with `roll_starts:
+"both"` the crown part runs a second time with the other roll start, about half a minute on the
+demo; otherwise "needs this input"); and a quick stop (with `stop_time_s`: per reel the motor
+torque and the tension error without compensation at the rate run speed over the stop time, at
+the radii of the normal slow-down, by the reel arithmetic of section 3.14.1; a mill listing gives
+25, 28 and 75 s for its emergency, quick and normal stops).
+
+Fixed cells with no model (`recipe_record.NO_MODEL_CELLS`, the same whatever else is entered,
+register L-RECIPE-08): the tensions while threading, the head gauge at thread speed, the coolant
+and spray setting per state, the tension build-up in the spans and first wraps, the gauge loop
+through the ramps, tail pinching, the press board, and the wraps before tension is applied (plant
+practice that no input of the tool sets: the plant's own value can be entered with the plant's
+recipe values, section 3.14.4, where it is shown and not compared). The columns `plant` and
+`comparison_status` of a run row or a cell are null unless a value of the plant's recipe reached
+it (section 3.14.4).
+
+On the along-coil demo's F2 (30 → 18 µm) the table has 86 cells: 72 read, 6 formed, 8 fixed; 75
+computed, 3 needing an input and 8 with no model (76 and 2 with `stop_time_s` 75). Threading:
+bending for a flat strip 354.4 kN per chock pointwise and 357.4 kN kernel (cold start), 45.6 kN of
+room to the +400 kN end of the entered range; the largest draft drawn in 122 µm with friction held
+against a 12 µm draft (389 µm from the placeholder law's own friction at thread speed, where the
+roll gap itself is refused at that end). The bending moves -47.5 kN per chock to the hot roll and has moved 90 % of
+the way between 480 s and 870 s after reaching the run speed. The slow-down starts at an entry
+coil radius of 152.47 mm; the tail force is 2.05 MN at no entry tension; the heel is 9.43 m of
+entry strip. A stop in 75 s brakes at 0.133 m/s². `tests/test_recipe_record.py` pins this from the
+committed demo; every value read from the result equals the value at its source path.
+
+**What it cannot do.** Everything the along-coil block cannot (register L-RECIPE-07: quasi-static
+states, a prescribed ramp, one roll start per run of the crown part); it gives no value where no
+model exists. The plant's own values are set beside it in section 3.14.4, compared and never
+corrected.
+
+
+### 3.14.4 The plant's own recipe beside the tool's
+
+With `setup_check.recipe.plant` (SPEC27 package 5) the plant's own recipe values are set beside
+the tool's in `setup_check.recipe.comparison`. It is a comparison, never a verdict and never a
+correction: no value of yours is changed, replaced or written into the inputs, and the effective
+case is the same with or without it. The difference is your value minus the tool's
+(`recipe_record.compare`, exactly 0 where the two are equal); one at rounding level reads "no
+difference beyond rounding".
+
+- **What is compared with what.** In a propose run whose proposal was checked (section 3.14.2),
+  your values are set beside the proposal: your passes are matched to the proposed ones in order
+  when the counts agree, else by the nearest exit gauge, one to one (`passes.matched_by`
+  `by_order` or `by_nearest_exit_gauge`; the passes left over are named, and a pass of yours left
+  over is still set against the search's tiers alone, with no proposed value beside it). In a
+  "Use my passes" run (`mode: "check_entered"`), or a propose run whose proposal was not checked,
+  they are set beside the values computed for your route (`against: "computed"`).
+- **Your route** (`route: "entered"`): the route you entered is the plant's run set-points. Per
+  pass the run rows gauges, reduction, run speed, entry and exit tension (stress and reel
+  force), flow stress, friction and the herringbone band are compared; in a propose run also the
+  expected roll force, main-drive power and strip exit temperature of your passes, from the
+  search's evaluation of your route (`search.entered_route`, at the search's level only). In a
+  check run those three are computed from your own set-points and not compared.
+- **Your cells** (`cells[]`): any cell of the record (section 3.14.3) with a single value, by
+  pass (`"last"` for the last pass of your route), state and cell id, each with its provenance.
+
+The **window** exists only from an entered or published limit: the cell's own limit, or in a
+propose run the search's tiers on your pass (a marking tier says "it marks, it does not
+block"). A limit the tool computes (the draft drawn in, the search's reduction headroom) is not
+a window. Where the tool's value depends on the friction, your value is set beside each friction
+end, never beside a range; an end the roll gap refuses is named with its reason. Statuses, each
+with its sentence:
+
+| status | example sentence (along-coil demo, synthetic values) |
+|---|---|
+| `INSIDE_WINDOW` | "Bending for a flat strip, cold roll (threading), your pass F2 ...: your value 300 kN per chock is inside the window the tool computes from the entered bending range of -250 kN per chock to 400 kN per chock (entered); friction held: pointwise level the computed value 354 kN per chock, difference -54.4 kN per chock; ..." |
+| `OUTSIDE_WINDOW` | "Expected roll force, gauge held (threading), your pass F2 ...: your value 6.5 MN is outside the window the tool computes from the mill's maximum roll force of 5.97 MN (entered); friction held: the computed value 1.84 MN, difference 4.66 MN; friction from the tool's unfitted placeholder law: no value at this end (...)." |
+| `NO_WINDOW_COMPARED_WITH_THE_PROPOSAL` | "Strip speed while threading (threading), your pass F2 ...: your value 0.25 m/s; no window: compared with the computed value only (the computed value 0.3 m/s, difference -0.05 m/s); the tool has no entered or published limit for this value." |
+| `NOT_COMPARED_NO_MODEL` | "Wraps on the rewind before tension (tension coming on), your pass F2 ...: your value 2 wraps is shown; the tool has no model for this (...), so nothing is compared." |
+| `NOT_COMPARED_NO_VALUE` | "Roll force at no entry tension, gauge held (the tail), your pass S1 ...: your value 2 MN is shown; the tool has no value to compare it with (the state table is formed for the passes of the along-coil block only ...)." |
+
+Each comparison is also written beside the tool's value: `plant` and `comparison_status` (lists,
+one entry per value of yours that reached it) on the run row or state cell, and on each matched
+pass of `recipe.passes[]` the plant pass it was matched to and its counts by status.
+`comparison.full_check` says what was checked: in a propose run your route is evaluated at the
+search's level only (`AT_THE_SEARCH_LEVEL`), and a full check of your route is a second run with
+"Use my passes"; in a check run it is the route checked in the result
+(`CHECKED_IN_THIS_RESULT`). Not comparable (refused when the case is read, with the reason): the
+ramps' screw schedules, the time to 90 % of the bending move, the model range, the weakest
+margin, the quick stop, the tail tolerance and the trough threshold. A failure of the comparison
+reads `FAILED` in `comparison` alone; the record stands.
+
+**What it cannot do.** It does not say which value is right: the tool's value carries every
+limitation of the record (register L-RECIPE-07, L-RECIPE-09), most cells have no entered or
+published limit and read "no window", and in a check run your route's rows equal the computed
+values by construction. A setting in words (a cell with no unit) is shown only.
+
+**In the report.** The part "Recipe" of the set-up part shows the proposal, the state table and
+the comparison (section 12; SPEC27 package 6). The demo `scenarios/band_diagnosis_recipe.json`
+(`artifacts/band_diagnosis/recipe-demo.report.html`) proposes the passes from a 260 µm stock to
+the 18 µm product on the along-coil demo's mill and sets eight synthetic plant values beside the
+tool's; every value in it is synthetic.
+
 ## 4. How to run
 
 ```
@@ -2150,6 +2409,7 @@ python -m physicroll.band_cli scenarios/band_diagnosis_realistic_header.json --o
 python -m physicroll.band_cli scenarios/band_diagnosis_setup_check.json --out artifacts/band_diagnosis   # section 3.14
 python -m physicroll.band_cli scenarios/band_diagnosis_along_coil.json --out artifacts/band_diagnosis   # section 3.14.1
 python -m physicroll.band_cli scenarios/band_diagnosis_setup_check_forces.json --out artifacts/band_diagnosis   # section 3.14
+python -m physicroll.band_cli scenarios/band_diagnosis_recipe.json --out artifacts/band_diagnosis   # section 3.14.2
 python -m physicroll.band_cli my_case.json --out my_output_dir
 python -m physicroll.band_cli --product-survey --out artifacts/band_diagnosis   # section 3.10
 python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json        # section 7.1
@@ -2201,6 +2461,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_setup_check.json` | v2 | the set-up check (section 3.14): the mill-data demo without the planted causes, case pass F2, the route S1 to F2; per pass every reject class of battery collector foil with value, limit, margin and status, the gauge budget and flatness of every pass against the product's limits on F2; coil temperature and foil gauge control assumed; every pass computed on its own (four in a pool of four processes); about 65 s (about 110 s in one process) |
 | `scenarios/band_diagnosis_along_coil.json` | v2 | the set-up check demo with the coil timeline (section 3.14.1): F2 followed through threading, tension coming on, the ramps, the run, the slow-down, the tail and the heel, with the slow-down trigger radius; thread, ramp, tail, heel and coil values assumed; the sensitivity run switched off; with the speed states, reels and the roll crown and bending along the coil (SPEC25 packages 3 to 6); about 85 s |
 | `scenarios/band_diagnosis_setup_check_forces.json` | v2 | the set-up check with logged roll forces in place of friction (section 3.14): the set-up demo with every route friction left empty and the screw loads the tool computes for it at friction 0.03 logged instead; per pass the friction backed out and where it came from, and on F1 and F2, where the work rolls touch outside the strip, the interval the force allows; the sensitivity run switched off; about 47 s |
+| `scenarios/band_diagnosis_recipe.json` | v2 | a proposed recipe (section 3.14.2, the part "Recipe" of section 12): the along-coil demo with `setup_check.recipe` in propose mode from a 260 um stock to the 18 um product, so the set-up check checks the proposed passes; the state table of the last pass; and eight synthetic plant values beside the tool's (the entered route S1 to F2 as the plant's passes); every value synthetic, not a recipe sheet of any mill; the pass under study is the last proposed pass (35.1 -> 18 um), whose forward slip (0.43) lies outside the range the friction-against-speed curve is formed for, so that curve reads not assessable with the slip named (section 8.1); about 3 to 4 minutes on four cores |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -2460,6 +2721,7 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `disturbances` | null or an object of shares, each null or in (0, 0.5] (0.02 is 2 %; a zero is refused): `flow_stress_fraction` (null: 2 %, a typical hardness variation from the literature), `stock_thickness_fraction` (null: 5 % for a foil product, from one foil producer's stock; none for strip), `friction_fraction`, `entry_tension_fraction`, `exit_tension_fraction`, `exit_speed_fraction` (null: not assessed, "needs your value"), `entry_thickness_fraction` (null: as the passes before leave it; entered: the measured entry-gauge variation of the pass under study, used there instead), `provenance` (optional) | coil records of hardness and stock gauge; tension and speed logs; the speed ramp at the head and tail |
 | `sensitivity` | null (Part B not run) or an object (SPEC24 package 7, section 3.14 "What moves it"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels), `settings` (null: all twelve; or a list of `exit_speed`, `entry_tension`, `exit_tension`, `reduction`, `oil_inlet_temperature`, `bending`, `work_roll_camber`, `spray_level`, `coolant_temperature`, `work_roll_radius`, `roll_roughness`, `coil_start_temperature`), `workers` (null: `min(4, cores)`, or 1 to 8; never changes a number); the steps are fixed | - |
 | `along_coil` | null (the block is not supplied) or an object (SPEC25 package 2, section 3.14.1 "Along the coil"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels in rolling order), `thread_speed_m_s` (0, 5], `thread_length_m` (0, 1000] (strip run at thread speed before tension comes on: the gap to the reel plus the wraps), `tension_on_time_s` [0, 600], the ramps as a rate `ramp_up_m_s2`, `ramp_down_m_s2` (0, 10] or a time `ramp_up_time_s`, `ramp_down_time_s` (0, 1000] (one of the two per ramp), `tail_speed_m_s` (0, 5], `tail_length_m` [0, 5000], `heel_wraps` [0, 1000], `entry_coil_radius_m` (above the entry core; the entry coil of the first pass of `passes`; null: half of `kinematics.entry_coil_diameter_m` when that pass is the pass under study), `entry_core_radius_m`, `exit_core_radius_m` (above 0; null: `foil_gauge_control.reels.<side>.core_radius_m` when entered), `roll_start` (`"cold"` default or `"steady"`) and `inertia_compensation_error_fraction` [0, 1] (the share of the inertia force a reel's compensation leaves, read by the reels, SPEC25 package 5; null: the reels show one listing's stated band beside the uncompensated error), `bearing_oil_film` (null: off; or an object, SPEC25 package 4: `form` `"saturating"` with `a_m` (0, 1e-3] and `b_m_s_per_n` above 0, or `"speed_curve_times_force_modifier"` with `speed_curve` 2 to 20 points `{roll_surface_speed_m_s, film_m}` with the speeds increasing, `force_modifier` 2 to 20 points `{force_n, factor}` with the forces increasing and the factor 1 at `zeroing_force_n` (above 0); every point above zero; the keys of the other form null; `provenance` required), `provenance` (required). Every value is null unless entered: none has a default that stands for your mill | m/s, m, s, m/s2, wraps | the mill's thread and ramp settings (level-2 or drive set-points), the tail and heel practice, the spool cores and the coil sizes |
+| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (above 8 µm to 10 mm, below the stock; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null, the default; or an object `{route, cells, provenance}` with strict keys: the plant's own recipe values to set beside the tool's, SPEC27 package 5, section 3.14.4; `route` null or `"entered"`, `cells` 0 to 200 objects `{pass, state, quantity_id, value, unit, provenance}` with `pass` a schedule label or `"last"`, `state` one of the record's states, `quantity_id` a cell of that state (a part named for a cell of several parts, e.g. `exit_tension.reel_force_n`), `value` a finite number in the cell's SI unit (a text only for a cell with no unit), `unit` that SI unit exactly; a value in another unit is refused naming both units; messages read `setup_check.recipe.plant.<key> must be ...`), `roll_starts` (`"as_entered"`, the default: the crown part runs the along-coil block's roll start only; `"both"`: also the other start, for the warm-roll bending cells of the record, SPEC27 package 4, section 3.14.3), `stop_time_s` (null, the default: the quick-stop cell of the record needs it; or seconds from the run speed to standstill, more than 0 and up to 120), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -5387,6 +5649,13 @@ Lengthwise demo (`process.friction`, `process.friction_speed_curve`): final pass
 0.03 supplied (not used); slope -1.03e-3 per m/s at 12 m/s, mean -1.01e-3 per m/s between 2
 and 25 m/s. Every schedule pass has a film ratio below 1 (0.0139 to 0.180).
 
+The curve is formed for a forward slip of the pass under study from -0.4 to 0.4
+(`bite_tribology.CURVE_FORWARD_SLIP_LIMIT`). A pass outside that range (the recipe demo's last
+proposed pass, 35.1 -> 18 um at 48.7 %, has 0.432) gets no curve: `process.friction_speed_curve`
+reads `NOT_ASSESSABLE` with `forward_slip_fraction`, `forward_slip_range` and a reason naming
+both, not `FAILED`; the friction of the pass is unchanged, the gauge loop's speed effect reads
+"not formed" with the same reason, and the report says "Friction-speed curve not assessable".
+
 **Two corrections of SPEC17.** (1) Regime labels (BT-G8, X21): a film ratio below 1 was
 labelled `BOUNDARY`. In the sources it is the condition for a good roll imprint inside the
 mixed regime, and 0.01-0.5 is the common industrial window [BT-S3 EX, BT-S9 EX]; no source
@@ -7274,6 +7543,70 @@ collapsed headings visible. Block by block:
    without the block renders as before; a set-up-path result (section 12, the set-up check
    report) carries the same part.
 
+**The part "Recipe"** (only with `setup_check.recipe` supplied; SPEC27 package 6; section
+3.14.2; `artifacts/band_diagnosis/recipe-demo.report.html`, from
+`scenarios/band_diagnosis_recipe.json`; render tests in `tests/test_band_report_recipe.py`). It
+opens the set-up part, above the answer of item 1, because with a proposal the set-up check's
+tables are for the proposed passes. In order:
+
+1. **The statement and the search, on the first screen.** One sentence first: a proposal within
+   the limits the tool knows of, from a screening model on the values entered, not a set-up for
+   a mill and not a verdict. Then the search's own sentences (the proposal from stock to product
+   gauge, the fewest passes under each set of blocking limits, the closest blocking limit and
+   its room) and the sentence that the set-up check below checks the proposed passes.
+2. **The proposed passes.** One overview table (pass, entry and exit gauge, reduction, run
+   speed, entry and exit tension, roll force, main drive, strip exit), then per pass
+   (collapsed) what set each value and what binds it: the search's sentences of the pass and a
+   table of quantity, value, what set it, limit and room, and the row's status in the pass's
+   set-up table, in the set-up table's own words and colours. Room is a share of the limit and
+   never above 100 %; a value at its limit is marked as close, not as within.
+3. **The states of the coil** (per pass the record covers; with the default
+   `states_for: "last"` the last pass). A count of cells per status and the friction ends
+   named, then:
+   - **The recipe at a glance**: one compact table, the states as the ten columns in time order
+     (threading, tension coming on, speeding up, reaching the run speed, the run, the slow-down
+     trigger, slowing down, a quick stop, the tail, the heel) and as rows only the settings and
+     expected values that recur across the states, one row per family: strip speed, rate of
+     speed change, screw move from the run position, roll force, entry and exit tension as reel
+     forces, unwind and rewind reel motor torque, bending for a flat strip (cold, hot and warm
+     roll), main-drive power, strip exit temperature, coolant and spray (one setting for every
+     state). The families are data of the record (`recipe_record.FAMILIES`, `CELL_FAMILY`: one
+     family per cell id at most), so the app reads the same rows. A cell gives the value in
+     short (smallest to largest where it has several parts or speeds; per friction end on its
+     own line, "no value" where an end is refused) or its status mark ("no model", "needs this
+     input"); where a state has two cells of a family (the start and end of a ramp) both are
+     shown, and the row's name says what a state-specific cell is (the largest roll force
+     during the ramp, the tail at no entry tension). A state a family does not belong to reads
+     "not applicable"; a blank cell is a state the record gives no value of it in. An entered or
+     published limit sits under the row's name. The table fits a 1366 px screen without
+     sideways scrolling (about one screen tall on the demo); on a phone each row becomes a card
+     that lists only the states with a value or a mark.
+   - **Every value, state by state**: one collapsible list per state (the first open) with
+     every cell of that state, also those not in the table at a glance, each value per friction
+     end with a refused end's reason as its hover text.
+   - **Every cell in words** (collapsed): each cell's sentence, with its limit and reason.
+4. **Your recipe values beside the tool's** (only with `recipe.plant`): the comparison's
+   sentences and provenance, a table of your entered values (quantity and state, your value,
+   the tool's value per reading, the status: inside or outside the window the tool computes
+   (with the limit it comes from), with no window, shown with no model or no value of the tool
+   to compare), and per
+   plant pass (collapsed) the run rows matched by exit gauge. It is a comparison, never a
+   verdict on either value.
+5. **How the recipe was formed** (collapsed): the block's and the record's sentences, its
+   limitations, the basis and the provenance.
+6. **Not covered by the recipe** (visible, closing the part): head gauge and tail pinching; the
+   build-up over the spans and the gauge loop; the profile handed from pass to pass; coolant per
+   state; doubled passes and products outside the single-stand screen; the speed term of the flow
+   stress and the friction law.
+
+   What it does not show: no number in the part is validated against a mill (the demo's values,
+   its plant values included, are synthetic); "inside the window" says only that two numbers
+   fall in one entered window; a cell with no model or no value is named, never filled. A block
+   that failed or was not run reads as one state sentence under the statement. A result without
+   `setup_check.recipe` (or with it `not_supplied`) renders as before, its style included; a
+   set-up-path result carries the same part. The recipe demo runs the search, the check of the
+   proposal, the state table and the comparison in about 3 to 4 minutes on four cores.
+
 The roll model's two estimates are named in the part by what they mean for the pass, as in the
 app: "if strip tension acts strongly on the gauge" (the roll model with tension acting at each
 place across the width on its own, the published form; in the engine the pointwise level) and
@@ -7307,7 +7640,7 @@ real mill.
 | spray calibration / `tests/test_band_spray_calibration.py` | twin tests on the battery-foil roll (quick numerics): both kinds recover 3400 W/m2K within 2 % and the misfit curve has its minimum there; with noise of the stated uncertainty the true value lies inside the reported interval; footprint equivalent with a wetted arc; a measurement beyond the range gives `AT_SEARCH_LIMIT`, a header-off scan an hour after the stop `NOT_DETERMINED_FLAT_MISFIT`; the refusals `TOO_FEW_POINTS` and `NO_CONTRAST`; validation messages; the CLI prints and writes nothing; `tests/test_benchmarks.py`: `TM-LA8-SPRAY-FIT` (reference only) |
 | heat partition / `tests/test_bite_tribology.py` (`HeatPartitionTests`), `tests/test_band_heat_partition.py` | the closed form against the scheme (1e-5) and its asymptotic branch; the worked numbers of section 8.2 (1e-4); energy balance to 1e-9; zero conductance gives share 1, zero heat changes nothing, a hotter roll gives a share above 1 and the flag; in the engine the heating rows carry the block, with the option absent the result without the new keys equals the result with the partition switched off, with it set pass heating and the width model's roll heat fraction follow; the report line; `tests/test_benchmarks.py`: `TM-LA19-HEAT-SPLIT` |
 | flow stress law forms / `tests/test_bite_tribology.py` (`FlowStressRateTemperatureTests`), `tests/test_band_rate_temperature.py` | the worked numbers of section 8.3 (1e-6); `m(T)` and its floor; factor limits; a negative late slope accepted with the positivity rule and its flag; the Tome form against a hand value (169999724 Pa to 1 Pa) and Simpson against 512 panels; the fit recovers a Voce law from 6 exact points (1e-3, positive and negative slope), flags 4 points and refuses 2; in the engine the rows carry the factor, `use_rate_temperature` needs computed flow stress, with it false nothing else differs, `chatter.rate_sensitivity_damping` equals the formula, and the worked damping share 0.046375 |
-| friction from pass records / `tests/test_band_friction_identification.py` | force, slip and torque generated at friction 0.027 on the battery-foil case pass return 0.027 from each quantity and jointly (1e-3), consistent, with a flow-stress scale of 1.000, for the mattress and the half-space bite (at most 42 solves); the load and slip exponents of the three regime cases of section 8.5 (1e-3) and the weak-slip mark on the published case; an unreachable slip gives `NOT_FOUND` and `MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE`; two records at two speeds give the slope and a contact friction that reproduces each friction through the load-sharing closure (1e-6); the worked contact friction 0.04086; validation messages; `not_supplied` without records; hypotheses, scores, bite, chatter, levers, screens and process identical with and without records; the report block renders and escapes; `tests/test_benchmarks.py`: `BT-V2-FRICTION-HS` |
+| friction from pass records / `tests/test_band_friction_identification.py`, `tests/test_band_friction_identification_scan.py` | force, slip and torque generated at friction 0.027 on the battery-foil case pass return 0.027 from each quantity and jointly (1e-3), consistent, with a flow-stress scale of 1.000, for the mattress and the half-space bite (at most 42 solves); the load and slip exponents of the three regime cases of section 8.5 (1e-3) and the weak-slip mark on the published case; an unreachable slip gives `NOT_FOUND` and `MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE`; two records at two speeds give the slope and a contact friction that reproduces each friction through the load-sharing closure (1e-6); the worked contact friction 0.04086; validation messages; `not_supplied` without records; hypotheses, scores, bite, chatter, levers, screens and process identical with and without records; the report block renders and escapes; `tests/test_benchmarks.py`: `BT-V2-FRICTION-HS` |
 | `benchmarks.py` / `tests/test_benchmarks.py` | software pins and recorded discrepancies against published cases (BT-V1 with the caveat that its caption value 118 is not grid-independent and a contact-length row, BT-V2 at two assumed radii, BT-V3 Fig. 1 and eq. 29, SS-V2, SS-V3, TM-LC7 run on stand 2 with three substitutions (rigid rolls, equivalent Coulomb friction, one stand): mode 121.878 Hz, onset 122.303 Hz against 124.6 Hz measured, critical exit speed 8.1014 m/s against 8.715 or 5.81 m/s, indicative only; `test_tm_lc7_hitchcock_rejects_the_pass_with_real_rolls` keeps substitution 1 necessary; the chatter harness reproduces the thin-gauge demo's 13.267836 / 4.829571 m/s and 189.109442 / 188.911169 Hz; the reduced half-space rows BT-V1-HS (verdict `REFERENCE_NOT_GRID_INDEPENDENT`; `test_bt_v1_hs_reference_not_grid_independent` passes because the load at a 5 um end is more than 1.3 times the load at 21 um, which records that the published value depends on an unstated end length and does not mean the physics is right), BT-V2-R89/R135-HS, BT-V3-FIG1-140UM-HS, BT-V3-EQ29-HS and BT-X29-LOAD-EXPONENT-HS, pinned on 2026-11-20). Each project value is pinned to a literal recorded with its date and commit (1e-6 relative): a failing pin is re-recorded deliberately, with a line here, never loosened. A separate verdict against the published value is asserted; `test_bt_v1_recorded_discrepancy_mattress_is_0_42_of_half_space_load` passes because the model is 0.42 of the reference, which records the gap and does not validate the physics. SPEC23 package 5 (section 7.16, pinned on 2026-11-22): `P3-JIA11-T2-KISS` with the three strip stiffness factors 0.5 / 1 / 2 of the assumed law and the planner's numbers to their printed digits; `test_p3_jia11_t2_kiss_recorded_discrepancy_kiss_force_is_1_7_of_the_published` passes because the kiss force is 1.70 of the published one, which records the gap and does not validate the stack; the calibrated `p_c` gives 620.25 kN to 1e-9 by a full solve and a bracket without a sign change is `BRACKET_NOT_VERIFIED`; `P3-MAS83-F17-KISS`: the -40 tf state `CONVERGED_WITH_DAMPED_STEPS` recorded in the entry, the other three `CONVERGED`, the shares 35.5 / 26.5 / 17.6 / 9.2 %, the stored camber flat at zero bending to 1e-12 m (the camber search itself in `test_slow_p3_mas83_camber_search_returns_the_stored_camber`, run with `PHYSICROLL_SLOW_TESTS=1`, about 40 s); a published value of zero is refused as a reference (no ratio). |
 | `band_diagnosis.py` / `tests/test_band_diagnosis.py` | planted third-octave chatter, bearing order, backup-roll mark, yield-point bending and blocked-nozzle band lead; healthy header not a band risk; missing observations never contradict; scoring, standings and the leading rule of 6.4; graceful bite failure; supplied bite; lever directions computed; zero-tension lever not assessable; rejected damping variant is a row; strict validation; determinism; report escaping; v1 report unchanged; CLI; the three scenario files load and the two v1 demos lead; review fixes (`ReviewFindingTests`): the coil strip map uses the matching coil (`test_coil_strip_map_uses_the_matching_coil`), the spindle candidate is matched without drive geometry (`test_spindle_candidate_matched_without_drive_geometry`) |
 | `band_width.py` / `tests/test_band_lengthwise.py` | planted truth for each of the nine lengthwise hypotheses; three shape levels with the feedback always on; healthy header gives no stripes; gauge trend (buckling stress and dead band fall, after-release onset carries the trend, in-mill onset falls less); tension-release rule table; spacing beyond 8 pitches not comparable; any non-longitudinal orientation contradicts every lengthwise hypothesis; lengthwise demo leads with `nozzle_thermal_stripe` at coarse settings; event attribution (`EventAttributionTests`): a later event on the same nozzle is not attributed to the earlier one (`test_later_event_on_same_nozzle_not_attributed_to_earlier`), a short event's peak profile is the snapshot at the measured peak (`test_short_event_peak_profile_is_the_measured_peak`), separated nozzles are monitored per stripe (`test_separated_nozzles_monitored_per_stripe`); heat-streak tribology item (`test_heat_streak_regime_item`, SPEC17): with tribology and no temperature limit `NEUTRAL`, with a limit below the modelled exit temperature `SUPPORTS` / weak, the planted case still leads |
@@ -7367,8 +7700,9 @@ raw status word; the mill-data demo loop with `low_order_removed: 1` pinned (set
 | reel torque and tension budget (SPEC25 package 5) / `tests/test_reel_budget.py` | without the engine: the worked numbers of SPEC25 section 0 item 6 (F2 rewind at 0.45 m: 256.1 kg m², 408.2 and 284.6 N m, 632 N, 70 %; at the bare core 1111 N, 122 %; unwind at 0.5 m: 219.3 on 684.0 N m, 439 N, 32 %); the one frame conversion (gear ratio 1 gives equal values; N for torque and speed, N^2 for inertia; the reel inertia equal to N^2 times `mill_dynamics.reel_inertia_kg_m2` and to the gauge loop's reel-shaft value; every torque, inertia and speed key names its shaft); the signs per phase and the regenerative cases; the drive validation and the two sources refused when they differ; a missing gear ratio, inertia, limit or loss torque read with its plain name and key; an error share of zero gives no error; the bare core gives a set tension below the lowest tension held; compensation "off"; the gauge error against the gauge budget's own elasticities by hand, its condition in every status cell, not compared on an earlier pass; the main drive at the grid speeds only, refused states not checked; the committed demo's reels formed again from its own timeline, speed states and gauge budget; the wording and the report tables | 1e-9 relative for the closed forms; the printed figures of the brief; 1e-12 for the gauge identity; the committed demo through `tests/json_close` |
 | roll crown and bending along the coil (SPEC25 package 6) / `tests/test_coil_crown.py`, `tests/test_coil_crown_refinement.py` | on the along-coil fixture (F1 and F2, quick roll-stack slices, the 10 mm / 12-cell thermal grid, thread and tail at 5 m/s so that the placeholder law has a state at every speed of F2): the roll stack on the pass's steady growth at run heat gives the width section's kiss force and bending for a flat strip exactly, the steady growth and the run heat are the main result's exactly; a run of 66 min ends at the steady crown; the heat with friction held is proportional to speed to rounding and at a law end the heat of each ramp part is the state solved at its speed (a straight line between grid speeds would be off by up to 0.85 %); at a law end the bite is derived at each stack time (the package text's approximation measured 8.2 / -8.6 kN per chock off at F2's thread speed); the time step halved, the ramps in twice the parts and stack times at each sixteenth of the crown's range; cold against steady start; a kiss that ends as the roll warms reported between two stack times; an end refused at low speed not formed with its speeds named; without the thermal camber or with an entered bite heat not assessable; the row and summary rules against the bender range; the words, the report part (every chart mark from a computed value) and a fault that stays in the part; the committed demo's trajectory and the feedback stiffness of every sub-state | exact for the identity; ten times the measured difference otherwise (crown 16 / 12 nm, bending 100 / 75 N per chock, sampling 500 N, cold and steady 0.15 nm) |
 | tail estimate (SPEC25 package 7) / `tests/test_coil_tail.py` | on the along-coil fixture (F1 and F2, both computed on their own, thread and tail at 0.3 m/s): SPEC25 section 0 item 7 on the fixture's own passes (with friction held at no entry tension, force +11.4 % and +13.6 %, gauge at the run screw position with the gap open +3.71 % and +5.32 %, at 10 % of the tension +3.38 % and +4.86 %; the fixture's values pinned); at the full entry tension the run state and the speed state at the same speed exactly; the force beside each held-screw gauge is the force at that gauge and satisfies its gauge equation; the gauge budget's linear estimate at 0.98 of the tension, and its difference falling by four when the step halves (the curvature); the trough threshold's share of its run value against the square root of the fraction and its run value against the width section's; the tolerance interval per end and gauge response with its condition, not compared on the earlier pass; a refused end at every tension and a refusal at one tension alone; the interval and trough rules without the engine; the words, the report part and a fault that stays in the part; the committed demo's tail and register row L-COIL-16 | exact for the identities; the prototype's printed figures (plus 0.1 to 0.2 points for the cells); 0.5 % relative for the linear estimate at 0.98 (measured 0.36 %); four floating-point spacings for the square root (measured one) |
-| friction from a logged roll force (SPEC26 package 1) / `tests/test_route_friction.py` | on the demo route S1..F2 (each pass its own sub-case): identity at 0.0237 and 0.0371 within 1.2e-5 relative on every pass whose model accepts them; the reach statuses (S3 at 1.10 times its force on the sheet model: above the reach, the flattening limit named; F2 at 0.15 times: below); the two flow-stress ends against section 8.5.1 within 0.5 percentage points; the 'auto' rule on F1 and a model switch on stated values; the validation messages of every new key and the two changed rules; inputs of committed results unchanged; an entered friction kept bit for bit; a row equal to the pass gets the same friction and stays the case pass; a failed back-out stops with the plain message; the pass-records fallback; the words for every status (three parts, no internal token); the estimated figure for all 27 products against the survey; the held table against the measurement (a08); one coarse set-up run with three passes on forces (about 10 s) |
-| the set-up check with logged roll forces (SPEC26 package 2) / `tests/test_setup_check_forces.py` | a coarse two-pass foil fixture (F1, F2) logging the screw loads of its own states at friction 0.0315: on both passes the interval the force allows brackets 0.0315, the lower end backed out of the force less the largest roll contact on the same model; the rows of that run equal a run with the backed-out frictions entered; the roll-contact condition in every text that names the friction of a touching pass and nowhere else, under each pass heading of the report and in the process table, worded apart from the flow-stress dependence; the other roll-contact statuses, rounding and a level that did not converge (not read) on stated values; a pass with an estimated flow stress; the committed forces demo: S1 to S3 within 1 % of 0.03 with the whole force on the strip, F1 and F2 intervals around 0.03, the rows marked as resting on the flow stress against the measured table, the report lines; the set-up and along-coil demos read "entered"; the guide's figures read from the artifact |
+| friction from a logged roll force (SPEC26 package 1) / `tests/test_route_friction.py`, `tests/test_route_friction_closure.py` | on the demo route S1..F2 (each pass its own sub-case): identity at 0.0237 and 0.0371 within 1.2e-5 relative on every pass whose model accepts them; the reach statuses (S3 at 1.10 times its force on the sheet model: above the reach, the flattening limit named; F2 at 0.15 times: below); the two flow-stress ends against section 8.5.1 within 0.5 percentage points; the 'auto' rule on F1 and a model switch on stated values; the validation messages of every new key and the two changed rules; inputs of committed results unchanged; an entered friction kept bit for bit; a row equal to the pass gets the same friction and stays the case pass; a failed back-out stops with the plain message; the pass-records fallback; the words for every status (three parts, no internal token); the estimated figure for all 27 products against the survey; the held table against the measurement (a08); one coarse set-up run with three passes on forces (about 10 s) |
+| the set-up check with logged roll forces (SPEC26 package 2) / `tests/test_setup_check_forces.py`, `tests/test_setup_check_forces_range.py` | a coarse two-pass foil fixture (F1, F2) logging the screw loads of its own states at friction 0.0315: on both passes the interval the force allows brackets 0.0315, the lower end backed out of the force less the largest roll contact on the same model; the rows of that run equal a run with the backed-out frictions entered; the roll-contact condition in every text that names the friction of a touching pass and nowhere else, under each pass heading of the report and in the process table, worded apart from the flow-stress dependence; the other roll-contact statuses, rounding and a level that did not converge (not read) on stated values; a pass with an estimated flow stress; the committed forces demo: S1 to S3 within 1 % of 0.03 with the whole force on the strip, F1 and F2 intervals around 0.03, the rows marked as resting on the flow stress against the measured table, the report lines; the set-up and along-coil demos read "entered"; the guide's figures read from the artifact |
+| the plant's recipe beside the tool's (SPEC27 package 5) / `tests/test_recipe_verify.py` | without the engine, from the committed along-coil demo and a propose block put together in the test: every validation message of `setup_check.recipe.plant` (strict keys, provenance, route, the cell list, pass, state, an unknown cell id naming the state's cells, a wrong unit naming both units, a cell of several parts naming its parts, a cell with no single value, a number or a text only for a cell with no unit, a repeated value); the case with and without the plant differs by the plant key only and the comparison changes neither the case nor the result; `compare` exactly 0 on equal values, a rounding-level difference never printed; pass matching in order and by the nearest exit gauge (one pass left over named); SPEC27 section 0 item 8 on F2 (bending 300 kN per chock and the rewind 1.9 kN inside the entered ranges; thread speed, ramp rate, run speed, screw move, trigger radius and heel wraps with no window, the screw move set beside each friction end with the refused end named; the wraps before tension shown with no model; 6.5 MN outside the 5.97 MN maximum; a cell of a pass with no state table shown with the reason); the run rows of the entered route (S1 and S2 reel forces outside the entered ranges, the F1 and F2 rewind below its minimum, the herringbone band marking on S1 and S3); in a propose block the expected values of your passes against the search's tiers and the full-check sentence; one plain sentence per status with no verdict word; a failure of the comparison alone `FAILED` with the record standing |
 
 `tests/test_band_diagnosis.py` also checks that twenty hypotheses are evaluated for every
 case. Run, for example, `python -m unittest tests.test_band_lengthwise -v` or

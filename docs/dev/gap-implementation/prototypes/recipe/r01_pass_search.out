@@ -1,0 +1,225 @@
+SPEC27 prototype (a): pass search. Private engine names used: band_diagnosis._BiteCache, band_diagnosis._stand
+
+=== battery-foil worked example (no mill data sheet): band_diagnosis_battery_foil.json, stock 260.0 um -> 18.0 um
+  product battery_collector_foil; mill limits NOT entered; friction 0.03; bite model option auto; grid 36 log steps
+  greedy (largest reduction first, E+P): REACHED, 4 passes
+     260.0 -> 104.0 um, ends with: the reduction rule (at most 0.60)
+     104.0 -> 41.6 um, ends with: the reduction rule (at most 0.60)
+     41.6 -> 19.36 um, ends with: [P] strip exit temperature (coil limit)
+     19.36 -> 18.0 um, ends with: the target gauge
+  grid search, blocking E+P: REACHED, 4 passes [260.0, 106.76, 50.85, 28.09, 18.0] (grid 36 steps); marks outside 3; smallest margin 0.36149165946991246; 761 passes tried, 553 new roll-gap solves, CPU 47.6 s
+     proposal: equal reductions: [260.0, 133.37, 68.41, 35.09, 18.0]; marks outside 4; smallest margin 0.11859307296470974
+  grid search, blocking E+P+M: REACHED, 4 passes [260.0, 106.76, 54.76, 30.25, 18.0] (grid 36 steps); marks outside 4; smallest margin 0.29522160527900315; 761 passes tried, 0 new roll-gap solves, CPU 0.0 s
+     proposal: equal reductions: [260.0, 133.37, 68.41, 35.09, 18.0]; marks outside 4; smallest margin 0.11859307296470974
+  grid search, blocking E+P+M+H: REACHED, 6 passes [260.0, 166.61, 106.76, 68.41, 43.84, 28.09, 18.0] (grid 36 steps); marks outside 0; smallest margin 0.10197795296007534; 951 passes tried, 0 new roll-gap solves, CPU 0.0 s
+     proposal: equal reductions: [260.0, 166.61, 106.76, 68.41, 43.84, 28.09, 18.0]; marks outside 0; smallest margin 0.10197795296007534
+  proposal (blocking E+P, marks reported): 4 passes, equal reductions
+    pass 1:  260.00 -> 133.37 um  r  48.7 %  hitchcock    F    858 kN (0.72 kN/mm)  P   248 kW  T_exit  55.2 C  u  9.5 m/s  te/tx  30.1/ 34.6 MPa  Y 150.3 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       tightest [P] strip exit temperature (coil limit): margin +62.1 % (24.8 K) within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 40.00 m/s (no entered or published limit up to the top of the grid)
+       speed window [placeholder_law]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 22.21 m/s (the roll gap gives no state: hitchcock: no unique interior neutral point; slab case out of)
+    pass 2:  133.37 ->  68.41 um  r  48.7 %  hitchcock    F    921 kN (0.77 kN/mm)  P   180 kW  T_exit  59.4 C  u 10.5 m/s  te/tx  32.7/ 37.6 MPa  Y 163.3 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       tightest [P] strip exit temperature (coil limit): margin +51.6 % (20.6 K) within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 40.00 m/s (no entered or published limit up to the top of the grid)
+       speed window [placeholder_law]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 25.68 m/s (the roll gap gives no state: hitchcock: no unique interior neutral point; slab case out of)
+    pass 3:   68.41 ->  35.09 um  r  48.7 %  experimental F   1291 kN (1.08 kN/mm)  P   152 kW  T_exit  65.6 C  u 13.0 m/s  te/tx  34.6/ 39.8 MPa  Y 172.9 MPa
+       reduction headroom from this entry gauge: 58.8 % ([P] strip exit temperature (coil limit))
+       tightest [P] strip exit temperature (coil limit): margin +35.9 % (14.4 K) within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 40.00 m/s (no entered or published limit up to the top of the grid)
+       speed window [placeholder_law]: within entered and published limits from 2.0 m/s (grid; below: [P] strip exit temperature (coil limit)) up to 31.68 m/s (the roll gap gives no state: hitchcock: no unique interior neutral point; slab case out of)
+    pass 4:   35.09 ->  18.00 um  r  48.7 %  experimental F   2389 kN (1.99 kN/mm)  P    83 kW  T_exit  75.3 C  u 10.0 m/s  te/tx  36.0/ 41.4 MPa  Y 180.0 MPa
+       reduction headroom from this entry gauge: 52.4 % ([P] strip exit temperature (coil limit))
+       tightest [P] strip exit temperature (coil limit): margin +11.9 % (4.7 K) within
+       tightest [M] force per width in the reported range: margin +13.4 % within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 40.00 m/s (no entered or published limit up to the top of the grid)
+       speed window [placeholder_law]: within entered and published limits from 3.0 m/s (grid; below: the roll gap gives no state: hitchcock: slab/Hitchcock bite domain requires exit thickness) up to 25.73 m/s (the roll gap gives no state: hitchcock: slab/Hitchcock bite domain requires exit thickness)
+  per-pass detail (headroom and speed windows): 226 new solves, CPU 14.8 s
+  own route S1 0.260->0.135 mm (assu r  48.1 % F    851 kN  T  54.8 C  outside: ['[H] reduction against the herringbone band']
+  own route S2 0.135->0.085 mm (assu r  37.0 % F    735 kN  T  51.5 C  outside: []
+  own route S3 0.085->0.050 mm (assu r  41.2 % F    884 kN  T  57.1 C  outside: ['[H] reduction against the herringbone band']
+  own route F1 0.050->0.030 mm (plan r  40.0 % F   1150 kN  T  60.3 C  outside: []
+  own route F2 0.030->0.018 mm (plan r  40.0 % F   1843 kN  T  66.1 C  outside: []
+  total CPU 64.0 s, wall 64.6 s (four cores busy with another batch); main search object: 813 roll-gap solves, 63.0 s CPU inside them
+
+=== mill-data scenario (mill data sheet entered): band_diagnosis_mill_data.json, stock 260.0 um -> 18.0 um
+  product battery_collector_foil; mill limits entered; friction 0.03; bite model option auto; grid 36 log steps
+  greedy (largest reduction first, E+P): REACHED, 4 passes
+     260.0 -> 104.0 um, ends with: the reduction rule (at most 0.60)
+     104.0 -> 41.6 um, ends with: the reduction rule (at most 0.60)
+     41.6 -> 19.11 um, ends with: [P] strip exit temperature (coil limit)
+     19.11 -> 18.0 um, ends with: the target gauge
+  grid search, blocking E+P: REACHED, 4 passes [260.0, 114.98, 58.98, 32.58, 18.0] (grid 36 steps); marks outside 4; smallest margin 0.24915818364775505; 761 passes tried, 557 new roll-gap solves, CPU 49.8 s
+     proposal: equal reductions: [260.0, 133.37, 68.41, 35.09, 18.0]; marks outside 4; smallest margin 0.14092201258545317
+  grid search, blocking E+P+M: REACHED, 4 passes [260.0, 114.98, 58.98, 35.09, 18.0] (grid 36 steps); marks outside 4; smallest margin 0.14092201258545317; 761 passes tried, 0 new roll-gap solves, CPU 0.0 s
+     proposal: equal reductions: [260.0, 133.37, 68.41, 35.09, 18.0]; marks outside 4; smallest margin 0.14092201258545317
+  grid search, blocking E+P+M+H: REACHED, 6 passes [260.0, 172.9, 114.98, 73.68, 47.21, 29.15, 18.0] (grid 72 steps, retried from 36); marks outside 0; smallest margin 0.017888720808933115; 6352 passes tried, 1649 new roll-gap solves, CPU 166.1 s
+     proposal: the grid route (equal reductions outside a blocking limit: [(28.09, 18.0, ['[M] force per width in the reported range'])]): [260.0, 172.9, 114.98, 73.68, 47.21, 29.15, 18.0]; marks outside 0; smallest margin 0.017888720808933115
+  proposal (blocking E+P, marks reported): 4 passes, equal reductions
+    pass 1:  260.00 -> 133.37 um  r  48.7 %  hitchcock    F   1017 kN (0.85 kN/mm)  P   263 kW  T_exit  55.8 C  u  9.5 m/s  te/tx  14.0/ 15.5 MPa  Y 150.3 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       entry tension moved from 30.1 to 14.0 MPa by the reel maximum (4355 N; 0.09 of the flow stress)
+       exit tension moved from 34.6 to 15.5 MPa by the reel maximum (2485 N; 0.10 of the flow stress)
+       tightest [E] motor_power_w.power_curve: margin +59.6 % within
+       tightest [P] strip exit temperature (coil limit): margin +60.6 % (24.2 K) within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 23.52 m/s ([E] motor_power_w.power_curve)
+       speed window [placeholder_law]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 25.01 m/s ([E] roll_surface_speed_m_s.maximum)
+    pass 2:  133.37 ->  68.41 um  r  48.7 %  hitchcock    F    977 kN (0.81 kN/mm)  P   186 kW  T_exit  59.8 C  u 10.5 m/s  te/tx  27.2/ 30.3 MPa  Y 163.3 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       entry tension moved from 32.7 to 27.2 MPa by the reel maximum (4355 N; 0.17 of the flow stress)
+       exit tension moved from 37.6 to 30.3 MPa by the reel maximum (2485 N; 0.19 of the flow stress)
+       tightest [E] roll_surface_speed_m_s.maximum: margin +61.5 % within
+       tightest [P] strip exit temperature (coil limit): margin +50.5 % (20.2 K) within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 27.29 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 25.14 m/s ([E] roll_surface_speed_m_s.maximum)
+    pass 3:   68.41 ->  35.09 um  r  48.7 %  experimental F   1256 kN (1.05 kN/mm)  P   149 kW  T_exit  65.5 C  u 13.0 m/s  te/tx  34.6/ 44.5 MPa  Y 172.9 MPa
+       reduction headroom from this entry gauge: 59.1 % ([P] strip exit temperature (coil limit))
+       exit tension moved from 39.8 to 44.5 MPa by the reel minimum (1875 N; 0.26 of the flow stress)
+       tightest [E] entry_reel_tension_n.maximum: margin +34.8 % within
+       tightest [P] strip exit temperature (coil limit): margin +36.2 % (14.5 K) within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 30.14 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 2.0 m/s (grid; below: [P] strip exit temperature (coil limit)) up to 26.29 m/s ([E] roll_surface_speed_m_s.maximum)
+    pass 4:   35.09 ->  18.00 um  r  48.7 %  experimental F   1557 kN (1.30 kN/mm)  P    71 kW  T_exit  74.4 C  u 10.0 m/s  te/tx  36.0/ 86.8 MPa  Y 180.0 MPa
+       reduction headroom from this entry gauge: 52.6 % ([P] strip exit temperature (coil limit))
+       exit tension moved from 41.4 to 86.8 MPa by the reel minimum (1875 N; 0.48 of the flow stress)
+       tightest [E] entry_reel_tension_n.minimum: margin +34.8 % within
+       tightest [P] strip exit temperature (coil limit): margin +14.1 % (5.6 K) within
+       tightest [M] force per width in the reported range: margin +17.3 % within
+       tightest [H] reduction against the herringbone band: margin -21.8 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 35.90 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 8.0 m/s (grid; below: [P] strip exit temperature (coil limit)) up to 25.84 m/s ([E] roll_surface_speed_m_s.maximum)
+  per-pass detail (headroom and speed windows): 216 new solves, CPU 14.9 s
+  refinement: 24 log steps: REACHED, 4 passes [260.0, 119.32, 54.76, 31.4, 18.0], smallest margin 0.20561341487918072, marks 4, 247 solves
+  refinement: 48 log steps: REACHED, 4 passes [260.0, 112.87, 57.9, 33.19, 18.0], smallest margin 0.22208752106078436, marks 4, 993 solves
+  friction 0.02 [blocking E+P]: REACHED, 3 passes [260.0, 106.76, 43.84, 18.0] (376 solves)
+  friction 0.02 [blocking E+P+M]: NOT_REACHED, None passes [] (2040 solves)
+  friction 0.04 [blocking E+P]: REACHED, 4 passes [260.0, 114.98, 54.76, 30.25, 18.0] (577 solves)
+  friction 0.04 [blocking E+P+M]: REACHED, 4 passes [260.0, 114.98, 54.76, 30.25, 18.0] (577 solves)
+  own route S1 0.260->0.135 mm (assu r  48.1 % F    851 kN  T  54.8 C  outside: ['[E] entry_reel_tension_n.maximum', '[E] exit_reel_tension_n.maximum', '[H] reduction against the herringbone band']
+  own route S2 0.135->0.085 mm (assu r  37.0 % F    735 kN  T  51.5 C  outside: ['[E] entry_reel_tension_n.maximum', '[E] exit_reel_tension_n.maximum']
+  own route S3 0.085->0.050 mm (assu r  41.2 % F    884 kN  T  57.1 C  outside: ['[H] reduction against the herringbone band']
+  own route F1 0.050->0.030 mm (plan r  40.0 % F   1150 kN  T  60.3 C  outside: ['[E] exit_reel_tension_n.minimum']
+  own route F2 0.030->0.018 mm (plan r  40.0 % F   1843 kN  T  66.1 C  outside: ['[E] exit_reel_tension_n.minimum']
+  total CPU 688.2 s, wall 696.5 s (four cores busy with another batch); main search object: 2456 roll-gap solves, 231.6 s CPU inside them
+
+=== mill-data scenario with a mandatory transfer gauge of 50 um: band_diagnosis_mill_data.json, stock 260.0 um -> 18.0 um, transfer gauge [50.0] um
+  product battery_collector_foil; mill limits entered; friction 0.03; bite model option auto; grid 36 log steps
+  greedy (largest reduction first, E+P): REACHED, 4 passes
+     260.0 -> 104.0 um, ends with: the reduction rule (at most 0.60)
+     104.0 -> 41.6 um, ends with: the reduction rule (at most 0.60)
+     41.6 -> 19.11 um, ends with: [P] strip exit temperature (coil limit)
+     19.11 -> 18.0 um, ends with: the target gauge
+  grid search, blocking E+P: REACHED, 4 passes [260.0, 123.83, 50.0, 35.09, 18.0] (grid 36 steps); marks outside 3; smallest margin 0.06704225352112672; 629 passes tried, 457 new roll-gap solves, CPU 40.5 s
+     proposal: equal reductions: [260.0, 114.02, 50.0, 30.0, 18.0]; marks outside 2; smallest margin 0.06704225352112672
+  grid search, blocking E+P+M: REACHED, 4 passes [260.0, 123.83, 50.0, 35.09, 18.0] (grid 36 steps); marks outside 3; smallest margin 0.06704225352112672; 629 passes tried, 0 new roll-gap solves, CPU 0.0 s
+     proposal: equal reductions: [260.0, 114.02, 50.0, 30.0, 18.0]; marks outside 2; smallest margin 0.04165780270525113
+  grid search, blocking E+P+M+H: REACHED, 7 passes [260.0, 172.9, 119.32, 79.35, 50.0, 45.49, 29.15, 18.0] (grid 72 steps, retried from 36); marks outside 0; smallest margin 0.017888720808933115; 6099 passes tried, 1335 new roll-gap solves, CPU 116.4 s
+     proposal: the grid route (equal reductions outside a blocking limit: [(25.3, 18.0, ['[M] force per width in the reported range'])]): [260.0, 172.9, 119.32, 79.35, 50.0, 45.49, 29.15, 18.0]; marks outside 0; smallest margin 0.017888720808933115
+  proposal (blocking E+P, marks reported): 4 passes, equal reductions
+    pass 1:  260.00 -> 114.02 um  r  56.1 %  hitchcock    F   1121 kN (0.93 kN/mm)  P   302 kW  T_exit  61.4 C  u  9.5 m/s  te/tx  14.0/ 18.2 MPa  Y 153.7 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       entry tension moved from 30.7 to 14.0 MPa by the reel maximum (4355 N; 0.09 of the flow stress)
+       exit tension moved from 35.3 to 18.2 MPa by the reel maximum (2485 N; 0.12 of the flow stress)
+       tightest [E] motor_power_w.power_curve: margin +53.5 % within
+       tightest [P] strip exit temperature (coil limit): margin +46.4 % (18.6 K) within
+       tightest [H] reduction against the herringbone band: margin -40.4 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 20.43 m/s ([E] motor_power_w.power_curve)
+       speed window [placeholder_law]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 24.00 m/s ([E] motor_power_w.power_curve)
+    pass 2:  114.02 ->  50.00 um  r  56.1 %  hitchcock    F   1158 kN (0.96 kN/mm)  P   220 kW  T_exit  69.5 C  u 11.5 m/s  te/tx  31.8/ 38.6 MPa  Y 168.0 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       entry tension moved from 33.6 to 31.8 MPa by the reel maximum (4355 N; 0.19 of the flow stress)
+       tightest [E] exit_reel_tension_n.maximum: margin +6.7 % within
+       tightest [P] strip exit temperature (coil limit): margin +26.2 % (10.5 K) within
+       tightest [H] reduction against the herringbone band: margin -40.4 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 28.07 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 25.42 m/s ([E] roll_surface_speed_m_s.maximum)
+    pass 3:   50.00 ->  30.00 um  r  40.0 %  experimental F   1061 kN (0.88 kN/mm)  P    95 kW  T_exit  60.0 C  u 13.0 m/s  te/tx  35.0/ 52.1 MPa  Y 175.0 MPa
+       reduction headroom from this entry gauge: 55.8 % ([P] strip exit temperature (coil limit))
+       exit tension moved from 40.2 to 52.1 MPa by the reel minimum (1875 N; 0.30 of the flow stress)
+       tightest [E] entry_reel_tension_n.maximum: margin +51.8 % within
+       tightest [P] strip exit temperature (coil limit): margin +50.0 % (20.0 K) within
+       tightest [H] reduction against the herringbone band: margin +0.0 % within
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 29.83 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 2.0 m/s (grid; below: the roll gap gives no state: hitchcock: Coulomb shear exceeds material shear yield; sticki) up to 26.27 m/s ([E] roll_surface_speed_m_s.maximum)
+    pass 4:   30.00 ->  18.00 um  r  40.0 %  experimental F   1195 kN (1.00 kN/mm)  P    49 kW  T_exit  65.2 C  u 10.0 m/s  te/tx  36.0/ 86.8 MPa  Y 180.0 MPa
+       reduction headroom from this entry gauge: 51.5 % ([P] strip exit temperature (coil limit))
+       exit tension moved from 41.4 to 86.8 MPa by the reel minimum (1875 N; 0.48 of the flow stress)
+       tightest [E] entry_reel_tension_n.minimum: margin +15.2 % within
+       tightest [P] strip exit temperature (coil limit): margin +36.9 % (14.8 K) within
+       tightest [M] force per width in the reported range: margin +4.2 % within
+       tightest [H] reduction against the herringbone band: margin +0.0 % within
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 33.32 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 2.0 m/s (grid; below: the roll gap gives no state: hitchcock: slab/Hitchcock bite domain requires exit thickness) up to 26.15 m/s ([E] roll_surface_speed_m_s.maximum)
+  per-pass detail (headroom and speed windows): 197 new solves, CPU 9.5 s
+  own route S1 0.260->0.135 mm (assu r  48.1 % F    851 kN  T  54.8 C  outside: ['[E] entry_reel_tension_n.maximum', '[E] exit_reel_tension_n.maximum', '[H] reduction against the herringbone band']
+  own route S2 0.135->0.085 mm (assu r  37.0 % F    735 kN  T  51.5 C  outside: ['[E] entry_reel_tension_n.maximum', '[E] exit_reel_tension_n.maximum']
+  own route S3 0.085->0.050 mm (assu r  41.2 % F    884 kN  T  57.1 C  outside: ['[H] reduction against the herringbone band']
+  own route F1 0.050->0.030 mm (plan r  40.0 % F   1150 kN  T  60.3 C  outside: ['[E] exit_reel_tension_n.minimum']
+  own route F2 0.030->0.018 mm (plan r  40.0 % F   1843 kN  T  66.1 C  outside: ['[E] exit_reel_tension_n.minimum']
+  total CPU 168.2 s, wall 169.9 s (four cores busy with another batch); main search object: 2023 roll-gap solves, 167.0 s CPU inside them
+
+=== mill-data scenario to 12 um (ALT2 product gauge): band_diagnosis_mill_data.json, stock 260.0 um -> 12.0 um
+  product battery_collector_foil; mill limits entered; friction 0.03; bite model option auto; grid 36 log steps
+  greedy (largest reduction first, E+P): REACHED, 4 passes
+     260.0 -> 104.0 um, ends with: the reduction rule (at most 0.60)
+     104.0 -> 41.6 um, ends with: the reduction rule (at most 0.60)
+     41.6 -> 19.11 um, ends with: [P] strip exit temperature (coil limit)
+     19.11 -> 12.0 um, ends with: the target gauge
+  grid search, blocking E+P: REACHED, 4 passes [260.0, 110.64, 47.08, 21.82, 12.0] (grid 36 steps); marks outside 4; smallest margin 0.05863596626992092; 564 passes tried, 461 new roll-gap solves, CPU 41.8 s
+     proposal: the grid route (equal reductions outside a blocking limit: [(25.89, 12.0, ['[P] strip exit temperature (coil limit)'])]): [260.0, 110.64, 47.08, 21.82, 12.0]; marks outside 4; smallest margin 0.05863596626992092
+  grid search, blocking E+P+M: REACHED, 4 passes [260.0, 110.64, 47.08, 21.82, 12.0] (grid 36 steps); marks outside 4; smallest margin 0.048155422751554745; 564 passes tried, 0 new roll-gap solves, CPU 0.0 s
+     proposal: the grid route (equal reductions outside a blocking limit: [(25.89, 12.0, ['[P] strip exit temperature (coil limit)'])]): [260.0, 110.64, 47.08, 21.82, 12.0]; marks outside 4; smallest margin 0.048155422751554745
+  grid search, blocking E+P+M+H: NOT_REACHED, None passes [] (grid 72 steps, retried from 36); marks outside None; smallest margin None; 9344 passes tried, 1605 new roll-gap solves, CPU 138.9 s
+  proposal (blocking E+P, marks reported): 4 passes, the grid route (equal reductions outside a blocking limit: [
+    pass 1:  260.00 -> 110.64 um  r  57.4 %  hitchcock    F   1140 kN (0.95 kN/mm)  P   309 kW  T_exit  62.6 C  u  9.5 m/s  te/tx  14.0/ 18.7 MPa  Y 154.3 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       entry tension moved from 30.9 to 14.0 MPa by the reel maximum (4355 N; 0.09 of the flow stress)
+       exit tension moved from 35.5 to 18.7 MPa by the reel maximum (2485 N; 0.12 of the flow stress)
+       tightest [E] motor_power_w.power_curve: margin +52.4 % within
+       tightest [P] strip exit temperature (coil limit): margin +43.4 % (17.4 K) within
+       tightest [H] reduction against the herringbone band: margin -43.6 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 19.97 m/s ([E] motor_power_w.power_curve)
+       speed window [placeholder_law]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 23.33 m/s ([E] motor_power_w.power_curve)
+    pass 2:  110.64 ->  47.08 um  r  57.4 %  hitchcock    F   1209 kN (1.01 kN/mm)  P   225 kW  T_exit  71.9 C  u 11.5 m/s  te/tx  32.8/ 38.8 MPa  Y 168.8 MPa
+       reduction headroom from this entry gauge: 60.0 % (the reduction rule (at most 0.60))
+       entry tension moved from 33.8 to 32.8 MPa by the reel maximum (4355 N; 0.19 of the flow stress)
+       tightest [E] exit_reel_tension_n.maximum: margin +11.7 % within
+       tightest [P] strip exit temperature (coil limit): margin +20.2 % (8.1 K) within
+       tightest [H] reduction against the herringbone band: margin -43.6 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 28.21 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 3.0 m/s (grid; below: [P] strip exit temperature (coil limit)) up to 25.42 m/s ([E] roll_surface_speed_m_s.maximum)
+    pass 3:   47.08 ->  21.82 um  r  53.6 %  experimental F   1738 kN (1.45 kN/mm)  P   129 kW  T_exit  77.7 C  u 13.0 m/s  te/tx  35.8/ 71.6 MPa  Y 178.8 MPa
+       reduction headroom from this entry gauge: 55.2 % ([P] strip exit temperature (coil limit))
+       exit tension moved from 41.1 to 71.6 MPa by the reel minimum (1875 N; 0.40 of the flow stress)
+       tightest [E] entry_reel_tension_n.maximum: margin +53.6 % within
+       tightest [P] strip exit temperature (coil limit): margin +5.9 % (2.3 K) within
+       tightest [H] reduction against the herringbone band: margin -34.1 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 35.38 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 13.0 m/s (grid; below: [P] strip exit temperature (coil limit)) up to 27.41 m/s ([E] roll_surface_speed_m_s.maximum)
+    pass 4:   21.82 ->  12.00 um  r  45.0 %  experimental F   1213 kN (1.01 kN/mm)  P    40 kW  T_exit  73.0 C  u 10.0 m/s  te/tx  43.0/130.2 MPa  Y 185.0 MPa
+       reduction headroom from this entry gauge: 51.1 % ([P] strip exit temperature (coil limit))
+       entry tension moved from 37.0 to 43.0 MPa by the reel minimum (1125 N; 0.23 of the flow stress)
+       exit tension moved from 42.5 to 130.2 MPa by the reel minimum (1875 N; 0.70 of the flow stress)
+       tightest [E] roll_surface_speed_m_s.maximum: margin +73.8 % within
+       tightest [P] strip exit temperature (coil limit): margin +17.6 % (7.0 K) within
+       tightest [M] force per width in the reported range: margin +4.8 % within
+       tightest [H] reduction against the herringbone band: margin -12.5 % OUTSIDE
+       speed window [friction_held]: within entered and published limits from 0.3 m/s (grid; below: the grid starts here) up to 38.23 m/s ([E] roll_surface_speed_m_s.maximum)
+       speed window [placeholder_law]: within entered and published limits from 6.0 m/s (grid; below: [P] strip exit temperature (coil limit)) up to 28.08 m/s ([E] roll_surface_speed_m_s.maximum)
+  per-pass detail (headroom and speed windows): 198 new solves, CPU 10.8 s
+  own route S1 0.260->0.135 mm (assu r  48.1 % F    851 kN  T  54.8 C  outside: ['[E] entry_reel_tension_n.maximum', '[E] exit_reel_tension_n.maximum', '[H] reduction against the herringbone band']
+  own route S2 0.135->0.085 mm (assu r  37.0 % F    735 kN  T  51.5 C  outside: ['[E] entry_reel_tension_n.maximum', '[E] exit_reel_tension_n.maximum']
+  own route S3 0.085->0.050 mm (assu r  41.2 % F    884 kN  T  57.1 C  outside: ['[H] reduction against the herringbone band']
+  own route F1 0.050->0.030 mm (plan r  40.0 % F   1150 kN  T  60.3 C  outside: ['[E] exit_reel_tension_n.minimum']
+  own route F2 0.030->0.018 mm (plan r  40.0 % F   1843 kN  T  66.1 C  outside: ['[E] exit_reel_tension_n.minimum']
+  total CPU 193.0 s, wall 194.8 s (four cores busy with another batch); main search object: 2302 roll-gap solves, 191.8 s CPU inside them
+
+=== mill-data, the reel minimum reported only (tension rule moved onto the reel maximum only): REACHED, 4 passes [260.0, 114.98, 54.76, 30.25, 18.0]

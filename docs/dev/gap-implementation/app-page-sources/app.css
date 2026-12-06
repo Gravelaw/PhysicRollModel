@@ -796,3 +796,37 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
 :root{--blue-text:#245A86}
 @media (prefers-color-scheme:dark){:root{--blue-text:var(--blue)}}
 .k-computed,.stand.s-fits{color:var(--blue-text)}
+/* SPEC27 package 7: "Propose passes for me" (the choice above the route, its gauges and the
+   fold "How the tool chooses"), the card "The proposed passes" and the fold "The recipe, state
+   by state" of "Along the coil": a matrix on a wide screen, one block per state on a phone (no
+   table scrolls sideways); a cell with no model is grey */
+.recipe-choice .chips{flex-wrap:wrap}
+.recipe-in{border-left:4px solid var(--blue);padding:.1rem 0 .1rem .8rem;margin:.2rem 0 1rem}
+.badge.fromprod{color:var(--blue-text);border:1px solid currentColor;border-radius:999px;padding:0 .45rem;font-size:.8rem;font-weight:600}
+.k-no_model{color:var(--na);background:var(--panel);border-style:dashed}
+.recipe .rcsent{font-weight:600;margin:.5rem 0}
+.acs .rcbind{fill:var(--soft);font-size:11px}
+.rcbinds{margin:.2rem 0 .6rem;padding-left:1.2rem}.rcbinds li{margin:.15rem 0}
+.rcdet{margin:.2rem 0}
+.rcstates>summary{font-weight:600}
+.rcmat{max-width:100%}
+.rctab{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.78rem;margin:.4rem 0}
+.rctab th,.rctab td{border:1px solid var(--line);padding:.2rem .25rem;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+.rctab thead th{font-size:.72rem;color:var(--soft);font-weight:600;line-height:1.15}
+.rctab thead th:first-child,.rctab tbody th{width:9.5rem}
+.rctab tbody th{font-weight:600;font-size:.78rem}
+.rcnote{display:block;font-weight:400;color:var(--soft);font-size:.7rem}
+.rctab .rc-na{color:var(--soft);text-align:center}
+.rctab .rc-no_model,.rcitem.rc-no_model{background:var(--panel);color:var(--na)}
+.rctab .rc-not_assessed .rcv{color:var(--na)}
+.rcv{display:inline}.rcv.mark{cursor:help;border-bottom:1px dotted var(--soft)}
+.rcend{color:var(--soft)}.rcmore{color:var(--blue-text);font-weight:600}
+.rcpl{display:block;margin-top:.15rem}.rcpl .st{font-size:.72rem;padding:0 .3rem;white-space:normal}
+.rcblocks{display:none}
+.rcblock{border:1px solid var(--line);border-radius:8px;padding:.3rem .6rem;margin:.5rem 0;background:var(--card)}
+.rcblock h4{margin:.2rem 0 .3rem;font-size:.92rem}
+.rcblock dl{margin:0}.rcitem{border-top:1px solid var(--line);padding:.3rem .2rem}
+.rcitem dt{font-size:.78rem;color:var(--soft);font-weight:600}.rcitem dd{margin:0;font-size:.9rem;overflow-wrap:anywhere}
+.rcl{display:block}
+.rcall li{margin:.2rem 0;overflow-wrap:anywhere}
+@media (max-width:860px){.rcmat{display:none}.rcblocks{display:block}}
