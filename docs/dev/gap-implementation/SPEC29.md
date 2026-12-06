@@ -1509,4 +1509,72 @@ spray layout (9), `L-HEAT-20` typical headers (10). Amended: `L-BITE-12`, `-13`,
 
 ## Amendments (as built)
 
-None yet.
+**A1 (packages 1 to 4, 6 and 8 to 10 as built; the research re-reads), 2026-12-06.**
+
+*As built.* Packages 1, 2 (`1316612`, `7d244f3`), 3, 4, 6 (`74b371b`, `64cd5f2`, `7ba47c7`) and
+8, 9, 10 (`7b12fc2`, `b4473dd`, `7d72667`, test correction `d43d6fb`) are on the work branch.
+Differences from the package texts:
+
+- Package 2: the three floor flags stay inside the floor records and are registered in
+  `limitations.BLOCK_FLAG_REGISTER`, not in a result's top-level flag list (the app does not
+  translate them yet; package 18 moves them). `bite_source` has five values, not three.
+- Package 3: the battery-foil demo's 12 µm single-sheet pass reads `NO_RECORD_FOR_THIS_CLASS`
+  (no published single-sheet pass ends between 10 and 13 µm), not `ABOVE_PRINTED_RECORDS`; it
+  reads above the mill-capacity reference. Widths are assumed for five of the seven patent
+  records, and three more got an assumed width in the build, each tagged as an analyst choice.
+- Package 6: the rate term read off a figure by eye is listed without a value.
+- Package 8: **the one exception to "additive only" in this brief.** The two new products have
+  the thinnest survey passes, so they rank first in the three bite-free rankings of the product
+  survey and the other 27 products move down two places; three rank correlations move in the
+  fourth decimal and the summary counts 29. The 27 existing rows are identical and every
+  ranking keeps its old order (checked by comparing the survey before and after). The aseptic
+  carton foil's "rolled doubled" is derived from its gauge, not stated by a source; the entry
+  says so. `tests/test_reject_limits.py` keeps 27 for the reports' matrix; the new records are
+  in `SPEC29_REJECT_LINES`.
+- Package 9: two more block flags (`SPRAY_LAYOUT_ENTERED`,
+  `SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS`). Two blocks meet at the mean of their
+  spacings; blocks are centred by their nozzles. `side` is recorded and reported, not modelled.
+- A lesson for the remaining packages: a package's gate must include the test modules of the
+  earlier SPEC29 packages (`test_thin_floors`, `test_thin_force_records`,
+  `test_literature_records`, `test_literature_material`, `test_spray_layout`,
+  `test_spray_layout_typical`), not only the modules of the files it edits: package 9 broke a
+  package 2 test that its own list did not run.
+
+*The research re-reads* (`docs/research/band-screening-2026-11/literature-reread-steps.md`, cited
+`RR`; scripts and digitised points in `prototypes/literature-reread/`). Each replaces the
+"re-read first" entry of section N for its number:
+
+- **N.R1 done (package 5).** The stack law of L2-OND20 was digitised by script from the figure's
+  embedded image (point uncertainty about ±5 MPa). Pfeiffer fit on loading, 5.72 mm stack:
+  `K2 = 76.5`, `K1 = 0.50 MPa` (relative rms 2.9 %). **May be a default within 0.4 to 3.8 MPa,
+  near 13 µm, oily 8079 foil**, with the mark "one measured law, one gauge". Not to be stretched
+  to 7 MPa with the same constants: the 54 mm stack is 7 to 16 % softer (its own fit
+  `K2 = 62.2`, `K1 = 0.81 MPa` over 1.9 to 6.8 MPa). Unloading is 2.4 to 6.4 times stiffer and is
+  not modelled.
+- **N.R6 done (package 7): reference record only.** The leading coefficient of the Q regression
+  is printed once as 9.603 and three times as 8.603, and the paper cannot settle it: the
+  coefficient enters only as its product with a friction value that is not printed. Package 7
+  therefore encodes the three measured passes with the paper's printed K (so no speed or strain
+  is assumed) and treats `coefficient × friction` as the fitted quantity, printing the implied
+  friction under both readings; it is a record to compare with, not a benchmark the tool is
+  held to. Still missing to reproduce a pass: roll radius, friction, the λ used, speed, temper,
+  and which tension is entry.
+- **N.R3 done (package 13): no published basis.** None of the four minimum-thickness papers
+  gives a model check or a measured aluminium pass below 13 µm (one was read as an abstract
+  only). **Package 13 does not move the single-sheet roll-gap reach below 8 µm.** It reduces to:
+  the single-sheet band 6 to below 8 µm stays "covered with a mark, not solved", and Stone's
+  printed minimum-gauge form is added as a context value beside the floors (it gives 20 to
+  29 µm at the battery-foil demo's inputs, above what routes already make, so it is said to be
+  context and not a floor).
+- **N.R2 done (package 17): the basis of the band is corrected.** The 1 to 4.7 kW/m²K band is a
+  mean over about 0.9 m of roll surface per header, not the wetted patch; on the impact patch
+  itself published oil values are 4 to 14 kW/m²K. Package 17 compares an entered coefficient
+  only after stating which basis it is on, with both reference bands, and marks nothing
+  "above" on a basis the sources do not use.
+- **N.R8 done (package 14): reference record only.** The earlier "55 to 83 µm" is one inclusion
+  of 55 × 83 µm; the densities (70 to under 18, then under 1 per 10⁴ m²) are confirmed; all of
+  it is on 40 µm pouch foil. Package 14 quotes the repository's existing statement and may add
+  these as context for pouch foil, not as a rule for thin foil.
+- **N.R7 not obtained** (the nozzle marks are lost in the text copy); nothing waits on it here.
+- Two sources (L2-WAN97, L2-YIN03) were read only as the text copy of a third-party document
+  library, not from the publisher; they stay "FT through a text copy" and reference only.
