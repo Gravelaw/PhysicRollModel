@@ -12,7 +12,8 @@ household foil, heat-exchanger / litho / other strip). Source ids are prefixed s
 across the reports: ``BF-`` battery, ``PK-`` packaging, ``HX-`` heat exchanger and litho. The two
 product-requirements reports add ``PQF-`` (foil families) and ``PQS-`` (strip families), and
 cite ``P4-`` sources of the Phase 4 literature report; the gap report on heat, material and
-dynamics adds ``TM-LC18``. Their tags map FT -> full_text, EX -> excerpt, AB ->
+dynamics adds ``TM-LC18``; the two thin-foil notes add ``LG-`` and ``TF-`` (SPEC29 package 8:
+the two vendor-level products and the battery entry's one-side-bright note). Their tags map FT -> full_text, EX -> excerpt, AB ->
 abstract_or_snippet, VP -> vendor_or_trade_page, CIT -> abstract_or_snippet (seen only as a
 citation); a source printed with two tags takes the weaker. Each
 source carries the report's own read tag (``report_tag``) mapped onto one ``read_status``:
@@ -116,7 +117,7 @@ EVIDENCE_RATINGS = ('strong', 'medium', 'weak', 'vendor_level', 'not_rated')
 GRADES = ('standard', 'high_strength')
 BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
-SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-')
+SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-')
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -1795,6 +1796,42 @@ _SOURCE_LIST = (
        '428525796500748dea/Improvement_Thickness_Tolerances_3BDD017154EN_final.pdf', _VP,
        'VP; EX', 'two tags printed (VP in C-iii; EX in C-iv and its table): recorded at the '
        'weaker'),
+    # ---- SPEC29 package 8: the two thin-foil notes (LG- thin-foil-lowest-gauge.md, TF-
+    # thin-foil-4-to-8-micron.md); each tag as the note prints it, never upgraded
+    _S('LG-GB22642', 'GB/T 22642-2008, Aluminium foil for electronic and power capacitors (in '
+       'Chinese)', 'https://www.guifanku.com/935182.html', _EX, 'EX',
+       'scope and Tables 1 to 7, tables partly garbled in the copy read'),
+    _S('LG-CHAL', '"0.0045mm ultra-thin aluminum foil", a vendor page',
+       'https://www.chalcoaluminum.com/knowledge/ultra-thin-aluminum-foil-2505-lx/', _VP, 'VP'),
+    _S('LG-TMR', '"Aluminium foil for capacitor", a vendor page with a specification table',
+       'https://www.tmraluminum.com/market/aluminium-foil-for-capacitor/', _VP, 'VP'),
+    _S('LG-CNMN21', '"New progress in aluminium foil for lithium-ion batteries (3)" (2021-11-04), '
+       'a non-ferrous metals daily (in Chinese)', 'https://www.cnmn.com.cn/ShowNews1.aspx?id=431394',
+       _VP, 'VP', 'long extract'),
+    _S('LG-CN45B', 'CN application 202510876590 (published 2025-10-17), Production method of '
+       'ultra-thin 4.5 µm battery aluminium foil and use in a composite current collector',
+       'https://www.xjishu.com/zhuanli/23/202510876590.html', _EX, 'EX',
+       'long: background, the technical scheme with all five passes, effects'),
+    _S('LG-CN6L', 'CN 118045862 A (published 2024-05-17), Aluminium foil preparation method based '
+       'on six-layer rolling', 'https://exa.ai/library/legal/patent/6hpwb33fd12', _AB, 'AB'),
+    _S('LG-CBEA24', 'Report of a talk on battery foil market and technology (2024-11-19), a '
+       'battery industry site (in Chinese)', 'http://www.cbea.com/cbis2404/202411/817779.html',
+       _VP, 'VP'),
+    _S('TF-AMC', '"Capacitor and electronic foil", a producer\'s product sheet (2017 copy on a '
+       'distributor site)', 'https://www.daco.fi/wp-content/uploads/2017/07/INT-APKRE_PB_'
+       'CAPACITOR_ELECTRONIC_FOIL-lowres.pdf', _VP, 'VP', 'the sheet as returned'),
+    _S('TF-ASE', '"Aseptic packaging", a producer page (6 and 6.3 µm)',
+       'http://chinalcofoil.com/product/Aseptic-Packaging.html', _VP, 'VP'),
+    _S('TF-EP340', 'EP 3409462 B1, Laminated packaging material, packaging containers '
+       'manufactured therefrom', 'https://patents.google.com/patent/EP3409462B1/en', _EX, 'EX',
+       'background, paragraphs 0085 to 0088, 0124'),
+    _S('TF-STD25', '"8 µm double-side bright battery foil reaches volume production" '
+       '(2025-02-24), a national science daily, on a government portal (in Chinese)',
+       'https://www.ncsti.gov.cn/kjdt/kjrd/qtrd_kjrd/202502/t20250224_196577.html', _VP, 'VP',
+       'news; read in full'),
+    _S('TF-CBEA23', 'Report of a talk on the state and trend of battery foil production '
+       '(2023-11-30; in Chinese), a battery industry site',
+       'http://www.cbea.com/cbis2307/202311/612789.html', _VP, 'VP', 'long extract'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -3168,6 +3205,10 @@ BATTERY_COLLECTOR = Product(
         _s('The GB/T 33143 property table was partly garbled in the report\'s read; the '
            'minima are quoted as "about".', 'BF-S2'),
         CORRECTIONS[0],
+        # SPEC29 package 8: the one-side-bright (doubled) gauges of the thin-foil notes
+        _s('One-side-bright (doubled) collector foil: 6 µm [TF-CBEA23 VP]; 4.5 µm hard for a '
+           'laminated composite collector [LG-CN45B EX]; 4.0 µm from a six-sheet pack '
+           '[LG-CN6L AB].', 'TF-CBEA23 LG-CN45B LG-CN6L', topic='one_side_bright'),
     ),
     evidence=(_s('Gauge-by-gauge alloy and temper: see the battery grade table (minima strong; '
                  'usual choice medium to strong by band, vendor-level at >15–20 µm, weak above '
@@ -3656,6 +3697,88 @@ CIGARETTE = Product(
     standards=FOIL_STANDARDS,
     key_requirement=_s('Rm 45–95 MPa (1xxx), 50–105 MPa (8011); pinholes ≤500 per m².',
                        _ROW_CIG),
+)
+
+# ---- SPEC29 package 8: two vendor-level products from the two thin-foil notes (LG Part 1.1 and
+# 1.2; TF Part 1.2 and 1.4). Each value carries its source and read tag as the notes print them;
+# a number the notes mark as a reference (pinhole counts at 4 to 5 µm, section N of SPEC29) is a
+# statement here, never a limit. Appended at the end of the catalogue so that every earlier
+# product keeps its index.
+_ROW_PCAP = 'LG-GB22642'
+PLAIN_CAPACITOR = Product(
+    id='plain_capacitor_foil', name='Plain capacitor foil (film, paper and power capacitors)',
+    family='battery_electronics',
+    final_gauge_m=_r(4.5, 9.0, 'um', _ROW_PCAP, 'per sheet; GB/T 22642-2008, its tables partly '
+                     'garbled in the copy read'),
+    common_gauges=(_s('4.5 to 9.0 µm per sheet (GB/T 22642-2008; tables partly garbled in the '
+                      'copy read).', _ROW_PCAP),),
+    alloys=_items(('1235', '1145', '1070A'), 'Capacitor-foil alloy (GB/T 22642-2008).',
+                  _ROW_PCAP),
+    tempers=(_i('O', 'Temper of GB/T 22642-2008.', _ROW_PCAP),
+             _i('H18', 'Temper of GB/T 22642-2008; its strength is not entered (not legible in '
+                'the copy read).', _ROW_PCAP)),
+    rolled_mode='doubled',
+    mode_note=_s('Doubled: rolled one side bright [LG-TMR VP]; bright on the outside of the reel '
+                 'and matt on the inside [TF-AMC VP].', 'LG-TMR TF-AMC'),
+    thickness_tolerance=(_s('±6 % at 5 µm and below (GB/T 22642-2008).', _ROW_PCAP,
+                            _tol(6, '%', _ROW_PCAP, 'at 5 µm and below; tables partly garbled '
+                                 'in the copy read')),),
+    pinholes=(_s('Thousands per m² published, by agreement: a statement, no limit.',
+                 'LG-CNMN21 LG-CN45B'),),
+    other_requirements=(
+        _s('Elongation at 4.5 to 6 µm by agreement, "usually not less than 0.5 %" '
+           '(GB/T 22642-2008).', _ROW_PCAP),
+        _s('Width up to 1050 mm in the standard [LG-GB22642 EX]; 1000 to 1350 mm on vendor '
+           'pages [LG-CHAL VP].', 'LG-GB22642 LG-CHAL',
+           _max(1050, 'mm', 'LG-GB22642', 'width, GB/T 22642-2008'),
+           _r(1000, 1350, 'mm', 'LG-CHAL', 'width at 4.5 µm, vendor pages')),
+    ),
+    named_defects=FOIL_DEFECTS,
+    standards=(_i('GB/T 22642-2008', 'Aluminium foil for electronic and power capacitors: 4.5 '
+                  'to 9.0 µm; read as an extract, its tables partly garbled.', _ROW_PCAP),),
+    key_requirement=_s('4.5 to 9.0 µm per sheet; ±6 % at 5 µm and below; elongation and '
+                       'pinholes by agreement.', 'LG-GB22642 LG-CNMN21 LG-CN45B'),
+    caveats=(
+        _s('A different product from the etched electrolytic anode and cathode foils of this '
+           'catalogue: plain, unetched foil wound with film or paper.', 'TF-AMC'),
+        _s('The H18 strength of GB/T 22642-2008 is not entered: it is not legible in the copy '
+           'read.', _ROW_PCAP),
+    ),
+    evidence=(_s('Vendor-level entry: one product standard read as a partly garbled extract, '
+                 'vendor and producer pages, one patent.',
+                 'LG-GB22642 LG-CHAL LG-TMR TF-AMC LG-CNMN21 LG-CN45B', topic='vendor_level'),),
+)
+
+_ROW_ASEPTIC = 'TF-ASE'
+ASEPTIC_CARTON = Product(
+    id='aseptic_carton_foil', name='Aseptic carton foil (liquid food cartons)',
+    family='packaging_household',
+    final_gauge_m=_r(6, 6.3, 'um', _ROW_ASEPTIC, 'regular gauges 6 and 6.3 µm, one producer'),
+    common_gauges=(
+        _s('6 and 6.3 µm (one producer).', _ROW_ASEPTIC),
+        _s('"From 5 to 9 µm" in a patent, which calls 6.3 µm the conventional gauge.',
+           'TF-EP340', _r(5, 9, 'um', 'TF-EP340', 'the patent\'s span')),
+    ),
+    alloys=_items(('1235', '8079'), 'Aseptic-carton alloy.', _ROW_ASEPTIC),
+    tempers=(_i('O', 'Soft temper.', _ROW_ASEPTIC),),
+    strength=(_st(('1235', '8079'), 'O', '6 and 6.3 µm, one producer', _ROW_ASEPTIC,
+                  rm=('min', 75), a=('min', 1.5)),),
+    rolled_mode='doubled',
+    mode_note=_s('Doubled [derived from the gauge; the producer page and the patent do not say].',
+                 'TF-ASE TF-EP340'),
+    pinholes=(_s('At most 300 per m² at 6 µm and 150 per m² at 6.3 µm (one producer).',
+                 _ROW_ASEPTIC, _max(300, 'per_m2', _ROW_ASEPTIC, 'at 6 µm'),
+                 _max(150, 'per_m2', _ROW_ASEPTIC, 'at 6.3 µm')),),
+    other_requirements=(_s('Width 900 to 1500 mm (one producer).', _ROW_ASEPTIC,
+                           _r(900, 1500, 'mm', _ROW_ASEPTIC, 'width')),),
+    named_defects=FOIL_DEFECTS,
+    standards=FOIL_STANDARDS,
+    key_requirement=_s('Pinholes at most 300 per m² at 6 µm and 150 per m² at 6.3 µm; Rm at least '
+                       '75 MPa, elongation at least 1.5 %.', _ROW_ASEPTIC),
+    caveats=(_s('Inside converter foil by gauge; kept as its own product for its buyer (the '
+                'maker of the carton laminate) and its limits.', 'TF-ASE TF-EP340'),),
+    evidence=(_s('Vendor-level entry: one producer page and one patent.', 'TF-ASE TF-EP340',
+                 topic='vendor_level'),),
 )
 
 _ROW_DAIRY = 'PK-S20 PK-S33 PK-S22'
@@ -4204,6 +4327,9 @@ GENERAL_FOIL_ROLLING = (
     _s('Battery foil: pack rolling covers 5–20 µm; single rolling is feasible for 9–20 µm; the '
        'Mino finishing mill minimum is 1×12 µm or 2×6 µm.', 'BF-S18 BF-S25',
        topic='doubling_threshold'),
+    # SPEC29 package 8: a second statement beside the mill minimum (the first unchanged)
+    _s('Producers roll 8 µm single sheet [TF-STD25 VP, LG-CBEA24 VP]; the builders\' figure '
+       'is the mill\'s stated minimum.', 'TF-STD25 LG-CBEA24', topic='doubling_threshold'),
     _s('Last pass limited to about 600 m/min for lustre.', 'PK-S1',
        _pt(600, 'm/min', 'PK-S1', '"about"'), topic='speeds'),
     _s('600–1000 m/min schedule values.', 'PK-S2', _r(600, 1000, 'm/min', 'PK-S2'),
@@ -6070,6 +6196,83 @@ def _thick_collector_records(lines):
     return tuple(out)
 
 
+# SPEC29 package 8: the acceptance-limit records of the two vendor-level products. They are not
+# lines of the two product-requirements reports (``REJECT_MATRIX`` stays those reports' 152
+# lines, verbatim); the cells are written here from the thin-foil notes in the same form. A class
+# without a source reads "no published limit" and carries no number.
+SPEC29_REJECT_LINES = (
+    _ML('foil', ('plain_capacitor_foil',),
+        'Thickness',
+        '±6 % at 5 µm and below (GB/T 22642-2008)',
+        'rolling, doubled pass',
+        'speed and tension',
+        'EX',
+        'case pass only; doubled',
+        src='LG-GB22642', kind='two_sided', lim=(
+        _tol(6, '%', 'LG-GB22642', 'at 5 µm and below; GB/T 22642-2008, tables partly garbled '
+             'in the copy read'),),
+        note='the note read gives no tolerance above 5 µm'),
+    _ML('foil', ('plain_capacitor_foil',),
+        'Pinholes',
+        'thousands per m² published, by agreement',
+        'upstream; doubled pass',
+        'filtration; matt-side roughness; gauge',
+        'VP; EX',
+        'rule only; doubled',
+        src='LG-CNMN21 LG-CN45B', judged='by_agreement',
+        note='a statement, no limit: below 5000 per m² in production at 4.5 µm [LG-CNMN21 VP]; '
+             'at most 1000 per m² claimed for hard foil with a temper anneal [LG-CN45B EX]'),
+    _ML('foil', ('plain_capacitor_foil',),
+        'Elongation',
+        'at 4.5 to 6 µm by agreement, "usually not less than 0.5 %" (GB/T 22642-2008); the H18 '
+        'strength not legible',
+        'final anneal; gauge; grain',
+        'gauge',
+        'EX',
+        'not listed',
+        src='LG-GB22642', judged='by_agreement',
+        note='by agreement; the H18 strength of the standard is not entered, it is not '
+             'legible'),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Thickness',
+        'no published limit',
+        'rolling, doubled pass',
+        'speed and tension',
+        '',
+        'case pass only; doubled',
+        note='no thickness tolerance in the sources read (TF-ASE, TF-EP340)'),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Pinholes',
+        '≤ 300 per m² at 6 µm, ≤ 150 per m² at 6.3 µm (producer)',
+        'upstream; doubled pass',
+        'filtration; matt-side roughness; speed',
+        'VP',
+        'rule only; doubled',
+        src='TF-ASE', kind='maximum', judged='count_per_area', lim=(
+        _max(300, 'per_m2', 'TF-ASE', 'producer, 6 µm'),
+        _max(150, 'per_m2', 'TF-ASE', 'producer, 6.3 µm'))),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Strength and elongation',
+        'Rm ≥ 75 MPa, elongation ≥ 1.5 % (producer)',
+        'final anneal',
+        'none in rolling',
+        'VP',
+        'not listed (O temper)',
+        src='TF-ASE', kind='minimum', judged='test', lim=(
+        _min(75, 'MPa', 'TF-ASE', 'Rm, producer'),
+        _min(1.5, '%', 'TF-ASE', 'elongation, producer'))),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Stickiness',
+        'unwinding length below 1.0 m (producer)',
+        'final anneal',
+        'oil',
+        'VP',
+        'nothing',
+        src='TF-ASE', kind='maximum', judged='test', lim=(
+        _max(1.0, 'm', 'TF-ASE', 'unwinding length, producer'),)),
+)
+
+
 def _reject_limits_by_product(lines):
     out = {}
     for line in lines:
@@ -6078,6 +6281,9 @@ def _reject_limits_by_product(lines):
         for pid in line['products']:
             out.setdefault(pid, []).append(_record(line))
     out['battery_thick_collector_foil'] = list(_thick_collector_records(lines))
+    for line in SPEC29_REJECT_LINES:
+        for pid in line['products']:
+            out.setdefault(pid, []).append(_record(line))
     return {k: tuple(v) for k, v in out.items()}
 
 
@@ -6097,6 +6303,14 @@ FINAL_PASS_DOUBLED_BY_PRODUCT = {
     'converter_foil': ('yes', _s('The final pass is doubled.', _ROW_CONV + ' PK-S2 PK-S3 '
                                  'PK-S16')),
     'cigarette_liner_foil': ('yes', _s('The final pass is doubled.', _ROW_CIG)),
+    'plain_capacitor_foil': ('yes', _s('The final pass is doubled: rolled one side bright '
+                                       '[LG-TMR VP], bright outside and matt inside [TF-AMC VP].',
+                                       'LG-TMR TF-AMC')),
+    # the brief's "doubled": the TF note derives it from the gauge (TF Part 1.2), the sources
+    # do not say; kept 'yes' as every catalogue product rolled 'doubled', with the derivation
+    'aseptic_carton_foil': ('yes', _s(
+        'The final pass is doubled [derived from the gauge, 6 to 6.3 µm per sheet; neither the '
+        'producer page nor the patent states it].', 'TF-ASE TF-EP340')),
     'battery_pouch_laminate_foil': ('inferred_yes', _s(
         'Supplied one-side-bright unless two-side-bright is ordered, which implies a doubled '
         'final pass; no source read states it.', 'BF-S29', status=_EX)),
@@ -6163,11 +6377,11 @@ _PRODUCT_LIST = tuple(_with_requirements(p) for p in (
     BATTERY_COLLECTOR, POUCH, THICK_COLLECTOR, CARBON_COATED_BASE, TAB_FOIL, CAP_HV, CAP_LV,
     CAP_CATHODE, BLISTER, COLD_FORM, STRIP_PACK, HOUSEHOLD, HOUSEHOLD_HD, CONVERTER, CIGARETTE,
     DAIRY, CONTAINER_WW, CONTAINER_SW, CONTAINER_RT, BRAZED_FIN, BRAZING_SHEET, HVAC_FIN, LITHO,
-    CAN_BODY, CAN_END, CLOSURE, TRANSFORMER))
+    CAN_BODY, CAN_END, CLOSURE, TRANSFORMER, PLAIN_CAPACITOR, ASEPTIC_CARTON))
 (BATTERY_COLLECTOR, POUCH, THICK_COLLECTOR, CARBON_COATED_BASE, TAB_FOIL, CAP_HV, CAP_LV,
  CAP_CATHODE, BLISTER, COLD_FORM, STRIP_PACK, HOUSEHOLD, HOUSEHOLD_HD, CONVERTER, CIGARETTE,
  DAIRY, CONTAINER_WW, CONTAINER_SW, CONTAINER_RT, BRAZED_FIN, BRAZING_SHEET, HVAC_FIN, LITHO,
- CAN_BODY, CAN_END, CLOSURE, TRANSFORMER) = _PRODUCT_LIST
+ CAN_BODY, CAN_END, CLOSURE, TRANSFORMER, PLAIN_CAPACITOR, ASEPTIC_CARTON) = _PRODUCT_LIST
 _PRODUCTS = {p.id: p for p in _PRODUCT_LIST}
 # The 15 statements of this catalogue that the two product-requirements reports contradict or
 # qualify (foil report Part 5 items 1 to 8; strip report "Where this reading qualifies the

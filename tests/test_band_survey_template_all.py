@@ -18,8 +18,9 @@ class TemplateAllProductsTests(unittest.TestCase):
             result, jp, hp, cases = bs.write(pathlib.Path(d) / 'out', foil_mill=TEMPLATE,
                                              sheet_mill=TEMPLATE,
                                              cases_dir=pathlib.Path(d) / 'cases')
-            self.assertEqual(len(result['rows']), 27)
-            self.assertEqual(len(cases), 27)
+            # 27 + the two vendor-level products of SPEC29 package 8
+            self.assertEqual(len(result['rows']), 29)
+            self.assertEqual(len(cases), 29)
             self.assertTrue(jp.exists() and hp.exists())
             # foil products the template's sheet-mill bite model cannot solve: no bite, not a
             # crash; every bite-free reason is stored

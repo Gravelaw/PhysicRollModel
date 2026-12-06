@@ -888,16 +888,34 @@
   "rankings": [
     {
       "excluded": [],
-      "gauge_rank_correlation": 0.9925202374833367,
+      "gauge_rank_correlation": 0.9939647815263292,
       "meaning": "a lower critical ridge height lets a smaller incoming ridge yield the strip in the coil",
       "mechanism": "coil_ridges",
       "most_sensitive_first": [
+        {
+          "exit_thickness_m": 6.15e-06,
+          "label": "29 aseptic_carton_foil",
+          "mill": "foil",
+          "product_id": "aseptic_carton_foil",
+          "rank": 1,
+          "unvalidated_extended_bite": false,
+          "value": 0.03514285714285715
+        },
+        {
+          "exit_thickness_m": 6.36e-06,
+          "label": "28 plain_capacitor_foil",
+          "mill": "foil",
+          "product_id": "plain_capacitor_foil",
+          "rank": 2,
+          "unvalidated_extended_bite": false,
+          "value": 0.03634285714285714
+        },
         {
           "exit_thickness_m": 6.48e-06,
           "label": "15 cigarette_liner_foil",
           "mill": "foil",
           "product_id": "cigarette_liner_foil",
-          "rank": 1,
+          "rank": 3,
           "unvalidated_extended_bite": false,
           "value": 0.037028571428571425
         },
@@ -906,7 +924,7 @@
           "label": "14 converter_foil",
           "mill": "foil",
           "product_id": "converter_foil",
-          "rank": 2,
+          "rank": 4,
           "unvalidated_extended_bite": false,
           "value": 0.037142857142857144
         },
@@ -915,7 +933,7 @@
           "label": "12 household_foil",
           "mill": "foil",
           "product_id": "household_foil",
-          "rank": 3,
+          "rank": 5,
           "unvalidated_extended_bite": false,
           "value": 0.060000000000000005
         },
@@ -924,7 +942,7 @@
           "label": "4 battery_carbon_coated_base_foil",
           "mill": "foil",
           "product_id": "battery_carbon_coated_base_foil",
-          "rank": 4,
+          "rank": 6,
           "unvalidated_extended_bite": true,
           "value": 0.06872380952380952
         },
@@ -933,7 +951,7 @@
           "label": "1 battery_collector_foil",
           "mill": "foil",
           "product_id": "battery_collector_foil",
-          "rank": 5,
+          "rank": 7,
           "unvalidated_extended_bite": true,
           "value": 0.07428571428571429
         },
@@ -942,7 +960,7 @@
           "label": "13 household_foil_heavy_duty",
           "mill": "foil",
           "product_id": "household_foil_heavy_duty",
-          "rank": 6,
+          "rank": 8,
           "unvalidated_extended_bite": false,
           "value": 0.12114285714285716
         },
@@ -951,7 +969,7 @@
           "label": "9 pharma_blister_lidding",
           "mill": "foil",
           "product_id": "pharma_blister_lidding",
-          "rank": 7,
+          "rank": 9,
           "unvalidated_extended_bite": false,
           "value": 0.12251428571428571
         },
@@ -960,7 +978,7 @@
           "label": "2 battery_pouch_laminate_foil",
           "mill": "foil",
           "product_id": "battery_pouch_laminate_foil",
-          "rank": 8,
+          "rank": 10,
           "unvalidated_extended_bite": true,
           "value": 0.17142857142857146
         },
@@ -969,7 +987,7 @@
           "label": "11 pharma_strip_pack_foil",
           "mill": "foil",
           "product_id": "pharma_strip_pack_foil",
-          "rank": 9,
+          "rank": 11,
           "unvalidated_extended_bite": true,
           "value": 0.1805714285714286
         },
@@ -978,7 +996,7 @@
           "label": "3 battery_thick_collector_foil",
           "mill": "foil",
           "product_id": "battery_thick_collector_foil",
-          "rank": 10,
+          "rank": 12,
           "unvalidated_extended_bite": true,
           "value": 0.18659047619047622
         },
@@ -987,7 +1005,7 @@
           "label": "8 capacitor_cathode_foil",
           "mill": "foil",
           "product_id": "capacitor_cathode_foil",
-          "rank": 11,
+          "rank": 13,
           "unvalidated_extended_bite": true,
           "value": 0.19771428571428576
         },
@@ -996,7 +1014,7 @@
           "label": "16 dairy_lidding_foil",
           "mill": "foil",
           "product_id": "dairy_lidding_foil",
-          "rank": 12,
+          "rank": 14,
           "unvalidated_extended_bite": true,
           "value": 0.21371428571428575
         },
@@ -1005,7 +1023,7 @@
           "label": "10 pharma_cold_form_foil",
           "mill": "foil",
           "product_id": "pharma_cold_form_foil",
-          "rank": 13,
+          "rank": 15,
           "unvalidated_extended_bite": true,
           "value": 0.29714285714285715
         },
@@ -1014,7 +1032,7 @@
           "label": "5 battery_tab_foil",
           "mill": "foil",
           "product_id": "battery_tab_foil",
-          "rank": 14,
+          "rank": 16,
           "unvalidated_extended_bite": true,
           "value": 0.31314285714285717
         },
@@ -1023,7 +1041,7 @@
           "label": "20 brazed_fin_stock",
           "mill": "foil",
           "product_id": "brazed_fin_stock",
-          "rank": 15,
+          "rank": 17,
           "unvalidated_extended_bite": false,
           "value": 0.4001714285714286
         },
@@ -1032,7 +1050,7 @@
           "label": "17 container_foil_wrinkle_wall",
           "mill": "foil",
           "product_id": "container_foil_wrinkle_wall",
-          "rank": 16,
+          "rank": 18,
           "unvalidated_extended_bite": true,
           "value": 0.4154285714285715
         },
@@ -1041,7 +1059,7 @@
           "label": "22 hvac_fin_stock",
           "mill": "foil",
           "product_id": "hvac_fin_stock",
-          "rank": 17,
+          "rank": 19,
           "unvalidated_extended_bite": false,
           "value": 0.4555050024491892
         },
@@ -1050,7 +1068,7 @@
           "label": "7 capacitor_anode_foil_low_voltage",
           "mill": "foil",
           "product_id": "capacitor_anode_foil_low_voltage",
-          "rank": 18,
+          "rank": 20,
           "unvalidated_extended_bite": true,
           "value": 0.464
         },
@@ -1059,7 +1077,7 @@
           "label": "6 capacitor_anode_foil_high_voltage",
           "mill": "foil",
           "product_id": "capacitor_anode_foil_high_voltage",
-          "rank": 19,
+          "rank": 21,
           "unvalidated_extended_bite": true,
           "value": 0.4948571428571429
         },
@@ -1068,7 +1086,7 @@
           "label": "19 container_foil_retortable",
           "mill": "foil",
           "product_id": "container_foil_retortable",
-          "rank": 20,
+          "rank": 22,
           "unvalidated_extended_bite": true,
           "value": 0.5240000000000001
         },
@@ -1077,7 +1095,7 @@
           "label": "18 container_foil_smooth_wall",
           "mill": "foil",
           "product_id": "container_foil_smooth_wall",
-          "rank": 21,
+          "rank": 23,
           "unvalidated_extended_bite": true,
           "value": 0.7657142857142859
         },
@@ -1086,7 +1104,7 @@
           "label": "26 closure_sheet",
           "mill": "sheet",
           "product_id": "closure_sheet",
-          "rank": 22,
+          "rank": 24,
           "unvalidated_extended_bite": false,
           "value": 1.1584285714285714
         },
@@ -1095,7 +1113,7 @@
           "label": "23 litho_sheet",
           "mill": "sheet",
           "product_id": "litho_sheet",
-          "rank": 23,
+          "rank": 25,
           "unvalidated_extended_bite": false,
           "value": 1.3404482142857146
         },
@@ -1104,7 +1122,7 @@
           "label": "25 can_end_stock",
           "mill": "sheet",
           "product_id": "can_end_stock",
-          "rank": 24,
+          "rank": 26,
           "unvalidated_extended_bite": false,
           "value": 1.8788571428571426
         },
@@ -1113,7 +1131,7 @@
           "label": "21 brazing_sheet_tube",
           "mill": "sheet",
           "product_id": "brazing_sheet_tube",
-          "rank": 25,
+          "rank": 27,
           "unvalidated_extended_bite": false,
           "value": 1.9405714285714286
         },
@@ -1122,7 +1140,7 @@
           "label": "24 can_body_stock",
           "mill": "sheet",
           "product_id": "can_body_stock",
-          "rank": 26,
+          "rank": 28,
           "unvalidated_extended_bite": false,
           "value": 1.9885714285714284
         },
@@ -1131,7 +1149,7 @@
           "label": "27 transformer_strip",
           "mill": "sheet",
           "product_id": "transformer_strip",
-          "rank": 27,
+          "rank": 29,
           "unvalidated_extended_bite": false,
           "value": 3.6274285714285703
         }
@@ -1141,16 +1159,34 @@
     },
     {
       "excluded": [],
-      "gauge_rank_correlation": 0.9961838003408575,
+      "gauge_rank_correlation": 0.9969208106163703,
       "meaning": "a smaller lateral compression starts troughs",
       "mechanism": "troughs",
       "most_sensitive_first": [
+        {
+          "exit_thickness_m": 6.15e-06,
+          "label": "29 aseptic_carton_foil",
+          "mill": "foil",
+          "product_id": "aseptic_carton_foil",
+          "rank": 1,
+          "unvalidated_extended_bite": false,
+          "value": 6.705467703893862
+        },
+        {
+          "exit_thickness_m": 6.36e-06,
+          "label": "28 plain_capacitor_foil",
+          "mill": "foil",
+          "product_id": "plain_capacitor_foil",
+          "rank": 2,
+          "unvalidated_extended_bite": false,
+          "value": 6.93443489378292
+        },
         {
           "exit_thickness_m": 6.48e-06,
           "label": "15 cigarette_liner_foil",
           "mill": "foil",
           "product_id": "cigarette_liner_foil",
-          "rank": 1,
+          "rank": 3,
           "unvalidated_extended_bite": false,
           "value": 7.06527328800524
         },
@@ -1159,7 +1195,7 @@
           "label": "14 converter_foil",
           "mill": "foil",
           "product_id": "converter_foil",
-          "rank": 2,
+          "rank": 4,
           "unvalidated_extended_bite": false,
           "value": 7.087079687042292
         },
@@ -1168,7 +1204,7 @@
           "label": "12 household_foil",
           "mill": "foil",
           "product_id": "household_foil",
-          "rank": 3,
+          "rank": 5,
           "unvalidated_extended_bite": false,
           "value": 11.448359494452932
         },
@@ -1177,7 +1213,7 @@
           "label": "1 battery_collector_foil",
           "mill": "foil",
           "product_id": "battery_collector_foil",
-          "rank": 4,
+          "rank": 6,
           "unvalidated_extended_bite": true,
           "value": 14.174159374084583
         },
@@ -1186,7 +1222,7 @@
           "label": "4 battery_carbon_coated_base_foil",
           "mill": "foil",
           "product_id": "battery_carbon_coated_base_foil",
-          "rank": 5,
+          "rank": 7,
           "unvalidated_extended_bite": true,
           "value": 15.769777750114178
         },
@@ -1195,7 +1231,7 @@
           "label": "13 household_foil_heavy_duty",
           "mill": "foil",
           "product_id": "household_foil_heavy_duty",
-          "rank": 6,
+          "rank": 8,
           "unvalidated_extended_bite": false,
           "value": 23.114782979276402
         },
@@ -1204,7 +1240,7 @@
           "label": "9 pharma_blister_lidding",
           "mill": "foil",
           "product_id": "pharma_blister_lidding",
-          "rank": 7,
+          "rank": 9,
           "unvalidated_extended_bite": false,
           "value": 26.674613186234975
         },
@@ -1213,7 +1249,7 @@
           "label": "2 battery_pouch_laminate_foil",
           "mill": "foil",
           "product_id": "battery_pouch_laminate_foil",
-          "rank": 8,
+          "rank": 10,
           "unvalidated_extended_bite": true,
           "value": 32.70959855557982
         },
@@ -1222,7 +1258,7 @@
           "label": "11 pharma_strip_pack_foil",
           "mill": "foil",
           "product_id": "pharma_strip_pack_foil",
-          "rank": 9,
+          "rank": 11,
           "unvalidated_extended_bite": true,
           "value": 34.45411047854407
         },
@@ -1231,7 +1267,7 @@
           "label": "3 battery_thick_collector_foil",
           "mill": "foil",
           "product_id": "battery_thick_collector_foil",
-          "rank": 10,
+          "rank": 12,
           "unvalidated_extended_bite": true,
           "value": 34.92936203894052
         },
@@ -1240,7 +1276,7 @@
           "label": "8 capacitor_cathode_foil",
           "mill": "foil",
           "product_id": "capacitor_cathode_foil",
-          "rank": 11,
+          "rank": 13,
           "unvalidated_extended_bite": true,
           "value": 37.72507033410204
         },
@@ -1249,7 +1285,7 @@
           "label": "16 dairy_lidding_foil",
           "mill": "foil",
           "product_id": "dairy_lidding_foil",
-          "rank": 12,
+          "rank": 14,
           "unvalidated_extended_bite": true,
           "value": 40.7779661992895
         },
@@ -1258,7 +1294,7 @@
           "label": "10 pharma_cold_form_foil",
           "mill": "foil",
           "product_id": "pharma_cold_form_foil",
-          "rank": 13,
+          "rank": 15,
           "unvalidated_extended_bite": true,
           "value": 56.69663749633833
         },
@@ -1267,7 +1303,7 @@
           "label": "5 battery_tab_foil",
           "mill": "foil",
           "product_id": "battery_tab_foil",
-          "rank": 14,
+          "rank": 16,
           "unvalidated_extended_bite": true,
           "value": 59.74953336152579
         },
@@ -1276,7 +1312,7 @@
           "label": "17 container_foil_wrinkle_wall",
           "mill": "foil",
           "product_id": "container_foil_wrinkle_wall",
-          "rank": 15,
+          "rank": 17,
           "unvalidated_extended_bite": true,
           "value": 79.26626049968841
         },
@@ -1285,7 +1321,7 @@
           "label": "20 brazed_fin_stock",
           "mill": "foil",
           "product_id": "brazed_fin_stock",
-          "rank": 16,
+          "rank": 18,
           "unvalidated_extended_bite": false,
           "value": 88.23710195102821
         },
@@ -1294,7 +1330,7 @@
           "label": "7 capacitor_anode_foil_low_voltage",
           "mill": "foil",
           "product_id": "capacitor_anode_foil_low_voltage",
-          "rank": 17,
+          "rank": 19,
           "unvalidated_extended_bite": true,
           "value": 88.53398009043602
         },
@@ -1303,7 +1339,7 @@
           "label": "22 hvac_fin_stock",
           "mill": "foil",
           "product_id": "hvac_fin_stock",
-          "rank": 18,
+          "rank": 20,
           "unvalidated_extended_bite": false,
           "value": 88.65254088341823
         },
@@ -1312,7 +1348,7 @@
           "label": "6 capacitor_anode_foil_high_voltage",
           "mill": "foil",
           "product_id": "capacitor_anode_foil_high_voltage",
-          "rank": 19,
+          "rank": 21,
           "unvalidated_extended_bite": true,
           "value": 94.4217078304404
         },
@@ -1321,7 +1357,7 @@
           "label": "19 container_foil_retortable",
           "mill": "foil",
           "product_id": "container_foil_retortable",
-          "rank": 20,
+          "rank": 22,
           "unvalidated_extended_bite": true,
           "value": 99.98233958488896
         },
@@ -1330,7 +1366,7 @@
           "label": "18 container_foil_smooth_wall",
           "mill": "foil",
           "product_id": "container_foil_smooth_wall",
-          "rank": 21,
+          "rank": 23,
           "unvalidated_extended_bite": true,
           "value": 146.1028735482565
         },
@@ -1339,7 +1375,7 @@
           "label": "26 closure_sheet",
           "mill": "sheet",
           "product_id": "closure_sheet",
-          "rank": 22,
+          "rank": 24,
           "unvalidated_extended_bite": false,
           "value": 156.93175850350656
         },
@@ -1348,7 +1384,7 @@
           "label": "23 litho_sheet",
           "mill": "sheet",
           "product_id": "litho_sheet",
-          "rank": 23,
+          "rank": 25,
           "unvalidated_extended_bite": false,
           "value": 192.6082298281553
         },
@@ -1357,7 +1393,7 @@
           "label": "25 can_end_stock",
           "mill": "sheet",
           "product_id": "can_end_stock",
-          "rank": 24,
+          "rank": 26,
           "unvalidated_extended_bite": false,
           "value": 224.0607501057217
         },
@@ -1366,7 +1402,7 @@
           "label": "21 brazing_sheet_tube",
           "mill": "sheet",
           "product_id": "brazing_sheet_tube",
-          "rank": 25,
+          "rank": 27,
           "unvalidated_extended_bite": false,
           "value": 231.42040978072717
         },
@@ -1375,7 +1411,7 @@
           "label": "24 can_body_stock",
           "mill": "sheet",
           "product_id": "can_body_stock",
-          "rank": 26,
+          "rank": 28,
           "unvalidated_extended_bite": false,
           "value": 237.14458952795363
         },
@@ -1384,7 +1420,7 @@
           "label": "27 transformer_strip",
           "mill": "sheet",
           "product_id": "transformer_strip",
-          "rank": 27,
+          "rank": 29,
           "unvalidated_extended_bite": false,
           "value": 432.58444089754295
         }
@@ -1394,16 +1430,34 @@
     },
     {
       "excluded": [],
-      "gauge_rank_correlation": 0.9998473631983783,
+      "gauge_rank_correlation": 0.9998768397064114,
       "meaning": "a smaller lateral compression wrinkles the strip on the roll",
       "mechanism": "roller_wrinkles",
       "most_sensitive_first": [
+        {
+          "exit_thickness_m": 6.15e-06,
+          "label": "29 aseptic_carton_foil",
+          "mill": "foil",
+          "product_id": "aseptic_carton_foil",
+          "rank": 1,
+          "unvalidated_extended_bite": false,
+          "value": 2.10639247008254
+        },
+        {
+          "exit_thickness_m": 6.36e-06,
+          "label": "28 plain_capacitor_foil",
+          "mill": "foil",
+          "product_id": "plain_capacitor_foil",
+          "rank": 2,
+          "unvalidated_extended_bite": false,
+          "value": 2.178318066621944
+        },
         {
           "exit_thickness_m": 6.48e-06,
           "label": "15 cigarette_liner_foil",
           "mill": "foil",
           "product_id": "cigarette_liner_foil",
-          "rank": 1,
+          "rank": 3,
           "unvalidated_extended_bite": false,
           "value": 2.219418407501603
         },
@@ -1412,7 +1466,7 @@
           "label": "14 converter_foil",
           "mill": "foil",
           "product_id": "converter_foil",
-          "rank": 2,
+          "rank": 4,
           "unvalidated_extended_bite": false,
           "value": 2.2262684643148796
         },
@@ -1421,7 +1475,7 @@
           "label": "12 household_foil",
           "mill": "foil",
           "product_id": "household_foil",
-          "rank": 3,
+          "rank": 5,
           "unvalidated_extended_bite": false,
           "value": 3.59627982697019
         },
@@ -1430,7 +1484,7 @@
           "label": "1 battery_collector_foil",
           "mill": "foil",
           "product_id": "battery_collector_foil",
-          "rank": 4,
+          "rank": 6,
           "unvalidated_extended_bite": true,
           "value": 4.452536928629759
         },
@@ -1439,7 +1493,7 @@
           "label": "4 battery_carbon_coated_base_foil",
           "mill": "foil",
           "product_id": "battery_carbon_coated_base_foil",
-          "rank": 5,
+          "rank": 7,
           "unvalidated_extended_bite": true,
           "value": 5.617046586886773
         },
@@ -1448,7 +1502,7 @@
           "label": "13 household_foil_heavy_duty",
           "mill": "foil",
           "product_id": "household_foil_heavy_duty",
-          "rank": 6,
+          "rank": 8,
           "unvalidated_extended_bite": false,
           "value": 7.261060222073146
         },
@@ -1457,7 +1511,7 @@
           "label": "9 pharma_blister_lidding",
           "mill": "foil",
           "product_id": "pharma_blister_lidding",
-          "rank": 7,
+          "rank": 9,
           "unvalidated_extended_bite": false,
           "value": 9.179076129790582
         },
@@ -1466,7 +1520,7 @@
           "label": "2 battery_pouch_laminate_foil",
           "mill": "foil",
           "product_id": "battery_pouch_laminate_foil",
-          "rank": 8,
+          "rank": 10,
           "unvalidated_extended_bite": true,
           "value": 10.275085219914828
         },
@@ -1475,7 +1529,7 @@
           "label": "3 battery_thick_collector_foil",
           "mill": "foil",
           "product_id": "battery_thick_collector_foil",
-          "rank": 9,
+          "rank": 11,
           "unvalidated_extended_bite": true,
           "value": 10.823089764976954
         },
@@ -1484,7 +1538,7 @@
           "label": "11 pharma_strip_pack_foil",
           "mill": "foil",
           "product_id": "pharma_strip_pack_foil",
-          "rank": 10,
+          "rank": 12,
           "unvalidated_extended_bite": true,
           "value": 10.823089764976954
         },
@@ -1493,7 +1547,7 @@
           "label": "8 capacitor_cathode_foil",
           "mill": "foil",
           "product_id": "capacitor_cathode_foil",
-          "rank": 11,
+          "rank": 13,
           "unvalidated_extended_bite": true,
           "value": 11.850598286968436
         },
@@ -1502,7 +1556,7 @@
           "label": "16 dairy_lidding_foil",
           "mill": "foil",
           "product_id": "dairy_lidding_foil",
-          "rank": 12,
+          "rank": 14,
           "unvalidated_extended_bite": true,
           "value": 12.809606240827154
         },
@@ -1511,7 +1565,7 @@
           "label": "10 pharma_cold_form_foil",
           "mill": "foil",
           "product_id": "pharma_cold_form_foil",
-          "rank": 13,
+          "rank": 15,
           "unvalidated_extended_bite": true,
           "value": 17.810147714519037
         },
@@ -1520,7 +1574,7 @@
           "label": "5 battery_tab_foil",
           "mill": "foil",
           "product_id": "battery_tab_foil",
-          "rank": 14,
+          "rank": 16,
           "unvalidated_extended_bite": true,
           "value": 18.769155668377753
         },
@@ -1529,7 +1583,7 @@
           "label": "17 container_foil_wrinkle_wall",
           "mill": "foil",
           "product_id": "container_foil_wrinkle_wall",
-          "rank": 15,
+          "rank": 17,
           "unvalidated_extended_bite": true,
           "value": 24.899956516260268
         },
@@ -1538,7 +1592,7 @@
           "label": "7 capacitor_anode_foil_low_voltage",
           "mill": "foil",
           "product_id": "capacitor_anode_foil_low_voltage",
-          "rank": 16,
+          "rank": 18,
           "unvalidated_extended_bite": true,
           "value": 27.8112306619028
         },
@@ -1547,7 +1601,7 @@
           "label": "22 hvac_fin_stock",
           "mill": "foil",
           "product_id": "hvac_fin_stock",
-          "rank": 17,
+          "rank": 19,
           "unvalidated_extended_bite": false,
           "value": 28.243507782621144
         },
@@ -1556,7 +1610,7 @@
           "label": "6 capacitor_anode_foil_high_voltage",
           "mill": "foil",
           "product_id": "capacitor_anode_foil_high_voltage",
-          "rank": 18,
+          "rank": 20,
           "unvalidated_extended_bite": true,
           "value": 29.660746001487475
         },
@@ -1565,7 +1619,7 @@
           "label": "20 brazed_fin_stock",
           "mill": "foil",
           "product_id": "brazed_fin_stock",
-          "rank": 19,
+          "rank": 21,
           "unvalidated_extended_bite": false,
           "value": 30.61975395534619
         },
@@ -1574,7 +1628,7 @@
           "label": "19 container_foil_retortable",
           "mill": "foil",
           "product_id": "container_foil_retortable",
-          "rank": 20,
+          "rank": 22,
           "unvalidated_extended_bite": true,
           "value": 31.407510488872994
         },
@@ -1583,7 +1637,7 @@
           "label": "18 container_foil_smooth_wall",
           "mill": "foil",
           "product_id": "container_foil_smooth_wall",
-          "rank": 21,
+          "rank": 23,
           "unvalidated_extended_bite": true,
           "value": 45.8953806489529
         },
@@ -1592,7 +1646,7 @@
           "label": "26 closure_sheet",
           "mill": "sheet",
           "product_id": "closure_sheet",
-          "rank": 22,
+          "rank": 24,
           "unvalidated_extended_bite": false,
           "value": 60.50883518394288
         },
@@ -1601,7 +1655,7 @@
           "label": "23 litho_sheet",
           "mill": "sheet",
           "product_id": "litho_sheet",
-          "rank": 23,
+          "rank": 25,
           "unvalidated_extended_bite": false,
           "value": 77.62684174128711
         },
@@ -1610,7 +1664,7 @@
           "label": "25 can_end_stock",
           "mill": "sheet",
           "product_id": "can_end_stock",
-          "rank": 24,
+          "rank": 26,
           "unvalidated_extended_bite": false,
           "value": 78.20481528490731
         },
@@ -1619,7 +1673,7 @@
           "label": "21 brazing_sheet_tube",
           "mill": "sheet",
           "product_id": "brazing_sheet_tube",
-          "rank": 25,
+          "rank": 27,
           "unvalidated_extended_bite": false,
           "value": 80.77358658988602
         },
@@ -1628,7 +1682,7 @@
           "label": "24 can_body_stock",
           "mill": "sheet",
           "product_id": "can_body_stock",
-          "rank": 26,
+          "rank": 28,
           "unvalidated_extended_bite": false,
           "value": 82.77151982709168
         },
@@ -1637,7 +1691,7 @@
           "label": "27 transformer_strip",
           "mill": "sheet",
           "product_id": "transformer_strip",
-          "rank": 27,
+          "rank": 29,
           "unvalidated_extended_bite": false,
           "value": 150.9866689259707
         }
@@ -1669,6 +1723,14 @@
         },
         {
           "label": "15 cigarette_liner_foil",
+          "reason": "doubled pass not modelled"
+        },
+        {
+          "label": "28 plain_capacitor_foil",
+          "reason": "doubled pass not modelled"
+        },
+        {
+          "label": "29 aseptic_carton_foil",
           "reason": "doubled pass not modelled"
         }
       ],
@@ -1893,6 +1955,14 @@
         },
         {
           "label": "15 cigarette_liner_foil",
+          "reason": "doubled pass not modelled"
+        },
+        {
+          "label": "28 plain_capacitor_foil",
+          "reason": "doubled pass not modelled"
+        },
+        {
+          "label": "29 aseptic_carton_foil",
           "reason": "doubled pass not modelled"
         }
       ],
@@ -2142,6 +2212,14 @@
         {
           "label": "16 dairy_lidding_foil",
           "reason": "chatter onset above the span-wave limit (not reliable)"
+        },
+        {
+          "label": "28 plain_capacitor_foil",
+          "reason": "doubled pass not modelled"
+        },
+        {
+          "label": "29 aseptic_carton_foil",
+          "reason": "doubled pass not modelled"
         }
       ],
       "gauge_rank_correlation": -0.2785714285714286,
@@ -8995,6 +9073,464 @@
       "trough_onset_lateral_stress_pa": -432584.4408975429,
       "vendor_level_input": true,
       "weakest_read_status": "vendor_or_trade_page"
+    },
+    {
+      "alloy_checked": "1235",
+      "assumed_values": [
+        {
+          "basis": "ASSUMED 180 MPa as-rolled flow stress [D]: the catalogue publishes no as-rolled (H1x) strength for this product; a dilute-alloy foil value, likely low for 3xxx / 5xxx sheet; the final temper O is reached by annealing after the final cold pass, so annealed strength is not used",
+          "item": "flow stress",
+          "unit": "Pa",
+          "value": 180000000.0
+        },
+        {
+          "basis": "no published speed for this product: the foil demo final-pass speed (600 m/min)",
+          "item": "exit speed",
+          "unit": "m/s",
+          "value": 10.0
+        },
+        {
+          "basis": "entry 0.2 and exit 0.23 of the flow stress [D, stated]",
+          "item": "tensions",
+          "unit": "Pa",
+          "value": [
+            36000000.0,
+            41400000.0
+          ]
+        },
+        {
+          "basis": "the demos' supplied 0.03 (no catalogue value)",
+          "item": "friction",
+          "unit": "",
+          "value": 0.03
+        },
+        {
+          "basis": "battery-foil demo mill (single-stand four-high foil mill, synthetic): the same synthetic mill for every product of this gauge class",
+          "item": "mill",
+          "unit": "",
+          "value": "foil"
+        },
+        {
+          "basis": "first alloy listed for the product in the catalogue",
+          "item": "alloy for the product check",
+          "unit": "",
+          "value": "1235"
+        }
+      ],
+      "bite_note": "doubled pass not modelled: the tool has no model of two sheets in one bite; bite-free thresholds are per sheet",
+      "bite_status": "DOUBLED_PASS_NOT_MODELLED",
+      "catalogue_values_used": [
+        {
+          "basis": "geometric middle of the published final-gauge span 4.5-9 um (common nominal gauge)",
+          "item": "exit gauge",
+          "read_status": "excerpt",
+          "sources": [
+            "LG-GB22642"
+          ],
+          "unit": "m",
+          "value": 6.36e-06
+        },
+        {
+          "basis": "middle of the general packaging-foil per-pass reduction (no span of its own) span 44-60 %",
+          "item": "reduction",
+          "read_status": "computed",
+          "sources": [
+            "PK-S2",
+            "PK-S3",
+            "PK-S16"
+          ],
+          "unit": "fraction",
+          "value": 0.52
+        },
+        {
+          "basis": "Doubled: rolled one side bright [LG-TMR VP]; bright on the outside of the reel and matt on the inside [TF-AMC VP].",
+          "item": "rolling mode",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "LG-TMR",
+            "TF-AMC"
+          ],
+          "unit": "",
+          "value": "doubled"
+        }
+      ],
+      "closed_gap_likely": true,
+      "critical_ridge_height_m": 3.634285714285714e-08,
+      "dead_band_half_width_i_units": 0.0009232182221419388,
+      "doubled": true,
+      "entry_tension_pa": 36000000.0,
+      "entry_thickness_m": 1.33e-05,
+      "exit_speed_m_s": 10.0,
+      "exit_tension_pa": 41400000.0,
+      "exit_thickness_m": 6.36e-06,
+      "family": "battery_electronics",
+      "final_temper": "O",
+      "flags": [
+        "CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED",
+        "DOUBLED_FINAL_PASS_NOT_MODELLED"
+      ],
+      "flow_stress_assumed": true,
+      "friction_coefficient": 0.03,
+      "gauge_basis": "nominal_gauge",
+      "index": 28,
+      "label": "28 plain_capacitor_foil",
+      "material_proposal": null,
+      "mean_flow_stress_pa": 180000000.0,
+      "mill": "foil",
+      "named_defects": [
+        {
+          "name": "Rolling stripes",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Heat stripes",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Gloss difference",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Broken matt",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Chatter marks",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Grooves",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        }
+      ],
+      "product_check": [
+        {
+          "item": "final_gauge",
+          "read_status": "excerpt",
+          "sources": [
+            "LG-GB22642"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "per_pass_reduction",
+          "read_status": "excerpt",
+          "sources": [
+            "PK-S2",
+            "PK-S3",
+            "PK-S16"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "final_pass_reduction",
+          "read_status": null,
+          "sources": [],
+          "verdict": "NO_PUBLISHED_RANGE"
+        },
+        {
+          "item": "final_pass_entry_gauge",
+          "read_status": null,
+          "sources": [],
+          "verdict": "NO_PUBLISHED_RANGE"
+        },
+        {
+          "item": "exit_speed",
+          "read_status": null,
+          "sources": [],
+          "verdict": "NO_PUBLISHED_RANGE"
+        },
+        {
+          "item": "rolled_mode",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "LG-TMR",
+            "TF-AMC"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "alloy",
+          "read_status": "excerpt",
+          "sources": [
+            "LG-GB22642"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "temper",
+          "read_status": "excerpt",
+          "sources": [
+            "LG-GB22642"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "mean_flow_stress_indicator",
+          "read_status": null,
+          "sources": [],
+          "verdict": "NO_PUBLISHED_RANGE"
+        }
+      ],
+      "product_check_outside": [],
+      "product_id": "plain_capacitor_foil",
+      "product_name": "Plain capacitor foil (film, paper and power capacitors)",
+      "reduction_fraction": 0.5218045112781955,
+      "roller_wrinkle_threshold_pa": -2178318.066621944,
+      "rolling_mode_published": "doubled",
+      "schedule": null,
+      "trough_onset_lateral_stress_pa": -6934.43489378292,
+      "vendor_level_input": true,
+      "weakest_read_status": "vendor_or_trade_page"
+    },
+    {
+      "alloy_checked": "1235",
+      "assumed_values": [
+        {
+          "basis": "ASSUMED 180 MPa as-rolled flow stress [D]: the catalogue publishes no as-rolled (H1x) strength for this product; a dilute-alloy foil value, likely low for 3xxx / 5xxx sheet; the final temper O is reached by annealing after the final cold pass, so annealed strength is not used",
+          "item": "flow stress",
+          "unit": "Pa",
+          "value": 180000000.0
+        },
+        {
+          "basis": "no published speed for this product: the foil demo final-pass speed (600 m/min)",
+          "item": "exit speed",
+          "unit": "m/s",
+          "value": 10.0
+        },
+        {
+          "basis": "entry 0.2 and exit 0.23 of the flow stress [D, stated]",
+          "item": "tensions",
+          "unit": "Pa",
+          "value": [
+            36000000.0,
+            41400000.0
+          ]
+        },
+        {
+          "basis": "the demos' supplied 0.03 (no catalogue value)",
+          "item": "friction",
+          "unit": "",
+          "value": 0.03
+        },
+        {
+          "basis": "battery-foil demo mill (single-stand four-high foil mill, synthetic): the same synthetic mill for every product of this gauge class",
+          "item": "mill",
+          "unit": "",
+          "value": "foil"
+        },
+        {
+          "basis": "first alloy listed for the product in the catalogue",
+          "item": "alloy for the product check",
+          "unit": "",
+          "value": "1235"
+        }
+      ],
+      "bite_note": "doubled pass not modelled: the tool has no model of two sheets in one bite; bite-free thresholds are per sheet",
+      "bite_status": "DOUBLED_PASS_NOT_MODELLED",
+      "catalogue_values_used": [
+        {
+          "basis": "geometric middle of the published final-gauge span 6-6.3 um (common nominal gauge)",
+          "item": "exit gauge",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "TF-ASE"
+          ],
+          "unit": "m",
+          "value": 6.15e-06
+        },
+        {
+          "basis": "middle of the general packaging-foil per-pass reduction (no span of its own) span 44-60 %",
+          "item": "reduction",
+          "read_status": "computed",
+          "sources": [
+            "PK-S2",
+            "PK-S3",
+            "PK-S16"
+          ],
+          "unit": "fraction",
+          "value": 0.52
+        },
+        {
+          "basis": "Doubled [derived from the gauge; the producer page and the patent do not say].",
+          "item": "rolling mode",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "TF-ASE",
+            "TF-EP340"
+          ],
+          "unit": "",
+          "value": "doubled"
+        }
+      ],
+      "closed_gap_likely": true,
+      "critical_ridge_height_m": 3.514285714285715e-08,
+      "dead_band_half_width_i_units": 0.0008673249666290097,
+      "doubled": true,
+      "entry_tension_pa": 36000000.0,
+      "entry_thickness_m": 1.28e-05,
+      "exit_speed_m_s": 10.0,
+      "exit_tension_pa": 41400000.0,
+      "exit_thickness_m": 6.15e-06,
+      "family": "packaging_household",
+      "final_temper": "O",
+      "flags": [
+        "CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED",
+        "DOUBLED_FINAL_PASS_NOT_MODELLED"
+      ],
+      "flow_stress_assumed": true,
+      "friction_coefficient": 0.03,
+      "gauge_basis": "nominal_gauge",
+      "index": 29,
+      "label": "29 aseptic_carton_foil",
+      "material_proposal": null,
+      "mean_flow_stress_pa": 180000000.0,
+      "mill": "foil",
+      "named_defects": [
+        {
+          "name": "Rolling stripes",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Heat stripes",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Gloss difference",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Broken matt",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Chatter marks",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        },
+        {
+          "name": "Grooves",
+          "read_status": "full_text",
+          "sources": [
+            "PK-S7"
+          ]
+        }
+      ],
+      "product_check": [
+        {
+          "item": "final_gauge",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "TF-ASE"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "per_pass_reduction",
+          "read_status": "excerpt",
+          "sources": [
+            "PK-S2",
+            "PK-S3",
+            "PK-S16"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "final_pass_reduction",
+          "read_status": null,
+          "sources": [],
+          "verdict": "NO_PUBLISHED_RANGE"
+        },
+        {
+          "item": "final_pass_entry_gauge",
+          "read_status": null,
+          "sources": [],
+          "verdict": "NO_PUBLISHED_RANGE"
+        },
+        {
+          "item": "exit_speed",
+          "read_status": null,
+          "sources": [],
+          "verdict": "NO_PUBLISHED_RANGE"
+        },
+        {
+          "item": "rolled_mode",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "TF-ASE",
+            "TF-EP340"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "alloy",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "TF-ASE"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "temper",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "TF-ASE"
+          ],
+          "verdict": "WITHIN_PUBLISHED_RANGE"
+        },
+        {
+          "item": "mean_flow_stress_indicator",
+          "read_status": "vendor_or_trade_page",
+          "sources": [
+            "TF-ASE"
+          ],
+          "verdict": "ABOVE_PUBLISHED_RANGE"
+        }
+      ],
+      "product_check_outside": [
+        "mean_flow_stress_indicator"
+      ],
+      "product_id": "aseptic_carton_foil",
+      "product_name": "Aseptic carton foil (liquid food cartons)",
+      "reduction_fraction": 0.51953125,
+      "roller_wrinkle_threshold_pa": -2106392.47008254,
+      "rolling_mode_published": "doubled",
+      "schedule": null,
+      "trough_onset_lateral_stress_pa": -6705.467703893862,
+      "vendor_level_input": true,
+      "weakest_read_status": "vendor_or_trade_page"
     }
   ],
   "rules": {
@@ -9052,6 +9588,8 @@
     "HX-S39",
     "HX-S4",
     "HX-S7",
+    "LG-GB22642",
+    "LG-TMR",
     "PK-S11",
     "PK-S14",
     "PK-S15",
@@ -9070,9 +9608,12 @@
     "PK-S8",
     "PK-S9",
     "PQS-GB40319",
-    "PQS-YS91"
+    "PQS-YS91",
+    "TF-AMC",
+    "TF-ASE",
+    "TF-EP340"
   ],
   "status": "SYNTHETIC_SURVEY_LITERATURE_INPUTS_UNVALIDATED",
-  "summary": "27 catalogue products, one synthetic final pass each: 22 with a roll bite, 5 doubled (bite not modelled), 1 with a bite marked not credible, 19 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 6 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 6 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 12 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates.",
+  "summary": "29 catalogue products, one synthetic final pass each: 22 with a roll bite, 7 doubled (bite not modelled), 1 with a bite marked not credible, 21 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 8 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 8 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 14 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates.",
   "synthetic": true
 }

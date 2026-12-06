@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 27 products, 1757 sourced facts, 259 sources, 176 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1813 sourced facts, 271 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -52,6 +52,8 @@ Catalogue: 27 products, 1757 sourced facts, 259 sources, 176 acceptance-limit re
 | Can end and tab stock | 0.198–0.38 mm [HX-S38] | 5182, 5042, 5052 [HX-S38] | H19, H39, H48 [HX-S38] | not published | not published | Coated 5182-H48: UTS ≥365 MPa, YS 331–362 MPa; ±5 µm; edge wave ≤3.2 mm. [HX-S38] |
 | Closure sheet | 0.15–0.3 mm [HX-S38, HX-S39] | 8011, 3105, 5352 [HX-S39, PQS-YS91, PQS-GB40319, HX-S38] | H14, H16, H19, H25 [HX-S38, HX-S39] | not published | not published | 8011-H14/16 Rm 130–165 MPa; 3105-H19 234–259 MPa; earing ≤3–4 %. [HX-S38, HX-S39, PQS-YS91, PQS-GB40319] |
 | Transformer strip and cable foil | 0.08–3.5 mm [HX-S39] | 1050, 1060, 1070, 1350, 1235, 8011 [HX-S39] | O [HX-S39] | not published | not published | ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39] |
+| Plain capacitor foil (film, paper and power capacitors) | 4.5–9 µm [LG-GB22642] | 1235, 1145, 1070A [LG-GB22642] | O, H18 [LG-GB22642] | doubled | not published (general foil span applies) | 4.5 to 9.0 µm per sheet; ±6 % at 5 µm and below; elongation and pinholes by agreement. [LG-GB22642, LG-CNMN21, LG-CN45B] |
+| Aseptic carton foil (liquid food cartons) | 6–6.3 µm [TF-ASE] | 1235, 8079 [TF-ASE] | O [TF-ASE] | doubled | not published (general foil span applies) | Pinholes at most 300 per m² at 6 µm and 150 per m² at 6.3 µm; Rm at least 75 MPa, elongation at least 1.5 %. [TF-ASE] |
 
 ### Battery schedules: most important flag
 
@@ -79,6 +81,7 @@ Most important flag of the battery report: the two schedules quoted in earlier v
 
 - Doubling starts below 20 µm and is necessary below 10–15 µm [PK-S1]; below 25 µm [PK-S26]; below 30 µm [PK-S29]; at ≤50 µm (Impol practice) [PK-S18]. EN 546-4 lets double-rolled product run to 70 µm and single-rolled start at 35 µm. [PK-S1, PK-S26, PK-S29, PK-S18, PK-S11]
 - Battery foil: pack rolling covers 5–20 µm; single rolling is feasible for 9–20 µm; the Mino finishing mill minimum is 1×12 µm or 2×6 µm. [BF-S18, BF-S25]
+- Producers roll 8 µm single sheet [TF-STD25 VP, LG-CBEA24 VP]; the builders' figure is the mill's stated minimum. [TF-STD25, LG-CBEA24]
 
 ### Speeds
 
@@ -885,6 +888,7 @@ Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/
 - Most important flag of the battery report: the two schedules quoted in earlier versions of this project's documentation as single-sheet battery-foil practice (260→135→65→30 µm and 280→120→55→24 µm) come from the trade page BF-S17. There the next pass is listed as 24×2→12×2 µm and 28×2→15×2 µm, i.e. doubled. So 30 µm and 24 µm are doubling-entry gauges for one-side-bright foil, not single-sheet final gauges. The trade page's first-plant row prints "302→152", which the report reads as 30×2→15×2 µm. [BF-S17]
 - The GB/T 33143 property table was partly garbled in the report's read; the minima are quoted as "about". [BF-S2]
 - 8011 GB/T 33143-2022 minimum corrected: 180 MPa [BG-G2], not the "about ≥220–230 MPa" high-strength group the first survey read from the garbled draft translation [BF-S2]. The first-survey entry is kept for 1C30 and 1100 only; 8011 now carries 180 MPa. [BG-G2, BF-S2]
+- One-side-bright (doubled) collector foil: 6 µm [TF-CBEA23 VP]; 4.5 µm hard for a laminated composite collector [LG-CN45B EX]; 4.0 µm from a six-sheet pack [LG-CN6L AB]. [TF-CBEA23, LG-CN45B, LG-CN6L]
 
 Key requirement: Thickness ±3–5 % by precision class, wave height ≤2–5 mm at 1.0 m span, wettability ≥30 mN/m, pinhole limits by gauge (GB/T 33143). [BF-S1, BF-S2]
 
@@ -2666,6 +2670,125 @@ Family: other_strip. Rolled: not published.
 
 Key requirement: ≥60–62 % IACS, burr-free edge, Rm 60–95 MPa. [HX-S39]
 
+## 28. Plain capacitor foil (film, paper and power capacitors) (`plain_capacitor_foil`)
+
+Family: battery_electronics. Rolled: doubled. Doubled: rolled one side bright [LG-TMR VP]; bright on the outside of the reel and matt on the inside [TF-AMC VP]. [LG-TMR, TF-AMC]
+
+### Gauge
+
+- Final gauge: 4.5–9 µm [LG-GB22642]. Per sheet; GB/T 22642-2008, its tables partly garbled in the copy read.
+- 4.5 to 9.0 µm per sheet (GB/T 22642-2008; tables partly garbled in the copy read). [LG-GB22642]
+
+### Alloys and why
+
+| Alloy | Role | Sources |
+|---|---|---|
+| 1235 | Capacitor-foil alloy (GB/T 22642-2008). | LG-GB22642 |
+| 1145 | Capacitor-foil alloy (GB/T 22642-2008). | LG-GB22642 |
+| 1070A | Capacitor-foil alloy (GB/T 22642-2008). | LG-GB22642 |
+
+### Tempers and properties
+
+- O: Temper of GB/T 22642-2008. [LG-GB22642]
+- H18: Temper of GB/T 22642-2008; its strength is not entered (not legible in the copy read). [LG-GB22642]
+
+### Quality requirements
+
+- Thickness tolerance: ±6 % at 5 µm and below (GB/T 22642-2008). [LG-GB22642]
+- Pinholes: Thousands per m² published, by agreement: a statement, no limit. [LG-CNMN21, LG-CN45B]
+- Other: Elongation at 4.5 to 6 µm by agreement, "usually not less than 0.5 %" (GB/T 22642-2008). [LG-GB22642]
+- Other: Width up to 1050 mm in the standard [LG-GB22642 EX]; 1000 to 1350 mm on vendor pages [LG-CHAL VP]. [LG-GB22642, LG-CHAL]
+
+### What the product is rejected on
+
+- Final pass doubled: yes. The final pass is doubled: rolled one side bright [LG-TMR VP], bright outside and matt inside [TF-AMC VP]. [LG-TMR, TF-AMC]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | ±6 % at 5 µm and below (GB/T 22642-2008) (the note read gives no tolerance above 5 µm) | not stated | rolling, doubled pass | excerpt | LG-GB22642 | case pass only; doubled |
+| Pinholes | thousands per m² published, by agreement (a statement, no limit: below 5000 per m² in production at 4.5 µm [LG-CNMN21 VP]; at most 1000 per m² claimed for hard foil with a temper anneal [LG-CN45B EX]) | by agreement | upstream; doubled pass | vendor_or_trade_page | LG-CNMN21, LG-CN45B | rule only; doubled |
+| Elongation | at 4.5 to 6 µm by agreement, "usually not less than 0.5 %" (GB/T 22642-2008); the H18 strength not legible (by agreement; the H18 strength of the standard is not entered, it is not legible) | by agreement | final anneal; gauge; grain | excerpt | LG-GB22642 | not listed |
+
+### Named band and streak defects
+
+- The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
+
+### Standards
+
+- GB/T 22642-2008: Aluminium foil for electronic and power capacitors: 4.5 to 9.0 µm; read as an extract, its tables partly garbled. [LG-GB22642]
+
+### Caveats
+
+- A different product from the etched electrolytic anode and cathode foils of this catalogue: plain, unetched foil wound with film or paper. [TF-AMC]
+- The H18 strength of GB/T 22642-2008 is not entered: it is not legible in the copy read. [LG-GB22642]
+
+Key requirement: 4.5 to 9.0 µm per sheet; ±6 % at 5 µm and below; elongation and pinholes by agreement. [LG-GB22642, LG-CNMN21, LG-CN45B]
+
+Evidence: Vendor-level entry: one product standard read as a partly garbled extract, vendor and producer pages, one patent. [LG-GB22642, LG-CHAL, LG-TMR, TF-AMC, LG-CNMN21, LG-CN45B]
+
+## 29. Aseptic carton foil (liquid food cartons) (`aseptic_carton_foil`)
+
+Family: packaging_household. Rolled: doubled. Doubled [derived from the gauge; the producer page and the patent do not say]. [TF-ASE, TF-EP340]
+
+### Gauge
+
+- Final gauge: 6–6.3 µm [TF-ASE]. Regular gauges 6 and 6.3 µm, one producer.
+- 6 and 6.3 µm (one producer). [TF-ASE]
+- "From 5 to 9 µm" in a patent, which calls 6.3 µm the conventional gauge. [TF-EP340]
+
+### Alloys and why
+
+| Alloy | Role | Sources |
+|---|---|---|
+| 1235 | Aseptic-carton alloy. | TF-ASE |
+| 8079 | Aseptic-carton alloy. | TF-ASE |
+
+### Tempers and properties
+
+- O: Soft temper. [TF-ASE]
+
+| Alloy | Temper | Condition | Grade | Rm | Rp0.2 | Elongation | Note | Sources |
+|---|---|---|---|---|---|---|---|---|
+| 1235, 8079 | O | 6 and 6.3 µm, one producer | — | ≥75 MPa | — | ≥1.5 % | — | TF-ASE |
+
+### Quality requirements
+
+- Pinholes: At most 300 per m² at 6 µm and 150 per m² at 6.3 µm (one producer). [TF-ASE]
+- Other: Width 900 to 1500 mm (one producer). [TF-ASE]
+
+### What the product is rejected on
+
+- Final pass doubled: yes. The final pass is doubled [derived from the gauge, 6 to 6.3 µm per sheet; neither the producer page nor the patent states it]. [TF-ASE, TF-EP340]
+
+| Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
+|---|---|---|---|---|---|---|
+| Thickness | no published limit (no thickness tolerance in the sources read (TF-ASE, TF-EP340)) | not stated | rolling, doubled pass | no source | none | case pass only; doubled |
+| Pinholes | ≤ 300 per m² at 6 µm, ≤ 150 per m² at 6.3 µm (producer) | count per area | upstream; doubled pass | vendor_or_trade_page | TF-ASE | rule only; doubled |
+| Strength and elongation | Rm ≥ 75 MPa, elongation ≥ 1.5 % (producer) | by a test | final anneal | vendor_or_trade_page | TF-ASE | not listed (O temper) |
+| Stickiness | unwinding length below 1.0 m (producer) | by a test | final anneal | vendor_or_trade_page | TF-ASE | nothing |
+
+### Named band and streak defects
+
+- The EAFA foil-surface defects in the general reference apply (rolling stripes, heat stripes, gloss difference, broken matt, chatter marks, grooves) [PK-S7].
+
+### Standards
+
+- EN 546-1: Covers 6–200 µm. Defines converter foil (6–200 µm, single or double rolled), consumer foil (10–24 µm) and container foil (single-rolled, 35–200 µm). [PK-S8]
+- EN 546-2: Mechanical properties: 15 mm strip, 50 or 100 mm gauge length; Table 1 (O and H18 by gauge band), Table 2 (container tempers; partly garbled in the report's read). [PK-S9]
+- EN 546-3: Tolerances: single spot ±6 % single-rolled, ±8 % double-rolled; lot average ±6 / 5 / 4 % (single) and ±8 / 6 / 4 % (double) for ≤3 t, 3–10 t, >10 t; width ±1 mm up to 1000 mm, ±2 mm above; weighing is the referee method. [PK-S10]
+- EN 546-4: Pinholes are <0.2 mm in 6–20 µm foil; roll holes are >0.2 mm and periodic; light box 1000–1500 lux, ignore <0.02 mm; limits by agreement; burst test for consumer foil, Erichsen for container foil. [PK-S11]
+- ASTM B479-19: Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; alloys 1100, 1145, 1235, 8011, 8079, 8111; thickness ±10 % per roll; tensile by agreement; pinholes by B926 with no numeric limit (≥50 µm "virtually free"). [PK-S12]
+- GB/T 3198-2020: Local thickness ±6 % (ordinary) or ±5 % (high precision) at ≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade (Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below 6.0 µm by agreement; above 20 µm a third-party transcription). [PK-S14]
+- GB/T 22638: Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength. [PK-S14]
+
+### Caveats
+
+- Inside converter foil by gauge; kept as its own product for its buyer (the maker of the carton laminate) and its limits. [TF-ASE, TF-EP340]
+
+Key requirement: Pinholes at most 300 per m² at 6 µm and 150 per m² at 6.3 µm; Rm at least 75 MPa, elongation at least 1.5 %. [TF-ASE]
+
+Evidence: Vendor-level entry: one producer page and one patent. [TF-ASE, TF-EP340]
+
 ## Corrections from the product-requirements reading
 
 Fifteen statements of this catalogue that the two product-requirements reports contradict or qualify, each checked against the source text the report quotes. A qualification keeps the catalogue's own fact and puts the report's statement beside it; no value the product survey reads was changed.
@@ -3082,3 +3205,15 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | P4-US974 | US 9,742,009, "Aluminum foil for a current collector and method of manufacturing the same" | excerpt | EX | <https://patents.google.com/patent/US9742009> | claims, description, Tables 1-2 |
 | P4-PIT | Patents on oil pits and final-pass conditions (US 10,166,580; US 12,017,264; US 8,118,951; US 5,390,518; CN102812585A) | excerpt | EX (search summaries) | <https://patents.google.com/patent/CN102812585A/en> | — |
 | TM-LC18 | ABB, "Technological controls for cold rolling processes"; ABB, "Improvement of thickness tolerances for a two-stand aluminum cold rolling mill" | vendor_or_trade_page | VP; EX | <https://library.e.abb.com/public/04580d2383cc4b53b8573d1bb8eda2e8/Technological_Controls_for_Cold_Rolling_Mill_190815_LowRes.pdf><br><https://library.e.abb.com/public/5760448a863657428525796500748dea/Improvement_Thickness_Tolerances_3BDD017154EN_final.pdf> | two tags printed (VP in C-iii; EX in C-iv and its table): recorded at the weaker |
+| LG-GB22642 | GB/T 22642-2008, Aluminium foil for electronic and power capacitors (in Chinese) | excerpt | EX | <https://www.guifanku.com/935182.html> | scope and Tables 1 to 7, tables partly garbled in the copy read |
+| LG-CHAL | "0.0045mm ultra-thin aluminum foil", a vendor page | vendor_or_trade_page | VP | <https://www.chalcoaluminum.com/knowledge/ultra-thin-aluminum-foil-2505-lx/> | — |
+| LG-TMR | "Aluminium foil for capacitor", a vendor page with a specification table | vendor_or_trade_page | VP | <https://www.tmraluminum.com/market/aluminium-foil-for-capacitor/> | — |
+| LG-CNMN21 | "New progress in aluminium foil for lithium-ion batteries (3)" (2021-11-04), a non-ferrous metals daily (in Chinese) | vendor_or_trade_page | VP | <https://www.cnmn.com.cn/ShowNews1.aspx?id=431394> | long extract |
+| LG-CN45B | CN application 202510876590 (published 2025-10-17), Production method of ultra-thin 4.5 µm battery aluminium foil and use in a composite current collector | excerpt | EX | <https://www.xjishu.com/zhuanli/23/202510876590.html> | long: background, the technical scheme with all five passes, effects |
+| LG-CN6L | CN 118045862 A (published 2024-05-17), Aluminium foil preparation method based on six-layer rolling | abstract_or_snippet | AB | <https://exa.ai/library/legal/patent/6hpwb33fd12> | — |
+| LG-CBEA24 | Report of a talk on battery foil market and technology (2024-11-19), a battery industry site (in Chinese) | vendor_or_trade_page | VP | <http://www.cbea.com/cbis2404/202411/817779.html> | — |
+| TF-AMC | "Capacitor and electronic foil", a producer's product sheet (2017 copy on a distributor site) | vendor_or_trade_page | VP | <https://www.daco.fi/wp-content/uploads/2017/07/INT-APKRE_PB_CAPACITOR_ELECTRONIC_FOIL-lowres.pdf> | the sheet as returned |
+| TF-ASE | "Aseptic packaging", a producer page (6 and 6.3 µm) | vendor_or_trade_page | VP | <http://chinalcofoil.com/product/Aseptic-Packaging.html> | — |
+| TF-EP340 | EP 3409462 B1, Laminated packaging material, packaging containers manufactured therefrom | excerpt | EX | <https://patents.google.com/patent/EP3409462B1/en> | background, paragraphs 0085 to 0088, 0124 |
+| TF-STD25 | "8 µm double-side bright battery foil reaches volume production" (2025-02-24), a national science daily, on a government portal (in Chinese) | vendor_or_trade_page | VP | <https://www.ncsti.gov.cn/kjdt/kjrd/qtrd_kjrd/202502/t20250224_196577.html> | news; read in full |
+| TF-CBEA23 | Report of a talk on the state and trend of battery foil production (2023-11-30; in Chinese), a battery industry site | vendor_or_trade_page | VP | <http://www.cbea.com/cbis2307/202311/612789.html> | long extract |

@@ -312,7 +312,8 @@ catalogue now carries, for all 27 products, every reject class of the two produc
 reports' matrices as a sourced record (`band_products.Product.reject_limits`; 152 matrix lines,
 171 product rows, 176 records: the two lines that name no class give none, and thick collector
 foil takes the seven collector-foil classes "as collector foil", with its own vendor strength
-of 170-200 MPa only). Each record holds the limit as published with its numbers as sourced
+of 170-200 MPa only). The two vendor-level products of SPEC29 package 8 add seven records of
+their own, written from the thin-foil notes in the same form (183 in all; section 3.10). Each record holds the limit as published with its numbers as sourced
 ranges in SI units, how it is judged, where the reject arises (rolling, upstream, downstream,
 the doubled pass), the read tag and the report's "tool today"; the generated guide prints them
 per product under "What the product is rejected on". The limits are literature values: many
@@ -953,7 +954,7 @@ bender's and the tilt's (section 7.12). It changes no score.
 
 ### 3.10 Product survey
 
-`physicroll/band_survey.py` builds one synthetic **final pass per catalogue product** (27
+`physicroll/band_survey.py` builds one synthetic **final pass per catalogue product** (29
 products, every one with a published final gauge) from catalogue data only and evaluates it
 with the engine's own models, on one stated synthetic mill per gauge class: the battery-foil
 demo mill (work roll radius 0.135 m, strip 1.2 m) for an exit
@@ -983,7 +984,7 @@ assumption; `vendor_level_input` marks a row resting on vendor or trade-page dat
   H2x and other annealed final tempers the final cold pass is rolled hard and annealed
   afterwards: a published as-rolled H1x strength of the product is used if there is one,
   otherwise an ASSUMED 180 MPa, labelled
-  (19 of the 27 rows); annealed strength is never used as rolling flow stress;
+  (21 of the 29 rows); annealed strength is never used as rolling flow stress;
 - tensions 0.2 / 0.23 of the flow stress, friction 0.03 (the demos'
   value), speed from the middle of the published final-pass (or pass) speed span, else the demo
   mill's speed;
@@ -1035,22 +1036,26 @@ chatter: critical speed with / without bite damping at the survey speed, m/s):
 | 25 `can_end_stock` | 391 -> 274, sheet, 180 MPa | Hitchcock, 1.04 | 0.668 | 1.88 | -224 | -78.2 | 29.8 I; 2.3 / 0.0681 | 7.87 / 2.27 at 12 | flow stress assumed |
 | 26 `closure_sheet` | 303 -> 212, sheet, 148 MPa | Hitchcock, 0.782 | 0.415 | 1.16 | -157 | -60.5 | 29.7 I; 1.85 / 0.0683 | 7.28 / 2.14 at 12 | vendor-level input |
 | 27 `transformer_strip` | 756 -> 529, sheet, 180 MPa | Hitchcock, 1.26 | 2.27 | 3.63 | -433 | -151 | 35.4 I; 2.17 / 0.114 | 6.73 / 1.91 at 12 | flow stress assumed; vendor-level input |
+| 28 `plain_capacitor_foil` | 13.3 -> 6.36 per sheet, foil, 180 MPa | doubled pass not modelled | 0.000923 | 0.0363 | -6.93 | -2.18 | doubled pass not modelled | doubled pass not modelled | closed gap; flow stress assumed; vendor-level input |
+| 29 `aseptic_carton_foil` | 12.8 -> 6.15 per sheet, foil, 180 MPa | doubled pass not modelled | 0.000867 | 0.0351 | -6.71 | -2.11 | doubled pass not modelled | doubled pass not modelled | closed gap; flow stress assumed; vendor-level input |
 
 **Rankings** (most sensitive first; a ranking uses only rows carrying the quantity, never mixes
 a not-credible bite with credible ones, and lists every excluded row with its reason):
 
-- **Coil ridges (critical ridge height at the outer coil radius)**: most sensitive cigarette_liner_foil (0.037 um), converter_foil (0.0371 um), household_foil (0.06 um); rank correlation with thinner gauge +0.99; none excluded.
-- **Troughs and creases in the exit span (trough onset lateral stress, magnitude)**: most sensitive cigarette_liner_foil (7.07 kPa), converter_foil (7.09 kPa), household_foil (11.4 kPa); rank correlation with thinner gauge +1.00; none excluded.
-- **Roller wrinkles on the deflector roll (threshold magnitude)**: most sensitive cigarette_liner_foil (2.22 MPa), converter_foil (2.23 MPa), household_foil (3.6 MPa); rank correlation with thinner gauge +1.00; none excluded.
-- **Cooling stripes visible in the mill (in-mill onset height of a roll stripe)**: most sensitive container_foil_smooth_wall (1.26 um), litho_sheet (1.32 um), brazed_fin_stock (1.36 um); rank correlation with thinner gauge -0.66; 6 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
-- **Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited)**: most sensitive container_foil_smooth_wall (0.0397 um), litho_sheet (0.0511 um), container_foil_retortable (0.0531 um); rank correlation with thinner gauge -0.62; 6 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
-- **Chatter margin (survey speed over the critical speed without bite damping)**: most sensitive container_foil_smooth_wall (21.3), litho_sheet (13.7), container_foil_retortable (10.7); rank correlation with thinner gauge -0.28; 12 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); chatter onset above the span-wave limit (not reliable); doubled pass not modelled).
+- **Coil ridges (critical ridge height at the outer coil radius)**: most sensitive aseptic_carton_foil (0.0351 um), plain_capacitor_foil (0.0363 um), cigarette_liner_foil (0.037 um); rank correlation with thinner gauge +0.99; none excluded.
+- **Troughs and creases in the exit span (trough onset lateral stress, magnitude)**: most sensitive aseptic_carton_foil (6.71 kPa), plain_capacitor_foil (6.93 kPa), cigarette_liner_foil (7.07 kPa); rank correlation with thinner gauge +1.00; none excluded.
+- **Roller wrinkles on the deflector roll (threshold magnitude)**: most sensitive aseptic_carton_foil (2.11 MPa), plain_capacitor_foil (2.18 MPa), cigarette_liner_foil (2.22 MPa); rank correlation with thinner gauge +1.00; none excluded.
+- **Cooling stripes visible in the mill (in-mill onset height of a roll stripe)**: most sensitive container_foil_smooth_wall (1.26 um), litho_sheet (1.32 um), brazed_fin_stock (1.36 um); rank correlation with thinner gauge -0.66; 8 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
+- **Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited)**: most sensitive container_foil_smooth_wall (0.0397 um), litho_sheet (0.0511 um), container_foil_retortable (0.0531 um); rank correlation with thinner gauge -0.62; 8 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
+- **Chatter margin (survey speed over the critical speed without bite damping)**: most sensitive container_foil_smooth_wall (21.3), litho_sheet (13.7), container_foil_retortable (10.7); rank correlation with thinner gauge -0.28; 14 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); chatter onset above the span-wave limit (not reliable); doubled pass not modelled).
 
-The generated summary (`summary`): "27 catalogue products, one synthetic final pass each: 22 with a roll bite, 5 doubled (bite not modelled), 1 with a bite marked not credible, 19 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 6 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 6 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 12 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates."
+The generated summary (`summary`): "29 catalogue products, one synthetic final pass each: 22 with a roll bite, 7 doubled (bite not modelled), 1 with a bite marked not credible, 21 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 8 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 8 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 14 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates."
 
 **How to read it.** The bite-free thresholds fall with gauge, so the thinnest products
-(cigarette liner, converter and household foil, all doubled) are the most sensitive to coil
-ridges, troughs and roller wrinkles. The cooling-stripe and chatter rankings show no clear gauge
+(aseptic carton, plain capacitor, cigarette liner and converter foil, all doubled) are the most
+sensitive to coil ridges, troughs and roller wrinkles. The two vendor-level products of SPEC29
+package 8 (rows 28 and 29) are the two thinnest survey passes, so they head these three
+rankings and every other product moves down two places; their order and values are unchanged. The cooling-stripe and chatter rankings show no clear gauge
 order across the two mills; within the foil mill the in-mill ranking runs against gauge (rank
 correlation of "more sensitive" with "thinner" -0.99 over 15 foil products),
 the finding of section 3.5: a given roll stripe is hidden more, not less, in thinner foil. The
@@ -1074,6 +1079,38 @@ rows cite YS/T 91-2020 and GB/T 40319-2021 [PQS-YS91, PQS-GB40319 EX] instead of
 producer specification, so its flow-stress basis, its alloy check and its flow-stress indicator
 list HX-S39, PQS-YS91 and PQS-GB40319 (before: HX-S38, HX-S39); the values and the weakest read
 status (vendor or trade page) are unchanged, and the survey's source list gains the two ids.
+
+**Two vendor-level products and the battery entry's one-side-bright note (SPEC29 package 8).**
+The catalogue gains two products from the thin-foil notes, appended after the 27 so that every
+earlier product keeps its number, each marked a vendor-level entry:
+
+- **Plain capacitor foil** (`plain_capacitor_foil`, battery and electronics; the plain,
+  unetched foil of film, paper and power capacitors, not the electrolytic foils): 4.5 to 9.0 um
+  per sheet and ±6 % at 5 um and below [LG-GB22642 EX, tables partly garbled in the copy read];
+  elongation at 4.5 to 6 um by agreement, "usually not less than 0.5 %" [LG-GB22642 EX]; width
+  up to 1050 mm in the standard [LG-GB22642 EX], 1000 to 1350 mm on vendor pages [LG-CHAL VP];
+  1235, 1145, 1070A in O and H18 (the H18 strength is not entered: not legible); doubled, rolled
+  one side bright [LG-TMR VP, TF-AMC VP]; pinholes "thousands per m² published, by agreement"
+  [LG-CNMN21 VP, LG-CN45B EX] as a statement, no limit.
+- **Aseptic carton foil** (`aseptic_carton_foil`, packaging and household): 6 to 6.3 um
+  [TF-ASE VP]; "from 5 to 9 um" in a patent [TF-EP340 EX]; 1235 and 8079, O; width 900 to
+  1500 mm; pinholes at most 300 per m² at 6 um and 150 per m² at 6.3 um, Rm at least 75 MPa,
+  elongation at least 1.5 %, unwinding length below 1.0 m [TF-ASE VP]; doubled, derived from the
+  gauge (neither source states it).
+
+Their acceptance limits are seven records of their own (`band_products.SPEC29_REJECT_LINES`);
+a class without a source reads "no published limit" (the carton foil's thickness). The pinhole
+rule of the recipe checks maps the carton foil to the GB/T 3198-2020 table (family packaging and
+household) and the capacitor foil to none: no capacitor-foil pinhole table is encoded, so its
+rule reads `NO_TABLE_FOR_PRODUCT`. The battery entry's caveats gain "one-side-bright (doubled) collector
+foil: 6 um [TF-CBEA23 VP]; 4.5 um hard for a laminated composite collector [LG-CN45B EX]; 4.0 um
+from a six-sheet pack [LG-CN6L AB]", and the mill-minimum statement ("1×12 um or 2×6 um") a
+second one beside it: "producers roll 8 um single sheet [TF-STD25 VP, LG-CBEA24 VP]; the
+builders' figure is the mill's stated minimum". Neither is copied into a diagnosis or set-up
+result. The product survey has two more rows (both doubled, so their bite-dependent cells read
+"doubled pass not modelled"). The app's product list shows the two products, each at the end of
+its group, without an app edit (the list is built from the catalogue). Register L-DATA-05 and
+L-DATA-14.
 
 ### 3.12 Process temperatures
 
@@ -2495,7 +2532,7 @@ python -m physicroll.band_products --grades battery_collector_foil --gauge-um 18
 python -m physicroll.band_products --temperatures
 ```
 
-- `--list` prints the 27 catalogue product ids with their group and name.
+- `--list` prints the 29 catalogue product ids with their group and name.
 - `--grades battery_collector_foil --gauge-um 18` prints the alloy and temper options for that
   gauge band with their evidence ratings, and a standard and a high-strength proposal (a
   literature proposal to confirm with the plant).
