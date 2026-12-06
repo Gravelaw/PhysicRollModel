@@ -2871,6 +2871,34 @@ on and off time (none found in an open source). The simple coverage check of the
 header the case no longer describes, and no evidence item reads it (the width model's own results
 are used).
 
+**(a7) Nozzles that are not all the same distance apart (SPEC29 package 9, optional; register
+L-HEAT-19).** `width_model.spray_header`, or any row of `spray_rows`, takes one of two forms
+beside its other keys, never both:
+
+| key | what it is | where a mill engineer finds it |
+|---|---|---|
+| `nozzle_positions_m` | the position of every nozzle from the barrel end of nozzle 1, strictly increasing, on the barrel (at least 2); with it, optional parallel lists `footprint_widths_m` (null entries: the header's width) and `flow_factors` (the nozzle's flow against the reference nozzle, 0.01 to 100) | a header measured on the mill or its drawing: positions, not a spacing |
+| `blocks` | a list of `{count, spacing_m}` from the barrel end of nozzle 1, in any order (fine at both edges, at one edge, in the middle); each block may carry `footprint_width_m` or `spray_angle_rad` (its nozzle type) and `flow_factor`; `first_nozzle_position_m` places nozzle 1, else the nozzles are centred on the barrel as an equal header (first and last nozzle equally far from the ends) | the header drawing: how many nozzles at which spacing, in order |
+| `side` | `entry`, `exit` or null: the side of the roll the header or row sprays from; recorded and reported, not modelled | the mill layout |
+
+With a layout `nozzle_pitch_m` may be left out: the validated header carries the mean spacing
+(covered length over the nozzle count) for display only, and `layout` (positions, widths, flow
+factors, covered length, the blocks in words). Two blocks join at the mean of their spacings:
+each nozzle owns half the distance to each neighbour, so a block of `count` nozzles at
+`spacing_m` covers `count × spacing_m` of barrel. The owner's example, 40 nozzles with 18 at
+about 26 mm and 22 at about 35 mm, is `"blocks": [{"count": 18, "spacing_m": 0.026},
+{"count": 22, "spacing_m": 0.035}]` (or with the fine nozzles split over both edges,
+`[{"count": 9, ...0.026}, {"count": 22, ...0.035}, {"count": 9, ...0.026}]`): it covers
+468 + 770 = 1238 mm, mean spacing 30.95 mm, the gap at the join 30.5 mm. Where the fine block
+sits on a given header is an input; the tool assumes no placement. The cooling weight is
+normalised so that a healthy header averages 1 over the length its nozzles own [derived in
+SPEC29]: with equal nozzles the 26 mm block gets 35/26 = 1.35 times the weight (and the liquid)
+per metre of the 35 mm block. A different nozzle type per block (`footprint_width_m`, e.g. a
+wider fan where the spacing is wider) and flow factors enter the same sum. The vendor-overlap
+flag and the footprint description are formed per block and name the block. Without a layout
+every number is the equal-spacing one, bit for bit; the committed headers entered as positions
+give the same steady solution to 1e-12 relative (`tests/test_spray_layout.py`).
+
 **(b) The product and the pass.** `pass` gauges (`entry_thickness_m`, `exit_thickness_m`),
 `mean_flow_stress_pa`, `entry_tension_pa`, `exit_tension_pa`, `exit_speed_m_s`; `material`
 (alloy, temper, yield stress, modulus, Lüders strain, magnesium, grain size,
@@ -3827,6 +3855,23 @@ QCA-1]; grinding feed pitch = traverse per revolution [V: EN 12258-1 grinding st
 sources]; gaps between observed positions are tested as integer multiples (up to 8) of the
 nozzle pitch, cooling-zone pitch, grinding feed pitch and trough wavelengths (analyst
 tolerances); a gap beyond 8 candidate pitches is "not comparable".
+
+**Spacing evidence on a header of mixed spacing (SPEC29 package 9; register L-HEAT-19).** When
+the header or a row is entered by nozzle positions or blocks (section 5.3, (a7)), one pitch does
+not describe it. The position tolerance is then a quarter of the smallest spacing (O11). The
+"spacing vs nozzle pitch" rule compares each gap between neighbouring observed band positions
+with the distance between the real nozzles nearest its two ends (`MATCHES_REAL_NOZZLE_DISTANCE`
+within the tolerance: SUPPORTS with the rule's own weight when every gap matches, else NEUTRAL);
+on the owner's example (18 at 26 mm, 22 at 35 mm) a gap over the fine block matches a multiple
+of 26 mm, one over the coarse block a multiple of 35 mm, and one across the join the real
+distance (for example 26 + 30.5 + 35 = 91.5 mm). A band spacing entered without positions is
+`NOT_COMPARABLE_MIXED_SPACING`, NEUTRAL (O13). The cooling-zone pitch, where entered, is
+compared as before. The result says so with `SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS` in
+`width.positions.flags` and `nozzle_spacing_rule`; the ripple of a healthy header uses the local
+spacing as its window; without entered control zones the flatness loop takes one nozzle per zone
+(O12); the coverage screen of `coolant` counts the width model's nozzles at their positions, each
+with its own footprint (`screens.spray_coverage.layout_status` `FROM_THE_WIDTH_MODEL_LAYOUT`,
+O14). No committed result has a layout, so no shortlist moves.
 
 **Lateral-flow filter (option, SPEC23 package 6; `width_model.lateral_flow`).** The published
 lateral-flow relation `w = -beta*E*r*(l_d^2/k_f)*d2eps/dz2` [P3-OGA91 FT eq. 18, attributed to

@@ -907,12 +907,17 @@ def flat_fan_footprint_width_m(standoff_m, spray_angle_rad):
 
 def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
                    offset_angle_rad=0.0, blocked_nozzle_indices=(), first_nozzle_position_m=None,
-                   resolution_m=0.002, footprint_width_m=None):
+                   resolution_m=0.002, footprint_width_m=None, nozzle_positions_m=None,
+                   nozzle_widths_m=None):
     """Overlap count of flat fans along a header; under-covered stripes -> lengthwise bands.
 
     Positions are along the barrel from 0 to L. Default layout: n = floor(L/pitch) nozzles
     (at least 1) centred on the barrel. Coverage is computed exactly from fan edges;
     ``resolution_m`` is the narrowest zone reported (narrower slivers are merged away).
+    SPEC29 package 9: ``nozzle_positions_m`` (strictly increasing, on the barrel) replaces the
+    equal layout and ``nozzle_widths_m`` (one per nozzle, None entries: the header's width)
+    gives each nozzle its own footprint; ``nozzle_pitch_m`` is then the mean spacing, and the
+    overlap fraction is the smallest over the nozzles, each against the spacing it sits at.
     """
     length = _num('barrel_length_m', barrel_length_m, positive=True, hi=10.0)
     pitch = _num('nozzle_pitch_m', nozzle_pitch_m, positive=True)
@@ -930,6 +935,12 @@ def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
                      hi=length)
         count = int(math.floor((length - first) / pitch + 1e-9)) + 1
     positions = [first + i * pitch for i in range(count)]
+    if nozzle_positions_m is not None:          # SPEC29 package 9
+        positions = [_num(f'nozzle_positions_m[{i}]', x, nonnegative=True, hi=length)
+                     for i, x in enumerate(nozzle_positions_m)]
+        if len(positions) < 2 or any(b <= a for a, b in zip(positions, positions[1:])):
+            raise ValueError('nozzle_positions_m needs at least 2 strictly increasing positions')
+        count = len(positions)
     if not isinstance(blocked_nozzle_indices, (tuple, list)):
         raise ValueError('blocked_nozzle_indices must be a tuple of ints')
     blocked = sorted({_int('blocked nozzle index', i, lo=0, hi=count - 1)
@@ -940,17 +951,29 @@ def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
                         spray_angle_rad=spray_angle_rad, offset_angle_rad=offset,
                         spray_mean_htc_w_m2k=0.0,
                         footprint_width_m=footprint_width_m).effective_footprint_width_m
-    active = [x for i, x in enumerate(positions) if i not in blocked]
+    if nozzle_positions_m is None:
+        half = None
+        active = [x for i, x in enumerate(positions) if i not in blocked]
+    else:                                       # SPEC29 package 9: per-nozzle widths
+        ws = list(nozzle_widths_m) if nozzle_widths_m is not None else [None] * count
+        if len(ws) != count:
+            raise ValueError('nozzle_widths_m needs one width per nozzle')
+        ws = [w_eff if v is None else _num('nozzle width', v, positive=True) for v in ws]
+        half = {x: wv / 2 for x, wv in zip(positions, ws)}
+        active = [x for i, x in enumerate(positions) if i not in blocked]
+
+    def hw(x):
+        return w_eff / 2 if half is None else half[x]
     cuts = {0.0, length}
     for x in active:
-        for edge in (x - w_eff / 2, x + w_eff / 2):
+        for edge in (x - hw(x), x + hw(x)):
             if 0 < edge < length:
                 cuts.add(edge)
     cuts = sorted(cuts)
     zones = []
     for a, b in zip(cuts, cuts[1:]):
         mid = (a + b) / 2
-        c = sum(1 for x in active if abs(mid - x) < w_eff / 2)
+        c = sum(1 for x in active if abs(mid - x) < hw(x))
         if zones and (zones[-1][2] == c or b - a < res):
             zones[-1][1] = b
         else:
@@ -977,7 +1000,7 @@ def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
         if c >= modal and c > 0:
             continue
         edge = a <= tol or b >= length - tol
-        if any(x - w_eff / 2 < b and x + w_eff / 2 > a for x in blocked_x):
+        if any(x - hw(x) < b and x + hw(x) > a for x in blocked_x):
             cause = 'BLOCKED_NOZZLE'
         elif edge:
             cause = 'BARREL_EDGE'
@@ -999,8 +1022,19 @@ def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
         status = 'UNCOVERED_AT_BARREL_EDGES_ONLY'
     else:
         status = 'UNIFORM_COVERAGE'
+    overlap = (w_eff - pitch) / w_eff
+    gaps_between_fans = w_eff < pitch
+    if half is not None:                        # SPEC29 package 9: each nozzle at its spacing
+        g = [b - a for a, b in zip(positions, positions[1:])]
+        own = [g[0]] + [(a + b) / 2 for a, b in zip(g, g[1:])] + [g[-1]]
+        ratios = [(2 * half[x] - sp) / (2 * half[x]) for x, sp in zip(positions, own)]
+        overlap = min(ratios)
+        gaps_between_fans = any(2 * half[x] < sp for x, sp in zip(positions, own))
     reasons = [f'{len(active)} of {count} nozzles active; effective footprint {w_eff:.4f} m '
-               f'vs pitch {pitch:.4f} m (overlap fraction {(w_eff - pitch) / w_eff:.3f}).']
+               f'vs pitch {pitch:.4f} m (overlap fraction {overlap:.3f}).'
+               if half is None else
+               f'{len(active)} of {count} nozzles active at their entered positions; smallest '
+               f'overlap fraction {overlap:.3f} (each nozzle against the spacing it sits at).']
     if interior:
         reasons.append('Under-cooled stripes give a local thermal crown and differential oil '
                        'plate-out, which can print a lengthwise band at that width position.')
@@ -1010,13 +1044,16 @@ def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
     flags = []
     if blocked:
         flags.append('BLOCKED_NOZZLES_SPECIFIED')
-    if w_eff < pitch:
+    if gaps_between_fans:
         flags.append('NO_NOMINAL_OVERLAP_GAPS_BETWEEN_FANS')
     return _checked({
         'status': status, 'nozzle_count': count, 'active_nozzle_count': len(active),
         'nozzle_positions_m': positions, 'blocked_nozzle_indices': blocked,
         'footprint_width_m': width, 'effective_footprint_width_m': w_eff,
-        'overlap_fraction': (w_eff - pitch) / w_eff,
+        'overlap_fraction': overlap,
+        **({'nozzle_footprint_widths_m': [2 * half[x] for x in positions],
+            'overlap_basis': 'the smallest over the nozzles, each against the spacing it sits at '
+                             '(nozzles at entered positions)'} if half is not None else {}),
         'overlap_definition_note': ('overlap (W_eff - pitch)/W_eff; the definition varies '
                                     'between sources: 10-30 % or 10-50 % of the pattern width '
                                     '[PT-T21; PT-T22; SN7; SN13]'),

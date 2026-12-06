@@ -1167,13 +1167,22 @@ def thermal_check(result, case):
     cov = (result.get('screens') or {}).get('spray_coverage') if isinstance(
         result.get('screens'), dict) else None
     ov = cov.get('overlap_fraction') if isinstance(cov, dict) else None
+    overlaps = [(ov, None)]
     # SPEC23 package 9: with spray rows the header-level overlap describes no row of the case
     if ov is None and w is not None and w.get('spray_rows') is None:
         h = w['spray_header']
         from .band_width import _header      # SPEC22: the one footprint-width property
-        wf = _header(w).effective_footprint_width_m
-        ov = (wf - h['nozzle_pitch_m']) / wf if wf > 0 else None
-    if ov is not None:
+        hdr = _header(w)
+        if hdr.layout is not None:      # SPEC29 package 9: one row per block, the block named
+            from .band_width import _block_pairs
+            overlaps = [((b['footprint_width_m'] - b['spacing_m']) / b['footprint_width_m'],
+                         b['block']) for b in _block_pairs(hdr)]
+        else:
+            wf = hdr.effective_footprint_width_m
+            overlaps = [((wf - h['nozzle_pitch_m']) / wf if wf > 0 else None, None)]
+    for ov, block in overlaps:
+        if ov is None:
+            continue
         o_rng, o_max = bp.SPRAY_OVERLAP.values[0], bp.SPRAY_OVERLAP.values[1]
         v = ('ABOVE_PUBLISHED_LIMIT' if ov > o_max.high + 1e-12 else
              'BELOW_PUBLISHED_RANGE' if ov < o_rng.low - 1e-12 else
@@ -1187,7 +1196,9 @@ def thermal_check(result, case):
                       'PT-T22; SN7; SN13]; the spray screen itself has no overlap threshold (it '
                       'only flags gaps between fans)'),
             'sources': list(bp.SPRAY_OVERLAP.sources),
-            'read_status': bp.SPRAY_OVERLAP.effective_read_status(), 'note': ''})
+            'read_status': bp.SPRAY_OVERLAP.effective_read_status(), 'note': '',
+            # SPEC29 package 9: the block of a header of mixed spacing (key only then)
+            **({'block': block} if block is not None else {})})
     # ---- outputs: strip exit temperature per pass (reused from thermal_sensitivity.per_pass)
     pc = result.get('product_check') if isinstance(result.get('product_check'), dict) else {}
     # final passes by row index (0 = the case pass, i >= 1 = schedule row i-1), never by

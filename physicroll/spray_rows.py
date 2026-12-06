@@ -84,6 +84,243 @@ LIMITATIONS = (
     'resolved.')
 
 
+# ============================================================================= SPEC29 package 9
+# A header (or row) whose nozzles are not all the same distance apart: explicit positions or
+# blocks of (count, spacing), each block with its own nozzle type where entered. Kept in the
+# validated case only when entered (R3); without it every number is the equal-spacing one.
+LAYOUT_FORMS = ('nozzle_positions_m', 'blocks')
+LAYOUT_PARALLEL = ('footprint_widths_m', 'flow_factors')    # with nozzle_positions_m only
+LAYOUT_INPUT_KEYS = LAYOUT_FORMS + LAYOUT_PARALLEL
+BLOCK_REQUIRED = ('count', 'spacing_m')
+BLOCK_OPTIONAL = ('footprint_width_m', 'spray_angle_rad', 'flow_factor')
+SIDES = ('entry', 'exit')
+FLOW_FACTOR_RANGE = (0.01, 100.0)        # input range of a nozzle's flow against the reference
+SAME_SPACING_TOL_M = 1e-6                # two gaps within 1 µm are one spacing (display runs)
+LAYOUT_FLAG = 'SPRAY_LAYOUT_ENTERED'
+LAYOUT_SPACING_FLAG = 'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS'
+LAYOUT_FLAGS = {
+    LAYOUT_FLAG: ('The spray header (or a row) was entered with its nozzle positions or blocks '
+                  'of spacing: the cooling weight follows the real positions, each block with '
+                  'its own nozzle type where entered.'),
+    LAYOUT_SPACING_FLAG: ('The nozzles are not all the same distance apart: an observed band '
+                          'gap is compared with the distance between the real nozzles nearest '
+                          'its two ends, not with one pitch.')}
+LAYOUT_NORMALISATION = (
+    'weight = L / sum(phi(q_i)) * sum(phi(s_i*q_i) * f_i(z) / w_i): L the covered length (each '
+    'nozzle owns half the distance to each neighbour, the end nozzles mirror their one '
+    'neighbour), q_i the flow factor, s_i the level, f_i the footprint shape (integral w_i), phi '
+    'the per-nozzle weight (level**n for cooling, linear for the liquid); a healthy header '
+    'averages 1 over its covered length [derived in SPEC29]')
+LAYOUT_SIDE_NOTE = 'recorded and reported; the model is a circumferential mean and does not read it'
+
+
+def has_layout(d):
+    """True when the header or row dict enters a layout (either form)."""
+    return isinstance(d, dict) and any(d.get(k) is not None for k in LAYOUT_FORMS)
+
+
+def validate_side(where, value):
+    """``side`` of a header or row: 'entry', 'exit' or null (recorded only)."""
+    if value is not None and value not in SIDES:
+        raise ValueError(f'{where}.side must be "entry", "exit" or null (the side of the roll '
+                         'the row sprays from; recorded, not modelled)')
+    return value
+
+
+def _geometric_width(geometry, angle):
+    standoff = geometry.get('standoff_m')
+    offset = geometry.get('offset_angle_rad') or 0.0
+    return 2 * standoff * math.tan(angle / 2) * math.cos(offset)
+
+
+def _runs(positions):
+    """Runs of equal spacing of a list of positions (for the words "18 at 26 mm, ...")."""
+    gaps = [b - a for a, b in zip(positions, positions[1:])]
+    runs = []
+    for g in gaps:
+        if runs and abs(runs[-1]['spacing_m'] - g) <= SAME_SPACING_TOL_M:
+            runs[-1]['gaps'] += 1
+        else:
+            runs.append({'spacing_m': g, 'gaps': 1})
+    return [{'count': r['gaps'], 'spacing_m': r['spacing_m']} for r in runs]
+
+
+def validate_layout(where, d, barrel_length_m, geometry):
+    """The layout of a header or row dict ``d`` (None when ``d`` enters none). ``geometry``:
+    the header's (or row's) ``standoff_m``, ``offset_angle_rad`` (for a block's
+    ``spray_angle_rad``). Returns the validated entered keys and the derived ``layout``."""
+    if not has_layout(d):
+        for k in LAYOUT_PARALLEL:
+            if d.get(k) is not None:
+                raise ValueError(f'{where}.{k} needs {where}.nozzle_positions_m (one entry per '
+                                 'nozzle)')
+        return None
+    if d.get('nozzle_positions_m') is not None and d.get('blocks') is not None:
+        raise ValueError(f'{where}: enter the nozzle positions (nozzle_positions_m) or the blocks '
+                         '(blocks), not both')
+    length = float(barrel_length_m)
+    entered = {}
+    if d.get('nozzle_positions_m') is not None:
+        if d.get('first_nozzle_position_m') is not None:
+            raise ValueError(f'{where}.first_nozzle_position_m is not read with '
+                             'nozzle_positions_m (the positions give nozzle 1); leave it out')
+        xs = d['nozzle_positions_m']
+        if not isinstance(xs, list) or len(xs) < 2:
+            raise ValueError(f'{where}.nozzle_positions_m must be a list of at least 2 positions '
+                             '[m] from the barrel end of nozzle 1')
+        xs = [num(f'{where}.nozzle_positions_m[{i}]', v) for i, v in enumerate(xs)]
+        for i, (a, b) in enumerate(zip(xs, xs[1:])):
+            if b <= a:
+                raise ValueError(f'{where}.nozzle_positions_m must be strictly increasing '
+                                 f'(position {i + 1} is {b:.6g} m after {a:.6g} m)')
+        if xs[0] < 0 or xs[-1] > length:
+            raise ValueError(f'{where}.nozzle_positions_m must lie on the barrel [0, '
+                             f'{length:.6g}] m (from {xs[0]:.6g} to {xs[-1]:.6g} m)')
+        n = len(xs)
+        widths, factors = [None] * n, [1.0] * n
+        for k in LAYOUT_PARALLEL:
+            v = d.get(k)
+            if v is None:
+                continue
+            if not isinstance(v, list) or len(v) != n:
+                raise ValueError(f'{where}.{k} needs one entry per nozzle ({n}), got '
+                                 f'{len(v) if isinstance(v, list) else "no list"}')
+            if k == 'footprint_widths_m':
+                widths = [None if x is None else num(f'{where}.{k}[{i}]', x, positive=True,
+                                                     hi=5.0) for i, x in enumerate(v)]
+            else:
+                factors = [num(f'{where}.{k}[{i}]', x, lo=FLOW_FACTOR_RANGE[0],
+                               hi=FLOW_FACTOR_RANGE[1]) for i, x in enumerate(v)]
+            entered[k] = list(widths if k == 'footprint_widths_m' else factors)
+        entered['nozzle_positions_m'] = xs
+        gaps = [b - a for a, b in zip(xs, xs[1:])]
+        covered = (xs[-1] - xs[0]) + gaps[0] / 2 + gaps[-1] / 2
+        blocks, runs = None, _runs(xs)
+        form = 'nozzle_positions_m'
+    else:
+        for k in LAYOUT_PARALLEL:
+            if d.get(k) is not None:
+                raise ValueError(f'{where}.{k} goes with nozzle_positions_m; with blocks each '
+                                 'block carries footprint_width_m, spray_angle_rad, flow_factor')
+        bl = d['blocks']
+        if not isinstance(bl, list) or not bl:
+            raise ValueError(f'{where}.blocks must be a nonempty list of {{count, spacing_m}} '
+                             'from the barrel end of nozzle 1')
+        blocks = []
+        for i, b in enumerate(bl):
+            bw = f'{where}.blocks[{i}]'
+            keys(bw, b, BLOCK_REQUIRED, BLOCK_OPTIONAL)
+            c = b['count']
+            if isinstance(c, bool) or not isinstance(c, int) or c < 1:
+                raise ValueError(f'{bw}.count must be a whole number of nozzles >= 1')
+            sp = num(f'{bw}.spacing_m', b['spacing_m'], positive=True, hi=length)
+            blk = {'count': c, 'spacing_m': sp}
+            if b.get('footprint_width_m') is not None and b.get('spray_angle_rad') is not None:
+                raise ValueError(f'{bw}: enter footprint_width_m or spray_angle_rad, not both')
+            if b.get('footprint_width_m') is not None:
+                blk['footprint_width_m'] = num(f'{bw}.footprint_width_m', b['footprint_width_m'],
+                                               positive=True, hi=5.0)
+            if b.get('spray_angle_rad') is not None:
+                blk['spray_angle_rad'] = num(f'{bw}.spray_angle_rad', b['spray_angle_rad'],
+                                             positive=True, hi=math.radians(170))
+            if b.get('flow_factor') is not None:
+                blk['flow_factor'] = num(f'{bw}.flow_factor', b['flow_factor'],
+                                         lo=FLOW_FACTOR_RANGE[0], hi=FLOW_FACTOR_RANGE[1])
+            blocks.append(blk)
+        entered['blocks'] = [dict(b) for b in blocks]
+        covered = math.fsum(b['count'] * b['spacing_m'] for b in blocks)
+        first = d.get('first_nozzle_position_m')
+        if first is None:       # the nozzles centred on the barrel, as an equal header
+            span = math.fsum([(b['count'] - 1) * b['spacing_m'] for b in blocks]
+                             + [(a['spacing_m'] + b['spacing_m']) / 2
+                                for a, b in zip(blocks, blocks[1:])])
+            x0 = (length - span) / 2
+        else:
+            x0 = num(f'{where}.first_nozzle_position_m', first, nonnegative=True)
+            entered['first_nozzle_position_m'] = x0
+        xs, widths, factors, start = [], [], [], x0
+        for k, b in enumerate(blocks):
+            if k:
+                start += (blocks[k - 1]['count'] - 1) * blocks[k - 1]['spacing_m'] + (
+                    blocks[k - 1]['spacing_m'] + b['spacing_m']) / 2
+            w = b.get('footprint_width_m')
+            if w is None and b.get('spray_angle_rad') is not None:
+                w = _geometric_width(geometry, b['spray_angle_rad'])
+            b['first_index'] = len(xs)
+            b['first_position_m'] = start
+            xs += [start + j * b['spacing_m'] for j in range(b['count'])]
+            b['last_position_m'] = xs[-1]
+            b['footprint_width_used_m'] = w
+            b['footprint_width_from'] = ('entered' if b.get('footprint_width_m') is not None else
+                                         'spray_angle_rad' if w is not None else 'header')
+            b.setdefault('flow_factor', 1.0)
+            widths += [w] * b['count']
+            factors += [b['flow_factor']] * b['count']
+        if xs[0] < -1e-12 * length or xs[-1] > length * (1 + 1e-12):
+            raise ValueError(f'{where}.blocks: the nozzles must lie on the barrel [0, '
+                             f'{length:.6g}] m (from {xs[0]:.6g} to {xs[-1]:.6g} m; covered '
+                             f'length {covered:.6g} m)')
+        runs = [{'count': b['count'], 'spacing_m': b['spacing_m']} for b in blocks]
+        form = 'blocks'
+    gaps = [b - a for a, b in zip(xs, xs[1:])]
+    n = len(xs)
+    layout = {'form': form, 'nozzle_count': n, 'positions_m': xs,
+              'footprint_widths_m': widths, 'flow_factors': factors,
+              'covered_length_m': covered, 'mean_spacing_m': covered / n,
+              'smallest_spacing_m': min(gaps) if gaps else covered,
+              'largest_spacing_m': max(gaps) if gaps else covered,
+              'blocks': blocks, 'spacing_runs': runs,
+              'words': layout_words(form, blocks, runs, n),
+              'normalisation': LAYOUT_NORMALISATION}
+    return entered, layout
+
+
+def layout_words(form, blocks, runs, n):
+    """"18 at 26 mm, 22 at 35 mm" (blocks), or the runs of equal gaps of entered positions."""
+    if form == 'blocks':
+        return ', '.join(f'{b["count"]} at {b["spacing_m"] * 1e3:.4g} mm' for b in blocks)
+    return (f'{n} nozzles at entered positions: ' + ', '.join(
+        f'{r["count"]} gaps of {r["spacing_m"] * 1e3:.4g} mm' for r in runs))
+
+
+def layout_object(layout):
+    """The ``roll_thermal.SprayLayout`` of a validated ``layout`` (None: None)."""
+    if layout is None:
+        return None
+    return rt.SprayLayout(positions_m=tuple(layout['positions_m']),
+                          footprint_widths_m=tuple(layout['footprint_widths_m']),
+                          flow_factors=tuple(layout['flow_factors']),
+                          covered_length_m=layout['covered_length_m'],
+                          groups=layout_groups(layout)).validate()
+
+
+def layout_groups(layout):
+    """(first index, last index, spacing, words) per block; for entered positions per run of
+    equal gaps (the nozzles at both ends of the run's gaps)."""
+    if layout['blocks'] is not None:
+        return tuple((b['first_index'], b['first_index'] + b['count'] - 1, b['spacing_m'],
+                      f'{b["count"]} at {b["spacing_m"] * 1e3:.4g} mm') for b in layout['blocks'])
+    out, i = [], 0
+    for r in layout['spacing_runs']:
+        out.append((i, i + r['count'], r['spacing_m'],
+                    f'{r["count"]} gaps of {r["spacing_m"] * 1e3:.4g} mm'))
+        i += r['count']
+    return tuple(out)
+
+
+def check_entered_pitch(where, d, layout):
+    """With a layout ``nozzle_pitch_m`` is derived (the mean spacing, for display): an entered
+    value must equal it (a validated case read again carries it)."""
+    v = d.get('nozzle_pitch_m')
+    if v is None:
+        return
+    v = num(f'{where}.nozzle_pitch_m', v, positive=True)
+    if abs(v - layout['mean_spacing_m']) > 1e-9 * layout['mean_spacing_m']:
+        raise ValueError(f'{where}.nozzle_pitch_m is derived when the nozzles are entered by '
+                         f'position or block (the mean spacing, {layout["mean_spacing_m"]:.6g} '
+                         'm, for display only); leave it out')
+
+
 # ============================================================================= validation
 def _bool(where, value, default):
     if value is None:
@@ -112,7 +349,7 @@ def validate(sr, header, barrel_length_m, local_coupling_raw=None):
     rows = []
     for r, row in enumerate(rows_in):
         where = f'{WHERE}.rows[{r}]'
-        keys(where, row, ('role', 'flow_share'), ROW_KEYS)
+        keys(where, row, ('role', 'flow_share'), ROW_KEYS + LAYOUT_INPUT_KEYS + ('side', 'layout'))
         role = row['role']
         if role not in ROLES:
             raise ValueError(f'{where}.role must be one of {list(ROLES)}')
@@ -148,6 +385,22 @@ def validate(sr, header, barrel_length_m, local_coupling_raw=None):
         out['nozzle_levels'] = lv
         out['blocked_nozzle_indices'] = int_list(f'{where}.blocked_nozzle_indices',
                                                  row.get('blocked_nozzle_indices') or [])
+        # SPEC29 package 9: the row's own nozzle positions or blocks, and its side (each kept
+        # only when entered)
+        geo = {'standoff_m': row.get('standoff_m') if row.get('standoff_m') is not None
+               else header['standoff_m'],
+               'offset_angle_rad': row.get('offset_angle_rad')
+               if row.get('offset_angle_rad') is not None else header['offset_angle_rad']}
+        got = validate_layout(where, row, barrel_length_m, geo)
+        if got is not None:
+            entered, lay = got
+            check_entered_pitch(where, row, lay)
+            out.update(entered)
+            out['nozzle_pitch_m'] = lay['mean_spacing_m']
+            out['layout'] = lay
+        side = validate_side(where, row.get('side'))
+        if side is not None:
+            out['side'] = side
         try:
             hdr = row_header(out, header)
             count = len(hdr.nozzle_positions(barrel_length_m))
@@ -177,7 +430,9 @@ def validate(sr, header, barrel_length_m, local_coupling_raw=None):
 
 def row_header(row, header):
     """``roll_thermal.SprayHeader`` of one validated row: its own geometry where entered, else
-    the header's; the coefficients are the header's (the header total; not read per row)."""
+    the header's; the coefficients are the header's (the header total; not read per row).
+    SPEC29 package 9: the row's own layout where entered; a row that enters no spacing of its
+    own (no layout, no pitch, no first position) takes the header's layout where it has one."""
     def pick(k, default=None):
         v = row.get(k)
         return header.get(k, default) if v is None else v
@@ -186,6 +441,12 @@ def row_header(row, header):
         v = pick(k)
         if v is not None:
             opts[k] = v
+    lay = row.get('layout')
+    if lay is None and header.get('layout') is not None and row.get('nozzle_pitch_m') is None \
+            and row.get('first_nozzle_position_m') is None:
+        lay = header['layout']
+    if lay is not None:
+        opts['layout'] = layout_object(lay)
     first = row.get('first_nozzle_position_m')
     return rt.SprayHeader(nozzle_pitch_m=pick('nozzle_pitch_m'), standoff_m=pick('standoff_m'),
                           spray_angle_rad=pick('spray_angle_rad'),
@@ -323,6 +584,10 @@ def steady_rows_block(sr, th, actual, healthy):
             'coolant_temperature_entered': row['coolant_temperature_k'] is not None,
             'nozzle_count': blk_a['nozzle_count'], 'first_flat_index': blk_a['first_flat_index'],
             'nozzle_pitch_m': hdr.nozzle_pitch_m,
+            # SPEC29 package 9: only when entered
+            **({'layout_words': row['layout']['words']} if row.get('layout') is not None
+               else {}),
+            **({'side': row['side']} if row.get('side') is not None else {}),
             'effective_footprint_width_m': hdr.effective_footprint_width_m,
             'footprint_profile': hdr.footprint_profile,
             'htc_flow_exponent': hdr.htc_flow_exponent,
@@ -363,5 +628,9 @@ def layout_rows(sr, th):
                     'nozzle_levels': list(th.levels[o:o + n]),
                     'nozzle_pitch_m': hdr.nozzle_pitch_m,
                     'effective_footprint_width_m': hdr.effective_footprint_width_m,
-                    'first_flat_index': o})
+                    'first_flat_index': o,
+                    # SPEC29 package 9: only when entered
+                    **({'layout_words': row['layout']['words']}
+                       if row.get('layout') is not None else {}),
+                    **({'side': row['side']} if row.get('side') is not None else {})})
     return out

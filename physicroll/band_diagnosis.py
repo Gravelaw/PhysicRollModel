@@ -1480,16 +1480,32 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
         scr['coverage_profile'] = None
         scr['band_risk_stripes'] = None
     elif c is not None:
-        cov = bs.spray_coverage(c['barrel_length_m'], c['nozzle_pitch_m'], c['standoff_m'],
-                                c['spray_angle_rad'], c['offset_angle_rad'],
-                                tuple(c['blocked_nozzle_indices']),
-                                footprint_width_m=_coverage_width(case))
+        lay = _width_layout(case)
+        if lay is None:
+            cov = bs.spray_coverage(c['barrel_length_m'], c['nozzle_pitch_m'], c['standoff_m'],
+                                    c['spray_angle_rad'], c['offset_angle_rad'],
+                                    tuple(c['blocked_nozzle_indices']),
+                                    footprint_width_m=_coverage_width(case))
+            tol = 0.25 * c['nozzle_pitch_m']
+            length = c['barrel_length_m']
+        else:       # SPEC29 package 9 (O14): the width model's nozzles at their positions
+            wm = case['width_model']
+            h = wm['spray_header']
+            length = wm['roll']['barrel_length_m']
+            cov = bs.spray_coverage(length, h['nozzle_pitch_m'], h['standoff_m'],
+                                    h['spray_angle_rad'], h['offset_angle_rad'],
+                                    tuple(wm['blocked_nozzle_indices']),
+                                    footprint_width_m=h.get('footprint_width_m'),
+                                    nozzle_positions_m=lay['positions_m'],
+                                    nozzle_widths_m=lay['footprint_widths_m'])
+            cov['layout_status'] = COVERAGE_FROM_LAYOUT
+            cov['layout_reason'] = COVERAGE_FROM_LAYOUT_REASON
+            tol = 0.25 * lay['smallest_spacing_m']
         risk = [s for s in cov['stripes']
                 if s['cause'] == 'BLOCKED_NOZZLE' or (s['kind'] == 'UNCOVERED'
                                                       and not s['at_barrel_edge'])]
-        tol = 0.25 * c['nozzle_pitch_m']
         scr['spray_coverage'] = cov
-        scr['coverage_profile'] = _coverage_profile(cov, c['barrel_length_m'])
+        scr['coverage_profile'] = _coverage_profile(cov, length)
         scr['band_risk_stripes'] = risk
         scr['band_risk_rule'] = ('Band-risk stripes are BLOCKED_NOZZLE stripes and interior '
                                  'UNCOVERED zones; the regular NOZZLE_PATTERN overlap '
@@ -1506,7 +1522,9 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
             match = None
         scr['band_position_match'] = match
         scr['band_position_tolerance_m'] = tol
-        scr['band_position_tolerance_basis'] = 'ANALYST_CHOICE: one quarter of the nozzle pitch'
+        scr['band_position_tolerance_basis'] = (
+            'ANALYST_CHOICE: one quarter of the nozzle pitch' if lay is None else
+            'ANALYST_CHOICE: one quarter of the smallest nozzle spacing (SPEC29 O11)')
     else:
         scr['spray_coverage'] = scr['thermal'] = scr['band_position_match'] = None
         scr['coverage_profile'] = None
@@ -1553,6 +1571,21 @@ def _failed_screens(case, exc, slip, contact_length, flags, no_bite=False):
 
 # SPEC23 package 9: status of the coverage check when the case enters a header of rows
 COVERAGE_NOT_ASSESSED_ROWS = 'NOT_ASSESSED_HEADER_OF_ROWS'
+# SPEC29 package 9 (O14): the coverage check on the width model's nozzles at their positions
+COVERAGE_FROM_LAYOUT = 'FROM_THE_WIDTH_MODEL_LAYOUT'
+COVERAGE_FROM_LAYOUT_REASON = (
+    'the width model enters its header by nozzle positions or blocks: the coverage check counts '
+    'the fans of those nozzles at their positions, each with its own footprint, and the blocked '
+    'nozzles of the width model (the coolant block\'s own pitch and blocked nozzles are not used)')
+
+
+def _width_layout(case):
+    """SPEC29 package 9: the validated layout of the width model's header (None without one,
+    or with a header of rows)."""
+    w = case.get('width_model') or {}
+    if w.get('spray_rows') is not None:
+        return None
+    return (w.get('spray_header') or {}).get('layout')
 
 def _coverage_width(case):
     """SPEC22: a supplied pattern width of the width model's header, when the coverage check's
@@ -1569,13 +1602,15 @@ def _coverage_width(case):
 def _coverage_profile(cov, length):
     """Full piecewise-constant fan-overlap count across the barrel (for plotting)."""
     w = cov['effective_footprint_width_m']
-    active = [x for i, x in enumerate(cov['nozzle_positions_m'])
+    # SPEC29 package 9: per-nozzle widths when the nozzles are at entered positions
+    ws = cov.get('nozzle_footprint_widths_m') or [w] * len(cov['nozzle_positions_m'])
+    active = [(x, wi) for i, (x, wi) in enumerate(zip(cov['nozzle_positions_m'], ws))
               if i not in cov['blocked_nozzle_indices']]
-    cuts = sorted({0.0, length} | {e for x in active for e in (x - w / 2, x + w / 2)
+    cuts = sorted({0.0, length} | {e for x, wi in active for e in (x - wi / 2, x + wi / 2)
                                     if 0 < e < length})
     zones = []
     for a, b in zip(cuts, cuts[1:]):
-        count = sum(1 for x in active if abs((a + b) / 2 - x) < w / 2)
+        count = sum(1 for x, wi in active if abs((a + b) / 2 - x) < wi / 2)
         if zones and zones[-1]['coverage_count'] == count:
             zones[-1]['end_m'] = b
         else:

@@ -226,10 +226,56 @@ class RollThermalProperties:
         return self
 
 
+@dataclass(frozen=True)
+class SprayLayout:
+    """SPEC29 package 9: the nozzles of a header whose spacing is not one number. Positions
+    [m] from the barrel end of nozzle 1, strictly increasing; per nozzle its footprint width
+    (None: the header's effective width) and its flow factor (the nozzle's flow against the
+    header's reference nozzle). ``covered_length_m`` is the barrel length the nozzles own:
+    each nozzle owns half the distance to each neighbour, the end nozzles mirror their one
+    neighbour (for blocks of equal spacing, the sum of count times spacing) [derived in
+    SPEC29]. Built by ``spray_rows`` from the validated ``layout`` of a header or row."""
+    positions_m: tuple
+    footprint_widths_m: tuple
+    flow_factors: tuple
+    covered_length_m: float
+    # (first index, last index, spacing [m], words) per block, or per run of equal gaps of
+    # entered positions: what the descriptions and flags name; not read by the model
+    groups: tuple = ()
+
+    def validate(self):
+        n = len(self.positions_m)
+        if n < 1 or len(self.footprint_widths_m) != n or len(self.flow_factors) != n:
+            raise ValueError('layout: positions, footprint widths and flow factors need one '
+                             'entry per nozzle')
+        for i, x in enumerate(self.positions_m):
+            _num(f'layout.positions_m[{i}]', x, nonnegative=True, hi=10.0)
+        if any(b <= a for a, b in zip(self.positions_m, self.positions_m[1:])):
+            raise ValueError('layout.positions_m must be strictly increasing')
+        for i, w in enumerate(self.footprint_widths_m):
+            if w is not None:
+                _num(f'layout.footprint_widths_m[{i}]', w, positive=True, hi=5.0)
+        for i, q in enumerate(self.flow_factors):
+            _num(f'layout.flow_factors[{i}]', q, positive=True, hi=100.0)
+        _num('layout.covered_length_m', self.covered_length_m, positive=True, hi=10.0)
+        return self
+
+    def local_spacings_m(self):
+        """Per nozzle the length it owns (half the distance to each neighbour; an end nozzle
+        mirrors its one neighbour; a single nozzle owns the covered length)."""
+        x = self.positions_m
+        if len(x) == 1:
+            return [self.covered_length_m]
+        gaps = [b - a for a, b in zip(x, x[1:])]
+        return [gaps[0]] + [(a + b) / 2 for a, b in zip(gaps, gaps[1:])] + [gaps[-1]]
+
+
 @dataclass(frozen=True, kw_only=True)
 class SprayHeader:
     """Coolant spray header along the barrel (one header per work roll). Keyword-only (the
-    spec's field order puts a required field after defaulted ones)."""
+    spec's field order puts a required field after defaulted ones). SPEC29 package 9:
+    ``layout`` (a ``SprayLayout``) gives the nozzles of a header of mixed spacing; without it
+    every method runs the equal-spacing code unchanged."""
     nozzle_pitch_m: float
     standoff_m: float
     spray_angle_rad: float
@@ -241,9 +287,14 @@ class SprayHeader:
     footprint_profile: str = 'tophat'
     footprint_width_m: float | None = None
     htc_flow_exponent: float = 1.0
+    layout: SprayLayout | None = None
 
     def validate(self):
         _num('nozzle_pitch_m', self.nozzle_pitch_m, positive=True, hi=10.0)
+        if self.layout is not None:
+            if not isinstance(self.layout, SprayLayout):
+                raise ValueError('layout must be a SprayLayout or None')
+            self.layout.validate()
         _num('standoff_m', self.standoff_m, positive=True, hi=5.0)
         _num('spray_angle_rad', self.spray_angle_rad, positive=True, hi=math.radians(170))
         # 70 degrees: catalogue nozzles are sold with a 70 degree offset [SN5 VP]
@@ -291,9 +342,16 @@ class SprayHeader:
         return level if n == 1.0 else level ** n
 
     def nozzle_positions(self, barrel_length_m):
-        """Nozzle positions [m] along the barrel (same default layout as spray_coverage)."""
+        """Nozzle positions [m] along the barrel (same default layout as spray_coverage); with
+        a ``layout`` its positions, each on the barrel."""
         self.validate()
         length = _num('barrel_length_m', barrel_length_m, positive=True, hi=10.0)
+        if self.layout is not None:
+            if self.layout.positions_m[-1] > length * (1 + 1e-12):
+                raise ValueError('the nozzles of the layout must lie on the barrel (last '
+                                 f'nozzle at {self.layout.positions_m[-1]:.6g} m, barrel '
+                                 f'{length:.6g} m)')
+            return list(self.layout.positions_m)
         pitch = self.nozzle_pitch_m
         if pitch > length:
             raise ValueError('nozzle_pitch_m must not exceed barrel_length_m')
@@ -306,6 +364,21 @@ class SprayHeader:
                 raise ValueError('first_nozzle_position_m must lie on the barrel')
             count = int(math.floor((length - first) / pitch + 1e-9)) + 1
         return [first + i * pitch for i in range(count)]
+
+    def nozzle_footprint_widths_m(self, count):
+        """Per nozzle its along-barrel footprint width [m]: the header's effective width, or
+        with a ``layout`` each nozzle's own where entered."""
+        w_eff = self.effective_footprint_width_m
+        if self.layout is None:
+            return [w_eff] * count
+        return [w_eff if w is None else float(w) for w in self.layout.footprint_widths_m]
+
+    def local_spacings_m(self, count):
+        """Per nozzle the spacing it sits at: the pitch, or with a ``layout`` the length the
+        nozzle owns (``SprayLayout.local_spacings_m``)."""
+        if self.layout is None:
+            return [self.nozzle_pitch_m] * count
+        return self.layout.local_spacings_m()
 
     def weight_profile(self, z_cells, levels):
         """Cell-averaged spray COOLING weight at cell centres ``z_cells`` [m]: "how strongly
@@ -339,6 +412,8 @@ class SprayHeader:
             raise ValueError('z_cells must be cell centres of cells starting at z = 0')
         positions = self.nozzle_positions(edges[-1])
         lv = _levels(levels, len(positions))
+        if self.layout is not None:
+            return self._layout_profile(edges, positions, lv, per_nozzle)
         w_eff = self.effective_footprint_width_m
         height = self.nozzle_pitch_m / w_eff
         wts = [per_nozzle(s) for s in lv]
@@ -353,6 +428,32 @@ class SprayHeader:
                     else:
                         acc += s * _overlap(a, b, x - w_eff / 2, x + w_eff / 2)
             out.append(height * acc / (b - a))
+        return out
+
+    def _layout_profile(self, edges, positions, lv, per_nozzle):
+        """SPEC29 package 9, the normalisation of a header of mixed spacing [derived in SPEC29]:
+        ``L / sum(phi(q_i)) * sum(phi(s_i*q_i) * f_i(z) / w_i)`` with ``L`` the covered length,
+        ``q_i`` the flow factor, ``s_i`` the level, ``f_i`` the footprint shape of nozzle ``i``
+        (integral ``w_i``) and ``phi`` the per-nozzle weight (``level**n`` for the cooling
+        weight, linear for the liquid). A healthy header averages 1 over its covered length;
+        for an equal header this is ``pitch / w_eff * sum(f_i)``, the equal-spacing profile;
+        a block at 26 mm gets 35/26 times the weight of a block of equal nozzles at 35 mm."""
+        lay = self.layout
+        widths = self.nozzle_footprint_widths_m(len(positions))
+        q = lay.flow_factors
+        scale = lay.covered_length_m / math.fsum(per_nozzle(qi) for qi in q)
+        wts = [per_nozzle(s * qi) for s, qi in zip(lv, q)]
+        parabolic = self.footprint_profile == 'parabolic'
+        out = []
+        for a, b in zip(edges, edges[1:]):
+            acc = 0.0
+            for x, s, w in zip(positions, wts, widths):
+                if s > 0:
+                    if parabolic:
+                        acc += s * _parabola_integral(a, b, x, w) / w
+                    else:
+                        acc += s * _overlap(a, b, x - w / 2, x + w / 2) / w
+            out.append(scale * acc / (b - a))
         return out
 
 
@@ -1062,12 +1163,24 @@ def _base_flags(prob, header):
     if any(lv < 1.0 for lv in prob.levels):
         flags.append('NOZZLES_REDUCED_OR_OFF')
     hdrs = [header] if prob.rows is None else [h for h, _, _ in prob.rows]
-    ratios = [(h.effective_footprint_width_m, h) for h in hdrs]
-    if any(h.footprint_profile == 'tophat'
-           and abs(w / h.nozzle_pitch_m - round(w / h.nozzle_pitch_m)) > 1e-6 for w, h in ratios):
-        flags.append('TOP_HAT_FOOTPRINTS_GIVE_PITCH_PERIODIC_HTC')
-    if any(w < h.nozzle_pitch_m for w, h in ratios):
-        flags.append('NO_NOMINAL_OVERLAP_GAPS_BETWEEN_FANS')
+    if all(h.layout is None for h in hdrs):
+        ratios = [(h.effective_footprint_width_m, h) for h in hdrs]
+        if any(h.footprint_profile == 'tophat'
+               and abs(w / h.nozzle_pitch_m - round(w / h.nozzle_pitch_m)) > 1e-6
+               for w, h in ratios):
+            flags.append('TOP_HAT_FOOTPRINTS_GIVE_PITCH_PERIODIC_HTC')
+        if any(w < h.nozzle_pitch_m for w, h in ratios):
+            flags.append('NO_NOMINAL_OVERLAP_GAPS_BETWEEN_FANS')
+    else:       # SPEC29 package 9: each nozzle's width against the spacing it sits at
+        pairs = []
+        for h in hdrs:
+            n = 1 if h.layout is None else len(h.layout.positions_m)   # one pair per pitch
+            pairs += [(w, sp, h.footprint_profile) for w, sp in
+                      zip(h.nozzle_footprint_widths_m(n), h.local_spacings_m(n))]
+        if any(fp == 'tophat' and abs(w / sp - round(w / sp)) > 1e-6 for w, sp, fp in pairs):
+            flags.append('TOP_HAT_FOOTPRINTS_GIVE_PITCH_PERIODIC_HTC')
+        if any(w < sp for w, sp, _ in pairs):
+            flags.append('NO_NOMINAL_OVERLAP_GAPS_BETWEEN_FANS')
     if prob.rows is not None:           # SPEC23 package 9 (only with entered rows)
         flags.append('SPRAY_ROWS_ENTERED')
         if prob.ht is not None:

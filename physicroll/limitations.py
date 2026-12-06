@@ -293,6 +293,10 @@ BLOCK_FLAG_REGISTER = {
     'GAUGE_FLOOR_COVERED_WITH_MARK': ('L-THIN-01',),
     'GAUGE_BELOW_FLOOR_REFUSED': ('L-THIN-01',),
     'LAST_PASS_KIND_NEEDED_BELOW_8_UM': ('L-THIN-01',),
+    # SPEC29 package 9: inside width.thermal_steady.spray_layout and width.positions (only with
+    # an entered layout); SPEC29 package 19 moves them into the app's table
+    'SPRAY_LAYOUT_ENTERED': INFORMATIONAL,
+    'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS': ('L-HEAT-19',),
 }
 
 # SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
@@ -362,7 +366,9 @@ def render_discrepancies(result=None):
 
 def render_flag_index():
     from .band_plain import FLAGS
-    from .thin_gauge import FLAGS as BLOCK_FLAGS
+    from .thin_gauge import FLAGS as THIN_FLAGS
+    from .spray_rows import LAYOUT_FLAGS
+    BLOCK_FLAGS = dict(THIN_FLAGS, **LAYOUT_FLAGS)
     L = ['| flag | what it says | register row |', '|---|---|---|']
     for flag in sorted(set(FLAGS) | set(BLOCK_FLAG_REGISTER)):
         if flag in FLAGS:

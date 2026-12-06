@@ -595,6 +595,9 @@ SOURCE_NAMES = {'steady_stripes': 'steady model stripe (peak)',
                 'event_stripe_peaks': 'cooling-zone event stripe peak',
                 'incoming_ridges': 'incoming ridge',
                 'two_tone': 'two-tone edge of a previous (narrower) strip'}
+# SPEC29 package 9: the spacing check of a header of mixed spacing (band_width.real_spacing_match)
+MIXED_SPACING_STATUSES = ('MATCHES_REAL_NOZZLE_DISTANCE', 'DOES_NOT_MATCH_REAL_NOZZLE_DISTANCE',
+                          'NOT_COMPARABLE_MIXED_SPACING')
 PITCH_NAMES = {'nozzle_pitch_m': 'nozzle pitch', 'cooling_zone_pitch_m': 'cooling-zone pitch',
                'grinding_feed_pitch_m': 'grinding feed pitch',
                'trough_wavelength_entry_span_m': 'trough wavelength, entry span',
@@ -1248,6 +1251,22 @@ def _match_tables(pos):
             pname = PITCH_NAMES.get(name, name.replace('_', ' '))
             if not isinstance(m, dict):
                 continue
+            if m.get('status') in MIXED_SPACING_STATUSES:      # SPEC29 package 9
+                if m['status'] == 'NOT_COMPARABLE_MIXED_SPACING':
+                    notes.append('The nozzles are not all the same distance apart: a band '
+                                 'spacing alone is not compared with them (enter the band '
+                                 'positions to compare each gap with the real nozzles).')
+                    continue
+                cells = []
+                for g in m.get('gaps') or []:
+                    txt = (f'real nozzle distance {_mm2(g.get("real_nozzle_distance_m"), 4)} '
+                           f'(Δ {_mm2(g.get("difference_m"), 2)})')
+                    cells.append(f'<span class="match">{_e(txt)}</span>' if g.get('matches')
+                                 else f'<span class="miss">no ({_e(txt)})</span>')
+                cells += [''] * (len(gaps) - len(cells))
+                rows.append([_e('nozzle positions (not all the same distance apart)'),
+                             'real distances'] + cells[:len(gaps)] + [_txt(m.get('status'))])
+                continue
             if 'gaps' not in m:
                 if str(m.get('status', '')).startswith('NOT_COMPARABLE'):
                     notes.append(f'The {_e(pname)} ({_mm2(m.get("candidate_pitch_m"), 4)}) is '
@@ -1460,6 +1479,7 @@ def _width_section(r):
         body += ('<h3>Steady stripes</h3>' + _stripe_table(w) + _ripple_line(w))
         body += _edge_falloff_block(ts)                          # SPEC23 package 8
         body += _spray_rows_block(ts)                            # SPEC23 package 9
+        body += _spray_layout_block(ts)                          # SPEC29 package 9
         body += _width_coupling_block(w)
         body += _lateral_flow_block(w)
     pos = w.get('positions')
@@ -1761,7 +1781,10 @@ def _spray_rows_block(ts):
             'yes' if r.get('stays_on_when_zone_closes') else 'no',
             _num_or(r.get('coolant_temperature_k'), 4, 'K')
             + (' (own)' if r.get('coolant_temperature_entered') else ' (case coolant)'),
-            _e(str(r.get('nozzle_count'))) + ' at ' + _mm2(r.get('nozzle_pitch_m')),
+            (_e(str(r.get('layout_words'))) if r.get('layout_words')     # SPEC29 package 9
+             else _e(str(r.get('nozzle_count'))) + ' at ' + _mm2(r.get('nozzle_pitch_m')))
+            + (f' ({_e(SIDE_WORDS.get(r.get("side"), str(r.get("side"))))})'
+               if r.get('side') else ''),
             _num_or(r.get('mean_weight_over_strip'), 3) + ' / '
             + _num_or(r.get('healthy_mean_weight_over_strip'), 3),
             _num_or(r.get('heat_out_w'), 4, 'W')])
@@ -1778,6 +1801,44 @@ def _spray_rows_block(ts):
             + _table(['row', 'role', 'share of the flow', 'switched by the zone valves',
                       'stays on when a zone closes', 'coolant', 'nozzles',
                       'mean weight over the strip (actual / healthy)', 'heat removed'], rows))
+
+
+SIDE_WORDS = {'entry': 'entry side', 'exit': 'exit side'}
+
+
+def _spray_layout_block(ts):
+    """SPEC29 package 9: a header whose nozzles are not all the same distance apart (nothing
+    without an entered layout)."""
+    sl = ts.get('spray_layout') if isinstance(ts, dict) else None
+    if not isinstance(sl, dict) or sl.get('status') != 'ENTERED':
+        return ''
+    parts = []
+    h = sl.get('header')
+    if isinstance(h, dict):
+        parts.append(
+            'The nozzles of the header are not all the same distance apart: '
+            + _e(str(h.get('words'))) + f' (covered length {_mm2(h.get("covered_length_m"), 4)}, '
+            f'mean spacing {_mm2(h.get("mean_spacing_m"), 4)}, smallest '
+            f'{_mm2(h.get("smallest_spacing_m"), 4)}). The cooling follows the real positions: '
+            'with equal nozzles a block at a finer spacing gets more coolant per metre of barrel '
+            'than a coarser one.')
+        bl = [b for b in h.get('mean_healthy_weight_by_block') or []
+              if _ok(b.get('mean_healthy_weight'))]
+        if bl:
+            parts.append('Mean healthy weight in each block (1 is the header mean): '
+                         + '; '.join(f'{_e(b["block"])}: {_f(b["mean_healthy_weight"], digits=3)}'
+                                     for b in bl) + '.')
+    for r in sl.get('rows') or []:
+        if isinstance(r.get('layout'), dict):
+            parts.append(f'Row {_e(str(r.get("index")))}: ' + _e(str(r['layout'].get('words')))
+                         + '.')
+    sides = ([f'header: {SIDE_WORDS.get(sl["side"], sl["side"])}'] if sl.get('side') else []) + [
+        f'row {r.get("index")}: {SIDE_WORDS.get(r["side"], r["side"])}'
+        for r in sl.get('rows') or [] if r.get('side')]
+    if sides:
+        parts.append('Side of the roll sprayed from (recorded, not modelled): '
+                     + _e(', '.join(sides)) + '.')
+    return '<h3>Nozzle layout of the header</h3><p>' + ' '.join(parts) + '</p>'
 
 
 EDGE_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT': 'tight, above the limit',

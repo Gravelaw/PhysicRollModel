@@ -748,6 +748,9 @@ def nozzle_map(case, edges, zone_width_m):
             'zones_without_nozzle': [j for j, c in enumerate(counts) if c == 0],
             'nozzles_outside_the_zones': outside,
             'nozzle_pitch_m': lay['nozzle_pitch_m'],
+            # SPEC29 package 9: the nozzles are at their real positions; the pitch above is
+            # then the mean spacing (key only with a layout)
+            **({'nozzle_layout': lay['layout_words']} if 'layout_words' in lay else {}),
             'cooling_zone_pitch_m': pitch,
             'cooling_zone_pitch_to_zone_width': None if pitch is None else pitch / zone_width_m,
             'statement': NOZZLE_MAP_STATEMENT}, lay
