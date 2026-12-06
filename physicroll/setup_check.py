@@ -1968,6 +1968,16 @@ def _fill_thickness(ctx, row, p):
     return row
 
 
+def _measurement_noise(ctx, row, p):
+    """``measurement_noise`` of the thickness row of the last checked pass (SPEC29 package
+    15): the entered or the vendor's noise against the compared tolerance band; the row's
+    status, value and sentence are unchanged and nothing is added to the budget."""
+    band = row.get('limit') if row.get('limit_unit') == 'fraction' else None
+    gauge = (ctx.case.get('measurement') or {}).get('thickness_gauge')
+    return stg.measurement_noise(gauge, p['src']['exit_thickness_m'], band,
+                                 doubled=ctx.doubled == 'yes')
+
+
 def _gauge_value_words(ctx, est, vals):
     names = _estimate_names(ctx)
     if len(est) == 1:
@@ -3525,6 +3535,9 @@ def _pass_row(ctx, reg, p, doubled):
     try:
         if t == 'NEW_GAUGE':                         # SPEC24 package 6
             _fill_thickness(ctx, row, p)
+            if _is_last(ctx, p):
+                # SPEC29 package 15 (added key): the gauge's noise beside the budget
+                row['measurement_noise'] = _measurement_noise(ctx, row, p)
         elif t in ('NEW_FLAT_I', 'FLAT_OTHER'):
             _fill_flatness(ctx, row, p)
         elif cid in GAUGE_BUDGET_IDS:

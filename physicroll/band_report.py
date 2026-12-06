@@ -4727,6 +4727,15 @@ def _sc_budget(sc, row, label):
             + ('<p class="sub">The disturbances:</p>' + _ul(dist) if dist else ''))
 
 
+def _sc_noise(row):
+    """SPEC29 package 15: the gauge's noise beside the budget of the thickness row of the
+    last checked pass ('' elsewhere)."""
+    mn = row.get('measurement_noise')
+    if not isinstance(mn, dict) or not mn.get('sentence'):
+        return ''
+    return f'<p class="note">{_e(mn["sentence"])}</p>'
+
+
 def _sc_prov(row, names):
     """The provenance line: where the values come from, the engine paths and the internal
     names of the roll model's estimates (the only place those appear)."""
@@ -4763,7 +4772,7 @@ def _sc_row_details(row, sc, label, names):
             f'{_e(sc_plain(e["row"].get("sentence") or "", names))}</p>'
             for e in fr['ends'] if e.get('row'))
     body = (f'<p>{_e(sc_plain(row.get("sentence") or "", names))}</p>' + ends
-            + _sc_estimates(row, names) + _sc_budget(sc, row, label) + src
+            + _sc_estimates(row, names) + _sc_budget(sc, row, label) + _sc_noise(row) + src
             + _sc_prov(row, names))
     return f'<details class="more"><summary>details</summary>{body}</details>'
 

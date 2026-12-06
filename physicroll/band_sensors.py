@@ -229,6 +229,10 @@ def validate_pass_records(records):
 
 GAUGE_REQUIRED = ('spot_length_m', 'time_constant_s', 'provenance')
 GAUGE_DEFAULTS = {'sample_interval_s': None, 'position_m': None, 'spot_width_m': None}
+# SPEC29 package 15: the gauge's own noise (two sigma, metres), optional and written to the
+# validated case only when entered; read only by the set-up check's measurement_noise
+GAUGE_OPTIONAL_ENTERED = ('noise_m',)
+GAUGE_NOISE_MAX_M = 1e-5
 
 
 def _rng(where, value, lo, hi, lo_open, text, allow_none=False):
@@ -242,7 +246,8 @@ def _rng(where, value, lo, hi, lo_open, text, allow_none=False):
 
 
 def validate_thickness_gauge(g):
-    bp.keys('measurement.thickness_gauge', g, GAUGE_REQUIRED, tuple(GAUGE_DEFAULTS))
+    bp.keys('measurement.thickness_gauge', g, GAUGE_REQUIRED,
+            tuple(GAUGE_DEFAULTS) + GAUGE_OPTIONAL_ENTERED)
     out = {'spot_length_m': _rng('spot_length_m', g['spot_length_m'], 0, 1, True, 'in (0, 1] m'),
            'time_constant_s': _rng('time_constant_s', g['time_constant_s'], 0, 10, False,
                                    'in [0, 10] s'),
@@ -257,6 +262,9 @@ def validate_thickness_gauge(g):
     if not isinstance(pv, str) or not pv.strip():
         raise ValueError('measurement.thickness_gauge.provenance must be a nonempty string')
     out['provenance'] = pv
+    if g.get('noise_m') is not None:      # SPEC29 package 15: kept only when entered (R3)
+        out['noise_m'] = _rng('noise_m', g['noise_m'], 0, GAUGE_NOISE_MAX_M, True,
+                              f'in (0, {GAUGE_NOISE_MAX_M:g}] m (two sigma) or null', True)
     return out
 
 

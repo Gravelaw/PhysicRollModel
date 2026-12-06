@@ -1614,6 +1614,19 @@ passes in the strip's class. It is never the headline (`headline` false, not in 
 never counted (`counted` false, not in `status_counts`; its flag
 `ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` stays inside the block). The report adds the collapsed
 part "The doubled pass, estimated as one strip of twice the gauge" at the end of the set-up part.
+**Gauge measurement noise beside the budget** (SPEC29 package 15; register L-THIN-08). The
+thickness row of the last checked pass carries `measurement_noise`: the thickness gauge's own
+noise at two sigma, entered as `measurement.thickness_gauge.noise_m` (metres, above 0 and up to
+10 um; kept in the validated case only when entered) or, without it, one supplier's stated
+figure for a foil-mill X-ray gauge, ±0.10 um [TF-IMS VP], marked "a vendor's stated figure,
+not your gauge's". It gives the noise as a share of the gauge and, where the row compares a
+tolerance band, as a share of that band (±0.10 um uses 62 % of ±2 % at 8 um, 83 % of ±2 % at
+6 um, 19 % of ±3 % at 18 um). It is not added to the budget's sum or root-sum-square: the
+budget is the strip's variation, the noise is the reading's; the row's status, value and
+sentence are unchanged. When the last pass is doubled, the record says that there the gauge
+reads the two sheets together and the tolerance per sheet is judged by weight. The report shows
+it as one sentence in the row's details.
+
 **Rule rows of the doubled pass** (SPEC29 package 14; register L-THIN-07). The block carries
 `rules`: published practice of the doubled pass, each row a rule that marks and never blocks,
 with its source and read level and a status in words (inside published practice; outside it, a
@@ -3129,6 +3142,8 @@ threshold is used) and `provenance`. `thickness_gauge` (SPEC17 package 5, sectio
 `gauge_distance_m`, the spot being centred on the gauge) and `time_constant_s` of the first-order response
 (0-10 s) from the gauge data sheet, optional `sample_interval_s`, `position_m` on the barrel
 (null = strip centre), `spot_width_m` across the width, and `provenance`. Section 7.6.
+Optional since SPEC29 package 15: `noise_m`, the gauge's own noise at two sigma (above 0 and up
+to 10 um; kept only when entered), read only by the set-up check's `measurement_noise`.
 
 Optional keys added in SPEC17 package 3 (absent and `null` give the same result; the template
 lists them with `null`): `width_model.spray_wetted_arc_rad` (arc of the circumference the spray

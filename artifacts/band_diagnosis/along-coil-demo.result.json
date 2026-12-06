@@ -26806,6 +26806,21 @@
               -0.036377608063873496,
               -0.007603748044585842
             ],
+            "measurement_noise": {
+              "added_to_budget": false,
+              "band_fraction": 0.03,
+              "band_m": 5.4e-07,
+              "basis": "SPEC29 package 15: the gauge's noise against the tolerance band of the last checked pass; not added to the budget (the budget is the strip's variation, the noise is the reading's)",
+              "doubled_last_pass": false,
+              "exit_thickness_m": 1.8e-05,
+              "noise_fraction_of_gauge": 0.005555555555555555,
+              "noise_m": 1e-07,
+              "origin": "vendor_reference",
+              "sentence": "A foil-mill gauge's noise (a vendor's stated figure, not your gauge's), \u00b10.1 \u00b5m at two sigma, is 0.56 % of 18 \u00b5m; against the tolerance band of \u00b13 % of the gauge (\u00b10.54 \u00b5m) the gauge's noise uses 19 % of the band. It is the reading's noise, not the strip's variation, and is not added to the gauge budget. [TF-IMS VP]",
+              "share_of_band": 0.18518518518518517,
+              "source": "TF-IMS VP: a foil-mill X-ray gauge supplier's page, statistical noise 0.1 % at 10 ms, \"not better than \u00b10.10 \u00b5m\" (two sigma); another states a repeatability of \u00b10.05 % of the thickness or \u00b10.1 \u00b5m [LG-GAU VP]",
+              "two_sigma": true
+            },
             "name": "Thickness",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Thickness against the tolerance",
