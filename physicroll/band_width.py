@@ -743,7 +743,10 @@ def validate_width_model(w, pass_):
             raise ValueError('width_model.coil.outer_radius_m must exceed inner_radius_m')
     else:
         out['coil'] = None
-    out['coil_winding'] = validate_coil_winding(w.get('coil_winding'), out.get('coil'))
+    out['coil_winding'] = validate_coil_winding(
+        w.get('coil_winding'), out.get('coil'),
+        exit_thickness_m=(pass_ or {}).get('exit_thickness_m') if isinstance(pass_, dict)
+        else None)
     out['coil_thermal'] = validate_coil_thermal(w.get('coil_thermal'), out['coil_winding'])
     if out['coil_thermal'] is not None and out.get('coil') is None:
         raise ValueError('width_model.coil_thermal needs width_model.coil')
@@ -5341,10 +5344,28 @@ CW_MAX_RADII = 60
 CW_USED_BY_EVIDENCE = ('the present linear coil criterion (strip_shape.coil_ridge_buildup with '
                        'its compaction factor): the coil verdicts, the ridge hypothesis and every '
                        'score use it; this section is reported beside it and changes none')
-CW_STACK_SENTENCE = ('The stack stiffness was entered; no measured value for oily aluminium foil '
-                     'was found. With a stiffer or softer stack the answer changes: for one lane '
-                     '0.1 um thicker the coil takes up between about 0.02 and 0.77 of laps x '
-                     'thickness difference (see the guide, section 7.15).')
+CW_STACK_SENTENCE = ('The stack stiffness is a law you entered; one published law exists, for '
+                     '13 µm oily 8079 foil on loading (0.4 to 3.8 MPa) [L2-OND20 FT]. With a '
+                     'stiffer or softer stack the answer changes: for one lane 0.1 um thicker '
+                     'the coil takes up between about 0.02 and 0.77 of laps x thickness '
+                     'difference (see the guide, section 7.15).')
+# SPEC29 package 5: the one published stack law (wound_roll.PUBLISHED_STACK_LAWS), the default
+# only for a strip of 9 to 20 µm and a coil whose peak pressure lies in the law's measured range
+CW_PUBLISHED_SENTENCE = (
+    'The stack stiffness is the one published stack law for wound aluminium foil: E_r = 76.5 '
+    '(P + 0.50 MPa), measured on 13 µm oily 8079 foil on loading from 0.4 to 3.8 MPa [L2-OND20 '
+    'FT, figure digitised by script; relative rms 2.9 %]. One measured law, one gauge: thinner '
+    'foil is softer and has no law; a thicker stack of the same foil is 7 to 16 % softer; '
+    'unloading is 2.4 to 6.4 times stiffer and is not modelled. With a stiffer or softer stack '
+    'the answer changes (see the guide, section 7.15).')
+CW_LAW_ORIGIN_WORDS = {
+    'default': ('the default: no radial_law was entered and the strip exit is in the law\'s '
+                'gauge band of 9 to 20 µm'),
+    'entered_by_name': 'chosen by name in width_model.coil_winding.radial_law',
+    'entered': 'entered in width_model.coil_winding.radial_law'}
+CW_BELOW_RANGE_WORDS = ('laps near the outer surface carry less than the lowest measured '
+                        'pressure (0.4 MPa) in every coil; there the law is extrapolated to its '
+                        'intercept K2 x K1 (38 MPa)')
 CW_LIMITATIONS = (
     'Those of the single-lane model: elastic laps apart from the plastic strain of the '
     'allocation; plane model per lane (no axial stress); no interlayer slip; stack law supplied; '
@@ -5359,9 +5380,13 @@ CW_LIMITATIONS = (
 )
 
 
-def validate_coil_winding(cw, coil):
-    """``width_model.coil_winding`` (SPEC19 package 10): None, or the validated dict. The radial
-    stack law is REQUIRED (no default; the message says what to measure)."""
+def validate_coil_winding(cw, coil, exit_thickness_m=None):
+    """``width_model.coil_winding`` (SPEC19 package 10): None, or the validated dict. Without a
+    ``radial_law`` the one published stack law is the default (SPEC29 package 5) only for a
+    strip exit of 9 to 20 µm (``wound_roll.PUBLISHED_LAW_GAUGE_BAND_M``): ``radial_law`` stays
+    None here and the section applies the law and checks its pressure range. At any other
+    gauge ``radial_law`` is required (the message says what to measure and that the published
+    law may be chosen by name)."""
     from . import wound_roll as wr
     if cw is None:
         return None
@@ -5371,10 +5396,19 @@ def validate_coil_winding(cw, coil):
     keys(where, cw, (), CW_KEYS)
     if coil is None:
         raise ValueError(f'{where} needs width_model.coil')
-    try:
-        law = wr.validate_radial_law(cw.get('radial_law'))
-    except ValueError as exc:
-        raise ValueError(f'{where}.radial_law: {exc}') from None
+    lo_g, hi_g = wr.PUBLISHED_LAW_GAUGE_BAND_M
+    if cw.get('radial_law') is None and exit_thickness_m is not None and \
+            lo_g - 1e-12 <= exit_thickness_m <= hi_g + 1e-12:
+        law = None          # the published law, as the default (applied in the section)
+    else:
+        try:
+            law = wr.validate_radial_law(cw.get('radial_law'))
+        except ValueError as exc:
+            gauge = ('' if exit_thickness_m is None else
+                     f' (the published stack law is the default only for a strip exit of 9 to '
+                     f'20 µm; this pass ends at {exit_thickness_m * 1e6:.3g} µm, so the law is '
+                     'used here only if you choose it by name)')
+            raise ValueError(f'{where}.radial_law: {exc}{gauge}') from None
     prov = cw.get('provenance')
     if not isinstance(prov, str) or not prov.strip():
         raise ValueError(f'{where}.provenance must be a nonempty text')
@@ -5488,6 +5522,12 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
     cw = w.get('coil_winding')
     if cw is None:
         return not_supplied('width_model.coil_winding is null or absent')
+    # SPEC29 package 5: the stack law used, and where it came from
+    if cw['radial_law'] is None:
+        law, law_origin = {'kind': 'published', 'name': wr.OND20_LAW}, 'default'
+    else:
+        law = cw['radial_law']
+        law_origin = 'entered_by_name' if law['kind'] == 'published' else 'entered'
     mode = _cw_air_mode(cw)
     if mode == 'both' and _air is None:
         lo = coil_winding_section(case, w, shape, centre, width, _air='none')
@@ -5497,6 +5537,9 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         lo['air_cases'] = {'none': dict(_cw_summary(lo), words=CW_BOUND_WORDS['none']),
                            'entrained_film': dict(_cw_summary(hi),
                                                   words=CW_BOUND_WORDS['entrained_film'])}
+        if hi.get('status') != CW_STATUS:       # SPEC29 package 5: e.g. the default law withdrawn
+            lo['air_cases']['entrained_film'].update(status=hi.get('status'),
+                                                     reason=hi.get('reason'))
         lo['air_cases_note'] = ('the main result above is the bound "' + CW_BOUND_WORDS['none']
                                 + '"; ' + CW_NARROW)
         for f in hi.get('flags') or []:
@@ -5577,14 +5620,16 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         thicknesses_m=[x['thickness_m'] for x in lanes], widths_m=[x['width_m'] for x in lanes],
         length_excess=[x['_e'] for x in lanes], winding_tension_pa=tw,
         hoop_modulus_pa=E, poisson_ratio=wr_poisson(), yield_stress_pa=sy,
-        radial_law=cw['radial_law'], core_stiffness_pa=cw['core_stiffness_pa'],
+        radial_law=law, core_stiffness_pa=cw['core_stiffness_pa'],
         layers=cw['layers'], air_gap_m=cw['air_gap_m'], tension_taper=taper,
         allocation_radius=cw['allocation_radius'], air_gap_of=gap_of)
     for x in lanes:
         x.pop('_e')
-    flags = [CW_FLAG_BESIDE, CW_FLAG_STACK]
-    base = {'provenance': cw['provenance'], 'radial_law': cw['radial_law'],
-            'used_by_the_evidence': CW_USED_BY_EVIDENCE, 'stack_sentence': CW_STACK_SENTENCE,
+    published = law['kind'] == 'published'
+    flags = [CW_FLAG_BESIDE, wr.FLAG_STACK_PUBLISHED if published else CW_FLAG_STACK]
+    base = {'provenance': cw['provenance'], 'radial_law': law,
+            'used_by_the_evidence': CW_USED_BY_EVIDENCE,
+            'stack_sentence': CW_PUBLISHED_SENTENCE if published else CW_STACK_SENTENCE,
             'lanes': lanes, 'lane_profile_basis': basis,
             'laps_per_layer': res['laps_per_layer'], 'layers': cw['layers'],
             'layers_requested': res['layers_requested'], 'layers_used': res['layers_used'],
@@ -5595,6 +5640,18 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         return dict(base, status='SOLVE_FAILED', reason=res.get('reason'),
                     layers_wound=res['layers_wound'], flags=flags)
     wl = res['lanes']
+    if published:
+        stack_law = _cw_stack_law(law, law_origin, wl, h0)
+        if law_origin == 'default' and stack_law['outside_measured_pressures']:
+            # never applied silently outside its range (SPEC29 A1): the default is withdrawn
+            return dict(not_assessable(
+                'width_model.coil_winding has no radial_law and the one published stack law '
+                'is the default only inside its measured pressures (0.4 to 3.8 MPa); this coil '
+                f'reaches a peak pressure of {stack_law["peak_pressure_pa"] / 1e6:.3g} MPa. '
+                'Choose the law by name to use it outside that range, or enter another '
+                '(a press test on a stack of 50 to 200 laps of the oily foil gives K1 and K2).'),
+                stack_law=stack_law, flags=[CW_FLAG_BESIDE])
+        flags += stack_law['flags']
     nl = res['laps_per_layer']
     nlayers = len(wl[0].wound_on)
     pick = sorted({int(round(k * (nlayers - 1) / (CW_MAX_RADII - 1)))
@@ -5648,7 +5705,7 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         thicknesses_m=[x['thickness_m'] for x in lanes], widths_m=[x['width_m'] for x in lanes],
         length_excess=[1e-5 * x['length_excess_i_units'] for x in lanes],
         winding_tension_pa=tw, hoop_modulus_pa=E,
-        poisson_ratio=wr_poisson(), yield_stress_pa=sy, radial_law=cw['radial_law'],
+        poisson_ratio=wr_poisson(), yield_stress_pa=sy, radial_law=law,
         core_stiffness_pa=cw['core_stiffness_pa'], layers=cw['layers'],
         air_gap_m=cw['air_gap_m'], tension_taper=taper, allocation_radius=other,
         air_gap_of=gap_of)
@@ -5784,10 +5841,52 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         _cw_deflector(case, w, cw, h0, u_exit, visc, extra)
     except SECTION_ERRORS as exc:
         extra['deflector_roll'] = failed('deflector_roll', exc)
+    if published:
+        extra['stack_law'] = stack_law
     return dict(base, status=CW_STATUS, radius_m=mean_r, wound_on_tension_pa=wound,
                 hoop_stress_pa=hoop, pressure_pa=press, plastic_strain=plast,
                 per_lane=per_lane, after_unwinding=after, beside_linear_criterion=beside,
                 allocation_sensitivity=allocation_sensitivity, **extra, flags=flags)
+
+
+def _cw_stack_law(law, origin, wound_lanes, exit_thickness_m):
+    """SPEC29 package 5: the published stack law as used, with the pressures the coil reaches
+    against the law's measured range and the gauge against its band. The peak pressure decides
+    "outside" (the outermost laps of every coil are below the range; their share is given)."""
+    from . import wound_roll as wr
+    rec = wr.published_law_record(law['name'])
+    lo, hi = rec['pressure_range_pa']
+    peak = max(max(-v for v in ln.radial_stress) for ln in wound_lanes)
+    below = total = 0.0
+    for ln in wound_lanes:
+        for k in range(len(ln.wound_on)):
+            length = 0.5 * (ln.r[k] + ln.r[k + 1])
+            p = -0.5 * (ln.radial_stress[k] + ln.radial_stress[k + 1])
+            total += length
+            below += length if p < lo else 0.0
+    g_lo, g_hi = wr.PUBLISHED_LAW_GAUGE_BAND_M
+    outside = peak > hi or peak < lo
+    other_gauge = not g_lo - 1e-12 <= exit_thickness_m <= g_hi + 1e-12
+    flags = []
+    if outside:
+        flags.append(wr.FLAG_STACK_OUTSIDE_PRESSURES)
+    if other_gauge:
+        flags.append(wr.FLAG_STACK_OTHER_GAUGE)
+    words = [f'Stack law: {rec["name"]} ({CW_LAW_ORIGIN_WORDS[origin]}); {rec["mark"]}.',
+             f'Peak pressure in the coil {peak / 1e6:.3g} MPa '
+             + ('(inside' if not outside else '(outside') + ' the measured 0.4 to 3.8 MPa); '
+             f'{below / total:.0%} of the wound length lies below 0.4 MPa ({CW_BELOW_RANGE_WORDS}).']
+    if other_gauge:
+        words.append(f'The strip is {exit_thickness_m * 1e6:.3g} µm, outside the 9 to 20 µm '
+                     'band around the measured 13 µm: ' + rec['other_gauges'] + '.')
+    return {'law': rec, 'origin': origin, 'origin_words': CW_LAW_ORIGIN_WORDS[origin],
+            'gauge_band_m': list(wr.PUBLISHED_LAW_GAUGE_BAND_M),
+            'strip_exit_gauge_m': exit_thickness_m, 'other_gauge': other_gauge,
+            'peak_pressure_pa': peak, 'outside_measured_pressures': outside,
+            'wound_length_share_below_range': below / total,
+            'flags': flags, 'flag_sentences': {f: wr.STACK_LAW_FLAGS[f]
+                                               for f in [wr.FLAG_STACK_PUBLISHED] + flags},
+            'sentence': ' '.join(words)}
 
 
 def _cw_air_entrainment(coil, h0, u_exit, visc, with_nip):

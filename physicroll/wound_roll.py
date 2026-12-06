@@ -20,12 +20,17 @@ lap carry a ``d``.
 - After a lap ``sigma_r += y``; the hoop stress of every lap below ``+= y + r*y'``; radial
   displacement ``u = r*((y + r*y') - nu*y)/E_t``, accumulated per node.
 
-Radial stack laws (EACH NEEDS AN INPUT; there is NO default): no radial stack stiffness of
-wound aluminium foil (oily, with entrained air) is published. Measure it with a press test on a
-stack of 50 to 200 laps of the oily foil: pressure against strain gives ``K1`` and ``K2`` of the
-Pfeiffer form. ``'constant'``: ``E_r``; ``'ratio_of_hoop_modulus'``: ``E_r = E_t/ratio``
-(context only: "about two orders of magnitude softer than the bulk" for metal coils [SS-S40 VP,
-a retelling]); ``'pfeiffer'``: ``E_r = K2*(P + K1)`` [SS-S42 EX].
+Radial stack laws (EACH NEEDS AN INPUT in this module; there is NO default here): one radial
+stack stiffness of wound aluminium foil is published, for one gauge (13 µm oily 8079, on
+loading, 0.4 to 3.8 MPa [L2-OND20 FT, Fig. 7 digitised by script, SPEC29 N.R1]); it is the
+named law ``{'kind': 'published', 'name': 'ond20_8079_13um_loading'}`` (``PUBLISHED_STACK_LAWS``,
+SPEC29 package 5). The engine (``band_width.coil_winding_section``) uses it as the default only
+near that gauge and inside that pressure range; this module never fills it in. For any other
+foil measure the law with a press test on a stack of 50 to 200 laps of the oily foil: pressure
+against strain gives ``K1`` and ``K2`` of the Pfeiffer form. ``'constant'``: ``E_r``;
+``'ratio_of_hoop_modulus'``: ``E_r = E_t/ratio`` (context only: "about two orders of magnitude
+softer than the bulk" for metal coils [SS-S40 VP, a retelling]); ``'pfeiffer'``:
+``E_r = K2*(P + K1)`` [SS-S42 EX] (``P`` and ``K1`` in Pa, ``K2`` without unit).
 
 Air layer [D: isothermal gas law and springs in series; the idea is in SS-S49 EX, SS-S50 AB]: an
 air gap ``g0`` per lap at ambient pressure ``P_a`` thins to ``g(P) = g0*P_a/(P + P_a)`` with the
@@ -55,18 +60,70 @@ typed). An UPPER BOUND: smooth, wide, impermeable web, no side leakage, no rough
 import math
 
 STATUS = 'UNVALIDATED_WOUND_ROLL_ACCRETION_MODEL'
-RADIAL_LAWS = ('constant', 'ratio_of_hoop_modulus', 'pfeiffer')
+RADIAL_LAWS = ('constant', 'ratio_of_hoop_modulus', 'pfeiffer', 'published')
 AMBIENT_PRESSURE_PA = 101325.0
 AIR_VISCOSITY_PA_S = 1.8e-5          # [M: textbook value, not in the reports]
 FLAG_HOOP_COMPRESSION = 'INNER_LAPS_IN_HOOP_COMPRESSION'
 FLAG_LUMPED = 'LUMPED_LAYERS_FIRST_ORDER'
+# an entered law of the kinds 'constant', 'ratio_of_hoop_modulus', 'pfeiffer' (the flag's name
+# is kept; since SPEC29 package 5 it reads "a law you entered; one published law exists for
+# 13 µm foil")
 FLAG_STACK_LAW = 'RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND'
 STACK_LAW_REQUIRED = (
-    'radial_law is required and has no default: no radial stack stiffness of wound aluminium '
-    'foil is published. Measure it with a press test on a stack of 50 to 200 laps of the oily '
-    'foil (pressure against strain gives K1 and K2 of {"kind": "pfeiffer", "k1_pa", "k2"}), or '
-    'enter {"kind": "constant", "radial_modulus_pa"} or {"kind": "ratio_of_hoop_modulus", '
-    '"ratio"} as a stated assumption.')
+    'radial_law is required here: one radial stack stiffness of wound aluminium foil is '
+    'published, for 13 µm oily 8079 foil on loading from 0.4 to 3.8 MPa ({"kind": "published", '
+    '"name": "ond20_8079_13um_loading"}); for other foil measure it with a press test on a '
+    'stack of 50 to 200 laps of the oily foil (pressure against strain gives K1 and K2 of '
+    '{"kind": "pfeiffer", "k1_pa", "k2"}), or enter {"kind": "constant", "radial_modulus_pa"} '
+    'or {"kind": "ratio_of_hoop_modulus", "ratio"} as a stated assumption.')
+
+# SPEC29 package 5: the one published stack law for wound aluminium foil (L2 G-SH-01; research
+# step N.R1, docs/research/band-screening-2026-11/literature-reread-steps.md section 2). The
+# Pfeiffer form of this module, E_r = K2*(P + K1), P and K1 in Pa, K2 without unit; fitted by
+# relative least squares to the loading branch of the 5.72 mm stack digitised from Fig. 7 of
+# L2-OND20 (69 points, 0.40 to 3.80 MPa; the points are in
+# docs/dev/gap-implementation/prototypes/literature-reread/ond20_fig7_digitised.csv).
+OND20_LAW = 'ond20_8079_13um_loading'
+PUBLISHED_STACK_LAWS = {
+    OND20_LAW: {
+        'form': 'pfeiffer', 'k2': 76.5, 'k1_pa': 0.50e6,
+        'form_words': 'E_r = K2 (P + K1), P and K1 in Pa, K2 without unit',
+        'pressure_range_pa': (0.4e6, 3.8e6),
+        'gauge_m': 13e-6, 'alloy': '8079',
+        'condition': ('oily foil cut from wound coils, with air between the laps; stack of '
+                      '5.72 mm between polished plates, loaded at 0.1 mm/min (loading branch)'),
+        'fit': ('relative least squares on 69 digitised points, 0.40 to 3.80 MPa: rms 2.9 %, '
+                'largest residual 8.7 % (at 0.40 MPa); point uncertainty about ±5 MPa'),
+        'rms_relative': 0.029, 'largest_relative_residual': 0.087,
+        'thicker_stack': ('the 54.2 mm stack of the same paper is 7 to 16 % softer from 1.9 to '
+                          '6.8 MPa (its own fit K2 = 62.2, K1 = 0.81 MPa); the law is not '
+                          'stretched above 3.8 MPa with these constants'),
+        'unloading': ('unloading is 2.4 to 6.4 times stiffer than loading (0.5 to 2.9 MPa); the '
+                      'winding model has no unloading'),
+        'other_gauges': ('one gauge only: the authors say thinner foil gives a softer stack and '
+                         'give no law for it'),
+        'source': 'L2-OND20', 'read_level': 'FT',
+        'read_note': 'Fig. 7 digitised by script from the embedded image (SPEC29 N.R1)',
+        'mark': 'one measured law, one gauge',
+    },
+}
+# the gauge band in which the named law is the default of the engine ("near 13 µm") [D,
+# SPEC29: analyst choice: the 9 to 20 µm of the package 5 text]
+PUBLISHED_LAW_GAUGE_BAND_M = (9e-6, 20e-6)
+FLAG_STACK_PUBLISHED = 'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE'
+FLAG_STACK_OUTSIDE_PRESSURES = 'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES'
+FLAG_STACK_OTHER_GAUGE = 'RADIAL_STACK_LAW_OTHER_GAUGE'
+# flags written inside width.coil_winding (never into a result's top-level flag list: the
+# guided app does not translate them yet, SPEC29 package 19)
+STACK_LAW_FLAGS = {
+    FLAG_STACK_PUBLISHED: ('The coil stack follows the one published stack law for wound '
+                           'aluminium foil (13 µm oily 8079, on loading, 0.4 to 3.8 MPa): one '
+                           'measured law, one gauge.'),
+    FLAG_STACK_OUTSIDE_PRESSURES: ('The coil reaches pressures outside the 0.4 to 3.8 MPa at '
+                                   'which the published stack law was measured.'),
+    FLAG_STACK_OTHER_GAUGE: ('The strip gauge is outside 9 to 20 µm; the published stack law '
+                             'was measured on 13 µm foil only.'),
+}
 BASIS = ('[D, re-derived in SPEC19] axisymmetric accretion: r^2*y\'\' + 3*r*y\' - (E_t/E_r - 1)*y '
          '= 0 per added layer, y(s) = -T_w*n_l*h/s, core r_c*y\' = y*(E_t/E_c - 1 + nu); laps '
          'lumped into layers (first order in the layer thickness)')
@@ -74,8 +131,8 @@ LIMITATIONS = (
     'Elastic laps (the lane model of package 10 adds a plastic strain).',
     'Plane model per lane: no axial stress, no coupling across the width in this module.',
     'No interlayer slip; no telescoping or V-buckle margin.',
-    'The radial stack law is supplied: no measured value for oily aluminium foil exists; the '
-    'result depends on it strongly.',
+    'The radial stack law is supplied or is the one published law (13 µm oily 8079 foil, '
+    'loading, 0.4 to 3.8 MPa); the result depends on it strongly.',
     'Laps are lumped into layers: first order in the layer thickness.',
     'No thermal or creep term; the air gap enters the radial stiffness only, not the radius.',
 )
@@ -100,6 +157,13 @@ def validate_radial_law(law):
     if not isinstance(law, dict) or law.get('kind') not in RADIAL_LAWS:
         raise ValueError(STACK_LAW_REQUIRED)
     k = law['kind']
+    if k == 'published':
+        if set(law) != {'kind', 'name'}:
+            raise ValueError('radial_law published needs name only')
+        if law['name'] not in PUBLISHED_STACK_LAWS:
+            raise ValueError(f'radial_law published: name must be one of '
+                             f'{sorted(PUBLISHED_STACK_LAWS)}')
+        return {'kind': k, 'name': law['name']}
     if k == 'constant':
         if set(law) != {'kind', 'radial_modulus_pa'}:
             raise ValueError('radial_law constant needs radial_modulus_pa only')
@@ -116,6 +180,17 @@ def validate_radial_law(law):
             'k2': _num('radial_law.k2', law['k2'], positive=True, hi=1e4)}
 
 
+def stack_law_flag(law):
+    """The flag of a validated law on every result: the published law's, else the entered law's."""
+    return FLAG_STACK_PUBLISHED if law['kind'] == 'published' else FLAG_STACK_LAW
+
+
+def published_law_record(name):
+    """The named law as a JSON-safe record (constants, units, range, conditions, source)."""
+    pub = PUBLISHED_STACK_LAWS[name]
+    return dict(pub, name=name, pressure_range_pa=list(pub['pressure_range_pa']))
+
+
 def radial_modulus_pa(law, pressure_pa, *, hoop_modulus_pa, thickness_m=None,
                       air_gap_m=0.0) -> float:
     """Radial stack modulus at the pressure present, with the air layer in series."""
@@ -125,6 +200,9 @@ def radial_modulus_pa(law, pressure_pa, *, hoop_modulus_pa, thickness_m=None,
         er = law['radial_modulus_pa']
     elif law['kind'] == 'ratio_of_hoop_modulus':
         er = hoop_modulus_pa / law['ratio']
+    elif law['kind'] == 'published':
+        pub = PUBLISHED_STACK_LAWS[law['name']]
+        er = pub['k2'] * (p + pub['k1_pa'])
     else:
         er = law['k2'] * (p + law['k1_pa'])
     if air_gap_m:
@@ -317,9 +395,9 @@ def wind_uniform(*, core_radius_m, outer_radius_m, thickness_m, winding_tension_
             lane.add_layer(t)
     except ArithmeticError as exc:
         return dict(base, status='SOLVE_FAILED', reason=str(exc), layers_wound=len(lane.wound_on),
-                    flags=[FLAG_STACK_LAW, FLAG_LUMPED])
+                    flags=[stack_law_flag(lane.law), FLAG_LUMPED])
     mids = [0.5 * (a + b) for a, b in zip(lane.r, lane.r[1:])]
-    flags = [FLAG_STACK_LAW, FLAG_LUMPED]
+    flags = [stack_law_flag(lane.law), FLAG_LUMPED]
     if min(lane.hoop_stress) < 0:
         flags.append(FLAG_HOOP_COMPRESSION)
     return dict(base, node_radius_m=list(lane.r), radial_stress_pa=list(lane.radial_stress),
@@ -493,7 +571,7 @@ def wind_lanes(*, core_radius_m, outer_radius_m, thicknesses_m, widths_m, length
             rows.append({'layer': k + 1, 'laps': (k + 1) * nl, 'relaxation_radius_m': s0})
     except (ArithmeticError, ValueError) as exc:     # a solve or allocation that fails
         status, reason = 'SOLVE_FAILED', str(exc)
-    flags = [FLAG_STACK_LAW, FLAG_LUMPED]
+    flags = [stack_law_flag(law), FLAG_LUMPED]
     out = {'status': status, 'laps_per_layer': nl, 'layers_wound': len(rows), 'layers': layers,
            'layers_requested': layers, 'layers_used': used,
            'lanes': lanes, 'radial_law': law, 'basis': BASIS, 'allocation_basis': ALLOCATION_BASIS,

@@ -297,6 +297,11 @@ BLOCK_FLAG_REGISTER = {
     # an entered layout); SPEC29 package 19 moves them into the app's table
     'SPRAY_LAYOUT_ENTERED': INFORMATIONAL,
     'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS': ('L-HEAT-19',),
+    # SPEC29 package 5: inside width.coil_winding (the published stack law); SPEC29 package 19
+    # moves them into the app's table
+    'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE': ('L-COIL-09',),
+    'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES': ('L-COIL-09',),
+    'RADIAL_STACK_LAW_OTHER_GAUGE': ('L-COIL-09',),
 }
 
 # SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
@@ -368,7 +373,8 @@ def render_flag_index():
     from .band_plain import FLAGS
     from .thin_gauge import FLAGS as THIN_FLAGS
     from .spray_rows import LAYOUT_FLAGS
-    BLOCK_FLAGS = dict(THIN_FLAGS, **LAYOUT_FLAGS)
+    from .wound_roll import STACK_LAW_FLAGS
+    BLOCK_FLAGS = dict(THIN_FLAGS, **LAYOUT_FLAGS, **STACK_LAW_FLAGS)
     L = ['| flag | what it says | register row |', '|---|---|---|']
     for flag in sorted(set(FLAGS) | set(BLOCK_FLAG_REGISTER)):
         if flag in FLAGS:

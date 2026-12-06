@@ -2720,7 +2720,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `foil_gauge_control` (`gap_mode` required: `"constant_force"`, `"position"` or `"supplied_modulus"` with `effective_mill_modulus_n_m`; `kiss_stiffness_n_m`; `gauge_distance_m`, `gauge_time_constant_s` (or from `measurement.thickness_gauge`), `tension_loop_bandwidth_hz`, `tension_trim_limit_fraction` required; `integral_crossover_rad_s`, `smith_predictor`, `speed.ramp_limit_m_s2`; `provenance` required) | foil gauge control by speed and entry tension beside the gaugemeter section: sensitivities at constant force and constant tension and the tool's own loop (section 9.5) | –, N/m, m, s, Hz, –, rad/s, m/s² | the distance from the roll gap to the thickness gauge and its response time; the tension loop's bandwidth and how far the entry tension may be trimmed (controller documentation); the speed ramp limit; the roll-to-roll stiffness is not known (Phase 3) |
 | `width_model.span_alignment` (`entry_span`, `exit_span`: each null or `misalignment_m_per_m` 0 to 0.1, `taper_radius_difference_m` 0 to 1e-3, `roller_radius_m` (default `deflector_roll_radius_m`), `roller` {`outer_diameter_m`, `wall_thickness_m`, `face_length_m`, `youngs_modulus_pa`, `wrap_angle_rad`}; `provenance` required) | the lateral stress that roller misalignment and taper put into the span, for the trough and roller-wrinkle screens; the roller deflection as beam quantities only (section 7.2) | m/m (a survey reading of 0.5 mm/m is 0.0005), m, Pa, rad | roller alignment survey in mm per metre (laser tracker or optical survey of the deflector, idler and coiler rollers); taper from the roller grinding report (radius difference across the strip width) |
 | `width_model.coil_winding.ironing_roll` (`load_per_width_n_m`, `traction_coefficient`), `.air` (`mode`, `viscosity_pa_s`); `width_model.deflector_roll_roughness_rq_m`; `width_model.coil_thermal` (`surface_htc_w_m2k`, `ambient_temperature_k`, `strip_conductivity_w_mk`, `gap_medium`, `interlayer_gap_m`, `hold_times_s`, `provenance`) | the ironing roll and air in the coil (the two bounds of the nip effect), traction on the deflector roll, and the coil temperature after winding against the published coil limits (section 7.15) | N/m, –, m, W/m2K, K, W/mK, m, s | ironing-roll load from the coiler set-up; coil surface temperature against time with a contact probe after winding; the traction coefficient and the surface coefficient are assumptions unless measured |
-| `width_model.coil_winding` (`radial_law` required, `provenance` required; `core_stiffness_pa`, `lane_width_m`, `layers`, `tension_taper`, `thickness_profile`, `include_length_profile`, `air_gap_m`, `allocation_radius`) | the coil wound lane by lane beside the present criterion (section 7.15) | Pa, m, – | the stack law from a press test on 50 to 200 laps of the oily foil (pressure against strain); winding tension and taper from the coiler set-up; no stack value for aluminium foil is published |
+| `width_model.coil_winding` (`radial_law`: required except for a strip of 9 to 20 µm, where the one published law of 13 µm foil is the default inside its measured pressures, SPEC29 package 5; `provenance` required; `core_stiffness_pa`, `lane_width_m`, `layers`, `tension_taper`, `thickness_profile`, `include_length_profile`, `air_gap_m`, `allocation_radius`) | the coil wound lane by lane beside the present criterion (section 7.15) | Pa, m, – | the stack law from a press test on 50 to 200 laps of the oily foil (pressure against strain); winding tension and taper from the coiler set-up; one stack law for aluminium foil is published (13 µm 8079, loading, 0.4 to 3.8 MPa), `{"kind": "published", "name": "ond20_8079_13um_loading"}` |
 | `width_model.spray_header.footprint_profile` (`"tophat"` default / `"parabolic"`), `footprint_width_m` (null = geometric), `htc_flow_exponent` (0.5 to 1.0, default 1) | SPEC22 opt-in header options: the fan profile (parabolic is a stand-in, no measured profile is published), the pattern width along the barrel as built, how cooling follows flow (section 7.1) | –, m, – | nozzle data sheet: the catalogue spray width at your standoff; leave the profile and the exponent at their defaults unless a pressure-film print or a measurement says otherwise |
 | `width_model.spray_header`, `coolant_temperature_k`, `roll_heat_fraction_per_roll`, `numerics`, `rolls_carrying_stripe`, `shape_disturbing_coefficient`, `heredity_coefficient`, `cooling_zone_pitch_m`, `strip_centre_m` | spray header and cooling zones of the roll thermal model, coolant temperature, heat share into each roll, numerics | m, W/(m² K), K, – | spray header drawing, coolant system data; flatness-controller zone map; the spray coefficient can be fitted to a roll temperature scan or camber with `--calibrate-spray` (section 7.1) |
 | `width_model.coil`, `width_model.deflector_roll_radius_m`, `width_model.grinding` | coil inner and outer radius, winding tension and compaction; deflector (or ironing) roll radius; grinder traverse | m, Pa, m/s, Hz | winder data, line drawing, roll-grinder settings |
@@ -5088,12 +5088,27 @@ nu*d_sigma_t/E_t`:
 `sigma_r += y`, the hoop stress of every lap below `+= y + r*y'`, the radial displacement
 `u = r*((y + r*y') - nu*y)/E_t` accumulates per node.
 
-**The radial stack law is an input, and no value exists for aluminium foil.** `radial_law` is
-required (no default): `constant` (`E_r`), `ratio_of_hoop_modulus` (`E_r = E_t/ratio`; context
+**The radial stack law: one published law, one gauge (SPEC29 package 5).** One radial stack
+stiffness of wound aluminium foil is published and is in the tool as the named law
+`{"kind": "published", "name": "ond20_8079_13um_loading"}` (`wound_roll.PUBLISHED_STACK_LAWS`):
+the Pfeiffer form `E_r = K2*(P + K1)` with `K2 = 76.5` (no unit) and `K1 = 0.50 MPa`
+(`k1_pa` 500 000), `P` in Pa, fitted by relative least squares to the loading branch of a 5.72 mm
+stack of 13 µm 8079 foil, oily, cut from wound coils, from 0.4 to 3.8 MPa (69 points digitised
+by script from Fig. 7; relative rms 2.9 %, largest residual 8.7 % at 0.4 MPa) [L2-OND20 FT;
+SPEC29 N.R1, `docs/research/band-screening-2026-11/literature-reread-steps.md` section 2]. It is
+one measured law, one gauge: the authors say thinner foil gives a softer stack and give no law;
+the 54 mm stack of the same foil is 7 to 16 % softer from 1.9 to 6.8 MPa, so the law is not
+stretched above 3.8 MPa with these constants; unloading is 2.4 to 6.4 times stiffer and the
+winding model has no unloading. In this module every law is an input (no default). In the
+engine's section (second part below) the named law is the default when no `radial_law` is
+entered, only for a strip exit of 9 to 20 µm `[D, SPEC29: analyst choice]` and only while the
+coil's peak pressure stays inside 0.4 to 3.8 MPa; otherwise the default is withdrawn (not
+assessable, with the peak pressure) and the law can still be chosen by name. The other laws
+stay inputs: `constant` (`E_r`), `ratio_of_hoop_modulus` (`E_r = E_t/ratio`; context
 only: "about two orders of magnitude softer than the bulk" for metal coils [SS-S40 VP, a
-retelling]) or `pfeiffer` (`E_r = K2*(P + K1)` [SS-S42 EX]). What to measure: a press test on a
-stack of 50 to 200 laps of the oily foil; pressure against strain gives `K1` and `K2`. The
-validation message says so. No demo or scenario carries a stack law. The planner's lane model
+retelling]) or `pfeiffer` (`E_r = K2*(P + K1)` [SS-S42 EX]). What to measure for another foil:
+a press test on a stack of 50 to 200 laps of the oily foil; pressure against strain gives `K1`
+and `K2`. The validation message says so. No demo or scenario carries a stack law. The planner's lane model
 (package 10, SPEC19 finding 5) shows why this matters: one 0.1 um thicker lane gives a radius
 difference of 0.77 of laps x thickness difference with an isotropic stack, 0.12 with
 `E_r = E_t/100` and 0.02 with an assumed Pfeiffer stack (`K2` 30): the project's constant 0.5
@@ -5107,7 +5122,9 @@ a committed artifact]`. The sign of the build-up therefore depends on the stack 
 its size; the lane model's verdicts are reported beside the linear criterion and move no score.
 The effective compaction
 factor of a given stack is reported by the lane model (package 10), not by this single-lane
-module. Flag (on every result) `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND`.
+module. Flag (on every result) `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND` for an
+entered law of the three input kinds (it now reads "a law you entered; one published law exists
+for 13 µm foil"), `RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE` for the published law.
 
 **Air layer** `[D: isothermal gas law and springs in series; the idea in SS-S49 EX, SS-S50 AB]`:
 an air gap `g0` per lap at 101325 Pa thins to `g(P) = g0*P_a/(P + P_a)` with modulus `P + P_a`;
@@ -5145,9 +5162,10 @@ supplied; lumped layers; no thermal or creep term.
 `width_model.coil_winding` (needs `width_model.coil`; null = none) the result gains
 `width.coil_winding`: the exit profile of the case pass wound lane by lane, BESIDE the present
 linear criterion (`coil_ridge_buildup` with its compaction factor), which the coil verdicts, the
-ridge hypothesis and every score keep using. Keys: `radial_law` (REQUIRED, the three laws of the
-first part; the message says that no stack stiffness for aluminium foil is published and how to
-measure one), `core_stiffness_pa` (null = rigid), `lane_width_m` (default the shapemeter zone
+ridge hypothesis and every score keep using. Keys: `radial_law` (the laws of the first part;
+absent, the published law is the default for a strip exit of 9 to 20 µm, as below; at any other
+gauge it is required and the message says how to measure one and that the published law may be
+chosen by name), `core_stiffness_pa` (null = rigid), `lane_width_m` (default the shapemeter zone
 width, else 0.05 m [D]), `layers` (20 to 400, default 150; a coil with fewer laps than that is
 wound in one layer per whole lap, `floor(laps)`, the fractional lap shared among them, so the
 undeformed outer radius is always the entered one: `layers_requested`, `layers_used`), `tension_taper`,
@@ -5155,6 +5173,22 @@ undeformed outer radius is always the entered one: `layers_requested`, `layers_u
 `air_gap_m` (0), `allocation_radius` (`mid_layer`, the specification; `layer_top` reproduces the
 planner's prototype [D, analyst choice]) and `provenance`. No committed demo carries a stack
 law.
+
+With the published law (default or chosen by name) the section carries `stack_law`: the law as
+entered in the tool (form, `K2`, `K1`, units, pressure range, gauge, alloy, condition, fit,
+source and read level, the mark "one measured law, one gauge"), where it came from (`origin`:
+`default` or `entered_by_name`), the coil's peak pressure against 0.4 to 3.8 MPa, the share of
+the wound length below 0.4 MPa (the outermost laps of every coil; there the law is extrapolated
+to its intercept, 38 MPa), the strip gauge against 9 to 20 µm, and the sentence; the flags
+`RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE`, `RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES` (peak
+pressure outside the range) and `RADIAL_STACK_LAW_OTHER_GAUGE` (chosen by name outside 9 to
+20 µm) stay inside the section (the guided app does not translate them yet). The `stack_sentence`
+of the report names the law and its limits. A default whose coil leaves the measured range is
+withdrawn: the section reads `NOT_ASSESSABLE` with the peak pressure and keeps `stack_law`. A
+probe (rigid core 0.1 m, outer radius 0.3 m, 13 µm, 40 layers): the peak pressure is 3.2 MPa at a
+winding tension of 10 MPa (the default applies; 55 % of the wound length below 0.4 MPa), 7.7 MPa
+at 30 MPa and 16 MPa at 60 MPa (the default is withdrawn) `[run, SPEC29 package 5, not a mill
+value]`: at usual winding tensions the coil leaves the measured range.
 
 Lanes: equal lanes across the strip (the last one shortened, at least four); per lane the exit
 thickness plus the lane mean of `width.shape.steady.local_thickness_change_m` (with feedback)
