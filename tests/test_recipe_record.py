@@ -246,6 +246,58 @@ class NewCellsTest(unittest.TestCase):
         self.assertIn('stop_time_s', c0['reason'])
 
 
+class SlowDownTest(unittest.TestCase):
+    """The slow-down screw schedule ends at the timeline's tail speed, which is entered apart
+    from the thread speed the speed grid starts at."""
+
+    def schedule(self, tail=None):
+        res = D['result']
+        if tail is not None:
+            res = copy.deepcopy(res)
+            res['setup_check']['along_coil']['passes'][F2]['timeline']['tail_speed_m_s'] = tail
+        c = cells_of(build(result=res, stop_time_s=75.0)[1])['ramp_down.screw_schedule']
+        speeds = {e: [p['exit_speed_m_s'] for p in x['points']] for e, x in c['by_end'].items()
+                  if x['status'] == 'COMPUTED'}
+        return c, speeds
+
+    def check_plain(self, c):
+        from physicroll import band_plain as bpl
+        for t in (c['sentence'], bpl.rc_plain(c['sentence'])):
+            self.assertIsNone(BAD.search(KEY.sub('', t)), t)
+            self.assertNotIn('tail_speed', t)
+
+    def test_tail_equal_to_thread_leaves_the_cell_as_it_was(self):
+        tl = D['result']['setup_check']['along_coil']['passes'][F2]['timeline']
+        self.assertEqual(tl['tail_speed_m_s'], tl['thread_speed_m_s'])
+        c = cells_of(D['stop'][1])['ramp_down.screw_schedule']
+        self.assertEqual(self.schedule(tl['thread_speed_m_s'])[0], c)
+        self.assertEqual(c['reason'], 'quasi-static: a state has no memory, so slowing down '
+                                      'passes the speed-up states in reverse order')
+        grid = D['result']['setup_check']['along_coil']['passes'][F2]['speed_states'][
+            'speeds_m_s']
+        self.assertEqual(self.schedule()[1][HELD], grid[::-1])
+
+    def test_tail_above_thread_lists_the_states_down_to_it(self):
+        c, speeds = self.schedule(1.0)          # thread speed 0.3 m/s, grid 0.3, 1, 2, ...
+        self.assertEqual(speeds[HELD], [10.0, 8.0, 6.0, 4.0, 2.0, 1.0])
+        self.assertIn('the slow-down ends at the tail speed of 1 m/s', c['reason'])
+        self.assertIn('ends at the tail speed of 1 m/s', c['sentence'])
+        self.check_plain(c)
+        # between grid speeds: the states at or above it
+        c, speeds = self.schedule(1.5)
+        self.assertEqual(speeds[HELD], [10.0, 8.0, 6.0, 4.0, 2.0])
+        self.assertIn('ends at the tail speed of 1.5 m/s', c['sentence'])
+
+    def test_tail_below_thread_says_no_state_is_computed(self):
+        c, speeds = self.schedule(0.15)
+        grid = D['result']['setup_check']['along_coil']['passes'][F2]['speed_states'][
+            'speeds_m_s']
+        self.assertEqual(speeds[HELD], grid[::-1])          # the list kept, nothing invented
+        self.assertIn('the slow-down ends at the tail speed of 0.15 m/s, below the thread '
+                      'speed of 0.3 m/s: no state is computed between the two', c['sentence'])
+        self.check_plain(c)
+
+
 class EndsTest(unittest.TestCase):
     def test_refused_end_named_never_filled(self):
         cells = cells_of(D['stop'][1])

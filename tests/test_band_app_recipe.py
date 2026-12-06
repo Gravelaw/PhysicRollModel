@@ -218,6 +218,34 @@ class AnswersTest(unittest.TestCase):
         self.assertEqual(err['question'], 'recipe_stock')
         self.assertIn('needs the stock gauge', err['text'])
 
+    def test_clearing_a_choice_gives_the_search_its_default(self):
+        """A cleared choice leaves the search's own default: split and reel_range are left out
+        (the search refuses null for them), max_reduction stays null (read as 0.60)."""
+        base = json.loads(SCENARIO.read_text(encoding='utf-8'))
+        base['setup_check']['recipe'].update(max_reduction=0.5, split='largest_smallest_margin',
+                                             reel_range='report_minimum')
+        p = bpl.file_preset(base)
+        chosen = setup_answers(p)['values']
+        defaults = {'recipe_max_reduction': None,
+                    'recipe_split': 'equal_reductions_else_margin',
+                    'recipe_reel_range': 'move_tension'}
+        for qid, key in bpl.RECIPE_CHOOSE_KEYS:
+            with self.subTest(cleared=qid):
+                self.assertNotEqual(chosen[qid], defaults[qid])
+                c = bpl.case_from_answers(setup_answers(p, **{qid: None}), p)
+                rc = c['setup_check']['recipe']
+                if key == 'max_reduction':
+                    self.assertIsNone(rc[key])
+                else:
+                    self.assertNotIn(key, rc)
+                v = bd.validate_case(copy.deepcopy(c))
+                self.assertEqual(bpl.answers_from_case(v)['values'][qid], defaults[qid])
+                # the other two choices are kept as entered
+                for other, _ in bpl.RECIPE_CHOOSE_KEYS:
+                    if other != qid:
+                        self.assertEqual(bpl.answers_from_case(v)['values'][other],
+                                         chosen[other])
+
     def test_a_doubled_product_asks_for_the_route(self):
         """A2: the doubled pass is not modelled; its gauge comes from the passes entered."""
         p = preset('foil_mill')

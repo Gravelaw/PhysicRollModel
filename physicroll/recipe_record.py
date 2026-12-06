@@ -1601,8 +1601,24 @@ def _schedule_cell(ctx, spec_id, reverse=False):
     if ctx.gates['speed_states']:
         return _gated(spec_id, ctx.gates['speed_states'])
     speeds = list(ctx.ss.get('speeds_m_s') or [])
+    reason = ('quasi-static: a state has no memory, so slowing down passes the speed-up states '
+              'in reverse order' if reverse else 'quasi-static: as if steady at each speed')
     if reverse:
         speeds = speeds[::-1]
+        # the slow-down ends at the timeline's tail speed, entered apart from the thread speed
+        # the grid starts at: only the states down to it, and where none is computed, said so
+        u_t = ctx.tl.get('tail_speed_m_s')
+        if speeds and isinstance(u_t, (int, float)) and \
+                not math.isclose(u_t, speeds[-1], rel_tol=1e-9, abs_tol=1e-12):
+            if u_t > speeds[-1]:
+                speeds = [u for u in speeds if u >= u_t or math.isclose(
+                    u, u_t, rel_tol=1e-9, abs_tol=1e-12)]
+                reason += (f'; the slow-down ends at the tail speed of {_q(u_t, "m/s")}, so the '
+                           'states below it are not listed')
+            else:
+                reason += (f'; the slow-down ends at the tail speed of {_q(u_t, "m/s")}, below '
+                           f'the thread speed of {_q(speeds[-1], "m/s")}: no state is computed '
+                           'between the two')
     by = {}
     for e in ctx.ss.get('ends') or []:
         pts = []
@@ -1630,9 +1646,7 @@ def _schedule_cell(ctx, spec_id, reverse=False):
                      source=f'{ctx.path["speed_states"]}.states.<end>[every speed]'
                             '.held_gauge.screw_move_m',
                      limit_words='no screw stroke limit is an input, so no margin',
-                     reason=('quasi-static: a state has no memory, so slowing down passes the '
-                             'speed-up states in reverse order' if reverse else
-                             'quasi-static: as if steady at each speed'))
+                     reason=reason)
     c['spread'] = None
     return c
 

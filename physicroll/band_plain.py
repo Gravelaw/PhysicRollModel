@@ -3395,8 +3395,12 @@ def _recipe_tidy(case, base, values, origins):
     for qid, key in RECIPE_CHOOSE_KEYS:
         v = values.get(qid)
         if v is None:
-            if key in rc:
-                rc[key] = None                  # the search's own default
+            # the search's own default: max_reduction null reads 0.60 (and the validated case
+            # keeps it so); split and reel_range take theirs only when absent, null is refused
+            if key != 'max_reduction':
+                rc.pop(key, None)
+            elif key in rc:
+                rc[key] = None
         else:
             rc[key] = answer_to_si(RECIPE_QUESTION_BY_ID[qid], v)
     blocking = [key for qid, key in RECIPE_BLOCKING if values.get(qid) is True]
