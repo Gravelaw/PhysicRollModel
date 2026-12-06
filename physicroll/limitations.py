@@ -310,6 +310,8 @@ BLOCK_FLAG_REGISTER = {
     'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': ('L-THIN-05',),
     # SPEC29 package 14: inside setup_check.doubled_pass (its rules and flags), a mark only
     'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE': ('L-THIN-07',),
+    # SPEC29 package 16: inside process.flow_stress (an entered partial anneal only)
+    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS': ('L-MAT-04',),
 }
 
 # SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
@@ -382,9 +384,10 @@ def render_flag_index():
     from .thin_gauge import (FLAGS as THIN_FLAGS, ONE_STRIP_FLAGS, THIN_PASS_FLAGS,
                              DOUBLED_RULE_FLAGS)
     from .spray_rows import LAYOUT_FLAGS
+    from .bite_tribology import ANNEAL_FLAGS
     from .wound_roll import STACK_LAW_FLAGS
     BLOCK_FLAGS = dict(THIN_FLAGS, **LAYOUT_FLAGS, **STACK_LAW_FLAGS, **THIN_PASS_FLAGS,
-                       **ONE_STRIP_FLAGS, **DOUBLED_RULE_FLAGS)
+                       **ONE_STRIP_FLAGS, **DOUBLED_RULE_FLAGS, **ANNEAL_FLAGS)
     L = ['| flag | what it says | register row |', '|---|---|---|']
     for flag in sorted(set(FLAGS) | set(BLOCK_FLAG_REGISTER)):
         if flag in FLAGS:

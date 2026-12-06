@@ -1733,12 +1733,17 @@ def literature_power_law(fit_id):
     return law
 
 
-def schedule_flow_stress(gauges_m, law, *, prior_equivalent_strain=0.0):
+def schedule_flow_stress(gauges_m, law, *, prior_equivalent_strain=0.0, anneals=None):
     """Per-pass equivalent strain and flow stress along a gauge schedule.
 
     ``gauges_m = [h_0, h_1, ..., h_N]`` (strictly decreasing) defines N passes; strain is
     ``eps = prior + (2/sqrt(3))*ln(h_0/h)``. ``law`` is a ``PowerHardeningLaw``, a
     ``VoceHardening`` or a ``TomeVoceHardening``. Rate sensitivity is zero.
+
+    ``anneals`` (SPEC29 package 16; None or empty: the rule above, unchanged): anneal steps
+    ``{after_exit_thickness_m, kind, flow_stress_drop_fraction}`` at gauges of the schedule
+    (``anneal_strains``): a 'full' anneal restarts the strain at zero after that gauge, a
+    'partial' one sets it where the law's flow stress is the entered fraction lower.
     """
     if not isinstance(law, (PowerHardeningLaw, VoceHardening, TomeVoceHardening)):
         raise ValueError('law must be a PowerHardeningLaw, VoceHardening or '
@@ -1754,9 +1759,13 @@ def schedule_flow_stress(gauges_m, law, *, prior_equivalent_strain=0.0):
     prior = _num('prior_equivalent_strain', prior_equivalent_strain, nonnegative=True, hi=100.0)
     k = 2 / math.sqrt(3)
     passes = []
+    annealed = anneal_strains(gauges, law, prior, anneals) if anneals else None
     for i, (h0, h1) in enumerate(zip(gauges, gauges[1:])):
-        e0 = prior + k * math.log(gauges[0] / h0)
-        e1 = prior + k * math.log(gauges[0] / h1)
+        if annealed is None:
+            e0 = prior + k * math.log(gauges[0] / h0)
+            e1 = prior + k * math.log(gauges[0] / h1)
+        else:
+            e0, e1 = annealed['strains'][i]
         mean = law.mean_stress(e0, e1)
         passes.append({
             'pass_index': i, 'entry_thickness_m': h0, 'exit_thickness_m': h1,
@@ -1772,7 +1781,11 @@ def schedule_flow_stress(gauges_m, law, *, prior_equivalent_strain=0.0):
     if not is_power and law.stage_iv_slope_pa < 0:
         flags.append(NEGATIVE_SLOPE_FLAG)
     is_tome = isinstance(law, TomeVoceHardening)
-    return _checked({
+    extra = {}
+    if annealed is not None:      # SPEC29 package 16: keys only with anneals
+        extra = {'anneals': annealed['applied'], 'anneal_basis': ANNEAL_BASIS}
+        flags += [f for f in annealed['flags'] if f not in flags]
+    return _checked(dict({
         'status': STATUS_HARDENING,
         'law_type': ('power_hardening' if is_power else
                      'tome_voce_stage_iv' if is_tome else 'voce_stage_iv'),
@@ -1793,7 +1806,113 @@ def schedule_flow_stress(gauges_m, law, *, prior_equivalent_strain=0.0):
             HOLLOMON_WARNING,
             'No redundant shear, recovery, ageing or temperature dependence between passes.',
             'Voce coefficients are never defaulted; they must be supplied and sourced.'],
-        'sources': [SOURCES['kazaoka_2015'], SOURCES['hirsch'], SOURCES['ryen_2006']]})
+        'sources': [SOURCES['kazaoka_2015'], SOURCES['hirsch'], SOURCES['ryen_2006']]},
+        **extra))
+
+
+# ------------------------------------------------- anneal steps in a route (SPEC29 package 16)
+ANNEAL_KINDS = ('full', 'partial')
+ANNEAL_GAUGE_REL_TOL = 1e-9        # an anneal gauge within this of a schedule gauge is on it
+ANNEAL_BELOW_INITIAL_FLAG = 'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS'
+# written inside the flow-stress blocks only (process.flow_stress and the schedule's own result)
+ANNEAL_FLAGS = {ANNEAL_BELOW_INITIAL_FLAG: ('A partial anneal you entered lowers the flow stress '
+                                            'to or below the hardening law\'s value at zero '
+                                            'strain, so the strain restarts at zero there.')}
+ANNEAL_BASIS = ('SPEC29 package 16: a full anneal restarts the equivalent strain at zero after '
+                'its gauge; a partial anneal sets the strain where the law gives the flow '
+                'stress lowered by the entered fraction (the inverse of the law, by '
+                'bisection), and the strain then grows again from there; both entered, '
+                'none defaulted; no recovery, ageing or temperature model')
+
+
+def _strain_at_stress(law, target_pa, eps_hi):
+    """The strain in [0, eps_hi] where the law gives ``target_pa`` (bisection, 200 steps; the
+    law's value at 0 is at or below the target and at ``eps_hi`` above it)."""
+    lo, hi = 0.0, eps_hi
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if law.stress(mid) < target_pa:
+            lo = mid
+        else:
+            hi = mid
+        if hi - lo <= 1e-12 * max(1.0, eps_hi):
+            break
+    return 0.5 * (lo + hi)
+
+
+def anneal_strains(gauges, law, prior, anneals):
+    """``{'strains': [(e0, e1) per pass], 'applied': [...], 'flags': [...]}`` of a schedule
+    with anneal steps (SPEC29 package 16). An anneal acts after the pass that exits at its
+    gauge (or before the first pass at the schedule's first gauge); one strictly inside a
+    pass is refused; one above the first gauge or at the last exit gauge changes no pass of
+    the schedule and is listed as such."""
+    k = 2 / math.sqrt(3)
+    tol = ANNEAL_GAUGE_REL_TOL
+    first, last = gauges[0], gauges[-1]
+    todo = sorted(anneals, key=lambda a: -a['after_exit_thickness_m'])
+    for a in todo:
+        g = a['after_exit_thickness_m']
+        for h0, h1 in zip(gauges, gauges[1:]):
+            if h1 * (1 + tol) < g < h0 * (1 - tol):
+                raise ValueError(f'an anneal after {g:g} m lies inside the pass {h0:g} -> '
+                                 f'{h1:g} m; anneals act between passes')
+    applied, flags = [], []
+    base, base_gauge = prior, first
+
+    def act(a, eps_now, at_gauge):
+        nonlocal base, base_gauge
+        rec = {'after_exit_thickness_m': a['after_exit_thickness_m'], 'kind': a['kind'],
+               'strain_before': eps_now}
+        if a['kind'] == 'full':
+            new = 0.0
+        else:
+            d = a['flow_stress_drop_fraction']
+            before = law.stress(eps_now)
+            target = (1.0 - d) * before
+            rec.update(flow_stress_drop_fraction=d, flow_stress_before_pa=before,
+                       flow_stress_target_pa=target)
+            if law.stress(0.0) >= target:
+                new = 0.0
+                rec['note'] = ('the drop entered takes the flow stress to or below the law\'s '
+                               'value at zero strain: the strain restarts at zero')
+                if ANNEAL_BELOW_INITIAL_FLAG not in flags:
+                    flags.append(ANNEAL_BELOW_INITIAL_FLAG)
+            else:
+                new = _strain_at_stress(law, target, eps_now)
+        rec.update(strain_after=new, flow_stress_after_pa=law.stress(new), status='APPLIED')
+        base, base_gauge = new, at_gauge
+        applied.append(rec)
+
+    for a in todo:
+        g = a['after_exit_thickness_m']
+        if g > first * (1 + tol):
+            applied.append({'after_exit_thickness_m': g, 'kind': a['kind'],
+                            'status': 'BEFORE_THE_REFERENCE_GAUGE_NOT_APPLIED',
+                            'note': 'above the first gauge of the schedule: the prior strain '
+                                    'entered at that gauge already holds it'})
+        elif abs(g / first - 1) <= tol:
+            act(a, base, first)
+    strains = []
+    for h0, h1 in zip(gauges, gauges[1:]):
+        e0 = base + k * math.log(base_gauge / h0)
+        e1 = base + k * math.log(base_gauge / h1)
+        strains.append((e0, e1))
+        for a in todo:
+            if abs(a['after_exit_thickness_m'] / h1 - 1) <= tol:
+                if h1 == last:
+                    applied.append({'after_exit_thickness_m': a['after_exit_thickness_m'],
+                                    'kind': a['kind'], 'status': 'AFTER_THE_LAST_PASS',
+                                    'note': 'after the last pass of the schedule: no pass '
+                                            'here reads it'})
+                else:
+                    act(a, e1, h1)
+    for a in todo:
+        g = a['after_exit_thickness_m']
+        if g < last * (1 - tol):
+            applied.append({'after_exit_thickness_m': g, 'kind': a['kind'],
+                            'status': 'BELOW_THE_SCHEDULE_NOT_APPLIED',
+                            'note': 'below the last gauge of the schedule'})
+    return {'strains': strains, 'applied': applied, 'flags': flags}
 
 
 # ------------------------------------- the measured foil-mill heat split as a record (SPEC29 p4)

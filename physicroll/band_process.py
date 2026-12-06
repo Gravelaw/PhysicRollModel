@@ -300,6 +300,10 @@ HARDENING_LAW_KEYS = {
              'stage_iv_slope_pa'),
     'tome_voce': ('saturation_scale_pa', 'stage_iv_slope_pa', 'initial_hardening_rate_pa')}
 HARDENING_OPTIONAL = ('rate_temperature',)        # SPEC18 package 8 (B1), null by default
+# SPEC29 package 16: anneal steps of the route, written to the validated case only when entered
+HARDENING_OPTIONAL_ENTERED = ('anneals',)
+ANNEAL_KEYS = ('after_exit_thickness_m', 'kind', 'flow_stress_drop_fraction', 'provenance')
+MAX_ANNEALS = 10
 RATE_TEMPERATURE_KEYS = ('rate_sensitivity', 'reference_strain_rate_per_s',
                          'temperature_coefficient_per_k', 'reference_temperature_k',
                          'rate_sensitivity_slope_per_k', 'provenance', 'use_rate_temperature')
@@ -489,7 +493,8 @@ def validate_hardening(h, material):
     if not isinstance(h, dict) or h.get('law') not in HARDENING_LAW_KEYS:
         raise ValueError("hardening.law must be 'power', 'voce' or 'tome_voce'")
     law_keys = HARDENING_LAW_KEYS[h['law']]
-    keys('hardening', h, HARDENING_COMMON + law_keys, HARDENING_OPTIONAL)
+    keys('hardening', h, HARDENING_COMMON + law_keys,
+         HARDENING_OPTIONAL + HARDENING_OPTIONAL_ENTERED)
     prov = h['provenance']
     if not isinstance(prov, str) or not prov.strip():
         raise ValueError('hardening.provenance must be a nonempty string')
@@ -509,7 +514,80 @@ def validate_hardening(h, material):
     rt = h.get('rate_temperature')
     out['rate_temperature'] = (None if rt is None else
                                validate_rate_temperature(rt, out['use_computed_flow_stress']))
+    if h.get('anneals') is not None:      # SPEC29 package 16 (R3: only when entered)
+        out['anneals'] = validate_anneals(h['anneals'])
     return out
+
+
+def validate_anneals(v):
+    """``hardening.anneals`` (SPEC29 package 16): 1 to 10 anneal steps, each
+    ``{after_exit_thickness_m, kind, flow_stress_drop_fraction, provenance}``; ``kind``
+    'full' (the strain restarts at zero after that gauge; no drop fraction) or 'partial'
+    (``flow_stress_drop_fraction`` in (0, 1), entered: there is no default drop)."""
+    if not isinstance(v, list) or not 1 <= len(v) <= MAX_ANNEALS:
+        raise ValueError(f'hardening.anneals must be a list of 1 to {MAX_ANNEALS} anneal '
+                         'steps or null')
+    out, seen = [], set()
+    for i, a in enumerate(v):
+        w = f'hardening.anneals[{i}]'
+        keys(w, a, ('after_exit_thickness_m', 'kind', 'provenance'),
+             ('flow_stress_drop_fraction',))
+        g = num(f'{w}.after_exit_thickness_m', a['after_exit_thickness_m'], positive=True)
+        if not g < 0.1:
+            raise ValueError(f'{w}.after_exit_thickness_m must be below 0.1 m')
+        if g in seen:
+            raise ValueError(f'{w}: two anneals after the same gauge')
+        seen.add(g)
+        kind = a['kind']
+        if kind not in bt.ANNEAL_KINDS:
+            raise ValueError(f"{w}.kind must be 'full' or 'partial'")
+        d = a.get('flow_stress_drop_fraction')
+        if kind == 'full':
+            if d is not None:
+                raise ValueError(f'{w}: a full anneal takes no flow_stress_drop_fraction '
+                                 '(the strain restarts at zero)')
+        else:
+            d = num(f'{w}.flow_stress_drop_fraction', d, positive=True)
+            if not d < 1:
+                raise ValueError(f'{w}.flow_stress_drop_fraction must be in (0, 1)')
+        p = a['provenance']
+        if not isinstance(p, str) or not p.strip():
+            raise ValueError(f'{w}.provenance must be a nonempty string')
+        out.append({'after_exit_thickness_m': g, 'kind': kind,
+                    'flow_stress_drop_fraction': d, 'provenance': p})
+    return out
+
+
+# SPEC29 package 16: published anneal steps and strengths of thin routes, shown with entered
+# anneals as references, never used in a computation [TF Part 3.1, LG Part 4.3; read levels
+# as the notes give them]
+ANNEAL_REFERENCES = (
+    {'source': 'LG-CN45B', 'read_level': 'EX',
+     'text': 'a temper anneal at 120 °C for 15 h at 9 µm before a hard doubled pass '
+             '2 x 9 -> 2 x 4.5 µm lowers the strength from 200 to 180 MPa'},
+    {'source': 'TF-CN1048', 'read_level': 'EX',
+     'text': 'an anneal at 170 to 190 °C before the doubled pass (14 + 11.8) -> (6 + 5) µm'},
+    {'source': 'TF-CN1207', 'read_level': 'EX',
+     'text': 'an anneal at 210 °C for 12 to 16 h at 30 µm, after roughing, before the '
+             'passes 30 -> 13.8 -> 8 µm of two-side-bright battery foil'},
+    {'source': 'TF-CN1207, TF-GNE25', 'read_level': 'EX, VP',
+     'text': 'thin hard battery foil as a product has a strength of at least 260 to 280 MPa: '
+             'an upper end for the flow stress of its last pass'})
+ANNEAL_REFERENCES_USE = 'references shown beside entered anneals; not used in any number'
+
+
+def schedule_gauges(ref, h0, h1, anneals=None):
+    """The gauges of ``schedule_flow_stress`` for a pass h0 -> h1 from the law's reference
+    gauge ``ref`` (``ref >= h0``), with the anneal gauges between the reference and the pass
+    entry inserted (SPEC29 package 16), so that an anneal there acts between passes."""
+    gauges = [ref, h0, h1] if ref > h0 * (1 + 1e-9) else [h0, h1]
+    if not anneals:
+        return gauges
+    tol = bt.ANNEAL_GAUGE_REL_TOL
+    mid = sorted({a['after_exit_thickness_m'] for a in anneals
+                  if h0 * (1 + tol) < a['after_exit_thickness_m'] < ref * (1 - tol)},
+                 reverse=True)
+    return ([ref] + mid + [h0, h1]) if mid else gauges
 
 
 def hardening_law(h, material):
@@ -727,10 +805,15 @@ def flow_stress_section(case, hardening):
             if ref < h0 * (1 - 1e-9):
                 raise ValueError(f'reference_thickness_m {ref:g} m is below the pass entry '
                                  f'thickness {h0:g} m')
-            gauges = [ref, h0, h1] if ref > h0 * (1 + 1e-9) else [h0, h1]
+            anneals = hardening.get('anneals')
+            gauges = schedule_gauges(ref, h0, h1, anneals)
             res = bt.schedule_flow_stress(gauges, law,
                                           prior_equivalent_strain=hardening[
-                                              'prior_equivalent_strain'])
+                                              'prior_equivalent_strain'],
+                                          anneals=anneals)
+            if anneals:           # SPEC29 package 16: per row only with anneals
+                row['anneals_applied'] = [a for a in res['anneals']
+                                          if a.get('status') == 'APPLIED']
             last = res['passes'][-1]
             for f in res['flags']:
                 if f not in flags:
@@ -761,6 +844,11 @@ def flow_stress_section(case, hardening):
             # SPEC29 package 6 (added key, only with an entered factor): reference only
             published_rate_bounds=published_rate_bounds(rows))
     out['alloy_group_context'] = alloy_group_context(case)
+    if hardening.get('anneals'):      # SPEC29 package 16: keys only with entered anneals
+        out['anneals'] = {'entered': [dict(a) for a in hardening['anneals']],
+                          'basis': bt.ANNEAL_BASIS,
+                          'references': [dict(r) for r in ANNEAL_REFERENCES],
+                          'references_use': ANNEAL_REFERENCES_USE}
     return out
 
 

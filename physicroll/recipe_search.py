@@ -709,6 +709,10 @@ def resolve(case, rc, checked, result=None):
                                             'pass from the reference gauge '
                                             f'{sc.q(hard["reference_thickness_m"], "m")} '
                                             '(rate and temperature factors not applied)')}
+            if hard.get('anneals'):      # SPEC29 package 16: the law with its anneals
+                out['flow_stress']['anneals'] = hard['anneals']
+                out['flow_stress']['words'] += (' with the anneal steps you entered '
+                                                '(hardening.anneals)')
     elif fs == 'route':
         if not rows:
             missing.append(('the flow stress of the passes (a route, a work-hardening law or '
@@ -788,8 +792,10 @@ def flow_stress_of(rules, h0, h1):
     f = rules['flow_stress']
     if f['rule'] == 'hardening':
         ref = max(f['reference_m'], h0)
-        gauges = [ref, h0, h1] if ref > h0 * (1 + 1e-9) else [h0, h1]
-        res = bt.schedule_flow_stress(gauges, f['law'], prior_equivalent_strain=f['prior'])
+        anneals = f.get('anneals')
+        gauges = bproc.schedule_gauges(ref, h0, h1, anneals)
+        res = bt.schedule_flow_stress(gauges, f['law'], prior_equivalent_strain=f['prior'],
+                                      anneals=anneals)
         return res['passes'][-1]['mean_flow_stress_pa'], f['words']
     return _interp_ln(f['points'], h1), f['words']
 
