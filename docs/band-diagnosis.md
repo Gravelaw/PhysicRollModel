@@ -1301,6 +1301,23 @@ For the battery-foil demo values (3400 and 50 W/m2K) a 60 degree arc would give 
 kW/m2K inside a 60 degree jet zone is a mean of 0.42-0.72 kW/m2K [D]. The demo carries no arc
 (no plant value) and no coefficient was changed.
 
+**Reference bands for the entered spray coefficient** (SPEC29 package 17 as amended by A1,
+after research step N.R2; register L-HEAT-03). The spray finding also carries
+`plausibility_band`: first the basis of your coefficient (a mean around the work roll under one
+header), then two bands, each compared only on its own basis. The band 1 to 4.7 kW/m²K is a mean
+over about 0.9 m of roll surface per header (water flat jets on a rotating roll averaged over 900
+mm [SN4 FT], divided by the water-to-oil ratio of 3 to 6 [SN16 FT, L2-YAM60 FT] `[derived]`); it
+is set against your coefficient only when the work roll's circumference is within 20 % of 0.9 m
+[D, SPEC29: analyst choice] (inside, below or above the band), else "not compared: averaged over
+another length". The band 4 to 14 kW/m²K is published for oil on the directly sprayed patch
+[SN16 FT by figure, L2-YAM60 FT by correlation]; it is set against the footprint-equivalent
+coefficient only when the wetted arc is entered, and that holds only if the arc is the surface
+the spray and its run-off cover. Nothing is marked above a band on a basis its sources do not
+use; the verdict and the basis keys above are unchanged; the band does not replace a calibration
+on the mill. On the demos (3.4 kW/m²K on a roll 0.85 m around) the coefficient is inside the
+mean band and the patch band needs the wetted arc; on the lengthwise-bands demo (a roll 1.26 m
+around) the mean band is not compared. The report adds one note after the basis sentence.
+
 **Strip temperature across the width** (SPEC17 A1): a supplied scan gives the flatness a
 shapemeter measures hot against the flatness after cooling, about 2.4 I-units per kelvin
 [computed]; section 7.7.

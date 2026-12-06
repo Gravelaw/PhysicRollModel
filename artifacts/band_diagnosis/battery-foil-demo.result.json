@@ -12354,6 +12354,42 @@
         "basis_comparable_source": "SN14 FT (= PT-T18); docs/research/band-screening-2026-11/spray-nozzles.md, section 3 (c)",
         "item": "spray_heat_transfer_coefficient",
         "note": "wider published values: 4.65\u20135.5 kW/m\u00b2K in a cold-mill model example (coolant not named) [PT-T20]; about 5\u201313 kW/m\u00b2K computed from a plate test [PT-T19]",
+        "plausibility_band": {
+          "bands": [
+            {
+              "basis": "a mean over about 0.9 m of roll surface per header",
+              "compared_value": "entered coefficient",
+              "id": "mean_over_roll_surface_per_header",
+              "position": "INSIDE_REFERENCE_BAND",
+              "range_w_m2k": [
+                1000.0,
+                4700.0
+              ],
+              "roll_circumference_m": 0.8482300164692442,
+              "sentence": "Your coefficient 3.4 kW/m\u00b2K, a mean around a roll of 0.85 m circumference (within 20 % of the band's 0.9 m), against 1 kW/m\u00b2K to 4.7 kW/m\u00b2K as a mean over about 0.9 m of roll surface per header: inside the reference band.",
+              "sources": "SN4 FT (water flat jets on a rotating roll, Table 3, the average over 900 mm of roll surface); SN16 FT (oil 3 to 6 times below water on a sprayed plate); L2-YAM60 FT (kerosene 3.4 to 3.7 times below water by its correlations); arithmetic [derived], SPEC29 N.R2",
+              "value_w_m2k": 3400.0
+            },
+            {
+              "basis": "on the directly sprayed patch (the impact area)",
+              "compared_value": "footprint-equivalent coefficient inside the wetted arc",
+              "id": "directly_sprayed_patch",
+              "position": "NOT_COMPARED_NEEDS_THE_WETTED_ARC",
+              "range_w_m2k": [
+                4000.0,
+                14000.0
+              ],
+              "sentence": "On the directly sprayed patch published oil values are 4 kW/m\u00b2K to 14 kW/m\u00b2K; your coefficient is an average around the roll and compares with them only through the wetted arc (width_model.spray_wetted_arc_rad), which is not entered.",
+              "sources": "SN16 FT (a low-viscosity aluminium rolling oil on a plate under a full cone, about 4 to 10 kW/m2K, read by eye from its figures); L2-YAM60 FT (a kerosene jet, 4 to 14 kW/m2K from its printed correlations at 11 to 71 l/m2s) [SPEC29 N.R2]",
+              "value_w_m2k": null
+            }
+          ],
+          "entered_basis": "circumferential mean under a healthy header (model definition, roll_thermal.py)",
+          "entered_basis_sentence": "Your coefficient is a mean around the work roll under one header (the model's definition); each band below is compared only on its own basis.",
+          "not_a_calibration": "A reference band, not a check of your mill: it does not replace a calibration of the coefficient on the mill (band_thermal.calibrate_spray_coefficient).",
+          "reference_only": true,
+          "sentence": "Your coefficient is a mean around the work roll under one header (the model's definition); each band below is compared only on its own basis. Your coefficient 3.4 kW/m\u00b2K, a mean around a roll of 0.85 m circumference (within 20 % of the band's 0.9 m), against 1 kW/m\u00b2K to 4.7 kW/m\u00b2K as a mean over about 0.9 m of roll surface per header: inside the reference band. On the directly sprayed patch published oil values are 4 kW/m\u00b2K to 14 kW/m\u00b2K; your coefficient is an average around the roll and compares with them only through the wetted arc (width_model.spray_wetted_arc_rad), which is not entered. A reference band, not a check of your mill: it does not replace a calibration of the coefficient on the mill (band_thermal.calibrate_spray_coefficient)."
+        },
         "published_basis": "jet zone: the published kerosene value is the CFD average over the roll-wall patch of one cooling zone with two nozzles [SN14 FT, garbled mirror; = PT-T18]",
         "published_high": 4300.0,
         "published_low": 2500.0,

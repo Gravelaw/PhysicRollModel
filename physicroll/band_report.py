@@ -7831,6 +7831,9 @@ def _thermal_block(r):
                      f'{_f(sp["footprint_equivalent_w_m2k"], 1e-3, 4)} kW/m²K inside the jet '
                      'zone')
         out.append(f'<p class="note">{_e(line)}.</p>')
+        pb = sp.get('plausibility_band')       # SPEC29 package 17: reference bands
+        if isinstance(pb, dict) and pb.get('sentence'):
+            out.append(f'<p class="note">{_e(pb["sentence"])}</p>')
     lim = tc.get('coil_limits_c') or {}
     out.append('<h3>Modelled outputs against the literature</h3>')
     if tc.get('battery_coil_limits_apply'):

@@ -1008,6 +1008,106 @@ def spray_basis(w, prod):
     return out
 
 
+# ------------------------------------------- plausibility of the spray coefficient (SPEC29 p17)
+# Research step N.R2 (literature-reread-steps.md section 4; SPEC29 A1): the band 1 to 4.7 kW/m2K
+# is arithmetic on water flat jets on a rotating roll [SN4 FT, Table 3: the AVERAGE OVER 900 mm OF
+# ROLL SURFACE around one header] divided by the water-to-oil ratio 3 to 6 [SN16 FT; L2-YAM60 FT
+# supports it]: a mean over about 0.9 m of roll surface per header, NOT a value on the wetted
+# patch. On the directly sprayed patch published oil values are 4 to 14 kW/m2K [SN16 FT by
+# figure; L2-YAM60 FT by its correlation]. An entered coefficient is compared only after its basis
+# is stated, with each band only on a basis that band uses; nothing is marked "above" on a basis
+# the sources do not use. A reference: it changes no verdict, number or score, and it does not
+# replace a calibration on the mill.
+SPRAY_PLAUSIBILITY_BAND = (1000.0, 4700.0)   # W/m2K, mean over about 0.9 m of roll surface per header [derived from SN4 FT, SN16 FT, L2-YAM60 FT; SPEC29 N.R2]
+SPRAY_PATCH_BAND = (4000.0, 14000.0)         # W/m2K, on the directly sprayed patch [SN16 FT by figure; L2-YAM60 FT by correlation; SPEC29 N.R2]
+SPRAY_BAND_AVERAGING_LENGTH_M = 0.9          # the averaging length of SN4's Table 3 (+200 to -700 mm)
+SPRAY_BAND_LENGTH_TOLERANCE = 0.2            # [D, SPEC29: analyst choice] a roll circumference within 20 % of 0.9 m is taken as the band's averaging basis
+SPRAY_BAND_SOURCES = ('SN4 FT (water flat jets on a rotating roll, Table 3, the average over 900 '
+                      'mm of roll surface); SN16 FT (oil 3 to 6 times below water on a sprayed '
+                      'plate); L2-YAM60 FT (kerosene 3.4 to 3.7 times below water by its '
+                      'correlations); arithmetic [derived], SPEC29 N.R2')
+SPRAY_PATCH_SOURCES = ('SN16 FT (a low-viscosity aluminium rolling oil on a plate under a full '
+                       'cone, about 4 to 10 kW/m2K, read by eye from its figures); L2-YAM60 FT '
+                       '(a kerosene jet, 4 to 14 kW/m2K from its printed correlations at 11 to '
+                       '71 l/m2s) [SPEC29 N.R2]')
+SPRAY_BAND_INSIDE = 'INSIDE_REFERENCE_BAND'
+SPRAY_BAND_BELOW = 'BELOW_REFERENCE_BAND'
+SPRAY_BAND_ABOVE = 'ABOVE_REFERENCE_BAND'
+SPRAY_BAND_OTHER_LENGTH = 'NOT_COMPARED_OTHER_AVERAGING_LENGTH'
+SPRAY_BAND_NEEDS_ARC = 'NOT_COMPARED_NEEDS_THE_WETTED_ARC'
+SPRAY_BAND_WORDS = {SPRAY_BAND_INSIDE: 'inside the reference band',
+                    SPRAY_BAND_BELOW: 'below the reference band',
+                    SPRAY_BAND_ABOVE: 'above the reference band',
+                    SPRAY_BAND_OTHER_LENGTH: 'not compared: averaged over another length',
+                    SPRAY_BAND_NEEDS_ARC: 'not compared: needs the wetted arc'}
+SPRAY_BAND_NOT_CALIBRATION = ('A reference band, not a check of your mill: it does not replace a '
+                              'calibration of the coefficient on the mill (band_thermal.'
+                              'calibrate_spray_coefficient).')
+SPRAY_ARC_CAVEAT = ('the comparison through the wetted arc holds only if the arc entered is the '
+                    'roll surface the spray and its run-off cover, not the impact line')
+
+
+def _band_position(v, band):
+    lo, hi = band
+    return (SPRAY_BAND_BELOW if v < lo else SPRAY_BAND_ABOVE if v > hi else SPRAY_BAND_INSIDE)
+
+
+def spray_plausibility(w, work_roll_radius_m):
+    """``plausibility_band`` of the spray-coefficient finding (SPEC29 package 17, A1): the basis
+    of the entered coefficient stated first (a mean around the work roll, one header), then two
+    reference bands, each compared only on its own basis: the mean over about 0.9 m of roll
+    surface per header (1 to 4.7 kW/m2K) with the entered coefficient when the roll's
+    circumference is within 20 % of 0.9 m; the directly sprayed patch (4 to 14 kW/m2K) with the
+    footprint-equivalent coefficient when a wetted arc is entered. Reference only."""
+    h = w['spray_header']
+    v = h['spray_mean_htc_w_m2k']
+    circ = 2 * math.pi * work_roll_radius_m
+    ok_len = abs(circ / SPRAY_BAND_AVERAGING_LENGTH_M - 1) <= SPRAY_BAND_LENGTH_TOLERANCE + 1e-12
+    kw = lambda x: f'{x * 1e-3:.3g} kW/m²K'
+    lo, hi = SPRAY_PLAUSIBILITY_BAND
+    mean = {'id': 'mean_over_roll_surface_per_header', 'range_w_m2k': [lo, hi],
+            'basis': 'a mean over about 0.9 m of roll surface per header',
+            'sources': SPRAY_BAND_SOURCES, 'compared_value': 'entered coefficient',
+            'value_w_m2k': v, 'roll_circumference_m': circ}
+    if ok_len:
+        st = _band_position(v, SPRAY_PLAUSIBILITY_BAND)
+        mean.update(position=st, sentence=(
+            f'Your coefficient {kw(v)}, a mean around a roll of {circ:.2f} m circumference '
+            f'(within 20 % of the band\'s 0.9 m), against {kw(lo)} to {kw(hi)} as a mean over '
+            f'about 0.9 m of roll surface per header: {SPRAY_BAND_WORDS[st]}.'))
+    else:
+        mean.update(position=SPRAY_BAND_OTHER_LENGTH, sentence=(
+            f'The band {kw(lo)} to {kw(hi)} is a mean over about 0.9 m of roll surface per '
+            f'header; your coefficient {kw(v)} is a mean around a roll of {circ:.2f} m '
+            'circumference, another averaging length, so the two are not compared.'))
+    plo, phi = SPRAY_PATCH_BAND
+    patch = {'id': 'directly_sprayed_patch', 'range_w_m2k': [plo, phi],
+             'basis': 'on the directly sprayed patch (the impact area)',
+             'sources': SPRAY_PATCH_SOURCES,
+             'compared_value': 'footprint-equivalent coefficient inside the wetted arc'}
+    arc = w.get('spray_wetted_arc_rad')
+    if arc is None:
+        patch.update(position=SPRAY_BAND_NEEDS_ARC, value_w_m2k=None, sentence=(
+            f'On the directly sprayed patch published oil values are {kw(plo)} to {kw(phi)}; '
+            'your coefficient is an average around the roll and compares with them only '
+            'through the wetted arc (width_model.spray_wetted_arc_rad), which is not entered.'))
+    else:
+        fp = footprint_equivalent_htc(v, h['background_htc_w_m2k'], arc)
+        st = _band_position(fp, SPRAY_PATCH_BAND)
+        patch.update(position=st, value_w_m2k=fp, spray_wetted_arc_rad=arc, sentence=(
+            f'With the wetted arc of {math.degrees(arc):.3g} degrees your coefficient '
+            f'corresponds to {kw(fp)} inside the arc, against {kw(plo)} to {kw(phi)} published '
+            f'for oil on the directly sprayed patch: {SPRAY_BAND_WORDS[st]}; '
+            f'{SPRAY_ARC_CAVEAT}.'))
+    basis = ('Your coefficient is a mean around the work roll under one header (the model\'s '
+             'definition); each band below is compared only on its own basis.')
+    return {'entered_basis': SPRAY_VALUE_BASIS, 'entered_basis_sentence': basis,
+            'bands': [mean, patch], 'not_a_calibration': SPRAY_BAND_NOT_CALIBRATION,
+            'reference_only': True,
+            'sentence': ' '.join([basis, mean['sentence'], patch['sentence'],
+                                  SPRAY_BAND_NOT_CALIBRATION])}
+
+
 # --------------------------------------------------------------------------- SPEC17 A10
 FIRE_FLAG_STRIP = 'STRIP_EXIT_TEMPERATURE_AT_OR_ABOVE_OIL_FLASH_POINT'
 FIRE_FLAG_OIL = 'OIL_TEMPERATURE_AT_OR_ABOVE_OIL_FLASH_POINT'
@@ -1136,6 +1236,8 @@ def thermal_check(result, case):
             # simulated on an aluminium cold mill [PT-T18]: not foil-only, no sheet caveat
             f = bp.check_thermal(prod, spray_htc_w_m2k=htc)[0]
             f.update(spray_basis(w, prod))
+            # SPEC29 package 17 (added key): two reference bands, each on its own basis
+            f['plausibility_band'] = spray_plausibility(w, case['pass']['work_roll_radius_m'])
             spray_flag = True
             inputs.append(f)
         t_c = _k_to_c(w.get('coolant_temperature_k'))
