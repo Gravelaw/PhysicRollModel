@@ -103,9 +103,12 @@ class NominalStatesRule(Fixture):
         # why the helper exists: the cache's own state with 'auto' solves the sheet model only
         with self.assertRaises(ValueError):
             bd._BiteCache(self.eff).state(bp.bite_pass(self.eff, foil), 'auto')
+        # SPEC29 package 11: 'auto' gains a third model below a 12 µm strip exit
         self.assertEqual(ns.model_rule,
                          'the sheet model (slab with Hitchcock flattening) where it accepts the '
-                         'pass, else the experimental foil model (elastic foundation)')
+                         'pass, else the experimental foil model (elastic foundation), else the '
+                         'reduced half-space foil model below a 12 µm strip exit (SPEC29 package '
+                         '11; not validated)')
 
     def test_auto_half_space_falls_back_to_the_half_space_model(self):
         foil = _src(self.eff, 30e-6, 18e-6)

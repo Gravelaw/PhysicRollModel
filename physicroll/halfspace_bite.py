@@ -276,6 +276,16 @@ class HalfSpaceBiteError(ValueError):
 # ------------------------------------------------------------------ influence coefficients
 
 
+
+def _sum(values):
+    """Left-to-right float sum, the same on every Python version (SPEC29 package 11: the
+    builtin ``sum`` of floats compensates since Python 3.12, which made a half-space solution
+    differ between 3.10 and 3.12 in its last digits)."""
+    total = 0.0
+    for v in values:
+        total += v
+    return total
+
 def _g(t):
     return 0.0 if t == 0.0 else t * t * (0.5 * math.log(abs(t)) - 0.75)
 
@@ -343,12 +353,12 @@ def hertz_self_check(elements=80) -> dict:
     xs = [-a + 2 * a * i / n for i in range(n + 1)]
     p = [p0 * math.sqrt(max(0.0, 1 - (v / a) ** 2)) for v in xs]
     mat = influence_matrix(xs)
-    u = [-(2 / (math.pi * e_star)) * sum(m * q for m, q in zip(row, p[1:n])) for row in mat]
+    u = [-(2 / (math.pi * e_star)) * _sum(m * q for m, q in zip(row, p[1:n])) for row in mat]
     mid = n // 2
     depth = a * a / (2 * radius)
     err = [abs((u[mid] - u[j]) - xs[j] ** 2 / (2 * radius)) / depth for j in range(n + 1)]
     inner = [e for e, v in zip(err, xs) if abs(v) <= 0.8 * a + 1e-15]
-    load = sum(0.5 * (p[k] + p[k + 1]) * (xs[k + 1] - xs[k]) for k in range(n))
+    load = _sum(0.5 * (p[k] + p[k + 1]) * (xs[k + 1] - xs[k]) for k in range(n))
     return {'elements': n, 'max_error_over_depth_all_nodes': max(err),
             'max_error_over_depth_inner_nodes': max(inner),
             'trapezoid_load_error_relative': load / (math.pi * a * p0 / 2) - 1,
@@ -520,7 +530,7 @@ class _Problem:
                 mat[j][j - 1] += w
         pin = p[1:n]
         a1 = self.a1
-        h = [g0 + a1 * x[j] * x[j] + sum(m * q for m, q in zip(mat[j], pin))
+        h = [g0 + a1 * x[j] * x[j] + _sum(m * q for m, q in zip(mat[j], pin))
              for j in range(n + 1)]
         return p, bnd, g0, hn, x, h, mat
 
@@ -579,7 +589,7 @@ class _Problem:
                 # benchmark mode: analytic slope of the gap at the node (strip rigid, cs = 0)
                 # dH/dX = 2*a1*X_j - a2*Sum_k (dI_jk/dX_j)*P_k
                 srow = [-self.a2 * v for v in _slope_rows([x[j]], x)[0]]
-                res.append(2 * self.a1 * x[j] + sum(m * q for m, q in zip(srow, p[1:n])))
+                res.append(2 * self.a1 * x[j] + _sum(m * q for m, q in zip(srow, p[1:n])))
                 if want_jac:
                     r = [0.0] * nu
                     r[:n - 1] = srow
@@ -600,7 +610,7 @@ class _Problem:
                 rows.append(r)
 
         def yield_row(j, lo, hi, tension, h_side):
-            integ = sum(0.5 * (p[i] + p[i + 1]) * (x[i + 1] - x[i]) for i in range(lo, hi))
+            integ = _sum(0.5 * (p[i] + p[i + 1]) * (x[i + 1] - x[i]) for i in range(lo, hi))
             ce = 2 * mu * self.L / h_side
             res.append(p[j] + tension / self.k - ce * integ - 1.0)
             if want_jac:
@@ -795,7 +805,7 @@ class HalfSpaceSolution:
     def force_per_width_n_m(self):
         p, bnd, g0, hn, x, h, _ = self.problem.fields(self.unknowns)
         pr = self.problem
-        return pr.k * pr.L * sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j])
+        return pr.k * pr.L * _sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j])
                                  for j in range(pr.n))
 
     def measures(self):
@@ -1247,7 +1257,7 @@ def _power_terms(pr, u):
             hm = 0.5 * (h[j] + h[j + 1])
             trac += side * t * dx
             terms['A' if j < i2 else ('E' if j < ie else 'F')] += side * t * dx * (1 - hn / hm)
-    slip = sum(terms.values())
+    slip = _sum(terms.values())
     plastic = hn * h1 * k * math.log(h0 / h1)
     tension = hn * h1 * (pr.tf - pr.tb)
     scale = max(abs(2 * trac), plastic, abs(2 * slip), abs(tension), 1e-300)
@@ -1270,7 +1280,7 @@ def _result(pr, u, width, inputs, record, sel, counter):
     xs = [v * L for v in x]
     ps = [v * k for v in p]
     hs = [v * h1 for v in h]
-    force = sum(0.5 * (ps[j] + ps[j + 1]) * (xs[j + 1] - xs[j]) for j in range(n))
+    force = _sum(0.5 * (ps[j] + ps[j + 1]) * (xs[j + 1] - xs[j]) for j in range(n))
     pw = _power_terms(pr, u)
     trac, slip, slip_b, cap_active = pw['traction'], pw['slip'], pw['creep'], pw['cap_active']
     plastic, tension, work_rel = pw['plastic'], pw['tension'], pw['work_residual_relative']
@@ -1304,7 +1314,7 @@ def _result(pr, u, width, inputs, record, sel, counter):
              'HALF_SPACE_REGIME_FOIL' if pr.flat else 'HALF_SPACE_REGIME_CONVENTIONAL']
     flags += record['flags']
     rule = record['rule']
-    force_here = k * L * sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
+    force_here = k * L * _sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
     others = [c for c in sel.candidates if c['force_per_width_n_m'] is not None and
               not c['outcome'].startswith('accepted')]
     nearest = None
@@ -1501,7 +1511,7 @@ def _printed_end_condition_family(entry_thickness_m, exit_thickness_m, width_m,
         p, bnd, g0, hn, x, h, _ = pr.fields(u)
         n = pr.n
         i1, i2, i3, ie, i4 = pr.idx[1:6]
-        force = k * pr.L * sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
+        force = k * pr.L * _sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
         jmax = max(range(n + 1), key=lambda j: p[j])
         fbn = pr.full_bounds(bnd)
         thick = max([h[j + 1] - h[j] for j in range(i1, i2)] +

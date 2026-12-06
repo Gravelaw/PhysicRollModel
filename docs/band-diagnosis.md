@@ -6893,6 +6893,76 @@ E` [TF-REN20 EX, TF-WAN21 EX]; the tool's coded form (flow stress less mean tens
 factor 1.15) is about 15 % lower at the scenario's inputs and still drives the flag
 `BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY` (SPEC29 O7).
 
+**Single-sheet passes to an 8 um strip: the second foil model below 12 um, at two friction
+values** (SPEC29 package 11; register L-THIN-03, L-THIN-04). Under the model rule `auto` a pass
+whose strip exit is below 12 um (`thin_gauge.THIN_FALLBACK_BELOW_M`) and that the sheet model
+and the default foil model both refuse is solved by the reduced half-space model, not validated
+anywhere [D, SPEC29: analyst choice: where the default foil model's solved range ends at the
+demo friction, TF Part 2.2]. The derived bite (`_BiteCache.get`, a third try with the existing
+warm start) and one nominal solve (`NOMINAL_MODEL_ORDER['auto']`, its third entry
+`half_space_below_12_um`, read by the recipe search through `NominalPassStates`) follow the same
+rule; `bite_fallback_reason` names the sheet model's and the default foil model's refusals. At
+and above 12 um, and under `hitchcock`, `mattress`, `half_space` and `auto_half_space`, nothing
+changes; below 8 um nothing runs. A thin half-space bite is marked by the credibility gate as
+before (outside 0.9 to 2.3 kN/mm it is gated on the cause path).
+
+For each pass with a strip exit below 12 um (the pass under study and each schedule row; a
+doubled pass under study is left to the doubled-pass estimate) the result carries
+`foil_regime.thin_pass_friction_pair`: nominal solves at the friction pair of the temper (H18,
+H19: 0.015 and 0.02; other tempers 0.02 and 0.03; `thin_gauge.THIN_FRICTION_PAIRS`) and at the
+pass's own friction, each with force per strip width, forward slip, model, `bite_source`, the
+marks (the flag `THIN_PASS_SECOND_FOIL_MODEL_FALLBACK` where the second model gave it; the
+large-slip mark at a forward slip of 0.4 or more) and the force records; the floor record of the
+pass; and the sentence "friction values at which the tool's model meets the printed forces of
+published thin passes (fits with assumed width and radius); not measured, not the friction of
+your mill" [LG Part 4.3, run: bounds, bounds2]. A friction at which no model gives a result is a
+row with its reason ("the second foil model gives no result at this friction"), never retried.
+The set-up check copies the block onto the pass's model-domain row
+(`thin_pass_friction_pair`). Nothing reads it: the case's friction stays the case's (SPEC29 O3).
+No committed demo has a pass below 12 um, so no committed result carries it.
+
+Probe on the battery-foil demo mill (work roll radius 0.135 m, 185 MPa, tensions 38 / 42 MPa,
+H18; a 42 % pass ending at each gauge; force per strip width; `[run, SPEC29 package 11, not a
+mill value]`):
+
+| strip exit (pass) | friction 0.015 | friction 0.02 | friction 0.03 (the demo's) | friction 0.05 |
+|---|---|---|---|---|
+| 12 um (20.7 → 12) | 0.67, default foil model | 1.18, default | 4.81, default (no fallback at 12 um) | default refuses; no fallback at 12 um |
+| 10 um (17.2 → 10) | 0.80, default | 1.58, default | 10.1, second model (slip 0.42) | 58.1, second model |
+| 9 um (15.5 → 9) | 0.90, default | 2.06, default | 12.3, second model (slip 0.42) | 72.5, second model |
+| 8 um (13.8 → 8) | 1.08, default | 3.47, default | 15.5, second model (slip 0.42) | 92.7, second model |
+
+At 0.015 and 0.02 the default foil model solves every pass. Against the published records:
+the passes ending at 12 and 10 um have no single-sheet record in their class (10 to 13 um); in
+the class below 10 um (1.06 to 3.75 kN/mm per strip width) the 9 um pass reads below at 0.015,
+inside at 0.02 and above at 0.03, the 8 um pass inside at 0.015 and 0.02 and above at 0.03;
+every fallback lies above the mill-capacity reference of 3 to 6 kN/mm. LG Part 5.2 reports that the second model stops between 7 and 10 um at friction
+0.05; on these inputs it gave results down to 8 um (58 to 93 kN/mm). The second model returns a
+force at every friction tried, so a number from it is no evidence that the pass is rollable;
+every row carries the credibility mark, and a force outside 0.9 to 2.3 kN/mm reads "not
+credible, not used". When the friction entered gives a fallback or a not-credible force while a
+friction of the pair gives a credible force inside or near the published records, the block's
+`conclusion` says it in words, for the 13.8 → 8 um pass at 0.03: "At the friction entered (0.03)
+the default foil model gives no roll gap at this gauge and the second model's force (15.5 kN/mm)
+is not credible; at 0.015, the friction values fitted to published set-ups for this temper, the
+force is 1.08 kN/mm, inside the published records. The friction entered is the first thing to
+check." No status and no score come from it.
+
+**A not-credible fallback is shown, not used** (SPEC29 package 11). A roll gap from the thin-pass
+fallback that is marked not credible is listed in `foil_regime.thin_fallback_not_used` (label and
+reason; key only when there is one) and is not used by the mill-limit check (the pass reads
+`NO_BITE` with the reason), the thermal check against the coil limit (`NOT_ASSESSABLE`, no
+temperature), the set-up check's rows of that pass (mill force, torque, power, chatter, strip
+temperature, fire: not assessable with the reason) and the recipe search (the candidate is
+refused, as a pass without a roll gap). The reason reads "the roll gap of this pass is the second
+foil model's and is not credible: shown, not used". Before the package such a pass had no roll
+gap at all, so each of these reads what it read then. A fallback roll gap inside 0.9 to 2.3 kN/mm
+is used like any experimental roll gap in the extended domain, with its marks. A roll gap from
+the default foil model marked not credible is still compared with the mill limits and the coil
+limit as before (register L-LIM-06, an open point). One lean set-up state of the 13.8 → 8 um
+pass (coarse numerics of the set-up tests) took about 5 s, a full set-up run of the two-pass
+fixture with the per-pass states of the pass under study only about 38 s.
+
 ### 10.2 Experimental mattress (elastic-foundation) model (`foil_bite.py`)
 
 Status `UNVALIDATED_EXPERIMENTAL_MATTRESS_FOIL_BITE`. A planner reduction [D]: a plain

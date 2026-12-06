@@ -846,6 +846,13 @@ class PassEvaluator:
               'refused': None, 'checks': []}
         try:
             st = self.nom.state(src)
+            if tg.fallback_not_used(self.case['model_options']['bite_model'], st['model'],
+                                    src['exit_thickness_m'], st.get('flags'),
+                                    st['force_n'] / self.case['pass']['width_m']):
+                # SPEC29 package 11 (ruling B): a not-credible thin fallback is shown in the
+                # engine's blocks, never used here: the candidate reads as before the package,
+                # a pass with no roll gap
+                raise ValueError(tg.FALLBACK_NOT_USED_REASON)
         except ValueError as exc:
             ev['refused'] = str(exc)
             ev['checks'] = self._checks(ev, None, None, None)

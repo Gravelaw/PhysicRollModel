@@ -546,7 +546,23 @@ def _unit(u):
     return _UNIT_OF.get(u, u)
 
 
+def thin_not_used(ctx, p):
+    """SPEC29 package 11 (ruling B): the reason when this pass's roll gap is a not-credible
+    thin fallback (``foil_regime.thin_fallback_not_used`` of the result read), else None."""
+    items = _get(ctx.result, 'foil_regime', 'thin_fallback_not_used') or []
+    labels = {p['label']} | ({'case pass'} if p.get('is_case_pass') else set())
+    return next((x['reason'] for x in items if isinstance(x, dict) and x.get('label') in labels),
+                None)
+
+
+_ROLL_GAP_MILL_IDS = ('mill_force', 'mill_torque', 'mill_power')
+
+
 def _fill_mill(ctx, row, p):
+    why = thin_not_used(ctx, p) if row['class_id'] in _ROLL_GAP_MILL_IDS else None
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'the roll-gap model gave no usable result for this pass',
+                               why)
     ml = ctx.result.get('mill_limits')
     if not _usable(ml):
         row.update(status='LIMIT_NOT_ENTERED', _why='no mill data sheet entered')
@@ -607,6 +623,10 @@ _OTHER_PRODUCT = ('the tool looked up this limit for the product entered under W
 
 # ---- chatter
 def _fill_chatter(ctx, row, p):
+    why = thin_not_used(ctx, p)
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'the roll-gap model gave no usable result for this pass, '
+                                    'so there is no critical speed', why)
     u = p['src']['exit_speed_m_s']
     est = []
     if p['row_index'] == 0:
@@ -723,6 +743,10 @@ def _fill_skidding(ctx, row, p):
 
 # ---- temperatures
 def _fill_softening(ctx, row, p):
+    why = thin_not_used(ctx, p)
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'no strip exit temperature was computed for this pass',
+                               why)
     tc = ctx.result.get('thermal_check')
     if not _usable(tc):
         return _not_assessable(row, 'the process temperature check did not run')
@@ -768,6 +792,10 @@ def _fill_softening(ctx, row, p):
 
 
 def _fill_fire(ctx, row, p):
+    why = thin_not_used(ctx, p)
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'no strip exit temperature was computed for this pass',
+                               why)
     tc = ctx.result.get('thermal_check')
     fl = (tc or {}).get('fire_limits') if isinstance(tc, dict) else None
     if not isinstance(fl, dict) or fl.get('not_supplied'):
@@ -842,7 +870,24 @@ def _fill_model_domain(ctx, row, p):
         fr = pass_force_records(ctx, p)
         if fr is not None:
             row['force_records'] = fr
+    # SPEC29 package 11 (added key, a pass with a strip exit below 12 µm only): the pass at the
+    # friction pair of its temper and at its own friction, as the engine wrote it; reference
+    # only, the row's status and reason are unchanged and no other row reads it (O3)
+    tp = pass_thin_friction_pair(ctx, p)
+    if tp is not None:
+        row['thin_pass_friction_pair'] = tp
     return row
+
+
+def pass_thin_friction_pair(ctx, p):
+    """The engine's ``foil_regime.thin_pass_friction_pair`` entry of a checked pass (by label;
+    the pass under study also as 'case pass'); None where the engine wrote none."""
+    blocks = _get(ctx.result, 'foil_regime', 'thin_pass_friction_pair', 'passes')
+    tp = _by_label(blocks, p)
+    if tp is None and p['row_index'] == 0:
+        tp = next((x for x in blocks or [] if isinstance(x, dict)
+                   and x.get('is_case_pass')), None)
+    return copy.deepcopy(tp) if isinstance(tp, dict) else None
 
 
 def pass_force_records(ctx, p):

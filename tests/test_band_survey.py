@@ -219,6 +219,24 @@ class BatteryGradeMatrixTests(unittest.TestCase):
             self.assertTrue(self.cells[(int(g), 'standard')]['credible'])
             self.assertTrue(self.cells[(int(g), 'high_strength')]['credible'])
 
+    def test_the_10_um_cells_take_the_second_foil_model_marked_not_credible(self):
+        # SPEC29 package 11, the coordinator's decision (option a): "The two battery-grade cells
+        # at 15.8 -> 10 um (indices 10 and 11 of battery_grade_matrix.cells) take the second
+        # foil model's result with its marks, and the survey is regenerated." Before package
+        # 11 both read NO_BITE ("no roll bite: ... mattress fallback also rejected").
+        for i, grade, ratio in ((10, 'standard', 3.64), (11, 'high_strength', 9.23)):
+            c = self.m['cells'][i]
+            self.assertEqual((c['gauge_um'], c['grade']), (10, grade))
+            self.assertEqual(c['entry_thickness_m'], 1.58e-05)
+            self.assertEqual(c['bite_status'], 'BITE')
+            self.assertEqual(c['bite_model'], 'reduced_half_space')
+            self.assertEqual(c['bite_credibility'], 'FORCE_OUTSIDE_REPORTED_RANGE')
+            self.assertFalse(c['credible'])
+            self.assertNotIn('rejected', c)
+            self.assertEqual(c['bite_excluded_reason'],
+                             f'bite NOT CREDIBLE (force x{ratio:g} the reported battery-foil '
+                             'range)')
+
     def test_weak_fallback_visible(self):
         c18 = self.cells[(18, 'high_strength')]
         self.assertTrue(c18['fallback_rule_weak'])

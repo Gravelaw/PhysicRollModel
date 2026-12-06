@@ -891,6 +891,7 @@ class _BiteCache:
         self.store = {}
         self.derivations = 0
         self.fallbacks = {}
+        self.thin_fallbacks = set()     # SPEC29 package 11: keys solved by the thin fallback
         self.states = {}
         self.nominal_solutions = []
 
@@ -1052,10 +1053,26 @@ class _BiteCache:
                         try:
                             self.store[key] = (self._mattress(bite_pass) if model == 'auto'
                                                else self._half_space(bite_pass, key))
+                            self.fallbacks[key] = str(exc)
                         except ValueError as exc2:
-                            raise ValueError(f'{exc}; {word} fallback also rejected: '
-                                             f'{exc2}') from exc2
-                        self.fallbacks[key] = str(exc)
+                            if not (model == 'auto' and thin_gauge.thin_fallback_applies(
+                                    bite_pass.exit_thickness_m)):
+                                raise ValueError(f'{exc}; {word} fallback also rejected: '
+                                                 f'{exc2}') from exc2
+                            # SPEC29 package 11: below a 12 um strip exit the second foil
+                            # model, where the sheet and the default foil model refuse
+                            both = (f'sheet model: {exc}; experimental mattress model: '
+                                    f'{exc2}')
+                            try:
+                                self.store[key] = self._half_space(bite_pass, key)
+                            except ValueError as exc3:
+                                raise ValueError(
+                                    f'{exc}; {word} fallback also rejected: {exc2}; reduced '
+                                    f'half-space fallback (below a 12 um strip exit) also '
+                                    f'rejected: {exc3}') from exc3
+                            self.fallbacks[key] = thin_gauge.FALLBACK_REASON.format(
+                                thin_gauge.THIN_FALLBACK_BELOW_M * 1e6, both)
+                            self.thin_fallbacks.add(key)
             except ValueError as exc:
                 self.store[key] = exc
         value = self.store[key]
@@ -1098,13 +1115,16 @@ class _ModelCache:
 # which the models are tried; the first that accepts the pass gives the state). The same rule as
 # ``_BiteCache.get`` (the derived bite: 'auto' falls back to the mattress model, 'auto_half_space'
 # to the half-space model); ``_BiteCache.state`` itself solves the sheet model only for 'auto'.
-NOMINAL_MODEL_ORDER = {'auto': ('hitchcock', 'mattress'),
+THIN_HALF_SPACE = 'half_space_below_12_um'     # SPEC29 package 11: the third entry of 'auto'
+NOMINAL_MODEL_ORDER = {'auto': ('hitchcock', 'mattress', THIN_HALF_SPACE),
                        'auto_half_space': ('hitchcock', 'half_space'),
                        'hitchcock': ('hitchcock',), 'mattress': ('mattress',),
                        'half_space': ('half_space',)}
 NOMINAL_MODEL_WORDS = {'hitchcock': 'the sheet model (slab with Hitchcock flattening)',
                        'mattress': 'the experimental foil model (elastic foundation)',
-                       'half_space': 'the reduced half-space foil model'}
+                       'half_space': 'the reduced half-space foil model',
+                       THIN_HALF_SPACE: ('the reduced half-space foil model below a 12 µm strip '
+                                         'exit (SPEC29 package 11; not validated)')}
 
 
 class NominalPassStates:
@@ -1148,13 +1168,20 @@ class NominalPassStates:
         if len(ms) == 1:
             return f'{NOMINAL_MODEL_WORDS[ms[0]]} for every pass'
         return (f'{NOMINAL_MODEL_WORDS[ms[0]]} where it accepts the pass, else '
-                f'{NOMINAL_MODEL_WORDS[ms[1]]}')
+                + ', else '.join(NOMINAL_MODEL_WORDS[m] for m in ms[1:]))
 
     def state(self, src, model=None):
         q = bp.bite_pass(self.case, src)
         reasons = []
         for m in self.models(model):
             known = len(self.cache.store)
+            if m == THIN_HALF_SPACE:
+                # SPEC29 package 11: the third model of 'auto', below a 12 um strip exit only
+                if not thin_gauge.thin_fallback_applies(q.exit_thickness_m):
+                    reasons.append(f'{NOMINAL_MODEL_WORDS[m]}: the strip exit is not below '
+                                   '12 µm')
+                    continue
+                m = 'half_space'
             try:
                 st = self.cache.state(q, m)
             except ValueError as exc:
@@ -2920,11 +2947,34 @@ def _chain_passes(eff, cache, bite, result):
     return out
 
 
-def _mill_pass_states(eff, result, bite, bite_error, cache):
+def thin_fallback_not_used(eff, result, bite):
+    """{label: reason} of the passes (the case pass as 'case pass', and schedule rows) whose
+    roll gap is a not-credible thin fallback (``thin_gauge.fallback_not_used``); empty when
+    none (every committed result)."""
+    option = eff['model_options']['bite_model']
+    out = {}
+    width = eff['pass']['width_m']
+    if bite is not None and thin_gauge.fallback_not_used(
+            option, bw.bite_model_name(bite), eff['pass']['exit_thickness_m'], bite.flags,
+            bite.separating_force_n / width):
+        out['case pass'] = thin_gauge.FALLBACK_NOT_USED_REASON
+    for row in (result.get('schedule_sweep') or {}).get('rows') or []:
+        if thin_gauge.fallback_not_used(option, row.get('bite_model'), row['exit_thickness_m'],
+                                        row.get('bite_flags'),
+                                        row.get('separating_force_per_width_n_m')):
+            out[row['label']] = thin_gauge.FALLBACK_NOT_USED_REASON
+    return out
+
+
+def _mill_pass_states(eff, result, bite, bite_error, cache, not_used=None):
     """[(label, src, nominal state or None, bite model name, reason)] for the case pass and every
     schedule pass: the state of the model the engine used for that pass (the operating bite;
     the schedule-sweep row's model), read with ``_BiteCache.state`` (solves, no derivation)."""
+    not_used = not_used or {}
+
     def one(label, src, model, reason):
+        if label in not_used:       # SPEC29 package 11 (ruling B): shown, not used
+            return label, src, None, model, not_used[label]
         if model is None:
             return label, src, None, None, reason or 'no roll-gap result'
         if model == 'supplied':
@@ -2942,11 +2992,11 @@ def _mill_pass_states(eff, result, bite, bite_error, cache):
     return out
 
 
-def _mill_limits(eff, result, bite, bite_error, cache):
+def _mill_limits(eff, result, bite, bite_error, cache, not_used=None):
     if eff.get('mill_limits') is None:
         return bp.not_supplied('mill_limits is null or absent')
     try:
-        states = _mill_pass_states(eff, result, bite, bite_error, cache)
+        states = _mill_pass_states(eff, result, bite, bite_error, cache, not_used)
         heat = ((result.get('process') or {}).get('heating')
                 if isinstance(result.get('process'), dict) else None)
         rows = {}
@@ -3336,6 +3386,7 @@ def _foil_regime(eff, bite, bite_error, result, flags):
     gauge_floor['bite_source'] = thin_gauge.bite_source(model, bite_error)
     if h1 < BITE_FLOOR_M:
         floor_tail += ' ' + thin_gauge.floor_level(h1, kind)[1]
+    thin_pair = _thin_pass_friction_pairs(eff, kind, kind_from, gauge_floor)
     out = {
         'status': STATUS, 'exit_thickness_m': h1,
         'gauge_floor': gauge_floor,
@@ -3397,7 +3448,51 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         out['final_pass_doubled'] = doubled
     if not extended:
         del out['extended_bite_domain']
+    if thin_pair is not None:              # SPEC29 package 11 (key only with a thin pass)
+        out['thin_pass_friction_pair'] = thin_pair
     return out
+
+
+def _thin_pass_friction_pairs(eff, kind, kind_from, case_floor):
+    """SPEC29 package 11: ``foil_regime.thin_pass_friction_pair`` for the passes with a strip
+    exit below 12 µm (the case pass and the schedule rows), each at the friction pair of its
+    temper and at its own friction (``thin_gauge.friction_pair_block``), with the case's model
+    rule (``NominalPassStates``). A doubled case pass is left to the doubled-pass estimate. None
+    when no pass is thin (the key is then absent)."""
+    srcs = []
+    p = eff['pass']
+    if thin_gauge.thin_fallback_applies(p['exit_thickness_m']) and kind != 'doubled' \
+            and not any(bw.is_case_pass(eff, r) for r in eff['schedule']):
+        srcs.append(('case pass', p, case_floor, True))
+    for r in eff['schedule']:
+        if not thin_gauge.thin_fallback_applies(r['exit_thickness_m']):
+            continue
+        if bw.is_case_pass(eff, r):
+            if kind == 'doubled':
+                continue
+            floor, is_case = dict(case_floor, **{'pass': r['label']}), True
+        else:
+            floor, is_case = thin_gauge.record(r['exit_thickness_m'], 'single_sheet',
+                                               'a pass of the schedule (single sheet)',
+                                               r['label']), False
+        srcs.append((r['label'], r, floor, is_case))
+    if not srcs:
+        return None
+    ns = NominalPassStates(eff)
+    limit_entered = (eff.get('mill_limits') or {}).get('max_separating_force_n') is not None
+    temper = eff['material'].get('temper')
+    blocks = []
+    for label, src, floor, is_case in srcs:
+        def solve(mu, src=src):
+            return ns.state(dict(src, friction_coefficient=mu))
+        blocks.append(dict(thin_gauge.friction_pair_block(
+            label, src, temper, solve, width_m=p['width_m'],
+            force_limit_entered=limit_entered, gauge_floor=floor,
+            credibility=bite_credibility), is_case_pass=is_case))
+    flags = sorted({f for b in blocks for f in b['flags']})
+    return {'passes': blocks, 'model_rule': ns.model_rule, 'flags': flags,
+            'flag_sentences': {f: thin_gauge.THIN_PASS_FLAGS[f] for f in flags},
+            'sentence': thin_gauge.FRICTION_PAIR_SENTENCE, 'basis': thin_gauge.FRICTION_PAIR_BASIS}
 
 
 def case_last_pass_kind(case):
@@ -4299,6 +4394,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
 
     result['schedule_sweep'] = (_schedule_rows(eff, cache, stand, spans, beta, bite)
                                 if eff['schedule'] else None)
+    # SPEC29 package 11 (ruling B): passes whose roll gap is a not-credible thin fallback
+    thin_not_used = thin_fallback_not_used(eff, result, bite)
 
     # ---- v2 process sections
     s_ = eff['stand']
@@ -4545,7 +4642,7 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
                  if f not in flags)
     # SPEC23 package 1: the passes against the entered mill limits (a rule check, no physics;
     # evidence-neutral; nominal bite states only, so bite_derivations is unchanged)
-    result['mill_limits'] = _mill_limits(eff, result, bite, bite_error, cache)
+    result['mill_limits'] = _mill_limits(eff, result, bite, bite_error, cache, thin_not_used)
     flags.extend(f for f in (result['mill_limits'].get('flags') or [])
                  if f in mill_limits.TOP_FLAGS and f not in flags)
 
@@ -4582,6 +4679,10 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
             flags.append(HYPOTHESIS_FAILED_FLAG)
         result['family_summary'] = _family_summary(obs, hyps, leading)
     result['foil_regime'] = _foil_regime(eff, bite, bite_error, result, flags)
+    if thin_not_used and isinstance(result['foil_regime'], dict):
+        # SPEC29 package 11 (key only then): the thermal check and the set-up check read it
+        result['foil_regime']['thin_fallback_not_used'] = [
+            {'label': k, 'reason': v} for k, v in thin_not_used.items()]
     pc = _product_check(eff, flags)
     if pc is not None:
         result['product_check'] = pc

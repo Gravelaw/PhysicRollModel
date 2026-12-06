@@ -1210,9 +1210,18 @@ def thermal_check(result, case):
     heat = (result.get('process') or {}).get('heating') if isinstance(
         result.get('process'), dict) else None
     merged = {}
+    # SPEC29 package 11 (ruling B): a pass whose roll gap is a not-credible thin fallback is
+    # read as a pass without a pass-heating result, with the reason (shown, not used)
+    not_used = {x['label']: x['reason'] for x in ((result.get('foil_regime') or {}).get(
+        'thin_fallback_not_used') or []) if isinstance(result.get('foil_regime'), dict)}
+
+    def _nu(h, label):
+        if isinstance(h, dict) and label in not_used and not h.get('rejected'):
+            return dict(h, rejected=not_used[label])
+        return h
     if isinstance(heat, dict) and 'operating' in heat:
-        sched = list(heat.get('schedule') or [])
-        op = heat['operating']
+        sched = [_nu(x, x.get('label')) for x in heat.get('schedule') or []]
+        op = _nu(heat['operating'], 'case pass')
         # review of ad3f3dc: "the schedule lists the case pass" is the engine's pass identity
         # (band_width.is_case_pass on the case's schedule rows, by position), never exit gauge
         # and speed: a different pass at the same exit gauge and speed keeps the operating
