@@ -835,8 +835,25 @@ random 32-character id:
 | `meta.json` | when it was made, its status, the kind of run, the run it came from (for updates and what-ifs), the engine version and the time it took (the expected time of the next run of the same kind comes from it) |
 
 When the app starts it lists the runs already in the folder and skips any it cannot read. A run
-that was still waiting or running when the app was closed is marked as interrupted. Delete a run
-by deleting its folder while the app is stopped.
+that was still waiting or running when the app was closed is marked as interrupted.
+
+**"Previous runs"** lists the newest 100 runs, newest first. With more, its first line says so,
+for example "100 of 340 runs shown; the others are in the runs folder": the older runs are not
+deleted, they are only not listed (register L-APP-19).
+
+**Deleting a run.** Each run in "Previous runs" that has finished (done, failed, cancelled or
+interrupted) has a "Delete" button beside it, and a result has "Delete this run" under "Take it
+with you". The page first asks, on the page itself: "Delete the run "…"? Its folder is removed
+from this computer. This cannot be undone." "Keep it" (or Escape) keeps it; "Delete the run"
+removes that run's folder from the runs folder, and the list says "Deleted the run "…"." There
+is no undo (L-APP-20): keep a copy of the folder, or download the case file and the result,
+first if you may need it again. One run is deleted at a time. A run that is waiting or running
+has no delete button and the app refuses to delete it; cancel a waiting run first, or let a
+running one finish. Runs made from a deleted run (an update, a what-if, the second step of a
+set-up check) stay: "Previous runs" says "Made from a deleted run" under them and their result
+says "Made from a run that was deleted since" where the button back to it was. A page that still
+shows a deleted run (in another tab or window) says "This run is no longer here" when you next
+act on it. You can still delete a folder by hand while the app is stopped.
 
 ## 8. Safeguards
 
@@ -850,6 +867,9 @@ by deleting its folder while the app is stopped.
   itself; an opened case file is read as JSON, checked by the engine's own validation and never
   written under a name from the browser. Request bodies are limited to 1 MiB and must be JSON; a larger file gets a plain "too large" message (the page itself refuses a case file above 900 KiB before sending it).
 - The engineering report is served under a stricter policy (no scripts at all).
+- **Deleting a run** goes through the same checks (address, token, JSON only); the run is named
+  only by its id, so nothing outside the runs folder can be removed. The app's icon
+  (`/favicon.ico`) is served without the token, like the page itself, its script and its style.
 
 ## 9. What it cannot tell you
 
@@ -877,8 +897,22 @@ by deleting its folder while the app is stopped.
   your browser. On a computer without a desktop browser start with `--no-browser`.
 - **"Port ... is already in use."** Another band app (or another program) uses that port. Start
   without `--port` to let the app pick a free one, or choose another port.
-- **The page says the app does not answer.** The window running the app was closed or stopped.
-  Start it again and reload the page; your runs are still in the runs folder.
+- **The page says the app does not answer.** A bar under the top of the page says "The app does
+  not answer. Trying again…", and a run you are waiting for says the same and keeps its waiting
+  view; the mark on "Previous runs" reads "not answering". The page asks again after 1, 2, 4 and
+  8 seconds and then every 15 seconds, for as long as it is open, and goes on by itself when the
+  app answers: a run that was still going shows its result, a run the app was closed during shows
+  as interrupted. If you closed the app, start it again; your answers stay on the page and your
+  runs are in the runs folder. A request that gets no answer in time counts the same: 20 seconds
+  for a check or a start (a start sent again is started only once), 15 seconds for each look at
+  a run, 60 seconds for the questions the page reads when it opens.
+- **"The app was restarted. Reloading this page…"** The app was started again while the page was
+  open: the page keeps the answers you had not run yet, reloads itself once and carries on. If it
+  happens again at once, it asks you to reload the page with a button. After a restart on
+  another port (the Python command without `--port` picks a free one) the old tab cannot reach
+  the app: open the address the app shows.
+- **"The run list could not be read."** "Previous runs" could not get the list (the app did not
+  answer): press "Try again", or wait until the bar says the app answers again.
 - **No worked examples are offered.** The app was started from an installed wheel; the examples
   come with the source folder (`scenarios/`).
 - **A run takes long.** Detailed runs can take a few minutes; use the quick run first. A run that

@@ -15,6 +15,7 @@ packages = ["physicroll"]
 
 [tool.setuptools.package-data]
 physicroll = [
+  "_resources/app/*.ico",
   "_resources/examples/*.json",
   "_resources/schemas/*.json",
   "_resources/shao_fixture/*.json",

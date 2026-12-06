@@ -28,7 +28,8 @@ Routes (all JSON unless stated):
   POST /api/case/open            an opened case file -> answers (validated by the engine)
   POST /api/product-defaults     literature starter values for one product and gauge
   POST /api/runs                 start a run -> {id}
-  GET  /api/runs                 the list for the "previous runs" drawer
+  GET  /api/runs                 the list for the "previous runs" drawer: the newest 100 runs
+                                 (``?limit=`` up to 1000) and ``total`` (SPEC28 package 4)
   GET  /api/runs/<id>            status, elapsed seconds, the expected time while it waits or
                                  runs (from the app's own earlier runs), and the plain summary
                                  when done
@@ -39,6 +40,15 @@ Routes (all JSON unless stated):
                                  run's case with a few changed answers
   POST /api/runs/<id>/cancel     cancel a queued run
   POST /api/runs/<id>/rerun      the same inputs again (e.g. in detail after a quick run)
+  POST /api/runs/<id>/delete     delete a finished, failed, cancelled or interrupted run: its
+                                 folder is removed from the runs folder (SPEC28 package 4)
+  GET  /favicon.ico              the app's icon (no token: the browser asks for it by itself)
+
+The four routes that start a run (``POST /api/runs``, ``.../variant``, ``.../rerun``,
+``.../sensitivity``) take an optional ``request_id``: a repeat of one of the last 100 ids answers
+with the run that id started and starts nothing (a page that retries after a time-out never starts
+a run twice). A refused token is answered 403 with ``error.code`` ``'token'`` (the app was
+restarted: the page reloads itself once).
   POST /api/quit                 stop the app (desktop mode only, SPEC28 package 1: the
                                  installed program, ``physicroll.band_desktop``; 404 otherwise)
 
@@ -56,12 +66,14 @@ from pathlib import Path
 import queue
 import re
 import secrets
+import shutil
 import signal
 import sys
 import threading
 import time
 import traceback
-from urllib.parse import urlsplit
+from collections import OrderedDict
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 import webbrowser
 
@@ -73,6 +85,13 @@ from .band_app_assets import APP_CSS, APP_JS, page_html
 from .band_report import render_band_report
 
 RUN_ID = re.compile(r'[0-9a-f]{32}\Z')
+REQUEST_ID = re.compile(r'[A-Za-z0-9_-]{8,64}\Z')   # the page's id of one start (SPEC28 4.3)
+REQUESTS_KEPT = 100                     # start request ids remembered with their run id
+RUNS_LISTED = 100                       # [SPEC28 O10] runs in GET /api/runs unless ?limit=
+RUNS_LISTED_MAX = 1000
+TRASH_PREFIX = '.deleted-'              # a deleted run's folder while it is removed (SPEC28 4.7)
+ICON_PATH = Path(__file__).resolve().parent / '_resources' / 'app' / 'favicon.ico'
+ICON_CACHE = 'public, max-age=86400'
 MAX_BODY_BYTES = 1024 * 1024
 WRITE_RETRIES = 6
 DRAIN_LIMIT_BYTES = 4 * MAX_BODY_BYTES   # an oversized body up to this size is read and dropped
@@ -97,6 +116,13 @@ SUMMARY_ERROR_TEXT = ('The screening ran, but the visual summary could not be bu
                       'or download the result below. The details are in the window where the '
                       'app was started.')
 SENSITIVITY_CHANGE = 'what moves it, and how far each setting can go'
+TOKEN_TEXT = 'Request refused: missing or wrong session token. Reload the page.'
+DELETE_BUSY_TEXT = ('This run is still waiting or running. It can be deleted once it has '
+                    'finished; a waiting run can be cancelled first.')
+DELETE_IN_USE_TEXT = ('The folder of this run could not be removed: a file in it is in use. '
+                      'Close the file and try again.')
+REQUEST_ID_TEXT = 'The run could not be started: the request was not in the expected form.'
+LIMIT_TEXT = 'The list limit must be a whole number from 1 to 1000.'
 DESKTOP_META_KEYS = ('version', 'build', 'data_folder_name', 'window')
 STAGES = ('Checking the inputs', 'Roll gap and stand vibration (chatter)',
           'Roll temperature across the width and strip flatness', 'Scoring the twenty causes',
@@ -147,14 +173,17 @@ def load_worked_examples(directory=SCENARIOS_DIR):
 class RequestError(Exception):
     """An error with an HTTP status and a plain message for the page."""
 
-    def __init__(self, status, text, question=None, step=None, extra=None):
+    def __init__(self, status, text, question=None, step=None, extra=None, code=None):
         super().__init__(text)
         self.status, self.text, self.question, self.step = status, text, question, step
         self.extra = extra or {}
+        self.code = code                # SPEC28 4.2: 'token' for a refused session token
 
     def body(self):
-        return dict({'error': {'text': self.text, 'question': self.question,
-                               'step': self.step}}, **self.extra)
+        error = {'text': self.text, 'question': self.question, 'step': self.step}
+        if self.code is not None:
+            error['code'] = self.code
+        return dict({'error': error}, **self.extra)
 
 
 class RunStore:
@@ -169,6 +198,9 @@ class RunStore:
         self.lock = threading.Lock()
         self.runs = {}
         self.skipped = 0
+        # SPEC28 4.3: the last start request ids with the run each started; one start at a time
+        self.requests = OrderedDict()
+        self.start_lock = threading.Lock()
         self.queue = queue.Queue()
         self.engine = engine or bd.diagnose
         self.presets = {p['id']: p for p in bpl.presets(
@@ -189,6 +221,9 @@ class RunStore:
 
     def _load(self):
         for item in sorted(self.root.iterdir()):
+            if item.name.startswith(TRASH_PREFIX):
+                self._remove_trash(item)      # a delete the app was closed during
+                continue
             if not item.is_dir() or RUN_ID.fullmatch(item.name) is None:
                 continue
             try:
@@ -400,17 +435,27 @@ class RunStore:
             self._save_meta(meta)
         return meta
 
+    def _view(self, meta, now):
+        """A record as the page reads it (call with the lock held): a copy without the monotonic
+        clock, ``elapsed_s`` up to now for a running run (SPEC28 4.4: the same in the list as in
+        the status) and ``base_deleted`` when the run it was made from is no longer in the runs
+        folder (SPEC28 4.7)."""
+        out = copy.deepcopy(meta)
+        started = out.pop('started_monotonic', None)
+        if out.get('status') == 'running' and started is not None:
+            out['elapsed_s'] = round(now - started, 1)
+        base = out.get('base_run_id')
+        if base:
+            out['base_deleted'] = base not in self.runs
+        return out
+
     def get(self, run_id):
         self._folder(run_id)
         with self.lock:
             meta = self.runs.get(run_id)
             if meta is None:
                 raise RequestError(404, 'There is no run with this id.')
-            meta = copy.deepcopy(meta)
-        if meta['status'] == 'running' and meta.get('started_monotonic') is not None:
-            meta['elapsed_s'] = round(time.monotonic() - meta['started_monotonic'], 1)
-        meta.pop('started_monotonic', None)
-        return meta
+            return self._view(meta, time.monotonic())
 
     def read_json(self, run_id, name):
         try:
@@ -418,13 +463,94 @@ class RunStore:
         except (OSError, ValueError):
             raise RequestError(404, 'This file is not available for this run.')
 
-    def list(self):
+    def _newest(self):
+        """The records themselves, newest first (call with the lock held; never changed)."""
+        return sorted(self.runs.values(), key=lambda m: m.get('created') or '', reverse=True)
+
+    def list(self, limit=None):
+        """The runs as the page reads them, newest first; the newest ``limit`` only if given."""
+        return self.list_page(limit)[0]
+
+    def list_page(self, limit=None):
+        """(the newest ``limit`` runs as the page reads them, the number of runs stored)."""
         with self.lock:
-            metas = [copy.deepcopy(m) for m in self.runs.values()]
-        for m in metas:
-            m.pop('started_monotonic', None)
-        metas.sort(key=lambda m: m.get('created') or '', reverse=True)
-        return metas
+            now = time.monotonic()
+            newest = self._newest()
+            shown = newest if limit is None else newest[:limit]
+            return [self._view(m, now) for m in shown], len(newest)
+
+    def children(self, run_id, kind):
+        """The second-step runs of ``kind`` made from ``run_id`` (id, status, times), newest
+        first, read without copying every record."""
+        with self.lock:
+            return [{k: m.get(k) for k in ('id', 'status', 'created', 'finished')}
+                    for m in self._newest()
+                    if m.get('kind') == kind and m.get('base_run_id') == run_id]
+
+    def busy(self):
+        """The ids of the runs waiting or running."""
+        with self.lock:
+            return [i for i, m in self.runs.items() if m.get('status') in ('queued', 'running')]
+
+    # ------------------------------------------------------------------ start once, delete
+    def start_once(self, request_id, start):
+        """SPEC28 4.3: ``start()`` (which submits one run and returns its id) unless
+        ``request_id`` is one of the last ``REQUESTS_KEPT`` ids: then the id of the run it started,
+        and nothing is started. A start that is refused is not remembered (a retry builds again).
+        Starts are made one at a time, so a repeat that arrives while the first is still being
+        built waits for it."""
+        if request_id is None:
+            return start()
+        if not isinstance(request_id, str) or REQUEST_ID.fullmatch(request_id) is None:
+            raise RequestError(400, REQUEST_ID_TEXT)
+        with self.start_lock:
+            known = self.requests.get(request_id)
+            if known is not None:
+                self.requests.move_to_end(request_id)
+                return known
+            run_id = start()
+            self.requests[request_id] = run_id
+            while len(self.requests) > REQUESTS_KEPT:
+                self.requests.popitem(last=False)
+            return run_id
+
+    def delete(self, run_id):
+        """SPEC28 4.7 (O11): remove one finished, failed, cancelled or interrupted run: its folder
+        (found only by the id pattern, directly under the runs folder) is first renamed to a
+        trash name in the runs folder, so it is never listed again, then removed; then the
+        record. A waiting or running run is refused (409), as is a folder that cannot be moved
+        (a file in it in use). Runs made from it stay (``base_deleted``)."""
+        folder = self._folder(run_id)
+        with self.lock:
+            meta = self.runs.get(run_id)
+            if meta is None:
+                raise RequestError(404, 'There is no run with this id.')
+            if meta.get('status') in ('queued', 'running'):
+                raise RequestError(409, DELETE_BUSY_TEXT)
+            trash = self.root / f'{TRASH_PREFIX}{run_id}-{uuid4().hex[:8]}'
+            try:
+                folder.rename(trash)
+            except FileNotFoundError:            # the folder was removed by hand: the record goes
+                trash = None
+            except OSError:
+                raise RequestError(409, DELETE_IN_USE_TEXT)
+            del self.runs[run_id]
+        if trash is not None:
+            self._remove_trash(trash)
+        return {'ok': True, 'id': run_id}
+
+    def _remove_trash(self, path):
+        """Remove a deleted run's folder under its trash name; a link is unlinked, never
+        followed; what cannot be removed now is tried again at the next start."""
+        if path.parent != self.root or not path.name.startswith(TRASH_PREFIX):
+            return
+        try:
+            if path.is_symlink() or not path.is_dir():
+                path.unlink()
+            else:
+                shutil.rmtree(path)
+        except OSError:
+            pass
 
     @staticmethod
     def kind_of(meta):
@@ -442,11 +568,9 @@ class RunStore:
         kind took; for the second step of a set-up check with no such run, the estimate its
         offer formed from the table run; else no estimate."""
         key = self.kind_of(meta)
-        for m in self.list():                         # newest first
-            if (m['id'] != meta['id'] and m.get('status') == 'done'
-                    and isinstance(m.get('elapsed_s'), (int, float)) and m['elapsed_s'] > 0
-                    and self.kind_of(m) == key):
-                return bpl.wait_estimate(m['elapsed_s'], 'last')
+        found = self._last_done(meta['id'], key)
+        if found is not None:
+            return bpl.wait_estimate(found, 'last')
         planned = (meta.get('estimate') or {}).get('seconds') if meta.get('kind') else None
         if planned:
             return bpl.wait_estimate(planned, 'plan')
@@ -454,14 +578,23 @@ class RunStore:
             # SPEC27 package 7 (L-APP-15): a first proposal: the last set-up run of the same
             # kind without one, plus the added time measured once on the worked example
             plain = key[:4] + (False,)
-            base = next((m['elapsed_s'] for m in self.list()
-                         if m['id'] != meta['id'] and m.get('status') == 'done'
-                         and isinstance(m.get('elapsed_s'), (int, float)) and m['elapsed_s'] > 0
-                         and self.kind_of(m) == plain), None)
+            base = self._last_done(meta['id'], plain)
             return bpl.wait_estimate([base, bpl.RECIPE_ADDED_S.get(meta.get('profile'),
                                                                    bpl.RECIPE_ADDED_S['quick'])],
                                      'recipe')
         return bpl.wait_estimate()
+
+    def _last_done(self, run_id, key):
+        """The time the newest finished run of kind ``key`` (not ``run_id``) took, or None;
+        the records are read in place (SPEC28 4.7: no copy of every record per poll)."""
+        with self.lock:
+            for m in self._newest():
+                el = m.get('elapsed_s')
+                if (m.get('id') != run_id and m.get('status') == 'done'
+                        and isinstance(el, (int, float)) and not isinstance(el, bool) and el > 0
+                        and self.kind_of(m) == key):
+                    return el
+        return None
 
     def queue_position(self, run_id):
         with self.lock:
@@ -651,6 +784,16 @@ def _preset_info(p):
     return out
 
 
+_ICON = []
+
+
+def app_icon():
+    """The bytes of the app's icon (``_resources/app/favicon.ico``, read once)."""
+    if not _ICON:
+        _ICON.append(ICON_PATH.read_bytes())
+    return _ICON[0]
+
+
 def page_meta(store, desktop=None):
     out = _page_meta(store)
     if desktop is not None:             # SPEC28 package 1: only for the installed program
@@ -699,7 +842,10 @@ def _page_meta(store):
                                               bpl.RECIPE_FOLD_SUBHEADINGS.get(g[0], ())]}
                              for g in bpl.RECIPE_FOLDS],
             'recipe_route_wording': bpl.RECIPE_ROUTE_WORDING,
-            'setup_words': bpl.SETUP_WORDS, 'setup_stages': list(bpl.SETUP_STAGES),
+            # SPEC28 4.5: the page holds the set-up check while the product is empty and shows
+            # this (the words the check would answer with)
+            'setup_words': dict(bpl.SETUP_WORDS, product_required=bpl.PRODUCT_REQUIRED_TEXT),
+            'setup_stages': list(bpl.SETUP_STAGES),
             # SPEC26 package 3: the estimated flow stress the route offers, per product
             'route_estimates': {p.id: bpl.route_estimate(p.id) for p in bprod.products()},
             'route_estimate_no_product': bpl.ESTIMATE_NO_PRODUCT,
@@ -759,7 +905,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             got = self.headers.get_all(TOKEN_HEADER, [])
             return len(got) == 1 and secrets.compare_digest(got[0].encode(), token.encode())
 
-        def _send(self, status, body, ctype, csp=CSP, extra=None):
+        def _send(self, status, body, ctype, csp=CSP, extra=None, cache='no-store'):
             data = body if isinstance(body, bytes) else body.encode('utf-8')
             try:
                 self.send_response(status)
@@ -767,7 +913,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 self.send_header('Content-Length', str(len(data)))
                 self.send_header('Content-Security-Policy', csp)
                 self.send_header('X-Content-Type-Options', 'nosniff')
-                self.send_header('Cache-Control', 'no-store')
+                self.send_header('Cache-Control', cache)
                 self.send_header('Referrer-Policy', 'no-referrer')
                 self.send_header('X-Frame-Options', 'DENY')
                 if self.close_connection:
@@ -867,15 +1013,19 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 if parts == ['app.css']:
                     self._send(200, APP_CSS, 'text/css; charset=utf-8')
                     return
+                if parts == ['favicon.ico']:        # SPEC28 package 4: the app's icon
+                    self._send(200, app_icon(), 'image/x-icon', cache=ICON_CACHE)
+                    return
                 if not parts or parts[0] != 'api':
                     raise RequestError(404, 'Unknown page.')
                 if not self._token_ok():
-                    raise RequestError(403, 'Request refused: missing or wrong session token. '
-                                            'Reload the page.')
+                    raise RequestError(403, TOKEN_TEXT, code='token')
                 if parts == ['api', 'meta']:
                     self._json(200, page_meta(store, desktop))
                 elif parts == ['api', 'runs']:
-                    self._json(200, {'runs': store.list(), 'skipped_unreadable': store.skipped})
+                    runs, total = store.list_page(self._limit())
+                    self._json(200, {'runs': runs, 'total': total,
+                                     'skipped_unreadable': store.skipped})
                 elif len(parts) == 3 and parts[1] == 'runs':
                     self._json(200, self._status(parts[2]))
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'reopen':
@@ -901,6 +1051,16 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 store.log_exception()
                 self._json(500, {'error': {'text': INTERNAL_ERROR_TEXT}})
 
+        def _limit(self):
+            """``?limit=`` of the run list (SPEC28 4.7): 1 to 1000, by default 100."""
+            got = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get('limit')
+            if not got:
+                return RUNS_LISTED
+            text = got[-1]
+            if not (len(got) == 1 and text.isdigit() and len(text) <= 7 and int(text) >= 1):
+                raise RequestError(400, LIMIT_TEXT)
+            return min(int(text), RUNS_LISTED_MAX)
+
         def _status(self, run_id):
             meta = store.get(run_id)
             out = {'run': meta, 'queue_position': store.queue_position(run_id)}
@@ -908,10 +1068,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 out['estimate'] = store.estimate(meta)
             # the second step of a set-up check ("What moves it") started from this run: the
             # result shows it as computed (or in progress) and links to it, never offers it again
-            out['sensitivity_runs'] = [
-                {k: m.get(k) for k in ('id', 'status', 'created', 'finished')}
-                for m in store.list()
-                if m.get('kind') == 'sensitivity' and m.get('base_run_id') == run_id]
+            out['sensitivity_runs'] = store.children(run_id, 'sensitivity')
             if meta['status'] == 'done' and not meta.get('summary_error'):
                 out['summary'] = store.read_json(run_id, 'summary.json')
             return out
@@ -927,8 +1084,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 if early is not None:
                     raise early
                 if not self._token_ok():
-                    raise RequestError(403, 'Request refused: missing or wrong session token. '
-                                            'Reload the page.')
+                    raise RequestError(403, TOKEN_TEXT, code='token')
                 if len(parts) < 2 or parts[0] != 'api':
                     raise RequestError(404, 'Unknown request.')
                 body = self._body(raw)
@@ -947,23 +1103,23 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 elif parts == ['api', 'product-defaults']:
                     self._json(200, self._product_defaults(body))
                 elif parts == ['api', 'runs']:
-                    preset = store.preset(body)
-                    answers = body.get('answers')
-                    case, _, patch = store.build_case(answers, preset, for_run=True)
-                    answers = _patched(answers, patch)
-                    run_id = store.submit(case, answers, preset, body.get('profile', 'quick'),
-                                          name_change=_example_change(preset, answers))
-                    self._json(202, {'id': run_id})
+                    self._json(202, {'id': store.start_once(body.get('request_id'),
+                                                            lambda: self._start(body))})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'variant':
-                    self._json(202, {'id': self._variant(parts[2], body)})
+                    self._json(202, {'id': store.start_once(
+                        body.get('request_id'), lambda: self._variant(parts[2], body))})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'cancel':
                     self._json(200, {'run': store.cancel(parts[2])})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'rerun':
-                    self._json(202, {'id': self._rerun(parts[2], body)})
+                    self._json(202, {'id': store.start_once(
+                        body.get('request_id'), lambda: self._rerun(parts[2], body))})
                 elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'sensitivity':
-                    self._json(202, {'id': self._sensitivity(parts[2])})
+                    self._json(202, {'id': store.start_once(
+                        body.get('request_id'), lambda: self._sensitivity(parts[2]))})
+                elif len(parts) == 4 and parts[1] == 'runs' and parts[3] == 'delete':
+                    self._json(200, store.delete(parts[2]))
                 elif parts == ['api', 'quit'] and desktop is not None:
-                    busy = [m['id'] for m in store.list() if m['status'] in ('queued', 'running')]
+                    busy = store.busy()
                     log.info('quit asked from the page%s', f' ({len(busy)} run(s) not finished)'
                              if busy else '')
                     quit_requested.set()
@@ -976,6 +1132,14 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             except Exception:
                 store.log_exception()
                 self._json(500, {'error': {'text': INTERNAL_ERROR_TEXT}})
+
+        def _start(self, body):
+            preset = store.preset(body)
+            answers = body.get('answers')
+            case, _, patch = store.build_case(answers, preset, for_run=True)
+            answers = _patched(answers, patch)
+            return store.submit(case, answers, preset, body.get('profile', 'quick'),
+                                name_change=_example_change(preset, answers))
 
         def _product_defaults(self, body):
             pid = body.get('product')

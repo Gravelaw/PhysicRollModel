@@ -375,8 +375,9 @@
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
       (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+      (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
+      '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
+      (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section></div>';
     app.innerHTML = h;
     barFade();
     chartStops();

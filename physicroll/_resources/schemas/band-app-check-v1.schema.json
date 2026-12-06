@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/physicroll/band-app-check-v1.schema.json",
   "title": "Band app input check (POST /api/case/check and /api/case/edit)",
-  "description": "The answer to a check of the answers: the built case, the drawing model and its key, the reconciliation notices and the answers patch; or a refusal with a plain message (with the notices and the patch when answers were reset). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
-  "x-schema-revision": 1,
+  "description": "The answer to a check of the answers: the built case, the drawing model and its key, the reconciliation notices and the answers patch; or a refusal with a plain message (with the notices and the patch when answers were reset). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run. Revision 2 (SPEC28 package 4): error.code, 'token' when the session token was refused (403: the app was restarted; the page reloads itself once). Any refused call carries the same error object.",
+  "x-schema-revision": 2,
   "oneOf": [
     {
       "type": "object",
@@ -67,6 +67,11 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "code": {
+              "enum": [
+                "token"
               ]
             }
           }

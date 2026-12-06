@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-runs-v1.schema.json",
+  "title": "Band app run list (GET /api/runs)",
+  "description": "The list of the \"Previous runs\" drawer (SPEC28 package 4): the newest runs, at most 100 unless ?limit= asks for up to 1000 (newest first), each a run record as GET /api/runs/<id> gives it under \"run\" (a running run with its time so far in elapsed_s), the number of runs stored (total) and the number of folders skipped at start because they could not be read. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runs",
+    "total",
+    "skipped_unreadable"
+  ],
+  "properties": {
+    "runs": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "status",
+          "created",
+          "profile",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "cancelled",
+              "interrupted"
+            ]
+          },
+          "created": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "elapsed_s": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "base_run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "base_deleted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped_unreadable": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

@@ -34,7 +34,7 @@
     app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
-      '<p class="elapsed num" id="elapsed">0 s</p>' +
+      '<p class="elapsed num" id="elapsed">0 s</p><p class="connline" id="run-conn" role="status" hidden></p>' +
       '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
       '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
       (!setup ? leftOutLine(run, prof, setup) : '') +
@@ -42,7 +42,7 @@
       (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
-      (sens && run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
+      (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
     updateRunning(st);
   }
@@ -218,7 +218,8 @@
       }).join('') + '</ul>' : '<p>No cause changed its standing or score.</p>') +
       (moved ? '<p class="small">' + moved + ' other cause' + (moved > 1 ? 's' : '') + ' moved place only because of the change above.</p>' : '') +
       (cmp.trust ? '<p>' + esc(cmp.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      (cmp.line ? '</details>' : '') + '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>';
+      (cmp.line ? '</details>' : '') + (S.run && S.run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p></div>' :   // SPEC28 4.7
+      '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>');
   }
   function standingWordsOf(s) { return M.standing_words[s] || s; }
 
@@ -463,7 +464,7 @@
       '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+      '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section></div>';
     app.innerHTML = h;
     barFade();
     animateBars();
@@ -478,11 +479,21 @@
     if (reduce) { go(); } else { requestAnimationFrame(function () { requestAnimationFrame(go); }); }
   }
 
+  // SPEC28 4.7: "Delete this run" under "Take it with you" (asked first, in the slot below it)
+  function deleteButton(run) {
+    return '<button type="button" class="btn" data-del-ask="' + run.id + '">Delete this run</button>';
+  }
   // ------------------------------------------------------------------ previous runs drawer
   function renderDrawer() {
     var d = document.getElementById('drawer');
-    if (!S.drawer) { if (d) { d.remove(); } return; }
+    if (!S.drawer) { if (d) { d.remove(); } S.delAsk = null; S.delDone = null; return; }
     if (!d) { d = document.createElement('aside'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-label', 'Previous runs'); document.body.appendChild(d); }
+    // SPEC28 4.7: a redraw keeps the focus on the same control (or on the line after a delete)
+    var act = document.activeElement, keep = null;
+    if (act && d.contains(act)) {
+      keep = act.id ? '#' + act.id : act.dataset.delAsk ? '[data-del-ask="' + act.dataset.delAsk + '"]' : act.dataset.openRun ? '[data-open-run="' + act.dataset.openRun + '"]' :
+        act.dataset.delKeep ? '[data-del-keep]' : act.dataset.delYes ? '[data-del-yes]' : null;
+    }
     var kids = {}, roots = [];
     S.runs.forEach(function (r) { if (r.base_run_id) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
     var ids = {}; S.runs.forEach(function (r) { ids[r.id] = 1; });
@@ -492,10 +503,14 @@
       var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
       var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
-      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
+      // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
+      // button beside it; a run that waits or runs has none
+      var going = r.status === 'queued' || r.status === 'running';
+      return '<div class="runrow"><button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
-        drawerChange(r) + '</span></button>';
+        drawerChange(r) + (r.base_deleted ? '<br>Made from a deleted run' : '') + '</span></button>' +
+        (going ? '' : '<button type="button" class="btn rundel" data-del-ask="' + r.id + '" aria-label="Delete the run ' + esc(r.name) + '">Delete</button>') + '</div>' + delAskHtml(r.id);
     }
     // what the run is beside the one it comes from, in its own words (the second step of a
     // set-up check is named by kindW above)
@@ -506,8 +521,15 @@
     function tree(list) {
       return '<ul class="runs">' + list.map(function (r) { return '<li>' + item(r) + (kids[r.id] ? tree(kids[r.id]) : '') + '</li>'; }).join('') + '</ul>';
     }
+    // SPEC28 4.2: a list that could not be read is never shown as "No runs yet"; 4.7 (O10): the
+    // newest 100 runs, with the total
+    var more = isNum(S.runsTotal) && S.runsTotal > S.runs.length;
     d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
-      (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>');
+      (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
+      (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
+        (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
+        (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+    var back = keep && d.querySelector(keep); if (back) { back.focus({preventScroll: true}); }
   }
   // interface review A10: the time a run was started in local time ("today 08:05")
   function whenWords(iso) {

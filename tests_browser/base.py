@@ -7,8 +7,8 @@ page keeps (session storage, history) leaks from one test into the next.
 
 A test fails on any script error (an uncaught exception, a ``console.error`` or a content-policy
 violation) and on any refused request (an answer of 400 or more, or a request that never got an
-answer) that it did not declare with ``allow_refusal``. The one refusal allowed everywhere is the
-browser's own request for ``/favicon.ico`` (the app serves no icon; the page never asks for it).
+answer) that it did not declare with ``allow_refusal``. No refusal is allowed everywhere: the app
+serves its icon (``/favicon.ico``, SPEC28 package 4), the one request the browser makes by itself.
 
 Playwright is a test-only tool: it is not a dependency of the package. Without it every test here
 is skipped. Settings (environment variables):
@@ -52,7 +52,7 @@ EXECUTABLE = os.environ.get('BAND_BROWSER_EXECUTABLE') or None
 SHOW_DEFECTS = os.environ.get('BAND_BROWSER_SHOW_DEFECTS') == '1'
 VIEWPORTS = {'desktop': {'width': 1366, 'height': 900}, 'phone': {'width': 390, 'height': 844}}
 WAIT_MS = 20_000                       # the longest a step waits for what it names
-ALWAYS_ALLOWED = ((404, re.compile(r'/favicon\.ico$')),)
+ALWAYS_ALLOWED = ()                    # SPEC28 package 4: the app serves /favicon.ico
 CHROMIUM_ARGS = ['--disable-background-networking', '--disable-component-update',
                  '--no-first-run', '--disable-sync']
 

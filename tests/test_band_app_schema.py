@@ -33,7 +33,8 @@ from tests_browser import fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / 'physicroll' / '_resources' / 'schemas'
-NAMES = ('summary', 'meta', 'check', 'run')
+NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete')   # runs, delete: SPEC28 package 4
+REVISIONS = {'summary': 1, 'meta': 2, 'check': 2, 'run': 2, 'runs': 1, 'delete': 1}
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 NEEDS_VALIDATOR = unittest.skipIf(Draft202012Validator is None,
@@ -62,6 +63,7 @@ class VersionRule(unittest.TestCase):
                 self.assertIsInstance(s['x-schema-revision'], int)
                 self.assertIn('adding a key raises the revision by one', s['description'])
                 self.assertIn('makes a new name', s['description'])
+                self.assertEqual(s['x-schema-revision'], REVISIONS[name])
 
     def test_summary_name_and_revision_agree(self):
         s = load('summary')
@@ -285,6 +287,46 @@ class Contract(unittest.TestCase):
         bad = copy.deepcopy(done)
         bad['run']['id'] = '../x'
         self.invalid('run', bad, 'a run id that is not 32 hex digits')
+
+    # ------------------------------------------------------------------ SPEC28 package 4
+    def test_meta_revision_2_product_required(self):
+        st, meta = self.client.json('GET', '/api/meta')
+        self.assertEqual(meta['setup_words']['product_required'], bpl.PRODUCT_REQUIRED_TEXT)
+        self.valid('meta', meta)
+        self.invalid('meta', dict(meta, setup_words=dict(meta['setup_words'],
+                                                          product_required=1)), 'retyped')
+
+    def test_run_list_validates(self):
+        st, out = self.client.json('GET', '/api/runs')
+        self.assertEqual(st, 200)
+        self.valid('runs', out)
+        self.assertGreaterEqual(out['total'], len(fixtures.DEMOS) + 2)
+        st, one = self.client.json('GET', '/api/runs?limit=1')
+        self.valid('runs', one)
+        self.assertEqual((len(one['runs']), one['total']), (1, out['total']))
+        for key in ('runs', 'total'):
+            self.invalid('runs', {k: v for k, v in out.items() if k != key}, f'without {key}')
+        self.invalid('runs', dict(out, total='3'), 'a retyped total')
+
+    def test_delete_and_token_refusals_validate(self):
+        st, out = self.client.json('POST', f"/api/runs/{self.ids['bearing-order-demo']}/rerun",
+                                   {'profile': 'quick'})
+        made = self.wait(out['id'])['run']
+        self.assertFalse(made['base_deleted'])
+        self.valid('run', self.status(made['id']))
+        st, gone = self.client.json('POST', f"/api/runs/{made['id']}/delete", {})
+        self.assertEqual(st, 200)
+        self.valid('delete', gone)
+        st, again = self.client.json('POST', f"/api/runs/{made['id']}/delete", {})
+        self.assertEqual(st, 404)
+        self.valid('delete', again)
+        st, refused = self.client.json('POST', f"/api/runs/{made['id']}/delete", {},
+                                       token='stale')
+        self.assertEqual((st, refused['error']['code']), (403, 'token'))
+        self.valid('delete', refused)
+        self.valid('check', refused)
+        self.invalid('delete', {'ok': True, 'id': '../x'}, 'a bad id')
+        self.invalid('check', {'error': {'text': 'x', 'code': 'other'}}, 'an unknown code')
 
 
 if __name__ == '__main__':

@@ -24,7 +24,8 @@ def _load_example(test, page, example):
 
 
 class ConnectionDefects(BrowserCase):
-    """K1 to K6: the page and the server (fixed in package 4)."""
+    """K1 to K6: the page and the server (fixed in package 4: their expected-failure marks are
+    removed, so each must pass as written)."""
     engine_demo = 'battery-foil-demo'
 
     def _restart_on_same_port(self):
@@ -33,8 +34,6 @@ class ConnectionDefects(BrowserCase):
         type(self).start_server(port)
 
     # K1 ------------------------------------------------------------------------------------
-    @known_defect('K1', 'a stopped app replaces the waiting view with an error box '
-                  '(FS-O1, package 4)')
     def test_k1_server_stopped_mid_run_keeps_waiting_view(self):
         self.allow_failed_requests = True            # the app is stopped on purpose
         self.gate.hold()
@@ -57,8 +56,6 @@ class ConnectionDefects(BrowserCase):
                 type(self).start_server(self.port)
 
     # K2 ------------------------------------------------------------------------------------
-    @known_defect('K2', 'after a restart the old token is refused and the drawer says '
-                  '"No runs yet" (FS-O2, package 4)')
     def test_k2_restarted_server_page_takes_new_token(self):
         self.allow_refusal(403, r'^/api/')           # the stale token is refused once
         page = self.open_page()
@@ -79,8 +76,6 @@ class ConnectionDefects(BrowserCase):
                          page.inner_text('body')[-400:])
 
     # K3 ------------------------------------------------------------------------------------
-    @known_defect('K3', 'two clicks in one instant start two runs '
-                  '(FS-O4, package 4)')
     def test_k3_two_clicks_on_run_start_one_run(self):
         self.gate.hold()
         before = {m['id'] for m in self.runs_in_store()}
@@ -97,8 +92,6 @@ class ConnectionDefects(BrowserCase):
         self.assertEqual((len(posts), len(new)), (1, 1))
 
     # K4 ------------------------------------------------------------------------------------
-    @known_defect('K4', '"Check a set-up" sends a check the server refuses with 400 '
-                  '(FS-O7, package 4)')
     def test_k4_no_refused_request_on_the_setup_path(self):
         refused = []
         page = self.open_page()
@@ -114,8 +107,6 @@ class ConnectionDefects(BrowserCase):
         self.assertEqual(refused, [])
 
     # K5 ------------------------------------------------------------------------------------
-    @known_defect('K5', 'right after a load the mark reads "running, 0 s" '
-                  '(FS-O8, package 4)')
     def test_k5_mark_shows_real_elapsed_time_after_load(self):
         self.gate.hold()
         page = self.open_page()
@@ -142,8 +133,6 @@ class ConnectionDefects(BrowserCase):
         self.assertGreaterEqual(int(m.group(1)), 3, f'first mark after the load: {first!r}')
 
     # K6 ------------------------------------------------------------------------------------
-    @known_defect('K6', 'a request the app holds has no time limit; the page waits silently '
-                  '(FS-I1, package 4)')
     def test_k6_held_request_gives_a_message(self):
         self.allow_failed_requests = True            # the held request is given up by the page
         rid = self.ids['bearing-order-demo']

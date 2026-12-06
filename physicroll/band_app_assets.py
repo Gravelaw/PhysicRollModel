@@ -860,6 +860,34 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
 .rcl{display:block}
 .rcall li{margin:.2rem 0;overflow-wrap:anywhere}
 @media (max-width:860px){.rcmat{display:none}.rcblocks{display:block}}
+/* SPEC28 package 4: the connection bar, the line of the waiting view, deleting a run */
+.connbar{position:sticky;top:0;z-index:25;background:var(--cl-bg);color:var(--ink);border-bottom:2px solid var(--amber);padding:.5rem 16px}
+.connbar[hidden]{display:none}
+.connbar p{margin:0 auto;max-width:1180px;display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem}
+.connbar .small{color:var(--soft)}
+.connline{margin:.2rem 0 .7rem;padding:.4rem .7rem;border-left:5px solid var(--amber);background:var(--cl-bg)}
+.connline strong{font-weight:700}
+.connline[hidden]{display:none}
+.connline .small{font-weight:400;color:var(--soft)}
+.prevbtn .runmark.off{color:var(--cl);background:var(--cl-bg)}
+.drawer .runrow{display:flex;align-items:flex-start;gap:.4rem}
+.drawer .runrow .runitem{flex:1 1 auto;min-width:0}
+.btn.rundel{flex:none;min-height:36px;padding:.3rem .6rem;font-size:.9rem;color:var(--red)}
+.btn.danger{background:var(--red);border-color:var(--red);color:var(--card);font-weight:700}
+.delask{margin:.4rem 0 .2rem;padding:.6rem .8rem;border:1px solid var(--line);border-top:4px solid var(--red);border-radius:8px;background:var(--card)}
+.delask p{margin:0 0 .6rem;font-weight:600}
+.delask p.err{color:var(--red);font-weight:400}
+.delask .askbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+#delslot .delask{max-width:560px;margin-top:.8rem}
+.deldone{margin:.2rem 0 .6rem;padding:.4rem .7rem;border-left:5px solid var(--ok);background:var(--ok-bg)}
+.deldone:focus{outline:none}.deldone:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.runsbad{margin:.6rem 0;padding:.6rem .8rem;border:1px solid var(--red);border-radius:8px}
+.runsbad p{margin:0 0 .5rem}
+.runcount{margin:.2rem 0 .4rem}
+@media (max-width:860px){.connbar{padding:.45rem 12px}
+.connbar .btn.primary,.delask .btn,.banner .takeaway .btn.primary{min-height:44px}
+.btn.rundel{min-height:40px}}
+@media print{.connbar,.connline{display:none!important}}
 '''
 
 APP_JS = r''''use strict';
@@ -934,12 +962,118 @@ APP_JS = r''''use strict';
       opt.headers['Content-Type'] = 'application/json';
       opt.body = JSON.stringify(body);
     }
+    // SPEC28 4.6 (O20): a time limit on every request; a request given up is "no answer"
+    var ctl = window.AbortController ? new AbortController() : null, timer = null;
+    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, limitFor(method, path)); }
     return fetch(path, opt).then(function (r) {
       return r.json().then(function (d) { return {status: r.status, data: d}; },
-                          function () { return {status: r.status, data: {}}; });
+                          function () { if (ctl && ctl.signal.aborted) { throw new Error('time limit'); } return {status: r.status, data: {}}; });
+    }).then(function (res) {
+      if (timer) { clearTimeout(timer); }
+      // SPEC28 4.2: the app was restarted (a new session token): the page reloads itself once
+      if (res.status === 403 && res.data && res.data.error && res.data.error.code === 'token') { return tokenRefused(); }
+      connBack();
+      return res;
     }, function () {
-      return {status: 0, data: {error: {text: 'The app does not answer. Is it still running? ' +
-        'Start it again and reload this page.'}}};
+      if (timer) { clearTimeout(timer); }
+      connLost();
+      return {status: 0, data: {error: {text: NO_ANSWER_TEXT}}};
+    });
+  }
+  // ------------------------------------------------------------------ the connection (SPEC28 package 4)
+  // time limits (O20): 60 s for the questions read at start, 15 s for each look at a run, 20 s
+  // for everything else (checks, edits, starts, lists, files)
+  var LIMIT_MS = {meta: 60000, poll: 15000, other: 20000};
+  function limitFor(method, path) {
+    if (path === '/api/meta') { return LIMIT_MS.meta; }
+    if (method === 'GET' && /^\/api\/runs\/[0-9a-f]{32}$/.test(path)) { return LIMIT_MS.poll; }
+    return LIMIT_MS.other;
+  }
+  var NO_ANSWER_TEXT = 'The app does not answer. This page tries again by itself.';
+  // 4.1: while the app does not answer, a bar says so and the page asks again after 1, 2, 4 and
+  // 8 s, then every 15 s, without end; what waited for it goes on when it answers
+  var CONN = {down: false, restarted: false, tries: 0, timer: null, probing: false, then: {}};
+  function retryDelay(n) { return [1000, 2000, 4000, 8000][n] || 15000; }
+  function connLost() {
+    if (!CONN.down) { CONN.down = true; CONN.tries = 0; paintConn(); paintMark(); }
+    if (!CONN.timer && !CONN.probing) { CONN.timer = setTimeout(probe, retryDelay(CONN.tries)); }
+  }
+  function probe() {
+    CONN.timer = null; CONN.probing = true; CONN.tries += 1;
+    api('GET', '/api/runs?limit=1').then(function (r) { CONN.probing = false; if (r.status === 0) { connLost(); } });
+  }
+  function connBack() {
+    if (!CONN.down) { return; }
+    CONN.down = false; CONN.tries = 0;
+    if (CONN.timer) { clearTimeout(CONN.timer); CONN.timer = null; }
+    paintConn(); paintMark();
+    var then = CONN.then; CONN.then = {};
+    Object.keys(then).forEach(function (k) { then[k](); });
+  }
+  // what to do when the app answers again (one task per name: the last one asked for)
+  function whenBack(name, fn) { CONN.then[name] = fn; }
+  function paintConn() {
+    var b = document.getElementById('connbar');
+    if (!b) { return; }
+    var html = CONN.restarted === 'reloading' ? '<p><span><strong>The app was restarted.</strong> Reloading this page…</span></p>' :
+      CONN.restarted ? '<p><span><strong>The app was restarted.</strong> Reload this page to go on.</span><button type="button" class="btn primary" data-reload="1">Reload the page</button></p>' :
+      CONN.down ? '<p><span><strong>The app does not answer.</strong> Trying again…</span><span class="small">If you closed the app, start it again. Your answers stay on this page.</span></p>' : '';
+    if (b.innerHTML !== html) { b.innerHTML = html; }
+    // a view that says it in its own line (a run being opened or waited for) shows no bar
+    var own = document.getElementById('run-conn');
+    b.hidden = !html || (!CONN.restarted && !!own && !own.hidden);
+  }
+  // 4.2: a refused session token means the app was restarted. The unsent answers are saved and,
+  // after a moment that says so, the page reloads once (the drawer opens again if it was open); a
+  // second refusal within 10 s of that reload asks the person to reload (no loop)
+  // the mark of that reload is kept with the unsent answers (ssGet, ssSet: session storage,
+  // this tab only; without it the page asks instead of reloading)
+  function reloadMark() {
+    var m = ssGet();
+    return m && m.reloaded && isNum(m.reloaded.at) ? m.reloaded : null;
+  }
+  function tokenRefused() {
+    if (!CONN.reloading) {
+      CONN.reloading = true;
+      var last = reloadMark(), kept = false;
+      if (!last || Date.now() - last.at > 10000) {
+        if (persistTimer) { clearTimeout(persistTimer); }
+        persistNow();
+        var mark = {at: Date.now(), drawer: !!S.drawer}, saved = ssGet() || {};
+        saved.reloaded = mark; ssSet(saved);
+        var back = reloadMark(); kept = !!back && back.at === mark.at;
+      }
+      CONN.down = false; CONN.restarted = kept ? 'reloading' : true; paintConn(); paintMark();
+      if (kept) { setTimeout(function () { window.location.reload(); }, 400); }
+    }
+    return new Promise(function () { /* the page reloads or asks to: this reply is not used */ });
+  }
+  // after a reload made by a refused token: the drawer opens again if it was open
+  function afterReload() {
+    var m = reloadMark();
+    return m && Date.now() - m.at < 10000 ? m : null;
+  }
+  // 4.3: the id of one start, sent again unchanged when the start is retried
+  function requestId() {
+    var a = new Uint8Array(12), out = '';
+    try { window.crypto.getRandomValues(a); } catch (err) { for (var j = 0; j < a.length; j++) { a[j] = Math.floor(Math.random() * 256); } }
+    for (var i = 0; i < a.length; i++) { out += ('0' + a[i].toString(16)).slice(-2); }
+    return out;
+  }
+  // a start (a run, a what-if, an update, a rerun, the second step): one id; sent again with the
+  // same id while it gets no answer and the person stays where they pressed it (the app starts it
+  // once); onWait(true) while it waits for the app, onWait(false) when it answers
+  function startCall(path, b, nav, onWait) {
+    b.request_id = requestId();
+    var n = 0;
+    return new Promise(function (resolve) {
+      (function send() {
+        api('POST', path, b).then(function (r) {
+          if (r.status !== 0 || nav !== S.nav) { if (onWait && n) { onWait(false); } resolve(r); return; }
+          if (onWait) { onWait(true); }
+          setTimeout(send, retryDelay(n++));
+        });
+      })();
     });
   }
   // ------------------------------------------------------------------ unsent answers (package 3)
@@ -973,7 +1107,8 @@ APP_JS = r''''use strict';
     // saved as such; which of them were set that way, and the flow-stress estimate's mark as it
     // is (true, false or not set: each draws differently), are kept with them
     var pfe = S.answers.pass_flow_stress_estimated;
-    ssSet({v: 1, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+    var before = ssGet();                 // SPEC28 4.2: the mark of a reload made by a restart stays
+    ssSet({v: 1, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
       flow_estimated: pfe === true || pfe === false ? pfe : null});
@@ -1038,6 +1173,9 @@ APP_JS = r''''use strict';
     // nothing restored to test (no answer of the person's in the store): no check is sent; the
     // screen the address opens checks its own inputs (a step), or needs none (a run)
     if (!ids.length) { info.restored = 0; return Promise.resolve(info); }
+    // SPEC28 4.5: on the set-up path without a product the app refuses every check: the restored
+    // answers are checked with the first check, when a product is chosen
+    if (checkHeld()) { info.restored = ids.filter(function (k) { return !(S.dependent && S.dependent[k]); }).length; return Promise.resolve(info); }
     return api('POST', '/api/case/check', body()).then(function (r) {
       var q = r.status === 400 && r.data.error ? r.data.error.question : null;
       if (q && ids.indexOf(q) >= 0 && n < 40) {
@@ -1132,10 +1270,13 @@ APP_JS = r''''use strict';
   function answersWord(n) { return n + ' answer' + (n === 1 ? '' : 's'); }
 
   function apiBlob(path) {
-    return fetch(path, {headers: {'X-Band-App-Token': TOKEN}}).then(function (r) {
+    // SPEC28 4.6: a file of a run has the time limit of the other requests
+    var ctl = window.AbortController ? new AbortController() : null, timer = null, opt = {headers: {'X-Band-App-Token': TOKEN}};
+    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, LIMIT_MS.other); }
+    return fetch(path, opt).then(function (r) {
       if (!r.ok) { throw new Error('not available'); }
       return r.blob();
-    });
+    }).then(function (b) { if (timer) { clearTimeout(timer); } return b; }, function (err) { if (timer) { clearTimeout(timer); } throw err; });
   }
 
   // ------------------------------------------------------------------ answers
@@ -1301,12 +1442,22 @@ APP_JS = r''''use strict';
   function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
   // the one gate for /api/case/check and /api/case/edit replies: true = apply it
   function accept(rev) { return rev === S.rev; }
+  // SPEC28 4.5: on the set-up path the check waits until a product is chosen (the app would
+  // refuse it for the product alone); the page shows the quiet "required" state it showed when
+  // the refusal came back, and the first check goes when a product is chosen
+  function checkHeld() { return isSetup() && !val('product'); }
   function runCheck() {
     if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; }
+    if (checkHeld()) {
+      takeCheck({status: 400, data: {error: {text: M.setup_words.product_required, question: 'product', step: 'rolling'}}});
+      return Promise.resolve();
+    }
     var rev = S.rev;
     return api('POST', '/api/case/check', body()).then(function (r) {
       if (!accept(rev)) { return runCheck(); }          // older inputs: dropped whole, check again
       takeCheck(r);
+      // SPEC28 4.1: no answer: checked again when the app answers
+      if (r.status === 0) { whenBack('check', function () { if (S.view === 'input') { scheduleCheck(); } else { S.checkHeld = true; } }); }
     });
   }
   function checkNow() { updateSide(); return runCheck(); }
@@ -2696,7 +2847,7 @@ APP_JS = r''''use strict';
       // interface review A11: until the last step "Next: ..." is the main action; running stays
       // available as the second button
       (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
-      '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1">' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
+      '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1"' + (S.starting ? ' disabled' : '') + '>' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
     updateSide();
     if (fitDrawings()) { refreshViews(true); }
   }
@@ -2736,7 +2887,7 @@ APP_JS = r''''use strict';
     app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
-      '<p class="elapsed num" id="elapsed">0 s</p>' +
+      '<p class="elapsed num" id="elapsed">0 s</p><p class="connline" id="run-conn" role="status" hidden></p>' +
       '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
       '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
       (!setup ? leftOutLine(run, prof, setup) : '') +
@@ -2744,7 +2895,7 @@ APP_JS = r''''use strict';
       (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
-      (sens && run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
+      (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
     updateRunning(st);
   }
@@ -2920,7 +3071,8 @@ APP_JS = r''''use strict';
       }).join('') + '</ul>' : '<p>No cause changed its standing or score.</p>') +
       (moved ? '<p class="small">' + moved + ' other cause' + (moved > 1 ? 's' : '') + ' moved place only because of the change above.</p>' : '') +
       (cmp.trust ? '<p>' + esc(cmp.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      (cmp.line ? '</details>' : '') + '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>';
+      (cmp.line ? '</details>' : '') + (S.run && S.run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p></div>' :   // SPEC28 4.7
+      '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>');
   }
   function standingWordsOf(s) { return M.standing_words[s] || s; }
 
@@ -3165,7 +3317,7 @@ APP_JS = r''''use strict';
       '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+      '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section></div>';
     app.innerHTML = h;
     barFade();
     animateBars();
@@ -3180,11 +3332,21 @@ APP_JS = r''''use strict';
     if (reduce) { go(); } else { requestAnimationFrame(function () { requestAnimationFrame(go); }); }
   }
 
+  // SPEC28 4.7: "Delete this run" under "Take it with you" (asked first, in the slot below it)
+  function deleteButton(run) {
+    return '<button type="button" class="btn" data-del-ask="' + run.id + '">Delete this run</button>';
+  }
   // ------------------------------------------------------------------ previous runs drawer
   function renderDrawer() {
     var d = document.getElementById('drawer');
-    if (!S.drawer) { if (d) { d.remove(); } return; }
+    if (!S.drawer) { if (d) { d.remove(); } S.delAsk = null; S.delDone = null; return; }
     if (!d) { d = document.createElement('aside'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-label', 'Previous runs'); document.body.appendChild(d); }
+    // SPEC28 4.7: a redraw keeps the focus on the same control (or on the line after a delete)
+    var act = document.activeElement, keep = null;
+    if (act && d.contains(act)) {
+      keep = act.id ? '#' + act.id : act.dataset.delAsk ? '[data-del-ask="' + act.dataset.delAsk + '"]' : act.dataset.openRun ? '[data-open-run="' + act.dataset.openRun + '"]' :
+        act.dataset.delKeep ? '[data-del-keep]' : act.dataset.delYes ? '[data-del-yes]' : null;
+    }
     var kids = {}, roots = [];
     S.runs.forEach(function (r) { if (r.base_run_id) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
     var ids = {}; S.runs.forEach(function (r) { ids[r.id] = 1; });
@@ -3194,10 +3356,14 @@ APP_JS = r''''use strict';
       var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
       var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
-      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
+      // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
+      // button beside it; a run that waits or runs has none
+      var going = r.status === 'queued' || r.status === 'running';
+      return '<div class="runrow"><button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
-        drawerChange(r) + '</span></button>';
+        drawerChange(r) + (r.base_deleted ? '<br>Made from a deleted run' : '') + '</span></button>' +
+        (going ? '' : '<button type="button" class="btn rundel" data-del-ask="' + r.id + '" aria-label="Delete the run ' + esc(r.name) + '">Delete</button>') + '</div>' + delAskHtml(r.id);
     }
     // what the run is beside the one it comes from, in its own words (the second step of a
     // set-up check is named by kindW above)
@@ -3208,8 +3374,15 @@ APP_JS = r''''use strict';
     function tree(list) {
       return '<ul class="runs">' + list.map(function (r) { return '<li>' + item(r) + (kids[r.id] ? tree(kids[r.id]) : '') + '</li>'; }).join('') + '</ul>';
     }
+    // SPEC28 4.2: a list that could not be read is never shown as "No runs yet"; 4.7 (O10): the
+    // newest 100 runs, with the total
+    var more = isNum(S.runsTotal) && S.runsTotal > S.runs.length;
     d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
-      (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>');
+      (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
+      (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
+        (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
+        (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+    var back = keep && d.querySelector(keep); if (back) { back.focus({preventScroll: true}); }
   }
   // interface review A10: the time a run was started in local time ("today 08:05")
   function whenWords(iso) {
@@ -4353,8 +4526,9 @@ APP_JS = r''''use strict';
     h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
       (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+      (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
+      '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
+      (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section></div>';
     app.innerHTML = h;
     barFade();
     chartStops();
@@ -4880,21 +5054,33 @@ APP_JS = r''''use strict';
   }
 
   // leaving the current view: replies that would change the view or the result are dropped
-  function stopPoll() { S.nav += 1; if (S.poll) { clearTimeout(S.poll); S.poll = null; } }
+  function stopPoll() { S.nav += 1; if (S.poll) { clearTimeout(S.poll); S.poll = null; } if (CONN.down) { setTimeout(paintConn, 0); } }
   function openRun(id, opts) {
-    stopPoll();
+    stopPoll(); S.starting = false;
     S.drawer = false; renderDrawer();
     S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
     S.view = 'run'; holdCheck();
     histSet({screen: 'run', id: id}); positionNote();
     poll(id, true);
   }
-  function poll(id, first) {
+  function poll(id, first, tries) {
     var nav = S.nav;
     api('GET', '/api/runs/' + id).then(function (r) {
       if (nav !== S.nav) { return; }                      // another run or view opened since
+      // SPEC28 4.1: no answer (the app stopped, or the time limit passed): the view stays, says
+      // so and asks again (1, 2, 4, 8, then every 15 s, and at once when the app answers)
+      if (r.status === 0) {
+        pollTrouble(id);
+        var again = function () { if (nav === S.nav && S.poll) { clearTimeout(S.poll); S.poll = null; poll(id, first, (tries || 0) + 1); } };
+        S.poll = setTimeout(again, retryDelay(tries || 0));
+        whenBack('poll', again);
+        return;
+      }
+      // SPEC28 4.7: a run that is not in the runs folder (deleted here or in another window)
+      if (r.status === 404) { S.poll = null; renderGone(false); return; }
       if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'This run cannot be opened.') + '</p><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
       var st = r.data, run = st.run;
+      pollTrouble(null);
       S.run = run;
       watchUpdate(run);
       if (run.status === 'queued' || run.status === 'running') {
@@ -4914,7 +5100,7 @@ APP_JS = r''''use strict';
         return;
       }
       Promise.all([api('GET', '/api/runs/' + id + '/answers.json'),
-        run.base_run_id ? api('GET', '/api/runs/' + run.base_run_id) : Promise.resolve(null)]).then(function (res) {
+        run.base_run_id && !run.base_deleted ? api('GET', '/api/runs/' + run.base_run_id) : Promise.resolve(null)]).then(function (res) {
         if (nav !== S.nav) { return; }
         S.runAnswers = res[0].status === 200 ? res[0].data.answers : null;
         S.baseSummary = res[1] && res[1].status === 200 && summaryReadable(res[1].data.summary) ? res[1].data.summary : null;
@@ -4928,6 +5114,34 @@ APP_JS = r''''use strict';
         else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
       });
     });
+  }
+  // SPEC28 4.1: the line of the waiting view while the app does not answer (null: answered). A
+  // run opened while the app does not answer gets a waiting card of its own
+  function pollTrouble(id) {
+    var line = document.getElementById('run-conn');
+    if (id === null) { if (line && !line.hidden) { line.hidden = true; line.textContent = ''; paintConn(); } return; }
+    if (!line && !document.getElementById('elapsed')) {
+      app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+        '<h2 id="run-title">Opening the run</h2></div></div><p class="connline" id="run-conn" role="status" hidden></p>' +
+        '<div class="takeaway"><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+      line = document.getElementById('run-conn');
+    }
+    if (line && line.hidden) { line.hidden = false; line.innerHTML = '<strong>' + CONN_LINE + '</strong> <span class="small">' + CONN_HINT + '</span>'; }
+    paintConn();                                  // the line says it here: the bar is not shown
+  }
+  var CONN_LINE = 'The app does not answer. Trying again…', CONN_HINT = 'If you closed the app, start it again.';
+  // SPEC28 4.7: the run shown is no longer in the runs folder: deleted here (true) or elsewhere
+  function renderGone(here) {
+    stopPoll(); S.run = null; S.summary = null; S.compare = null;
+    app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2 tabindex="-1" id="gone-h">' + (here ? 'The run was deleted' : 'This run is no longer here') + '</h2>' +
+      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window: its folder is no longer in the runs folder.') + '</p>' +
+      '<div class="takeaway"><button type="button" class="btn primary" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button></div></section></div>';
+    var h = document.getElementById('gone-h'); if (h && here && !S.drawer) { h.focus({preventScroll: true}); }
+  }
+  // an action on the run shown was refused with 404: if the run itself is gone, say so;
+  // otherwise the action's own message
+  function goneOr(id, otherwise) {
+    api('GET', '/api/runs/' + id).then(function (s) { if (s.status === 404) { renderGone(false); } else { otherwise(); } });
   }
   // a chip of the result bar: the card's heading lands below the bar (its scroll margin) and
   // takes the focus
@@ -4948,24 +5162,32 @@ APP_JS = r''''use strict';
     window.scrollTo(0, y);
   }
 
+  // SPEC28 4.3: one click starts one run: the button is off from the click (before the inputs
+  // settle) until the start is refused; the start carries an id the app starts once
+  function runButton(on) { S.starting = !on; var btn = document.getElementById('runbtn'); if (btn) { btn.disabled = !on; } }
+  function runMsg(text) { var m = document.getElementById('runmsg'); if (m) { m.textContent = text || ''; m.classList.toggle('err', !!text); } }
   function startRun() {
+    if (S.starting) { return; }
+    runButton(false);
     // first let pending edits and checks settle, so the run starts from what is drawn
     settle().then(startRunNow);
   }
   function startRunNow() {
     S.runTried = true;       // from now on an empty product is marked as any other answer
     if (S.generalError || Object.keys(S.errors).length) {
+      runButton(true);
       var first = Object.keys(S.errors)[0];
       if (first && Q[first]) { goStep(stepOf(first), first); }
       markErrors(); updateSide();
       return;
     }
     var b = body(), rev = S.rev, nav = S.nav; b.profile = S.profile;
-    var btn = document.getElementById('runbtn'); if (btn) { btn.disabled = true; }
-    api('POST', '/api/runs', b).then(function (r) {
+    runButton(false);
+    startCall('/api/runs', b, nav, function (waiting) { runMsg(waiting ? CONN_LINE : ''); }).then(function (r) {
       // the run is what was pressed; it is opened unless the person went elsewhere meanwhile
-      if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } return; }
-      if (btn) { btn.disabled = false; }
+      if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
+      runButton(true);
+      if (r.status === 0) { return; }                    // the person went elsewhere meanwhile
       if (!accept(rev)) { runCheck(); return; }          // refused for inputs no longer held
       var e = r.data.error || {text: 'The run could not be started.'};
       var patched = applyReconciled(r.data);
@@ -5071,7 +5293,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
@@ -5083,7 +5305,7 @@ APP_JS = r''''use strict';
     }
     else if (d.sens) {
       var navS = S.nav; t.disabled = true;
-      api('POST', '/api/runs/' + d.sens + '/sensitivity', {}).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else { t.disabled = false; alertBox((r.data.error || {}).text); } });
+      startCall('/api/runs/' + d.sens + '/sensitivity', {}, navS).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.sens, function () { t.disabled = false; alertBox((r.data.error || {}).text); }); } else { t.disabled = false; alertBox((r.data.error || {}).text); } });
     }
     else if (d.step) { goStep(d.step); }
     else if (d.run) { startRun(); }
@@ -5091,24 +5313,26 @@ APP_JS = r''''use strict';
     else if (d.answer) { var k = 'nl-' + S.openCause + '-' + d.answer; S.openChecks[k] = !S.openChecks[k]; rerenderResult(); }
     else if (d.check) { S.openChecks[d.check] = !S.openChecks[d.check]; rerenderResult(); }
     else if (d.update) {
-      var navU = S.nav;
-      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
+      var navU = S.nav, upId = S.run.id; t.disabled = true;
+      startCall('/api/runs/' + upId + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}, navU).then(function (r) {
         if (navU !== S.nav) { return; }
-        if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
+        t.disabled = false;
+        if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else if (r.status === 404) { goneOr(upId, function () { alertBox((r.data.error || {}).text || 'The update could not be started.'); }); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
       });
     }
     else if (d.discard) { S.pending = {}; S.openChecks = {}; rerenderResult(); }
     else if (d.openRun) { openRun(d.openRun); }
-    else if (d.rerun) { var navR = S.nav; api('POST', '/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}).then(function (r) { if (navR !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else { alertBox((r.data.error || {}).text); } }); }
+    else if (d.rerun) { var navR = S.nav; t.disabled = true; startCall('/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}, navR).then(function (r) { if (navR !== S.nav) { return; } t.disabled = false; if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.rerun, function () { alertBox((r.data.error || {}).text); }); } else { alertBox((r.data.error || {}).text); } }); }
     else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }); }
     else if (d.backInput) { if (S.run && S.view !== 'input') { reopenRun(S.run.id, null); } else { goStep(S.step); } }
     else if (d.goto) { if (S.view !== 'input' && S.run) { reopenRun(S.run.id, d.goto); } else { goStep(stepOf(d.goto), d.goto); } }
-    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { alertBox('The report is not available.'); }); }
+    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { goneOr(d.report, function () { alertBox('The report is not available.'); }); }); }
     else if (d.download) {
-      apiBlob('/api/runs/' + S.run.id + '/' + d.download).then(function (b) {
-        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (S.run.name || 'band').replace(/[^A-Za-z0-9_.-]+/g, '-') + '.' + d.download;
+      var dlRun = S.run;
+      apiBlob('/api/runs/' + dlRun.id + '/' + d.download).then(function (b) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (dlRun.name || 'band').replace(/[^A-Za-z0-9_.-]+/g, '-') + '.' + d.download;
         document.body.appendChild(a); a.click(); a.remove();
-      });
+      }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); });
     }
     else if (d.print) { window.print(); }
     else if (d.drawer !== undefined) {
@@ -5176,6 +5400,11 @@ APP_JS = r''''use strict';
     else if (d.prov) { toggleProv(d.prov); }
     else if (d.provReset) { resetProv(d.provReset); }
     else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
+    else if (d.reload) { window.location.reload(); }
+    else if (d.runsRetry) { refreshRuns(); }
+    else if (d.delAsk) { askDelete(d.delAsk, t); }
+    else if (d.delKeep) { keepRun(); }
+    else if (d.delYes) { deleteRun(d.delYes, t); }
   });
 
   // package 4 (finding 6): the origin control. One press marks the value "measured"; the next
@@ -5210,6 +5439,7 @@ APP_JS = r''''use strict';
     var nav = S.nav, rev = S.rev;
     api('GET', '/api/runs/' + runId + '/reopen').then(function (r) {
       if (nav !== S.nav || rev !== S.rev) { return; }      // the person moved on meanwhile
+      if (r.status === 404) { goneOr(runId, function () { alertBox((r.data.error || {}).text || 'This run cannot be reopened.'); }); return; }
       if (r.status !== 200) { alertBox((r.data.error || {}).text || 'This run cannot be reopened.'); return; }
       touch(); S.ctx += 1;
       var ro = r.data, a = ro.answers || {};
@@ -5396,6 +5626,8 @@ APP_JS = r''''use strict';
     } else if (t.id === 'bp-new' && e.key === 'Enter') {
       var nv = Number(t.value); if (t.value !== '' && isFinite(nv) && bandInRange(nv, t)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
       e.preventDefault();
+    } else if (e.key === 'Escape' && S.delAsk && t.closest && t.closest('.delask')) {
+      keepRun(); e.preventDefault();                     // SPEC28 4.7: Escape keeps the run
     } else if (e.key === 'Escape') {
       hideTip();
       // closing "Previous runs" puts focus back on the button that opened it
@@ -5589,8 +5821,9 @@ APP_JS = r''''use strict';
         qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
-    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
+    startCall('/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}, nav).then(function (r) {
       if (nav !== S.nav) { return; }                     // another run or view opened since
+      if (r.status === 404) { goneOr(baseRun.id, function () { S.whatifError = (r.data.error || {}).text; rerenderResult(); }); return; }
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
       var id = r.data.id;
       S.inlineRun = id;
@@ -5598,6 +5831,8 @@ APP_JS = r''''use strict';
       (function wait() {
         api('GET', '/api/runs/' + id).then(function (s) {
           if (nav !== S.nav) { if (S.inlineRun === id) { S.inlineRun = null; } return; }   // the what-if stays in "Previous runs"
+          if (s.status === 0) { if (sec) { sec.textContent = CONN_LINE; } setTimeout(wait, 2000); return; }   // SPEC28 4.1
+          if (s.status !== 200) { if (S.inlineRun === id) { S.inlineRun = null; } S.whatifError = (s.data.error || {}).text || 'The what-if did not finish.'; rerenderResult(); return; }
           watchUpdate(s.data.run, true);
           var st = s.data.run.status;
           if (st === 'queued' || st === 'running') { setTimeout(wait, 700); if (sec) { sec.textContent = 'Running the what-if… ' + Math.round(s.data.run.elapsed_s || 0) + ' s'; } return; }
@@ -5611,8 +5846,80 @@ APP_JS = r''''use strict';
     });
   }
 
-  function refreshRuns() {
-    api('GET', '/api/runs').then(function (r) { if (r.status === 200) { S.runs = r.data.runs; } renderDrawer(); var c = document.querySelector('#drawer button'); if (c && S.drawer) { c.focus(); } });
+  // SPEC28 4.2, 4.7: the list of "Previous runs" (the newest 100 and the total); a list that
+  // could not be read says so with a retry, never "No runs yet"
+  function refreshRuns(keepFocus) {
+    api('GET', '/api/runs').then(function (r) {
+      if (r.status === 200) { S.runs = r.data.runs; S.runsTotal = isNum(r.data.total) ? r.data.total : r.data.runs.length; S.runsBad = false; }
+      else {
+        S.runsBad = true;
+        if (r.status === 0) { whenBack('runs', function () { if (S.drawer) { refreshRuns(true); } }); }
+      }
+      renderDrawer();
+      if (S.drawer && !keepFocus) { var c = document.querySelector('#drawer button'); if (c) { c.focus(); } }
+    });
+  }
+  // SPEC28 4.7 (O11): delete one run, after a question on the page itself, no undo; never a run
+  // that waits or runs (the app refuses it as well). Asked in "Previous runs" (S.delAsk.where
+  // 'drawer') or under "Take it with you" on its result ('result')
+  function runName(id) {
+    var r = S.runs.filter(function (x) { return x.id === id; })[0] || (S.run && S.run.id === id ? S.run : null);
+    return r ? r.name || '' : '';
+  }
+  function delAskHtml(id) {
+    var a = S.delAsk;
+    if (!a || a.id !== id) { return ''; }
+    return '<div class="delask" role="group" aria-labelledby="delq-' + id + '"><p id="delq-' + id + '">Delete the run "' + esc(a.name) + '"? Its folder is removed from this computer. This cannot be undone.</p>' +
+      (a.error ? '<p class="err" role="alert">' + esc(a.error) + '</p>' : '') +
+      '<div class="askbtns"><button type="button" class="btn" data-del-keep="1">Keep it</button>' +
+      '<button type="button" class="btn danger" data-del-yes="' + id + '"' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? 'Deleting…' : 'Delete the run') + '</button></div></div>';
+  }
+  function paintDelAsk() {
+    if (!S.delAsk) { return; }
+    if (S.delAsk.where === 'drawer') { renderDrawer(); }
+    else { var slot = document.getElementById('delslot'); if (slot) { slot.innerHTML = delAskHtml(S.delAsk.id); } }
+  }
+  function askDelete(id, btn) {
+    S.delAsk = {id: id, name: runName(id), where: btn.closest('#drawer') ? 'drawer' : 'result', error: null, busy: false};
+    S.delDone = null;
+    if (S.delAsk.where === 'drawer') { renderDrawer(); } else {
+      var slot = document.getElementById('delslot'); if (slot) { slot.innerHTML = delAskHtml(id); }
+    }
+    var k = document.querySelector('.delask [data-del-keep]'); if (k) { k.focus({preventScroll: true}); k.closest('.delask').scrollIntoView({block: 'nearest'}); }
+  }
+  function keepRun() {
+    var a = S.delAsk; if (!a) { return; }
+    S.delAsk = null;
+    if (a.where === 'drawer') { renderDrawer(); } else { var slot = document.getElementById('delslot'); if (slot) { slot.innerHTML = ''; } }
+    var b = document.querySelector('[data-del-ask="' + a.id + '"]'); if (b) { b.focus({preventScroll: true}); }
+  }
+  function deleteRun(id, btn) {
+    var a = S.delAsk;
+    if (!a || a.id !== id || a.busy) { return; }
+    a.busy = true; a.error = null; paintDelAsk();
+    api('POST', '/api/runs/' + id + '/delete', {}).then(function (r) {
+      if (S.delAsk !== a) { return; }
+      a.busy = false;
+      if (r.status !== 200 && r.status !== 404) {
+        a.error = r.status === 0 ? 'The app does not answer, so the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted.';
+        paintDelAsk();
+        var y = document.querySelector('.delask [data-del-yes]'); if (y) { y.focus({preventScroll: true}); }
+        return;
+      }
+      // deleted now (200), or already (404: deleted in another window)
+      S.delAsk = null;
+      S.delDone = (r.status === 200 ? 'Deleted the run "' : 'The run "') + a.name + (r.status === 200 ? '".' : '" was already deleted.');
+      S.runs = S.runs.filter(function (x) { return x.id !== id; });
+      if (isNum(S.runsTotal) && S.runsTotal > 0) { S.runsTotal -= 1; }
+      if (S.active[id]) { delete S.active[id]; paintMark(); }
+      if (S.doneRun && S.doneRun.id === id) { clearDone(); }
+      var shown = S.view === 'run' && S.run && S.run.id === id;
+      if (a.where === 'result' || shown) { renderGone(true); }
+      if (S.drawer) {
+        renderDrawer(); refreshRuns(true);
+        var dn = document.getElementById('deldone'); if (dn) { dn.focus({preventScroll: true}); dn.scrollIntoView({block: 'nearest'}); }
+      }
+    });
   }
   // package 3 (finding 5): a starting point or worked example replaces answers only after asking
   // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
@@ -5693,6 +6000,11 @@ APP_JS = r''''use strict';
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';
     document.body.insertBefore(bar, app);
+    // SPEC28 4.1, 4.2: the connection bar (hidden while the app answers)
+    var conn = document.createElement('div');
+    conn.id = 'connbar'; conn.className = 'connbar'; conn.setAttribute('role', 'status'); conn.hidden = true;
+    document.body.insertBefore(conn, app);
+    paintConn();
     var note = document.createElement('div');
     note.id = 'donenote'; note.className = 'donenote'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
     note.addEventListener('click', function (e) { if (e.target.closest('[data-note-close]')) { hideNote(); var b = document.querySelector('[data-drawer="1"]'); if (b) { b.focus({preventScroll: true}); } } });
@@ -5731,7 +6043,7 @@ APP_JS = r''''use strict';
     ids.forEach(function (id) {
       var a = S.active[id];
       // the waiting view (and a what-if waiting on its result) ask for this run themselves
-      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy) { return; }
+      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy || CONN.down) { return; }
       a.busy = true;
       api('GET', '/api/runs/' + id).then(function (r) {
         if (S.active[id]) { S.active[id].busy = false; }
@@ -5754,13 +6066,14 @@ APP_JS = r''''use strict';
     if (!m) { return; }
     var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
     var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
-    if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
+    if (list.length && (CONN.down || CONN.restarted)) { txt = 'not answering'; cls = 'off'; }      // SPEC28 4.1
+    else if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
     else if (list.length) { txt = 'waiting'; cls = 'on'; }
     else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
     if (m.textContent !== txt) { m.textContent = txt; }
     m.className = 'runmark ' + cls; m.hidden = !txt;
     var e = document.getElementById('elapsed');
-    if (e && S.view === 'run' && S.run && S.active[S.run.id]) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
+    if (e && S.view === 'run' && S.run && S.active[S.run.id] && !CONN.down) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
   }
   function showNote() {
     var n = document.getElementById('donenote'), d = S.doneRun;
@@ -5783,6 +6096,7 @@ APP_JS = r''''use strict';
   // runs already going when the page opens (another tab, or before a reload)
   function watchInit() {
     api('GET', '/api/runs').then(function (r) {
+      if (r.status === 0) { whenBack('watch', watchInit); }
       if (r.status !== 200) { return; }
       (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
     });
@@ -5809,7 +6123,19 @@ APP_JS = r''''use strict';
     });
     return true;
   }
-  api('GET', '/api/meta').then(function (r) {
+  // SPEC28 4.1: the questions read at start; while the app does not answer, the page says so
+  // and starts when it answers
+  function onMeta(fn) {
+    return api('GET', '/api/meta').then(function (r) {
+      if (r.status === 0) {
+        app.innerHTML = '<div class="wrap"><section class="card running" role="status"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div><h2>Starting</h2><p class="connline"><strong>' + CONN_LINE + '</strong></p></div></div></section></div>';
+        whenBack('start', function () { onMeta(fn); });
+        return;
+      }
+      fn(r);
+    });
+  }
+  onMeta(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
     M = r.data;
     M.questions.forEach(function (q) { Q[q.id] = q; });
@@ -5818,6 +6144,8 @@ APP_JS = r''''use strict';
     setPreset('foil_mill');
     S.banner = null;
     watchInit();
+    var back = afterReload();                    // SPEC28 4.2: reopened after a restart of the app
+    if (back && back.drawer) { S.drawer = true; refreshRuns(); }
     if (startFromStore()) { return; }
     renderFront();
   });
