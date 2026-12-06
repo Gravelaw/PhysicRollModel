@@ -1626,5 +1626,11 @@ Differences from the package texts:
   `ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` and the three stack-law flags; the friction pair with
   its conclusion sentence; the "not used" reasons; the doubled-pass estimate; Stone's context;
   the recipe's `doubled_reduction`.
-- **Not run by any package gate:** `tests.test_observations` and `tests.test_studies` as single
-  modules (the integration run covers every `tests/test_*.py` module on both Python versions).
+- **The integration run** covers every `tests/test_*.py` module on both Python versions.
+  `tests.test_observations` and `tests.test_studies` import a sibling test module and run only
+  through test discovery (`unittest discover -s tests -p <file>`); both pass that way.
+- **A stale count found by that run.** `tests.test_route_friction` pinned 19 products without a
+  published flow-stress figure; package 8 had added two products and its gate did not run that
+  module, so the test failed on the pushed branch from package 8 until this integration (the
+  count is now 21 of 29). The lesson of A1 is widened: an integration runs every test module,
+  not a list.
