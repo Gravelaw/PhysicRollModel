@@ -1551,6 +1551,11 @@ def quick_stop(case, tl, rl, stop_time_s):
                        'torque_not_checked': regen,
                        'tension_margin_n': reel['set_tension_n']
                        - abs(pt['tension_error_without_compensation_n'])}
+            idle = rb._idle(case)
+            if rb._side_has(idle, side):           # SPEC30 package 4 (added key)
+                pts[at]['idle_rolls'] = rb.idle_at_gap(side, reel['set_tension_n'],
+                                                       rb.idle_roll_terms(idle['rolls'], side,
+                                                                          -rate * k))
         out[name] = pts
     return {'rate_m_s2': rate, 'stop_time_s': stop_time_s, 'reels': out}
 

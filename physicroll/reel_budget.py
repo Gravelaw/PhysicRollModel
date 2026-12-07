@@ -356,6 +356,11 @@ def reel(case, side, tl, F, b, e_entered):
         s = (f'The torque of {name} is not computed: it needs '
              f'{cc.missing_words(rs["missing"])}.')
         part = without_drive(side, tl, F, b)
+        if _side_has(_idle(case), side):                     # SPEC30 package 4 (added key)
+            for q in part:
+                q['idle_rolls'] = idle_at_gap(side, F, idle_roll_terms(
+                    _idle(case)['rolls'], side,
+                    q[f'{STRIP[side].replace(" ", "_")}_acceleration_m_s2']))
         return dict(out, status='NOT_COMPUTED_NEEDS_INPUT', missing=rs['missing'],
                     points_without_drive=part, sentence=s,
                     sentences=[s, _without_drive_sentence(side, part)])
@@ -384,6 +389,9 @@ def reel(case, side, tl, F, b, e_entered):
                 f'{STRIP[side].replace(" ", "_")}_speed_m_s': v,
                 f'{STRIP[side].replace(" ", "_")}_acceleration_m_s2': a_side})
             pt['checks'] = _checks(side, pt, rs['drive'])
+            if _side_has(_idle(case), side):                 # SPEC30 package 4 (added key)
+                pt['idle_rolls'] = idle_at_gap(side, F, idle_roll_terms(
+                    _idle(case)['rolls'], side, a_side))
             if ph['phase'] in RAMPS:
                 df = pt['tension_error_without_compensation_n']
                 pt['tension_error'] = {
@@ -409,6 +417,184 @@ def coil_inertia_reel_shaft_kg_m2(width_m, coil_radius_m, core_radius_m,
     no motor in it; times ``packing_factor`` when one is given (SPEC30 package 3)."""
     j = 0.5 * math.pi * density_kg_m3 * width_m * (coil_radius_m ** 4 - core_radius_m ** 4)
     return j if packing_factor is None else packing_factor * j
+
+
+# ============================================================================== idle rolls
+# SPEC30 package 4: the rolls the strip turns between a reel and the roll gap. The balance of a
+# roll across its wrap, dT = (J / R^2) a + M_drag / R [ID-SHE07 EX eq. 13; ID-LYN17 EX eq. 5;
+# drag ID-DOB97 AB; spin-down J x deceleration ID-WAL AB, ID-WALT VP]; J thin shell m R^2,
+# solid m R^2 / 2, tube m (R^2 + (R - t)^2) / 2 [derived in SPEC30]. No default: a missing drag
+# torque leaves the drag term out, said.
+IDLE_STATEMENT = ('The rolls the strip turns between the reel and the roll gap: a screening '
+                  'estimate from the roll data you entered, not compared with a mill.')
+IDLE_BASIS = (
+    'Across a roll the strip turns the tension changes by dT = (J / R^2) a + M_drag / R, J the '
+    'roll\'s inertia about its axis, R its radius, a the strip acceleration there and M_drag the '
+    'drag torque of its bearings and seals [ID-SHE07 EX eq. 13; ID-LYN17 EX eq. 5; drag ID-DOB97 '
+    'AB; a drag torque from a spin-down test is J times the deceleration, ID-WAL AB, ID-WALT '
+    'VP]. The sources are on web handling in general, not on foil mills.',
+    'J from the mass and form you entered [derived in SPEC30]: thin shell m R^2, solid roll '
+    'm R^2 / 2, tube m (R^2 + (R - t)^2) / 2 with t the wall; or the inertia you entered.',
+    'Exit side (between the roll gap and the rewind): the tension at the roll gap is the rewind '
+    'tension minus the sum of the terms; entry side (between the unwind and the roll gap): the '
+    'unwind tension plus the sum, with the entry strip\'s acceleration (h / H times the exit '
+    'strip\'s). The inertia term changes sign with the acceleration (speeding up lowers the exit '
+    'tension at the roll gap and raises the entry one); the drag always opposes the strip\'s '
+    'motion, so it lowers the exit tension at the roll gap and raises the entry one at every '
+    'speed.',
+    'The gauge error it leaves while the speed changes: dh/h = e_s dF / F with the gauge '
+    'elasticity e_s to that tension of the set-up check\'s gauge budget, each gauge response; '
+    'not added to the thickness budget and no gauge control credited (as the coil\'s own '
+    'inertia error above).',
+    'List every roll the strip wraps between the roll gap and the place where the tension is '
+    'made or measured: with the tension made by the reel\'s torque, every roll between the reel '
+    'and the roll gap; with a tension-measuring roll, only the rolls between that roll and the '
+    'roll gap. The deflector diameters of kinematics.deflector_roll_diameters_m (for the mark '
+    'rules) are not read here.')
+IDLE_LIMITATION = ('The rolls the strip turns are taken from the roll data you entered; a '
+                   'tension measured at a roll and a tension controller are not modelled.')
+IDLE_STEADY_SENTENCE = ('a steady offset of the tension at the roll gap from the tension the '
+                        'reel makes; a tension control that measures the tension at a roll '
+                        'after these rolls removes it')
+
+
+def idle_roll_inertia(roll):
+    """(J in kg m², basis words) of one entered roll the strip turns (SPEC30 package 4)."""
+    R = roll['diameter_m'] / 2.0
+    if roll.get('inertia_kg_m2') is not None:
+        return roll['inertia_kg_m2'], 'the inertia you entered'
+    m, form = roll['mass_kg'], roll['form']
+    if form == 'thin_shell':
+        return m * R * R, 'a thin shell, m R²'
+    if form == 'solid':
+        return m * R * R / 2.0, 'a solid roll, m R² / 2'
+    t = roll['wall_m']
+    return m * (R * R + (R - t) ** 2) / 2.0, 'a tube, m (R² + (R − t)²) / 2'
+
+
+def idle_roll_terms(rolls, side, a_side):
+    """The rolls of ``side`` at the strip acceleration ``a_side`` of that strip: per roll
+    ``{'name', 'j_over_r2_kg', 'inertia_term_n', 'drag_term_n', 'basis'}`` (``inertia_term_n``
+    = J/R² a; ``drag_term_n`` = M_drag / R, None without a drag torque) and their sums."""
+    out, drag_out = [], []
+    for r in rolls or []:
+        if r['side'] != side:
+            continue
+        R = r['diameter_m'] / 2.0
+        j, how = idle_roll_inertia(r)
+        jr2 = j / (R * R)
+        drag = None if r.get('drag_torque_n_m') is None else r['drag_torque_n_m'] / R
+        if drag is None:
+            drag_out.append(r['name'])
+        out.append({'name': r['name'], 'diameter_m': r['diameter_m'], 'inertia_kg_m2': j,
+                    'j_over_r2_kg': jr2, 'inertia_term_n': jr2 * a_side, 'drag_term_n': drag,
+                    'basis': f'J from {how}' + ('' if drag is not None else
+                                                 '; no drag torque entered: left out')})
+    return {'rolls': out, 'inertia_sum_n': math.fsum(x['inertia_term_n'] for x in out),
+            'drag_sum_n': math.fsum(x['drag_term_n'] for x in out
+                                    if x['drag_term_n'] is not None),
+            'drag_left_out': drag_out}
+
+
+def idle_at_gap(side, F, terms):
+    """The tension at the roll gap with the rolls of one side (SPEC30 package 4): exit
+    F - sum(J/R² a) - sum(M/R); entry F + sum(J/R² a) + sum(M/R)."""
+    s = -1.0 if side == 'exit' else 1.0
+    diff = s * (terms['inertia_sum_n'] + terms['drag_sum_n'])
+    return {'terms': terms, 'tension_at_roll_gap_n': F + diff, 'difference_n': diff,
+            'share_of_set_tension': diff / F if F > 0 else None}
+
+
+def _idle(case):
+    return (((case.get('setup_check') or {}).get('along_coil')) or {}).get('idle_rolls')
+
+
+def _side_has(idle, side):
+    return idle is not None and any(r['side'] == side for r in idle['rolls'])
+
+
+def idle_block(idle, tl, tensions, elasticities, reels):
+    """``reels.idle_rolls`` of one pass (SPEC30 package 4): per ramp and side the difference
+    of the tension at the roll gap from the reel's set tension, the gauge error it leaves per
+    gauge response (``elasticities``: the set-up check's, or None) with the coil's own inertia
+    error beside (``reels``: {side: reel}); the steady run's drag; the sentences."""
+    H, h = tl['entry_thickness_m'], tl['exit_thickness_m']
+    rate = {'ramp_up': tl['ramps']['up']['rate_m_s2'],
+            'deceleration': -tl['ramps']['down']['rate_m_s2']}
+    rolls = []
+    for r in idle['rolls']:
+        j, how = idle_roll_inertia(r)
+        R = r['diameter_m'] / 2.0
+        rolls.append(dict(r, inertia_used_kg_m2=j, inertia_from=how,
+                          j_over_r2_kg=j / (R * R)))
+    ramps, sentences = {}, [IDLE_STATEMENT]
+    for ph in RAMPS:
+        sides = {}
+        for side in SIDES:
+            if not _side_has(idle, side):
+                continue
+            k = h / H if side == 'entry' else 1.0
+            a = rate[ph] * k
+            F = tensions[side]
+            g = idle_at_gap(side, F, idle_roll_terms(idle['rolls'], side, a))
+            g['strip_acceleration_m_s2'] = a
+            g['set_tension_n'] = F
+            ge = {}
+            for resp in GAUGE_RESPONSES:
+                e = ((elasticities or {}).get(resp) or {}).get(f'{side}_tension')
+                if e is None or not F > 0:
+                    continue
+                rolls_part = e * g['difference_n'] / F
+                coil = None
+                rl = reels.get(side) or {}
+                if rl.get('status') == 'COMPUTED':
+                    pts = [p for p in rl['points'] if p['phase'] == ph]
+                    if pts:
+                        worst = max(pts, key=lambda p: abs(
+                            p['tension_error_without_compensation_n']))
+                        coil = e * worst['tension_error_without_compensation_n'] / F
+                ge[resp] = {'elasticity': e, 'fraction': rolls_part,
+                            'coil_inertia_without_compensation_fraction': coil,
+                            'sum_of_magnitudes_fraction': (
+                                None if coil is None else abs(rolls_part) + abs(coil))}
+            g['gauge_error'] = ge
+            sides[side] = g
+        ramps[ph] = sides
+    steady = {}
+    for side in SIDES:
+        if not _side_has(idle, side):
+            continue
+        g = idle_at_gap(side, tensions[side], idle_roll_terms(idle['rolls'], side, 0.0))
+        g['sentence'] = IDLE_STEADY_SENTENCE
+        steady[side] = g
+    names = {'entry': ('the entry strip', 'the unwind'), 'exit': ('the exit strip', 'the rewind')}
+    for ph in RAMPS:
+        for side, g in ramps[ph].items():
+            strip, reel_w = names[side]
+            d = g['difference_n']
+            more = 'more' if d > 0 else 'less'
+            gap = (g['gauge_error'].get('gap_open') or {}).get('fraction')
+            t = (f'{PHASE_WORDS[ph][:1].upper()}{PHASE_WORDS[ph][1:]}, {strip} at the roll gap '
+                 f'carries {sc.q(abs(d), "N")} {more} than {reel_w} makes '
+                 f'({sc.q(abs(g["share_of_set_tension"]), "fraction")} of the set tension)')
+            if gap is not None:
+                t += f', {sc.q(abs(gap), "fraction")} of the gauge with the gap open'
+            sentences.append(t + '.')
+    for side, g in steady.items():
+        strip, reel_w = names[side]
+        if g['terms']['drag_sum_n'] > 0:
+            sentences.append(f'During the run, {strip} at the roll gap carries '
+                             f'{sc.q(abs(g["difference_n"]), "N")} '
+                             f'{"more" if g["difference_n"] > 0 else "less"} than {reel_w} makes '
+                             f'({sc.q(abs(g["share_of_set_tension"]), "fraction")} of the set '
+                             f'tension) from the drag of its rolls: {IDLE_STEADY_SENTENCE}.')
+        left = g['terms']['drag_left_out']
+        if left:
+            sentences.append(f'No drag torque is entered for {cc._join(left)}: the drag of '
+                             'those rolls is left out.')
+    return {'status': 'COMPUTED', 'statement': IDLE_STATEMENT, 'provenance': idle['provenance'],
+            'rolls': rolls, 'ramps': ramps, 'steady': steady, 'basis': list(IDLE_BASIS),
+            'not_in_the_thickness_budget': True, 'sentences': sentences}
 
 
 def _phi(tl, side):
@@ -907,6 +1093,12 @@ def pass_reels(case, p, tl, st, ctx, is_final):
            'phases': list(PHASES), 'reels': reels, 'gauge_error': ge, 'main_drive': md,
            'density_kg_m3': ALUMINIUM_DENSITY_KG_M3, 'flags': [ml.DENSITY_FLAG],
            'basis': list(BASIS), 'limitations': list(LIMITATIONS)}
+    idle = _idle(case)
+    if idle is not None:                                     # SPEC30 package 4 (added key)
+        g = (getattr(ctx, 'gauge_by_label', None) or {}).get(p['label']) if ctx else None
+        el = g.get('elasticities') if g and g.get('status') == 'COMPUTED' else None
+        out['idle_rolls'] = idle_block(idle, tl, {'entry': Fe, 'exit': Fx}, el, by_side)
+        out['limitations'][0] = out['limitations'][0] + ' ' + IDLE_LIMITATION
     if (tl.get('coil') or {}).get('packing') is not None:     # SPEC30 package 3 (output only)
         out['limitations'][0] = out['limitations'][0].replace(
             '(no packing factor)', '(times the packing factor you entered for each coil)')
@@ -923,7 +1115,8 @@ def pass_reels(case, p, tl, st, ctx, is_final):
                                 'ratio, as a direct drive (1).')
     out['sentences'] = ([f'Reels of {name}, through the phases of its coil timeline:']
                         + reels['unwind']['sentences'] + reels['rewind']['sentences']
-                        + ge['sentences'] + md['sentences'])
+                        + ge['sentences'] + md['sentences']
+                        + ((out.get('idle_rolls') or {}).get('sentences') or []))
     return out
 
 

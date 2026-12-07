@@ -2037,6 +2037,27 @@ F2 a gap of 0.5 µm gives 39 055 m of exit strip instead of 39 706 m (−1.64 %)
 (`width_model.coil_thermal.interlayer_gap_m`); the two must not differ when both are entered, and
 the cooling gap alone does not change the timeline (register L-COIL-RUN-08).
 
+**The rolls the strip turns (SPEC30 package 4).** Without `setup_check.along_coil.idle_rolls` the
+tension at the roll gap is the tension the reel makes, as before. With it (`{"rolls": [...],
+"provenance": ...}`), each roll the strip wraps between a reel and the roll gap is entered with
+`name`, `side` (`entry`: between the unwind and the roll gap; `exit`: between the roll gap and the
+rewind), `diameter_m` and either `inertia_kg_m2` or `mass_kg` with `form` (`thin_shell` m R²,
+`solid` m R² / 2, `tube` m (R² + (R − t)²) / 2 with `wall_m`), and an optional `drag_torque_n_m`
+(from a spin-down test, J times the deceleration, or the bearing maker). List every roll between
+the place where the tension is made or measured and the roll gap: with the tension made by the
+reel's torque, every roll between the reel and the roll gap; with a tension-measuring roll, only
+the rolls after it. The deflector diameters of the mark rules are not read here. Across each roll
+the tension changes by (J / R²) a + M_drag / R [ID-SHE07 EX; ID-LYN17 EX; ID-DOB97 AB]: the exit
+strip at the roll gap carries less than the rewind makes while speeding up, the entry strip more
+than the unwind makes; the drag always lowers the exit and raises the entry tension at the roll
+gap. The reels carry `idle_rolls` per point and per pass (`ramps`, `steady`), with the gauge
+error dh/h = e_s dF / F per gauge response beside the coil's own inertia error (both, and the sum
+of magnitudes), never added to the thickness budget; the quick stop of the recipe record carries
+the terms at its stop rate. For a steel shell of 250 mm (J/R² 82.0 kg) on the exit side of the
+along-coil example's F2 in a 0.5 m/s² ramp: 41.0 N, 4.52 % of the 907.2 N set tension, 0.653 % of
+the gauge with the gap open. A screening estimate from the roll data you entered, not compared
+with a mill (register L-MACH-12, L-COIL-RUN-05).
+
 **No default for a mill value.** A value you have not entered is not filled in: the pass reads
 "The coil timeline of ... is not computed: it needs ..." with the plain name and key of each
 missing value. Two values may come from another input, and the basis says when: the entry coil

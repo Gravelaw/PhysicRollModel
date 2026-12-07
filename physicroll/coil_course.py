@@ -52,7 +52,8 @@ KEYS = ('passes', 'thread_speed_m_s', 'thread_length_m', 'tension_on_time_s',
         'inertia_compensation_error_fraction', 'bearing_oil_film', 'provenance')
 # SPEC30: optional keys kept in the validated case only when entered (R3); apart from KEYS, the
 # keys every validated block carries (the app asks a question for each of KEYS)
-OPTIONAL_KEYS = ('packing',)                              # SPEC30 package 3
+OPTIONAL_KEYS = ('packing',                               # SPEC30 package 3
+                 'idle_rolls')                            # SPEC30 package 4
 PASS_CHOICES = ('last_checked', 'all')
 ROLL_STARTS = ('cold', 'steady')
 # key: (low, low included, high, words) of the brief's input table; every range is closed above
@@ -270,7 +271,92 @@ def validate(v, route_labels):
     out['bearing_oil_film'] = coil_states.validate_film(v.get('bearing_oil_film'))
     if v.get('packing') is not None:                     # SPEC30 package 3 (R3)
         out['packing'] = validate_packing(v['packing'])
+    idle = validate_idle_rolls(v.get('idle_rolls'))      # SPEC30 package 4 (R3)
+    if idle is not None:
+        out['idle_rolls'] = idle
     return out
+
+
+IDLE_ROLL_KEYS = ('name', 'side', 'diameter_m', 'inertia_kg_m2', 'mass_kg', 'form', 'wall_m',
+                  'drag_torque_n_m')
+IDLE_ROLL_FORMS = ('solid', 'thin_shell', 'tube')
+IDLE_ROLL_SIDES = ('entry', 'exit')
+IDLE_ROLL_MAX_DIAMETER_M = 2.0           # (0, 2] m [SPEC30 package 4, input table]
+
+
+def validate_idle_rolls(v):
+    """``setup_check.along_coil.idle_rolls`` (SPEC30 package 4): ``{'rolls': [...],
+    'provenance'}``, each roll with ``name``, ``side`` ('entry' or 'exit'), ``diameter_m`` and
+    either ``inertia_kg_m2`` or ``mass_kg`` with ``form`` (a 'tube' with ``wall_m``), and an
+    optional ``drag_torque_n_m``. None, or an empty list of rolls, is no roll (None)."""
+    w = f'{WHERE}.idle_rolls'
+    if v is None:
+        return None
+    if not isinstance(v, dict) or sorted(set(v) - {'rolls', 'provenance'}):
+        raise ValueError(f'{w} must be an object with rolls (a list) and provenance, or null')
+    rolls = v.get('rolls')
+    if rolls is None or rolls == []:
+        return None
+    if not isinstance(rolls, list) or len(rolls) > 20:
+        raise ValueError(f'{w}.rolls must be a list of at most 20 rolls')
+    prov = v.get('provenance')
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{w}.provenance must be a non-empty text (where the roll data come '
+                         'from)')
+    out = []
+    for i, r in enumerate(rolls):
+        wi = f'{w}.rolls[{i}]'
+        if not isinstance(r, dict):
+            raise ValueError(f'{wi} must be an object')
+        extra = sorted(set(r) - set(IDLE_ROLL_KEYS))
+        if extra:
+            raise ValueError(f'{wi} has unknown keys {extra}; allowed: {list(IDLE_ROLL_KEYS)}')
+        name = r.get('name')
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f'{wi}.name must be a non-empty text (for example "deflector '
+                             'roll")')
+        if r.get('side') not in IDLE_ROLL_SIDES:
+            raise ValueError(f'{wi}.side must be "entry" (between the unwind and the roll gap) '
+                             'or "exit" (between the roll gap and the rewind)')
+
+        def num(key, lo, hi, words, lo_in=False, hi_in=True):
+            x = r.get(key)
+            if (isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x)
+                    or x < lo or x > hi or (x == lo and not lo_in) or (x == hi and not hi_in)):
+                raise ValueError(f'{wi}.{key} must be {words}')
+            return float(x)
+        d = num('diameter_m', 0.0, IDLE_ROLL_MAX_DIAMETER_M, 'a diameter above 0 and at most 2 m')
+        roll = {'name': name, 'side': r['side'], 'diameter_m': d}
+        has_j = r.get('inertia_kg_m2') is not None
+        has_m = r.get('mass_kg') is not None or r.get('form') is not None
+        if has_j and has_m:
+            raise ValueError(f'{wi}: inertia_kg_m2 and mass_kg with form are both given: give '
+                             'one, the inertia or the mass with its form')
+        if not has_j and not has_m:
+            raise ValueError(f'{wi} needs inertia_kg_m2, or mass_kg with form ("solid", '
+                             '"thin_shell" or "tube")')
+        if has_j:
+            roll['inertia_kg_m2'] = num('inertia_kg_m2', 0.0, math.inf, 'an inertia above 0 '
+                                        'kg m²')
+            if r.get('wall_m') is not None:
+                raise ValueError(f'{wi}.wall_m is read only with mass_kg and form "tube"')
+        else:
+            roll['mass_kg'] = num('mass_kg', 0.0, math.inf, 'a mass above 0 kg')
+            if r.get('form') not in IDLE_ROLL_FORMS:
+                raise ValueError(f'{wi}.form must be one of {list(IDLE_ROLL_FORMS)}')
+            roll['form'] = r['form']
+            if r['form'] == 'tube':
+                if r.get('wall_m') is None:
+                    raise ValueError(f'{wi}.wall_m is needed for a tube (the wall thickness)')
+                roll['wall_m'] = num('wall_m', 0.0, d / 2.0, 'a wall above 0 and below the '
+                                     'roll\'s radius', hi_in=False)
+            elif r.get('wall_m') is not None:
+                raise ValueError(f'{wi}.wall_m is read only for the form "tube"')
+        if r.get('drag_torque_n_m') is not None:
+            roll['drag_torque_n_m'] = num('drag_torque_n_m', 0.0, math.inf,
+                                          'a torque of 0 N m or more, or null', lo_in=True)
+        out.append(roll)
+    return {'rolls': out, 'provenance': prov}
 
 
 def validate_packing(pk):
