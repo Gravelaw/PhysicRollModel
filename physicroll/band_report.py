@@ -1939,6 +1939,9 @@ def _roll_stack_block(w):
     head = '<h3>What the rolls do (roll stack model, beside the shape chain)</h3>'
     if _bad(sec):
         return head + _state_p('Roll stack ' + _bad(sec))
+    gc = _get(sec, 'cambers', 'ground_camber')                     # SPEC30 package 2
+    if isinstance(gc, dict) and gc.get('entered') is False and gc.get('sentence'):
+        head += '<p class="note">' + _e(gc['sentence']) + '</p>'
     lv = sec.get('levels') or {}
     rows = []
     names = STACK_LEVEL_NAMES + ((STACK_ENTRY_TENSION_NAME,)
@@ -5028,6 +5031,15 @@ def _sc_pass(p, sc, r, is_open):
                         rests=fs.get('rests_on_flow_stress') or ()) + '</details>')
 
 
+def _has_key(obj, key):
+    """True when a dict anywhere in ``obj`` carries ``key`` (SPEC30 package 2)."""
+    if isinstance(obj, dict):
+        return key in obj or any(_has_key(v, key) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_has_key(v, key) for v in obj)
+    return False
+
+
 def _setup_check_block(r):
     """SPEC24 packages 4 to 9: the part "Set-up check: what the product is rejected on"
     (nothing when the case has no setup_check). First screen: product and scope, route, per
@@ -5077,6 +5089,10 @@ def _setup_check_block(r):
                    + '</details>')
     counts = sc.get('status_counts') or {}
     notes = [_e(sc_plain(t, names)) for t in sc.get('sentences') or []]
+    gc = _get(r, 'width', 'roll_stack', 'cambers', 'ground_camber')    # SPEC30 package 2
+    if (isinstance(gc, dict) and gc.get('entered') is False and gc.get('sentence')
+            and _has_key(sc.get('passes'), 'camber_basis')):
+        notes.append(_e(gc['sentence']))
     out.append('<details class="how"><summary>How this check was made, and its limits'
                '</summary>' + _ul(notes)
                + '<p>Rows by status: ' + _e('; '.join(

@@ -58,6 +58,7 @@ import warnings
 from concurrent.futures import ProcessPoolExecutor
 
 from . import band_process as bproc
+from . import band_roll_stack as brs
 from . import band_products as bpr
 from . import band_signatures as bsig
 from . import band_width as bw
@@ -959,6 +960,16 @@ def _off_centre(lv):
 _LEVELS_OF = 'the two tension-feedback levels of the roll model (pointwise and kernel)'
 
 
+def _flat_rolls(ctx, row):
+    """SPEC30 package 2: ``camber_basis`` on a row whose value came from the roll stack, only
+    when no ground camber is entered (information: no number, status or margin reads it)."""
+    rsi = (ctx.case.get('width_model') or {}).get('roll_stack')
+    cb = brs.camber_basis(rsi) if isinstance(rsi, dict) else None
+    if cb is not None:
+        row['camber_basis'] = cb
+    return row
+
+
 def _case_only_reason(ctx, key, missing, enter):
     """The reason of a row that lacks an input the tool takes for the pass under study only:
     on that pass, what is missing and what to enter; on another pass (package 5), that the
@@ -995,7 +1006,7 @@ def _fill_profile(ctx, row, p):
                estimates=est if len(est) > 1 else None, estimates_of=_LEVELS_OF,
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
                edge_drop_m={k: _get(v, 'base', 'edge_drop_m') for k, v in lv.items()})
-    return row
+    return _flat_rolls(ctx, row)
 
 
 def _bending_range(ctx):
@@ -1047,6 +1058,7 @@ def _fill_bending(ctx, row, p):
                                or 'the bending that gives a flat strip was not found')
     if missing and len(est) + len(beyond) == 1:
         row['single_estimate'] = (est or beyond)[0]['name']
+    _flat_rolls(ctx, row)
     vals = [e['value'] for e in est]
     row.update(value=min(vals) if vals else None, value_unit='N per chock',
                value_range=[min(vals), max(vals)] if vals else None,
@@ -1113,6 +1125,7 @@ def _fill_kiss(ctx, row, p):
     if not est:
         return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
                                'the roll stack gave no roll-contact state for this pass')
+    _flat_rolls(ctx, row)
     row.update(judge(est, 'minimum'))
     lims = [e['limit'] for e in est if e.get('limit') is not None]
     row.update(value=used, value_unit='N per chock', limit_kind='minimum',
@@ -1156,6 +1169,7 @@ def _fill_edge(ctx, row, p):
     if not est:
         return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
                                'no edge tension was computed')
+    _flat_rolls(ctx, row)
     row.update(value=max(e['value'] for e in est), value_unit='Pa',
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
                estimates_of=_LEVELS_OF, quantity='tension at the strip edge above the body')
@@ -1921,6 +1935,8 @@ def _fill_thickness(ctx, row, p):
                             'touching outside the strip',
                quantity='gauge variation as a share of the gauge (worst-case sum)',
                budget_reasons=dict(ent['reasons']))
+    if any(e in budgets for e in ('rolls_touch', 'rolls_touch_other')):
+        _flat_rolls(ctx, row)          # SPEC30 package 2: the estimate with the rolls touching
     what = _gauge_value_words(ctx, est, raw)
     last = _is_last(ctx, p)
     tail = _budget_tail(ctx, ent, budgets.get('gap_open') or next(iter(budgets.values())))
@@ -2351,6 +2367,7 @@ def _fill_flatness(ctx, row, p):
     ctx.flat_passes.append(fl)
     if vals is None:
         return _not_assessable(row, note, _engine_reason(ctx, p))
+    _flat_rolls(ctx, row)
     words = _level_words(ctx, p)
     est = [{'name': words[k], 'value': v['value_i_units'], 'level': k}
            for k, v in vals.items()]

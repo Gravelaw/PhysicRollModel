@@ -5595,6 +5595,20 @@ entered ground camber plus, with `include_thermal_camber` (default), the symmetr
 strip centre of the healthy-header steady radius growth of `width.thermal_steady`, never the
 striped one: the stripes stay with the shape chain.
 
+*Flat rolls, said (SPEC30 package 2).* With no ground camber entered the rolls are taken as ground
+flat, and the result says so: `cambers.ground_camber` (`entered` false, the sentence "Made with
+flat rolls: ...", and the published work-roll crowns as a reference: 40 to 90 µm by pass, basis
+not stated [RG1 FT]; 40 then 60 for a battery-foil route [RG2 VP, unit printed as per mille]; 90
+and 120 µm on the diameter on a 1600 mm face [RG3 VP]; read on the diameter 20 to 45 µm on the
+radius). The set-up rows whose value came from the roll stack (thickness with the rolls touching,
+flatness, bending range, roll kiss, edge tension, profile) carry `camber_basis`, the crown block
+along the coil carries `ground_camber`, and the report says it once after the roll-stack heading
+and once in the notes of the set-up table. With one camber entered the record names it and says
+the other rolls are taken as flat. The mark is information: it changes no number, status, margin
+or score, and the published crowns are never filled in (their basis, diameter or radius, is not
+stated: a factor of two; 20 µm on the radius moves the bending for a flat strip by −37 % in one
+worked example).
+
 *Two feedback levels, always both.* `pointwise`: `K = N_x'*E_strip*xi/h`, the shape chain's
 feedback [form: P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19; P3-MAS83 FT flow chart]; `kernel`: the
 `no_lateral_velocity` closure of `width.shape.width_coupling` [D, re-derived in SPEC19]. A level

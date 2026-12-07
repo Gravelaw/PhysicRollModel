@@ -68,6 +68,56 @@ ENTRY_CROWN_FRACTION = 0.2               # SPEC23 package 6: |C_H| <= 0.2*H (inp
 LEVEL_ENTRY_TENSION = 'pointwise_with_entry_tension'
 NUMERICS_KEYS = ('body_slice_m', 'edge_zone_m', 'edge_slice_m', 'overhang_slice_m')
 CAMBER_FORMS = ('parabolic', 'profile', 'roll_ground_profile')
+# SPEC30 package 2: a result made with flat rolls says so (information: no number, status or
+# score reads it). The size "20 µm on the radius: bending −37 %" is the idealisations audit's
+# run R4 (IA item 2); the published crowns are a reference, never a fill-in (SPEC30 O2):
+# roll-grinding.md, RG1 FT, RG2 VP, RG3 VP.
+CAMBER_KEYS = ('work_roll_ground_camber', 'backup_roll_ground_camber')
+FLAT_ROLLS_SENTENCE = (
+    'Made with flat rolls: no ground camber is entered for the work rolls or the backup rolls, '
+    'so the rolls are taken as ground flat. A ground camber moves the bending for a flat strip, '
+    'the roll kiss and the flatness much more than most other inputs (20 µm on the radius: '
+    'bending −37 % in one worked example); enter the camber from the grinding card.')
+FLAT_ROLL_SENTENCES = {
+    'work_roll_ground_camber': 'The backup rolls are taken as ground flat: no ground camber is '
+                               'entered for them.',
+    'backup_roll_ground_camber': 'The work rolls are taken as ground flat: no ground camber is '
+                                 'entered for them.'}
+FLAT_ROLLS_SHORT = 'made with flat rolls (no ground camber entered)'
+PUBLISHED_CROWNS = {
+    'text': ('Published work-roll crowns (basis, diameter or radius, not stated): 40 to 90 µm by '
+             'pass, 80 to 90 µm on finishing passes [RG1 FT]; 40 then 60 for a battery-foil '
+             'route [RG2 VP, unit printed as per mille]; 90 and 120 µm on the diameter on a '
+             '1600 mm face [RG3 VP]. Read on the diameter, 20 to 45 µm on the radius. A '
+             'reference, not your rolls.'),
+    'sources': [{'id': 'RG1', 'read': 'FT'}, {'id': 'RG2', 'read': 'VP'},
+                {'id': 'RG3', 'read': 'VP'}],
+    'note': 'docs/research/band-screening-2026-11/roll-grinding.md',
+    'use': 'reference only: shown beside the result, never used and never filled in'}
+
+
+def ground_camber(rsi):
+    """``cambers.ground_camber`` (SPEC30 package 2): which ground cambers ``rsi`` (the roll-stack
+    inputs) enters, the flat-rolls sentence when none or one is entered, and the published
+    crowns as a reference."""
+    which = [k for k in CAMBER_KEYS if (rsi or {}).get(k) is not None]
+    if not which:
+        sentence = FLAT_ROLLS_SENTENCE
+    elif len(which) == 1:
+        sentence = FLAT_ROLL_SENTENCES[which[0]]
+    else:
+        sentence = None
+    return {'entered': bool(which), 'which': which, 'sentence': sentence,
+            'published_crowns': dict(PUBLISHED_CROWNS,
+                                     sources=[dict(s) for s in PUBLISHED_CROWNS['sources']])}
+
+
+def camber_basis(rsi):
+    """``camber_basis`` of a set-up row that read the roll stack (SPEC30 package 2), or None
+    when a ground camber is entered."""
+    if any((rsi or {}).get(k) is not None for k in CAMBER_KEYS):
+        return None
+    return {'entered': False, 'sentence': FLAT_ROLLS_SHORT}
 LEVELS = ('pointwise', 'kernel')
 CENTRED_TOLERANCE_M = 1e-9               # as SPEC23 R.4: strip centre equals L/2 within 1e-9 m
 PROFILE_MAX_POINTS = 300                 # as band_width.HISTORY_MAX_POINTS
@@ -1279,7 +1329,9 @@ def section(case, w, sp, steady, wc, bite, onset_kinds=ONSET_KINDS):
                         'thermal_camber_basis': (
                             'healthy-header steady radius growth of width.thermal_steady, '
                             'symmetric part about the strip centre' if
-                            rsi['include_thermal_camber'] else 'not included')},
+                            rsi['include_thermal_camber'] else 'not included'),
+                        # SPEC30 package 2 (added key)
+                        'ground_camber': ground_camber(rsi)},
             'bending_in_use_n_per_chock': rsi['bending_n_per_chock'],
             'levels': levels, 'how_to_read_the_levels': LEVEL_READING,
             'used_by_the_evidence': USED_BY_THE_EVIDENCE, 'transfer_note': TRANSFER_NOTE,

@@ -14345,6 +14345,30 @@
               "kernel": "if strip tension acts weakly on the gauge",
               "pointwise": "if strip tension acts strongly on the gauge"
             },
+            "ground_camber": {
+              "entered": false,
+              "published_crowns": {
+                "note": "docs/research/band-screening-2026-11/roll-grinding.md",
+                "sources": [
+                  {
+                    "id": "RG1",
+                    "read": "FT"
+                  },
+                  {
+                    "id": "RG2",
+                    "read": "VP"
+                  },
+                  {
+                    "id": "RG3",
+                    "read": "VP"
+                  }
+                ],
+                "text": "Published work-roll crowns (basis, diameter or radius, not stated): 40 to 90 \u00b5m by pass, 80 to 90 \u00b5m on finishing passes [RG1 FT]; 40 then 60 for a battery-foil route [RG2 VP, unit printed as per mille]; 90 and 120 \u00b5m on the diameter on a 1600 mm face [RG3 VP]. Read on the diameter, 20 to 45 \u00b5m on the radius. A reference, not your rolls.",
+                "use": "reference only: shown beside the result, never used and never filled in"
+              },
+              "sentence": "Made with flat rolls: no ground camber is entered for the work rolls or the backup rolls, so the rolls are taken as ground flat. A ground camber moves the bending for a flat strip, the roll kiss and the flatness much more than most other inputs (20 \u00b5m on the radius: bending \u221237 % in one worked example); enter the camber from the grinding card.",
+              "which": []
+            },
             "held_when_actuator_moves": "screw_position",
             "label": "P4 35.1\u219218 \u00b5m (proposed)",
             "levels": [
@@ -19929,6 +19953,10 @@
               "rolling"
             ],
             "budget_reasons": {},
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "thickness",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -19980,6 +20008,10 @@
               "rolling",
               "downstream"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "flatness",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -20515,6 +20547,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "bending_range",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -20595,6 +20631,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "roll_kiss",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -21151,6 +21191,10 @@
               "rolling"
             ],
             "budget_reasons": {},
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "thickness",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -21202,6 +21246,10 @@
               "rolling",
               "downstream"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "flatness",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -21737,6 +21785,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "bending_range",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -21817,6 +21869,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "roll_kiss",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -21895,6 +21951,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "edge_tension",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -22396,6 +22456,10 @@
               "rolling"
             ],
             "budget_reasons": {},
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "thickness",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -22458,6 +22522,10 @@
               "rolling",
               "downstream"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "flatness",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -22960,6 +23028,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "bending_range",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -23040,6 +23112,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "roll_kiss",
             "computed_from": "setup_lean",
             "engine_path": [
@@ -23596,6 +23672,10 @@
               "rolling"
             ],
             "budget_reasons": {},
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "thickness",
             "computed_from": "main_result",
             "engine_path": [
@@ -23686,6 +23766,10 @@
               "rolling",
               "downstream"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "flatness",
             "computed_from": "main_result",
             "engine_path": [
@@ -24189,6 +24273,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "bending_range",
             "computed_from": "main_result",
             "engine_path": [
@@ -24269,6 +24357,10 @@
             "arises_in": [
               "rolling"
             ],
+            "camber_basis": {
+              "entered": false,
+              "sentence": "made with flat rolls (no ground camber entered)"
+            },
             "class_id": "roll_kiss",
             "computed_from": "main_result",
             "engine_path": [
@@ -55178,6 +55270,30 @@
       "bending_in_use_n_per_chock": 0.0,
       "cambers": {
         "backup_roll_ground_camber": null,
+        "ground_camber": {
+          "entered": false,
+          "published_crowns": {
+            "note": "docs/research/band-screening-2026-11/roll-grinding.md",
+            "sources": [
+              {
+                "id": "RG1",
+                "read": "FT"
+              },
+              {
+                "id": "RG2",
+                "read": "VP"
+              },
+              {
+                "id": "RG3",
+                "read": "VP"
+              }
+            ],
+            "text": "Published work-roll crowns (basis, diameter or radius, not stated): 40 to 90 \u00b5m by pass, 80 to 90 \u00b5m on finishing passes [RG1 FT]; 40 then 60 for a battery-foil route [RG2 VP, unit printed as per mille]; 90 and 120 \u00b5m on the diameter on a 1600 mm face [RG3 VP]. Read on the diameter, 20 to 45 \u00b5m on the radius. A reference, not your rolls.",
+            "use": "reference only: shown beside the result, never used and never filled in"
+          },
+          "sentence": "Made with flat rolls: no ground camber is entered for the work rolls or the backup rolls, so the rolls are taken as ground flat. A ground camber moves the bending for a flat strip, the roll kiss and the flatness much more than most other inputs (20 \u00b5m on the radius: bending \u221237 % in one worked example); enter the camber from the grinding card.",
+          "which": []
+        },
         "include_thermal_camber": true,
         "thermal_camber_basis": "healthy-header steady radius growth of width.thermal_steady, symmetric part about the strip centre",
         "work_roll_ground_camber": null

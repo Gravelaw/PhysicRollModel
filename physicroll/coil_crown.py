@@ -707,6 +707,9 @@ def pass_crown(case, p, ctx, ent, roll_start, workers=None):
            'ramp_segments': n, 'stack_fraction': STACK_FRACTION,
            'by_end': result_ends,
            'basis': list(BASIS), 'limitations': list(LIMITATIONS), 'sentences': sentences}
+    # SPEC30 package 2 (added key): the ground cambers of the roll stack the crown rows read
+    from . import band_roll_stack as brs
+    out['ground_camber'] = brs.ground_camber((case.get('width_model') or {}).get('roll_stack'))
     return out
 
 
