@@ -16,6 +16,7 @@ import unittest
 
 from physicroll import band_diagnosis as bd
 from physicroll import band_roll_stack as brs
+from physicroll import band_width as bw
 from physicroll import spray_rows as srw
 from physicroll.band_plain import FORBIDDEN, apply_profile
 
@@ -67,6 +68,55 @@ class FlowFactors(unittest.TestCase):
             d, _ = brs.mirror_difference(r['width']['thermal_steady'])
             self.assertLess(d, 1e-18, name)
             self.assertEqual(r['width']['roll_stack']['full_length_inputs']['model_used'], 'half')
+
+
+class MirrorRounding(unittest.TestCase):
+    """Review fix (SPEC30 A1, with package 10): a symmetric header stores no rounding. A
+    difference below ``MIRROR_ROUNDING_M`` is stored as 0.0 with no place; the trigger
+    (``ONE_SIDED_GROWTH_M``) is unchanged. From a committed result, no engine run."""
+
+    @classmethod
+    def setUpClass(cls):
+        r = json.loads((ART / 'along-coil-demo.result.json').read_text(encoding='utf-8'))
+        cls.steady = r['width']['thermal_steady']
+        cls.w = bd.validate_case(_raw())['width_model']
+
+    def noisy(self, size):
+        st = copy.deepcopy(self.steady)
+        c = st['strip_centre_m']
+        g = st['healthy_radius_growth_m']
+        # noise on one side of the strip centre only, at one node inside the strip
+        i = next(i for i, z in enumerate(st['z_m'])
+                 if c + 0.1 < z <= st['strip_end_m'])
+        g[i] += size
+        return st
+
+    def test_constant(self):
+        self.assertEqual(brs.MIRROR_ROUNDING_M, 1e-11)
+        self.assertLess(brs.MIRROR_ROUNDING_M, brs.ONE_SIDED_GROWTH_M)
+
+    def test_rounding_is_stored_as_zero_with_no_place(self):
+        self.assertEqual(brs.mirror_difference(self.steady), (0.0, None))
+        st = self.noisy(1.7957e-19)      # the rounding measured on the along-coil example
+        self.assertEqual(brs.mirror_difference(st), (0.0, None))
+        b = bw.one_sided_block(self.w, st)
+        self.assertEqual(b['largest_mirror_difference_m'], 0.0)
+        self.assertIsNone(b['at_m'])
+        self.assertFalse(b['switches_full_length'])
+        self.assertIn('symmetric about the strip centre', b['sentence'])
+
+    def test_a_difference_above_the_rounding_keeps_its_place(self):
+        st = self.noisy(2e-11)
+        d, at = brs.mirror_difference(st)
+        self.assertGreater(d, brs.MIRROR_ROUNDING_M)
+        self.assertIsNotNone(at)
+        b = bw.one_sided_block(self.w, st)
+        self.assertEqual(b['at_m'], at)
+        self.assertFalse(b['switches_full_length'])     # the trigger is unchanged
+        st = self.noisy(2e-8)
+        self.assertTrue(bw.one_sided_block(
+            dict(self.w, roll_stack={'include_thermal_camber': True}), st)
+            ['switches_full_length'])
 
 
 class Validation(unittest.TestCase):
