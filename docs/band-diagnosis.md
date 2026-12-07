@@ -2019,6 +2019,24 @@ of the pass before, wound on the entered entry core (trimming ignored).
 the strip of the slow-down and the tail (at the entry gauge) plus the heel; the block gives the
 entry coil radius at that moment, its height above the core and the number of wraps.
 
+**A coil that is not solid (SPEC30 package 3).** Without `setup_check.along_coil.packing` the coil
+is solid metal, as before. With it, one of three forms: `packing_factor` (metal volume over coil
+volume, above 0.5 and at most 1, the same for every coil), `lap_gap_m` (the gap between the laps,
+above 0 and at most 10 µm; the factor is h / (h + g) at the gauge each coil is wound at, so a
+thinner coil packs less) or `weighed_coil` (`mass_kg`, `outer_diameter_m`, `inner_diameter_m` of
+the first pass's entry coil from the scale; the factor is m / (rho pi (R^2 - r^2) b) with the
+tool's 2700 kg/m³ from memory and the case width; above 1 is refused, "the coil weighs more than
+a solid coil of these sizes", and 0.5 or below as not credible), each with `provenance`. The
+timeline then holds phi pi (R^2 - r^2) / H of entry strip, the coil radii and the slow-down
+trigger take the factor of their coil, the heel's radius grows by H / phi a wrap (the tool's
+choice), the next pass's entry coil follows by mass, the reel inertia takes the factor on its
+coil term and the mill limits' exit coil mass takes it at the case pass's exit gauge. The
+timeline's coil record carries `packing` and `solid_exit_length_m`. On the along-coil example's
+F2 a gap of 0.5 µm gives 39 055 m of exit strip instead of 39 706 m (−1.64 %) and a coil of
+4029 s instead of 4095 s. The coil cooling keeps its own gap
+(`width_model.coil_thermal.interlayer_gap_m`); the two must not differ when both are entered, and
+the cooling gap alone does not change the timeline (register L-COIL-RUN-08).
+
 **No default for a mill value.** A value you have not entered is not filled in: the pass reads
 "The coil timeline of ... is not computed: it needs ..." with the plain name and key of each
 missing value. Two values may come from another input, and the basis says when: the entry coil

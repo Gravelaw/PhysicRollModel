@@ -174,11 +174,17 @@ def shaft(value, quantity, gear_ratio, to):
 
 def reel_inertia_reel_shaft_kg_m2(motor_inertia_motor_shaft_kg_m2, gear_ratio, width_m,
                                   coil_radius_m, core_radius_m,
-                                  density_kg_m3=ALUMINIUM_DENSITY_KG_M3):
+                                  density_kg_m3=ALUMINIUM_DENSITY_KG_M3, packing_factor=None):
     """``N^2 J_motor + 0.5 pi rho b (R^4 - r^4)`` at the reel shaft: ``mill_dynamics.
     reel_inertia_kg_m2`` (motor shaft) times ``N^2``. A motor inertia of zero (which that helper
-    refuses) gives the coil term alone, the same formula."""
+    refuses) gives the coil term alone, the same formula. ``packing_factor`` (SPEC30 package 3):
+    None is today's expression; a factor multiplies the coil term."""
     from . import foil_gauge
+    if packing_factor is not None:
+        jm = (shaft(motor_inertia_motor_shaft_kg_m2, 'inertia', gear_ratio, 'reel')
+              if motor_inertia_motor_shaft_kg_m2 > 0 else 0.0)
+        return jm + coil_inertia_reel_shaft_kg_m2(width_m, coil_radius_m, core_radius_m,
+                                                  density_kg_m3, packing_factor)
     if motor_inertia_motor_shaft_kg_m2 > 0:
         j = foil_gauge.reel_inertia_kg_m2(motor_inertia_motor_shaft_kg_m2, density_kg_m3,
                                           width_m, coil_radius_m, core_radius_m, gear_ratio)
@@ -372,7 +378,7 @@ def reel(case, side, tl, F, b, e_entered):
         for at in POINTS:
             R = ph[f'{at}_{side}_coil_radius_m']
             v = ph[f'{at}_exit_speed_m_s'] * k
-            J = reel_inertia_reel_shaft_kg_m2(Jm, N, b, R, r)
+            J = reel_inertia_reel_shaft_kg_m2(Jm, N, b, R, r, packing_factor=_phi(tl, side))
             pt = reel_point(side, F, R, v, a_side, J, N, rs['loss'])
             pt.update(phase=ph['phase'], point=at, **{
                 f'{STRIP[side].replace(" ", "_")}_speed_m_s': v,
@@ -398,10 +404,17 @@ def reel(case, side, tl, F, b, e_entered):
 
 
 def coil_inertia_reel_shaft_kg_m2(width_m, coil_radius_m, core_radius_m,
-                                  density_kg_m3=ALUMINIUM_DENSITY_KG_M3):
+                                  density_kg_m3=ALUMINIUM_DENSITY_KG_M3, packing_factor=None):
     """The coil's own inertia at the reel shaft, 0.5 pi rho b (R^4 - r^4): no gear ratio and
-    no motor in it."""
-    return 0.5 * math.pi * density_kg_m3 * width_m * (coil_radius_m ** 4 - core_radius_m ** 4)
+    no motor in it; times ``packing_factor`` when one is given (SPEC30 package 3)."""
+    j = 0.5 * math.pi * density_kg_m3 * width_m * (coil_radius_m ** 4 - core_radius_m ** 4)
+    return j if packing_factor is None else packing_factor * j
+
+
+def _phi(tl, side):
+    """phi of the coil on the reel of ``side`` (SPEC30 package 3), None for a solid coil."""
+    pk = (tl.get('coil') or {}).get('packing')
+    return None if pk is None else pk[side]
 
 
 def without_drive(side, tl, F, b):
@@ -423,7 +436,7 @@ def without_drive(side, tl, F, b):
         for at in POINTS:
             R = ph[f'{at}_{side}_coil_radius_m']
             v = ph[f'{at}_exit_speed_m_s'] * k
-            jc = coil_inertia_reel_shaft_kg_m2(b, R, r)
+            jc = coil_inertia_reel_shaft_kg_m2(b, R, r, packing_factor=_phi(tl, side))
             out.append({'phase': ph['phase'], 'point': at, 'coil_radius_m': R,
                         f'{STRIP[side].replace(" ", "_")}_speed_m_s': v,
                         f'{STRIP[side].replace(" ", "_")}_acceleration_m_s2': a,
@@ -894,6 +907,9 @@ def pass_reels(case, p, tl, st, ctx, is_final):
            'phases': list(PHASES), 'reels': reels, 'gauge_error': ge, 'main_drive': md,
            'density_kg_m3': ALUMINIUM_DENSITY_KG_M3, 'flags': [ml.DENSITY_FLAG],
            'basis': list(BASIS), 'limitations': list(LIMITATIONS)}
+    if (tl.get('coil') or {}).get('packing') is not None:     # SPEC30 package 3 (output only)
+        out['limitations'][0] = out['limitations'][0].replace(
+            '(no packing factor)', '(times the packing factor you entered for each coil)')
     for s in SIDES:
         if by_side[s]['sources'].get('gear_ratio', '').startswith('foil_gauge_control'):
             out['basis'].append(f'The {REEL[s]} reel\'s gear ratio and motor inertia are the '

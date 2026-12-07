@@ -754,6 +754,10 @@ def _validate_v2_sections(case, out):
                             else recipe_rules.validate(sec['recipe_checks']))
     res['setup_check'] = (None if sec['setup_check'] is None        # SPEC24 package 4
                           else setup_check.validate(sec['setup_check'], out))
+    if res['setup_check'] is not None:              # SPEC30 package 3: packing of the coil
+        from . import coil_course
+        coil_course.check_packing(res['setup_check'], res['width_model'],
+                                  out['pass']['width_m'])
     for i, rec in enumerate((res['measurement'] or {}).get('pass_records') or []):
         h0 = rec['entry_thickness_m'] or out['pass']['entry_thickness_m']
         h1 = rec['exit_thickness_m'] or out['pass']['exit_thickness_m']
