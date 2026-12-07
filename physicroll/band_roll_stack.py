@@ -1199,6 +1199,20 @@ def _setup(case, w, sp, steady, bite, allow_off_centre=False):
             'steady': steady}, None
 
 
+def roll_set_basis(case):
+    """SPEC30 package 9: the sentence of a roll set whose two backup rolls differ (the stack is
+    symmetric top to bottom and takes their mean; open point O8); [] otherwise."""
+    rs = case.get('roll_set')
+    if rs is None or rs['backup_roll_diameters_m'][0] == rs['backup_roll_diameters_m'][1]:
+        return []
+    a, b = rs['backup_roll_diameters_m']
+    m = (a + b) / 2
+    eq = math.sqrt(math.sqrt(2.0 / (1.0 / (a * a * a * a) + 1.0 / (b * b * b * b))))
+    return [f'Top and bottom backup rolls {a * 1e3:.4g} and {b * 1e3:.4g} mm: the symmetric '
+            f'stack takes their mean, {m * 1e3:.4g} mm (the equal-compliance diameter differs by '
+            f'{(eq / m - 1) * 100:+.3f} %).']
+
+
 def mirror_difference(steady):
     """(largest |g(z) - g(2 c - z)|, z) of the healthy radius growth g of
     ``width.thermal_steady`` over the strip, c the strip centre (SPEC30 package 7); (0.0, None)
@@ -1354,6 +1368,7 @@ def section(case, w, sp, steady, wc, bite, onset_kinds=ONSET_KINDS):
             'levels': levels, 'how_to_read_the_levels': LEVEL_READING,
             'used_by_the_evidence': USED_BY_THE_EVIDENCE, 'transfer_note': TRANSFER_NOTE,
             'basis': list(BASIS) + (list(ENTRY_BASIS) if (has_entry or iet) else [])
+            + roll_set_basis(case)
             + (list(FULL_BASIS) if fstack.applies else []),
             'flags': sorted(set(flags)),
             'limitations': list(LIMITATIONS) + (list(ENTRY_LIMITATIONS)

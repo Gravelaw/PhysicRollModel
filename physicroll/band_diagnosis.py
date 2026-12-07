@@ -68,6 +68,7 @@ fifth-octave regeneration), and any plant calibration.
 import copy
 from dataclasses import replace
 import json
+import datetime
 import math
 
 from . import band_process as bp
@@ -391,6 +392,9 @@ TOP_OPTIONAL = ('notes', 'schedule')
 V2_SECTIONS = ('width_model', 'tribology', 'hardening', 'gauge_control', 'drive',
                'incoming_variation', 'measurement', 'foil_gauge_control', 'mill_limits',
                'recipe_checks', 'setup_check')
+# SPEC30 package 9: a v2 section written to the validated case only when entered (R3), so the
+# inputs of a case without it stay as they were
+V2_OPTIONAL_SECTIONS = ('roll_set',)
 
 
 def _speed_value(where, value):
@@ -419,7 +423,8 @@ def validate_case(case):
                 raise ValueError(f'observation fields {extra} need case_schema '
                                  f'{CASE_SCHEMA_V2!r}')
             case['observation'] = {k: v for k, v in ob.items() if k not in bw.OBS_V2_ALL}
-    _keys('case', case, TOP_REQUIRED, TOP_OPTIONAL + (V2_SECTIONS if v2 else ()))
+    _keys('case', case, TOP_REQUIRED, TOP_OPTIONAL + (V2_SECTIONS + V2_OPTIONAL_SECTIONS
+                                                      if v2 else ()))
     out = {'case_schema': case['case_schema'], 'name': _text('name', case['name'])}
     if not isinstance(case['synthetic'], bool):
         raise ValueError('synthetic must be true or false')
@@ -656,6 +661,8 @@ def validate_case(case):
             entry[bp.ESTIMATE_MARKER] = True
         out['schedule'].append(entry)
     out.update(_validate_v2_sections(case if v2 else {}, out))
+    if v2 and case.get('roll_set') is not None:        # SPEC30 package 9 (R3)
+        out['roll_set'] = _roll_set(case['roll_set'], out)
     _check_route_flow_stress(out)
     if (out['pass'].get('measured_roll_force_n') is not None
             and out['model_options']['bite_response_override'] is not None):
@@ -785,6 +792,141 @@ def _validate_v2_sections(case, out):
     return res
 
 
+# SPEC30 package 9: the rolls in the mill today (the grinding card)
+ROLL_SET_REQUIRED = ('backup_roll_diameters_m', 'provenance')
+ROLL_SET_OPTIONAL = ('work_roll_diameters_m', 'ground_on')
+ROLL_SET_ONE_SOURCE_REL = 1e-9
+WORK_PAIR_MATCHED_M = 50e-6     # a matched pair is ground to 0.05 mm or better [RG5 EX]
+ROLL_NAMES = ('top', 'bottom')
+WORK_PAIR_MARK = 'WORK_ROLL_PAIR_NOT_MATCHED'
+BACKUP_PAIR_MARK = 'BACKUP_ROLLS_DIFFER_MORE_THAN_MARK_TOLERANCE'
+ROLL_SET_STATEMENT = ('The rolls as entered from the grinding card: recorded and marked; the roll '
+                      'gap and the roll stack take the mean of each pair, the mark rules test '
+                      'each roll of a pair that differs. Not compared with a mill.')
+
+
+def _pair(where, v, lo, hi):
+    if not isinstance(v, list) or len(v) != 2:
+        raise ValueError(f'{where} must be [top, bottom] in m')
+    out = []
+    for i, x in enumerate(v):
+        x = _num(f'{where}[{i}]', x, positive=True)
+        if not lo < x <= hi:
+            raise ValueError(f'{where}[{i}] must be above {lo:g} m and at most {hi:g} m')
+        out.append(x)
+    return out
+
+
+def _same(a, b):
+    return abs(a - b) <= ROLL_SET_ONE_SOURCE_REL * max(abs(a), abs(b))
+
+
+def _roll_set(rs, out):
+    """``roll_set`` (SPEC30 package 9): the work-roll pair (or null), the backup-roll pair,
+    the date ground and the provenance; one source with the pass's work-roll radius, the
+    kinematics' backup-roll diameter and the roll stack's backup-roll diameter (R5)."""
+    _keys('roll_set', rs, ROLL_SET_REQUIRED, ROLL_SET_OPTIONAL)
+    res = {}
+    w = rs.get('work_roll_diameters_m')
+    res['work_roll_diameters_m'] = (None if w is None else
+                                    _pair('roll_set.work_roll_diameters_m', w, 0.02, 2.0))
+    b = _pair('roll_set.backup_roll_diameters_m', rs['backup_roll_diameters_m'], 0.02, 10.0)
+    big_w = (max(res['work_roll_diameters_m']) if res['work_roll_diameters_m'] is not None
+             else 2 * out['pass']['work_roll_radius_m'])
+    if min(b) < big_w:
+        raise ValueError('roll_set.backup_roll_diameters_m: each backup roll must be at least the '
+                         f'larger work roll ({big_w:.6g} m)')
+    res['backup_roll_diameters_m'] = b
+    if rs.get('ground_on') is not None:
+        g = rs['ground_on']
+        try:
+            datetime.date.fromisoformat(g)
+        except (TypeError, ValueError):
+            raise ValueError('roll_set.ground_on must be an ISO date (for example 2026-12-01) '
+                             'or null') from None
+        res['ground_on'] = g
+    res['provenance'] = _text('roll_set.provenance', rs['provenance'])
+    # one source (R5): the means must be what the other keys carry
+    checks = [('kinematics.backup_roll_diameter_m', out['kinematics']['backup_roll_diameter_m'],
+               (b[0] + b[1]) / 2, 'the mean of the backup rolls')]
+    if res['work_roll_diameters_m'] is not None:
+        wd = res['work_roll_diameters_m']
+        checks.append(('pass.work_roll_radius_m', out['pass']['work_roll_radius_m'],
+                       (wd[0] + wd[1]) / 4, 'half the mean of the work rolls'))
+    stack = ((out.get('width_model') or {}).get('roll_stack') or {})
+    if stack.get('backup_roll_diameter_m') is not None:
+        checks.append(('width_model.roll_stack.backup_roll_diameter_m',
+                       stack['backup_roll_diameter_m'], (b[0] + b[1]) / 2,
+                       'the mean of the backup rolls'))
+    for key, have, want, what in checks:
+        if not _same(have, want):
+            raise ValueError(f'enter the roll diameters in one place: roll_set gives '
+                             f'{want:.6g} m for {key} ({what}); {key} is {have:.6g} m')
+    return res
+
+
+def _equal_compliance(a, b):
+    """The diameter of equal bending compliance of two rolls, (2 / (a^-4 + b^-4))^(1/4) [derived
+    in SPEC30]; formed with products and square roots only (the same on every machine)."""
+    ia, ib = 1.0 / (a * a * a * a), 1.0 / (b * b * b * b)
+    return math.sqrt(math.sqrt(2.0 / (ia + ib)))
+
+
+def roll_pairs(case):
+    """{'work': [(name, D), (name, D)] or None, 'backup': ...}: the pairs of a roll set whose
+    two rolls differ (an equal pair, or no roll set: None, today's path)."""
+    rs = case.get('roll_set')
+    out = {'work': None, 'backup': None}
+    if rs is None:
+        return out
+    for k, key in (('work', 'work_roll_diameters_m'), ('backup', 'backup_roll_diameters_m')):
+        v = rs.get(key)
+        if v is not None and v[0] != v[1]:
+            out[k] = list(zip(ROLL_NAMES, v))
+    return out
+
+
+def roll_set_block(case):
+    """``roll_set`` of the result (SPEC30 package 9, only with a roll set): the rolls as
+    entered, the means the roll gap and the roll stack use, the equal-compliance diameter of the
+    backup rolls beside, the marks and the sentences."""
+    rs = case['roll_set']
+    w, b = rs.get('work_roll_diameters_m'), rs['backup_roll_diameters_m']
+    mb = (b[0] + b[1]) / 2
+    out = {'status': 'ENTERED', 'statement': ROLL_SET_STATEMENT,
+           'work_roll_diameters_m': w, 'backup_roll_diameters_m': list(b),
+           'ground_on': rs.get('ground_on'), 'provenance': rs['provenance'],
+           'mean_backup_roll_diameter_m': mb,
+           'mean_work_roll_diameter_m': None if w is None else (w[0] + w[1]) / 2,
+           'work_roll_diameters_from': ('entered' if w is not None else
+                                        'not entered: the pass\'s work-roll radius for both'),
+           'marks': [], 'sentences': []}
+    if w is not None and abs(w[0] - w[1]) > WORK_PAIR_MATCHED_M * (1 + ROLL_SET_ONE_SOURCE_REL):
+        d = abs(w[0] - w[1])
+        frac = d / out['mean_work_roll_diameter_m']
+        out['marks'].append({'mark': WORK_PAIR_MARK, 'difference_m': d,
+                             'limit_m': WORK_PAIR_MATCHED_M, 'source': 'RG5 EX',
+                             'speed_difference_fraction': frac})
+        out['sentences'].append(
+            f'The work rolls differ by {d * 1e6:.3g} µm against 50 µm for a matched pair '
+            f'[RG5 EX]: not matched. The roll gap takes their mean. Top and bottom differ by '
+            f'{frac * 100:.3g} % in speed.')
+    if b[0] != b[1]:
+        apart = abs(b[0] / b[1] - 1)
+        eq = _equal_compliance(b[0], b[1])
+        out['equal_compliance_backup_roll_diameter_m'] = eq
+        if apart > ROLL_MARK_TOLERANCE:
+            out['marks'].append({'mark': BACKUP_PAIR_MARK, 'apart_fraction': apart,
+                                 'tolerance_fraction': ROLL_MARK_TOLERANCE,
+                                 'source': 'the mark rule\'s tolerance'})
+        out['sentences'].append(
+            f'Top and bottom backup rolls {b[0] * 1e3:.4g} and {b[1] * 1e3:.4g} mm: the mark '
+            f'rules test each roll. The symmetric stack takes their mean, {mb * 1e3:.4g} mm (the '
+            f'equal-compliance diameter differs by {(eq / mb - 1) * 100:+.3f} %).')
+    out['sentences'].append(ROLL_SET_STATEMENT)
+    return out
+
+
 def _check_bending_from_roll_stack(w, ml):
     """SPEC23 package 4: the bending actuator of the spray loop needs the roll stack and the
     bending range, and the bending in use must lie inside that range (the actuator acts about
@@ -825,7 +967,10 @@ def _mill(case, structural_modes=()):
         deflector_roll_diameters_m=tuple(k['deflector_roll_diameters_m']),
         entry_coil_diameter_m=k['entry_coil_diameter_m'],
         exit_coil_diameter_m=k['exit_coil_diameter_m'],
-        structural_modes_hz=tuple(structural_modes))
+        structural_modes_hz=tuple(structural_modes),
+        # SPEC30 package 9: both backup rolls when a roll set enters two that differ
+        **({'backup_roll_diameters_m': tuple(d for _, d in roll_pairs(case)['backup'])}
+           if roll_pairs(case)['backup'] else {}))
 
 
 def _stand(case, damping_scale=1.0):
@@ -2101,24 +2246,18 @@ def _h_fifth(ctx):
                   'NOT_OBSERVED' if g is None else ('CONTRADICTS' if g else 'SUPPORTS'),
                   None if g is None else ('weak' if g else 'moderate')))
     if ctx.law == 'SPEED_INDEPENDENT_PITCH':
-        # single source: one backup-roll mark count must explain every pitch (the integer
-        # with the smallest worst distance), as in _roll_mark
-        ratios = [math.pi * ctx.db * (1 + ctx.kin_slip) / q['pitch_m'] for q in ctx.pitches]
-        cands = sorted({max(1, round(x)) for x in ratios})
-        n_one = min(cands, key=lambda k: (max(abs(x - k) for x in ratios), k)) if cands else 1
-
-        def near_int(p):
-            n = math.pi * ctx.db * (1 + ctx.kin_slip) / p['pitch_m']
-            ok = n >= 0.95 and abs(n - n_one) <= 0.05
-            return (('SUPPORTS', 'moderate', f'pi*D_b*(1+f)/p = {n:.3f} (one count {n_one} '
-                     'for all pitches)') if ok
-                    else ('NEUTRAL', None, f'pi*D_b*(1+f)/p = {n:.3f} (one count {n_one} for '
-                          'all pitches)'))
-        e = _per_pitch(ctx, 'pitch-speed law',
-                       'FIXED_FREQUENCY, or SPEED_INDEPENDENT_PITCH with pi*D_b*(1+f)/p '
-                       'within 0.05 of an integer (backup roll already marked)', near_int)
-        e['observed'] = f'SPEED_INDEPENDENT_PITCH (exponent {ctx.slope:.3f}); ' + e['observed']
-        ev.append(e)
+        pair = roll_pairs(ctx.case)['backup']
+        if pair is None:
+            ev.append(_fifth_marked(ctx, ctx.db))
+        else:
+            # SPEC30 package 9: one count per backup roll, the roll whose evidence ranks
+            # better kept (the order of the roll pair on a tie)
+            rows = [(VERDICT_RANK[e['verdict']], i, name, d, e)
+                    for i, (name, d) in enumerate(pair)
+                    for e in [_fifth_marked(ctx, d)]]
+            _, _, name, d, e = min(rows)
+            e['observed'] += f' (the {name} backup roll, D {d:g} m)'
+            ev.append(e)
     else:
         ev.append(_law_ev(ctx, {'FIXED_FREQUENCY': 'moderate'}, {}))
     near = [e for e in ctx.catalogue if e['kind'] == bs.KIND_ORDER_LOCKED
@@ -2265,10 +2404,65 @@ def _roll_mark(ctx, diameter, roll, label):
     return _per_pitch(ctx, crit, expected, rule)
 
 
+def _fifth_marked(ctx, db):
+    """The fifth-octave rule "backup roll already marked" for a backup roll of diameter
+    ``db``: single source, one backup-roll mark count must explain every pitch (the integer
+    with the smallest worst distance), as in _roll_mark."""
+    ratios = [math.pi * db * (1 + ctx.kin_slip) / q['pitch_m'] for q in ctx.pitches]
+    cands = sorted({max(1, round(x)) for x in ratios})
+    n_one = min(cands, key=lambda k: (max(abs(x - k) for x in ratios), k)) if cands else 1
+
+    def near_int(p):
+        n = math.pi * db * (1 + ctx.kin_slip) / p['pitch_m']
+        ok = n >= 0.95 and abs(n - n_one) <= 0.05
+        return (('SUPPORTS', 'moderate', f'pi*D_b*(1+f)/p = {n:.3f} (one count {n_one} '
+                 'for all pitches)') if ok
+                else ('NEUTRAL', None, f'pi*D_b*(1+f)/p = {n:.3f} (one count {n_one} for '
+                      'all pitches)'))
+    e = _per_pitch(ctx, 'pitch-speed law',
+                   'FIXED_FREQUENCY, or SPEED_INDEPENDENT_PITCH with pi*D_b*(1+f)/p '
+                   'within 0.05 of an integer (backup roll already marked)', near_int)
+    e['observed'] = f'SPEED_INDEPENDENT_PITCH (exponent {ctx.slope:.3f}); ' + e['observed']
+    return e
+
+
+# SPEC30 package 9: the order in which the mark-count evidence of two rolls ranks (the better
+# roll of a pair that differs is kept; tie: the smaller worst mismatch, then the top roll)
+VERDICT_RANK = {'SUPPORTS': 0, 'NEUTRAL': 1, 'NOT_OBSERVED': 2, 'CONTRADICTS': 3}
+
+
 def _h_roll(ctx, which):
+    """The work- or backup-roll mark rules (SPEC30 package 9: with a roll set whose two rolls
+    of the pair differ, each roll is tested and the roll whose mark-count evidence ranks better
+    is kept; its criterion names the roll and the prediction gains ``per_roll`` and
+    ``roll_used``). Without a roll set, or with an equal pair, today's rule."""
+    work = which == 'work'
+    pair = roll_pairs(ctx.case)['work' if work else 'backup']
+    if pair is None:
+        return _h_roll_one(ctx, which, ctx.dw if work else ctx.db)
+    flag0 = getattr(ctx, 'grinder_chatter_not_excluded', False)
+    rows = []
+    for i, (name, d) in enumerate(pair):
+        ctx.grinder_chatter_not_excluded = flag0
+        ev, pred = _h_roll_one(ctx, which, d)
+        worst = pred.get('mark_count_worst_relative_mismatch')
+        rows.append((VERDICT_RANK[ev[1]['verdict']], 9.0 if worst is None else worst, i, name,
+                     d, ev, pred, ctx.grinder_chatter_not_excluded))
+    best = min(rows, key=lambda r: r[:3])
+    _, _, _, name, d, ev, pred, flag = best
+    ctx.grinder_chatter_not_excluded = flag
+    kind = 'work' if work else 'backup'
+    ev[1]['criterion'] += f' (the {name} {kind} roll, D {d:g} m)'
+    pred = dict(pred, roll_used=name,
+                per_roll=[{'roll': r[3], 'diameter_m': r[4], 'verdict': r[5][1]['verdict'],
+                           'worst_relative_mismatch': (r[6].get(
+                               'mark_count_worst_relative_mismatch'))} for r in rows])
+    return ev, pred
+
+
+def _h_roll_one(ctx, which, d):
     o = ctx.obs
     work = which == 'work'
-    d = ctx.dw if work else ctx.db
     ev = [_law_ev(ctx, {'SPEED_INDEPENDENT_PITCH': 'strong'}, {'FIXED_FREQUENCY': 'strong'},
                   'SPEED_INDEPENDENT_PITCH'),
           _roll_mark(ctx, d, 'work_roll' if work else 'backup_roll', 'w' if work else 'b')]
@@ -4242,6 +4436,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
               'score_note': SCORE_NOTE, 'inputs': case}
     if adjustments is not None:        # key only then
         result['observation_adjustments'] = adjustments
+    if eff.get('roll_set') is not None:  # SPEC30 package 9 (added key, a roll set only)
+        result['roll_set'] = roll_set_block(eff)
     if eff['pass'] != case['pass'] or eff['schedule'] != case['schedule']:
         result['effective_inputs'] = {
             'pass': eff['pass'], 'schedule': eff['schedule'],

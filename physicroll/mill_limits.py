@@ -578,10 +578,29 @@ def coil_quantities(case):
 def case_wide_checks(case, lim, coil, stack_rows=None):
     p = case['pass']
     passes = [p] + list(case['schedule'])
-    rows = _range_rows('work_roll_diameter_m', 2 * p['work_roll_radius_m'], 'm',
-                       lim['work_roll_diameter_range_m'])
-    rows += _range_rows('backup_roll_diameter_m', case['kinematics']['backup_roll_diameter_m'],
-                        'm', lim['backup_roll_diameter_range_m'])
+    rs = case.get('roll_set')
+    if rs is None:
+        rows = _range_rows('work_roll_diameter_m', 2 * p['work_roll_radius_m'], 'm',
+                           lim['work_roll_diameter_range_m'])
+        rows += _range_rows('backup_roll_diameter_m', case['kinematics']['backup_roll_diameter_m'],
+                            'm', lim['backup_roll_diameter_range_m'])
+    else:
+        # SPEC30 package 9: both rolls of each pair entered in the roll set against the range
+        # (two rows where there is one without it; each row names its roll)
+        rows = []
+        for q, pair, one, rng in (
+                ('work_roll_diameter_m', rs.get('work_roll_diameters_m'),
+                 2 * p['work_roll_radius_m'], lim['work_roll_diameter_range_m']),
+                ('backup_roll_diameter_m', rs['backup_roll_diameters_m'], None,
+                 lim['backup_roll_diameter_range_m'])):
+            if pair is None:
+                rows += _range_rows(q, one, 'm', rng)
+                continue
+            for name, d in zip(('top', 'bottom'), pair):
+                for r in _range_rows(q, d, 'm', rng):
+                    r['roll'] = name
+                    r['reason'] = f'The {name} roll. ' + r['reason']
+                    rows.append(r)
     rows += _range_rows('strip_width_m', p['width_m'], 'm', lim['strip_width_range_m'])
     rows.append(check_maximum('entry_thickness_m',
                               max(x['entry_thickness_m'] for x in passes), 'm',

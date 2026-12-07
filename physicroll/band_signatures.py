@@ -407,12 +407,20 @@ class MillKinematics:
     entry_coil_diameter_m: float | None = None
     exit_coil_diameter_m: float | None = None
     structural_modes_hz: tuple = ()
+    # SPEC30 package 9: (top, bottom) when a roll set enters two backup rolls that differ; empty
+    # otherwise (one backup roll of backup_roll_diameter_m, today's catalogue)
+    backup_roll_diameters_m: tuple = ()
 
     def validate(self):
         dw = _diameter('work_roll_diameter_m', self.work_roll_diameter_m)
         db = _diameter('backup_roll_diameter_m', self.backup_roll_diameter_m)
         if db < dw:
             raise ValueError('backup_roll_diameter_m must be >= work_roll_diameter_m (four-high)')
+        pair = tuple(self.backup_roll_diameters_m)
+        if pair and (len(pair) != 2 or any(_diameter('backup_roll_diameters_m', d) < dw
+                                           for d in pair)):
+            raise ValueError('backup_roll_diameters_m must be (top, bottom), each >= '
+                             'work_roll_diameter_m')
         names = set()
 
         def unique(kind, label):
@@ -489,9 +497,16 @@ def source_catalogue(mill, exit_speed_m_s, forward_slip_fraction, *,
            'work_roll')
     locked('work_roll_2x', 'Work roll 2x rotation (ovality, spindle/coupling misalignment)',
            2.0, 'work_roll')
-    locked('backup_roll_1x', 'Backup roll 1x rotation (eccentricity, single roll mark)',
-           dw / db, 'backup_roll')
-    locked('backup_roll_2x', 'Backup roll 2x rotation (ovality)', 2 * dw / db, 'backup_roll')
+    # SPEC30 package 9: with two backup rolls that differ, each roll's entries (ids ending in
+    # ':top' and ':bottom'); otherwise today's entries of the one backup roll
+    burs = ([('', db)] if len(mill.backup_roll_diameters_m) != 2 else
+            [(f':{n}', float(d)) for n, d in zip(('top', 'bottom'), mill.backup_roll_diameters_m)])
+    for sfx, d in burs:
+        who = 'Backup roll' if not sfx else f'{sfx[1:].capitalize()} backup roll'
+        locked(f'backup_roll_1x{sfx}', f'{who} 1x rotation (eccentricity, single roll mark)',
+               dw / d, 'backup_roll')
+        locked(f'backup_roll_2x{sfx}', f'{who} 2x rotation (ovality)', 2 * dw / d,
+               'backup_roll')
     for g in mill.gear_meshes:
         order = g['teeth'] * float(g['shaft_speed_ratio_to_work_roll'])
         locked(f"gear_mesh:{g['name'].strip()}",
@@ -500,23 +515,28 @@ def source_catalogue(mill, exit_speed_m_s, forward_slip_fraction, *,
     for b in mill.bearings:
         orders = bearing_defect_orders(b['elements'], b['element_diameter_m'],
                                        b['pitch_diameter_m'], b['contact_angle_rad'])
-        scale = 1.0 if b['shaft'] == 'work_roll' else dw / db
         label = b['name'].strip()
-        for key, desc, mult in (('bpfo', 'outer-race defect (BPFO)', orders['bpfo_order']),
-                                ('bpfi', 'inner-race defect (BPFI)', orders['bpfi_order']),
-                                ('2x_bpfi', 'inner-race defect 2nd harmonic (2xBPFI)',
-                                 2 * orders['bpfi_order']),
-                                ('bsf', 'rolling-element spin (BSF)', orders['bsf_order']),
-                                ('ftf', 'cage (FTF)', orders['ftf_order'])):
-            locked(f'bearing:{label}:{key}', f"{b['shaft']} bearing {label} {desc}",
-                   mult * scale, 'bearing', [SOURCES['randall_antoni_2011'], SOURCES['innoval']])
+        for sfx, d in ([('', dw)] if b['shaft'] == 'work_roll' else burs):
+            scale = dw / d
+            on = '' if not sfx else f' ({sfx[1:]} backup roll)'
+            for key, desc, mult in (('bpfo', 'outer-race defect (BPFO)', orders['bpfo_order']),
+                                    ('bpfi', 'inner-race defect (BPFI)', orders['bpfi_order']),
+                                    ('2x_bpfi', 'inner-race defect 2nd harmonic (2xBPFI)',
+                                     2 * orders['bpfi_order']),
+                                    ('bsf', 'rolling-element spin (BSF)', orders['bsf_order']),
+                                    ('ftf', 'cage (FTF)', orders['ftf_order'])):
+                locked(f'bearing:{label}:{key}{sfx}', f"{b['shaft']} bearing {label} {desc}{on}",
+                       mult * scale, 'bearing',
+                       [SOURCES['randall_antoni_2011'], SOURCES['innoval']])
     for i, g in enumerate(mill.grinder_marks):
         n, how, _ = grinder_mark_count(g, i)
-        scale = 1.0 if g['roll'] == 'work_roll' else dw / db
         text = (f"{g['marks_per_circumference']} grinder/chatter marks per circumference on the "
                 f"{g['roll']}" if how == 'supplied' else
                 f"{n:.4g} grinder/chatter marks per circumference on the {g['roll']} ({how})")
-        locked(f"grinder_marks:{g['roll']}:{i}", text, n * scale, 'grinder_marks')
+        for sfx, d in ([('', dw)] if g['roll'] == 'work_roll' else burs):
+            on = '' if not sfx else f' ({sfx[1:]} backup roll)'
+            locked(f"grinder_marks:{g['roll']}:{i}{sfx}", text + on, n * (dw / d),
+                   'grinder_marks')
     for i, d in enumerate(mill.deflector_roll_diameters_m):
         d = float(d)
         freq = ux / (math.pi * d)
