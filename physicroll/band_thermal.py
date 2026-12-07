@@ -1271,14 +1271,18 @@ def thermal_check(result, case):
     ov = cov.get('overlap_fraction') if isinstance(cov, dict) else None
     overlaps = [(ov, None)]
     # SPEC23 package 9: with spray rows the header-level overlap describes no row of the case
-    if ov is None and w is not None and w.get('spray_rows') is None:
+    if w is not None and w.get('spray_rows') is None:
         h = w['spray_header']
         from .band_width import _header      # SPEC22: the one footprint-width property
         hdr = _header(w)
         if hdr.layout is not None:      # SPEC29 package 9: one row per block, the block named
+            # also when the spray screen gives an overlap: that one is the smallest over the
+            # nozzles and would hide a block above the published maximum
             from .band_width import _block_pairs
             overlaps = [((b['footprint_width_m'] - b['spacing_m']) / b['footprint_width_m'],
                          b['block']) for b in _block_pairs(hdr)]
+        elif ov is not None:
+            pass
         else:
             wf = hdr.effective_footprint_width_m
             overlaps = [((wf - h['nozzle_pitch_m']) / wf if wf > 0 else None, None)]
