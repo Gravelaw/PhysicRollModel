@@ -160,9 +160,10 @@ class RoundTrip(unittest.TestCase):
         by = {}
         for r in sheet['rows']:
             by[r['sheet']] = by.get(r['sheet'], 0) + 1
-        # the pinned counts (31 / 44 / 223) less the one question the form shows as a view
+        # the pinned counts (31 / 44 / 224) less the one question the form shows as a view;
+        # issue 65 added the mill stiffness of the gap-mode choice (222 -> 223)
         self.assertEqual(by, {'What do you see': 31, 'What are you rolling': 44,
-                              'Your mill': 222})
+                              'Your mill': 223})
         self.assertNotIn('blocked_nozzles', [r['id'] for r in sheet['rows']])
         self.assertEqual(len(bs.group_choices('causes')), 14)
         self.assertEqual(len(bs.group_choices('setup')), 18)

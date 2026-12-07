@@ -28,12 +28,15 @@ VERDICT = re.compile(r'\b(pass(es|ed)? the|fails?|failed|ok|safe|will be rejecte
                      re.I)
 STATEMENT = 'A margin from a screening model compared with a literature limit; not a verdict on ' \
             'the product.'
-# the causes path as it was before the front screen (HEAD f351c7a): steps and question counts
+# the causes path as it was before the front screen (HEAD f351c7a): steps and question counts;
+# issue 65 added one question, the mill stiffness of the gap-mode choice "With a mill stiffness I
+# enter" (shown only with that choice), to "Your mill" and the group "Gauge control and coil
+# run-out": 223 -> 224 mill questions and 139 -> 140 group questions
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 223}
+CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 224}
 CAUSES_ASK_FIRST = 29
-CAUSES_GROUP_QUESTIONS = 139
+CAUSES_GROUP_QUESTIONS = 140
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
              'reason', 'details', 'items', 'statement', 'scope_sentence', 'doubled_sentence',
              'rule', 'doubled_words', 'words', 'how', 'note', 'amount', 'ends_it', 'end_words',

@@ -121,8 +121,9 @@ class QuestionTableTest(unittest.TestCase):
                                        [g[2] for g in bpl.RECIPE_FOLDS]) == [])
 
     def test_the_causes_path_is_unchanged(self):
-        """A12 (b): steps and question counts (31 / 44 / 223), 29 ask-first questions, 14 groups
-        and 139 group questions; the recipe's questions are not among them."""
+        """A12 (b): steps and question counts (31 / 44 / 224; 223 before issue 65), 29
+        ask-first questions, 14 groups and 140 group questions; the recipe's questions are not
+        among them."""
         self.assertEqual(bpl.STEPS, CAUSES_STEPS)
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)

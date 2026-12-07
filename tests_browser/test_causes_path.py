@@ -112,6 +112,60 @@ class CausesPath(BrowserCase):
                 page.locator('details[data-group="sprays"] [data-q="spray_rows"]').scroll_into_view_if_needed()
                 self.screenshot(page, f'p19-rows-editor-{vp}', full_page=False)
 
+    def test_gap_mode_with_a_mill_stiffness_asks_it(self):
+        """Issue 65: the choice "With a mill stiffness I enter" of "How the roll gap is held on
+        this pass" shows the mill stiffness (kN/mm, empty); left empty, the check names it under
+        it in plain words; filled, the check accepts it; another choice hides it again."""
+        q = '#f-q-gap_mill_stiffness'
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                # the gauge control without its loop answers, then without the stiffness: the
+                # check refuses and the page says why under the question (expected answers)
+                self.allow_refusal(400, r'^/api/case/check$')
+                page = self.open_page(vp)
+                self._example_at_first_step(page)
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+                page.wait_for_load_state('networkidle')
+                page.click('details[data-more="addons"] > summary')
+                page.click('details[data-group="gauge_control"] > summary')
+                page.wait_for_selector('#f-q-gap_mode')
+                self.assertEqual(page.locator(q).count(), 0)      # not asked before the choice
+                page.locator('#f-q-gap_mode label.chip',
+                             has_text='With a mill stiffness I enter').click()
+                page.wait_for_selector(q)
+                self.assertIn('Mill stiffness for the gauge control', page.inner_text(q))
+                self.assertIn('open the loaded roll gap by 1 mm', page.inner_text(q))
+                self.assertEqual(page.inner_text(f'{q} .unit'), 'kN/mm')
+                self.assertEqual(page.input_value('#f-in-gap_mill_stiffness'), '')   # no default
+                for qid, v in (('gauge_distance', '2'), ('tension_loop_bandwidth', '5'),
+                               ('tension_trim_limit', '10'), ('gauge_response', '50')):
+                    page.fill(f'#f-in-{qid}', v)
+                    page.locator(f'#f-in-{qid}').blur()
+                err = ("() => { const e = document.querySelector('" + q + " .err');"
+                       " return !!e && e.textContent.indexOf('also answer: Mill stiffness for"
+                       " the gauge control') >= 0; }")
+                self.expect_js(page, err, 20_000, 'the plain message under the stiffness')
+                self.assertNotIn('effective_mill_modulus', page.inner_text('#app'))
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator(q).scroll_into_view_if_needed()
+                self.screenshot(page, f'issue65-gap-stiffness-empty-{vp}', full_page=False)
+                page.fill('#f-in-gap_mill_stiffness', '4500')
+                page.locator('#f-in-gap_mill_stiffness').blur()
+                self.expect_js(page, "() => { const e = document.querySelector('" + q + "');"
+                               " return !!e && !e.classList.contains('bad'); }", 20_000,
+                               'the stiffness accepted')
+                page.wait_for_load_state('networkidle')
+                self.assertEqual(page.locator('#app .q.bad').count(), 0)
+                page.locator('#f-q-gap_mode').evaluate("e => e.scrollIntoView({block: 'start'})")
+                self.screenshot(page, f'issue65-gap-stiffness-{vp}', full_page=False)
+                # another choice: the stiffness is not asked
+                page.locator('#f-q-gap_mode label.chip', has_text='Held gap position').click()
+                page.wait_for_selector(q, state='detached')
+                page.wait_for_load_state('networkidle')
+
 
 if __name__ == '__main__':
     unittest.main()

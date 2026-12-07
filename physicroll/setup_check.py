@@ -943,6 +943,19 @@ def _levels(ctx):
 
 _LEVEL_NAMES = {'pointwise': 'pointwise level of the roll model',
                 'kernel': 'kernel level of the roll model'}
+# issue 65: with the strip off the barrel centre the roll stack solves only its full-length model
+# (level status FULL_LENGTH_ONLY, band_roll_stack.OFF_CENTRE_REASON); the rows read from the
+# symmetric half model are not computed. The table does not read the full-length state.
+OFF_CENTRE_LEVEL = 'FULL_LENGTH_ONLY'
+OFF_CENTRE_ROW_REASON = ('the strip does not run on the barrel centre, so the symmetric roll '
+                         'model is not solved and this row is not computed; the full-length roll '
+                         'model\'s result is shown in its own card')
+
+
+def _off_centre(lv):
+    """True when every level read is the full-length model only (a strip off the centre)."""
+    return bool(lv) and all(isinstance(v, dict) and v.get('status') == OFF_CENTRE_LEVEL
+                            for v in lv.values())
 _LEVELS_OF = 'the two tension-feedback levels of the roll model (pointwise and kernel)'
 
 
@@ -976,7 +989,8 @@ def _fill_profile(ctx, row, p):
             'value': _get(v, 'base', 'crown_25_mm_m')} for k, v in lv.items()]
     est = [e for e in est if e['value'] is not None]
     if not est:
-        return _not_assessable(row, 'the roll stack gave no profile for this pass')
+        return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                               'the roll stack gave no profile for this pass')
     row.update(value=min(e['value'] for e in est), value_unit='m', status='NO_PUBLISHED_LIMIT',
                estimates=est if len(est) > 1 else None, estimates_of=_LEVELS_OF,
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
@@ -1018,7 +1032,9 @@ def _fill_bending(ctx, row, p):
                            'short': _bending_beyond_short(b)})
         else:
             missing.append({'name': _LEVEL_NAMES[k], 'status': b.get('status'),
-                            'words': _bending_missing_words(b)})
+                            'words': (OFF_CENTRE_ROW_REASON
+                                      if v.get('status') == OFF_CENTRE_LEVEL
+                                      else _bending_missing_words(b))})
     if missing:
         # SPEC24 package 7: which estimate has no value and why (a state of Part B reads it)
         row['estimates_without_value'] = missing
@@ -1095,7 +1111,8 @@ def _fill_kiss(ctx, row, p):
             est.append({'name': _LEVEL_NAMES[k], 'value': used, 'limit': None, 'margin': None,
                         'margin_fraction': None, 'within': kiss == 0, 'kiss_force_n': kiss})
     if not est:
-        return _not_assessable(row, 'the roll stack gave no roll-contact state for this pass')
+        return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                               'the roll stack gave no roll-contact state for this pass')
     row.update(judge(est, 'minimum'))
     lims = [e['limit'] for e in est if e.get('limit') is not None]
     row.update(value=used, value_unit='N per chock', limit_kind='minimum',
@@ -1137,7 +1154,8 @@ def _fill_edge(ctx, row, p):
         return _not_assessable(row, 'the strip edge would be slack (it would carry no tension), '
                                     'which the linear roll model cannot describe')
     if not est:
-        return _not_assessable(row, 'no edge tension was computed')
+        return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                               'no edge tension was computed')
     row.update(value=max(e['value'] for e in est), value_unit='Pa',
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
                estimates_of=_LEVELS_OF, quantity='tension at the strip edge above the body')
@@ -2277,7 +2295,8 @@ def _flatness_values(ctx, p):
                   'bending_for_flat_n_per_chock': (bf.get('bending_n_per_chock')
                                                    if bf.get('status') == 'FOUND' else None)}
     if not out:
-        return None, ('the roll stack gave no low-order profile for this pass'
+        return None, ((OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                       'the roll stack gave no low-order profile for this pass')
                       + ('; ' + '; '.join(bad.values()) if bad else ''))
     return out, ('' if stripes is not None else 'the steady heat stripes were not computed, so '
                  'only the low-order shape is counted')

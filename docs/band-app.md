@@ -288,7 +288,7 @@ and a backup-roll change did; and whether the marks are on one face or both.
   "not filled in"), and a **Clear** button when filled that sets every answer of the group back to
   "Don't know" in one action. None of these answers is "ask first", none changes the shortlist or
   the trust level unless a model choice says so, and each stays "Don't know" until you answer it.
-  The fourteen groups (139 questions):
+  The fourteen groups (140 questions):
   - **A flatness roll (shapemeter)** (7): the width of one measuring zone and the number of zones
     (both needed), narrower edge zones if any, the share of a zone's signal that spreads to each
     neighbour (only if your vendor states it; otherwise none), the smallest flatness difference
@@ -370,7 +370,10 @@ and a backup-roll change did; and whether the marks are on one face or both.
     them the tool lists every standard and grade that applies to the product);
   - **A roller alignment survey** (6): misalignment (mm per metre), taper and diameter of the
     rollers before and after the mill;
-  - **Gauge control and coil run-out** (14): how the gap is held, the gauge distance and response,
+  - **Gauge control and coil run-out** (15): how the gap is held (with "With a mill stiffness I
+    enter" the mill stiffness in kN/mm is asked as well, the force that opens the loaded roll gap
+    by 1 mm, from the mill builder's data or a stiffness test; it has no default and the check
+    names it when it is empty), the gauge distance and response,
     the tension loop, the largest tension trim, a Smith predictor, the speed ramp limit, the entry
     coil (diameters, motor inertia, run-out, a tension regulator) and gauge ripple pitches you
     measured;
@@ -1428,7 +1431,7 @@ no one-page print layout of its own.
 **The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
 with one line saying whether it is filled in. They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
-and 223 questions; 29 asked first; 14 groups with 139 questions).
+and 224 questions, one more since issue 65; 29 asked first; 14 groups with 140 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while

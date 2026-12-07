@@ -1432,10 +1432,18 @@ PHASE2_QUESTIONS = (
     # gauge control and coil run-out
     _meas('gap_mode', 'foil_gauge_control.gap_mode', 'choice',
           'How the roll gap is held on this pass',
-          'From the mill\'s gauge control: constant rolling force, or a held gap position.',
+          'From the mill\'s gauge control: constant rolling force, a held gap position, or a '
+          'mill stiffness you enter.',
           choices=(('constant_force', 'Constant rolling force'),
                    ('position', 'Held gap position'),
                    ('supplied_modulus', 'With a mill stiffness I enter'))),
+    # issue 65: the stiffness of the choice "With a mill stiffness I enter", asked only with it
+    _meas('gap_mill_stiffness', 'foil_gauge_control.effective_mill_modulus_n_m', 'number',
+          'Mill stiffness for the gauge control',
+          'The force needed to open the loaded roll gap by 1 mm. From the mill builder\'s data '
+          'or a stiffness test of your mill. Needed when the gap is held with a mill stiffness '
+          'you enter; it is not filled in for you.', unit='kn_mm', lo_si=0.0, hi_si=1e12,
+          show_if=('gap_mode', ('supplied_modulus',))),
     _meas('gauge_distance', 'foil_gauge_control.gauge_distance_m', 'number',
           'Distance from the roll gap to the thickness gauge', 'Measured along the strip, to '
           'the centre of the gauge spot (at least half the spot length).',
@@ -1904,7 +1912,8 @@ ADDON_GROUPS = (
     ('gauge_control', 'Gauge control and coil run-out',
      'How gauge is held on this pass (tension and speed) and the run-out of the entry coil: '
      'the result shows the gauge loop and the gauge ripple a coil makes.',
-     ('gap_mode', 'gauge_distance', 'gauge_response', 'tension_loop_bandwidth',
+     ('gap_mode', 'gap_mill_stiffness', 'gauge_distance', 'gauge_response',
+      'tension_loop_bandwidth',
       'tension_trim_limit', 'smith_predictor', 'speed_ramp_limit', 'reel_coil_radius',
       'reel_core_radius', 'reel_motor_inertia', 'reel_runout', 'reel_regulator',
       'reel_regulator_bandwidth', 'ripple_pitches')),
@@ -4000,6 +4009,14 @@ def _phase2_tidy(case):
     fgc = case.get('foil_gauge_control')
     if isinstance(fgc, dict) and not fgc.get('ripple_pitches_m'):
         fgc['ripple_pitches_m'] = None
+    if isinstance(fgc, dict):
+        # issue 65: the mill stiffness belongs to the choice "With a mill stiffness I enter":
+        # needed with it (the engine refuses the case without it), dropped with any other
+        if fgc.get('gap_mode') == 'supplied_modulus':
+            if fgc.get('effective_mill_modulus_n_m') is None:
+                _need('gap_mill_stiffness', 'the gauge control with a mill stiffness you enter')
+        elif fgc.get('effective_mill_modulus_n_m') is not None:
+            fgc['effective_mill_modulus_n_m'] = None
     reels = (case.get('foil_gauge_control') or {}).get('reels')
     if isinstance(reels, dict) and isinstance(reels.get('entry'), dict):
         if reels['entry'].get('regulator_bandwidth_hz') is None:
