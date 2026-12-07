@@ -266,3 +266,6 @@ maintained documents by SPEC29 package 1 (the notes themselves are not edited):
   the roll gap, which a 2 × 4.0 µm pack meets; at the demo friction the default foil model's
   solved range ends near 11 µm [TF Part 2.2, run]; register `L-BITE-12`, `L-BITE-13`, guide 3.3
   and 10.1.
+- **"Which 13 the limitations register does not list"** (idealisations note, Part 4): listed
+  since SPEC30 package 1 as register area 2.17 "The machine as it is", rows `L-MACH-01` to
+  `L-MACH-13`, in the order of the note's Part 4.

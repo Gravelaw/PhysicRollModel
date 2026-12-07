@@ -583,7 +583,8 @@ class HelperTests(unittest.TestCase):
                                           'test_along_coil*.py',       # SPEC25 R.3
                                           'test_recipe_*.py',          # SPEC27 E.5
                                           'test_thin_*.py', 'test_spray_layout*.py',
-                                          'test_literature_*.py')      # SPEC29 E.5
+                                          'test_literature_*.py',      # SPEC29 E.5
+                                          'test_real_*.py')            # SPEC30 package 1
                        for p in (ROOT / 'tests').glob(pat))
         self.assertIn('test_setup_check', names)
         self.assertIn('test_coil_course', names)
