@@ -1,0 +1,184 @@
+Output of the SPEC30 planner's prototypes (2026-12-07). Python 3.12; repository head cb0d56a with the uncommitted issue-65 edits in the tree; quick profile for every engine run; runs three at a time on four cores (wall-clock seconds); nothing written into the repository.
+
+##### rm1
+=== Item 1: the coil enters each pass from the tool's own coil cooling [computed]
+along-coil worked example (committed result, full profile); entered strip entry 313.15 K; surroundings 298.15 K; coil 0.15 to 0.5 m; lap gap 0.5 um of oil; surface coefficient 8.0 W/m2K (all ASSUMED in the example)
+  S1: 260 -> 135 um, entered entry 313.15 K, exit 327.92 K, rise 14.77 K
+  S2: 135 -> 85 um, entered entry 313.15 K, exit 324.70 K, rise 11.55 K
+  S3: 85 -> 50 um, entered entry 313.15 K, exit 330.26 K, rise 17.11 K
+  F1: 50 -> 30 um, entered entry 313.15 K, exit 333.43 K, rise 20.28 K
+  F2: 30 -> 18 um, entered entry 313.15 K, exit 339.21 K, rise 26.06 K
+
+--- cooling of the coil wound at each pass (fraction of the excess over the surroundings left; mean / hottest / outer surface mid width)
+  S1 coil (gauge 135 um, k_r 29.97 W/mK): 0.5 h 0.965/0.987/0.944; 1 h 0.932/0.956/0.910; 2 h 0.868/0.891/0.848; 4 h 0.754/0.774/0.736; 10 h 0.494/0.507/0.482; 24 h 0.184/0.189/0.180
+  S2 coil (gauge 85 um, k_r 20.02 W/mK): 0.5 h 0.965/0.990/0.935; 1 h 0.932/0.964/0.899; 2 h 0.869/0.901/0.837; 4 h 0.756/0.784/0.727; 10 h 0.497/0.515/0.478; 24 h 0.187/0.194/0.180
+  S3 coil (gauge 50 um, k_r 12.33 W/mK): 0.5 h 0.965/0.993/0.922; 1 h 0.932/0.974/0.881; 2 h 0.870/0.918/0.817; 4 h 0.758/0.801/0.711; 10 h 0.501/0.530/0.470; 24 h 0.191/0.202/0.179
+  F1 coil (gauge 30 um, k_r 7.632 W/mK): 0.5 h 0.965/0.994/0.905; 1 h 0.933/0.981/0.859; 2 h 0.871/0.937/0.791; 4 h 0.761/0.827/0.686; 10 h 0.508/0.553/0.457; 24 h 0.198/0.215/0.178
+  F2 coil (gauge 18 um, k_r 4.7 W/mK): 0.5 h 0.965/0.994/0.884; 1 h 0.933/0.983/0.832; 2 h 0.873/0.952/0.757; 4 h 0.765/0.860/0.651; 10 h 0.517/0.587/0.437; 24 h 0.208/0.236/0.175
+
+--- the chain, the same wait before every pass after the first; each pass enters at the coil MEAN of the pass before, the hottest point beside
+  wait 0 h: S1 in 313.15 (hottest 313.15) out 327.92; S2 in 327.92 (hottest 327.92) out 339.47; S3 in 339.47 (hottest 339.47) out 356.58; F1 in 356.58 (hottest 356.58) out 376.86; F2 in 376.86 (hottest 376.86) out 402.93 K; F2 entering above 348.15 K, leaving above 353.15 K, above 363.15 K
+  wait 0.5 h: S1 in 313.15 (hottest 313.15) out 327.92; S2 in 326.88 (hottest 327.53) out 338.43; S3 in 337.03 (hottest 338.05) out 354.14; F1 in 352.20 (hottest 353.76) out 372.48; F2 in 369.91 (hottest 372.03) out 395.98 K; F2 entering above 348.15 K, leaving above 353.15 K, above 363.15 K
+  wait 1 h: S1 in 313.15 (hottest 313.15) out 327.92; S2 in 325.89 (hottest 326.60) out 337.44; S3 in 334.76 (hottest 336.02) out 351.88; F1 in 348.24 (hottest 350.46) out 368.52; F2 in 363.79 (hottest 367.15) out 389.85 K; F2 entering above 348.15 K, leaving above 353.15 K, above 363.15 K
+  wait 2 h: S1 in 313.15 (hottest 313.15) out 327.92; S2 in 324.00 (hottest 324.68) out 335.55; S3 in 330.65 (hottest 331.85) out 347.76; F1 in 341.31 (hottest 343.68) out 361.60; F2 in 353.43 (hottest 357.57) out 379.50 K; F2 entering above 348.15 K, leaving above 353.15 K, above 363.15 K
+  wait 4 h: S1 in 313.15 (hottest 313.15) out 327.92; S2 in 320.60 (hottest 321.19) out 332.15; S3 in 323.84 (hottest 324.79) out 340.95; F1 in 330.59 (hottest 332.44) out 350.87; F2 in 338.28 (hottest 341.75) out 364.34 K; F2 entering within 348.15 K, leaving above 353.15 K, above 363.15 K
+  wait 10 h: S1 in 313.15 (hottest 313.15) out 327.92; S2 in 312.86 (hottest 313.25) out 324.41; S3 in 311.19 (hottest 311.67) out 328.30; F1 in 313.26 (hottest 314.13) out 333.54; F2 in 316.13 (hottest 317.71) out 342.19 K; F2 entering within 348.15 K, leaving within 353.15 K
+  wait 24 h: S1 in 313.15 (hottest 313.15) out 327.92; S2 in 303.64 (hottest 303.78) out 315.18; S3 in 301.33 (hottest 301.45) out 318.44; F1 in 302.03 (hottest 302.25) out 322.31; F2 in 302.93 (hottest 303.35) out 328.99 K; F2 entering within 348.15 K, leaving within 353.15 K
+
+--- R0e of the audit redone: F1 coil (its own 30 um gauge) waits, then F2 (entered 313.15 K)
+  after 1 h: F1 coil mean 331.06 K (93.3 % of the excess left; hottest 332.74 K); F2 enters 331.06 K (+17.91 K against the entered value) and leaves 357.12 K
+  after 4 h: F1 coil mean 325.00 K (76.1 % of the excess left; hottest 327.33 K); F2 enters 325.00 K (+11.85 K against the entered value) and leaves 351.07 K
+  after 24 h: F1 coil mean 305.13 K (19.8 % of the excess left; hottest 305.74 K); F2 enters 305.13 K (-8.02 K against the entered value) and leaves 331.19 K
+
+--- the wait before F2 (F1 left at its entered-entry exit temperature) for the coil mean to reach a value
+  F2 leaves at 353.15 K (80 C): F1 coil mean 327.09 K, fraction 0.820: after 3 h
+  the coil is back at the entered 313.15 K: F1 coil mean 313.15 K, fraction 0.425: after 12.7 h
+
+##### rm2
+=== Item 2: results made with flat ground rolls [read from the committed results]
+  along-coil-demo: roll stack; work camber None, backup camber None -> FLAT: mark; set-up rows reading the stack: {'thickness': 5, 'flatness': 5, 'bending_range': 5, 'roll_kiss': 5, 'edge_tension': 5}
+  battery-foil-demo: no roll stack (no mark: nothing reads a camber)
+  bearing-order-demo: no roll stack (no mark: nothing reads a camber)
+  lengthwise-bands-demo: no roll stack (no mark: nothing reads a camber)
+  mill-data-demo: roll stack; work camber None, backup camber None -> FLAT: mark; set-up rows reading the stack: no set-up check
+  product-survey: no roll stack (no mark: nothing reads a camber)
+  realistic-header-demo: no roll stack (no mark: nothing reads a camber)
+  recipe-demo: roll stack; work camber None, backup camber None -> FLAT: mark; set-up rows reading the stack: {'thickness': 4, 'flatness': 4, 'bending_range': 4, 'roll_kiss': 4, 'edge_tension': 4}
+  setup-check-demo: roll stack; work camber None, backup camber None -> FLAT: mark; set-up rows reading the stack: {'thickness': 5, 'flatness': 5, 'bending_range': 5, 'roll_kiss': 5, 'edge_tension': 5}
+  setup-check-forces-demo: roll stack; work camber None, backup camber None -> FLAT: mark; set-up rows reading the stack: {'thickness': 5, 'flatness': 5, 'bending_range': 5, 'roll_kiss': 5, 'edge_tension': 5}
+  thin-gauge-chatter-demo: no roll stack (no mark: nothing reads a camber)
+  results that would gain the mark: 5
+  sizes of 20 um of work-roll camber on the radius [audit R4, by run]: kiss force -33 %, bending for a flat strip -37 % (303 -> 190 kN per chock), flatness row -41 %, thickness budget with the rolls touching +23 % (2.83 -> 3.47 % of gauge)
+  published work-roll crowns, basis not stated [RG1 FT]: 40-90 um (finishing 80-90); battery foil 40 then 60 [RG2 VP, unit printed as per mille]; 90 and 120 um on the diameter on a 1600 mm face [RG3 VP]; read on the diameter: 20-45 um on the radius
+
+##### rm3
+=== Item 3, part A [computed]
+  backup rolls 750 / 720 mm: mean 735.00 mm, equal-compliance diameter 734.24 mm (-0.104 % of the mean); mark spacings 4.17 % apart (rule tolerance 3 %)
+  backup rolls 750 / 727.5 mm: mean 738.75 mm, equal-compliance diameter 738.32 mm (-0.058 % of the mean); mark spacings 3.09 % apart (rule tolerance 3 %)
+  backup rolls 750 / 740 mm: mean 745.00 mm, equal-compliance diameter 744.92 mm (-0.011 % of the mean); mark spacings 1.35 % apart (rule tolerance 3 %)
+  backup rolls 750 / 700 mm: mean 725.00 mm, equal-compliance diameter 722.85 mm (-0.296 % of the mean); mark spacings 7.14 % apart (rule tolerance 3 %)
+  work-roll pair 270 mm, 50 um apart [RG5 EX: <= 0.05 mm]: surface speeds and mark spacings 0.0185 % apart; radius of the mean 134.9875 mm against 135 mm
+  ran rh_base: 16.1 s
+  ran rh_bur_one: 16.0 s
+  ran rh_bur_two: 16.0 s
+
+=== Item 3, part B [by run, quick profile]: realistic-header example, marks once per revolution of a 0.72 m backup roll (2691 mm), 0.75 m entered
+  today: one backup-roll diameter (0.75 m): pitch check CONTRADICTS (2691 mm at 10 m/s (n = 1 (best single count for all pitches), mismatch 4.17%); 2691 mm at 13 m/s (n = 1 (best single count for all pitches), mismatch 4.17%)); score 3 (CONSISTENT_LEADING); leading ['backup_roll_borne_marks', 'coil_or_mandrel_locked_marks', 'order_locked_drive_or_bearing_excitation']
+  proposed: both backup rolls (0.75 and 0.72 m) tested: pitch check SUPPORTS (2691 mm at 10 m/s (n = 1 (best single count for all pitches), mismatch 0.00%); 2691 mm at 13 m/s (n = 1 (best single count for all pitches), mismatch 0.00%)); score 8 (CONSISTENT_LEADING); leading ['backup_roll_borne_marks', 'coil_or_mandrel_locked_marks', 'order_locked_drive_or_bearing_excitation']
+      bottom: D 0.72 m, mark evidence SUPPORTS, worst mismatch 0.00 %
+      top (entered): D 0.75 m, mark evidence CONTRADICTS, worst mismatch 4.17 %
+  scores that move between the two: [('backup_roll_borne_marks', 3, 8)]
+
+##### rm7
+=== Item 7: rolls the strip turns [computed]; rolls and drag ASSUMED
+F2 set tensions: entry 1368.0 N, exit 907.2 N; ramp 0.5 m/s2 (exit strip), 0.3 m/s2 (entry strip); gauge elasticity to the exit tension -0.1446 (gap open), -0.09894 (rolls touch); to the entry tension -0.04283, -0.02931
+  check of the tube formula: a steel tube 250 mm, wall 10 mm, 1.5 m, 7850 kg/m3: mass 88.8 kg, J/R^2 82.0 kg
+  aluminium shell, 250 mm, wall 8 mm, face 1.5 m on the exit side: inertia term 11.6 N = 1.27 % of the set tension; gauge 0.184 % (gap open), 0.126 % (rolls touch) while the speed changes
+  aluminium shell, 250 mm, wall 8 mm, face 1.5 m on the entry side: inertia term 6.9 N = 0.51 % of the set tension; gauge 0.022 % (gap open), 0.015 % (rolls touch) while the speed changes
+  steel shell, 250 mm, wall 10 mm, face 1.5 m on the exit side: inertia term 41.0 N = 4.52 % of the set tension; gauge 0.653 % (gap open), 0.447 % (rolls touch) while the speed changes
+  steel shell, 250 mm, wall 10 mm, face 1.5 m on the entry side: inertia term 24.6 N = 1.80 % of the set tension; gauge 0.077 % (gap open), 0.053 % (rolls touch) while the speed changes
+  solid steel roll, 200 mm, face 1.5 m (a solid flatness roll) on the exit side: inertia term 92.5 N = 10.20 % of the set tension; gauge 1.474 % (gap open), 1.009 % (rolls touch) while the speed changes
+  solid steel roll, 200 mm, face 1.5 m (a solid flatness roll) on the entry side: inertia term 55.5 N = 4.06 % of the set tension; gauge 0.174 % (gap open), 0.119 % (rolls touch) while the speed changes
+  drag torque 0.1 N m on a 250 mm roll, exit side: 0.80 N = 0.09 % of the set tension at every speed; gauge 0.013 % (gap open)
+  drag torque 0.1 N m on a 250 mm roll, entry side: 0.80 N = 0.06 % of the set tension at every speed; gauge 0.003 % (gap open)
+  drag torque 1.0 N m on a 250 mm roll, exit side: 8.00 N = 0.88 % of the set tension at every speed; gauge 0.127 % (gap open)
+  drag torque 1.0 N m on a 250 mm roll, entry side: 8.00 N = 0.58 % of the set tension at every speed; gauge 0.025 % (gap open)
+  for scale, the listing band with inertia compensation: 3 % = 27.2 N (exit), 41.0 N (entry)
+  the coil's own inertia error of the exit reel without compensation in the ramp up: -1106.6 N at the start, -1082.1 N at the end (stored result)
+  the coil's own inertia error of the entry reel without compensation in the ramp up: 438.5 N at the start, 437.7 N at the end (stored result)
+
+##### rm8
+=== Item 8, part A [computed]: flow factors of a header fed from one end (28 nozzles at 52 mm, the example header)
+  far nozzle 6.8 % below in pressure: flow factors first 1.0262, middle 0.9948, last 0.9907; first to last -3.46 %
+  far nozzle 20 % below in pressure: flow factors first 1.0841, middle 0.9831, last 0.9697; first to last -10.56 %
+  far nozzle 36 % below in pressure: flow factors first 1.1707, middle 0.9655, last 0.9366; first to last -20.00 %
+  centre-fed, ends 6.8 % below: ends 0.9914 and 0.9914, centre 1.0232 (symmetric: the half model takes all of it)
+  ran ac_base: 25.9 s
+  ran ac_feed_6p8_half: 26.2 s
+  ran ac_feed_6p8_full: 32.1 s
+  ran ac_offcentre_10: 21.4 s
+  ran ac_feed_36_full: 30.8 s
+
+=== Item 8, part B [by run, quick profile]: along-coil example, route F1 and F2
+--- ac_base 25.9 s
+    healthy growth 30 mm inside the near / far strip edge: 7.908 / 7.908 um (far minus near -4.574e-14 um); healthy crown 5.304 um
+    pointwise: level COMPUTED; bending for flat 303.2 kN per chock
+    kernel: level COMPUTED; bending for flat 306.1 kN per chock
+    F2 bending_range: WITHIN_FOR_EVERY_ESTIMATE; value 303150.6032561325
+    F2 edge_tension: NOT_ASSESSABLE; value None; reason: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe
+    F2 flatness: LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED; value 560.1112996514372
+    F2 roll_kiss: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.0
+    F2 thickness: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.05256557329407041
+--- ac_feed_6p8_half 26.2 s
+    healthy growth 30 mm inside the near / far strip edge: 7.793 / 7.978 um (far minus near +0.1845 um); healthy crown 5.372 um
+    pointwise: level COMPUTED; bending for flat 302.6 kN per chock
+    kernel: level COMPUTED; bending for flat 305.6 kN per chock
+    F2 bending_range: WITHIN_FOR_EVERY_ESTIMATE; value 302634.6418070617
+    F2 edge_tension: NOT_ASSESSABLE; value None; reason: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe
+    F2 flatness: LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED; value 558.3292465359165
+    F2 roll_kiss: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.0
+    F2 thickness: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.05256330037106957
+--- ac_feed_6p8_full 32.1 s
+    healthy growth 30 mm inside the near / far strip edge: 7.793 / 7.978 um (far minus near +0.1845 um); healthy crown 5.372 um
+    pointwise: level COMPUTED; bending for flat 302.6 kN per chock
+      full length: kiss near 270.2 / far 269.4 kN; edge I-units near 67.63 / far 67.79; tilt for a level strip 0.9274 um (FOUND)
+    kernel: level COMPUTED; bending for flat 305.6 kN per chock
+      full length: kiss near 273.3 / far 272.5 kN; edge I-units near 527.4 / far 528.7; tilt for a level strip 0.9285 um (FOUND)
+    F2 bending_range: WITHIN_FOR_EVERY_ESTIMATE; value 302634.6418070617
+    F2 edge_tension: NOT_ASSESSABLE; value None; reason: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe
+    F2 flatness: LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED; value 558.3292465359165
+    F2 roll_kiss: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.0
+    F2 thickness: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.05256330037106957
+--- ac_feed_36_full 30.8 s
+    healthy growth 30 mm inside the near / far strip edge: 7.197 / 8.409 um (far minus near +1.212 um); healthy crown 5.717 um
+    pointwise: level COMPUTED; bending for flat 300 kN per chock
+      full length: kiss near 272 / far 266 kN; edge I-units near 66.47 / far 67.35; tilt for a level strip 6.366 um (FOUND)
+    kernel: level COMPUTED; bending for flat 302.9 kN per chock
+      full length: kiss near 275 / far 269.1 kN; edge I-units near 518.3 / far 525.2; tilt for a level strip 6.384 um (FOUND)
+    F2 bending_range: WITHIN_FOR_EVERY_ESTIMATE; value 299974.79651044885
+    F2 edge_tension: NOT_ASSESSABLE; value None; reason: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe
+    F2 flatness: LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED; value 549.5091564504565
+    F2 roll_kiss: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.0
+    F2 thickness: OUTSIDE_FOR_EVERY_ESTIMATE; value 0.05255109281737099
+--- ac_offcentre_10 21.4 s
+    healthy growth 30 mm inside the near / far strip edge: 8.033 / 8.032 um (far minus near -0.001116 um); healthy crown 5.392 um
+    pointwise: level FULL_LENGTH_ONLY; bending for flat none
+      full length: kiss near 287.3 / far 250 kN; edge I-units near 68.6 / far 71.95; tilt for a level strip 6.399 um (FOUND)
+    kernel: level FULL_LENGTH_ONLY; bending for flat none
+      full length: kiss near 290.6 / far 253 kN; edge I-units near 534.9 / far 561.2; tilt for a level strip 6.505 um (FOUND)
+    F2 bending_range: NOT_ASSESSABLE; value None; reason: the strip does not run on the barrel centre, so the symmetric roll model is not solved and this row is not computed; the full-length roll model's result is show
+    F2 edge_tension: NOT_ASSESSABLE; value None; reason: the strip does not run on the barrel centre, so the symmetric roll model is not solved and this row is not computed; the full-length roll model's result is show
+    F2 flatness: NOT_ASSESSABLE; value None; reason: the strip does not run on the barrel centre, so the symmetric roll model is not solved and this row is not computed; the full-length roll model's result is show
+    F2 roll_kiss: NOT_ASSESSABLE; value None; reason: the strip does not run on the barrel centre, so the symmetric roll model is not solved and this row is not computed; the full-length roll model's result is show
+    F2 thickness: OUTSIDE_LIMIT; value 0.05012858793544496
+
+##### rm11
+=== Item 11: packing of the coil [computed]
+  gauge 30 um: phi 0.9917 at a lap gap of 0.25 um, 0.9836 at a lap gap of 0.5 um, 0.9677 at a lap gap of 1 um
+  gauge 18 um: phi 0.9863 at a lap gap of 0.25 um, 0.9730 at a lap gap of 0.5 um, 0.9474 at a lap gap of 1 um
+  gauge 9 um: phi 0.9730 at a lap gap of 0.25 um, 0.9474 at a lap gap of 0.5 um, 0.9000 at a lap gap of 1 um
+  gauge 6 um: phi 0.9600 at a lap gap of 0.25 um, 0.9231 at a lap gap of 0.5 um, 0.8571 at a lap gap of 1 um
+  entrained air film at winding, F2 (10.0 m/s, 756 N/m), radius 0.15 m: 19.4 um (the tool's upper bound before the laps press it out; phi 0.481 if all of it stayed)
+  entrained air film at winding, F2 (10.0 m/s, 756 N/m), radius 0.5 m: 64.7 um (the tool's upper bound before the laps press it out; phi 0.218 if all of it stayed)
+  F2 entry coil 0.5 m on a 0.15 m core, 1.2 m wide: solid mass 2315.7 kg (rho 2700 kg/m3, the tool's value from memory)
+  phi 1.0000 (solid (today)): entry strip 23824 m, exit strip 39706 m (+0.00 %), coil time 4095 s (+0.00 %), run 3946 s; coil mass 2315.7 kg
+  phi 0.9730 (lap gap 0.5 um at the exit gauge (the example's coil cooling gap)): entry strip 23180 m, exit strip 38633 m (-2.70 %), coil time 3987 s (-2.62 %), run 3838 s; coil mass 2253.1 kg
+  phi 0.9836 (lap gap 0.5 um at the entry gauge (the coil being unwound)): entry strip 23433 m, exit strip 39055 m (-1.64 %), coil time 4029 s (-1.59 %), run 3881 s; coil mass 2277.7 kg
+  phi 0.9800 (a weighed coil 2 % lighter than solid [assumed]): entry strip 23347 m, exit strip 38912 m (-2.00 %), coil time 4015 s (-1.94 %), run 3866 s; coil mass 2269.4 kg
+  check: the solid timeline here equals the committed one to 0 s
+
+##### rm13
+  ran ac_stop_off_60: 24.7 s
+  ran ac_stop_off_15: 25.1 s
+  ran ac_stop_off_5: 27.2 s
+  ran ac_stop_on_15: 22.8 s
+  ran ac_stop_off_240: 24.8 s
+  ran ac_stop_on_60: 26.0 s
+=== Item 13 [by run, quick profile]: a coil after a stop; F2 of the along-coil example, friction held, pointwise level
+  the two ends today (audit): cold start 354.7 kN per chock at a crown of 0 um; warm start 303.2 kN per chock at 5.304 um
+  stop 5 min, coolant off: head of the coil crown 5.040 um, bending for flat 306.7 kN per chock; lowest crown 3.704 um at 60 s; highest bending 319.5 kN; crown back to 95 % of steady at 0 s (run 27.2 s)
+  stop 15 min, coolant off: head of the coil crown 4.263 um, bending for flat 315.4 kN per chock; lowest crown 3.130 um at 60 s; highest bending 326.0 kN; crown back to 95 % of steady at 1399 s (run 25.1 s)
+  stop 60 min, coolant off: head of the coil crown 1.695 um, bending for flat 340.5 kN per chock; lowest crown 1.262 um at 60 s; highest bending 344.3 kN; crown back to 95 % of steady at 4025 s (run 24.7 s)
+  stop 240 min, coolant off: head of the coil crown 0.028 um, bending for flat 354.5 kN per chock; lowest crown 0.028 um at 0 s; highest bending 354.5 kN; crown back to 95 % of steady at 4025 s (run 24.8 s)
+  stop 15 min, coolant on: head of the coil crown 0.351 um, bending for flat 351.5 kN per chock; lowest crown 0.339 um at 60 s; highest bending 351.6 kN; crown back to 95 % of steady at 4025 s (run 22.8 s)
+  stop 60 min, coolant on: head of the coil crown 0.000 um, bending for flat 354.7 kN per chock; lowest crown 0.000 um at 0 s; highest bending 354.7 kN; crown back to 95 % of steady at 4025 s (run 26.0 s)
