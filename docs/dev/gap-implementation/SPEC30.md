@@ -1607,3 +1607,72 @@ cause path's counts and the three revisions unchanged. The browser job has 89 te
   apart). It is in the result file and on the cause path.
 - A range whose two ends round alike is written with both ("-23 to -23 kN per chock"): the
   engine's wording, left as it is (issue #88 holds the shorter explanations).
+
+**A5 (end steps), 2026-12-07.**
+
+All on the tree of package 13 (`212b995`), against `main` (`8af6f64`, the commit before
+package 1).
+
+- **E.1 (the suite).** Every `tests/test_*.py` module on Python 3.12 and 3.10: 224 modules,
+  2,975 tests each, all pass; `scripts/smoke.py` and `scripts/check_installed_wheel.py` pass. The
+  ten slowest modules (s on 3.12 / 3.10, three run at once): `test_transient_t2` 141 / 169,
+  `test_transient_t2_two_reel` 120 / 149, `test_route_friction_closure` 63 / 91,
+  `test_real_standstill` ≤ 50 / 60, `test_setup_check_sensitivity` ≤ 50 / 59,
+  `test_band_roll_stack` ≤ 50 / 57, `test_setup_check_forces_range` 36 / 53, `test_benchmarks`
+  ≤ 50 / 53, `test_band_setup_path` ≤ 50 / 53. None was split: the slow modules are tracked in
+  issue 72.
+- **E.2 (the committed results).** The twelve artifact pairs regenerated on Python 3.12 with the
+  commands of `docs/band-diagnosis.md` section 4 (eleven scenarios and `--product-survey`) into a
+  scratch folder: all 24 files are the committed ones byte for byte. `verify_additive.py -v` with
+  its base set to `8af6f64`: "additive only"; hypotheses the same in all eleven results that
+  existed there; `machine-today-demo.result.json` is the one new file (with its report, the two
+  added paths of package 13). Added keys: 87, all of package 2 and nothing else:
+  `width.roll_stack.cambers.ground_camber` in five results (along-coil, mill-data, recipe,
+  set-up, forces), `camber_basis` on 80 set-up rows (21 each in along-coil, set-up and forces,
+  17 in recipe) and `crown.ground_camber` on the along-coil block of along-coil and recipe. No
+  list grew (the flag stays out of `flags`, amendment A1); no value changed. Of the eleven reports
+  that existed at `8af6f64`, six are unchanged and five differ by insertions only: the flat-rolls
+  sentence after the roll-stack heading (five reports, 365 characters each) and in the set-up
+  table's notes (four reports, 354 characters each); nothing removed or changed (checked by a
+  token and character diff, since each report is one long line).
+- **E.3.** `python -m physicroll.limitations --check docs/limitations.md`: up to date (before and
+  after the end-step edits).
+- **E.4 (the pins).** From `band_plain` at `8af6f64` and at `212b995`: the cause path asks
+  31 / 44 / 227 questions (224 before), 29 ask-first, 14 groups with 142 group questions (140
+  before), two front-page cards. Pinned by `tests/test_band_app_header_feed.py`
+  (`test_counts_move_by_the_two_questions`, all six) and by `CAUSES_COUNTS` and
+  `test_two_cards_from_one_list` in `tests/test_band_app_setup.py`. `meta.questions` grows from 350
+  to 358, by eight questions, none removed and the old order kept: `bur_diameter_other`
+  (package 10); `bp_waits`, `ac_coil_mass`, `ac_standstill`, `ac_standstill_coolant`,
+  `idle_rolls` (package 11, set-up only); `spray_feed_end`, `spray_feed_fall` (package 12). No
+  test pins the total of 358; the tests compare `meta['questions']` with `band_plain.QUESTIONS`.
+- **E.5 (gap study).** `docs/simulation-coverage-gaps.md` section 11: rows IA-1, IA-2, IA-3,
+  IA-7, IA-11, IA-13 `BUILT`; IA-8 `BUILT_IN_PART` (a new status word, said in the section's
+  intro: the set-up rows keep the half model and carry the full-length facts beside them, no
+  search on the full-length model, open point O11); IA-4, IA-5, IA-6, IA-9, IA-10, IA-12, IA-14,
+  IA-15 `NOT_BUILT`, "not planned (SPEC30 scope)", each with what a later brief would need.
+- **E.6.** `verify_tests.sh` group h names all eight `tests/test_real_*.py` modules and the four
+  app modules (`test_band_app_roll_set`, `test_band_app_between_passes`,
+  `test_band_app_header_feed`, `test_band_app_machine_today`). The helper test
+  (`tests/test_setup_check.py`, `test_verify_helper_lists_every_module`) globs `test_real_*.py`.
+  The script's first comment line said "seven parallel groups" (now eight).
+- **E.7.** The browser job (reviewer): 89 tests, green. SPEC28 E.7 is closed (SPEC28 A12). The
+  guide `docs/band-app.md` matches the app in sections 2.6, 2.7, 11.10 and 11.11. Corrected in
+  it: the data sheet and section 11.6 named three set-up folds of "Your mill" (now four, with
+  "Between the passes"); section 11.1 listed three of the five worked examples of the set-up
+  path (now all five, in the app's order); the result bar of a set-up result lacked "Proposed
+  passes". `docs/band-diagnosis.md` section 4: the demo table gains the row of the eleventh
+  worked example.
+- **E.8.** `docs/dev/gap-implementation/README.md`: the `SPEC30.md` row says thirteen packages,
+  all built, with the worked example; a row for `prototypes/real-machine/` and
+  `prototypes/idealisations-audit/`; the status line; the `verify_tests.sh` row (eight groups,
+  `test_real_*`); the `SPEC29.md` row names its amendments A5 and A6. No other stale count was
+  found in `README.md`, `docs/*.md` or `packaging/README.md` ("eleven" worked examples and
+  demos, 227 questions, 89 browser tests are current). Register row `L-APP-32` said finding
+  causes "still asks 31 / 44 / 225 questions"; it now adds "227 since SPEC30 package 12".
+
+*Not done.*
+
+- `docs/band-diagnosis.md` section 4 still says the committed files are "the output of these four
+  commands" with the run times of four demos (older than this brief).
+- E.9 (the pull request text) is written by the reviewer.

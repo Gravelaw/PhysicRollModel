@@ -482,8 +482,8 @@ The two links sit on the first step of each way in ("What do you see?" when you 
   collect for), lets you choose the form (an Excel workbook, a JSON file, a page to print) and
   the add-on groups to include. The questions of each step are always in; the groups already
   holding values are ticked; "Tick all" ticks every group. On the set-up path the groups are the
-  three folds of "Your mill" ("How a coil is run", "The reel drives", "How friction changes with
-  speed"), "Your recipe values" and the add-on groups; "Propose passes for me" and its questions
+  four folds of "Your mill" ("How a coil is run", "Between the passes", "The reel drives", "How
+  friction changes with speed"), "Your recipe values" and the add-on groups; "Propose passes for me" and its questions
   are in the sheet when that choice is made.
 - **The workbook** has a sheet "About" (how to fill it in, the tool's version, the date, the way
   in, the starting point, the product and a cell "Name of this case"), one sheet per step and a
@@ -697,8 +697,8 @@ Each block starts with a one-line "How to read this".
 **The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
 answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
 "What you added" when you added something (or "From the starting point" when only the starting
-point brought cards), Trust; on a set-up result: Table, What moves it,
-Along the coil when it was computed, Trust), then **Report** (the full engineering report). A
+point brought cards), Trust; on a set-up result: Proposed passes when the tool proposed them,
+Table, What moves it, Along the coil when it was computed, Trust), then **Report** (the full engineering report). A
 chip scrolls its card's heading to just below the bar and puts the keyboard focus on it. On a
 phone the bar is one row; its chips scroll sideways and fade at the right edge while more
 follow. On a phone the trust level comes after the shortlist.
@@ -1391,12 +1391,13 @@ On a phone the route (and every other list question, on both paths) is one block
 pass name on top with its "Study this pass" (or "Use as the pass") control and "Remove", the
 numbers as labelled fields in two columns.
 
-The starting points on this path are the two typical mills, a case file and the worked examples
-**following the battery-foil pass along its coil** (section 11.6), **the battery-foil mill as it
-is** (section 11.11) and
-**checking the battery-foil route** (the mill-data example's route S1 to F2, scenario
-`band_diagnosis_setup_check.json`). The example opens by running: the table takes about 18 s
-quick on the development machine (measured through the app; about 37 s in detail, measured on
+The starting points on this path are the two typical mills, a case file and five worked
+examples, in this order: **checking the battery-foil route** (the mill-data example's route S1
+to F2, scenario `band_diagnosis_setup_check.json`), **following the battery-foil pass along its
+coil** (section 11.6), **the battery-foil route from logged roll forces** (section 11.7),
+**proposing passes for battery foil, and comparing them with the plant's** (section 11.8) and
+**the battery-foil mill as it is** (section 11.11). The first of them opens by running: its table
+takes about 18 s quick on the development machine (measured through the app; about 37 s in detail, measured on
 the engine).
 
 **Check the set-up** runs the engine's set-up path (`diagnose(case, path='setup')`) on the case;
@@ -1525,8 +1526,9 @@ no one-page print layout of its own.
 
 ### 11.6 Along the coil
 
-**The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
-with one line saying whether it is filled in. They are not in the add-on group list and the
+**The inputs.** On the set-up path only, "Your mill" has four folds of their own, each closed
+with one line saying whether it is filled in ("Between the passes", the second, is in section
+11.10). They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
 and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
 roll, and two more since SPEC30 package 12, the header's feed; 29 asked first; 14 groups with 142

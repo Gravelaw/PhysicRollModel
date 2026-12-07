@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run the band test modules in seven parallel groups plus the smoke script; print one line each.
+# Run the band test modules in eight parallel groups plus the smoke script; print one line each.
 # Every tests/test_band_*, test_setup_*, test_reject_*, test_coil_*, test_along_coil*,
 # test_recipe_*, test_thin_*, test_spray_layout*, test_literature_* and test_real_* module must be named in a
 # group (tests/test_setup_check.py checks it); the older v1 modules are left to CI.
