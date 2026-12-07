@@ -3073,6 +3073,7 @@ beside its other keys, never both:
 | `nozzle_positions_m` | the position of every nozzle from the barrel end of nozzle 1, strictly increasing, on the barrel (at least 2); with it, optional parallel lists `footprint_widths_m` (null entries: the header's width) and `flow_factors` (the nozzle's flow against the reference nozzle, 0.01 to 100) | a header measured on the mill or its drawing: positions, not a spacing |
 | `blocks` | a list of `{count, spacing_m}` from the barrel end of nozzle 1, in any order (fine at both edges, at one edge, in the middle); each block may carry `footprint_width_m` or `spray_angle_rad` (its nozzle type) and `flow_factor`; `first_nozzle_position_m` places nozzle 1, else the nozzles are centred on the barrel as an equal header (first and last nozzle equally far from the ends) | the header drawing: how many nozzles at which spacing, in order |
 | `side` | `entry`, `exit` or null: the side of the roll the header or row sprays from; recorded and reported, not modelled | the mill layout |
+| `feed` | SPEC30 package 7 (L-HEAT-19, L-MACH-08): `{end, pressure_fall_fraction, provenance}`, where the header (or row) is fed (`near`: the barrel end of nozzle 1, `far`, `centre`, `both`) and how much lower the pressure is at the low point (above 0, at most 0.6). Each nozzle's flow factor is then sqrt(1 - dp (1 - (1 - xi)^3)), xi from the fed nozzle to the farthest one, normalised to a mean of 1; a header without positions or blocks gets one block of its own equal nozzles. Not with entered flow factors. One spray-bar guide's example loses 6.8 % at the far nozzle [ID-BJ VP] (a reference, not your header): flow factors 1.0262 at nozzle 1 and 0.9907 at nozzle 28 | two pressure gauges on the header, or the header maker |
 
 With a layout `nozzle_pitch_m` may be left out: the validated header carries the mean spacing
 (covered length over the nozzle count) for display only, and `layout` (positions, widths, flow
@@ -5822,6 +5823,16 @@ solves on the demo; 111 with the entry profile and the entry-tension level of pa
 7.6 s), under 1 s with the quick layout (0.04 / 0.02 / 0.02 m); a `diagnose` without the input
 does no work. The mill-data demo ran 32.9 s before and 37.7 s after this
 package on this container.
+
+*A one-sided header* (SPEC30 package 7, register L-SHAPE-26). When the healthy roll growth
+differs from its mirror about the strip centre by more than 0.01 µm on the strip
+(`ONE_SIDED_GROWTH_M`, a header fed from one end, entered flow factors or a layout fine at one
+edge) and the stack includes the thermal camber, the full-length model is switched on as for a
+tilt: `full_length_inputs.reason_full_length` reads `one_sided_header` and
+`one_sided_header` gives the largest difference; `width.thermal_steady.one_sided` says the same
+for any header with a layout or a feed. On the along-coil example (F1 and F2, quick profile) a
+near-end feed with 6.8 % gives growth 7.793 / 7.978 µm 30 mm inside the near and far edge and a
+tilt of 0.93 µm for a level strip. It costs about 2.2 s per pass on the quick profile.
 
 *The full-length model: tilt, entry wedge, off-centre strip* (SPEC23 package 7;
 `roll_stack.solve_full_stack`, `band_roll_stack.full_length_level`). The half model is used

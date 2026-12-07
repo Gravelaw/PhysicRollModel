@@ -111,7 +111,8 @@ HEADER_OPTIONAL = ('footprint_profile', 'footprint_width_m', 'htc_flow_exponent'
 # SPEC29 package 9: the header's nozzle positions or blocks, its side; ``layout`` is derived at
 # validation (a validated case read again carries it)
 HEADER_LAYOUT_KEYS = ('nozzle_positions_m', 'footprint_widths_m', 'flow_factors', 'blocks',
-                      'first_nozzle_position_m', 'side', 'layout')
+                      'first_nozzle_position_m', 'side', 'layout',
+                      'feed')         # SPEC30 package 7 (kept only when entered)
 VENDOR_OVERLAP_MAX_WIDTH_OVER_PITCH = 1.5   # 1.1 to 1.5 nozzle pitches [SN2; SN7; SN13]
 FP_FLAG_STAND_IN = 'FOOTPRINT_PROFILE_STAND_IN'
 FP_FLAG_EXPONENT = 'SPRAY_FLOW_EXPONENT_APPLIED'
@@ -997,6 +998,13 @@ def _validate_header_layout(hs, out, barrel_length_m):
         out.update(entered)
         out['nozzle_pitch_m'] = lay['mean_spacing_m']
         out['layout'] = lay
+    # SPEC30 package 7: a header fed from one end; without a layout the feed makes one of the
+    # header's own equal nozzles (the equal-header path is untouched without a feed)
+    feed = srw.validate_feed(where, hs.get('feed'))
+    if feed is not None:
+        out['layout'] = srw.feed_layout(where, hs, out.get('layout'), out['nozzle_pitch_m'], None,
+                                        barrel_length_m, out, feed)
+        out['feed'] = feed
     side = srw.validate_side(where, hs.get('side'))
     if side is not None:
         out['side'] = side
@@ -1035,10 +1043,15 @@ def _block_pairs(header):
     return out
 
 
-def header_description(header):
+def header_description(header, feed=None):
     """The footprint keys reported with the thermal section and the spray layout. SPEC29
     package 9: with a layout the ratio is the largest footprint over spacing of its blocks (the
-    mean spacing would hide a block), and the blocks are listed."""
+    mean spacing would hide a block), and the blocks are listed. SPEC30 package 7: the feed of
+    the header where one is entered (added key)."""
+    if feed is not None:
+        return dict(header_description(header), feed={
+            'end': feed['end'], 'pressure_fall_fraction': feed['pressure_fall_fraction'],
+            'provenance': feed['provenance'], 'words': srw.feed_words(feed)})
     if header.layout is not None:
         blocks = _block_pairs(header)
         return {'footprint_profile': header.footprint_profile,
@@ -1052,6 +1065,31 @@ def header_description(header):
             'footprint_width_over_pitch': header.effective_footprint_width_m
             / header.nozzle_pitch_m,
             'htc_flow_exponent': header.htc_flow_exponent}
+
+
+def one_sided_block(w, steady):
+    """``width.thermal_steady.one_sided`` (SPEC30 package 7): the largest difference of the
+    healthy radius growth from its mirror about the strip centre on the strip, where, and
+    whether it switches the full-length roll model on (above ``ONE_SIDED_GROWTH_M``, with a
+    roll stack that includes the thermal camber). The difference comes from the iterated
+    steady roll temperature; it is stored at 5 significant digits (the trigger reads it
+    unrounded)."""
+    d, at = band_roll_stack.mirror_difference(steady)
+    rsi = w.get('roll_stack') or {}
+    lim = band_roll_stack.ONE_SIDED_GROWTH_M
+    switches = d > lim and bool(rsi.get('include_thermal_camber'))
+    um = f'{d * 1e6:.2g} µm'
+    if switches:
+        s = (f'The header cools one side more: the healthy roll growth differs from its mirror '
+             f'by up to {um}. The roll stack is solved over the full barrel length.')
+    elif d > lim:
+        s = (f'The header cools one side more: the healthy roll growth differs from its mirror '
+             f'by up to {um}. No roll stack with the thermal camber reads it.')
+    else:
+        s = ('The healthy roll growth is symmetric about the strip centre within 0.01 µm: the '
+             'half roll model applies.')
+    return {'largest_mirror_difference_m': float(f'{d:.5g}'), 'at_m': at,
+            'threshold_m': lim, 'switches_full_length': switches, 'sentence': s}
 
 
 def header_flags(header):
@@ -1807,7 +1845,8 @@ def spray_layout(case):
             'effective_footprint_width_m': th.header.effective_footprint_width_m,
             'barrel_length_m': th.length, 'strip_centre_m': th.centre,
             'strip_width_m': th.width, 'strip_start_m': th.centre - th.width / 2,
-            'strip_end_m': th.centre + th.width / 2, **header_description(th.header),
+            'strip_end_m': th.centre + th.width / 2,
+            **header_description(th.header, th.w['spray_header'].get('feed')),
             # SPEC23 package 9: the rows for the drawing (absent for a single-row header)
             **({'rows': srw.layout_rows(th.spray_rows, th)} if th.rows is not None else {}),
             # SPEC29 package 9: the blocks in words ("18 at 26 mm, 22 at 35 mm") and the side,
@@ -1872,7 +1911,7 @@ def _steady_section(th, sp):
         'expansion_factor': actual['expansion_factor'],
         'flags': actual['flags']}
     # SPEC22: footprint description, flags and notes (keys added after the earlier ones)
-    out.update(header_description(th.header))
+    out.update(header_description(th.header, th.w['spray_header'].get('feed')))
     hf = header_flags(th.header)
     if hf:
         out['flags'] = list(out['flags']) + [f for f in hf if f not in out['flags']]
@@ -1890,6 +1929,10 @@ def _steady_section(th, sp):
         out['nozzle_pattern_ripple']['window_rule'] = (
             'the moving-average window is the local nozzle spacing at each sample (a header of '
             'mixed spacing); window_m is the mean spacing')
+    if th.layout_entered:
+        # SPEC30 package 7 (added key, a header or row with a layout, flow factors or a feed):
+        # how far the healthy growth is from its mirror about the strip centre
+        out['one_sided'] = one_sided_block(th.w, out)
     if th.layout_entered or side_entered(th.w):
         out['spray_layout'] = layout_block(th.w, th)
         wb = wide_blocks(th.header)

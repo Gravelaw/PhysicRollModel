@@ -527,6 +527,9 @@ def _um(v):
 # display steps of the full-length sentences (lesson 11): a tilt below 0.01 um and a wedge on
 # the gauge below 0.001 um are zero in words; nothing is printed finer (display rules only)
 TILT_WORD_STEP_M = 0.01e-6
+# SPEC30 package 7: a header whose healthy growth differs from its mirror about the strip centre
+# by more than this anywhere on the strip switches the full-length model on (the tilt-word step)
+ONE_SIDED_GROWTH_M = 1e-8     # [D, SPEC30: analyst choice] TILT_WORD_STEP_M, 0.01 µm
 WEDGE_WORD_STEP_M = 0.001e-6
 
 
@@ -1194,6 +1197,21 @@ def _setup(case, w, sp, steady, bite, allow_off_centre=False):
             'held_kind': held_kind, 'held_src': held_src, 'lw': lw, 'lb': lb,
             'entry': entry, 'offset_m': offset, 'law': law, 'backup': backup,
             'steady': steady}, None
+
+
+def mirror_difference(steady):
+    """(largest |g(z) - g(2 c - z)|, z) of the healthy radius growth g of
+    ``width.thermal_steady`` over the strip, c the strip centre (SPEC30 package 7); (0.0, None)
+    without a strip node."""
+    zs, gs, c = steady['z_m'], steady['healthy_radius_growth_m'], steady['strip_centre_m']
+    a0, a1 = steady['strip_start_m'], steady['strip_end_m']
+    best, at = 0.0, None
+    for z, g in zip(zs, gs):
+        if a0 <= z <= a1:
+            d = abs(g - _interp(zs, gs, 2 * c - z))
+            if d > best:
+                best, at = d, z
+    return best, at
 
 
 def _entry_fns(rsi, w, width_m):
@@ -2084,6 +2102,9 @@ TILT_STATUSES = ('FOUND', 'BEYOND_MAXIMUM_TILT', 'BEYOND_MINIMUM_TILT', 'NOT_FOU
 OFF_CENTRE_REASON = ('the strip is off the mill centre, so the half model (kiss stiffness, '
                      'bending influence and search, kiss onsets, heredity) does not apply; the '
                      'full-length state is in full_length')
+ONE_SIDED_WORDS = ('the header cools one side of the strip more (its healthy roll growth differs '
+                   'from its mirror about the strip centre by more than 0.01 µm), so the roll '
+                   'stack is solved over the full barrel length')
 HALF_MODEL_APPLIES = ('no tilt, no entry wedge and the strip on the mill centre: the half model '
                       'applies (the full-length model gives the same state)')
 FULL_FRAME = (
@@ -2139,7 +2160,13 @@ class _FullStack:
         self.offset = ctx['offset_m']
         self.tilt = rsi.get('screw_position_difference_m') or 0.0
         self.wedge = rsi.get('entry_wedge_m') or 0.0
-        self.applies = self.offset != 0.0 or self.tilt != 0.0 or self.wedge != 0.0
+        # SPEC30 package 7: a one-sided header (healthy growth off its mirror by more than
+        # ONE_SIDED_GROWTH_M on the strip) switches the full-length model on too
+        self.mirror = (mirror_difference(ctx['steady']) if rsi['include_thermal_camber']
+                       and isinstance(ctx.get('steady'), dict) else (0.0, None))
+        self.one_sided = self.mirror[0] > ONE_SIDED_GROWTH_M
+        self.applies = (self.offset != 0.0 or self.tilt != 0.0 or self.wedge != 0.0
+                        or self.one_sided)
         self.k_side = SIDE_STIFFNESS_SHARE * case['stand']['housing_stiffness_n_m']
         self.bend = rsi['bending_n_per_chock']
         lw = ctx['lw']
@@ -2161,12 +2188,27 @@ class _FullStack:
         self.xi, self.edges = self.half.xi, self.half.edges
         self.edge_ctx = None          # SPEC23 package 8: set by section (edge_context)
 
+    def reasons(self):
+        """Why the full-length model applies (SPEC30 package 7): 'tilt', 'wedge',
+        'off_centre', 'one_sided_header'."""
+        return ([k for k, on in (('tilt', self.tilt != 0.0), ('wedge', self.wedge != 0.0),
+                                 ('off_centre', self.offset != 0.0),
+                                 ('one_sided_header', self.one_sided)) if on])
+
     def inputs_block(self):
-        return {'model_used': 'full_length' if self.applies else 'half',
-                'strip_centre_offset_m': self.offset,
-                'screw_position_difference_m': self.tilt, 'entry_wedge_m': self.wedge,
-                'side_stiffness_n_m': self.k_side, 'frame': FULL_FRAME,
-                'reason': None if self.applies else HALF_MODEL_APPLIES}
+        out = {'model_used': 'full_length' if self.applies else 'half',
+               'strip_centre_offset_m': self.offset,
+               'screw_position_difference_m': self.tilt, 'entry_wedge_m': self.wedge,
+               'side_stiffness_n_m': self.k_side, 'frame': FULL_FRAME,
+               'reason': None if self.applies else HALF_MODEL_APPLIES}
+        if self.applies:            # SPEC30 package 7 (added keys, the full-length model only)
+            out['reason_full_length'] = self.reasons()
+            if self.one_sided:
+                out['one_sided_header'] = {
+                    'largest_mirror_difference_m': float(f'{self.mirror[0]:.5g}'),
+                    'at_m': self.mirror[1], 'threshold_m': ONE_SIDED_GROWTH_M,
+                    'sentence': ONE_SIDED_WORDS}
+        return out
 
     def solve(self, k_fb, k_e, *, held, wedge=True, start=None):
         r = rs.solve_full_stack(
