@@ -11,6 +11,7 @@ of the interface only.
 """
 import copy
 import json
+import pathlib
 import unittest
 
 from physicroll import band_app_assets as assets
@@ -189,8 +190,8 @@ class SheetTest(unittest.TestCase):
 
 class BlockFlagNotesTest(unittest.TestCase):
     def test_layout_and_stack_flags_join_the_notes_in_words(self):
-        root = bpl.__file__.rsplit('/physicroll/', 1)[0]
-        with open(root + '/artifacts/band_diagnosis/battery-foil-demo.result.json',
+        root = pathlib.Path(bpl.__file__).resolve().parents[1]
+        with open(root / 'artifacts' / 'band_diagnosis' / 'battery-foil-demo.result.json',
                   encoding='utf-8') as f:
             r = json.load(f)
         before = bpl.plain_summary(copy.deepcopy(r))['flags_plain']

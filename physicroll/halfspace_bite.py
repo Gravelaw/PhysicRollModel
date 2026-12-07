@@ -188,6 +188,52 @@ _SELECTION_MAXIT = 60                   # rules 3 to 5 (rule 3: brief; 4, 5: pro
 _WARM_MAXIT = 25
 _FRICTION_MAXIT = 25
 _FD_STEP = 1e-7
+# What the engine takes from this model (band_diagnosis._BiteCache, band_process.pass_heating).
+# The solve stops at _NEWTON_TOL and _CHORD_TOL, so two C libraries whose math.log differs by one
+# unit in the last place give nominal values that agree to about 2e-11 and sensitivities (central
+# differences of iterated solves) that agree to about 1e-8 [D, measured on the two battery-foil
+# cells of the product survey; a Windows run differed from a Linux run by 2.5e-11 in the force].
+# Digits beyond that are noise of the iteration, not of the model, and a stored result must not
+# depend on the machine that made it: the engine takes the nominal values at 8 significant
+# digits and the sensitivities at 5. The solver's own callers (benchmarks) get the full values.
+ENGINE_NOMINAL_DIGITS = 8
+ENGINE_SENSITIVITY_DIGITS = 5
+_ENGINE_NOMINAL = ('separating_force_n', 'forward_slip_fraction', 'contact_length_m',
+                   'contact_radius_ratio', 'torque_per_work_roll_nm',
+                   'slip_dissipation_both_interfaces_over_roll_speed_n')
+
+
+def to_digits(x, digits):
+    """``x`` at ``digits`` significant digits (a float that is finite and not zero; else as is)."""
+    if isinstance(x, bool) or not isinstance(x, float) or x == 0.0 or not math.isfinite(x):
+        return x
+    return float(f'{x:.{digits - 1}e}')
+
+
+def engine_nominal(x):
+    """A nominal value of a solve as the engine takes it (ENGINE_NOMINAL_DIGITS)."""
+    return to_digits(x, ENGINE_NOMINAL_DIGITS)
+
+
+def engine_values(response, state):
+    """The response and state of ``derive_bite_response_half_space`` as the engine takes them:
+    nominal values at ENGINE_NOMINAL_DIGITS, sensitivities at ENGINE_SENSITIVITY_DIGITS. The
+    entered gauges, the solution (warm starts) and ``state['result']`` are not touched."""
+    from dataclasses import fields, replace
+    new = {}
+    for f in fields(response):
+        v = getattr(response, f.name)
+        if f.name in ('entry_thickness_m', 'exit_thickness_m') or not isinstance(v, float):
+            continue
+        new[f.name] = to_digits(v, ENGINE_NOMINAL_DIGITS if f.name in _ENGINE_NOMINAL
+                                else ENGINE_SENSITIVITY_DIGITS)
+    response = replace(response, **new)
+    response.validate()
+    state = dict(state)
+    state['extra'] = {k: to_digits(v, ENGINE_NOMINAL_DIGITS if k in _ENGINE_NOMINAL
+                                   else ENGINE_SENSITIVITY_DIGITS)
+                      for k, v in state['extra'].items()}
+    return response, state
 _MIN_GAP = 1e-9
 _TOL_DH = 1e-7                          # thickening tolerance per element (scaled by h1)
 _SHEAR_TOL = 1e-6                       # eq. (16) shear ratio above 1 + this: inadmissible

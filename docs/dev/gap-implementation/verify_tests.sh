@@ -34,7 +34,7 @@ python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_band_friction_stripes tests.test_band_roll_profile tests.test_halfspace_bite \
   tests.test_halfspace_bite_cases tests.test_halfspace_bite_branch \
   tests.test_halfspace_bite_sensitivity tests.test_halfspace_bite_modes \
-  tests.test_band_halfspace tests.test_band_halfspace_default \
+  tests.test_band_halfspace tests.test_band_halfspace_default tests.test_band_halfspace_digits \
   tests.test_asperity_contact tests.test_band_friction_identification \
   tests.test_band_rate_temperature tests.test_band_heat_partition tests.test_roll_skin \
   tests.test_band_spray_calibration \

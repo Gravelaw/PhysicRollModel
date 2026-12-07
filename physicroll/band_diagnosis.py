@@ -927,6 +927,8 @@ class _BiteCache:
                                            / (1 - bw.STRIP_POISSON_RATIO ** 2)),
             shear_cap_factor=o.get('shear_cap_factor', 1.0),
             warm_start=None if warm is None else warm['solution'], with_state=True)
+        # the values at the digits the iteration reproduces on every machine
+        bite, state = halfspace_bite.engine_values(bite, state)
         bite = bp.replace_bite_flags(bite, (bp.HALF_SPACE_FLAG,))
         state['response'] = bite
         self.states[key] = state
@@ -984,10 +986,11 @@ class _BiteCache:
                 shear_cap_factor=o.get('shear_cap_factor', 1.0), warm_start=warm,
                 with_solution=True)
             self.nominal_solutions.append((bp_, sol))
-            return {'force_n': r['separating_force_n'],
-                    'forward_slip_fraction': r['forward_slip_fraction'],
-                    'torque_per_work_roll_nm': r['torque_per_work_roll_nm'],
-                    'contact_length_m': r['contact_length_m'], 'contact_radius_ratio': 1.0,
+            en = halfspace_bite.engine_nominal
+            return {'force_n': en(r['separating_force_n']),
+                    'forward_slip_fraction': en(r['forward_slip_fraction']),
+                    'torque_per_work_roll_nm': en(r['torque_per_work_roll_nm']),
+                    'contact_length_m': en(r['contact_length_m']), 'contact_radius_ratio': 1.0,
                     'flags': list(r['flags']), 'model': 'reduced_half_space'}
         if bp_.exit_thickness_m < HITCHCOCK_MIN_EXIT_THICKNESS_M:
             raise ValueError(f'slab/Hitchcock bite domain requires exit thickness >= '
