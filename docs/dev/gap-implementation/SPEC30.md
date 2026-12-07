@@ -1436,3 +1436,65 @@ without being asked).
 - **The header drawing**: where the header is fed, and the pressure at both ends if gauges exist
   (or the header maker's figure).
 - For O2 and O9: the owner's decision.
+
+## Amendments (as built)
+
+**A1 (packages 1 to 9 as built), 2026-12-07.**
+
+Packages 1 to 9 are built on the engine branch: `b24f48c` (1), `2ec0976` (2), `0b0ede0` (3),
+`58bf33c` (4), `fb727d7` (5), `7a43a99` (6), `3cc3a1d` (7), `31b76c0` (8), `9e3fbae` (9). Every
+committed result regenerates byte for byte after each package except the added keys of package 2.
+The app packages (10 to 12) build on what is written here, not on the package texts, where the
+two differ.
+
+*One rule for all nine: no new flag is written into a result.* `limitations.FLAG_REGISTER` must
+equal `band_plain.FLAGS`, and `BLOCK_FLAG_REGISTER` must stay empty (tests hold both). Every fact
+the brief names as a flag is carried as data in its own block:
+
+| The brief's flag | Where the fact is |
+|---|---|
+| `ROLL_STACK_FLAT_ROLLS_NO_CAMBER_ENTERED` | `width.roll_stack.cambers.ground_camber`; `camber_basis` on the set-up rows |
+| `ENTRY_TEMPERATURE_CHAIN_APPROXIMATE` | `setup_check.between_passes.exactness` and `exactness_sentence` |
+| `SPRAY_HEADER_FED_FROM_ONE_END` | `feed` on the header description and on the layout |
+| `ROLL_STACK_FULL_LENGTH_FOR_ONE_SIDED_HEADER` | `roll_stack.full_length_inputs.reason_full_length` and `one_sided_header` |
+| `WORK_ROLL_PAIR_NOT_MATCHED`, `BACKUP_ROLLS_DIFFER_MORE_THAN_MARK_TOLERANCE` | `result.roll_set.marks[]` |
+
+So package 10 adds no words to `band_plain.FLAGS` for these; it reads the blocks.
+
+*Differences from the package texts.*
+
+- Package 3: the new set-up inputs are in `coil_course.OPTIONAL_KEYS`, not `KEYS` (app tests walk
+  `KEYS`). The sentence of open point O5 is not built.
+- Package 4: `idle_rolls` is an object `{rolls, provenance}`, not a bare list.
+- Package 6: the status `NOT_APPLIED_TO_THE_PROPOSAL` is new (the table checks the recipe's
+  proposal; the recipe record gains `waits_words`). With no gap between the laps entered the block
+  says it needs the gap; it does not borrow the winding air gap of the case pass. The softening row
+  is shifted with the fire row (the same strip exit temperature). The chain solves each wait on
+  its own time grid; the pins agree with the prototype within 0.01 K.
+- Package 7: the pressure fall is measured from the fed nozzle. A feed with entered flow factors,
+  and a row feed on a row that inherits the header's layout, are refused. `one_sided` on
+  `width.thermal_steady` is formed for a header or row with a layout or a feed. The run-time cost
+  measured on the set-up example is about 2.2 s per pass.
+- Package 8: with a strip off centre the mirror test of package 7 is skipped (the growth is
+  one-sided about an off-centre strip whatever the header). The sentence prints three figures.
+- Package 9: `roll_set` is in the new `band_diagnosis.V2_OPTIONAL_SECTIONS` and is written to the
+  case only when entered. The result block is top-level `result.roll_set` (no `mill_state` block
+  exists). With two backup rolls that differ the catalogue ids end in `:top` and `:bottom`
+  (`MillKinematics.backup_roll_diameters_m`). An equal pair gives exactly the result without a
+  roll set, apart from the echo.
+
+*What the app must do because of this.* Write `kinematics.backup_roll_diameter_m` (and any
+roll-stack backup diameter) as the mean of the two backup rolls, or the case is refused. Give
+words to the catalogue ids ending in `:top` and `:bottom`. Read `result.roll_set` for the marks.
+
+*Found in review, fixed with package 10.*
+
+- `between_passes._limits` writes "75 °C", "80 °C" and "90 °C" as text; the sentences take the
+  numbers from the limit records.
+- A symmetric entered header stored the rounding of its mirror difference (1.8e-19 m, at a place
+  that means nothing). A difference below 1e-11 m (a thousandth of the display step) is stored as
+  0 with no place.
+
+*Reported, not fixed (on issue #67).* The coil cooling stores full-precision values that differ in
+the last digit between Python 3.10 and 3.12. The battery coil limits follow `material.product`; a
+different `setup_check.product` is not looked at (the existing coil section has the same gap).
