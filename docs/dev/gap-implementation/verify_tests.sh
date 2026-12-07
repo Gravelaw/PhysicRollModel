@@ -50,7 +50,7 @@ python -m unittest tests.test_band_event_position tests.test_band_material_selec
   tests.test_setup_check_sensitivity tests.test_setup_check_speed tests.test_speed_law tests.test_setup_check_forces tests.test_route_friction_closure tests.test_setup_check_off_centre > "$S/f.txt" 2>&1 &
 (python -m unittest tests.test_thin_floors tests.test_thin_force_records tests.test_literature_records tests.test_literature_material tests.test_spray_layout tests.test_spray_layout_typical tests.test_spray_layout_blocks_checked tests.test_literature_stack_law tests.test_thin_roll_gap tests.test_thin_roll_gap_not_used tests.test_thin_doubled tests.test_thin_below_8 tests.test_thin_doubled_rules tests.test_thin_gauge_noise tests.test_thin_anneal tests.test_literature_spray_band tests.test_literature_wan97 > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
 # group h (SPEC30, group 8): the tests/test_real_* modules, filled by the SPEC30 packages
-(python -m unittest tests.test_real_flat_rolls tests.test_real_packing tests.test_real_idle_rolls tests.test_real_standstill tests.test_real_between_passes tests.test_real_header_feed > "$S/h.txt" 2>&1; echo "group h (SPEC30): $(tail -n 3 "$S/h.txt" | tr '\n' ' ')") &
+(python -m unittest tests.test_real_flat_rolls tests.test_real_packing tests.test_real_idle_rolls tests.test_real_standstill tests.test_real_between_passes tests.test_real_header_feed tests.test_real_full_length_rows > "$S/h.txt" 2>&1; echo "group h (SPEC30): $(tail -n 3 "$S/h.txt" | tr '\n' ' ')") &
 wait
 for f in a b c d e f; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
 python scripts/smoke.py > "$S/smoke.txt" 2>&1; echo "smoke exit $?"

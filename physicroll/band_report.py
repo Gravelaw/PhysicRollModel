@@ -5101,10 +5101,37 @@ def _setup_check_block(r):
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
     out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
+    out.append(_full_length_part(sc.get('full_length')))             # SPEC30 package 8
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
     out.append(_doubled_pass_part(sc.get('doubled_pass')))
     return ''.join(out) + '</section>'
+
+
+def _full_length_part(b):
+    """SPEC30 package 8: "The full-length roll model beside the rows" ('' when it does not
+    apply): per pass why it applies, the tilt for a level strip and the kiss force near and far
+    (pointwise level, else kernel), and the sentence. Read from the result."""
+    if not isinstance(b, dict) or not b.get('passes'):
+        return ''
+
+    def um(v):
+        return '-' if v is None else f'{abs(v) * 1e6:.3g} µm'
+
+    def kn(v):
+        return '-' if v is None else f'{v / 1e3:.4g} kN'
+    rows = []
+    for p in b['passes']:
+        lv = p['levels'].get('pointwise') or p['levels'].get('kernel') or {}
+        rows.append([_e(p['pass_name']), _e('; '.join(p.get('reason_words') or [])),
+                     _e(um(lv.get('tilt_for_level_strip_m'))),
+                     _e(kn(lv.get('kiss_force_near_side_n'))),
+                     _e(kn(lv.get('kiss_force_far_side_n')))])
+    return ('<details class="acd"><summary>The full-length roll model beside the rows</summary>'
+            + _table(('pass', 'why it applies', 'tilt for a level strip', 'kiss near side',
+                      'kiss far side'), rows, 'wrapall')
+            + _ul([_e(p['sentence']) for p in b['passes']] + [_e(b.get('statement') or '')])
+            + '</details>')
 
 
 def _between_passes_part(b):

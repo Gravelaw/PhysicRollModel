@@ -2162,8 +2162,11 @@ class _FullStack:
         self.wedge = rsi.get('entry_wedge_m') or 0.0
         # SPEC30 package 7: a one-sided header (healthy growth off its mirror by more than
         # ONE_SIDED_GROWTH_M on the strip) switches the full-length model on too
+        # (not read with a strip off centre: its growth is one-sided about the strip centre
+        # whatever the header, and the full-length model applies already)
         self.mirror = (mirror_difference(ctx['steady']) if rsi['include_thermal_camber']
-                       and isinstance(ctx.get('steady'), dict) else (0.0, None))
+                       and self.offset == 0.0 and isinstance(ctx.get('steady'), dict)
+                       else (0.0, None))
         self.one_sided = self.mirror[0] > ONE_SIDED_GROWTH_M
         self.applies = (self.offset != 0.0 or self.tilt != 0.0 or self.wedge != 0.0
                         or self.one_sided)

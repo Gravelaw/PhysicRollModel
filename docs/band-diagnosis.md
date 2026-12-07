@@ -1988,6 +1988,18 @@ the result outside the set-up check are at 0.0334 only. The headline of the rout
 tension on S1) is unchanged; F2's own closest row is the thickness, outside the limit for both
 estimates at both ends. Register L-FORCE-04; `tests/test_setup_check_forces.py`.
 
+**The full-length roll model beside the rows** (SPEC30 package 8; register L-MACH-10). The rows of the table read the symmetric half roll model. Where the full-length model applies
+(a tilt, an entry wedge, a strip off centre or a one-sided header), the profile, bending
+range, roll kiss, edge tension, flatness and thickness rows carry `one_sided`: per level the
+tilt for a level strip, the kiss force near and far side, the edge I-units near and far, the
+exit wedge and why the model applies, with one sentence ("The one-sided part is not in this
+row: the full-length roll model needs 0.927 µm of tilt for a level strip (pointwise level),
+and the rolls touch with 270 kN on the near side and 269 kN on the far side."). The row's
+value, status and margin are unchanged. `setup_check.full_length` lists the same facts per
+pass for one short table. With a strip off centre the thickness row says why it lost the
+estimate with the rolls touching and the roll model's edge drop (`rolls_touching_reason`).
+No bending or kiss search is made on the full-length model.
+
 **Between the passes** (SPEC30 package 6; register L-SET-13). A coil waits between two passes
 and cools, but the table takes every pass at the strip entry temperature you entered. Enter the
 waits of the production log as `setup_check.between_passes`: `wait_before_s`, seconds per route

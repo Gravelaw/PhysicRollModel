@@ -986,6 +986,108 @@ def _off_centre(lv):
     return bool(lv) and all(isinstance(v, dict) and v.get('status') == OFF_CENTRE_LEVEL
                             for v in lv.values())
 _LEVELS_OF = 'the two tension-feedback levels of the roll model (pointwise and kernel)'
+# SPEC30 package 8: the thickness row of an off-centre strip says why it lost the estimate with
+# the rolls touching and the roll model's edge drop (the sixth row class of issue 65)
+OFF_CENTRE_THICKNESS_REASON = (
+    'the gauge response with the work rolls touching and the roll model\'s edge drop are not '
+    'computed: the strip does not run on the barrel centre, so the symmetric roll model is not '
+    'solved')
+# SPEC30 package 8: the rows that read the half roll model carry the one-sided facts of the
+# full-length model beside them (added key ``one_sided``, only where that model applies)
+ONE_SIDED_IDS = ('bending_range', 'roll_kiss', 'flatness', 'edge_tension', 'profile')
+FULL_LENGTH_REASON_WORDS = {
+    'tilt': 'a tilt is entered', 'wedge': 'an entry wedge is entered',
+    'off_centre': 'the strip runs off the barrel centre',
+    'one_sided_header': 'the spray header cools one side more'}
+FULL_LENGTH_STATEMENT = ('A screening estimate of the roll model, not compared with a mill; no '
+                         'bending or kiss search is made on the full-length model.')
+
+
+def _full_length_facts(lv):
+    """Per level of a roll-stack section (``levels``) where the full-length model applies: the
+    tilt for a level strip (m, status), the kiss force near and far side, the edge I-units near
+    and far, the exit wedge, and why the model applies. Values are read from
+    ``levels.<level>.full_length`` (no new solve). {} where the half model applies."""
+    out = {}
+    for k in ('pointwise', 'kernel'):
+        v = (lv or {}).get(k)
+        if not isinstance(v, dict) or not brs.full_length_applies(v):
+            continue
+        fl = v['full_length']
+        st = fl.get('state') if isinstance(fl.get('state'), dict) else {}
+        tl = fl.get('tilt_for_level_strip') if isinstance(fl.get('tilt_for_level_strip'),
+                                                          dict) else {}
+        out[k] = {'status': fl.get('status'),
+                  'tilt_for_level_strip_m': tl.get('screw_position_difference_m'),
+                  'tilt_for_level_strip_status': tl.get('status'),
+                  'kiss_force_near_side_n': st.get('kiss_force_near_side_n'),
+                  'kiss_force_far_side_n': st.get('kiss_force_far_side_n'),
+                  'edge_i_units_near': st.get('edge_slice_i_units_near'),
+                  'edge_i_units_far': st.get('edge_slice_i_units_far'),
+                  'exit_wedge_m': st.get('exit_wedge_m'),
+                  'reasons': list((fl.get('inputs') or {}).get('reason_full_length') or [])}
+    return out
+
+
+def _full_length_sentence(facts):
+    """One sentence of the one-sided facts, from the pointwise level (else the kernel one)."""
+    k = 'pointwise' if 'pointwise' in facts else 'kernel'
+    f = facts[k]
+    t, kn, kf = (f['tilt_for_level_strip_m'], f['kiss_force_near_side_n'],
+                 f['kiss_force_far_side_n'])
+    s = 'The one-sided part is not in this row: the full-length roll model '
+    if t is not None and f['tilt_for_level_strip_status'] == 'FOUND':
+        s += f'needs {q(abs(t), "m")} of tilt for a level strip ({k} level)'
+    else:
+        s += f'finds no tilt for a level strip ({k} level)'
+    if kn is None or kf is None:
+        return s + '.'
+    if kn <= 0 and kf <= 0:
+        return s + ', and the rolls do not touch outside the strip.'
+    return (s + f', and the rolls touch with {q(kn, "N")} on the near side and {q(kf, "N")} on '
+            'the far side.')
+
+
+def _one_sided(ctx, row, p):
+    """SPEC30 package 8 (added key ``one_sided``, only where the full-length model applies):
+    the facts and one sentence beside a row that reads the half roll model; the row's value,
+    status and margin are not touched."""
+    state, _ = _state_of(ctx, p)
+    rs = _get(state, 'width', 'roll_stack') if state is not None else None
+    if not _usable(rs) or not isinstance(rs.get('levels'), dict):
+        return row
+    facts = _full_length_facts(rs['levels'])
+    if facts:
+        row['one_sided'] = {'levels': facts, 'sentence': _full_length_sentence(facts),
+                            'statement': FULL_LENGTH_STATEMENT}
+    return row
+
+
+def full_length_block(ctx, out_passes):
+    """``setup_check.full_length`` (SPEC30 package 8, only when the full-length model applies
+    on a checked pass): per pass the facts, why the model applies and one sentence, for one
+    short table."""
+    rows = []
+    for p in ctx.checked:
+        state, _ = _state_of(ctx, p)
+        rs = _get(state, 'width', 'roll_stack') if state is not None else None
+        if not _usable(rs) or not isinstance(rs.get('levels'), dict):
+            continue
+        facts = _full_length_facts(rs['levels'])
+        if not facts:
+            continue
+        reasons = next(iter(facts.values()))['reasons']
+        rows.append({'label': p['label'], 'pass_name': route_pass_name(p),
+                     'reasons': reasons,
+                     'reason_words': [FULL_LENGTH_REASON_WORDS.get(r, r) for r in reasons],
+                     'levels': facts, 'sentence': _full_length_sentence(facts)})
+    if not rows:
+        return None
+    return {'status': 'COMPUTED', 'passes': rows, 'statement': FULL_LENGTH_STATEMENT,
+            'basis': ('The full-length roll model\'s own state (levels.<level>.full_length of '
+                      'each pass\'s roll stack): the tilt for a level strip, the kiss force on '
+                      'each side, the edge I-units on each side and the exit wedge. The rows of '
+                      'the table read the half model; these facts stand beside them.')}
 
 
 def _flat_rolls(ctx, row):
@@ -1645,6 +1747,10 @@ def gauge_block(ctx, sc, stock=None, carry0=None):
                     kiss[est] = _kiss_of(lv[level])
             ent['edge_drop_m'] = {k: _get(v, 'base', 'edge_drop_m')
                                   for k, v in (lv or {}).items()}
+            if _off_centre(lv):           # SPEC30 package 8 (added key, off centre only)
+                ent['off_centre'] = True
+                for est in ('rolls_touch', 'rolls_touch_other'):
+                    kiss[est] = (None, OFF_CENTRE_THICKNESS_REASON)
         override = (stg.stock_carry(entry_override) if p['is_case_pass'] and entry_override
                     else None)
         for est in GAUGE_ESTIMATES:
@@ -1800,7 +1906,8 @@ def _class_values(ctx, c, ent, budgets):
             added = max(eds) / h
             how['edge_drop_fraction'] = added
         else:
-            how['edge_note'] = 'no edge drop of the roll model for this pass, so none is added'
+            how['edge_note'] = (OFF_CENTRE_THICKNESS_REASON if ent.get('off_centre') else
+                                'no edge drop of the roll model for this pass, so none is added')
     vals = {}
     for est, b in budgets.items():
         if b is not None:
@@ -1965,7 +2072,10 @@ def _fill_thickness(ctx, row, p):
                budget_reasons=dict(ent['reasons']))
     if any(e in budgets for e in ('rolls_touch', 'rolls_touch_other')):
         _flat_rolls(ctx, row)          # SPEC30 package 2: the estimate with the rolls touching
-    what = _gauge_value_words(ctx, est, raw)
+    off = OFF_CENTRE_THICKNESS_REASON if ent.get('off_centre') else None
+    if off:
+        row['rolls_touching_reason'] = off         # SPEC30 package 8 (added key)
+    what = _gauge_value_words(ctx, est, raw, off)
     last = _is_last(ctx, p)
     tail = _budget_tail(ctx, ent, budgets.get('gap_open') or next(iter(budgets.values())))
     if not last:
@@ -2010,7 +2120,7 @@ def _fill_thickness(ctx, row, p):
     if c['origin'] == 'entered':
         row['limit_origin'] = 'entered'
     applying = [x for x in classes if x['status'] == 'COMPARED']
-    what_c = _gauge_value_words(ctx, est, vals)
+    what_c = _gauge_value_words(ctx, est, vals, off)
     lim = (f'at most {q(c["limit_fraction"], "fraction")}'
            + ('' if c['kind'] == 'relative' else
               f' ({q(c["plus_minus"], "m")} on {q(p["src"]["exit_thickness_m"], "m")})'))
@@ -2040,13 +2150,15 @@ def _measurement_noise(ctx, row, p):
                                  doubled=ctx.doubled == 'yes')
 
 
-def _gauge_value_words(ctx, est, vals):
+def _gauge_value_words(ctx, est, vals, other_why=None):
     names = _estimate_names(ctx)
     if len(est) == 1:
         e = est[0]
+        # SPEC30 package 8: with an off-centre strip the words say why the other is missing
+        why = 'the other response is not available' if other_why is None else other_why
         both = (' (the work rolls do not touch outside the strip on this pass or before it, so '
                 'both gauge responses are the same)' if e.get('same_for_both') else
-                ' (' + names[e['estimate']] + '; the other response is not available)'
+                ' (' + names[e['estimate']] + '; ' + why + ')'
                 if len([x for x in STATUS_ESTIMATES if x in vals]) < 2 else '')
         s = (f'{q(e["value"], "fraction")} of the gauge if every stated disturbance acts at once '
              f'in the worst direction ({q(e["rss"], "fraction")} if they are independent){both}')
@@ -3628,6 +3740,9 @@ def _pass_row(ctx, reg, p, doubled):
             _EVERY_FILLERS[cid](ctx, row, p)
         else:
             _not_assessable(row, 'the tool has no value for this class on this pass')
+        if (cid in ONE_SIDED_IDS or t in ('NEW_GAUGE', 'NEW_FLAT_I', 'FLAT_OTHER')) and \
+                row['status'] not in ('CASE_PASS_ONLY',):
+            _one_sided(ctx, row, p)               # SPEC30 package 8
     except bproc.SECTION_ERRORS as exc:
         _not_assessable(row, 'the row could not be formed', bproc.failed(cid, exc)['error'])
     if ctx.model_ranges[p['label']]['status'] == MODEL_RANGE[1]:
@@ -3912,6 +4027,9 @@ def section(case, result, gauge_forces=None, back_out=None):
            'recipe': recipe_block(case, result, passes, checked, out_passes, along_coil, ctx)}
     if waits is not None:
         out['between_passes'] = waits             # SPEC30 package 6 (added key, waits only)
+    fl_block = full_length_block(ctx, out_passes)
+    if fl_block is not None:
+        out['full_length'] = fl_block             # SPEC30 package 8 (added key)
     if doubled == 'yes' and passes:
         # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
         # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
