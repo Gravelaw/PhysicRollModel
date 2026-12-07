@@ -6013,6 +6013,37 @@ def validate_coil_thermal(ct, coil_winding):
     return out
 
 
+def coil_cooling_fractions(case, h, times_s, gap_m):
+    """The coil cooling of ``coil_temperature_section`` for a coil wound at gauge ``h`` with the
+    lap gap ``gap_m`` (SPEC30 package 6: the ONE call, shared with ``between_passes``): the gap
+    conductivity and its basis, the radial and axial conductivities, the heat capacity per
+    volume and ``wound_roll.coil_cooling`` after each of ``times_s`` (fractions of the excess
+    over the surroundings), with the case's coil radii, width and coil cooling inputs."""
+    from . import wound_roll as wr
+    from . import bite_tribology as bt
+    w = case['width_model']
+    ct, coil, gap = w['coil_thermal'], w['coil'], gap_m
+    if ct['gap_medium'] == 'oil':
+        trib = case.get('tribology') or {}
+        lub = trib.get('lubricant') or {}
+        k_g = (lub.get('conductivity_w_mk') if lub.get('conductivity_w_mk') is not None
+               else bt.DEFAULT_OIL_CONDUCTIVITY_W_MK)
+        kg_basis = ('tribology.lubricant.conductivity_w_mk' if lub.get('conductivity_w_mk')
+                    is not None else 'default oil conductivity 0.13 W/mK [M]')
+    else:
+        k_g, kg_basis = wr.AIR_CONDUCTIVITY_W_MK, 'air 0.026 W/mK [M]'
+    ks = ct['strip_conductivity_w_mk']
+    kr = wr.radial_conductivity_w_mk(h, gap, ks, k_g)
+    kz = wr.axial_conductivity_w_mk(h, gap, ks)
+    rc = bt.ALUMINIUM_VOLUMETRIC_HEAT_CAPACITY_J_M3K * h / (h + gap)
+    cool = wr.coil_cooling(inner_radius_m=coil['inner_radius_m'],
+                           outer_radius_m=coil['outer_radius_m'], width_m=case['pass']['width_m'],
+                           surface_htc_w_m2k=ct['surface_htc_w_m2k'], k_radial_w_mk=kr,
+                           k_axial_w_mk=kz, rho_c_j_m3k=rc, hold_times_s=times_s)
+    return {'k_gap_w_mk': k_g, 'k_gap_basis': kg_basis, 'k_radial_w_mk': kr,
+            'k_axial_w_mk': kz, 'rho_c_j_m3k': rc, 'cooling': cool}
+
+
 def coil_temperature_section(case, result):
     """SPEC19 package 11: cooling of the coil from the winding temperature (an upper bound),
     against the published coil limits; never evidence. Called after thermal_check."""
@@ -6046,23 +6077,10 @@ def coil_temperature_section(case, result):
                         ' (its entrained-film bound)'))
         if not gap:
             return not_assessable('no interlayer gap: width.coil_winding did not run with air')
-    if ct['gap_medium'] == 'oil':
-        trib = case.get('tribology') or {}
-        lub = trib.get('lubricant') or {}
-        k_g = (lub.get('conductivity_w_mk') if lub.get('conductivity_w_mk') is not None
-               else bt.DEFAULT_OIL_CONDUCTIVITY_W_MK)
-        kg_basis = ('tribology.lubricant.conductivity_w_mk' if lub.get('conductivity_w_mk')
-                    is not None else 'default oil conductivity 0.13 W/mK [M]')
-    else:
-        k_g, kg_basis = wr.AIR_CONDUCTIVITY_W_MK, 'air 0.026 W/mK [M]'
+    cf = coil_cooling_fractions(case, h, ct['hold_times_s'], gap)
+    k_g, kg_basis, kr, kz, rc, cool = (cf[k] for k in (
+        'k_gap_w_mk', 'k_gap_basis', 'k_radial_w_mk', 'k_axial_w_mk', 'rho_c_j_m3k', 'cooling'))
     ks = ct['strip_conductivity_w_mk']
-    kr = wr.radial_conductivity_w_mk(h, gap, ks, k_g)
-    kz = wr.axial_conductivity_w_mk(h, gap, ks)
-    rc = bt.ALUMINIUM_VOLUMETRIC_HEAT_CAPACITY_J_M3K * h / (h + gap)
-    cool = wr.coil_cooling(inner_radius_m=coil['inner_radius_m'],
-                           outer_radius_m=coil['outer_radius_m'], width_m=case['pass']['width_m'],
-                           surface_htc_w_m2k=ct['surface_htc_w_m2k'], k_radial_w_mk=kr,
-                           k_axial_w_mk=kz, rho_c_j_m3k=rc, hold_times_s=ct['hold_times_s'])
     ta = ct['ambient_temperature_k']
 
     def temp(theta):

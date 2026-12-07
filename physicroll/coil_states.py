@@ -996,6 +996,20 @@ def _sentences(o, name, film):
     return out
 
 
+def _with_waits(st, ctx, label):
+    """SPEC30 package 6 (added keys, only for a pass that enters after a wait entered in
+    ``setup_check.between_passes``): each state's strip exit temperature shifted by the pass's
+    offset (the rise does not read the entry temperature)."""
+    off = (getattr(ctx, 'temperature_offset_k', None) or {}).get(label)
+    if off is None or st.get('status') != 'COMPUTED':
+        return
+    st['entry_temperature_offset_k'] = off
+    for rows in st['states'].values():
+        for x in rows:
+            if x.get('strip_exit_temperature_k') is not None:
+                x['strip_exit_temperature_with_waits_k'] = x['strip_exit_temperature_k'] + off
+
+
 # ============================================================================== block
 def add_to_block(block, case, checked, ctx):
     """Add ``speed_states`` beside ``timeline`` to every pass of the along-coil block (in
@@ -1033,6 +1047,7 @@ def add_to_block(block, case, checked, ctx):
                               f'computed: {why}.')
                 else:
                     st = pass_states(case, p, base, sc._level_words(ctx, p), u_th, u_run, film)
+                    _with_waits(st, ctx, lab)
         except bproc.SECTION_ERRORS as exc:
             st = dict(bproc.failed(f'{cc.WHERE} speed states of {name}', exc), sentences=[],
                       sentence='')

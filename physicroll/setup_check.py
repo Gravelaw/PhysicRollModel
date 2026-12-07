@@ -62,6 +62,7 @@ from . import band_roll_stack as brs
 from . import band_products as bpr
 from . import band_signatures as bsig
 from . import band_width as bw
+from . import between_passes
 from . import recipe_rules
 from . import reject_register as rr
 from . import setup_targets as stg
@@ -71,7 +72,8 @@ from . import thin_gauge
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
-        'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs')
+        'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs',
+        'between_passes')       # SPEC30 package 6 (kept only when entered, R3)
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -228,6 +230,11 @@ def validate(section, case):
     # SPEC29 package 14: the inputs of the doubled-pass rules, kept only when entered (R3)
     if section.get('doubled_inputs') is not None:
         out['doubled_inputs'] = thin_gauge.validate_doubled_inputs(section['doubled_inputs'])
+    # SPEC30 package 6: the waits between the passes, kept only when entered (R3)
+    if section.get('between_passes') is not None:
+        out['between_passes'] = between_passes.validate(
+            section['between_passes'], _route_label_list(out['route_labels'],
+                                                         case.get('schedule') or []))
     return out
 
 
@@ -526,6 +533,9 @@ class _Ctx:
         self.not_carried = {}
         self.per_pass = 'all'
         self.case_scope = 'case_pass_only'
+        # SPEC30 package 6: {label: K} added to every strip temperature of a pass that enters
+        # after a wait (setup_check.between_passes); empty without waits
+        self.temperature_offset_k = {}
 
 
 # ---- mill limits
@@ -758,7 +768,7 @@ def _fill_softening(ctx, row, p):
     if t is None or t.get('value') is None:
         return _not_assessable(row, 'no strip exit temperature was computed for this pass',
                                (t or {}).get('note') or '')
-    v = t['value'] + 273.15
+    v = _with_waits(ctx, row, p, t['value'] + 273.15)
     if tc.get('product_id') not in (None, ctx.product_id) and t.get('published_high') is not None:
         row.update(value=v, value_unit='K')
         return _not_assessable(row, _OTHER_PRODUCT)
@@ -795,6 +805,19 @@ def _fill_softening(ctx, row, p):
     return row
 
 
+def _with_waits(ctx, row, p, v):
+    """SPEC30 package 6: a strip temperature of pass ``p`` with the waits entered: the value
+    at the entered entry temperature plus the pass's offset (``between_passes``; the rise of a
+    pass does not read its entry temperature). The row keeps the value without the waits
+    (added keys, only for a pass that enters after a wait)."""
+    off = ctx.temperature_offset_k.get(p['label'])
+    if off is None:
+        return v
+    row['value_at_entered_entry_k'] = v
+    row['entry_temperature_offset_k'] = off
+    return v + off
+
+
 def _fill_fire(ctx, row, p):
     why = thin_not_used(ctx, p)
     if why:          # SPEC29 package 11 (ruling B): shown, not used
@@ -806,7 +829,7 @@ def _fill_fire(ctx, row, p):
         t = _by_label((tc or {}).get('strip_exit_temperatures') if isinstance(tc, dict)
                       else None, p)
         if t is not None and t.get('value') is not None:
-            row.update(value=t['value'] + 273.15, value_unit='K')
+            row.update(value=_with_waits(ctx, row, p, t['value'] + 273.15), value_unit='K')
         row.update(status='LIMIT_NOT_ENTERED', _why='no oil flash point entered')
         row['limit_source'] = _source('the oil flash point entered', (), 'entered', '')
         return row
@@ -814,10 +837,15 @@ def _fill_fire(ctx, row, p):
                and _by_label([x], p) is not None), None)
     if fr is None:
         return _not_assessable(row, 'no strip exit temperature was compared for this pass')
-    m, f, fs, _ = margin_of(fr['value_k'], fr['limit_k'], 'maximum')
-    row.update(value=fr['value_k'], value_unit='K', limit=fr['limit_k'], limit_kind='maximum',
+    v = _with_waits(ctx, row, p, fr['value_k'])
+    m, f, fs, _ = margin_of(v, fr['limit_k'], 'maximum')
+    # the verdict of thermal_check.fire_limits (a value at the flash point counts as reached),
+    # recomputed only for a pass that enters after a wait
+    below = (fr['verdict'] == 'BELOW_LIMIT' if p['label'] not in ctx.temperature_offset_k
+             else v < fr['limit_k'])
+    row.update(value=v, value_unit='K', limit=fr['limit_k'], limit_kind='maximum',
                limit_unit='K', margin=m, margin_fraction=f, margin_fraction_status=fs,
-               status='WITHIN_LIMIT' if fr['verdict'] == 'BELOW_LIMIT' else 'OUTSIDE_LIMIT',
+               status='WITHIN_LIMIT' if below else 'OUTSIDE_LIMIT',
                limit_source=_source('the oil flash point entered', (), 'entered',
                                     'a value at the flash point counts as reached'))
     return row
@@ -2634,6 +2662,13 @@ SUB_STATE_SENTENCE = (
     'the same for every pass; inputs entered for the pass under study alone (shape inputs, '
     'incoming crown and ridges, a measured strip temperature, an entered bite heat or sideways '
     'stress) are not carried to the other passes.')
+# SPEC30 package 6: in the output only with waits entered (setup_check.between_passes)
+SUB_STATE_ENTRY_WITH_WAITS = (
+    'the strip entry temperature: the entered value for the first pass and passes with no wait, '
+    'else the chained value (Between the passes)')
+SUB_STATE_WAITS_SENTENCE = (
+    'With the waits you entered, a pass after a wait enters at the coil temperature of Between '
+    'the passes: its strip temperatures in the table are shifted by that difference.')
 # what the case-pass rows read from a state (pruned: long lists are dropped)
 SUB_READ_PATHS = (('bite',), ('width', 'status'), ('width', 'failures'),
                   ('width', 'roll_stack'), ('width', 'thermal_steady'),
@@ -3615,6 +3650,7 @@ def _sub_ctx(ctx, p):
     sub.doubled_from = getattr(ctx, 'doubled_from', None)
     sub.model_ranges = ctx.model_ranges
     sub.not_carried = {x['input']: x['what'] for x in _not_carried(ctx.case)}
+    sub.temperature_offset_k = ctx.temperature_offset_k
     return sub
 
 
@@ -3751,6 +3787,15 @@ def section(case, result, gauge_forces=None, back_out=None):
     ctx.model_ranges = {p['label']: model_range(ctx, p) for p in passes}
     ctx.per_pass = sc['per_pass']
     ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
+    # SPEC30 package 6: the waits between the passes, before the rows (only when entered); the
+    # table checks the recipe's proposal: the waits apply to the route you entered (O12)
+    waits = None
+    if sc.get('between_passes') is not None:
+        from . import recipe_search
+        proposal = bool(((sc.get('recipe') or {}).get(recipe_search.PRE_KEY) or {})
+                        .get('checked'))
+        waits = between_passes.block(case, result, passes, ctx.last_label, proposal)
+        ctx.temperature_offset_k = between_passes.offsets(waits)
     # SPEC26 package 2: the friction of each checked pass and where it came from
     ctx.route_friction = route_friction_rows(result, case)
     ctx.fs_rows = {}
@@ -3826,7 +3871,7 @@ def section(case, result, gauge_forces=None, back_out=None):
     sentences.append(NOT_A_VERDICT)
     engine = _engine_block(ctx, case)
     if engine['computed_labels'] or engine['failed_labels']:
-        sentences.append(SUB_STATE_SENTENCE)
+        sentences.append(engine['sentence'])
     case_label = next((p['label'] for p in passes if p['is_case_pass']), None)
     rt = {'labels': [p['label'] for p in passes], 'left_out': left,
           'case_pass_label': case_label,
@@ -3865,6 +3910,8 @@ def section(case, result, gauge_forces=None, back_out=None):
            # SPEC27 package 2: the recipe, last and in its own guard (L6); package 3: with the
            # rows of the check, for the check of a proposed route
            'recipe': recipe_block(case, result, passes, checked, out_passes, along_coil, ctx)}
+    if waits is not None:
+        out['between_passes'] = waits             # SPEC30 package 6 (added key, waits only)
     if doubled == 'yes' and passes:
         # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
         # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
@@ -4127,6 +4174,8 @@ def rows_from_states(mctx, items):
         pc.gauge, pc.gauge_by_label = gauge, by_label
         pc.gauge_forces = (lambda st=state: st.get('setup_gauge_forces'))
         pc.loops, pc.flat_passes, pc.flat_classes = {}, [], None
+        # SPEC30 package 6: the re-solved states carry the same waits as the table
+        pc.temperature_offset_k = getattr(mctx, 'temperature_offset_k', {})
         out[sp['label']] = {r['id']: _pass_row(pc, r, sp, mctx.doubled)
                             for r in mctx.per_pass_reg}
     for e in gauge['passes']:
@@ -4162,14 +4211,16 @@ def _engine_block(ctx, case):
     for p in ctx.checked:
         e = ctx.states[p['label']]
         passes.append({k: v for k, v in e.items() if not k.startswith('_')})
+    waits = ctx.sc.get('between_passes') is not None
     return {'per_pass': ctx.per_pass, 'path': SUB_PATH,
             'passes': passes,
             'computed_labels': [e['label'] for e in passes if e['status'] == 'COMPUTED'],
             'failed_labels': [e['label'] for e in passes if e['status'] == 'FAILED'],
             'from_the_pass': list(SUB_STATE_FROM_THE_PASS),
-            'from_the_case': list(SUB_STATE_FROM_THE_CASE),
+            'from_the_case': list(SUB_STATE_FROM_THE_CASE) + (
+                [SUB_STATE_ENTRY_WITH_WAITS] if waits else []),
             'not_carried_to_other_passes': _not_carried(case),
-            'sentence': SUB_STATE_SENTENCE}
+            'sentence': SUB_STATE_SENTENCE + (' ' + SUB_STATE_WAITS_SENTENCE if waits else '')}
 
 
 def all_sentences(sec):

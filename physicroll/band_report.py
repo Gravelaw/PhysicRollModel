@@ -5100,10 +5100,45 @@ def _setup_check_block(r):
                + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sc.get('limitations') or []])
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
+    out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
     out.append(_doubled_pass_part(sc.get('doubled_pass')))
     return ''.join(out) + '</section>'
+
+
+def _between_passes_part(b):
+    """SPEC30 package 6: "Between the passes" ('' when no wait is entered): a table of the
+    route's passes with the wait, the entry and exit temperature and where the entry comes from,
+    the published limit lines of a battery product, the sentences. Read from the result."""
+    if not isinstance(b, dict):
+        return ''
+    from . import between_passes as bpw
+    head = '<details class="acd"><summary>Between the passes</summary>'
+    if b.get('status') == 'FAILED':
+        return head + _state_p('Between the passes: ' + str(b.get('error'))) + '</details>'
+
+    def t(k):
+        return '-' if k is None else bpw.temperature_words(k)
+    rows = [[_e(e['pass_name']),
+             _e('-' if e.get('wait_s') is None else bpw.wait_words(e['wait_s'])),
+             _e(t(e.get('entry_temperature_k'))),
+             _e(t(e.get('entry_temperature_hottest_k')) if e.get('source') == 'chain' else '-'),
+             _e(t(e.get('exit_temperature_k'))),
+             _e('after the wait' if e.get('source') == 'chain' else 'entered')]
+            for e in b.get('passes') or []]
+    lim = [[_e(x['quantity']), _e(t(x.get('value_k'))), _e(t(x['limit_k'])),
+            _e({'ABOVE': 'above', 'WITHIN': 'within'}.get(x['verdict'], 'not computed')),
+            _e(' '.join(x.get('source') or []))] for x in b.get('limits') or []]
+    return (head
+            + (_table(('pass', 'wait before it', 'enters at (coil mean)', 'hottest point',
+                       'leaves at', 'entry from'), rows, 'wrapall') if rows else '')
+            + (_table(('published limit, final pass', 'value', 'limit', 'status', 'source'),
+                      lim, 'wrapall') if lim else '')
+            + _ul([_e(x) for x in b.get('sentences') or []])
+            + (f'<p class="prov">Waits from: {_e(b["provenance"])}.</p>'
+               if b.get('provenance') else '')
+            + '</details>')
 
 
 def _doubled_estimate_line(e):

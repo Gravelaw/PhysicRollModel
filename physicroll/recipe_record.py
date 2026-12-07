@@ -2158,6 +2158,10 @@ def record(case, result, checked, out_passes, along_coil, rc, search=None, ctx=N
            'no_model_cells': {k: dict(v) for k, v in NO_MODEL_CELLS.items()},
            'sentences': record_sentences(passes, states, ac),
            'statement': STATEMENT, 'out_of_scope': list(OUT_OF_SCOPE)}
+    if search is not None and (case.get('setup_check') or {}).get('between_passes') is not None:
+        # SPEC30 package 6 (added key, O12): the proposal is not chained
+        from . import between_passes
+        rec['waits_words'] = between_passes.PROPOSAL_WORDS
     return passes, states, rec
 
 
