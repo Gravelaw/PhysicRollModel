@@ -16,23 +16,24 @@ Python package `physicroll`, standard library only.
 
 ## What it looks like
 
-![Result page of the guided app: the headline "What you entered fits best with: Blocked or weak coolant nozzle", the quick-run line, the links to what you added, the trust level Low with "Why not higher?" in two columns under it, and the top three bars of the shortlist](docs/images/band-app/result-shortlist.png)
+![Result page of the guided app: the headline "What you entered fits best with: Blocked or weak coolant nozzle", the quick-run line, the links to what you added, the trust level Low with "Why not higher?" in two columns under it, and the shortlist with its closed "Table tools" and its top bars](docs/images/band-app/result-shortlist.png)
 
 Finding causes, the result: the cause that fits best, the trust level and why it is not higher,
 and the start of the shortlist.
 
-![Input step "Where across the width are the bands?": the row of coolant nozzles above the work roll and the strip, two bands drawn at 473 mm and 838 mm from the strip edge, the same positions in typed fields, and "Add band"](docs/images/band-app/step-bands-and-nozzles.png)
+![Input step "Where across the width are the bands?": the row of coolant nozzles above the work roll and the strip, two numbered bands drawn at 473 mm and 838 mm from the strip edge, the same positions in typed fields, and "Add band"](docs/images/band-app/step-bands-and-nozzles.png)
 
 Placing the bands: drawn on the strip or typed in millimetres; the coolant nozzles above it, the
 rolling direction marked.
 
-![Add-on result card "Can the mill do these passes?": for each pass of the route, a bar of the room left to (or past) the force, drive power, roll speed, unwind and rewind reel tension and screw load limits of the mill's data sheet; 9 of 41 checked values lie outside](docs/images/band-app/card-mill-limits.png)
+![Add-on result card "Can the mill do these passes?": for each pass of the route, a bar of the room left to (or past) the force, drive power, roll speed, unwind and rewind reel tension and screw load limits of the mill's data sheet, a dash where a value is not checked; 9 of 41 checked values lie outside; "Table tools" above the grid](docs/images/band-app/card-mill-limits.png)
 
 An add-on card: every pass checked against the limits of the mill's data sheet.
 
-![Set-up check result for Li-ion cathode current-collector foil: the statement that it is a margin from a screening model, not a verdict; the headline "F2 (30 → 18 µm): thickness 3.76 to 6.64 % against at most 3 %: outside"; the closest limit on each checked pass S1 to F2; and the start of the table with one button per pass](docs/images/band-app/setup-check-result.png)
+![Set-up check result for Li-ion cathode current-collector foil: the statement that it is a margin from a screening model, not a verdict; the headline "F2 (30 → 18 µm): thickness 3.76 to 6.64 % against at most 3 %: outside"; the closest limit on each checked pass S1 to F2; and the card "How close each limit is" with the choice Pass by pass, The whole route or Both, and the start of the whole-route table with one column per pass](docs/images/band-app/setup-check-result.png)
 
-Checking a set-up: the closest limit on each pass, then the table pass by pass.
+Checking a set-up: the closest limit on each pass, then every check against every pass of the
+route (shown pass by pass, as the whole route, or both).
 
 ![Card "Along the coil": six rows (the coil, the roll gap at lower speed, the reels, the main drive, crown and bending, the tail), each with its status, the box on the two friction assumptions, and the exit speed against time for the whole coil with its start and end magnified](docs/images/band-app/along-the-coil.png)
 
@@ -51,13 +52,15 @@ python -m physicroll.band_app --runs-dir band-app-runs
 Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS) or
 `start-band-app.sh` (Linux). The page opens in your browser and runs on this computer only.
 
-On Windows 10 or 11 the app can also be installed without Python: the installer
-`band-screening-setup-<version>.exe` is built by the workflow "Windows app" (kept as the workflow
-artifact `band-screening-setup-<version>-<commit>`, or `band-screening-setup-<version>` for a
-release tag). It installs for the current user only (no administrator), starts from the Start
-menu "Band Screening", keeps the runs in `%LOCALAPPDATA%\Band Screening\runs` (an update or an
-uninstall keeps them) and has "Quit the app" in its top bar. It is not signed yet, so Windows
-may warn before it runs; the [guide](docs/band-app.md#installing-on-windows) says what to do.
+On Windows 10 or 11 (64-bit) the app can also be installed as a program, without Python. The
+installer `band-screening-setup-<version>.exe` installs for the current user only (no
+administrator), starts from the Start menu "Band Screening", keeps the runs in
+`%LOCALAPPDATA%\Band Screening\runs` (an update or an uninstall keeps them) and has "Quit the
+app" in its top bar. In the pilot it is not signed, so Windows may warn before it runs; the
+[guide](docs/band-app.md#installing-on-windows) says what to do. No release has been made yet:
+the installer is the artifact `band-screening-setup-<version>-<commit>` of the job "Windows
+frozen app, installer and smoke test" in the workflow "Windows app" (GitHub, Actions; kept for
+90 days).
 
 - The first screen asks "What do you want to solve?": find causes of bands or marks, or check
   a set-up (the product, the passes and the mill, pass by pass against the product's published
@@ -77,6 +80,12 @@ may warn before it runs; the [guide](docs/band-app.md#installing-on-windows) say
 - "Your mill" has optional groups for what else the plant has (a flatness roll, a thickness gauge,
   the mill's data sheet, roll drawings, pass records and others; fourteen groups). Each adds a
   result card.
+- A data sheet takes the questions to the shopfloor: download it as an Excel file, a JSON file
+  or a page to print, with what each value means, its unit and the value used if it stays empty;
+  fill it in at the mill and upload it, and the app shows what it read before it changes anything.
+- The results are interactive: tables can be sorted, filtered, copied and saved as CSV; every
+  chart gives exact values on pointing or by keyboard, can hide lines and zoom in time, and can
+  be saved as a picture or its points.
 
 The [band app guide](docs/band-app.md) covers the steps, each result block, the trust rule and
 where runs are kept.

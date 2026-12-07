@@ -13,7 +13,7 @@ trust level is never higher than "fair".
 ## Contents
 
 1. [Starting it](#1-starting-it)
-2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor))
+2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law))
 3. [Running](#3-running)
 4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
@@ -31,6 +31,13 @@ no Python is needed. Otherwise you need Python 3.10 or newer. Nothing else is in
 uses only the Python standard library and opens in the web browser you already have.
 
 ### Installing on Windows
+
+**Where to get the installer.** No release of the app has been made yet. During the pilot the
+installer is built on GitHub by the workflow "Windows app" (its job "Windows frozen app,
+installer and smoke test") on every change to the app. Open a finished run of that workflow
+under "Actions" and download the artifact `band-screening-setup-<version>-<commit>`; it is kept
+for 90 days. The download is a zip file with the installer in it. A release build (started by a version tag)
+makes the same installer, named `band-screening-setup-<version>.exe`, and keeps it the same way.
 
 **Install (Windows 10 or 11).** Run `band-screening-setup-<version>.exe`. It installs for you
 only and does not ask for an administrator. While the installer is not signed, Windows may show
@@ -354,9 +361,9 @@ and a backup-roll change did; and whether the marks are on one face or both.
     grinding", and the question says so when they are missing);
   - **The coil: build-up, stack press test, ironing roll, cooling, product rules** (18): how stiff a stack of
     your foil is (a press test: one stiffness, a fraction of the foil's own stiffness, or two
-    numbers of a stiffening law). This has **no preset value**: no measured value for oily
-    aluminium foil was found, the question says what to measure, and the coil is not computed lane
-    by lane without it; the core stiffness, the winding taper, the ironing roll's load and friction,
+    numbers of a stiffening law). This has **no preset value**: the question says what to measure,
+    and it offers the one published law for 13 µm foil by name (section 2.5); the coil is not
+    computed lane by lane without an answer; the core stiffness, the winding taper, the ironing roll's load and friction,
     and how the coil cools (surface heat transfer, hall temperature, conductivity, what fills the
     gap between laps and how wide it is); and the product rules: the coil temperature after
     rolling and how long it stays there, the pinhole standard and grade on the order (without
@@ -503,6 +510,11 @@ The two links sit on the first step of each way in ("What do you see?" when you 
   A note above the step says how many values were filled in and lists each value that needs a
   look with **Go to the question**.
 
+![The window "What the data sheet holds" after a filled workbook was chosen: "5 values read, 1 needs a look, 1 not used. 132 left empty.", the name of the case, the strip width "1,500" under "Need a look, not applied" because it could be 1.500 or 1500, a band width under "Not used" because it belongs to the other way in, the closed list "Will be filled in (3)", and the buttons Cancel and Apply](images/band-app/data-sheet-review.png)
+
+The review of a filled data sheet on the worked example "checking the battery-foil route": nothing
+is changed before **Apply**.
+
 What is read: rows are matched by their id, never by their place, so moved rows, added columns,
 blank rows, notes and other sheets do no harm. A number typed as text is read; "0,03" (one comma,
 no point) is read as 0.03; "1,500" could be one and a half or fifteen hundred and needs a look; a
@@ -515,7 +527,8 @@ spreadsheet turned into a date needs a look.
 
 ### 2.5 Spray headers with blocks, typical headers, the coil stack law
 
-SPEC29 package 19 (register L-APP-30). No new question.
+These are fields and links on questions that were already there; no question was added
+(register L-APP-30).
 
 - **A header whose nozzles are not all the same distance apart** is entered under "Rows of the
   spray header per work roll" (in the add-on group of the sprays) as one row (its share 100 %)
@@ -899,8 +912,8 @@ With no tool used, every table reads as it always has. What each table offers:
   in each cell); a state pinned by its column head (its column marked; **Copy** then copies that
   state for the recipe sheet, else the whole table, tab separated). Its header stays in sight
   while you scroll.
-- **The tables of "Along the coil"**: one friction end only, CSV. Each row carries the id of its
-  point, so a later version can mark it in the chart.
+- **The tables of "Along the coil"**: one friction end only, CSV. Pointing at a row (or moving the
+  keyboard focus into it) marks its point in the chart, and pointing at a point marks its row.
 - **How far each setting can go**: "Least room first" (the room each window leaves as a share of
   the range searched), the settings whose window ends inside the range, one friction end.
 - **What moves the closest limits**: the most room gained or lost first, one setting only.
@@ -1206,6 +1219,15 @@ act on it. You can still delete a folder by hand while the app is stopped.
   answer): press "Try again", or wait until the bar says the app answers again.
 - **No worked examples are offered.** The app was started from an installed wheel; the examples
   come with the source folder (`scenarios/`).
+- **"Charts could not be drawn: the chart library is missing. Reinstall the app."** The file of
+  the chart library that comes with the app is missing or damaged. Every chart then shows its
+  values as a list in its place, so nothing is lost (section 4.2). Install the app again (the
+  installed app), or take a fresh copy of the source folder or the wheel. Your runs are not
+  touched.
+- **"This result cannot be shown on this page."** The run was stored by another version of the
+  app, and this version cannot read its picture page (register L-APP-21). The page offers the
+  full engineering report, the result and the case file of that run. Open the run in the version
+  that made it, or open its case file under "Start from" and run it again.
 - **A run takes long.** Detailed runs can take a few minutes; use the quick run first. A run that
   has started cannot be stopped from the page: the engine runs inside the app, partly in helper
   processes, and has no safe point at which it could be ended without leaving those processes
@@ -1316,8 +1338,8 @@ result has no whole-route table (made by an older version) opens pass by pass, w
   as columns, each column head with the pass's gauges and its counts; each cell the status mark
   and the margin bar of that check on that pass (its tooltip is the row's; the cells are one Tab
   stop, the arrow keys go from cell to cell); a dash where the pass has no such check. Select a
-  column head to pin that pass: its column is marked, its tab opens below, and later versions mark
-  it in the charts; "Unpin" or Escape clears it. Choosing a pass tab pins that pass too. With
+  column head to pin that pass: its column is marked, its tab opens below, and the pass is marked
+  in every chart that shows passes (section 4.2); "Unpin" or Escape clears it. Choosing a pass tab pins that pass too. With
   "The whole route" alone, the pinned pass's rows open in a fold under the table, followed by the
   route's own rows. On a phone the whole route is one block per check with the passes as a row
   of marks; a mark opens that pass's line.
@@ -1632,7 +1654,8 @@ value is synthetic. A quick run took about 102 s through the app (development ma
 
 ### 11.9 Thin gauges and the doubled pass
 
-SPEC29 package 18 (register L-APP-29). Nothing new is asked: the kind of last pass is the
+What the result shows for thin gauges and for a doubled last pass (register L-APP-29). Nothing
+new is asked: the kind of last pass is the
 question **Is the thinnest pass rolled doubled (two sheets in one roll gap)?** under "What are you
 rolling?" (More details, Material); its help says that a doubled pass is estimated as one strip of
 twice the gauge and that gauges are per sheet.
@@ -1685,6 +1708,11 @@ proposal as an estimate, with where the gauge before doubling comes from (your r
 50 % rule or the reduction you entered); the fold **Pinholes at the product gauge** says where a
 standard sets no number ("by agreement between supplier and customer") and holds the particle
 context of the pinhole rule, marked **Context, not used by the rule**.
+
+![Card "The doubled pass, estimated as one strip of twice the gauge": the pass 2 × 9 → 2 × 4.5 µm per sheet as one strip of 18 → 9 µm, the box "Not the headline and not counted ... Every number here is an estimate.", the estimated roll force per width marked not credible, the gauge floor, the force against the printed records, a table of the estimated roll force, torque and roll power against the entered limits, and the closed folds of published practice, the per-sheet rows and what the estimate leaves out](images/band-app/doubled-pass.png)
+
+The card of a doubled last pass. No worked example has one: the picture shows a result the engine
+made from one of its own test cases (`tests/fixtures/thin/`), not a plant case.
 
 **How far to trust this** gains, where the result has it, the fold **Your spray cooling strength
 against published values**: the basis of your coefficient first, then each published band on its

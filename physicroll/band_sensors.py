@@ -2,9 +2,14 @@
 
 Status: ``SCREENING_RESULT_NOT_PLANT_VALIDATED``. Integration layer in the style of
 ``band_thermal.py``: it reads the case and finished result sections and never changes them;
-no hypothesis reads it (evidence-neutral). It builds the MEASUREMENT operator only. There is no
-flatness controller (actuator fitting, valve logic; gap G5, Phase 2): the tool does not predict
-what a control would have done with these readings.
+no hypothesis reads it (evidence-neutral). It builds the MEASUREMENT operator only and holds no
+flatness controller: this section does not predict what a control would have done with these
+readings. A spray-zone loop with the tool's own control law exists as a separate opt-in section
+(``flatness_control.py``, ``band_width.flatness_control_section``, ``width.flatness_control``;
+gap G5, SPEC19 packages 3 and 4); see ``NO_CONTROLLER``. The module also validates and reads the
+thickness gauge (``thickness_gauge_section``: what a gauge with a spot and a time constant keeps
+of each mark pitch; since SPEC29 package 15 the gauge's own noise, ``noise_m``, which only the
+set-up check reads) and the pass records (``validate_pass_records``).
 
 Zone geometry. ``edge_zone_count_per_side`` zones of ``edge_zone_width_m`` at each end, the
 rest ``zone_width_m``; edges ``e_0 = centre - sum(widths)/2``, ``e_{j+1} = e_j + w_j``. Zone
@@ -33,7 +38,7 @@ on rotors; spreading to neighbours; a band narrower than a zone is diluted; a ti
 loose pocket in one zone are missed. The vendor accuracy figure (0.5 I-units typical, SS-S29 VP)
 is never used as a default threshold.
 
-NOT modelled: roll wrap, measurement noise, calibration, temperature compensation, dynamics and
+NOT modelled for the shapemeter: roll wrap, measurement noise, calibration, temperature compensation, dynamics and
 filters, the evolution of the stress between bite and shapemeter [SS-S22 EX], the stress relief
 of a buckled band, any vendor edge rule, any controller.
 """

@@ -581,11 +581,14 @@ class HelperTests(unittest.TestCase):
         names = sorted(p.stem for pat in ('test_band_*.py', 'test_setup_*.py',
                                           'test_reject_*.py', 'test_coil_*.py',
                                           'test_along_coil*.py',       # SPEC25 R.3
-                                          'test_recipe_*.py')          # SPEC27 E.5
+                                          'test_recipe_*.py',          # SPEC27 E.5
+                                          'test_thin_*.py', 'test_spray_layout*.py',
+                                          'test_literature_*.py')      # SPEC29 E.5
                        for p in (ROOT / 'tests').glob(pat))
         self.assertIn('test_setup_check', names)
         self.assertIn('test_coil_course', names)
         self.assertIn('test_recipe_search', names)
+        self.assertIn('test_thin_doubled', names)
         missing = [n for n in names if not re.search(rf'tests\.{n}\b', text)]
         self.assertEqual(missing, [])
 

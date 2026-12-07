@@ -1,6 +1,8 @@
 #!/bin/bash
-# Run the band test modules in six parallel groups plus the smoke script; print one line each.
-# Every tests/test_band_*.py module must be named in a group (the older v1 modules are left to CI).
+# Run the band test modules in seven parallel groups plus the smoke script; print one line each.
+# Every tests/test_band_*, test_setup_*, test_reject_*, test_coil_*, test_along_coil*,
+# test_recipe_*, test_thin_*, test_spray_layout* and test_literature_* module must be named in a
+# group (tests/test_setup_check.py checks it); the older v1 modules are left to CI.
 # Usage (from the repository root): verify_tests.sh [extra test modules...]
 S=/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/vt
 mkdir -p "$S"
@@ -46,7 +48,7 @@ python -m unittest tests.test_band_event_position tests.test_band_material_selec
   tests.test_band_thermal_sensitivity tests.test_mill_dynamics \
   tests.test_band_stack_operating_state tests.test_setup_check tests.test_setup_check_targets \
   tests.test_setup_check_sensitivity tests.test_setup_check_speed tests.test_speed_law tests.test_setup_check_forces tests.test_route_friction_closure > "$S/f.txt" 2>&1 &
-(python -m unittest tests.test_thin_floors tests.test_thin_force_records tests.test_literature_records tests.test_literature_material tests.test_spray_layout tests.test_spray_layout_typical tests.test_literature_stack_law tests.test_thin_roll_gap tests.test_thin_doubled tests.test_thin_below_8 tests.test_thin_doubled_rules tests.test_thin_gauge_noise tests.test_thin_anneal tests.test_literature_spray_band tests.test_literature_wan97 > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
+(python -m unittest tests.test_thin_floors tests.test_thin_force_records tests.test_literature_records tests.test_literature_material tests.test_spray_layout tests.test_spray_layout_typical tests.test_literature_stack_law tests.test_thin_roll_gap tests.test_thin_roll_gap_not_used tests.test_thin_doubled tests.test_thin_below_8 tests.test_thin_doubled_rules tests.test_thin_gauge_noise tests.test_thin_anneal tests.test_literature_spray_band tests.test_literature_wan97 > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
 wait
 for f in a b c d e f; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
 python scripts/smoke.py > "$S/smoke.txt" 2>&1; echo "smoke exit $?"

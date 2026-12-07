@@ -3,8 +3,14 @@
 Status: ``UNVALIDATED_REDUCED_HALF_SPACE_FOIL_BITE``. A REDUCED form of the foil-rolling model
 of Fleck, Johnson, Mear & Zhang (1992) [E1 FT; transcribed in
 docs/research/band-screening-2026-11/phase1-equations.md, sections 1.2-1.8, equation numbers
-below are E1's]. Opt-in: nothing in ``diagnose()`` calls this module (SPEC18 package 2). It
-lives beside the mattress bite (``foil_bite.py``) and takes its cold start from it.
+below are E1's]. Opt-in when it was added (SPEC18 package 2). ``diagnose()`` now calls it
+through ``band_diagnosis._BiteCache``: for every pass with ``model_options.bite_model``
+'half_space', when the sheet model refuses a pass with 'auto_half_space', and, since SPEC29
+package 11, with 'auto' as the fallback for a strip exit below 12 um that both the sheet model
+and the mattress model refuse (``thin_gauge.THIN_FALLBACK_BELOW_M``; flag
+``THIN_PASS_SECOND_FOIL_MODEL_FALLBACK``, register L-THIN-03). The set-up check reaches it
+through ``diagnose()``. It lives beside the mattress bite (``foil_bite.py``) and takes its cold
+start from it.
 Software-verified for internal consistency only (Hertz line contact, Winkler limit, work
 identity, grid behaviour); no plant validation is claimed.
 

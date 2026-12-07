@@ -1752,3 +1752,30 @@ limits grid, the shortlist bars, the marks inside table cells, the strip and mil
 - **The guide:** section 4.2 "Reading a chart"; the picture of the along-coil result retaken.
 - **Not done here, left to the end steps:** the other guide pictures were checked and show no
   chart that changed.
+
+### A11 — End steps E.1 to E.6 and E.8 (2026-12-07)
+
+Done together with the end steps of SPEC29.
+
+- **Full suite as CI runs it** (`python -m unittest discover -s tests -q`, run in nine parts that
+  cover every module once) on Python 3.12 and 3.10: 207 modules, 2808 tests, 1 skip (the opt-in
+  slow benchmark test). Browser suite: 76 tests.
+- **Slow modules.** `test_thin_roll_gap` ran 59 s alone; its class `NotCredibleFallbackNotUsed`
+  moved unchanged to `tests/test_thin_roll_gap_not_used.py` (21 s and 35 s on 3.12; 31 s and 56 s
+  on 3.10). Left as they are, each one class around one long run and older than this brief:
+  `test_transient_t2` (172 s), `test_transient_t2_two_reel` (153 s),
+  `test_route_friction_closure` (71 s).
+- **Stored results.** No SPEC28 commit touches `artifacts/`; all eleven pairs regenerate byte for
+  byte.
+- **`verify_tests.sh`** has seven groups; the helper test now also requires every `test_thin_*`,
+  `test_spray_layout*` and `test_literature_*` module in it.
+- **Register.** Rows L-APP-16 to L-APP-30 were read against the code; none was stale. There is no
+  row L-APP-23: the chart row planned under that number was built as L-APP-28 (A9).
+- **Guide and README.** Where to get the installer during the pilot (the workflow artifact, kept
+  90 days; no release yet); three sentences that promised a later version removed; two
+  troubleshooting entries (missing chart library; a result another version stored); four pictures
+  retaken (`card-mill-limits.png` is 68 px taller, the card grew) and two added
+  (`data-sheet-review.png`, `doubled-pass.png`, the second from a test fixture and said so).
+- **E.7** (the consolidation pass with the owner's notes on controls to drop) is open.
+- **E.8.** The description of a pull request is drafted and kept outside the repository; no pull
+  request is opened without the owner's word.

@@ -1731,3 +1731,21 @@ the engine packages compute. The pinned counts of the cause-finding path (31 / 4
   (`tests/fixtures/thin/`) are made from the engine tests' own fixtures by a script kept beside
   them.
 - **Register:** L-APP-29, L-APP-30.
+
+### A5 — End steps (2026-12-07)
+
+Done together with the end steps of SPEC28 (its amendment A11 has the suite, the slow modules, the
+guide and the pictures).
+
+- **Stored results over the whole brief.** Twelve commits since `c20a3df` touch `artifacts/`:
+  packages 2, 3, 4, 6, 8, 11, 12, 13, 14, 15 and 17, and the wording correction of A4. Compared
+  key by key from the commit before package 1 (`507d333`) to the end: every change is an added
+  key or a grown list except the three recorded exceptions (A1, A2, A4), and the hypotheses are
+  the same in every result. In the survey the 27 older products keep their order and move down
+  two places in three rankings.
+- **Gap study, section 11:** the status word `REFERENCE_ONLY`; rows TF-1 to TF-8 (the thin-foil
+  note's ranks) and L2-1 to L2-8 (the literature build items). Not built: TF-3 (friction for thin
+  passes from a mill log, issue 21). Research steps not done: N.R4, N.R5, N.R7.
+- **Corrected as out of date:** `docs/capabilities.md` (roll stack, buckling, roll kiss, ten
+  demos, the thin fallback and the doubled estimate), register row L-COIL-17 (the 250 to 400 K
+  range of the ambient temperature), the docstrings of `halfspace_bite.py` and `band_sensors.py`.
