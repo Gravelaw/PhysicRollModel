@@ -22,7 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass))
+11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass); 11.10: [Between the passes, a stop, the coil weight and the rolls the strip turns](#1110-between-the-passes-a-stop-the-coil-weight-and-the-rolls-the-strip-turns))
 
 ## 1. Starting it
 
@@ -1769,3 +1769,81 @@ the doubled pass's own inputs (`setup_check.doubled_inputs`: the other sheet's g
 finishing roll's roughness, the number of sheets), the reduction of the doubled pass
 (`setup_check.recipe.doubled_reduction`), the gauge's own noise
 (`measurement.thickness_gauge.noise_m`) and anneal steps (`hardening.anneals`).
+
+### 11.10 Between the passes, a stop, the coil weight and the rolls the strip turns
+
+Register L-APP-32 (SPEC30 package 11). Set-up path only: every new question is in a fold of
+"Your mill" that the cause-finding path never shows, so its counts stay 31, 44 and 225, 29 asked
+first, 14 groups with 140 questions. Every answer is optional; left at "Don't know" the case is
+exactly the one the app made before (checked byte for byte for every starting point and both
+ways in).
+
+**The inputs.**
+
+- **Between the passes** (a fold of its own after "How a coil is run"; its line says how many
+  waits are entered). One table, **How long each coil waits before its next pass**: one row per
+  route pass after the first, the pass written in (not editable), the wait in hours (0 to
+  2777 h; empty: none). Help: "From the production log: from the end of the pass before to the
+  start of this one. Left empty, the pass enters at the strip temperature you entered." What the
+  help leaves to this page: the coil enters its next pass at the temperature the tool's own coil
+  cooling gives after that wait (the coil's mean; the hottest point is shown beside); the coil
+  cooling inputs (how fast the coil surface gives off heat, the temperature where the coil
+  stands, the gap between the laps) are under "The coil"; without them the result says the
+  waits are not used and points to those questions. Published practice for battery foil is at
+  least 10 h of natural cooling before the final pass (an excerpt; the result names it as a
+  reference, never as a rule of the tool). The rows follow the route: change the route and the
+  rows are rebuilt from it, each pass keeping its wait; a wait of a pass the route no longer has
+  is dropped and a note under the question says so. A route of one pass has no row. The first
+  pass always enters at the strip temperature you entered. A proposal of "Propose passes for me"
+  is not chained: the waits apply to your route.
+- **How a coil is run** gains three things. "How warm the rolls are at the start" has a third
+  choice, **After a stop (the rolls stood for a while)**; with it, **How long the mill stood
+  before this coil** (minutes, 1 min to one week) and **Did the sprays run during the stop?**
+  (yes or no, no default: it decides how fast the rolls cool) are asked, and both are needed.
+  **Weight of a full entry coil, from the scale** (kg) gives, with the fold's entry coil and core
+  diameters (both needed), how much of the coil is metal; after the check the share shows under
+  the field ("98 % of a solid coil."), computed with the tool's 2700 kg/m³ for aluminium (a value
+  from memory) and the strip width. A weight heavier than a solid coil of those sizes, or below
+  half of one, is refused in words. The packing factor and the gap between the laps as packing
+  inputs are case-file only (an opened case keeps them while the weight stays empty).
+- **The reel drives** gains a sub-heading **Rolls the strip turns** with one list, **Rolls the
+  strip turns between a reel and the roll gap**: per roll its name, side (entry: between the
+  unwind and the roll gap; exit: between the roll gap and the rewind), diameter (mm), and either
+  its inertia (kg·m²) or its mass (kg) with its construction (solid, thin shell, tube; a tube
+  also its wall in mm, the wall field shows "tube only" otherwise), and optionally a drag torque
+  (N·m, from a spin-down test; empty: no drag, the result says it is left out). One row is one
+  block of fields on every width.
+
+The data sheet lists the new questions like any other; the waits are one entry per route pass,
+its pass written in.
+
+**The result.**
+
+- **Between the passes** (a part of the set-up result under the per-pass tables, only when
+  waits are entered): one sentence, for the last pass that enters after a wait, against the
+  published battery-foil limits where they apply ("F2 enters at 59 °C after 4 h and leaves at
+  85 °C: within the published 75 °C going in, above the published 80 °C coming out."); a chart
+  of the coil and strip temperature along the route (each pass rises from its entry dot to its
+  exit dot; a dashed fall is a wait you entered; the published 75 °C entering and 80 °C leaving
+  the final pass as dashed lines, for battery collector foil only); one how-to-read line; then
+  under folds the passes one by one (pass, wait before it, enters at, hottest point, leaves at,
+  how it enters; "Show only" after a wait or as you entered, and CSV, in its table tools) and how
+  it is computed (the coil mean after the wait, the rise of each pass computed at the entry
+  temperature you entered, exact for the model when the heat share is entered and approximate
+  otherwise, the coil cooling inputs used, the published 10 h as a reference). Every
+  temperature is in °C and every number is the result's own. The chart has the read-out, the
+  "Save this chart" tools and its list.
+- **The fire row** of a pass after a wait shows the value after the waits with a tag "after
+  your waits"; its tooltip gives the value at the entry temperature you entered ("After the
+  waits you entered; 66.1 °C at the entry temperature you entered."). The row's own tooltip ends
+  "after the waits you entered".
+- **Along the coil.** The timeline line adds the packing ("coil packed at 98 % of solid (from
+  the weighed coil)"); the line "Crown and bending" starts with the stop ("After a stop of 60
+  min with the sprays off: ..."); a line **The rolls the strip turns** after the reels says the
+  largest difference at the roll gap ("41 N less tension at the roll gap while speeding up
+  (4.52 % of the set tension)"), opens to the engine's sentences (the gauge each leaves, the slow-down, a
+  drag left out) and lists the rolls with the inertia used.
+- **The recipe, state by state** says in one line when the strip temperatures in it are at the
+  entry temperature you entered while its pass enters after a wait, or that a proposal is not
+  chained.
+

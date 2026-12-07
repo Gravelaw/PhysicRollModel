@@ -152,8 +152,9 @@ class DisplayTableTest(unittest.TestCase):
 class ControlsTableTest(unittest.TestCase):
     def test_every_control_names_known_tables(self):
         ids = set(bpl.RESULT_TABLE_IDS)
-        self.assertEqual(len(bpl.RESULT_TABLES), 11)
-        self.assertEqual([t[1] for t in bpl.RESULT_TABLES], [f'T{i}' for i in range(1, 12)])
+        # SPEC30 package 11: T12, the passes of "Between the passes"
+        self.assertEqual(len(bpl.RESULT_TABLES), 12)
+        self.assertEqual([t[1] for t in bpl.RESULT_TABLES], [f'T{i}' for i in range(1, 13)])
         charts = set(bpl.RESULT_CHART_IDS)
         for c in bpl.RESULT_CONTROLS:
             with self.subTest(control=c['id']):

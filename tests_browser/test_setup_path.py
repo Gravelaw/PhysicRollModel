@@ -114,7 +114,7 @@ class ThinAndDoubledResult(BrowserCase):
                                     .startswith('estimate'), r)
                 fold = page.locator('#setup-doubled details.drules')
                 if not fold.evaluate('d => d.open'):
-                    fold.locator('summary').click()
+                    fold.locator('> summary').click()
                 page.wait_for_selector('#setup-doubled .drl li', state='visible')
                 self.assertEqual(page.locator('#setup-doubled .drl li').count(), len(d['rules']))
                 needs = [r for r in d['rules'] if r['needs']]
@@ -146,6 +146,152 @@ class ThinAndDoubledResult(BrowserCase):
                 self.assertIn(pair['conclusion'], body)
                 self.assertIn('context, not a floor', body)
                 self.assertEqual(self.sideways_overflow(page), 0)
+
+
+class BetweenThePasses(BrowserCase):
+    """SPEC30 package 11: on the along-coil worked example (a set-up worked example with the
+    coil run and the coil cooling inputs) two waits are entered under "Between the passes", a
+    stop and the coil weight under "How a coil is run" (the packing share is shown under the
+    weight) and one roll the strip turns under "The reel drives"; the gate engine answers with
+    the engine-made result of tests/fixtures/between_passes (the same inputs). The result shows
+    the part "Between the passes" (sentence, chart, the table under its fold), the fire row read
+    after the waits with its tooltip, and the along-coil lines of the stop, the packing and the
+    rolls the strip turns."""
+    engine_demo = 'waits-and-stop'
+    F2 = 'F2 0.030->0.018 mm (plant pass 2, final)'
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        ids.update(fixtures.add_between_runs(root))
+
+    def _mill_step(self, page):
+        self.goto(page)
+        page.click('[data-example="example_along_coil"]')
+        page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+        page.wait_for_load_state('networkidle')
+
+    def _fold(self, page, fid):
+        page.click(f'#fold-{fid} > summary')
+        page.wait_for_selector(f'#fold-{fid}[open]')
+
+    def _checked(self, page):
+        page.wait_for_load_state('networkidle')
+        self.expect_js(page, "() => document.body.innerText.indexOf('Checking the inputs') < 0",
+                       20_000, 'the input check answered')
+
+    def _waits(self, page):
+        self._fold(page, 'between_passes')
+        page.wait_for_selector('#fold-between_passes .waitsedit')
+        names = page.eval_on_selector_all('#fold-between_passes .waitsedit .wpass',
+                                          'els => els.map(e => e.textContent)')
+        self.assertEqual(names, ['S2', 'S3', 'F1', 'F2'])
+        for i in (2, 3):
+            page.fill(f'#f-wait-{i}', '4')
+            page.locator(f'#f-wait-{i}').blur()
+        self._checked(page)
+        self.expect_js(page, "() => (document.querySelector('[data-view=\"fold_between_passes\"]')"
+                       " || {}).textContent.indexOf('2 waits entered') >= 0", 20_000,
+                       'the fold line counts the waits')
+
+    def test_inputs_waits_stop_weight_and_idle_roll(self):
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self._mill_step(page)
+                # (a) the fold "Between the passes" with two waits entered
+                self._waits(page)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator('#fold-between_passes').evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                self.screenshot(page, f's30p11-a-between-fold-{vp}', full_page=False)
+                # (b) a stop and the coil weight, its packing share under the field
+                self._fold(page, 'coil_run')
+                page.click('#f-q-ac_roll_start label:has-text("After a stop")')
+                page.wait_for_selector('#f-in-ac_standstill')
+                page.fill('#f-in-ac_standstill', '60')
+                page.locator('#f-in-ac_standstill').blur()
+                page.click('#f-q-ac_standstill_coolant label:has-text("No, they were off")')
+                page.fill('#f-in-ac_coil_mass', '2270')
+                page.locator('#f-in-ac_coil_mass').blur()
+                self._checked(page)
+                page.wait_for_selector('#f-q-ac_coil_mass .packshare')
+                self.assertEqual(page.inner_text('#f-q-ac_coil_mass .packshare'),
+                                 '98 % of a solid coil.')
+                self.assertEqual(page.locator('#app .q.bad').count(), 0)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator('#f-q-ac_coil_mass').evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                self.screenshot(page, f's30p11-b-coil-run-stop-weight-{vp}', full_page=False)
+                # (c) one roll the strip turns in the list editor
+                self._fold(page, 'reel_drives')
+                page.click('[data-list-add="idle_rolls"]')
+                row = '[data-list="idle_rolls"][data-row="0"]'
+                page.wait_for_selector(f'{row}[data-field="name"]')
+                page.fill(f'{row}[data-field="name"]', 'deflector roll')
+                page.select_option(f'{row}[data-field="side"]', 'exit')
+                page.fill(f'{row}[data-field="diameter_m"]', '250')
+                page.fill(f'{row}[data-field="mass_kg"]', '82')
+                page.select_option(f'{row}[data-field="form"]', 'thin_shell')
+                page.locator(f'{row}[data-field="form"]').blur()
+                self._checked(page)
+                self.assertEqual(page.locator('#app .q.bad').count(), 0)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator('#f-q-idle_rolls').evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                self.screenshot(page, f's30p11-c-idle-roll-{vp}', full_page=False)
+
+    def test_result_part_between_the_passes(self):
+        v = self.summary_of(self.ids['waits-and-stop'])['between_passes_view']
+        for vp in VIEWPORTS:
+            for scheme in (('light', 'dark') if vp == 'desktop' else ('light',)):
+                with self.subTest(viewport=vp, scheme=scheme):
+                    page = self.open_page(vp, color_scheme=scheme)
+                    self.open_run(page, self.ids['waits-and-stop'])
+                    page.locator('#between-passes').evaluate(
+                        "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                    page.wait_for_selector('#between-passes .ecchart svg')
+                    self.assertEqual(page.inner_text('#between-passes h2'), 'Between the passes')
+                    self.assertEqual(page.inner_text('#between-passes .takeaway-line'),
+                                     v['sentence'])
+                    fold = page.locator('#between-passes details[data-more="bp_table"]')
+                    fold.locator('> summary').click()
+                    page.wait_for_selector('#between-passes .bptab tbody tr', state='visible')
+                    self.assertEqual(page.locator('#between-passes .bptab tbody tr').count(),
+                                     len(v['table']['rows']))
+                    self.assertEqual(self.sideways_overflow(page), 0)
+                    page.locator('#between-passes').evaluate(
+                        "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                    tag = '' if scheme == 'light' else '-dark'
+                    self.screenshot(page, f's30p11-d-result-part{tag}-{vp}', full_page=False)
+
+    def test_fire_row_tooltip_and_along_lines(self):
+        rid = self.ids['waits-and-stop']
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self.open_run(page, rid)
+                page.wait_for_selector('.result .ptab, .result #vtab-pass')
+                if page.locator('.result #vtab-pass').count():
+                    page.click('.result #vtab-pass')
+                page.click(f'.result .ptab[data-pass="{self.F2}"]')
+                tag = page.locator('.result .srow .wwait').first
+                tag.wait_for()
+                tag.evaluate("e => e.scrollIntoView({block: 'center'})")
+                tag.focus()
+                page.wait_for_selector('.tip', state='visible')
+                self.assertIn('After the waits you entered', page.inner_text('.tip'))
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.screenshot(page, f's30p11-e-fire-row-tip-{vp}', full_page=False)
+                # (f) the along-coil lines: the stop, the rolls the strip turns, the packing
+                body = page.inner_text('#along-coil')
+                self.assertIn('After a stop of 60 min with the sprays off', body)
+                self.assertIn('coil packed at 98 % of solid (from the weighed coil)', body)
+                self.assertIn('41 N less tension at the roll gap while speeding up', body)
+                page.locator('#along-coil .acl').first.evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                self.screenshot(page, f's30p11-f-along-lines-{vp}', full_page=False)
 
 
 if __name__ == '__main__':

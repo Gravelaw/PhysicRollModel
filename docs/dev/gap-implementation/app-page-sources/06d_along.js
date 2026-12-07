@@ -7,7 +7,34 @@
     var st = (model().setup || {})[id] || {filled: false, summary: 'not filled in'};
     return '<span class="g-state ' + (st.filled ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (st.filled ? '●' : '○') + '</span> ' + esc(st.summary) + '</span>';
   }
-  ['coil_run', 'reel_drives', 'speed_law'].forEach(function (id) { VIEWS['fold_' + id] = function () { return foldLineHtml(id); }; });
+  ['coil_run', 'between_passes', 'reel_drives', 'speed_law'].forEach(function (id) { VIEWS['fold_' + id] = function () { return foldLineHtml(id); }; });
+  // SPEC30 package 11: the waits between the passes, one row per route pass after the first
+  // (band_plain's bp_route, from the built case); a row keeps its wait while its pass stays in
+  // the route. The answer is null while no row has a wait.
+  function waitRows() {
+    var route = (model().setup || {}).bp_route || [], cur = Array.isArray(val('bp_waits')) ? val('bp_waits') : [];
+    return route.map(function (r) {
+      var old = cur.filter(function (x) { return x && x.pass === r.label; })[0];
+      return {pass: r.label, wait_before_s: old && isNum(old.wait_before_s) ? old.wait_before_s : null};
+    });
+  }
+  VIEWS.bpwaits = function () {
+    var q = Q.bp_waits, route = (model().setup || {}).bp_route || [];
+    if (!q) { return ''; }
+    if (!route.length) { return '<p class="small soft">The route has one pass: there is no wait to enter.</p>'; }
+    var f = q.fields[1], rows = waitRows();
+    return '<div class="scrollbox"><table class="listedit waitsedit"><thead><tr><th scope="col">' + esc(q.fields[0].label) + '</th><th scope="col">' + esc(f.label) + ' (' + esc(f.unit_label) + ')</th></tr></thead><tbody>' +
+      rows.map(function (r, i) {
+        var name = route[i].name;
+        return '<tr><td class="lname wpass">' + esc(name) + '</td><td class="lf" data-label="' + esc(f.label + ' (' + f.unit_label + ')') + '"><input type="number" step="any" min="0" id="f-wait-' + i + '" data-wait="' + esc(r.pass) + '" aria-label="' + esc(f.label + ', ' + name) + '" value="' + (isNum(r.wait_before_s) ? esc(r.wait_before_s) : '') + '" placeholder="none"></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  };
+  // the coil weight's packing share, made by the check reply; shown only beside the weight it was
+  // made for, and not while the field shows a refusal
+  VIEWS.packshare = function () {
+    var ps = (model().setup || {}).packing_share;
+    return ps && ps.answer === val('ac_coil_mass') && !shownErr('ac_coil_mass') ? '<p class="small packshare">' + esc(ps.words) + '</p>' : '';
+  };
   function passesChoice(q) {
     // a case file may name its passes as a list: shown as one more choice, kept as it is
     var v = val(q.id);

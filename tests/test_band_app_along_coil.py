@@ -78,9 +78,10 @@ def setup_answers(p, **values):
 class QuestionTableTest(unittest.TestCase):
     def test_the_three_folds(self):
         ids = [g[0] for g in bpl.SETUP_MILL_FOLDS]
-        self.assertEqual(ids, ['coil_run', 'reel_drives', 'speed_law'])
+        # SPEC30 package 11: "Between the passes" after "How a coil is run"
+        self.assertEqual(ids, ['coil_run', 'between_passes', 'reel_drives', 'speed_law'])
         self.assertEqual([g[1] for g in bpl.SETUP_MILL_FOLDS],
-                         ['How a coil is run', 'The reel drives',
+                         ['How a coil is run', 'Between the passes', 'The reel drives',
                           'How friction changes with speed'])
         seen = [q for g in bpl.SETUP_MILL_FOLDS for q in g[3]]
         self.assertEqual(len(seen), len(set(seen)))
@@ -130,7 +131,7 @@ class QuestionTableTest(unittest.TestCase):
         self.assertIn('never takes a gear ratio', bpl.QUESTION_BY_ID['rd_entry_gear_ratio'].help)
         self.assertIn('bearing oil film is not asked here', bpl.SETUP_MILL_FOLDS[0][2])
         # the steel sentence with its clause in the help of the speed law
-        self.assertIn(benchmarks.OTHER_METAL_CLAUSE, bpl.SETUP_MILL_FOLDS[2][2])
+        self.assertIn(benchmarks.OTHER_METAL_CLAUSE, bpl.SETUP_MILL_FOLDS[3][2])
         a = bpl.answers_from_case(preset('foil_mill')['case'])['values']
         self.assertTrue(all(a[q.id] is None for q in bpl.SETUP_MILL_QUESTIONS))
 
@@ -527,8 +528,8 @@ class StoredRunTest(ServerCase):
     def test_the_example_runs_with_the_card(self):
         st, meta = self.client.json('GET', '/api/meta')
         self.assertEqual(st, 200)
-        self.assertEqual([g['id'] for g in meta['setup_mill_folds']],
-                         ['coil_run', 'reel_drives', 'speed_law'])
+        self.assertEqual([g['id'] for g in meta['setup_mill_folds']],      # SPEC30 package 11
+                         ['coil_run', 'between_passes', 'reel_drives', 'speed_law'])
         info = next(p for p in meta['presets'] if p['id'] == 'example_along_coil')
         self.assertEqual(info['way_in'], 'setup')
         self.assertTrue(info['along_coil_asked'])

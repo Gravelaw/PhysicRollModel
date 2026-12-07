@@ -324,7 +324,7 @@
     else if (d.listAdd) {
       var q = Q[d.listAdd], cur = (ctxOf(t) === 'p' ? PEND : FORM).get(q.id);
       var rows = Array.isArray(cur) ? clone(cur) : [], row = {};
-      q.fields.forEach(function (f) { row[f.name] = f.kind === 'choice' ? f.choices[0].value : f.kind === 'numbers' ? [] : null; });
+      q.fields.forEach(function (f) { row[f.name] = f.kind === 'choice' && !f.optional ? f.choices[0].value : f.kind === 'numbers' ? [] : null; });
       rows.push(row); store(q.id, rows, t); if (ctxOf(t) === 'f') { render(); }
     }
     else if (d.listDel) {
@@ -492,6 +492,8 @@
     else if (t.id === 'sheetfile') { readSheetFile(t.files[0]); t.value = ''; }
     else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow().catch(pageFailed); } }   // drawings follow the model
     else if (d.bandpos !== undefined) { checkNow().catch(pageFailed); }
+    // SPEC30 package 11: a roll's construction shows or hides its wall (a tube only)
+    else if (d.list === 'idle_rolls' && d.field === 'form' && ctxOf(t) === 'f') { S.focusSel = '[data-list="idle_rolls"][data-row="' + d.row + '"][data-field="form"]'; render(); }
     else if (d.nozlevel !== undefined) {
       var x = Number(t.value);
       if (t.value !== '' && isFinite(x)) { sendEdit({op: 'set_level', index: Number(d.nozlevel), level: x}, '#nz-' + d.nozlevel); }
@@ -528,7 +530,7 @@
     else if (d.nums) { var p = parseNums(t.value); if (p !== undefined) { storeQuiet(d.nums, p, t); } }
     else if (d.list) {
       var q = Q[d.list], cur = clone((ctxOf(t) === 'p' ? PEND : FORM).get(q.id) || []), row = cur[Number(d.row)];
-      var fk = d.fkind, v = t.tagName === 'SELECT' ? t.value : fk === 'numbers' ? (parseNums(t.value) || []) : fk === 'text' ? t.value : (t.value === '' ? null : Number(t.value));
+      var fk = d.fkind, v = t.tagName === 'SELECT' ? (t.value === '' ? null : t.value) : fk === 'numbers' ? (parseNums(t.value) || []) : fk === 'text' ? t.value : (t.value === '' ? null : Number(t.value));
       row[d.field] = v;
       // SPEC26: a value the person types is their own (the estimate's mark goes); a force they
       // type is a new reading (the keys of an older one go with it)
@@ -543,6 +545,11 @@
       }
       if (q.id === 'route' && d.field === 'measured_roll_force_n') { ['measured_provenance', 'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'].forEach(function (k) { delete row[k]; }); }
       storeQuiet(q.id, cur, t);
+    }
+    else if (d.wait !== undefined) {          // SPEC30 package 11: a wait before a route pass
+      var wr = waitRows();
+      wr.forEach(function (r) { if (r.pass === d.wait) { r.wait_before_s = t.value === '' ? null : Number(t.value); } });
+      storeQuiet('bp_waits', wr.some(function (r) { return isNum(r.wait_before_s); }) ? wr : null, t);
     }
     else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '' && bandInRange(Number(t.value), t)) { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
   });

@@ -1498,3 +1498,37 @@ words to the catalogue ids ending in `:top` and `:bottom`. Read `result.roll_set
 *Reported, not fixed (on issue #67).* The coil cooling stores full-precision values that differ in
 the last digit between Python 3.10 and 3.12. The battery coil limits follow `material.product`; a
 different `setup_check.product` is not looked at (the existing coil section has the same gap).
+
+**A2 (packages 10 and 11 as built), 2026-12-07.**
+
+Package 10 is `28b758a` with the review wording in `374f094`. Package 11 follows it. The cause
+path still asks 31 / 44 / 225 questions (29 ask-first, 14 groups, 140 group questions); the one
+added mill question of package 10 (`bur_diameter_other`) is in that count.
+
+*Revisions after package 11.* Summary `schema_revision` 7, check reply 4, meta 5 (package 11
+added data inside it, no key). `RESULT_TABLES` runs to T12, `RESULT_CHARTS` and `CHART_KINDS`
+include `between_passes`. The set-up mill folds are `coil_run`, `between_passes`, `reel_drives`,
+`speed_law`, in that order.
+
+*Differences from the package 11 text.*
+
+- The wait range is 0 to 2777 h (the engine's 1e7 s is 2777.8 h).
+- The fields of `idle_rolls` start with the name, then the side. The wall is asked for a tube
+  only; the other rolls show "tube only".
+- "Did the sprays run during the stop?" is a choice of two ("Yes, the sprays ran" / "No, they
+  were off"); with "After a stop" both stop answers are needed, and the check says which is
+  missing.
+- The rolls the strip turns are a line of their own after "The reels" on "Along the coil", not
+  words added to the reel line.
+- The stop answers are written only with the start "After a stop"; with another start they are
+  dropped (the page hides them).
+
+*What the recipe record does not do.* `recipe_record` reads the strip temperatures of an entered
+route at the entered entry temperature, also when waits are entered (the fire row and the
+softening row are shifted, package 6). The app says so in one line in "The recipe, state by
+state" and points to "Between the passes"; register row `L-APP-32` carries it. Chaining the
+record is engine work outside this brief.
+
+*For package 12.* A new chart kind must appear in the demos `tests/test_band_app_typed.py`
+reads. A new top-level helper in `band_plain` must not reuse a name: a later definition wins
+without an error (package 11 hit this with `_c`).

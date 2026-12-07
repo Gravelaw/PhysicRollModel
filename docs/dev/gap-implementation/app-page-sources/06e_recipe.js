@@ -134,6 +134,7 @@
     h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
     h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
     if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
+    if (v.waits_line) { h += '<p class="small soft">' + esc(v.waits_line) + '</p>'; }   // SPEC30 package 11
     h += rcStatesBlock(v);
     if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }
     h += '<details class="actd"><summary>Every value, state by state</summary>' + v.lists.map(function (b) {

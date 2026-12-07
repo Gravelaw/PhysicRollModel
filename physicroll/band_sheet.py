@@ -405,6 +405,18 @@ def _default(q, pre_values, preset_label, literature):
     return 'none', 'none: if left empty, the tool treats it as not known'
 
 
+def _bp_route(way_in, preset, answers, pre_answers):
+    """The route passes after the first of the case the answers make (``band_plain.
+    bp_route``), else of the starting point's case."""
+    a = answers if isinstance(answers, dict) and isinstance(answers.get('values'), dict) \
+        else pre_answers
+    try:
+        case = bpl.case_from_answers(dict(a, way_in=way_in), preset)
+    except (ValueError, TypeError, KeyError):
+        case = preset['case']
+    return bpl.bp_route(case)
+
+
 def make(way_in, preset, product=None, groups=(), answers=None, tool_version='', made=None):
     """The data sheet for a way in, a starting point (an entry of ``band_plain.presets()`` or
     ``file_preset``) and a product, with the add-on groups to include. ``answers`` (the form's,
@@ -453,6 +465,12 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
                                   'hint': f.hint} for f in q.fields]
                 row['items'] = (len(start) if isinstance(start, list) else 0) + EXTRA_ITEMS
                 row['values'] = [{} for _ in range(row['items'])]
+                if q.id == 'bp_waits':
+                    # SPEC30 package 11: one entry per route pass after the first, its pass
+                    # written in (the form's rows); no other entry
+                    route = _bp_route(way_in, preset, answers, pre_answers)
+                    row['items'] = len(route)
+                    row['values'] = [{'pass': r['label']} for r in route]
             rows.append(row)
     pname = _product_name(product) if product else None
     return {'sheet': FORMAT, 'tool_version': tool_version or '',
@@ -1586,6 +1604,8 @@ def judge(read_out, answers, preset, way_in=None, check=None):
             add(look, lid, q, shown_text, exc.status, exc.reason + ' The list is not used until '
                 'this is fixed.')
             continue
+        if lid == 'bp_waits' and not any(x.get('wait_before_s') is not None for x in value):
+            continue                 # SPEC30 package 11: the passes written in, no wait: empty
         accepted[lid] = {'value': value, 'origin': origin, 'text': shown_text, 'q': q}
     # hidden by the other answers (show_if, the kind of band, the starting point)
     merged = dict(form_values)
@@ -1705,7 +1725,7 @@ def _list_value(q, items, current):
             elif f.kind == 'number' and not f.optional:
                 raise _Bad('not_understood', f'entry {n}, {f.label}: empty. Fill every column '
                            'marked "needed" of an entry, or leave the whole entry empty.')
-            elif f.kind == 'choice':
+            elif f.kind == 'choice' and not f.optional:
                 raise _Bad('not_understood', f'entry {n}, {f.label}: empty. Choose one of the '
                            'choices.')
             else:

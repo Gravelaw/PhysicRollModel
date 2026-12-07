@@ -129,12 +129,16 @@
   function endsHtml(r) {
     return '<div class="ends2">' + r.ends.map(function (e) { return '<p>' + chip(e.kind, '') + '<span>' + esc(e.text) + '</span></p>'; }).join('') + '</div>';
   }
+  // SPEC30 package 11: a strip temperature read after the waits entered says so beside its value
+  function waitsTag(r) {
+    return r.with_waits ? ' <span class="tag wwait mark" tabindex="0" data-tip="' + esc(r.with_waits.tip) + '">after your waits</span>' : '';
+  }
   function rowHtml(r, open) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
     return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
       (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
-      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
+      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
       thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
@@ -428,6 +432,8 @@
       part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
       // SPEC29 package 18: the doubled last pass, an estimate, under the per-pass tables
       if (v.doubled_part) { part(v.doubled_part.title, function () { h += doubledCard(v); }); }
+      // SPEC30 package 11: the waits between the passes, only when they are entered (06j_waits.js)
+      if (sum.between_passes_view && sum.between_passes_view.available) { part(sum.between_passes_view.title, function () { h += betweenCard(sum); }); }
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) {
         part('What moves the closest limits', function () { h += movesCard(sv); });

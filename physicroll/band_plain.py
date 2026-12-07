@@ -78,6 +78,8 @@ from . import band_sensors as bsensors
 from . import band_survey as bsurvey
 from . import band_thermal as bthermal
 from . import band_width as bw
+from . import between_passes as bpw
+from . import coil_course as ccourse
 from . import mill_limits as mlim
 from . import band_roll_stack as brs
 from . import spray_rows as bsr
@@ -120,7 +122,10 @@ SCHEMA = 'physicroll.band_plain.v1'
 # ``flat_rolls`` (line, tip) and ``ground_camber`` (and ``flat_rolls`` on its card); in the
 # set-up view ``flat_rolls`` and ``camber_basis`` on a row that read a roll stack made with flat
 # rolls. ``roll_set_view`` carries ``cause_lines`` and ``card_lines``.
-SCHEMA_REVISION = 6
+# Revision 7 (SPEC30 package 11): ``between_passes_view`` (top level, the set-up path); in the
+# set-up view ``with_waits`` on a row read after the waits entered; in the along-coil view the
+# line ``idle_rolls`` and ``recipe_states.waits_line``.
+SCHEMA_REVISION = 7
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -172,6 +177,8 @@ UNITS = {
     'm_s': ('m/s', 1.0, 1.0, 0.0), 'nm': ('N·m', 1.0, 1.0, 0.0),
     'rpm_rad': ('r/min', 2.0 * math.pi, 60.0, 0.0),           # shown in r/min, stored in rad/s
     'nm_per_rpm': ('N·m per r/min', 60.0, 2.0 * math.pi, 0.0),  # stored per rad/s
+    # SPEC30 package 11: how long the mill stood (shown in minutes, stored in seconds)
+    'min': ('min', 60.0, 1.0, 0.0),
 }
 INTEGER_UNITS = ('count', 'nozzle_no')
 
@@ -2000,7 +2007,17 @@ REEL_DRIVE_GROUP = 'The reel drives'
 SPEED_LAW_GROUP = 'How friction changes with speed'
 NOT_FILLED = ' It is not filled in for you.'
 ROLL_START_WORDS = {'cold': 'Rolls cold (the first coil after a roll change)',
-                    'steady': 'Rolls already warm (coils rolled back to back)'}
+                    'steady': 'Rolls already warm (coils rolled back to back)',
+                    # SPEC30 package 11 (the engine's third start, package 5)
+                    'after_standstill': 'After a stop (the rolls stood for a while)'}
+STANDSTILL_COOLANT_WORDS = {'on': 'Yes, the sprays ran', 'off': 'No, they were off'}
+_AFTER_STOP = ('ac_roll_start', ('after_standstill',))
+# SPEC30 package 11: the weight of a full entry coil is asked under an app-only key of the coil
+# run; the app turns it into ``packing.weighed_coil`` with the fold's entry coil and core
+# diameters (the lap-gap and packing-factor forms: case file and data sheet only)
+COIL_MASS_KEY = 'coil_mass_kg'
+IDLE_SIDE_WORDS = {'entry': 'Entry (unwind)', 'exit': 'Exit (rewind)'}
+IDLE_FORM_WORDS = {'solid': 'Solid', 'thin_shell': 'Thin shell', 'tube': 'Tube'}
 AC_PASS_WORDS = {'last_checked': 'The last pass of the route', 'all': 'Every checked pass'}
 COMPENSATION_WORDS = {'on': 'On', 'off': 'Off'}
 SPEED_LAW_WORDS = {'plateau_exponential': 'Falls with speed and levels off (plateau plus '
@@ -2075,9 +2092,23 @@ COIL_RUN_QUESTIONS = (
     _ac('ac_exit_core', 'exit_core_radius_m', 'number', 'Exit spool core diameter',
         '"Don\'t know": the core of the exit reel under gauge control, if one is entered; else '
         'the coil run is not computed.', unit='mm_dia', lo_si=1e-9),
+    # SPEC30 package 11: the coil's weight gives its packing (the share shown under the field)
+    _ac('ac_coil_mass', COIL_MASS_KEY, 'number', 'Weight of a full entry coil, from the scale',
+        'With the entry coil and core diameters above, it gives how much of the coil is metal.',
+        unit='kg', lo_si=1e-9),
     _ac('ac_roll_start', 'roll_start', 'choice', 'How warm the rolls are at the start',
         'Sets where the roll temperature starts for crown and bending along the coil. "Don\'t '
-        'know": rolls cold.', choices=_choices(('cold', 'steady'), ROLL_START_WORDS)),
+        'know": rolls cold.', choices=_choices(ccourse.ROLL_STARTS, ROLL_START_WORDS)),
+    # SPEC30 package 11: a coil after a stop (the engine's package 5)
+    _ac('ac_standstill', 'standstill_s', 'number', 'How long the mill stood before this coil',
+        'From the end of the last coil to the start of this one, 1 min to one week.',
+        unit='min', lo_si=ccourse.STANDSTILL_RANGE_S[0], hi_si=ccourse.STANDSTILL_RANGE_S[1],
+        show_if=_AFTER_STOP),
+    _ac('ac_standstill_coolant', 'coolant_during_standstill', 'choice',
+        'Did the sprays run during the stop?',
+        'It decides how fast the rolls cool, so the tool takes no default.',
+        choices=_choices(ccourse.STANDSTILL_COOLANT, STANDSTILL_COOLANT_WORDS),
+        show_if=_AFTER_STOP),
 )
 _REEL = []
 for _s in ('entry', 'exit'):
@@ -2122,6 +2153,35 @@ REEL_DRIVE_QUESTIONS = tuple(_REEL) + (
         '3 % of the set tension (from a vendor page), shown as that listing\'s figure, not '
         'your mill. Used when the coil run is filled in.', unit='percent', lo_si=0.0,
         hi_si=1.0),
+    # SPEC30 package 11: the rolls the strip turns (the engine's package 4), one list
+    _q('idle_rolls', 'mill', REEL_DRIVE_GROUP, 'setup_check.along_coil.idle_rolls', 'list',
+       'Rolls the strip turns between a reel and the roll gap',
+       'Deflector, measuring and guide rolls that only the strip drives. Give each its inertia, '
+       'or its mass and construction.', unknown='null',
+       fields=(Field('name', 'Name', kind='text'),
+               Field('side', 'Side', kind='choice',
+                     choices=_choices(ccourse.IDLE_ROLL_SIDES, IDLE_SIDE_WORDS)),
+               Field('diameter_m', 'Diameter', unit='mm'),
+               Field('mass_kg', 'Mass', unit='kg', optional=True),
+               Field('form', 'Construction', kind='choice', optional=True,
+                     choices=_choices(ccourse.IDLE_ROLL_FORMS, IDLE_FORM_WORDS)),
+               Field('wall_m', 'Wall', unit='mm', optional=True, hint='For a tube only.'),
+               Field('inertia_kg_m2', 'Inertia', unit='kg_m2', optional=True,
+                     hint='Instead of mass and construction.'),
+               Field('drag_torque_n_m', 'Drag torque', unit='nm', optional=True,
+                     hint='From a spin-down test; empty: no drag.'))),
+)
+# SPEC30 package 11: "Between the passes", the wait before each route pass after the first
+BETWEEN_PASSES_GROUP = 'Between the passes'
+BP_MAX_WAIT_H = 2777                       # the engine's 1e7 s, in whole hours below it
+BETWEEN_PASSES_QUESTIONS = (
+    _q('bp_waits', 'mill', BETWEEN_PASSES_GROUP, 'setup_check.between_passes', 'list',
+       'How long each coil waits before its next pass',
+       'From the production log: from the end of the pass before to the start of this one. '
+       'Left empty, the pass enters at the strip temperature you entered.',
+       unknown='null',
+       fields=(Field('pass', 'Pass', kind='text'),
+               Field('wait_before_s', 'Wait before this pass', unit='h', optional=True))),
 )
 SPEED_LAW_QUESTIONS = (
     _sl('sl_form', 'form', 'choice', 'How friction changes with speed',
@@ -2146,7 +2206,8 @@ SPEED_LAW_QUESTIONS = (
         'For example a test on your mill or a paper; it is shown beside every value of this '
         'end.'),
 )
-SETUP_MILL_QUESTIONS = COIL_RUN_QUESTIONS + REEL_DRIVE_QUESTIONS + SPEED_LAW_QUESTIONS
+SETUP_MILL_QUESTIONS = (COIL_RUN_QUESTIONS + BETWEEN_PASSES_QUESTIONS + REEL_DRIVE_QUESTIONS
+                        + SPEED_LAW_QUESTIONS)
 SETUP_MILL_FOLDS = (
     ('coil_run', COIL_RUN_GROUP,
      'How a coil runs through this mill: threading, the ramps, the run, the slow-down and the '
@@ -2155,6 +2216,12 @@ SETUP_MILL_FOLDS = (
      '"Don\'t know" leaves what needs it not computed, and the result says what it needs. The '
      'bearing oil film is not asked here: a case file can enter it.',
      tuple(q.id for q in COIL_RUN_QUESTIONS)),
+    # SPEC30 package 11
+    ('between_passes', BETWEEN_PASSES_GROUP,
+     'How long each coil waits between the passes of your route. The tool cools the coil with '
+     'its own model, from the inputs under "The coil" (surface coefficient, surroundings, gap '
+     'between the laps).',
+     tuple(q.id for q in BETWEEN_PASSES_QUESTIONS)),
     ('reel_drives', REEL_DRIVE_GROUP,
      'The unwind and rewind reel drives, for the reel torque and tension through the ramps. The '
      'gear ratio comes first: without it a reel reads "not computed". Each limit is optional; '
@@ -2171,7 +2238,8 @@ SETUP_MILL_FOLDS = (
 SETUP_MILL_SUBHEADINGS = {
     'reel_drives': (('Unwind reel (entry strip)', tuple(q.id for q in REEL_DRIVE_QUESTIONS[:9])),
                     ('Rewind reel (exit strip)', tuple(q.id for q in REEL_DRIVE_QUESTIONS[9:18])),
-                    ('Both reels', (REEL_DRIVE_QUESTIONS[18].id,)))}
+                    ('Both reels', (REEL_DRIVE_QUESTIONS[18].id,)),
+                    ('Rolls the strip turns', ('idle_rolls',)))}
 for _g_ in SETUP_MILL_FOLDS:
     for _q_ in _g_[3]:
         ADDON_BY_QUESTION.setdefault(_q_, _g_[0])
@@ -2416,6 +2484,7 @@ RESULT_TABLES = (
     ('shortlist', 'T9', 'The shortlist'),
     ('notes', 'T10', 'How far to trust this: the notes'),
     ('next_checks', 'T11', 'What to check next'),
+    ('between_passes', 'T12', 'Between the passes: the passes'),          # SPEC30 package 11
 )
 RESULT_CONTROLS = (
     {'id': 'route_view', 'tables': ['limits'],
@@ -2426,7 +2495,8 @@ RESULT_CONTROLS = (
      'words': 'Sort the rows by a value the result carries (closest margin, worst share, room, '
               'effect, gauge, score); a second press goes back to the app\'s order'},
     {'id': 'filter_status', 'tables': ['limits', 'limits_grid', 'recipe_states', 'windows',
-                                       'moves', 'runs', 'shortlist', 'notes', 'next_checks'],
+                                       'moves', 'runs', 'shortlist', 'notes', 'next_checks',
+                                       'between_passes'],
      'words': 'Chips that keep only the rows of one kind (a status, a standing, a setting, '
               'outside only, asks for something, open or answered)'},
     {'id': 'search', 'tables': ['runs', 'notes'],
@@ -2443,12 +2513,14 @@ RESULT_CONTROLS = (
      'words': 'Show one friction end or both'},
     {'id': 'copy', 'tables': ['limits', 'recipe_states', 'shortlist'],
      'words': 'Copy the rows shown as text (for a mail or the recipe sheet)'},
-    {'id': 'csv', 'tables': ['limits', 'limits_grid', 'along_tables', 'proposed_passes'],
+    {'id': 'csv', 'tables': ['limits', 'limits_grid', 'along_tables', 'proposed_passes',
+                             'between_passes'],
      'words': 'Download the rows shown as a CSV file (each value with its SI number and unit)'},
     {'id': 'compare_two', 'tables': ['runs'],
      'words': 'Select two runs of the cause-finding path and compare them'},
     # SPEC28 package 10.4: the controls of the charts
-    {'id': 'readout', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+    {'id': 'readout', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards',
+                                               'between_passes'],
      'words': 'A read-out beside a chart: the arrow keys go from point to point and it says the '
               'value of every line shown there, in the words of the tooltip'},
     {'id': 'series_toggle', 'tables': [], 'charts': ['along_coil', 'recipe', 'cards'],
@@ -2457,11 +2529,14 @@ RESULT_CONTROLS = (
     {'id': 'zoom', 'tables': [], 'charts': ['along_coil', 'cards'],
      'words': 'Zoom in time: "Zoom in", "Zoom out", "Whole coil" (or "Whole time"), and on '
               '"Along the coil" the magnified start and end as "Start" and "End"'},
-    {'id': 'export_png', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+    {'id': 'export_png', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards',
+                                                  'between_passes'],
      'words': 'Save a chart as a picture (PNG)'},
-    {'id': 'export_svg', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+    {'id': 'export_svg', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards',
+                                                  'between_passes'],
      'words': 'Save a chart as a drawing (SVG)'},
-    {'id': 'export_csv', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+    {'id': 'export_csv', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards',
+                                                  'between_passes'],
      'words': 'Save the points of a chart as a CSV file (each with its tooltip words)'},
 )
 # SPEC28 package 10: the chart families a chart control is drawn on
@@ -2470,6 +2545,7 @@ RESULT_CHARTS = (
     ('recipe', 'The proposed passes'),
     ('pass_views', 'Thinner or thicker, and Temperature'),
     ('cards', 'The charts of the add-on cards'),
+    ('between_passes', 'The chart of "Between the passes"'),             # SPEC30 package 11
 )
 RESULT_TABLE_IDS = tuple(t[0] for t in RESULT_TABLES)
 RESULT_CHART_IDS = tuple(t[0] for t in RESULT_CHARTS)
@@ -2797,6 +2873,10 @@ def answer_to_si(q, value, origin_m=0.0):
     # list of records
     if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
         raise AnswerError(f'"{q.wording}" must be a list of entries', q.id)
+    if q.id == 'idle_rolls':                    # SPEC30 package 11
+        return _idle_rolls_to_case(q, value)
+    if q.id == 'bp_waits':                      # SPEC30 package 11
+        return _waits_to_case(q, value)
     if q.key in PARALLEL_LISTS:                 # rows -> one object of parallel arrays
         if not value:
             return None
@@ -2849,6 +2929,15 @@ def answer_from_si(q, value, origin_m=0.0):
         return _num_display(value, q.unit, origin_m)
     if q.kind in ('positions', 'numbers', 'nozzles'):
         return [_num_display(v, q.unit, origin_m) for v in value]
+    if q.id == 'idle_rolls':                    # SPEC30 package 11: {rolls, provenance}
+        return [{f.name: _field_display(f, r.get(f.name), origin_m) for f in q.fields}
+                for r in value.get('rolls') or []] or None
+    if q.id == 'bp_waits':
+        # SPEC30 package 11: the passes with a wait (``answers_from_case`` gives one row per
+        # route pass after the first)
+        f = q.fields[1]
+        return [{'pass': lab, f.name: _field_display(f, s_, origin_m)}
+                for lab, s_ in (value.get('wait_before_s') or {}).items()] or None
     if q.kind == 'list' and q.key in PARALLEL_LISTS:
         arrays = PARALLEL_LISTS[q.key][0]
         fields = {f.name: f for f in q.fields}
@@ -2874,6 +2963,96 @@ def answer_from_si(q, value, origin_m=0.0):
         return [{f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields}
                 for item in value]
     return value
+
+
+def _idle_rolls_to_case(q, value):
+    """SPEC30 package 11: the rows of "Rolls the strip turns" as the case's
+    ``setup_check.along_coil.idle_rolls`` ({rolls, provenance}; None without a row). Each roll
+    takes its inertia, or its mass with its construction (a tube with its wall); the wall of a
+    roll that is not a tube is not used (the page hides it). Refused in plain words otherwise."""
+    if not value:
+        return None
+    rolls = []
+    for i, item in enumerate(value, 1):
+        rec = {f.name: _field_si(q, f, item.get(f.name), 0.0) for f in q.fields}
+        who = f'"{q.wording}", roll {i}'
+        if rec.get('form') != 'tube':
+            rec['wall_m'] = None
+        d = rec['diameter_m']
+        if not 0 < d <= ccourse.IDLE_ROLL_MAX_DIAMETER_M:
+            raise AnswerError(f'{who}: the diameter must be above 0 and at most '
+                              f'{ccourse.IDLE_ROLL_MAX_DIAMETER_M * 1000:.0f} mm.', q.id)
+        has_j = rec['inertia_kg_m2'] is not None
+        has_m = rec['mass_kg'] is not None or rec['form'] is not None
+        if has_j and has_m:
+            raise AnswerError(f'{who}: give the inertia, or the mass with its construction, '
+                              'not both.', q.id)
+        if not has_j and not has_m:
+            raise AnswerError(f'{who}: give its inertia, or its mass and construction.', q.id)
+        if has_m and (rec['mass_kg'] is None or rec['form'] is None):
+            raise AnswerError(f'{who}: give the mass and the construction together.', q.id)
+        if rec['form'] == 'tube' and rec['wall_m'] is None:
+            raise AnswerError(f'{who}: a tube needs its wall thickness.', q.id)
+        if rec['wall_m'] is not None and not 0 < rec['wall_m'] < d / 2:
+            raise AnswerError(f'{who}: the wall must be above 0 and less than half the '
+                              'diameter.', q.id)
+        for k, what in (('mass_kg', 'mass'), ('inertia_kg_m2', 'inertia')):
+            if rec[k] is not None and not rec[k] > 0:
+                raise AnswerError(f'{who}: the {what} must be above 0.', q.id)
+        if rec['drag_torque_n_m'] is not None and rec['drag_torque_n_m'] < 0:
+            raise AnswerError(f'{who}: the drag torque must be 0 or more.', q.id)
+        roll = {'name': rec.get('name') or f'roll {i}', 'side': rec['side'], 'diameter_m': d}
+        roll.update({k: rec[k] for k in ccourse.IDLE_ROLL_KEYS[3:] if rec.get(k) is not None})
+        rolls.append(roll)
+    return {'rolls': rolls, 'provenance': APP_PROV['provenance']}
+
+
+def _waits_to_case(q, value):
+    """SPEC30 package 11: the rows of "Between the passes" as the case's
+    ``setup_check.between_passes`` (None when no row has a wait)."""
+    f = q.fields[1]
+    waits = {}
+    for item in value:
+        h = item.get(f.name)
+        if h is None:
+            continue
+        lab = item.get('pass')
+        if not isinstance(lab, str) or not lab.strip():
+            raise AnswerError(f'"{q.wording}": a wait needs its pass.', q.id)
+        sec = _field_si(q, f, h, 0.0)
+        if not 0 <= sec <= bpw.MAX_WAIT_S:
+            raise AnswerError(f'"{q.wording}": the wait before {_short(lab)} must be from 0 to '
+                              f'{BP_MAX_WAIT_H} h.', q.id)
+        waits[lab] = sec
+    return {'wait_before_s': waits, 'provenance': APP_PROV['provenance']} if waits else None
+
+
+def bp_route(case):
+    """SPEC30 package 11: the route passes after the first, [{label, name}], as the set-up
+    check reads the route of ``case`` (``setup_check.route``); [] for a route of one pass or a
+    case it cannot read."""
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    try:
+        passes, _, _ = scheck.route(case, {'route_labels': sc_.get('route_labels')})
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+        return []
+    return [{'label': p['label'], 'name': bpw.short_name(p)} for p in passes[1:]]
+
+
+def bp_waits_answer(case):
+    """The answer of ``bp_waits`` for a case: one row per route pass after the first (the
+    wait in h, or None), then any waited label the route does not have (the check refuses it);
+    None without waits."""
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    bp = sc_.get('between_passes')
+    waits = (bp or {}).get('wait_before_s') if isinstance(bp, dict) else None
+    if not isinstance(waits, dict) or not waits:
+        return None
+    f = QUESTION_BY_ID['bp_waits'].fields[1]
+    labels = [r['label'] for r in bp_route(case)]
+    return ([{'pass': lab, f.name: _field_display(f, waits.get(lab), 0.0)} for lab in labels]
+            + [{'pass': lab, f.name: _field_display(f, w, 0.0)} for lab, w in waits.items()
+               if lab not in labels])
 
 
 def _route_row_extras(q, rec, item):
@@ -3235,6 +3414,7 @@ def case_from_answers(answers, preset):
         _setup_tidy(case, values)
         _coil_run_tidy(case)
         _recipe_tidy(case, base, values, origins)       # SPEC27 package 7
+    _spec30_tidy(case, base, values)              # SPEC30 package 11 (both ways in)
     if (answers or {}).get('way_in') != 'setup' and sensitivity_asked(case):
         # SPEC24 package 10 review: a starting point (an opened case file, the set-up example)
         # that asks for the sensitivity run never runs it unannounced on the causes path either;
@@ -4162,6 +4342,152 @@ def _roll_set_tidy(case, base, values):
         stack['backup_roll_diameter_m'] = mean
 
 
+# SPEC30 package 11: the keys of the coil run the app writes only when answered (R3); a
+# blank answer leaves the case as the starting point has it
+AC_SPEC30_KEYS = ('standstill_s', 'coolant_during_standstill', 'idle_rolls')
+STANDSTILL_IDS = ('ac_standstill', 'ac_standstill_coolant')
+
+
+def _spec30_tidy(case, base, values):
+    """SPEC30 package 11 (both ways in, after the other tidy steps): the waits between the
+    passes, a stop before the coil, the coil's weight and the rolls the strip turns. A blank
+    answer writes nothing (a key the starting point does not have is not added as null); an
+    answer equal to the starting point's keeps its record (its provenance)."""
+    sc_ = case.get('setup_check')
+    if not isinstance(sc_, dict):
+        return
+    bsc = base.get('setup_check') if isinstance(base.get('setup_check'), dict) else {}
+    if 'between_passes' in sc_:
+        bp, old = sc_['between_passes'], bsc.get('between_passes')
+        if bp is None and 'between_passes' not in bsc:
+            del sc_['between_passes']
+        elif isinstance(bp, dict):
+            if isinstance(old, dict) and old.get('wait_before_s') == bp['wait_before_s']:
+                sc_['between_passes'] = copy.deepcopy(old)
+            route = [r['label'] for r in bp_route(case)]
+            first = _route_first(case)
+            for lab in bp['wait_before_s']:
+                if lab == first:
+                    raise AnswerError(f'The first pass of the route ({_short(lab)}) enters at '
+                                      'the strip temperature you entered: it has no wait.',
+                                      'bp_waits')
+                if lab not in route:
+                    raise AnswerError(f'The wait before {_short(lab)} cannot be used: that '
+                                      'pass is not in the route now.', 'bp_waits')
+    ac = sc_.get('along_coil')
+    if not isinstance(ac, dict):
+        return
+    bac = bsc.get('along_coil') if isinstance(bsc.get('along_coil'), dict) else {}
+    mass = ac.pop(COIL_MASS_KEY, None)
+    for k in AC_SPEC30_KEYS:
+        if k in ac and ac[k] is None and k not in bac:
+            del ac[k]
+    if isinstance(ac.get('idle_rolls'), dict) and isinstance(bac.get('idle_rolls'), dict) and \
+            ac['idle_rolls']['rolls'] == bac['idle_rolls'].get('rolls'):
+        ac['idle_rolls'] = copy.deepcopy(bac['idle_rolls'])
+    if ac.get('roll_start') == 'after_standstill':
+        lack = [i for i in STANDSTILL_IDS if ac.get(QUESTION_BY_ID[i].key.rsplit('.', 1)[1])
+                is None]
+        if lack:
+            raise AnswerError('To start after a stop, also answer: ' + '; '.join(
+                QUESTION_BY_ID[i].wording.rstrip('?') for i in lack) + '.', lack[0])
+    else:
+        for i in STANDSTILL_IDS:
+            ac.pop(QUESTION_BY_ID[i].key.rsplit('.', 1)[1], None)    # hidden on the page
+    _packing_tidy(case, ac, bac, mass, values)
+
+
+def _packing_tidy(case, ac, bac, mass, values):
+    """The coil's weight (``ac_coil_mass``) as ``packing.weighed_coil`` with the fold's entry
+    coil and core diameters; blank: a weighed coil of the starting point is dropped, a packing
+    factor or a lap gap of a case file is kept (they are not asked here)."""
+    old = bac.get('packing') if isinstance(bac.get('packing'), dict) else None
+    old_wc = (old or {}).get('weighed_coil')
+    if mass is None:
+        if isinstance(old_wc, dict):
+            ac.pop('packing', None)
+        return
+    if isinstance(old_wc, dict) and old_wc.get('mass_kg') == mass:
+        ac['packing'] = copy.deepcopy(old)
+        return
+    lack = [i for i, k in (('ac_entry_coil', 'entry_coil_radius_m'),
+                           ('ac_entry_core', 'entry_core_radius_m')) if ac.get(k) is None]
+    if lack:
+        raise AnswerError('To use the coil weight, also answer: ' + '; '.join(
+            QUESTION_BY_ID[i].wording for i in lack) + '.', lack[0])
+    wc = {'mass_kg': mass, 'outer_diameter_m': 2 * ac['entry_coil_radius_m'],
+          'inner_diameter_m': 2 * ac['entry_core_radius_m']}
+    if not wc['outer_diameter_m'] > wc['inner_diameter_m']:
+        return                                   # the coil run's own check refuses the radii
+    phi = ccourse.weighed_factor(wc, case['pass']['width_m'])
+    if phi > 1.0:
+        raise AnswerError('The coil weighs more than a solid coil of these diameters and this '
+                          f'strip width would ({_f3(mass / phi)} kg): check the weight, the '
+                          'diameters and the strip width.', 'ac_coil_mass')
+    if not phi > ccourse.PACKING_FACTOR_RANGE[0]:
+        raise AnswerError(f'This weight makes the coil only {phi * 100:.0f} % metal, not '
+                          'credible: check the weight, the diameters and the strip width.',
+                          'ac_coil_mass')
+    ac['packing'] = {'weighed_coil': wc, 'provenance': APP_PROV['provenance']}
+
+
+def _route_first(case):
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    try:
+        passes, _, _ = scheck.route(case, {'route_labels': sc_.get('route_labels')})
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+        return None
+    return passes[0]['label'] if passes else None
+
+
+def _spec30_answers(case, values, origin):
+    """SPEC30 package 11: the answers ``answers_from_case`` cannot read by key: the waits (one
+    row per route pass after the first) and the coil's weight (from a weighed coil)."""
+    values['bp_waits'] = bp_waits_answer(case)
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    ac = sc_.get('along_coil') if isinstance(sc_.get('along_coil'), dict) else {}
+    wc = (ac.get('packing') or {}).get('weighed_coil') if isinstance(ac.get('packing'),
+                                                                     dict) else None
+    values['ac_coil_mass'] = (answer_from_si(QUESTION_BY_ID['ac_coil_mass'], wc['mass_kg'],
+                                             origin) if isinstance(wc, dict) else None)
+
+
+def packing_share(case):
+    """The share of a full entry coil that is metal (``coil_course.weighed_factor``) under the
+    coil weight's field, from the BUILT case; None without a weighed coil."""
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    ac = sc_.get('along_coil') if isinstance(sc_.get('along_coil'), dict) else {}
+    wc = (ac.get('packing') or {}).get('weighed_coil') if isinstance(ac.get('packing'),
+                                                                     dict) else None
+    if not isinstance(wc, dict):
+        return None
+    try:
+        phi = ccourse.weighed_factor(wc, case['pass']['width_m'])
+    except (KeyError, TypeError, ZeroDivisionError):
+        return None
+    return {'answer': answer_from_si(QUESTION_BY_ID['ac_coil_mass'], wc['mass_kg']),
+            'packing_factor': r6(phi), 'words': f'{phi * 100:.0f} % of a solid coil.'}
+
+
+def between_passes_input_model(case):
+    """SPEC30 package 11: the fold line of "Between the passes", the route passes the waits
+    are entered for, and the coil weight's packing share (from the BUILT case)."""
+    route = bp_route(case)
+    sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    bp = sc_.get('between_passes') if isinstance(sc_.get('between_passes'), dict) else None
+    n = len((bp or {}).get('wait_before_s') or {})
+    if n:
+        miss = bpw._missing(case)
+        line = {'filled': True, 'summary': f'{n} wait{"s" if n != 1 else ""} entered' + (
+            '; the coil cooling inputs under "The coil" are missing' if miss else '')}
+    elif not route:
+        line = {'filled': False, 'summary': 'the route has one pass: no wait to enter'}
+    else:
+        line = {'filled': False, 'summary': 'not filled in: each pass enters at the strip '
+                                            'temperature you entered'}
+    return {'between_passes': line, 'bp_route': route, 'packing_share': packing_share(case)}
+
+
 def _control_zone_size(case):
     groups = ((case.get('width_model') or {}).get('flatness_control') or {}).get(
         'control_zone_nozzles')
@@ -4241,6 +4567,7 @@ def answers_from_case(case):
         values['bur_diameter'] = answer_from_si(QUESTION_BY_ID['bur_diameter'], top, origin)
         values['bur_diameter_other'] = answer_from_si(QUESTION_BY_ID['bur_diameter_other'],
                                                       other, origin)
+    _spec30_answers(case, values, origin)       # SPEC30 package 11
     rv, ro = _recipe_answers(case)              # SPEC27 package 7: set-up path only
     values.update(rv)
     origins.update(ro)
@@ -4570,6 +4897,7 @@ def reconcile_answers(answers, preset):
         probe['values'][qid] = None                # geometry first, then what depends on it
     if 'recipe_mode' in probe['values']:
         probe['values']['recipe_mode'] = None      # SPEC27 package 7: the gauge is filled first
+    probe['values']['bp_waits'] = None             # SPEC30 package 11: the route first
     try:
         case = case_from_answers(probe, preset)
     except (ValueError, TypeError, KeyError):
@@ -4578,6 +4906,7 @@ def reconcile_answers(answers, preset):
     out = copy.deepcopy(answers)
     vals = out.setdefault('values', {})
     _recipe_prefill(out, case, notices)
+    _waits_follow_route(vals, case, notices)       # SPEC30 package 11
     try:
         n_header = len(nozzle_layout(case)) if case.get('width_model') else None
         n_cover = _coverage_nozzle_count(case)
@@ -4644,6 +4973,28 @@ def reconcile_answers(answers, preset):
                                     f'barrel ({barrel * 1000:.0f} mm) where it is placed. Check '
                                     'the strip width, the barrel length or the strip centre.'})
     return out, notices + setup_product_notice(out, preset)
+
+
+def _waits_follow_route(vals, case, notices):
+    """SPEC30 package 11: the rows of "Between the passes" follow the route: one per route pass
+    after the first, in its order, each keeping its wait; a wait of a pass the route no longer
+    has is dropped with a notice."""
+    w = vals.get('bp_waits')
+    if not isinstance(w, list) or not w:
+        return
+    name = QUESTION_BY_ID['bp_waits'].fields[1].name
+    old = {r.get('pass'): r.get(name) for r in w if isinstance(r, dict)}
+    route = bp_route(case)
+    labels = [r['label'] for r in route]
+    rows = [{'pass': lab, name: old.get(lab)} for lab in labels]
+    vals['bp_waits'] = rows if any(r[name] is not None for r in rows) else None
+    gone = [lab for lab, h in old.items() if h is not None and lab not in labels]
+    if gone:
+        notices.append({'question': 'bp_waits', 'kind': 'check',
+                        'text': ('The wait before ' + ', '.join(_short(x) for x in gone)
+                                 + (' was' if len(gone) == 1 else ' were') + ' dropped: the '
+                                 'route no longer has ' + ('that pass.' if len(gone) == 1
+                                                           else 'those passes.'))})
 
 
 # ============================================================================= drawing model
@@ -8705,6 +9056,225 @@ def roll_set_view(result):
             'work_roll_diameters_m': rs.get('work_roll_diameters_m')}
 
 
+# SPEC30 package 11: the part "Between the passes" of the set-up result, from the block
+# ``setup_check.between_passes`` (formed only when waits are entered). One sentence, one chart and
+# one how-to-read line; the table of passes and how it is computed under folds. Every number is
+# the block's own (temperatures shown in °C, 3 figures, as the block's words write them).
+BP_TITLE = 'Between the passes'
+BP_HOW_TO_READ = ('Each pass rises from its entry dot to its exit dot; a dashed fall is a wait '
+                  'you entered, cooled by the tool\'s own coil model (not compared with a mill).')
+BP_HOW = ('A pass after a wait enters at the coil\'s mean temperature after that wait, from the '
+          'tool\'s own coil cooling; the hottest point is in the table.',
+          'Each pass then rises by its own strip temperature rise, computed at the entry '
+          'temperature you entered.')
+BP_NEEDS = {'width_model.coil_thermal': ('coil_surface_htc', 'the coil cooling inputs under '
+                                         '"The coil"'),
+            'width_model.coil_thermal.interlayer_gap_m': ('coil_gap',
+                                                          'the gap between the laps'),
+            'width_model.coil': ('coil_inner', 'the wound coil\'s radii'),
+            'process.heating': (None, 'the strip temperatures of the passes (they need the oil '
+                                      'inputs)')}
+BP_SOURCE_WORDS = {'chain': 'After a wait', 'entered': 'As you entered'}
+WITH_WAITS_WORDS = 'after the waits you entered'
+BP_LIMIT_IDS = ('entering_final_pass', 'leaving_final_pass')
+
+
+def _bp_c(k):
+    """A temperature in K as °C, the block's own words (``between_passes.temperature_words``)."""
+    return bpw.temperature_words(k)
+
+
+def _bp_block(result):
+    sc_ = result.get('setup_check') if isinstance(result, dict) else None
+    blk = sc_.get('between_passes') if isinstance(sc_, dict) else None
+    return blk if isinstance(blk, dict) else None
+
+
+def _bp_wait(e):
+    """A wait in the table's words: '4 h', '0 (straight on)', 'none' (no wait entered)."""
+    w = e.get('wait_s')
+    if w is None:
+        return 'none'
+    return bpw.wait_words(w)[len('after '):] if w else '0 (straight on)'
+
+
+def _bp_sentence(blk):
+    """The part's one sentence: the last pass that enters after a wait, against the published
+    battery-foil limits where they apply."""
+    chained = [e for e in blk.get('passes') or [] if e.get('source') == 'chain']
+    if not chained:
+        return 'No pass enters after a wait: every pass enters at the strip temperature you entered.'
+    lim = {x['limit']: x for x in blk.get('limits') or []}
+    final = next(iter(lim.values()))['label'] if lim else None
+    last = next((e for e in chained if e['label'] == final), chained[-1])
+    t = (f'{last["pass_name"]} enters at {_bp_c(last["entry_temperature_k"])} '
+         f'{bpw.wait_words(last["wait_s"])}')
+    if last.get('exit_temperature_k') is None:
+        return t + '; its exit is not computed.'
+    t += f' and leaves at {_bp_c(last["exit_temperature_k"])}'
+    ent, hot, lv = (lim.get('entering_final_pass'), lim.get('entering_final_pass_hottest'),
+                    lim.get('leaving_final_pass'))
+    if not (ent and lv) or ent['label'] != last['label']:
+        return t + '.'
+    word = {'WITHIN': 'within', 'ABOVE': 'above'}
+    if hot and hot.get('verdict') != ent.get('verdict'):
+        going = (f'within the published {_bp_c(ent["limit_k"])} going in for the coil\'s mean, '
+                 'above it at the hottest point')
+    else:
+        going = (f'{word.get(ent["verdict"], "not judged against")} the published '
+                 f'{_bp_c(ent["limit_k"])} going in')
+    coming = (f'{word.get(lv["verdict"], "not judged against")} the published '
+              f'{_bp_c(lv["limit_k"])} coming out')
+    return f'{t}: {going}, {coming}.'
+
+
+def between_passes_chart(blk):
+    """The step chart of the part: per pass of the route its entry dot and its exit dot on the
+    line "In the pass"; a wait entered is a dashed fall from the exit of the pass before to the
+    entry after it ("While the coil waits", a line without points of its own: the entry dot
+    says the wait); the published lines entering and leaving the final pass where the block
+    carries them (battery collector foil). Every y is a temperature of the block in °C."""
+    rows = blk.get('passes') or []
+    n = len(rows)
+    pts, wait_line, ys = [], [], []
+    prev = None
+    for k, e in enumerate(rows, 1):
+        pid = pass_id(e['label'])
+        t_in = e['entry_temperature_k'] - bpw.C_TO_K
+        if e.get('source') == 'chain':
+            tip = (f'{e["pass_name"]} enters at {_bp_c(e["entry_temperature_k"])} '
+                   f'{bpw.wait_words(e["wait_s"])} (hottest point '
+                   f'{_bp_c(e["entry_temperature_hottest_k"])}).')
+            if prev is not None and prev.get('exit_temperature_k') is not None:
+                wait_line += [[r6(k - 1 + 0.25), r6(prev['exit_temperature_k'] - bpw.C_TO_K)],
+                              [r6(k - 0.25), r6(t_in)], [r6(k), None]]
+        else:
+            tip = f'{e["pass_name"]} enters at {_bp_c(e["entry_temperature_k"])}, as you entered.'
+        if pts:
+            pts.append(_pt(k - 0.5, None))              # a gap between two passes
+        pts.append(_pt(k - 0.25, t_in, tip, pid, at='entry'))
+        ys.append(t_in)
+        if e.get('exit_temperature_k') is not None:
+            t_out = e['exit_temperature_k'] - bpw.C_TO_K
+            pts.append(_pt(k + 0.25, t_out, f'{e["pass_name"]} leaves at '
+                                             f'{_bp_c(e["exit_temperature_k"])}.', pid, at='exit'))
+            ys.append(t_out)
+        prev = e
+    refs = []
+    for x in blk.get('limits') or []:
+        if x['limit'] in BP_LIMIT_IDS:
+            v = x['limit_k'] - bpw.C_TO_K
+            going = 'entering' if x['limit'] == 'entering_final_pass' else 'leaving'
+            words_ = f'Published {_bp_c(x["limit_k"])}, {going} the final pass'
+            refs.append({'id': x['limit'], 'value': v, 'dash': 'dashed',
+                         'colour': 'orange' if going == 'entering' else 'red',
+                         'label': words_, 'tip': words_})
+            ys.append(v)
+    lo = math.floor((min(ys) - 5) / 10) * 10 if ys else 0
+    hi = math.ceil((max(ys) + 5) / 10) * 10 if ys else 100
+    series = [_ser('pass', 'In the pass', {'id': 'pass', 'shape': 'circle', 'fill': 'solid',
+                                           'dash': 'solid', 'colour': 'ink'}, pts),
+              _ser('wait', 'While the coil waits', {'id': 'wait', 'shape': 'line', 'fill': 'solid',
+                                                     'dash': 'dashed', 'colour': 'blue'}, [],
+                   line=wait_line)]
+    waits = [f'Wait before {e["pass_name"]}: {_bp_wait(e)}.' for e in rows
+             if e.get('source') == 'chain']
+    return chart_complete(
+        {}, 'between-passes', 'between_passes', 'value',
+        _ax('passes of the route, in rolling order', '', lo=0.5, hi=n + 0.5,
+            ticks=[{'value': k, 'label': e['pass_name'], 'pass_id': pass_id(e['label'])}
+                   for k, e in enumerate(rows, 1)]),
+        _ax('coil and strip temperature', '°C', lo=lo, hi=hi), series, refs,
+        description='Coil and strip temperature along the route, with the waits you entered.',
+        text_alternative=text_alt('Coil and strip temperature, pass by pass:', waits))
+
+
+def _bp_table(blk):
+    head = ('Pass', 'Wait before it', 'Enters at', 'Hottest point', 'Leaves at', 'Enters')
+    rows, ids, kinds = [], [], []
+    for e in blk.get('passes') or []:
+        chain = e.get('source') == 'chain'
+        rows.append([e['pass_name'],
+                     _cell(_bp_wait(e) if chain else 'none', e['wait_s'] if chain else None, 's'),
+                     _cell(_bp_c(e['entry_temperature_k']), e['entry_temperature_k'], 'K'),
+                     _cell(_bp_c(e['entry_temperature_hottest_k']), e['entry_temperature_hottest_k'],
+                           'K') if chain else _cell('–'),
+                     _cell(_bp_c(e['exit_temperature_k']), e['exit_temperature_k'], 'K')
+                     if e.get('exit_temperature_k') is not None else _cell('not computed'),
+                     BP_SOURCE_WORDS['chain' if chain else 'entered'].lower()])
+        ids.append(pass_id(e['label']))
+        kinds.append('chain' if chain else 'entered')
+    t = _ac_rows(head, rows, 'between-passes', (('pass', None), ('wait', 's'), ('entry', 'K'),
+                                                 ('hottest', 'K'), ('exit', 'K'),
+                                                 ('source', None)), ids)
+    for it, k in zip(t['items'], kinds):
+        it['kind'] = k
+        it['pass_id'] = it['id']
+    t['kinds'] = [{'id': k, 'words': BP_SOURCE_WORDS[k]} for k in ('chain', 'entered')
+                  if k in kinds]
+    return t
+
+
+def between_passes_view(result):
+    """SPEC30 package 11: the part "Between the passes" of a set-up result; {'available': False}
+    without waits entered (no block)."""
+    blk = _bp_block(result)
+    if blk is None:
+        return {'available': False}
+    out = {'available': True, 'title': BP_TITLE, 'status': blk.get('status'), 'needs': [],
+           'how_to_read': BP_HOW_TO_READ, 'chart': None, 'table': None, 'how': []}
+    st = blk.get('status')
+    if st == 'NOT_COMPUTED_NEEDS_INPUT':
+        names, needs = [], []
+        for m in blk.get('missing') or []:
+            qid, w = BP_NEEDS.get(m.get('key'), (None, clean(m.get('name') or '')))
+            names.append(w)
+            if qid in QUESTION_BY_ID:
+                needs.append({'question': qid, 'wording': QUESTION_BY_ID[qid].wording})
+        out.update(sentence='The waits are not used: the tool needs ' + _and_words(names)
+                   + '. Every pass enters at the strip temperature you entered.', needs=needs)
+    elif st == 'NOT_APPLIED_TO_THE_PROPOSAL':
+        out['sentence'] = bpw.PROPOSAL_WORDS
+    elif st != 'COMPUTED':
+        out['sentence'] = ('The waits could not be used, so every pass enters at the strip '
+                           'temperature you entered.')
+    else:
+        ci = blk.get('coil_inputs') or {}
+        how = list(BP_HOW) + [blk.get('exactness_sentence') or '']
+        if ci:
+            how.append(f'Coil cooling inputs: surface coefficient '
+                       f'{scheck._g(ci["surface_htc_w_m2k"])} W/(m²·K), surroundings '
+                       f'{_bp_c(ci["ambient_temperature_k"])}, gap between the laps '
+                       f'{scheck.q(ci["interlayer_gap_m"], "m")}.')
+        if blk.get('reference'):
+            how.append(clean(blk['reference']))
+        out.update(sentence=_bp_sentence(blk), chart=between_passes_chart(blk),
+                   table=_bp_table(blk), how=[clean(x) for x in how if x],
+                   exactness=blk.get('exactness'))
+    json.dumps(out, allow_nan=False)
+    return out
+
+
+def recipe_waits_line(result):
+    """SPEC30 package 11: one line in "The recipe, state by state" when waits are entered: the
+    proposal is not chained (``waits_words``), or the record's strip temperatures are at the
+    entry temperature you entered while its pass enters after a wait; '' otherwise."""
+    rc = _rc_block(result)
+    if not isinstance(rc, dict):
+        return ''
+    if rc.get('waits_words'):
+        return clean(rc['waits_words'])
+    blk = _bp_block(result)
+    offs = bpw.offsets(blk) if blk else {}
+    for lab in (rc.get('states') or {}):
+        if lab in offs:
+            e = next(x for x in blk['passes'] if x['label'] == lab)
+            return (f'The strip temperatures here are at the entry temperature you entered; '
+                    f'{e["pass_name"]} enters at {_bp_c(e["entry_temperature_k"])} '
+                    f'{bpw.wait_words(e["wait_s"])} (see "{BP_TITLE}").')
+    return ''
+
+
 def _roll_stack_view(result):
     """SPEC23 packages 3, 4, 6-8 in plain words: the gauge across the width at both feedback
     levels (always together), the roll kiss, the onsets, bending and tilt, the edge."""
@@ -10046,6 +10616,7 @@ def setup_input_model(case):
                                'the catalogue\'s classes of the product are used'},
            'product': pid, 'thickness_classes': classes}
     out.update(coil_run_input_model(case))
+    out.update(between_passes_input_model(case))     # SPEC30 package 11
     out.update(recipe_input_model(case))             # SPEC27 package 7
     return out
 
@@ -10556,7 +11127,7 @@ def _rename_passes(obj, names, codes):
 # ({'x': ['curves', 0, 'time_s'], 'y': ['curves', 0, 'i_units']}) instead of repeating them.
 COLOUR_TOKENS = ('blue', 'orange', 'purple', 'neutral', 'ink', 'soft', 'more', 'less', 'free',
                  'ac-line', 'out', 'red')
-CHART_KINDS = ('card', 'along_coil', 'recipe', 'pass_view')
+CHART_KINDS = ('card', 'along_coil', 'recipe', 'pass_view', 'between_passes')   # SPEC30 p. 11
 X_KINDS = ('pass', 'time', 'width', 'speed', 'value')
 CASE_PASS_ID = 'case'
 
@@ -11468,7 +12039,9 @@ def _row_view(row, sc_, label, names, weakest=None):
                                                  + ')' if og else '')
            + (f'; {margin}' if margin else '') + f'; {words_}' + (f', {cond}' if cond else '')
            + ('; ' + FLAT_ROLLS_LINE[:1].lower() + FLAT_ROLLS_LINE[1:]
-              if isinstance(row.get('camber_basis'), dict) else ''))
+              if isinstance(row.get('camber_basis'), dict) else '')
+           # SPEC30 package 11: a strip temperature of a pass after a wait
+           + ('; ' + WITH_WAITS_WORDS if _isnum(row.get('entry_temperature_offset_k')) else ''))
     return {'class_id': row.get('class_id'), 'group': row.get('group'), 'name': clean(name),
             'status': row.get('status'), 'kind': kind, 'status_words': words_,
             'condition': clean(plain_reason(breport.sc_plain(cond, names))),
@@ -11484,7 +12057,17 @@ def _row_view(row, sc_, label, names, weakest=None):
             'id': row.get('class_id'), 'pass_id': pass_id(label), 'num': _row_num(row),
             # SPEC30 package 10: a row that read a roll stack made with flat rolls (only then)
             **({'camber_basis': {'entered': False, 'words': FLAT_ROLLS_LINE}}
-               if isinstance(row.get('camber_basis'), dict) else {})}
+               if isinstance(row.get('camber_basis'), dict) else {}),
+            # SPEC30 package 11: the value read after the waits entered (only on such a row)
+            **({'with_waits': {'words': WITH_WAITS_WORDS,
+                               'tip': (f'After the waits you entered; '
+                                       f'{_bp_c(row["value_at_entered_entry_k"])} at the entry '
+                                       'temperature you entered.'
+                                       if _isnum(row.get('value_at_entered_entry_k')) else
+                                       'After the waits you entered.'),
+                               'offset_k': r6(row['entry_temperature_offset_k']),
+                               'value_at_entered_entry_k': r6(row.get('value_at_entered_entry_k'))}}
+               if _isnum(row.get('entry_temperature_offset_k')) else {})}
 
 
 # SPEC26 package 3: the friction of a pass in a short line, with the rest behind details
@@ -13463,6 +14046,107 @@ def _ac_entered_law(result):
                  'every end, this one included.')
 
 
+# SPEC30 package 11: the coil run's new inputs on the along-coil lines: the start after a stop
+# (the crown line), the packing (the timeline line) and the rolls the strip turns (a line of its
+# own after the reels). Words from the block's own numbers.
+PACKING_SOURCE_WORDS = {'weighed_coil': 'from the weighed coil',
+                        'packing_factor': 'as you entered it',
+                        'lap_gap_m': 'from the gap between the laps'}
+IDLE_TITLE = 'The rolls the strip turns'
+_PACKING_FORMULA = re.compile(r'm / \(rho pi \(R\^2 - r\^2\) b\) of the coil you weighed')
+RAMP_WORDS = {'ramp_up': 'while speeding up', 'deceleration': 'while slowing down'}
+
+
+def packing_words(timeline, inputs):
+    """'coil packed at 98 % of solid (from the weighed coil)', or '' without packing."""
+    pk = ((timeline or {}).get('coil') or {}).get('packing')
+    if not isinstance(pk, dict) or not _isnum(pk.get('entry')):
+        return ''
+    ent = (((inputs or {}).get('setup_check') or {}).get('along_coil') or {}).get('packing') or {}
+    form = next((k for k in ccourse.PACKING_FORMS if ent.get(k) is not None), None)
+    src = f' ({PACKING_SOURCE_WORDS[form]})' if form else ''
+    a, b = f'{pk["entry"] * 100:.0f}', f'{pk.get("exit", pk["entry"]) * 100:.0f}'
+    return (f'coil packed at {a} % of solid{src}' if a == b else
+            f'coil packed at {a} % (entry) and {b} % (exit) of solid{src}')
+
+
+def stop_words(crown):
+    """'after a stop of 60 min with the sprays off', or '' for another roll start."""
+    stand = (crown or {}).get('standstill')
+    if (crown or {}).get('roll_start') != 'after_standstill' or not isinstance(stand, dict):
+        return ''
+    return (f'after a stop of {scheck._g(stand["duration_s"] / 60.0)} min with the sprays '
+            f'{stand.get("coolant")}')
+
+
+def _idle_largest(ir):
+    """(ramp, side, record) of the largest difference at the roll gap, the speeding up first
+    on a tie; None without one."""
+    best = None
+    for ph in ('ramp_up', 'deceleration'):
+        for side, g in ((ir.get('ramps') or {}).get(ph) or {}).items():
+            if _isnum(g.get('difference_n')) and (best is None or abs(g['difference_n'])
+                                                   > abs(best[2]['difference_n'])):
+                best = (ph, side, g)
+    return best
+
+
+def idle_fact(ir):
+    """The rolls the strip turns in one fact: the largest difference at the roll gap ('41 N
+    less tension at the roll gap while speeding up (4.52 % of the set tension)')."""
+    best = _idle_largest(ir)
+    if best is None:
+        return ''
+    ph, side, g = best
+    d = g['difference_n']
+    return (f'{scheck._g(abs(d))} N {"more" if d > 0 else "less"} tension at the roll gap '
+            f'{RAMP_WORDS.get(ph, "in a ramp")}'
+            + (f' ({scheck.q(abs(g["share_of_set_tension"]), "fraction")} of the set tension)'
+               if _isnum(g.get('share_of_set_tension')) else ''))
+
+
+def _ac_spec30_lines(lines, p, result, kinds):
+    for ln in lines:
+        if ln['id'] == 'timeline':
+            w = packing_words(p.get('timeline'), result.get('inputs'))
+            if w:
+                ln['fact'] = clean(f'{ln["fact"]}; {w}' if ln['fact'] else w[:1].upper() + w[1:])
+        if ln['id'] == 'crown':
+            w = stop_words(p.get('crown'))
+            if w:
+                f_ = ln['fact']
+                ln['fact'] = clean(w[:1].upper() + w[1:] + (': ' + f_[:1].lower() + f_[1:]
+                                                            if f_ else ''))
+    ir = (p.get('reels') or {}).get('idle_rolls') if isinstance(p.get('reels'), dict) else None
+    if not isinstance(ir, dict) or ir.get('status') != 'COMPUTED':
+        return
+    fact, lead = idle_fact(ir), ''
+    sents, needs = _ac_texts(ir.get('sentences'))
+    big = _idle_largest(ir)
+    if big is not None:            # its whole sentence opens with the row (C1), said once
+        start = f'{RAMP_WORDS.get(big[0], "")[:1].upper()}{RAMP_WORDS.get(big[0], "")[1:]}, ' \
+                f'the {big[1]} strip'
+        lead = next((x for x in sents if x.startswith(start)), '')
+        sents = [x for x in sents if x != lead]
+    rows = [[r['name'], IDLE_SIDE_WORDS.get(r['side'], r['side']).split(' (')[0],
+             _cell(scheck.q(r['diameter_m'], 'm'), r['diameter_m'], 'm'),
+             _cell(f'{scheck._g(r["inertia_used_kg_m2"])} kg·m²', r['inertia_used_kg_m2'],
+                   'kg m2'), clean(r.get('inertia_from') or '')]
+            for r in ir.get('rolls') or []]
+    at = next((i + 1 for i, ln in enumerate(lines) if ln['id'] == 'reels'), len(lines))
+    kinds.add('computed')
+    lines.insert(at, {'id': 'idle_rolls', 'title': IDLE_TITLE, 'kind': 'computed',
+                      'words': breport.AC_KINDS['computed'],
+                      'text': lead or (fact[:1].upper() + fact[1:] + '.' if fact else ''),
+                      'fact': fact if lead else '', 'needs': needs, 'sentences': sents,
+                      'blocks': [{'title': 'The rolls you entered', 'table': _ac_rows(
+                          ('Roll', 'Side', 'Diameter', 'Inertia used', 'Taken as'), rows,
+                          f'idle-rolls-{pass_id(p.get("label")) or "pass"}',
+                          (('roll', None), ('side', None), ('diameter', 'm'),
+                           ('inertia', 'kg m2'), ('basis', None)),
+                          [str(i) for i in range(len(rows))])}]})
+
+
 def along_coil_view(result):
     """The card "Along the coil" (SPEC25 package 9) of a set-up result: the statement, per pass
     the six lines of the report (word, mark and colour from one kind; each with its details),
@@ -13495,6 +14179,7 @@ def along_coil_view(result):
                           'needs': needs, 'sentences': sents,
                           'blocks': _table_ids(AC_LINE_DETAILS[key](p),
                                                f'along-{len(passes)}-')})
+        _ac_spec30_lines(lines, p, result, kinds)          # SPEC30 package 11
         st = p.get('speed_states') or {}
         if st.get('status') == 'COMPUTED':
             ends_shown = True
@@ -13521,6 +14206,8 @@ def along_coil_view(result):
         src = 'entered' if src == 'entered' else ac_plain(f'from {src}')[0]
         inputs.append(clean(f'{breport._cap(x.get("name") or "")}: {val} ({src})'))
     lims, _ = _ac_texts(ac.get('limitations'))
+    lims = [_PACKING_FORMULA.sub('the weight of the coil you weighed over that of a solid coil',
+                                 x) for x in lims]
     out = {'available': True, 'failed': False, 'statement': breport.AC_STATEMENT,
            'ramp_sentence': clean(ac.get('ramp_sentence') or ''),
            'passes': passes, 'ends_note': ends, 'entered_law': _ac_entered_law(result),
@@ -13532,6 +14219,9 @@ def along_coil_view(result):
            'film': ac_plain(ac.get('bearing_film_sentence') or '')[0],
            'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
     out['recipe_states'] = recipe_states_view(result)        # SPEC27 package 7: its first fold
+    w = recipe_waits_line(result) if out['recipe_states'].get('available') else ''
+    if w:                                     # SPEC30 package 11 (only with waits entered)
+        out['recipe_states']['waits_line'] = w
     json.dumps(out, allow_nan=False)
     return out
 
@@ -14864,6 +15554,8 @@ def setup_summary(result, case=None):
            'setup_view': sv,
            'setup_sensitivity_view': _rename_proposed(setup_sensitivity_view(result), result),
            'along_coil_view': _recipe_names(along_coil_view(result), result),
+           # SPEC30 package 11: the part "Between the passes" ({'available': False} without waits)
+           'between_passes_view': _rename_proposed(between_passes_view(result), result),
            # SPEC27 package 7: the card "The proposed passes" (with "Propose passes for me")
            'setup_recipe_view': _rename_entered(_rename_proposed(recipe_view(result), result),
                                                 result),

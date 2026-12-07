@@ -43,7 +43,9 @@ _CACHE = {}
 def demos():
     """{demo: (result, summary)} as the run store makes the summary."""
     if not _CACHE:
-        for name in fixtures.DEMOS:
+        # SPEC30 package 11: the engine-made fixture with waits (no committed demo has them)
+        # carries the chart kind "between_passes"
+        for name in tuple(fixtures.DEMOS) + fixtures.BETWEEN_DEMOS:
             r = fixtures.committed(name)
             case = r['inputs']
             _CACHE[name] = (r, bpl.plain_summary(r, case, bpl.value_origins(case),
@@ -501,11 +503,11 @@ class TablesTest(unittest.TestCase):
 
 class RevisionTest(unittest.TestCase):
     def test_revision_and_schema(self):
-        self.assertEqual(bpl.SCHEMA_REVISION, 6)          # SPEC30 package 10: revision 6
+        self.assertEqual(bpl.SCHEMA_REVISION, 7)          # SPEC30 package 11: revision 7
         if Draft202012Validator is None:
             self.skipTest('optional JSON Schema validator unavailable')
         schema = json.loads(SCHEMA.read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 6)
+        self.assertEqual(schema['x-schema-revision'], 7)
         v = Draft202012Validator(schema)
         for name, (r, s) in demos().items():
             with self.subTest(demo=name):

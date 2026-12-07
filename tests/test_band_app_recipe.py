@@ -133,8 +133,8 @@ class QuestionTableTest(unittest.TestCase):
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), CAUSES_ASK_FIRST)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), CAUSES_GROUP_QUESTIONS)
-        self.assertEqual([g[0] for g in bpl.SETUP_MILL_FOLDS],
-                         ['coil_run', 'reel_drives', 'speed_law'])
+        self.assertEqual([g[0] for g in bpl.SETUP_MILL_FOLDS],          # SPEC30 package 11
+                         ['coil_run', 'between_passes', 'reel_drives', 'speed_law'])
         # the recipe's answers on the cause-finding path change nothing in the case
         p = preset('example_recipe')
         a = bpl.answers_from_case(p['case'])
