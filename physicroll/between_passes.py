@@ -337,14 +337,17 @@ def _limits(last):
     name = last['pass_name']
     ent, hot, lv, l90 = (by['entering_final_pass'], by['entering_final_pass_hottest'],
                          by['leaving_final_pass'], by['elongation_decay_above'])
+    # the limit words come from the limit records, so the sentences follow the records
     ent['sentence'] = (f'{name} enters at {temperature_words(ent["value_k"])} (hottest point '
-                       f'{temperature_words(hot["value_k"])}) against the published 75 °C '
-                       f'entering the final pass: {_verdict(ent, hot)}.')
+                       f'{temperature_words(hot["value_k"])}) against the published '
+                       f'{temperature_words(ent["limit_k"])} entering the final pass: '
+                       f'{_verdict(ent, hot)}.')
     if lv['value_k'] is not None:
         lv['sentence'] = (f'{name} leaves at {temperature_words(lv["value_k"])} against the '
-                          f'published 80 °C leaving the final pass: {_verdict(lv)}'
-                          + ('; above 90 °C, where elongation decays.' if l90['verdict'] ==
-                             'ABOVE' else '.'))
+                          f'published {temperature_words(lv["limit_k"])} leaving the final pass: '
+                          f'{_verdict(lv)}'
+                          + (f'; above {temperature_words(l90["limit_k"])}, where elongation '
+                             'decays.' if l90['verdict'] == 'ABOVE' else '.'))
     return out
 
 

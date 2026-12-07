@@ -530,6 +530,9 @@ TILT_WORD_STEP_M = 0.01e-6
 # SPEC30 package 7: a header whose healthy growth differs from its mirror about the strip centre
 # by more than this anywhere on the strip switches the full-length model on (the tilt-word step)
 ONE_SIDED_GROWTH_M = 1e-8     # [D, SPEC30: analyst choice] TILT_WORD_STEP_M, 0.01 µm
+# a thousandth of the display step; below it the difference is rounding (a symmetric entered
+# header stores 0.0 with no place, not the rounding of its positions)
+MIRROR_ROUNDING_M = 1e-11     # [D, SPEC30: analyst choice] ONE_SIDED_GROWTH_M / 1000
 WEDGE_WORD_STEP_M = 0.001e-6
 
 
@@ -1216,7 +1219,8 @@ def roll_set_basis(case):
 def mirror_difference(steady):
     """(largest |g(z) - g(2 c - z)|, z) of the healthy radius growth g of
     ``width.thermal_steady`` over the strip, c the strip centre (SPEC30 package 7); (0.0, None)
-    without a strip node."""
+    without a strip node, or when the largest difference is below ``MIRROR_ROUNDING_M``
+    (rounding of a symmetric header's entered positions, not a one-sided header)."""
     zs, gs, c = steady['z_m'], steady['healthy_radius_growth_m'], steady['strip_centre_m']
     a0, a1 = steady['strip_start_m'], steady['strip_end_m']
     best, at = 0.0, None
@@ -1225,6 +1229,8 @@ def mirror_difference(steady):
             d = abs(g - _interp(zs, gs, 2 * c - z))
             if d > best:
                 best, at = d, z
+    if best < MIRROR_ROUNDING_M:
+        return 0.0, None
     return best, at
 
 
