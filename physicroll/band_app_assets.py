@@ -188,6 +188,11 @@ svg .mark:focus>*:first-child{stroke:var(--ink);stroke-width:3}
 .legend svg,.fig .legend svg{width:30px;height:16px;flex:none}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);
 padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
+/* SPEC30 package 10: the flat-rolls line (a chip; its tooltip the sentence and the crowns) */
+.tip.wide{max-width:min(520px,calc(100vw - 16px));white-space:pre-line}
+.flatline{margin:.4rem 0}
+.flatchip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:999px;color:var(--soft)}
+.flatchip:focus{outline:2px solid var(--ink);outline-offset:2px}
 .poslist{list-style:none;padding:0;margin:.3rem 0}
 .poslist li{display:flex;align-items:center;gap:.4rem;margin:.25rem 0}
 .poslist input{width:6.5rem;padding:.3rem;border:1px solid var(--line);border-radius:4px;background:var(--card)}
@@ -1233,7 +1238,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 5};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 6};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -2643,6 +2648,7 @@ APP_JS = r''''use strict';
     if (!t) { return; }
     if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
     tipEl.textContent = t;
+    tipEl.className = 'tip' + (target.hasAttribute('data-tip-wide') ? ' wide' : '');   // SPEC30 package 10
     var r = target.getBoundingClientRect();
     tipEl.style.display = 'block';
     var x = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2));
@@ -3221,7 +3227,8 @@ APP_JS = r''''use strict';
       return '<li><span class="vw ' + (good ? 'ok' : 'no') + '"><span aria-hidden="true">' + (good ? '✓' : '✕') + '</span> ' + esc(e.verdict_words) +
         '</span> <span class="w">(' + esc(e.weight_words) + ')</span>: <span class="lab">' + esc(e.label) + '</span>' +
         '<ul class="evsub small">' + (e.seen_words ? '<li>' + esc(e.seen_words) + '</li>' : '') + (e.model_words ? '<li>' + esc(e.model_words) + '</li>' : '') +
-        '<li>' + esc(e.expects_words) + '</li>' + (e.why_words ? '<li class="why">' + esc(e.why_words) + '</li>' : '') + '</ul></li>';
+        '<li>' + esc(e.expects_words) + '</li>' + (e.why_words ? '<li class="why">' + esc(e.why_words) + '</li>' : '') +
+        (e.per_roll_words ? '<li class="roll">' + esc(e.per_roll_words) + '</li>' : '') + '</ul></li>';   // SPEC30 package 10
     }
     var rest = items.slice(3);
     return '<ul class="evid">' + items.slice(0, 3).map(li).join('') + '</ul>' +
@@ -3238,6 +3245,8 @@ APP_JS = r''''use strict';
       '<p>' + esc(c.description) + '</p><p>' + standWords(c) + ' <span class="num small">score ' + c.score + ', place ' + c.rank + ' of 20</span></p></div></div>' +
       '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.', c.fits_because.length - 3 === 1 ? 'line that fits' : 'lines that fit') + '</div>' +
       '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
+      // SPEC30 package 10: a cause whose mark rule names a roll shows the rolls in the mill today
+      (c.roll_lines && c.roll_lines.length ? '<h4>The rolls in the mill today</h4><ul class="small rolls">' + c.roll_lines.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
@@ -3904,10 +3913,17 @@ APP_JS = r''''use strict';
     return '';
   }
 
+  // SPEC30 package 10: a result made with flat rolls says so once: one line, its tooltip the
+  // sentence and the published crowns (the set-up table's notes and the roll-model card)
+  function flatLine(f) {
+    if (!f) { return ''; }
+    return '<p class="flatline small"><span class="mark flatchip" tabindex="0" data-tip-wide="1" data-tip="' + esc(f.tip) + '" aria-label="' + esc(f.line + '. ' + f.tip) + '">' + esc(f.line) + '</span></p>';
+  }
+
   // ------------------------------------------------------------------ the one add-on card pattern
   function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
-    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>';
+    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + flatLine(card.flat_rolls);
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
@@ -4199,7 +4215,7 @@ APP_JS = r''''use strict';
     TBL.limits = {draw: function () { return passCard(v); }, act: function (a, val, el) { return limitsAct(v, a, val, el); },
       copy: function (el) { limitsCopy(v, el); }, csv: function (el) { limitsCsv(v, el); }, say: function () { return limitsSay(v); }};
     var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
-      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + limitsTools(v, view) + limitsActive(v) + pinLine(v);
+      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
     if (view === 'pass') { h += passPart(v); }
     else if (view === 'route') { h += routePart(v, true); }
     else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
@@ -5124,6 +5140,9 @@ APP_JS = r''''use strict';
   function tableRedraw(key, back) {
     var el = document.querySelector('[data-table="' + key + '"]'), t = TBL[key];
     if (!el || !t) { return; }
+    // a tools fold opened just before (its toggle event not yet handled) is not drawn closed
+    // again (found with SPEC30 package 10); a state already set is kept as it is
+    el.querySelectorAll('[data-tfold]').forEach(function (d) { var s0 = tst(d.getAttribute('data-tfold')); if (d.open && !s0.open) { s0.open = true; } });
     var y = window.scrollY;
     var wrap = document.createElement('div'); wrap.innerHTML = t.draw();
     var fresh = wrap.firstElementChild;

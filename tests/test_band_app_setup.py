@@ -31,10 +31,12 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # the causes path as it was before the front screen (HEAD f351c7a): steps and question counts;
 # issue 65 added one question, the mill stiffness of the gap-mode choice "With a mill stiffness I
 # enter" (shown only with that choice), to "Your mill" and the group "Gauge control and coil
-# run-out": 223 -> 224 mill questions and 139 -> 140 group questions
+# run-out": 223 -> 224 mill questions and 139 -> 140 group questions; SPEC30 package 10 added
+# the other backup roll's diameter to "Rolls and stand" (not ask-first, no add-on group):
+# 224 -> 225 mill questions, the group questions unchanged
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 224}
+CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 225}
 CAUSES_ASK_FIRST = 29
 CAUSES_GROUP_QUESTIONS = 140
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',

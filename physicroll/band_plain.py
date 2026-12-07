@@ -114,7 +114,12 @@ SCHEMA = 'physicroll.band_plain.v1'
 # set-up view ``thin`` and ``noise`` on each row, ``thin_apart`` and ``noise_apart`` on each pass,
 # ``doubled_part``; in the recipe view ``doubled_row`` and ``pinholes``. A stored summary of an
 # older revision lacks them and opens as before.
-SCHEMA_REVISION = 5
+# Revision 6 (SPEC30 package 10): ``roll_set_view`` (top level, the cause-finding path); on a
+# cause ``roll_lines``, on an evidence item ``roll_used``, ``roll_used_words``, ``per_roll`` and
+# ``per_roll_words`` (only where a mark rule names the roll it used); in the roll-stack view
+# ``flat_rolls`` and ``ground_camber`` (and ``flat_rolls`` on its card); in the set-up view
+# ``flat_rolls`` and ``camber_basis`` on a row that read a roll stack made with flat rolls.
+SCHEMA_REVISION = 6
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -738,6 +743,13 @@ FAULT_QUESTIONS = (
                Field('label', 'Note', kind='text')), unknown='empty'),
 )
 
+# SPEC30 package 10: the other backup roll's diameter is asked under an app-only key of
+# ``kinematics``; the app turns it into the case's ``roll_set`` (the answered backup-roll diameter
+# is the top roll) and writes the mean of the two where the case carries one backup roll (one
+# source, SPEC30 R5)
+BUR_OTHER_KEY = 'backup_roll_diameter_other_m'
+ROLL_SET_PROVENANCE = 'entered in the band app'
+ROLL_SET_ONE_PLACE = 'Enter the backup rolls under Rolls and stand only'
 MILL_QUESTIONS = (
     _m('wr_diameter', 'pass.work_roll_radius_m', 'number', 'Work-roll diameter',
        'The current ground diameter, not the new-roll size.', unit='mm_dia', ask_first=True,
@@ -766,7 +778,14 @@ MILL_QUESTIONS = (
     _m('roll_poisson', 'stand.roll_poisson_ratio', 'number', 'Roll Poisson ratio',
        'Forged steel about 0.3.', unit='ratio', group='Rolls and stand'),
     _m('bur_diameter', 'kinematics.backup_roll_diameter_m', 'number', 'Backup-roll diameter',
-       'Current ground diameter.', unit='mm', group='Rolls and stand'),
+       'Current ground diameter (the top roll, when the two backup rolls differ).', unit='mm',
+       group='Rolls and stand'),
+    # SPEC30 package 10: the other backup roll (an app-only key, turned into ``roll_set``)
+    _m('bur_diameter_other', 'kinematics.' + BUR_OTHER_KEY, 'number',
+       'The other backup roll\'s diameter, if the two differ',
+       'From the roll shop record. Marks once per turn of a backup roll fit one roll only: with '
+       'both diameters the tool tests each.', unit='mm', group='Rolls and stand',
+       unknown='null'),
     _m('entry_span', 'spans.entry_span_length_m', 'number', 'Free strip length before the roll gap',
        'From the roll gap to the first roll on the entry side. A span is the free length of '
        'strip between two rolls.', unit='mm', group='Spans'),
@@ -1603,8 +1622,9 @@ PHASE3A_QUESTIONS = (
     _meas('rs_work_camber', 'width_model.roll_stack.work_roll_ground_camber.form', 'choice',
           'How the work rolls are ground',
           'From the grinding sheet. "Don\'t know": the tool takes the rolls as ground flat and '
-          'the result says so.', choices=_choices(('parabolic', 'roll_ground_profile'),
-                                                  CAMBER_FORM_WORDS)),
+          'the result says so. A published crown for foil work rolls is 40 to 90 µm, basis not '
+          'stated (it is shown beside the result as a reference, never filled in).',
+          choices=_choices(('parabolic', 'roll_ground_profile'), CAMBER_FORM_WORDS)),
     _meas('rs_work_crown', 'width_model.roll_stack.work_roll_ground_camber.radius_amplitude_m',
           'number', 'Ground crown of the work roll, on the radius',
           'From the grinding sheet: centre minus barrel end, on the RADIUS (half of a crown on '
@@ -1942,8 +1962,8 @@ ADDON_SUBHEADINGS = {
     'roll_drawings': (('The stand', ('rs_bearing_centres', 'rs_bending_centres',
                                      'rs_backup_barrel', 'rs_backup_diameter',
                                      'rs_bending_reaction')),
-                      ('How the rolls are ground', ('rs_work_camber', 'rs_work_crown',
-                                                    'rs_backup_crown')),
+                      ('The grinding card: how the rolls in the mill today are ground',
+                       ('rs_work_camber', 'rs_work_crown', 'rs_backup_crown')),
                       ('In use on this pass', ('rs_bending_in_use', 'rs_tilt_in_use', 'rs_held')),
                       ('The incoming strip', ('rs_entry_profile', 'rs_entry_crown',
                                               'rs_entry_flatness', 'rs_entry_wedge')),
@@ -3204,6 +3224,7 @@ def case_from_answers(answers, preset):
                   if f'{path}.{r}' in QUESTION_BY_KEY]
             raise AnswerError(f'To use {label}, also answer: ' + '; '.join(qs) + '.',
                               QUESTION_BY_KEY.get(f'{path}.{lack[0]}', QUESTIONS[0]).id)
+    _roll_set_tidy(case, base, values)           # SPEC30 package 10
     _phase2_to_case(case)
     _tidy_optional(case, values)
     _phase2_tidy(case)
@@ -4090,6 +4111,56 @@ def _phase3a_tidy(case):
             del re_['end_htc_w_m2k']             # absent: the engine's adiabatic end
 
 
+def _roll_set_tidy(case, base, values):
+    """SPEC30 package 10: the other backup roll's answer (the app-only key ``BUR_OTHER_KEY``)
+    becomes the case's ``roll_set``, the backup-roll diameter's answer being the top roll; the
+    kinematics then carry the mean of the two, and the roll stack's own backup-roll diameter
+    must be empty or that mean (one source). Left blank, nothing is written: the case is the
+    one the answers made before (an opened case's roll set is dropped with the answer)."""
+    kin = case.get('kinematics')
+    other = kin.pop(BUR_OTHER_KEY, None) if isinstance(kin, dict) else None
+    old = base.get('roll_set') if isinstance(base.get('roll_set'), dict) else None
+    q = QUESTION_BY_ID['bur_diameter']
+    given = values.get('bur_diameter')
+    old_top = (old.get('backup_roll_diameters_m') or [None])[0] if old else None
+    top = (answer_to_si(q, given) if not _empty(given) else
+           old_top if old_top is not None else (kin or {}).get('backup_roll_diameter_m'))
+    if other is None:
+        if case.pop('roll_set', None) is not None and isinstance(kin, dict) and top is not None:
+            kin['backup_roll_diameter_m'] = top     # one backup roll again: the answered one
+        return
+    if not isinstance(kin, dict) or top is None:
+        _need('bur_diameter', 'the other backup roll')
+    radius = (case.get('pass') or {}).get('work_roll_radius_m')
+    for d in (top, other):
+        if not 0.02 < d <= 10.0:
+            raise AnswerError('A backup-roll diameter must be above 20 mm and at most 10 000 mm.',
+                              'bur_diameter_other' if d is other else 'bur_diameter')
+        if isinstance(radius, (int, float)) and d < 2 * radius:
+            raise AnswerError(f'Each backup roll must be at least as large as the work roll '
+                              f'({_f3(2 * radius * 1e3)} mm).',
+                              'bur_diameter_other' if d is other else 'bur_diameter')
+    mean = (top + other) / 2
+    if old is not None and list(old.get('backup_roll_diameters_m') or []) == [top, other]:
+        rs = copy.deepcopy(old)                      # an opened case's record, unchanged
+    else:
+        w = (old or {}).get('work_roll_diameters_m')
+        keep = (w is not None and isinstance(radius, (int, float))
+                and abs((w[0] + w[1]) / 4 - radius) <= 1e-9 * radius)
+        rs = {'work_roll_diameters_m': list(w) if keep else None,
+              'backup_roll_diameters_m': [top, other], 'provenance': ROLL_SET_PROVENANCE}
+    case['roll_set'] = rs
+    kin['backup_roll_diameter_m'] = mean
+    stack = (case.get('width_model') or {}).get('roll_stack')
+    if isinstance(stack, dict) and stack.get('backup_roll_diameter_m') is not None:
+        if abs(stack['backup_roll_diameter_m'] - mean) > 1e-9 * mean:
+            raise AnswerError(f'{ROLL_SET_ONE_PLACE}: with the other backup roll entered, '
+                              f'"{QUESTION_BY_ID["rs_backup_diameter"].wording}" must be '
+                              f'"Don\'t know" or the mean of the two, {_f3(mean * 1e3)} mm.',
+                              'rs_backup_diameter')
+        stack['backup_roll_diameter_m'] = mean
+
+
 def _control_zone_size(case):
     groups = ((case.get('width_model') or {}).get('flatness_control') or {}).get(
         'control_zone_nozzles')
@@ -4163,6 +4234,12 @@ def answers_from_case(case):
         if values.get('stack_law_kind') == kind:
             values['stack_law_kind'] = app_kind
     values['control_zone_size'] = _control_zone_size(case)
+    rs = case.get('roll_set')                     # SPEC30 package 10: the two backup rolls
+    if isinstance(rs, dict) and rs.get('backup_roll_diameters_m'):
+        top, other = rs['backup_roll_diameters_m']
+        values['bur_diameter'] = answer_from_si(QUESTION_BY_ID['bur_diameter'], top, origin)
+        values['bur_diameter_other'] = answer_from_si(QUESTION_BY_ID['bur_diameter_other'],
+                                                      other, origin)
     rv, ro = _recipe_answers(case)              # SPEC27 package 7: set-up path only
     values.update(rv)
     origins.update(ro)
@@ -6395,6 +6472,65 @@ def _token(tok, choice_words=None):
     return _UNIT_SUFFIX.sub('', tok).replace('_', ' ')
 
 
+# SPEC30 packages 9 and 10: the roll a mark rule used, as the engine names it in a criterion or
+# an observation ("(the bottom backup roll, D 0.72 m)"), and the catalogue ids of a backup-roll
+# pair that differs (ids ending in ':top' and ':bottom')
+_ROLL_NAMED = re.compile(r'\s*\(the (top|bottom) (backup|work) roll, D ([0-9]+(?:\.[0-9]*)?'
+                         r'(?:[eE][+-]?[0-9]+)?) m\)')
+_PAIR_ID = re.compile(r'\b(?:(backup_roll)_([12])x|bearing:([^:\s]+):([0-9]*x?)_?([a-z]+)|'
+                      r'grinder_marks:([a-z_]+):(\d+)):(top|bottom)\b')
+ROLL_VERDICT_WORDS = {'SUPPORTS': 'fits', 'CONTRADICTS': 'does not fit',
+                      'NEUTRAL': 'neither for nor against', 'NOT_OBSERVED': 'not looked at'}
+
+
+def roll_words(position, kind, diameter_m):
+    """'the bottom backup roll, 720 mm' (SPEC30 package 10)."""
+    return f'the {position} {kind} roll, {diameter_m * 1e3:.4g} mm'
+
+
+def source_id_words(source_id):
+    """A frequency-catalogue id of a backup-roll pair that differs in words (SPEC30 package 10):
+    'backup_roll_1x:top' -> 'top backup roll 1x rotation', 'bearing:BUR:bpfo:bottom' -> 'bearing
+    BUR outer-race defect (bottom backup roll)', 'grinder_marks:backup_roll:0:top' -> 'grinder
+    marks 1 (top backup roll)'. Other text is returned unchanged."""
+    return _source_ids(source_id)
+
+
+def _source_ids(text):
+    def one(m):
+        side = m.group(8)
+        if m.group(1):
+            return f'{side} backup roll {m.group(2)}x rotation'
+        if m.group(3):
+            what = ' '.join(x for x in (m.group(4), TOKEN_WORDS.get(m.group(5), m.group(5)))
+                            if x)
+            return f'bearing {m.group(3)} {what} ({side} backup roll)'
+        return f'grinder marks {int(m.group(7)) + 1} ({side} backup roll)'
+    return _PAIR_ID.sub(one, text) if isinstance(text, str) else text
+
+
+def _roll_used(criterion, prediction):
+    """(the criterion without the roll it names, the roll's words, the per-roll words) of a mark
+    rule's evidence (SPEC30 package 10); (criterion, None, None) when it names no roll."""
+    m = _ROLL_NAMED.search(criterion)
+    if not m:
+        return criterion, None, None
+    used = roll_words(m.group(1), m.group(2), float(m.group(3)))
+    rows = (prediction or {}).get('per_roll') if isinstance(prediction, dict) else None
+    per = None
+    if isinstance(rows, list) and rows:
+        parts = []
+        for r in rows:
+            mm = r.get('worst_relative_mismatch')
+            parts.append(roll_words(r.get('roll'), m.group(2), r.get('diameter_m'))
+                         + f', {ROLL_VERDICT_WORDS.get(r.get("verdict"), "is counted")}'
+                         + (f' (mismatch {mm * 100:.2f} %)' if isinstance(mm, (int, float))
+                            else ''))
+        per = (f'Each {m.group(2)} roll was tested: ' + '; '.join(parts)
+               + f'. The marks are judged on {used}.')
+    return criterion[:m.start()] + criterion[m.end():], used, per
+
+
 def words(text, question_ids=()):
     """Engine text in plain words: enum values, keys, statuses and formula symbols replaced,
     true / false as yes / no. Numbers are left exactly as the engine wrote them.
@@ -6407,6 +6543,9 @@ def words(text, question_ids=()):
     t = text.strip()
     if t in local:
         return local[t]
+    t = _ROLL_NAMED.sub(lambda m: f' ({roll_words(m.group(1), m.group(2), float(m.group(3)))})',
+                        t)
+    t = _source_ids(t)                  # SPEC30 package 10: the catalogue ids of a roll pair
     t = re.sub(r'bearing:([^:\s]+):([0-9]*x?)_?([a-z]+)',
                lambda m: (f'bearing {m.group(1)} {m.group(2)} '
                           f'{TOKEN_WORDS.get(m.group(3), m.group(3))}'), t)
@@ -6423,6 +6562,9 @@ def words(text, question_ids=()):
                lambda m: (m.group(2) or '') + 'yes', t)
     t = re.sub(r'^(false|False)$|([=:(]\s*)(false|False)\b',
                lambda m: (m.group(2) or '') + 'no', t)
+    # SPEC30 package 10: an unanswered value the engine writes as "None" ("backup-roll
+    # change: None") is never shown as that word
+    t = re.sub(r'([:=(]\s*)None\b', r'\1not known', t)
     t = re.sub(r'\b(LATENT|latent)\b', 'hidden under tension', t)
     t = re.sub(r'\b(MANIFEST|manifest)\b', 'visible', t)
     t = re.sub(r'\b([A-Z]{4,})\b', lambda m: m.group(1).lower(), t)
@@ -6570,8 +6712,12 @@ PARTIAL_MATCH_WHY = {
         'Counted as a match: some of your bands are always there, as this cause expects.'}
 
 
-def _evidence_item(e, edge_m=None):
-    label, qids = CRITERIA.get(e['criterion'], (e['criterion'], []))
+def _evidence_item(e, edge_m=None, prediction=None):
+    # SPEC30 package 10: a mark rule tested on each roll of a pair names the roll it used
+    crit, used, per = _roll_used(e['criterion'], prediction)
+    label, qids = CRITERIA.get(crit, (crit, []))
+    if used:
+        label = f'{label} ({used})'
     out = {'criterion': e['criterion'], 'label': words(label),
            'observed': e['observed'], 'expected': e['expected'],
            'observed_words': words(e['observed'], qids),
@@ -6582,18 +6728,27 @@ def _evidence_item(e, edge_m=None):
            'basis_words': BASIS_WORDS.get(e.get('basis', 'observation'), e.get('basis')),
            'questions': [q for q in qids if q in QUESTION_BY_ID]}
     out.update(evidence_sentences(e, qids, edge_m))
+    if used:                        # SPEC30 package 10 (added keys, only with a roll named)
+        out['roll_used'] = (prediction or {}).get('roll_used') if isinstance(
+            prediction, dict) else None
+        out['roll_used_words'] = used
+        out['per_roll'] = [dict(r) for r in (prediction or {}).get('per_roll') or []] if (
+            isinstance(prediction, dict)) else []
+        out['per_roll_words'] = per
     return out
 
 
 def _cause(h, edge_m=None):
     name, desc, picto = CAUSES[h['id']]
     ev = h['evidence']
+    pred = h.get('model_prediction') if isinstance(h.get('model_prediction'), dict) else None
     nl = []
     seen = set()
     for e in ev:
         if e['verdict'] != 'NOT_OBSERVED':
             continue
-        label, qids = CRITERIA.get(e['criterion'], (e['criterion'], []))
+        crit = _roll_used(e['criterion'], None)[0]          # SPEC30 package 10
+        label, qids = CRITERIA.get(crit, (crit, []))
         qs = [q for q in qids if q in QUESTION_BY_ID]
         if label in seen:
             continue
@@ -6605,11 +6760,12 @@ def _cause(h, edge_m=None):
             'score': h['score'], 'standing': h['standing'],
             'standing_words': STANDING_WORDS[h['standing']],
             'leading': h['standing'] == 'CONSISTENT_LEADING',
-            'fits_because': [_evidence_item(e, edge_m) for e in ev
+            'fits_because': [_evidence_item(e, edge_m, pred) for e in ev
                              if e['verdict'] == 'SUPPORTS'],
-            'speaks_against': [_evidence_item(e, edge_m) for e in ev
+            'speaks_against': [_evidence_item(e, edge_m, pred) for e in ev
                                if e['verdict'] == 'CONTRADICTS'],
-            'neutral': [_evidence_item(e, edge_m) for e in ev if e['verdict'] == 'NEUTRAL'],
+            'neutral': [_evidence_item(e, edge_m, pred) for e in ev
+                        if e['verdict'] == 'NEUTRAL'],
             'not_looked_at': nl, 'how_to_check': words(h['confirming_test']),
             'levers': [clean(x) for x in h.get('levers', [])],
             'candidate_pitch': _candidate_pitch(h),
@@ -8235,9 +8391,13 @@ def _mill_limits_view(result):
     case_lines, case_ev, pairs = [], [], {}
     for c in cw:
         if c['status'] != 'NOT_EVALUATED_LIMIT_NOT_ENTERED' or c.get('levels'):
-            pairs.setdefault(c.get('quantity'), []).append(c)
-    for qty, cs in pairs.items():
+            # SPEC30 package 10: a roll set's two rolls of a pair are two rows, each naming its
+            # roll (``roll``)
+            pairs.setdefault((c.get('quantity'), c.get('roll')), []).append(c)
+    for (qty, roll), cs in pairs.items():
         what = ML_CASE_WORDS.get(qty, mlim.WORDS.get(qty, 'a limit'))
+        if roll in ('top', 'bottom'):
+            what = f'{what} of the {roll} roll'
         cap = what[:1].upper() + what[1:]
         lo = [c for c in cs if c['check'] == 'minimum']
         hi = [c for c in cs if c['check'] == 'maximum']
@@ -8475,6 +8635,56 @@ def _flat_touch_words(lv, ok, bf):
         return ''
     return (' At that bending the rolls still touch.' if sides.pop() else
             ' At that bending the rolls no longer touch.')
+
+
+# SPEC30 package 10: results made with flat rolls say so once per table (a line in the table's
+# notes, its tooltip carrying the sentence and the published crowns), and on the roll-stack card
+FLAT_ROLLS_LINE = 'Made with flat rolls (no ground camber entered)'
+_CROWN_SOURCE = re.compile(r'\s*\[RG\d+ (FT|VP|EX|AB)(?:, ([^\]]+))?\]')
+
+
+def flat_rolls_view(result):
+    """{'line', 'sentence', 'crowns', 'tip'} when the roll stack of ``result`` was solved with no
+    ground camber entered (``width.roll_stack.cambers.ground_camber``), else None."""
+    w = result.get('width') if isinstance(result.get('width'), dict) else {}
+    gc = (((w.get('roll_stack') or {}) if isinstance(w.get('roll_stack'), dict) else {})
+          .get('cambers') or {}).get('ground_camber')
+    if not isinstance(gc, dict) or gc.get('entered') is not False or not gc.get('sentence'):
+        return None
+    sentence = clean(gc['sentence'])
+    crowns = (gc.get('published_crowns') or {}).get('text') or ''
+    crowns = clean(_CROWN_SOURCE.sub(lambda m: f' ({READ_WORDS.get(m.group(1), "published")}'
+                                     + (f'; {m.group(2)}' if m.group(2) else '') + ')', crowns))
+    return {'line': FLAT_ROLLS_LINE, 'sentence': sentence, 'crowns': crowns,
+            'tip': f'{sentence}\n\n{crowns}'.strip()}
+
+
+def roll_set_view(result):
+    """The rolls in the mill today (``result.roll_set``, SPEC30 packages 9 and 10) in plain
+    words: the sentences of the record and its marks; {'available': False} without a roll
+    set."""
+    rs = result.get('roll_set')
+    if not isinstance(rs, dict):
+        return {'available': False}
+    stmt = rs.get('statement') or ''
+    lines = [clean(words(t)) for t in rs.get('sentences') or [] if t and t != stmt]
+    marks = []
+    for m in rs.get('marks') or []:
+        if m.get('mark') == bd.BACKUP_PAIR_MARK:
+            marks.append({'mark': m['mark'], 'words': (
+                f'The two backup rolls differ by {m["apart_fraction"] * 100:.3g} %, more than '
+                f'the {m["tolerance_fraction"] * 100:g} % the mark rule allows around one '
+                'diameter: both rolls are tested.')})
+        elif m.get('mark') == bd.WORK_PAIR_MARK:
+            marks.append({'mark': m['mark'], 'words': (
+                f'The work rolls differ by {m["difference_m"] * 1e6:.3g} µm, more than the '
+                f'{m["limit_m"] * 1e6:g} µm of a matched pair: the roll gap takes their mean.')})
+    # the backup-roll mark adds the mark rule's tolerance to the sentences; the work-roll mark
+    # is said in its sentence already
+    shown = lines + [x['words'] for x in marks if x['mark'] == bd.BACKUP_PAIR_MARK]
+    return {'available': True, 'lines': shown, 'marks': marks, 'statement': clean(stmt),
+            'backup_roll_diameters_m': list(rs.get('backup_roll_diameters_m') or []),
+            'work_roll_diameters_m': rs.get('work_roll_diameters_m')}
 
 
 def _roll_stack_view(result):
@@ -8719,9 +8929,19 @@ def _roll_stack_view(result):
         alt.append(f'{s_["name"][:1].upper() + s_["name"][1:]}: gauge from '
                    f'{_f4(min(s_["gauge_m"]) * 1e6)} to {_f4(max(s_["gauge_m"]) * 1e6)} µm across '
                    'the strip')
+    # SPEC30 package 10: flat rolls said on the card (a line with its tooltip, the sentence and
+    # the published crowns in the details); a roll set's sentences in the details
+    flat = flat_rolls_view(result)
+    gc = ((sec.get('cambers') or {}).get('ground_camber') or {})
+    rsv = roll_set_view(result)
+    extra = ([flat['sentence'], flat['crowns']] if flat else
+             [clean(gc['sentence'])] if isinstance(gc, dict) and gc.get('sentence') else [])
+    details = extra + list(details) + (rsv['lines'] if rsv['available'] else [])
     return {'available': True, 'text': text, 'details': details, 'series': series,
             'levels': ok, 'alt': alt, 'edge_text': edge, 'meaning': meaning,
-            'caveat': STACK_CAVEAT}
+            'caveat': STACK_CAVEAT, 'flat_rolls': flat,
+            'ground_camber': ({'entered': gc.get('entered'), 'which': list(gc.get('which') or [])}
+                              if isinstance(gc, dict) and gc else None)}
 
 
 # the two recipe rules (SPEC23 package 10)
@@ -9195,7 +9415,8 @@ def _phase3a_cards(views, sc):
             'roll_drawings', v['text'],
             'The two lines are the two estimates of the roll model; the shading is how far '
             'they differ.', chart, v['details'], v['alt'], caveat=v['caveat'],
-            meaning=v['meaning']))
+            meaning=v['meaning'], **({'flat_rolls': v['flat_rolls']} if v.get('flat_rolls')
+                                     else {})))
     v = views.get('recipe_view') or {}
     if v.get('available'):
         if v['coil_temperature_k'] is not None:
@@ -11227,7 +11448,9 @@ def _row_view(row, sc_, label, names, weakest=None):
     og = breport.SC_ORIGIN_WORDS.get(origin or '', '')
     tip = (f'{name}: {value}; limit {limit}' + (f' ({og}' + (f': {source}' if source else '')
                                                  + ')' if og else '')
-           + (f'; {margin}' if margin else '') + f'; {words_}' + (f', {cond}' if cond else ''))
+           + (f'; {margin}' if margin else '') + f'; {words_}' + (f', {cond}' if cond else '')
+           + ('; ' + FLAT_ROLLS_LINE[:1].lower() + FLAT_ROLLS_LINE[1:]
+              if isinstance(row.get('camber_basis'), dict) else ''))
     return {'class_id': row.get('class_id'), 'group': row.get('group'), 'name': clean(name),
             'status': row.get('status'), 'kind': kind, 'status_words': words_,
             'condition': clean(plain_reason(breport.sc_plain(cond, names))),
@@ -11240,7 +11463,10 @@ def _row_view(row, sc_, label, names, weakest=None):
             if row.get('status') == 'NOT_ASSESSABLE' else '',
             'details': [clean(d) for d in details if d],
             # SPEC28 package 8: the row's id (its check) and its numbers
-            'id': row.get('class_id'), 'pass_id': pass_id(label), 'num': _row_num(row)}
+            'id': row.get('class_id'), 'pass_id': pass_id(label), 'num': _row_num(row),
+            # SPEC30 package 10: a row that read a roll stack made with flat rolls (only then)
+            **({'camber_basis': {'entered': False, 'words': FLAT_ROLLS_LINE}}
+               if isinstance(row.get('camber_basis'), dict) else {})}
 
 
 # SPEC26 package 3: the friction of a pass in a short line, with the rest behind details
@@ -12088,6 +12314,10 @@ def setup_view(result):
         'closest_by_pass': {p['pass_id']: (p['closest'] or {}).get('id') for p in passes},
         # SPEC29 package 18: the doubled last pass as an estimate (None without one)
         'doubled_part': doubled_part(sc_),
+        # SPEC30 package 10: once per table, when a row read a roll stack made with flat rolls
+        'flat_rolls': (flat_rolls_view(result) if any(
+            isinstance(r.get('camber_basis'), dict) for p in sc_.get('passes') or []
+            for r in (p.get('rows') or []) + (sc_.get('route_rows') or [])) else None),
     })
 
 
@@ -14648,6 +14878,12 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     own = (not case.get('synthetic', True)) if own_mill is None else own_mill
     edge = strip_edge_m(result['inputs'])
     causes = [_cause(h, edge) for h in result['hypotheses']]
+    rsv = roll_set_view(result)
+    for c in causes if rsv['available'] else ():
+        # SPEC30 package 10: a cause whose mark rule names a roll shows the rolls in the mill
+        if any(e.get('roll_used_words') for k in ('fits_because', 'speaks_against', 'neutral')
+               for e in c[k]):
+            c['roll_lines'] = list(rsv['lines'])
     names = {c['id']: c['name'] for c in causes}
     obs = result['inputs']['observation']
     fam = _observed_family(result)
@@ -14721,6 +14957,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'gauge_loop_view': _gauge_loop_view(result),
         'mill_limits_view': _mill_limits_view(result),
         'roll_stack_view': _roll_stack_view(result),
+        'roll_set_view': roll_set_view(result),          # SPEC30 package 10
         'recipe_view': _recipe_view(result),
         # SPEC29 package 18: the spray coefficient's reference bands (None without them)
         'spray_bands': spray_bands_view(result),

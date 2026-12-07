@@ -38,7 +38,7 @@ NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: 
          'alive', 'open-folder', 'quit',                     # SPEC28 package 7 (desktop mode)
          'sheet-read',                                       # SPEC28 package 7b
          'view', 'compare')                                  # SPEC28 package 9
-REVISIONS = {'summary': 5, 'meta': 5, 'check': 3, 'run': 3, 'runs': 2, 'delete': 1,
+REVISIONS = {'summary': 6, 'meta': 5, 'check': 3, 'run': 3, 'runs': 2, 'delete': 1,
              'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1,
              'view': 1, 'compare': 1}                     # SPEC28 package 9: summary, meta, run,
 #                                                           runs; the view and compare routes;
@@ -46,7 +46,9 @@ REVISIONS = {'summary': 5, 'meta': 5, 'check': 3, 'run': 3, 'runs': 2, 'delete':
 #                                                           SPEC29 package 18: summary 5 (the
 #                                                           thin and doubled views), check 3
 #                                                           (the product gauge's floor mark);
-#                                                           package 19: meta 5 (typical headers)
+#                                                           package 19: meta 5 (typical headers);
+#                                                           SPEC30 package 10: summary 6 (the
+#                                                           other backup roll, the flat rolls)
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 NEEDS_VALIDATOR = unittest.skipIf(Draft202012Validator is None,
@@ -106,7 +108,8 @@ class VersionRule(unittest.TestCase):
                  ({'schema': bpl.SCHEMA, 'schema_revision': 3}, True),    # SPEC28 package 9
                  ({'schema': bpl.SCHEMA, 'schema_revision': 4}, True),    # SPEC28 package 10
                  ({'schema': bpl.SCHEMA, 'schema_revision': 5}, True),    # SPEC29 package 18
-                 ({'schema': bpl.SCHEMA, 'schema_revision': 6}, False),   # a newer app's
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 6}, True),    # SPEC30 package 10
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 7}, False),   # a newer app's
                  ({'schema': bpl.SCHEMA, 'schema_revision': 0}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': 1.5}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': None}, False),

@@ -57,6 +57,36 @@ class SetupPath(BrowserCase):
                 self.assertEqual(self.sideways_overflow(page), 0)
                 self.screenshot(page, f'b3-result-{vp}', full_page=False)
 
+    def test_flat_rolls_line_once_with_its_tooltip(self):
+        """SPEC30 package 10: the set-up demo is made with flat rolls; the table's notes carry
+        one line, its tooltip the sentence and the published crowns."""
+        f = self.summary_of(self.ids['setup-check-demo'])['setup_view']['flat_rolls']
+        for vp in VIEWPORTS:
+            for scheme in (('light', 'dark') if vp == 'desktop' else ('light',)):
+                with self.subTest(viewport=vp, scheme=scheme):
+                    page = self.open_page(vp, color_scheme=scheme)
+                    self.open_run(page, self.ids['setup-check-demo'])
+                    page.wait_for_selector('#setup-table .flatchip')
+                    page.wait_for_load_state('networkidle')
+                    self.assertEqual(page.locator('#setup-table .flatchip').count(), 1)
+                    self.assertEqual(page.inner_text('#setup-table .flatchip'),
+                                     'Made with flat rolls (no ground camber entered)')
+                    chip = page.locator('#setup-table .flatchip')
+                    chip.evaluate("e => e.scrollIntoView({block: 'center'})")
+                    chip.focus()
+                    page.wait_for_selector('.tip.wide', state='visible')
+                    tip = page.inner_text('.tip.wide')
+                    self.assertEqual(tip, f['tip'])
+                    self.assertIn('Published work-roll crowns', tip)
+                    self.assertNotIn('[RG', tip)
+                    box = page.locator('.tip.wide').bounding_box()
+                    width = page.viewport_size['width']
+                    self.assertGreaterEqual(box['x'], 0)
+                    self.assertLessEqual(box['x'] + box['width'], width)
+                    self.assertEqual(self.sideways_overflow(page), 0)
+                    tag = '' if scheme == 'light' else '-dark'
+                    self.screenshot(page, f's30p10-flat-rolls-tip{tag}-{vp}', full_page=False)
+
 
 class ThinAndDoubledResult(BrowserCase):
     """SPEC29 package 18: a thin set-up result (the fold "At two friction values" on the model

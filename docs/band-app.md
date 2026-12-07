@@ -13,7 +13,7 @@ trust level is never higher than "fair".
 ## Contents
 
 1. [Starting it](#1-starting-it)
-2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law))
+2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law); 2.6: [Two backup rolls, the grinding card and flat rolls](#26-two-backup-rolls-the-grinding-card-and-flat-rolls))
 3. [Running](#3-running)
 4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
@@ -326,8 +326,8 @@ and a backup-roll change did; and whether the marks are on one face or both.
     the bending and tilt in use, what stays the same when the bender moves (the load, the screw
     position or the gauge), the profile, flatness and wedge of the incoming strip, and the roll
     ends (heat loss of the end faces, edge heaters, the largest edge tension you accept), under
-    the plain sub-headings "The stand", "How the rolls are ground", "In use on this pass", "The
-    incoming strip" and "Roll ends and edges". Once
+    the plain sub-headings "The stand", "The grinding card: how the rolls in the mill today are
+    ground", "In use on this pass", "The incoming strip" and "Roll ends and edges". Once
     the two centres are entered, the group shows the roll outline as the run reads it: the
     barrels, the bearing centres (triangles) and the bending cylinders (crosses);
   - **Pass records (force, torque, slip)** (1): up to 8 logged coils of this pass, each with the
@@ -554,6 +554,38 @@ These are fields and links on questions that were already there; no question was
   measurement)**: the one measured stack law for wound aluminium foil, 13 µm oily foil, on
   loading, valid from 0.4 to 3.8 MPa of coil pressure (its tooltip says so); outside that range
   or gauge the result says so.
+
+### 2.6 Two backup rolls, the grinding card and flat rolls
+
+Register L-APP-31. One question was added (the mill count of the cause-finding path is 225; the
+ask-first questions, the steps and the fourteen add-on groups are as before).
+
+- **The other backup roll's diameter, if the two differ** (mm, under "Rolls and stand" right
+  after "Backup-roll diameter", not ask-first, "Don't know" by default): from the roll shop
+  record. Marks once per turn of a backup roll fit one roll only; a second roll 3 % or more away
+  cannot pass the mark rule with one diameter. With both diameters the tool tests each roll and
+  keeps the one that fits better. "Backup-roll diameter" is then the top roll. The app writes the
+  roll set of the case from the two answers (the record `roll_set`, "entered in the band app")
+  and gives the roll gap, the frequency catalogue and the roll model the mean of the two (one
+  place for each value). Left at "Don't know", the case is exactly the one the app made before.
+  "Backup roll diameter for the roll model" (Roll drawings and grinding) must then stay "Don't
+  know" or be that mean; otherwise the check says "Enter the backup rolls under Rolls and stand
+  only". A case file's roll set reads back into the two answers; the second work-roll diameter
+  and the date the rolls were ground are case-file only (the work pair is matched to 0.05 mm and
+  only marked). The data sheet lists the question like any other.
+- **The grinding card**: the sub-heading of "Roll drawings and grinding" is "The grinding card:
+  how the rolls in the mill today are ground"; the help of "How the work rolls are ground" names
+  the published crowns for foil work rolls (40 to 90 µm, basis not stated), shown beside the
+  result as a reference and never filled in.
+- **On the result.** The line of the mark rule names the roll it used ("mark spacing against the
+  backup-roll circumference (the bottom backup roll, 720 mm)") and says how each roll fared; the
+  cause shows "The rolls in the mill today" (the two rolls, the mean the roll model takes, and
+  that they differ by more than the mark rule's 3 %). A result made with flat rolls (no ground
+  camber entered) says so once in the notes of the set-up table, "Made with flat rolls (no
+  ground camber entered)": its tooltip (hover, tap or Tab) carries the sentence and the published
+  crowns; the rows of the table that read the roll model say it in their tooltip. The roll-model
+  card of the cause-finding path shows the same line, with the sentence and the crowns at the top
+  of its details.
 
 ## 3. Running
 
@@ -1431,7 +1463,8 @@ no one-page print layout of its own.
 **The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
 with one line saying whether it is filled in. They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
-and 224 questions, one more since issue 65; 29 asked first; 14 groups with 140 questions).
+and 225 questions, one more since issue 65 and one more since SPEC30 package 10, the other
+backup roll; 29 asked first; 14 groups with 140 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while

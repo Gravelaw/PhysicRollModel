@@ -49,6 +49,12 @@ DEMOS = {
 THIN = ROOT / 'tests' / 'fixtures' / 'thin'
 THIN_DEMOS = {'thin-setup': ('example_setup_check', 'setup'),
               'doubled-setup': ('example_setup_check', 'setup')}
+# SPEC30 package 10: no committed demo has two backup rolls that differ; the engine-made result of
+# tests/fixtures/roll_set (tests/fixtures/roll_set/make_fixtures.py: the R16 case with the other
+# backup roll entered in the app) is what the gate engine answers with in the browser check of
+# the other backup roll
+ROLL_SET = ROOT / 'tests' / 'fixtures' / 'roll_set'
+ROLL_SET_DEMOS = ('two-backup-rolls',)
 FAILED_NAME = 'failed fixture run'
 INTERRUPTED_NAME = 'interrupted fixture run'
 FAILED_TEXT = 'fixture: the engine refused this case'
@@ -186,7 +192,11 @@ class GateEngine:
             self.calls += 1
         self.entered.set()
         self.gate.wait(GATE_TIMEOUT_S)
-        r = json.loads((ARTIFACTS / f'{self.demo}.result.json').read_text(encoding='utf-8'))
+        if self.demo in ROLL_SET_DEMOS:
+            with gzip.open(ROLL_SET / f'{self.demo}.result.json.gz', 'rt', encoding='utf-8') as f:
+                r = json.load(f)
+        else:
+            r = json.loads((ARTIFACTS / f'{self.demo}.result.json').read_text(encoding='utf-8'))
         r['inputs'] = bd.validate_case(case)
         r['case_name'] = case['name']
         if path == 'setup':
