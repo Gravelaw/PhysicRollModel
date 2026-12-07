@@ -77,7 +77,18 @@ HEAT_SENTENCE = ('The bite heat of each part of the coil is solved at its own sp
 NO_CAMBER = ('the roll stack does not include the thermal camber '
              '(width_model.roll_stack.include_thermal_camber)')
 START_WORDS = {'cold': 'From the cold start', 'steady': 'From a roll already at its steady '
-               'run temperature'}
+               'run temperature',
+               # SPEC30 package 5 (filled with the minutes and on or off)
+               'after_standstill': 'From rolls that stood {n} min with the coolant {coolant} '
+                                   'after running warm'}
+# SPEC30 package 5: the sink of the standstill with the sprays off is the coolant temperature
+# (the roll model has no separate air temperature) [D, SPEC30: analyst choice]
+STANDSTILL_BASIS = (
+    'The roll cools in the standstill with no bite heat; with the coolant off only the '
+    'header\'s background coefficient (background_htc_w_m2k) cools it, toward the coolant '
+    'temperature (the roll model has no separate air temperature) [D, SPEC30: analyst choice]; '
+    'published: rolls need 5 to 10 coils to settle after a roll change or a long stop '
+    '[P4-US121 EX], a reference.')
 HELD_WORDS = {'screw_load': 'the screw load', 'screw_position': 'the screw position',
               'centre_gauge': 'the centre gauge'}
 BASIS = (
@@ -240,6 +251,15 @@ def transient_job(args):
     case, segs, run_heat, roll_start, records, numerics = (
         args[k] for k in ('case', 'segments', 'run_heat', 'roll_start', 'records', 'numerics'))
     th, levels, steady = thermal(case, run_heat)
+    stopped = None
+    if roll_start == 'after_standstill':      # SPEC30 package 5: the standstill first
+        ss = args['standstill']
+        dt0 = (numerics or {}).get('time_step_s') or th.numerics['time_step_s']
+        th.bite_heat, th.fraction = 0.0, run_heat[1]
+        stop_levels = levels if ss['coolant'] == 'on' else [0.0] * th.count
+        stopped = rt.simulate(th.roll, th.header, [th.segment(stop_levels, ss['duration_s'])],
+                              initial=steady, time_step_s=dt0,
+                              record_times_s=[ss['duration_s']], **th.kw)
     pieces = []
     for duration, q, f in segs:
         th.bite_heat, th.fraction = q, f
@@ -250,11 +270,14 @@ def transient_job(args):
     # at the simulated end (the records keep the timeline's times)
     total = math.fsum(s.duration_s for s in pieces)
     sim = rt.simulate(th.roll, th.header, pieces,
-                      initial='uniform_coolant' if roll_start == 'cold' else steady,
+                      initial=('uniform_coolant' if roll_start == 'cold' else
+                               stopped if stopped is not None else steady),
                       time_step_s=dt, record_times_s=[min(t, total) for t in records], **th.kw)
     if len(sim['snapshots']) != len(records):
         raise ArithmeticError('the transient did not record every time asked for')
-    return {'z_m': list(sim['z_m']), 'strip_centre_m': th.centre,
+    extra = ({} if stopped is None else
+             {'crown_at_end_of_standstill_m': stopped['snapshots'][-1]['thermal_crown_m']})
+    return {**extra, 'z_m': list(sim['z_m']), 'strip_centre_m': th.centre,
             'times_s': list(records),
             'crowns_m': [s['thermal_crown_m'] for s in sim['snapshots']],
             'growths_m': [s['radius_growth_m'] for s in sim['snapshots']],
@@ -586,7 +609,11 @@ def pass_crown(case, p, ctx, ent, roll_start, workers=None):
     heats = {e: end_heat(ps, st, e, tl, n) for e in ends}
     formed = [e for e in ends if heats[e]['status'] == 'COMPUTED']
     records = record_times(tl)
+    ac = (case.get('setup_check') or {}).get('along_coil') or {}
+    stand = ({'duration_s': ac['standstill_s'], 'coolant': ac['coolant_during_standstill']}
+             if roll_start == 'after_standstill' else None)          # SPEC30 package 5
     t_jobs = [{'case': ps.case, 'roll_start': roll_start, 'records': records, 'numerics': None,
+               **({} if stand is None else {'standstill': stand}),
                'run_heat': heats[e]['run_heat'],
                'segments': [(d, heats[e]['heat'][u]['bite_heat_per_width_w_m'],
                              heats[e]['heat'][u]['roll_heat_fraction_per_roll'])
@@ -622,6 +649,8 @@ def pass_crown(case, p, ctx, ent, roll_start, workers=None):
     by = dict(zip(plan, stacks))
     lvl_names = sc._level_words(ctx, p)
     start = START_WORDS[roll_start]
+    if stand is not None:
+        start = start.format(n=sc._g(stand['duration_s'] / 60.0), coolant=stand['coolant'])
     run_end_t = next(x['end_time_s'] for x in tl['phases'] if x['phase'] == 'steady')
     result_ends, sentences = {}, [f'Roll crown and bending along the coil of {name}: '
                                   f'{TIME_SENTENCE}']
@@ -695,6 +724,8 @@ def pass_crown(case, p, ctx, ent, roll_start, workers=None):
                           'transient': {k: tr[k] for k in ('relative_energy_residual',
                                                            'time_step_s',
                                                            'internal_time_step_cap_s', 'steps')}}
+        if 'crown_at_end_of_standstill_m' in tr:            # SPEC30 package 5 (added key)
+            result_ends[e]['crown_at_end_of_standstill_m'] = tr['crown_at_end_of_standstill_m']
     if any(x['status'] == 'COMPUTED' for x in result_ends.values()):
         sentences.insert(1, HEAT_SENTENCE.format(n=n))
         if held is not None:
@@ -707,6 +738,14 @@ def pass_crown(case, p, ctx, ent, roll_start, workers=None):
            'ramp_segments': n, 'stack_fraction': STACK_FRACTION,
            'by_end': result_ends,
            'basis': list(BASIS), 'limitations': list(LIMITATIONS), 'sentences': sentences}
+    if stand is not None:                                   # SPEC30 package 5 (added keys)
+        out['standstill'] = {
+            'duration_s': stand['duration_s'], 'coolant': stand['coolant'],
+            'crown_at_end_of_standstill_m': {
+                e: result_ends[e]['crown_at_end_of_standstill_m'] for e in ends
+                if 'crown_at_end_of_standstill_m' in result_ends.get(e, {})},
+            'basis': STANDSTILL_BASIS, 'start_words': start}
+        out['basis'].append(STANDSTILL_BASIS)
     # SPEC30 package 2 (added key): the ground cambers of the roll stack the crown rows read
     from . import band_roll_stack as brs
     out['ground_camber'] = brs.ground_camber((case.get('width_model') or {}).get('roll_stack'))

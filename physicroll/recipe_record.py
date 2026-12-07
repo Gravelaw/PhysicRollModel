@@ -2147,6 +2147,10 @@ def record(case, result, checked, out_passes, along_coil, rc, search=None, ctx=N
                  'end_words': dict(c.end_words), 'cells': cells, 'counts': counts(cells)}
         if warm is not None:
             entry['second_roll_start'] = warm
+            if ((ent.get('crown') or {}).get('roll_start') == 'after_standstill'):
+                # SPEC30 package 5 (added key): the record reruns the cold start
+                entry['second_roll_start_words'] = ('the start you entered (after a standstill), '
+                                                    'and the other end (the cold start)')
         states[label] = entry
     rec = {'status': 'COMPUTED', 'basis': list(BASIS),
            'states_for': rc.get('states_for'), 'roll_starts': rc.get('roll_starts'),

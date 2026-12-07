@@ -53,9 +53,14 @@ KEYS = ('passes', 'thread_speed_m_s', 'thread_length_m', 'tension_on_time_s',
 # SPEC30: optional keys kept in the validated case only when entered (R3); apart from KEYS, the
 # keys every validated block carries (the app asks a question for each of KEYS)
 OPTIONAL_KEYS = ('packing',                               # SPEC30 package 3
-                 'idle_rolls')                            # SPEC30 package 4
+                 'idle_rolls',                            # SPEC30 package 4
+                 'standstill_s', 'coolant_during_standstill')   # SPEC30 package 5
 PASS_CHOICES = ('last_checked', 'all')
-ROLL_STARTS = ('cold', 'steady')
+ROLL_STARTS = ('cold', 'steady', 'after_standstill')     # SPEC30 package 5: the third
+# SPEC30 package 5: a coil after a standstill of the mill, from one minute to a week [brief's
+# input table]; whether the sprays ran decides the answer, so it has no default (H7)
+STANDSTILL_RANGE_S = (60.0, 604800.0)
+STANDSTILL_COOLANT = ('on', 'off')
 # key: (low, low included, high, words) of the brief's input table; every range is closed above
 RANGES = {
     'thread_speed_m_s': (0.0, False, 5.0, 'a speed above 0 and at most 5 m/s'),
@@ -267,6 +272,23 @@ def validate(v, route_labels):
     if rs not in ROLL_STARTS:
         raise ValueError(f'{WHERE}.roll_start must be one of {list(ROLL_STARTS)}')
     out['roll_start'] = rs
+    st, cl = v.get('standstill_s'), v.get('coolant_during_standstill')   # SPEC30 package 5
+    if rs == 'after_standstill':
+        if st is None or cl is None:
+            raise ValueError(f'{WHERE}.roll_start "after_standstill" needs {WHERE}.standstill_s '
+                             f'(how long the mill stood, in s) and {WHERE}.'
+                             'coolant_during_standstill ("on" or "off": whether the sprays ran)')
+        if (isinstance(st, bool) or not isinstance(st, (int, float)) or not math.isfinite(st)
+                or not STANDSTILL_RANGE_S[0] <= st <= STANDSTILL_RANGE_S[1]):
+            raise ValueError(f'{WHERE}.standstill_s must be a time from 60 s (one minute) to '
+                             '604800 s (one week)')
+        if cl not in STANDSTILL_COOLANT:
+            raise ValueError(f'{WHERE}.coolant_during_standstill must be "on" or "off"')
+        out['standstill_s'] = float(st)
+        out['coolant_during_standstill'] = cl
+    elif st is not None or cl is not None:
+        raise ValueError(f'{WHERE}.standstill_s and {WHERE}.coolant_during_standstill are read '
+                         f'only with {WHERE}.roll_start "after_standstill"')
     from . import coil_states      # SPEC25 package 4 (here: coil_states imports this module)
     out['bearing_oil_film'] = coil_states.validate_film(v.get('bearing_oil_film'))
     if v.get('packing') is not None:                     # SPEC30 package 3 (R3)
