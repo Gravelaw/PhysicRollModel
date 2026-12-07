@@ -938,8 +938,9 @@ def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
     if nozzle_positions_m is not None:          # SPEC29 package 9
         positions = [_num(f'nozzle_positions_m[{i}]', x, nonnegative=True, hi=length)
                      for i, x in enumerate(nozzle_positions_m)]
-        if len(positions) < 2 or any(b <= a for a, b in zip(positions, positions[1:])):
-            raise ValueError('nozzle_positions_m needs at least 2 strictly increasing positions')
+        # one position is a header entered as one block of one nozzle (a valid layout)
+        if not positions or any(b <= a for a, b in zip(positions, positions[1:])):
+            raise ValueError('nozzle_positions_m needs strictly increasing positions')
         count = len(positions)
     if not isinstance(blocked_nozzle_indices, (tuple, list)):
         raise ValueError('blocked_nozzle_indices must be a tuple of ints')
@@ -1026,7 +1027,9 @@ def spray_coverage(barrel_length_m, nozzle_pitch_m, standoff_m, spray_angle_rad,
     gaps_between_fans = w_eff < pitch
     if half is not None:                        # SPEC29 package 9: each nozzle at its spacing
         g = [b - a for a, b in zip(positions, positions[1:])]
-        own = [g[0]] + [(a + b) / 2 for a, b in zip(g, g[1:])] + [g[-1]]
+        # a single nozzle has no neighbour: it sits at the header's spacing, as on the
+        # equal-spacing path
+        own = ([g[0]] + [(a + b) / 2 for a, b in zip(g, g[1:])] + [g[-1]]) if g else [pitch]
         ratios = [(2 * half[x] - sp) / (2 * half[x]) for x, sp in zip(positions, own)]
         overlap = min(ratios)
         gaps_between_fans = any(2 * half[x] < sp for x, sp in zip(positions, own))

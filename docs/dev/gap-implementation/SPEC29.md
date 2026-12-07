@@ -1749,3 +1749,35 @@ guide and the pictures).
 - **Corrected as out of date:** `docs/capabilities.md` (roll stack, buckling, roll kiss, ten
   demos, the thin fallback and the doubled estimate), register row L-COIL-17 (the 250 to 400 K
   range of the ambient temperature), the docstrings of `halfspace_bite.py` and `band_sensors.py`.
+
+### A6 — What the engine takes from the half-space model, and the fourth recorded exception (2026-12-07)
+
+Found by the first run of the whole suite on Windows (pull request 87).
+
+- **What failed.** `tests/test_band_survey.py` compares the regenerated product survey with the
+  stored one, text for text. On Windows with Python 3.12 one force of the two battery-foil cells
+  that the half-space model solves (package 11, amendment A2) differed in the eleventh digit:
+  3.6422526412 against 3.6422526411 for the force ratio.
+- **Why.** The half-space solve stops at a tolerance (`_NEWTON_TOL` 1e-11, `_CHORD_TOL` 1e-10)
+  and its sensitivities are central differences of such solves. A C library whose `math.log` is
+  one unit in the last place off gives forces that agree to about 2e-11 and sensitivities that
+  agree to about 1e-8. Measured by making the two cells with a logarithm perturbed by one unit
+  in the last place: ten stored values moved, by 7e-12 to 1.4e-8. Before package 11 no stored
+  result held a value of this model, so nothing showed it.
+- **What was built.** `halfspace_bite.engine_values` and `engine_nominal`: the engine
+  (`band_diagnosis._BiteCache`, `band_process` pass heating) takes the model's nominal values at
+  8 significant digits and its sensitivities at 5. The solver's own callers (the benchmarks) get
+  the full values; the entered gauges and the warm-start solution are not touched. With it the
+  perturbed run gives the same text as the unperturbed one
+  (`tests/test_band_halfspace_digits.py`).
+- **The fourth recorded exception to "additive only".** Fourteen values in
+  `battery_grade_matrix.cells[10]` and `[11]` of the product survey change: the force and its
+  ratio by 2e-8 to 3e-8, and the five values per cell that read a sensitivity (the critical
+  speed and its ratio without roll-gap damping, the three stripe values) by 5e-6 to 2e-5. No
+  status, no verdict and no word of the report changes; the report file is the same byte for
+  byte. Every other stored result is unchanged (none holds a value of this model).
+- **Also fixed:** `tests/test_band_app_spray.py` built a file path by splitting on a forward
+  slash, which fails on Windows.
+- **Lesson.** A value from an iterated solve is stored at the digits the iteration reproduces,
+  not at the sixteen a float prints. The whole suite runs on Windows only in a pull request, so
+  a brief that adds a stored value from a new model opens one early.

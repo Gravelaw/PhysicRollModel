@@ -1310,7 +1310,7 @@ def friction_power_per_width(case, src, bite, cells, roll_e, roll_nu, state=None
             diss = state['extra']['slip_dissipation_both_interfaces_over_roll_speed_n']
             slip = bite.forward_slip_fraction
         else:
-            from .halfspace_bite import solve_half_space_bite   # local: optional model
+            from .halfspace_bite import engine_nominal, solve_half_space_bite   # local
             r = solve_half_space_bite(
                 h0, h1, width, radius, src['mean_flow_stress_pa'],
                 src['friction_coefficient'], src['entry_tension_pa'], src['exit_tension_pa'],
@@ -1318,8 +1318,8 @@ def friction_power_per_width(case, src, bite, cells, roll_e, roll_nu, state=None
                 strip_plane_strain_modulus_pa=(case['material']['youngs_modulus_pa']
                                                / (1 - ALUMINIUM_NU ** 2)),
                 shear_cap_factor=case['model_options'].get('shear_cap_factor', 1.0))
-            diss, slip = (r['slip_dissipation_both_interfaces_over_roll_speed_n'],
-                          r['forward_slip_fraction'])
+            diss, slip = (engine_nominal(r['slip_dissipation_both_interfaces_over_roll_speed_n']),
+                          engine_nominal(r['forward_slip_fraction']))
         return (diss * (u / (1 + slip)) / width,
                 'reduced half-space slip dissipation x roll surface speed / width')
     if is_mattress(bite):

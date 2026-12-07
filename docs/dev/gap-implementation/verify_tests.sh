@@ -34,7 +34,7 @@ python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_band_friction_stripes tests.test_band_roll_profile tests.test_halfspace_bite \
   tests.test_halfspace_bite_cases tests.test_halfspace_bite_branch \
   tests.test_halfspace_bite_sensitivity tests.test_halfspace_bite_modes \
-  tests.test_band_halfspace tests.test_band_halfspace_default \
+  tests.test_band_halfspace tests.test_band_halfspace_default tests.test_band_halfspace_digits \
   tests.test_asperity_contact tests.test_band_friction_identification \
   tests.test_band_rate_temperature tests.test_band_heat_partition tests.test_roll_skin \
   tests.test_band_spray_calibration \
@@ -48,7 +48,7 @@ python -m unittest tests.test_band_event_position tests.test_band_material_selec
   tests.test_band_thermal_sensitivity tests.test_mill_dynamics \
   tests.test_band_stack_operating_state tests.test_setup_check tests.test_setup_check_targets \
   tests.test_setup_check_sensitivity tests.test_setup_check_speed tests.test_speed_law tests.test_setup_check_forces tests.test_route_friction_closure tests.test_setup_check_off_centre > "$S/f.txt" 2>&1 &
-(python -m unittest tests.test_thin_floors tests.test_thin_force_records tests.test_literature_records tests.test_literature_material tests.test_spray_layout tests.test_spray_layout_typical tests.test_literature_stack_law tests.test_thin_roll_gap tests.test_thin_roll_gap_not_used tests.test_thin_doubled tests.test_thin_below_8 tests.test_thin_doubled_rules tests.test_thin_gauge_noise tests.test_thin_anneal tests.test_literature_spray_band tests.test_literature_wan97 > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
+(python -m unittest tests.test_thin_floors tests.test_thin_force_records tests.test_literature_records tests.test_literature_material tests.test_spray_layout tests.test_spray_layout_typical tests.test_spray_layout_blocks_checked tests.test_literature_stack_law tests.test_thin_roll_gap tests.test_thin_roll_gap_not_used tests.test_thin_doubled tests.test_thin_below_8 tests.test_thin_doubled_rules tests.test_thin_gauge_noise tests.test_thin_anneal tests.test_literature_spray_band tests.test_literature_wan97 > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
 # group h (SPEC30, group 8): the tests/test_real_* modules, filled by the SPEC30 packages
 (python -m unittest tests.test_real_flat_rolls tests.test_real_packing tests.test_real_idle_rolls tests.test_real_standstill > "$S/h.txt" 2>&1; echo "group h (SPEC30): $(tail -n 3 "$S/h.txt" | tr '\n' ' ')") &
 wait
