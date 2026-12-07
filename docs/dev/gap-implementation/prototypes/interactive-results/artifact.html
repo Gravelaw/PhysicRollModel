@@ -1,0 +1,58 @@
+<title>Interactive results prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="vendor/uPlot.min.css">
+<link rel="stylesheet" href="proto.css">
+<header class="topbar">
+  <div class="brand"><h1>Band screening</h1><small>Prototype: interactive results</small></div>
+  <button type="button" class="btn" id="theme" aria-pressed="false">Dark theme</button>
+</header>
+<main class="wrap">
+  <div class="jumps" role="tablist" aria-label="Screens">
+    <button type="button" class="jump" role="tab" id="tab-setup" aria-controls="scr-setup" data-screen="setup">Set-up result</button>
+    <button type="button" class="jump" role="tab" id="tab-along" aria-controls="scr-along" data-screen="along">Along the coil</button>
+    <button type="button" class="jump" role="tab" id="tab-recipe" aria-controls="scr-recipe" data-screen="recipe">Recipe, state by state</button>
+    <button type="button" class="jump" role="tab" id="tab-runs" aria-controls="scr-runs" data-screen="runs">Previous runs</button>
+  </div>
+
+  <section id="scr-setup" role="tabpanel" aria-labelledby="tab-setup">
+    <p class="try"><b>Try:</b> open the route view, sort worst first, show only “outside”, pin a pass in the table or the chart, and open a check for its reasons.</p>
+    <div id="setup-root"></div>
+  </section>
+
+  <section id="scr-along" role="tabpanel" aria-labelledby="tab-along" hidden>
+    <p class="try"><b>Try:</b> click or tap a chart, then move along the coil with the arrow keys; zoom to the run or the tail, drag across a chart to zoom, and switch a line off in its key.</p>
+    <div id="along-root"></div>
+  </section>
+
+  <section id="scr-recipe" role="tabpanel" aria-labelledby="tab-recipe" hidden>
+    <p class="try"><b>Try:</b> pin a state, show only the rows where yours differs, switch the friction end, and open a cell for its sentence.</p>
+    <div id="recipe-root"></div>
+  </section>
+
+  <section id="scr-runs" role="tabpanel" aria-labelledby="tab-runs" hidden>
+    <p class="try"><b>Try:</b> search for “foil”, show only set-up checks, tick two runs and compare them.</p>
+    <div id="runs-root"></div>
+  </section>
+
+  <section class="card choose" id="choose" aria-labelledby="choose-h">
+    <h2 id="choose-h">What you are choosing</h2>
+    <p class="small soft">Each choice has a default: if you choose nothing, the default is built.</p>
+    <ol>
+      <li><b>Time charts:</b> drawn by hand, with uPlot, or with ECharts (screen “Along the coil”). <span class="def">Default: by hand. uPlot costs about the same work as zoom by hand and adds 51 KB; ECharts costs more work (its colours and the pinned pass must be bridged) and adds 715 KB.</span></li>
+      <li><b>If ECharts:</b> which other charts move to it. The tool's own drawings stay hand-drawn in every case: the limits grid, the valve map, the strip drawing, the range and margin bars. <span class="def">Default: none.</span></li>
+      <li><b>Tables:</b> a small hand-written helper everywhere, or a grid library (Tabulator) for “Previous runs” only. <span class="def">Default: the helper everywhere.</span></li>
+      <li><b>The set-up table</b> opens as one pass at a time (today) or as the route view. <span class="def">Default: one pass at a time, the route view one click away.</span></li>
+      <li><b>Interactions that are noise:</b> name any control on these screens you would drop. <span class="def">Default: none dropped.</span></li>
+    </ol>
+    <p class="small soft">Values on screens A to C are the committed demo results (the recipe demo, the set-up check with logged forces, the along-the-coil demo). The runs on screen D are invented examples.</p>
+  </section>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="sr" id="announce" aria-live="polite"></div>
+<script src="data/setup.js"></script>
+<script src="data/along.js"></script>
+<script src="data/recipe.js"></script>
+<script src="data/runs.js"></script>
+<script src="vendor/uPlot.iife.min.js"></script>
+<script src="vendor/echarts.common.min.js"></script>
+<script src="proto.js"></script>

@@ -93,6 +93,8 @@ from .foil_bite import (EXTENDED_GAUGE_FLAG, EXTENDED_GAUGE_LIMITATION,
                         EXTENDED_REDUCTION_LIMITATION, LARGE_SLIP_EXPLANATION,
                         derive_bite_response_mattress, solve_mattress_bite)
 from . import halfspace_bite
+from . import reject_register
+from . import thin_gauge
 
 CASE_SCHEMA_V1 = 'physicroll.band_case.v1'
 CASE_SCHEMA_V2 = 'physicroll.band_case.v2'
@@ -889,6 +891,7 @@ class _BiteCache:
         self.store = {}
         self.derivations = 0
         self.fallbacks = {}
+        self.thin_fallbacks = set()     # SPEC29 package 11: keys solved by the thin fallback
         self.states = {}
         self.nominal_solutions = []
 
@@ -924,6 +927,8 @@ class _BiteCache:
                                            / (1 - bw.STRIP_POISSON_RATIO ** 2)),
             shear_cap_factor=o.get('shear_cap_factor', 1.0),
             warm_start=None if warm is None else warm['solution'], with_state=True)
+        # the values at the digits the iteration reproduces on every machine
+        bite, state = halfspace_bite.engine_values(bite, state)
         bite = bp.replace_bite_flags(bite, (bp.HALF_SPACE_FLAG,))
         state['response'] = bite
         self.states[key] = state
@@ -981,10 +986,11 @@ class _BiteCache:
                 shear_cap_factor=o.get('shear_cap_factor', 1.0), warm_start=warm,
                 with_solution=True)
             self.nominal_solutions.append((bp_, sol))
-            return {'force_n': r['separating_force_n'],
-                    'forward_slip_fraction': r['forward_slip_fraction'],
-                    'torque_per_work_roll_nm': r['torque_per_work_roll_nm'],
-                    'contact_length_m': r['contact_length_m'], 'contact_radius_ratio': 1.0,
+            en = halfspace_bite.engine_nominal
+            return {'force_n': en(r['separating_force_n']),
+                    'forward_slip_fraction': en(r['forward_slip_fraction']),
+                    'torque_per_work_roll_nm': en(r['torque_per_work_roll_nm']),
+                    'contact_length_m': en(r['contact_length_m']), 'contact_radius_ratio': 1.0,
                     'flags': list(r['flags']), 'model': 'reduced_half_space'}
         if bp_.exit_thickness_m < HITCHCOCK_MIN_EXIT_THICKNESS_M:
             raise ValueError(f'slab/Hitchcock bite domain requires exit thickness >= '
@@ -1050,10 +1056,26 @@ class _BiteCache:
                         try:
                             self.store[key] = (self._mattress(bite_pass) if model == 'auto'
                                                else self._half_space(bite_pass, key))
+                            self.fallbacks[key] = str(exc)
                         except ValueError as exc2:
-                            raise ValueError(f'{exc}; {word} fallback also rejected: '
-                                             f'{exc2}') from exc2
-                        self.fallbacks[key] = str(exc)
+                            if not (model == 'auto' and thin_gauge.thin_fallback_applies(
+                                    bite_pass.exit_thickness_m)):
+                                raise ValueError(f'{exc}; {word} fallback also rejected: '
+                                                 f'{exc2}') from exc2
+                            # SPEC29 package 11: below a 12 um strip exit the second foil
+                            # model, where the sheet and the default foil model refuse
+                            both = (f'sheet model: {exc}; experimental mattress model: '
+                                    f'{exc2}')
+                            try:
+                                self.store[key] = self._half_space(bite_pass, key)
+                            except ValueError as exc3:
+                                raise ValueError(
+                                    f'{exc}; {word} fallback also rejected: {exc2}; reduced '
+                                    f'half-space fallback (below a 12 um strip exit) also '
+                                    f'rejected: {exc3}') from exc3
+                            self.fallbacks[key] = thin_gauge.FALLBACK_REASON.format(
+                                thin_gauge.THIN_FALLBACK_BELOW_M * 1e6, both)
+                            self.thin_fallbacks.add(key)
             except ValueError as exc:
                 self.store[key] = exc
         value = self.store[key]
@@ -1096,13 +1118,16 @@ class _ModelCache:
 # which the models are tried; the first that accepts the pass gives the state). The same rule as
 # ``_BiteCache.get`` (the derived bite: 'auto' falls back to the mattress model, 'auto_half_space'
 # to the half-space model); ``_BiteCache.state`` itself solves the sheet model only for 'auto'.
-NOMINAL_MODEL_ORDER = {'auto': ('hitchcock', 'mattress'),
+THIN_HALF_SPACE = 'half_space_below_12_um'     # SPEC29 package 11: the third entry of 'auto'
+NOMINAL_MODEL_ORDER = {'auto': ('hitchcock', 'mattress', THIN_HALF_SPACE),
                        'auto_half_space': ('hitchcock', 'half_space'),
                        'hitchcock': ('hitchcock',), 'mattress': ('mattress',),
                        'half_space': ('half_space',)}
 NOMINAL_MODEL_WORDS = {'hitchcock': 'the sheet model (slab with Hitchcock flattening)',
                        'mattress': 'the experimental foil model (elastic foundation)',
-                       'half_space': 'the reduced half-space foil model'}
+                       'half_space': 'the reduced half-space foil model',
+                       THIN_HALF_SPACE: ('the reduced half-space foil model below a 12 µm strip '
+                                         'exit (SPEC29 package 11; not validated)')}
 
 
 class NominalPassStates:
@@ -1146,13 +1171,20 @@ class NominalPassStates:
         if len(ms) == 1:
             return f'{NOMINAL_MODEL_WORDS[ms[0]]} for every pass'
         return (f'{NOMINAL_MODEL_WORDS[ms[0]]} where it accepts the pass, else '
-                f'{NOMINAL_MODEL_WORDS[ms[1]]}')
+                + ', else '.join(NOMINAL_MODEL_WORDS[m] for m in ms[1:]))
 
     def state(self, src, model=None):
         q = bp.bite_pass(self.case, src)
         reasons = []
         for m in self.models(model):
             known = len(self.cache.store)
+            if m == THIN_HALF_SPACE:
+                # SPEC29 package 11: the third model of 'auto', below a 12 um strip exit only
+                if not thin_gauge.thin_fallback_applies(q.exit_thickness_m):
+                    reasons.append(f'{NOMINAL_MODEL_WORDS[m]}: the strip exit is not below '
+                                   '12 µm')
+                    continue
+                m = 'half_space'
             try:
                 st = self.cache.state(q, m)
             except ValueError as exc:
@@ -1478,16 +1510,32 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
         scr['coverage_profile'] = None
         scr['band_risk_stripes'] = None
     elif c is not None:
-        cov = bs.spray_coverage(c['barrel_length_m'], c['nozzle_pitch_m'], c['standoff_m'],
-                                c['spray_angle_rad'], c['offset_angle_rad'],
-                                tuple(c['blocked_nozzle_indices']),
-                                footprint_width_m=_coverage_width(case))
+        lay = _width_layout(case)
+        if lay is None:
+            cov = bs.spray_coverage(c['barrel_length_m'], c['nozzle_pitch_m'], c['standoff_m'],
+                                    c['spray_angle_rad'], c['offset_angle_rad'],
+                                    tuple(c['blocked_nozzle_indices']),
+                                    footprint_width_m=_coverage_width(case))
+            tol = 0.25 * c['nozzle_pitch_m']
+            length = c['barrel_length_m']
+        else:       # SPEC29 package 9 (O14): the width model's nozzles at their positions
+            wm = case['width_model']
+            h = wm['spray_header']
+            length = wm['roll']['barrel_length_m']
+            cov = bs.spray_coverage(length, h['nozzle_pitch_m'], h['standoff_m'],
+                                    h['spray_angle_rad'], h['offset_angle_rad'],
+                                    tuple(wm['blocked_nozzle_indices']),
+                                    footprint_width_m=h.get('footprint_width_m'),
+                                    nozzle_positions_m=lay['positions_m'],
+                                    nozzle_widths_m=lay['footprint_widths_m'])
+            cov['layout_status'] = COVERAGE_FROM_LAYOUT
+            cov['layout_reason'] = COVERAGE_FROM_LAYOUT_REASON
+            tol = 0.25 * lay['smallest_spacing_m']
         risk = [s for s in cov['stripes']
                 if s['cause'] == 'BLOCKED_NOZZLE' or (s['kind'] == 'UNCOVERED'
                                                       and not s['at_barrel_edge'])]
-        tol = 0.25 * c['nozzle_pitch_m']
         scr['spray_coverage'] = cov
-        scr['coverage_profile'] = _coverage_profile(cov, c['barrel_length_m'])
+        scr['coverage_profile'] = _coverage_profile(cov, length)
         scr['band_risk_stripes'] = risk
         scr['band_risk_rule'] = ('Band-risk stripes are BLOCKED_NOZZLE stripes and interior '
                                  'UNCOVERED zones; the regular NOZZLE_PATTERN overlap '
@@ -1504,7 +1552,9 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
             match = None
         scr['band_position_match'] = match
         scr['band_position_tolerance_m'] = tol
-        scr['band_position_tolerance_basis'] = 'ANALYST_CHOICE: one quarter of the nozzle pitch'
+        scr['band_position_tolerance_basis'] = (
+            'ANALYST_CHOICE: one quarter of the nozzle pitch' if lay is None else
+            'ANALYST_CHOICE: one quarter of the smallest nozzle spacing (SPEC29 O11)')
     else:
         scr['spray_coverage'] = scr['thermal'] = scr['band_position_match'] = None
         scr['coverage_profile'] = None
@@ -1551,6 +1601,21 @@ def _failed_screens(case, exc, slip, contact_length, flags, no_bite=False):
 
 # SPEC23 package 9: status of the coverage check when the case enters a header of rows
 COVERAGE_NOT_ASSESSED_ROWS = 'NOT_ASSESSED_HEADER_OF_ROWS'
+# SPEC29 package 9 (O14): the coverage check on the width model's nozzles at their positions
+COVERAGE_FROM_LAYOUT = 'FROM_THE_WIDTH_MODEL_LAYOUT'
+COVERAGE_FROM_LAYOUT_REASON = (
+    'the width model enters its header by nozzle positions or blocks: the coverage check counts '
+    'the fans of those nozzles at their positions, each with its own footprint, and the blocked '
+    'nozzles of the width model (the coolant block\'s own pitch and blocked nozzles are not used)')
+
+
+def _width_layout(case):
+    """SPEC29 package 9: the validated layout of the width model's header (None without one,
+    or with a header of rows)."""
+    w = case.get('width_model') or {}
+    if w.get('spray_rows') is not None:
+        return None
+    return (w.get('spray_header') or {}).get('layout')
 
 def _coverage_width(case):
     """SPEC22: a supplied pattern width of the width model's header, when the coverage check's
@@ -1567,13 +1632,15 @@ def _coverage_width(case):
 def _coverage_profile(cov, length):
     """Full piecewise-constant fan-overlap count across the barrel (for plotting)."""
     w = cov['effective_footprint_width_m']
-    active = [x for i, x in enumerate(cov['nozzle_positions_m'])
+    # SPEC29 package 9: per-nozzle widths when the nozzles are at entered positions
+    ws = cov.get('nozzle_footprint_widths_m') or [w] * len(cov['nozzle_positions_m'])
+    active = [(x, wi) for i, (x, wi) in enumerate(zip(cov['nozzle_positions_m'], ws))
               if i not in cov['blocked_nozzle_indices']]
-    cuts = sorted({0.0, length} | {e for x in active for e in (x - w / 2, x + w / 2)
+    cuts = sorted({0.0, length} | {e for x, wi in active for e in (x - wi / 2, x + wi / 2)
                                     if 0 < e < length})
     zones = []
     for a, b in zip(cuts, cuts[1:]):
-        count = sum(1 for x in active if abs((a + b) / 2 - x) < w / 2)
+        count = sum(1 for x, wi in active if abs((a + b) / 2 - x) < wi / 2)
         if zones and zones[-1]['coverage_count'] == count:
             zones[-1]['end_m'] = b
         else:
@@ -2883,11 +2950,34 @@ def _chain_passes(eff, cache, bite, result):
     return out
 
 
-def _mill_pass_states(eff, result, bite, bite_error, cache):
+def thin_fallback_not_used(eff, result, bite):
+    """{label: reason} of the passes (the case pass as 'case pass', and schedule rows) whose
+    roll gap is a not-credible thin fallback (``thin_gauge.fallback_not_used``); empty when
+    none (every committed result)."""
+    option = eff['model_options']['bite_model']
+    out = {}
+    width = eff['pass']['width_m']
+    if bite is not None and thin_gauge.fallback_not_used(
+            option, bw.bite_model_name(bite), eff['pass']['exit_thickness_m'], bite.flags,
+            bite.separating_force_n / width):
+        out['case pass'] = thin_gauge.FALLBACK_NOT_USED_REASON
+    for row in (result.get('schedule_sweep') or {}).get('rows') or []:
+        if thin_gauge.fallback_not_used(option, row.get('bite_model'), row['exit_thickness_m'],
+                                        row.get('bite_flags'),
+                                        row.get('separating_force_per_width_n_m')):
+            out[row['label']] = thin_gauge.FALLBACK_NOT_USED_REASON
+    return out
+
+
+def _mill_pass_states(eff, result, bite, bite_error, cache, not_used=None):
     """[(label, src, nominal state or None, bite model name, reason)] for the case pass and every
     schedule pass: the state of the model the engine used for that pass (the operating bite;
     the schedule-sweep row's model), read with ``_BiteCache.state`` (solves, no derivation)."""
+    not_used = not_used or {}
+
     def one(label, src, model, reason):
+        if label in not_used:       # SPEC29 package 11 (ruling B): shown, not used
+            return label, src, None, model, not_used[label]
         if model is None:
             return label, src, None, None, reason or 'no roll-gap result'
         if model == 'supplied':
@@ -2905,11 +2995,11 @@ def _mill_pass_states(eff, result, bite, bite_error, cache):
     return out
 
 
-def _mill_limits(eff, result, bite, bite_error, cache):
+def _mill_limits(eff, result, bite, bite_error, cache, not_used=None):
     if eff.get('mill_limits') is None:
         return bp.not_supplied('mill_limits is null or absent')
     try:
-        states = _mill_pass_states(eff, result, bite, bite_error, cache)
+        states = _mill_pass_states(eff, result, bite, bite_error, cache, not_used)
         heat = ((result.get('process') or {}).get('heating')
                 if isinstance(result.get('process'), dict) else None)
         rows = {}
@@ -3180,7 +3270,11 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         entry = {'label': row['label'], 'exit_thickness_m': row['exit_thickness_m'],
                  'bite_model': row.get('bite_model'),
                  'separating_force_per_width_n_m': rf,
-                 'rejected': row.get('rejected')}
+                 'rejected': row.get('rejected'),
+                 # SPEC29 package 2 (added key): where this pass's roll gap comes from
+                 'bite_source': thin_gauge.bite_source(
+                     None if row.get('rejected') else row.get('bite_model'),
+                     row.get('rejected'))}
         ext = [f for f in EXTENDED_BITE_FLAGS if f in (row.get('bite_flags') or [])]
         if ext:
             # extended-domain rows only (SPEC12 stage A), so earlier foil results keep their keys
@@ -3192,7 +3286,8 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                  'extended_domain_flags': x['extended_domain_flags'],
                  'separating_force_per_width_n_m': x['separating_force_per_width_n_m'],
                  'force_per_width_within_reported_range':
-                     x['force_per_width_within_reported_range']}
+                     x['force_per_width_within_reported_range'],
+                 'bite_source': x['bite_source']}
                 for x in passes if x.get('extended_domain_flags')]
     case_ext = [f for f in EXTENDED_BITE_FLAGS if bite is not None and f in bite.flags]
     if case_ext and not any(bw.is_case_pass(eff, r) for r in eff['schedule']):
@@ -3200,7 +3295,8 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                             'extended_domain_flags': case_ext,
                             'separating_force_per_width_n_m': fpw,
                             'force_per_width_within_reported_range':
-                                FOIL_LOAD_RANGE_N_M[0] <= fpw <= FOIL_LOAD_RANGE_N_M[1]})
+                                FOIL_LOAD_RANGE_N_M[0] <= fpw <= FOIL_LOAD_RANGE_N_M[1],
+                            'bite_source': thin_gauge.bite_source(model, bite_error)})
     all_ext = {f for x in extended for f in x['extended_domain_flags']}
     extended_lims = ([EXTENDED_GAUGE_LIMITATION] if EXTENDED_GAUGE_FLAG in all_ext else []) + \
         ([EXTENDED_REDUCTION_LIMITATION] if REDUCTION_EXTENDED_FLAG in all_ext else [])
@@ -3275,7 +3371,8 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         flags.append(DOUBLED_FLAG)
         floor_tail = ('The case states (material.final_pass_doubled true) that the final pass '
                       'is rolled DOUBLED (two sheets in '
-                      'one bite); the tool does not model that at all.')
+                      'one bite); the tool does not model that at all. '
+                      + thin_gauge.DOUBLED_STRIP_SENTENCE)
         product_doubling = ('The case states that the final pass is rolled doubled '
                             '(material.final_pass_doubled true). ')
         implications.append(
@@ -3284,8 +3381,22 @@ def _foil_regime(eff, bite, bite_error, result, flags):
             'of the entered gauge, not two sheets in one bite with a sheet-to-sheet '
             'interface; read observation.faces knowing that one face of each sheet is the '
             'matte sheet-to-sheet face.')
+    # SPEC29 package 2: the floor of the case pass (thin_gauge.FLOORS) by kind of last pass
+    kind, kind_from = case_last_pass_kind(eff)
+    gauge_floor = thin_gauge.record(h1, kind, kind_from, 'case pass')
+    # where the roll gap of the pass under study comes from (TF rank 1 (a)), also when it has
+    # none and so no row of the schedule or of the extended domain
+    gauge_floor['bite_source'] = thin_gauge.bite_source(model, bite_error)
+    # SPEC29 package 13 (A1, added key): Stone's printed minimum gauge beside the floor, context
+    gauge_floor['stone_minimum_context'] = thin_gauge.stone_context(
+        p, p['work_roll_radius_m'], roll_youngs_modulus_pa=eff['stand']['roll_youngs_modulus_pa'],
+        roll_poisson_ratio=eff['stand']['roll_poisson_ratio'])
+    if h1 < BITE_FLOOR_M:
+        floor_tail += ' ' + thin_gauge.floor_level(h1, kind)[1]
+    thin_pair = _thin_pass_friction_pairs(eff, kind, kind_from, gauge_floor)
     out = {
         'status': STATUS, 'exit_thickness_m': h1,
+        'gauge_floor': gauge_floor,
         'closed_gap_onset_range_m': [lo, hi],
         'closed_gap_onset_sources': [dict(x) for x in CLOSED_GAP_SOURCES],
         'closed_gap_note': 'Reported onsets of closed-gap rolling disagree (50-200 um exit '
@@ -3344,7 +3455,77 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         out['final_pass_doubled'] = doubled
     if not extended:
         del out['extended_bite_domain']
+    if thin_pair is not None:              # SPEC29 package 11 (key only with a thin pass)
+        out['thin_pass_friction_pair'] = thin_pair
+    if doubled is True:
+        # SPEC29 package 12 (key only when material.final_pass_doubled is true: the case states
+        # that the pass under study is the doubled pass): the case pass as one strip of
+        # twice the gauge, information only; the bite above stays one sheet of the entered
+        # gauge and DOUBLED_FINAL_PASS_NOT_MODELLED stays (H6: no hypothesis reads it)
+        try:
+            out['doubled_pass_estimate'] = thin_gauge.one_strip(
+                eff, p, 'doubled', label='case pass', kind_from=kind_from)
+        except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+            out['doubled_pass_estimate'] = {'status': 'FAILED',
+                                            'error': f'doubled_pass_estimate: {exc}'}
     return out
+
+
+def _thin_pass_friction_pairs(eff, kind, kind_from, case_floor):
+    """SPEC29 package 11: ``foil_regime.thin_pass_friction_pair`` for the passes with a strip
+    exit below 12 µm (the case pass and the schedule rows), each at the friction pair of its
+    temper and at its own friction (``thin_gauge.friction_pair_block``), with the case's model
+    rule (``NominalPassStates``). A doubled case pass is left to the doubled-pass estimate. None
+    when no pass is thin (the key is then absent)."""
+    srcs = []
+    p = eff['pass']
+    if thin_gauge.thin_fallback_applies(p['exit_thickness_m']) and kind != 'doubled' \
+            and not any(bw.is_case_pass(eff, r) for r in eff['schedule']):
+        srcs.append(('case pass', p, case_floor, True))
+    for r in eff['schedule']:
+        if not thin_gauge.thin_fallback_applies(r['exit_thickness_m']):
+            continue
+        if bw.is_case_pass(eff, r):
+            if kind == 'doubled':
+                continue
+            floor, is_case = dict(case_floor, **{'pass': r['label']}), True
+        else:
+            floor, is_case = thin_gauge.record(r['exit_thickness_m'], 'single_sheet',
+                                               'a pass of the schedule (single sheet)',
+                                               r['label']), False
+        srcs.append((r['label'], r, floor, is_case))
+    if not srcs:
+        return None
+    ns = NominalPassStates(eff)
+    limit_entered = (eff.get('mill_limits') or {}).get('max_separating_force_n') is not None
+    temper = eff['material'].get('temper')
+    blocks = []
+    for label, src, floor, is_case in srcs:
+        def solve(mu, src=src):
+            return ns.state(dict(src, friction_coefficient=mu))
+        blocks.append(dict(thin_gauge.friction_pair_block(
+            label, src, temper, solve, width_m=p['width_m'],
+            force_limit_entered=limit_entered, gauge_floor=floor,
+            credibility=bite_credibility), is_case_pass=is_case))
+    flags = sorted({f for b in blocks for f in b['flags']})
+    return {'passes': blocks, 'model_rule': ns.model_rule, 'flags': flags,
+            'flag_sentences': {f: thin_gauge.THIN_PASS_FLAGS[f] for f in flags},
+            'sentence': thin_gauge.FRICTION_PAIR_SENTENCE, 'basis': thin_gauge.FRICTION_PAIR_BASIS}
+
+
+def case_last_pass_kind(case):
+    """(kind of last pass, where from) for the floors (SPEC29 package 2): with a product
+    ``reject_register.last_pass_doubled`` (the entered ``material.final_pass_doubled``, else the
+    catalogue's yes / no); without one the entered flag, else not known."""
+    m = case['material']
+    pid = m.get('product')
+    if pid is not None:
+        word, src = reject_register.last_pass_doubled(pid, case)
+    else:
+        d = m.get('final_pass_doubled')
+        word = {True: 'yes', False: 'no'}.get(d, 'not_known')
+        src = 'material.final_pass_doubled' if d is not None else 'not entered'
+    return thin_gauge.kind_from_word(word), src
 
 
 def _product_question(m, thinnest, gauge_clue, product_doubling, temper):
@@ -3802,13 +3983,24 @@ def _apply_credibility(result, eff, bite, flags):
     """SPEC12 B, coordinator item 2: mark extended-domain bites whose force lies outside the
     reported battery-foil range, keep their rows and numbers, exclude them from the generated
     gauge-trend statement, and flag a case pass resting on such a bite (its bite-dependent
-    model evidence is gated to NEUTRAL in ``_hypotheses``, before scoring)."""
+    model evidence is gated to NEUTRAL in ``_hypotheses``, before scoring).
+
+    SPEC29 package 3 (added keys): beside every mark, ``force_records``, the published force
+    records of the pass's strip exit gauge class (``thin_gauge.force_records_view``); reference
+    only, the mark and the gate are unchanged."""
+    limit_entered = (eff.get('mill_limits') or {}).get('max_separating_force_n') is not None
+
+    def records(exit_m, fpw):
+        return thin_gauge.force_records_view(exit_m, thin_gauge.KIND_OF_MODEL_BITE, fpw,
+                                             force_limit_entered=limit_entered)
     for row in (result.get('schedule_sweep') or {}).get('rows') or []:
         mark, ratio = _bite_credibility(row.get('bite_flags'),
                                         row.get('separating_force_per_width_n_m'))
         if mark:
             row['bite_credibility'] = mark
             row['bite_force_ratio_to_reported_range'] = ratio
+            row['force_records'] = records(row['exit_thickness_m'],
+                                           row['separating_force_per_width_n_m'])
     w = result.get('width')
     g = w.get('gauge_trend') if isinstance(w, dict) else None
     if isinstance(g, dict) and isinstance(g.get('rows'), list):
@@ -3820,6 +4012,8 @@ def _apply_credibility(result, eff, bite, flags):
                 row['bite_credibility'] = mark
                 row['bite_force_ratio_to_reported_range'] = ratio
                 row['bite_credibility_basis'] = CREDIBILITY_BASIS
+                row['force_records'] = records(row['exit_thickness_m'],
+                                               row['separating_force_per_width_n_m'])
             if mark == CREDIBILITY_OUTSIDE:
                 excluded.append(_credibility_note(row['label'],
                                                   row['separating_force_per_width_n_m'], ratio))
@@ -3841,6 +4035,8 @@ def _apply_credibility(result, eff, bite, flags):
                 row['bite_credibility'] = mark
                 row['bite_force_ratio_to_reported_range'] = ratio
                 row['bite_credibility_basis'] = CREDIBILITY_BASIS
+                row['force_records'] = records(row['exit_thickness_m'],
+                                               row['force_per_width_n_m'])
             if mark == CREDIBILITY_OUTSIDE:
                 excluded.append(_credibility_note(row['label'], row['force_per_width_n_m'],
                                                   ratio))
@@ -3860,6 +4056,8 @@ def _apply_credibility(result, eff, bite, flags):
             if mark:
                 x['bite_credibility'] = mark
                 x['bite_force_ratio_to_reported_range'] = ratio
+                x['force_records'] = records(x['exit_thickness_m'],
+                                             x['separating_force_per_width_n_m'])
             if mark == CREDIBILITY_OUTSIDE:
                 notes.append(_credibility_note(x['label'], x['separating_force_per_width_n_m'],
                                                ratio))
@@ -3875,7 +4073,10 @@ def _apply_credibility(result, eff, bite, flags):
                                            'ratio_to_reported_range': ratio,
                                            'basis': (CREDIBILITY_BASIS_HALF_SPACE
                                                      if bp.is_half_space(bite)
-                                                     else CREDIBILITY_BASIS)}
+                                                     else CREDIBILITY_BASIS),
+                                           # SPEC29 package 3 (added key)
+                                           'force_records': records(
+                                               eff['pass']['exit_thickness_m'], fpw)}
     if mark == CREDIBILITY_OUTSIDE:
         flags.append(CASE_NOT_CREDIBLE_FLAG)
         result['limitations'].append(
@@ -4211,6 +4412,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
 
     result['schedule_sweep'] = (_schedule_rows(eff, cache, stand, spans, beta, bite)
                                 if eff['schedule'] else None)
+    # SPEC29 package 11 (ruling B): passes whose roll gap is a not-credible thin fallback
+    thin_not_used = thin_fallback_not_used(eff, result, bite)
 
     # ---- v2 process sections
     s_ = eff['stand']
@@ -4457,7 +4660,7 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
                  if f not in flags)
     # SPEC23 package 1: the passes against the entered mill limits (a rule check, no physics;
     # evidence-neutral; nominal bite states only, so bite_derivations is unchanged)
-    result['mill_limits'] = _mill_limits(eff, result, bite, bite_error, cache)
+    result['mill_limits'] = _mill_limits(eff, result, bite, bite_error, cache, thin_not_used)
     flags.extend(f for f in (result['mill_limits'].get('flags') or [])
                  if f in mill_limits.TOP_FLAGS and f not in flags)
 
@@ -4494,6 +4697,10 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
             flags.append(HYPOTHESIS_FAILED_FLAG)
         result['family_summary'] = _family_summary(obs, hyps, leading)
     result['foil_regime'] = _foil_regime(eff, bite, bite_error, result, flags)
+    if thin_not_used and isinstance(result['foil_regime'], dict):
+        # SPEC29 package 11 (key only then): the thermal check and the set-up check read it
+        result['foil_regime']['thin_fallback_not_used'] = [
+            {'label': k, 'reason': v} for k, v in thin_not_used.items()]
     pc = _product_check(eff, flags)
     if pc is not None:
         result['product_check'] = pc

@@ -1,0 +1,10 @@
+3 | crossref | 2013 | 10.4028/www.scientific.net/amr.655-657.1450 | Advanced Flatness Control Strategies for Multivariable Optimisation Flatness Control System of Foil Rolling Mill | Advanced Materials Research | oa= | kw:mathematical model flatness control aluminium foil rollin
+3 | openalex | 2003 | W2540573954 | Mathematical models and flatness control of an aluminum foil rolling mill | SICE Annual Conference (SICE) | oa=closed | kw:foil mill flatness control mathematical model ; full:foil
+2 | crossref | 1990 | 10.5687/iscie.3.358 | Expert System Application to Flatness Control of Aluminum Foil Rolling | Transactions of the Institute of Systems, Control  | oa= | kw:mathematical model flatness control aluminium foil rollin
+2 | crossref |  | 10.1109/iecon.1991.239329 | Expert system for flatness control in aluminum foil rolling | Proceedings IECON '91: 1991 International Conferen | oa= | kw:mathematical model flatness control aluminium foil rollin
+1 | openalex | 2024 | W4404145517 | Fabrication of Ultrathin Al Foils by Accumulative Pack Rolling: Influence of Pack Materials | Metals | oa=gold | full:aluminium foil rolling flatness model roll deformation
+1 | openalex | 1989 | W122132148 | アルミ箔圧延形状制御用エキスパートシステムの開発(1) : 概要 | 全国大会講演論文集 | oa=closed | kw:箔圧延 形状制御
+1 | openalex | 1989 | W383421000 | アルミ箔圧延形状制御用エキスパートシステムの開発(2) : 知識と推論処理 | 全国大会講演論文集 | oa=closed | kw:箔圧延 形状制御
+1 | openalex | 1991 | W629881419 | アルミ箔圧延における可変クラウンロ-ルを有する圧延機の形状制御特性 (最近の圧延技術の現状と動向 ) | Journal of the Japan Society for Technology of Pla | oa=closed | kw:箔圧延 形状制御
+1 | openalex | 1974 | W367082219 | 冷間圧延箔の形状 (銅および銅合金板・条の形状制御について(パネル討論)) | 伸銅技術研究会誌 | oa=closed | kw:箔圧延 形状制御
+1 | jstage | 2021 | 10.34562/jic.60.1_298 | Analysis Result of Delivery Foil Profile of Ultra–Thin Copper Foil Rolling with 6X Mill / 6Xミルによる極薄銅箔圧延での板プロフィル解析結果 | Journal of Japan Institute of Copper | oa= | kw:箔圧延 形状

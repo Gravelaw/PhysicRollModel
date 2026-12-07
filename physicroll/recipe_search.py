@@ -89,6 +89,7 @@ from . import reject_register as rr
 from . import schedule_search as sch
 from . import setup_check as sc
 from . import setup_sensitivity as se
+from . import thin_gauge as tg
 
 STATUS = 'RECIPE_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check.recipe'
@@ -97,7 +98,9 @@ KEYS = ('mode', 'stock_thickness_m', 'final_thickness_m', 'transfer_thickness_m'
         'tension_share', 'reel_range', 'blocking', 'split', 'grid_steps', 'friction_levels',
         'states_for', 'plant', 'provenance',
         # SPEC27 package 4: the record (recipe_record)
-        'roll_starts', 'stop_time_s')
+        'roll_starts', 'stop_time_s',
+        # SPEC29 package 12: the reduction of the doubled pass (kept only when entered)
+        'doubled_reduction')
 MODES = ('check_entered', 'propose')
 FLOW_STRESS_RULES = ('route', 'hardening')
 REEL_RANGES = ('move_tension', 'report_minimum')
@@ -128,6 +131,13 @@ FLAGS = (PROPOSED_FLAG, NEEDS_INPUT_FLAG)
 DEFAULT_MAX_REDUCTION = 0.60    # [D, SPEC27: analyst choice] per-pass maximum of two mill listings
 MIN_REDUCTION = 0.02            # the roll-gap models' lower end (P4R 4.1); the default minimum
 MODEL_MAX_REDUCTION = 0.65      # the roll-gap models stop here (the input's upper end)
+# SPEC29 package 12 (O5): without a route that ends with the doubled pass, the gauge before
+# doubling is proposed as product per sheet / (1 - DOUBLED_REDUCTION); a hard doubled pass
+# takes at most 50 % [LG-CN45B EX]; the same value for other tempers is the tool's rule
+DOUBLED_REDUCTION = 0.5         # [D, SPEC29: analyst choice for tempers other than hard; rule: at most 50 % for a hard doubled pass, LG-CN45B EX]
+DOUBLED_REDUCTION_SOURCE = ('the tool\'s rule: at most 50 % for a hard doubled pass [LG-CN45B EX], '
+                            'the same 50 % for other tempers [D, SPEC29: analyst choice]; not '
+                            'your mill')
 DEFAULT_MAX_PASSES = 10
 DEFAULT_GRID_STEPS = 36         # [D, SPEC27: analyst choice] log steps (refinement measured)
 GRID_STEPS_RANGE = (18, 72)
@@ -303,8 +313,12 @@ def validate(section, case=None):
     out['stock_thickness_m'] = (None if stock is None else _num(
         'stock_thickness_m', stock, 0.0, 0.01, True, False, ' (the incoming stock gauge, m)'))
     final = section.get('final_thickness_m')
+    # SPEC29 package 2: from the lowest floor of any kind of last pass (4.0 µm per sheet,
+    # doubled); resolve applies the floors of the product's kind of last pass
     out['final_thickness_m'] = (None if final is None else _num(
-        'final_thickness_m', final, 8e-6, 0.01, True, True, ' (the product gauge, m)'))
+        'final_thickness_m', final, tg.lowest_floor_m(), 0.01, False, True,
+        ' (the product gauge per sheet, m; below 4.0 µm no kind of last pass is rolled: '
+        + tg.FLOORS['doubled'][0]['sentence'] + ')'))
     if out['stock_thickness_m'] is not None and out['final_thickness_m'] is not None \
             and not out['final_thickness_m'] < out['stock_thickness_m']:
         raise ValueError('setup_check.recipe.final_thickness_m must be below '
@@ -355,6 +369,12 @@ def validate(section, case=None):
     else:
         raise ValueError('setup_check.recipe.flow_stress must be null, "route", "hardening" or '
                          'a list of {exit_thickness_m, mean_flow_stress_pa}')
+    if section.get('doubled_reduction') is not None:   # SPEC29 package 12 (key only then, R3)
+        out['doubled_reduction'] = _num(
+            'doubled_reduction', section['doubled_reduction'], MIN_REDUCTION,
+            MODEL_MAX_REDUCTION, False, False,
+            ' (the reduction of the doubled last pass, used for the gauge before doubling when '
+            'no route ends with the doubled pass)')
     sp = section.get('speed_by_gauge')
     out['speed_by_gauge'] = (None if sp is None else _gauge_points(
         'speed_by_gauge', sp, 'exit_speed_m_s', 'an exit speed in m/s above 0', 0.0, 100.0,
@@ -417,7 +437,7 @@ def validate(section, case=None):
     out['stop_time_s'] = None if t is None else _num(
         'stop_time_s', t, 0.0, recipe_record.STOP_TIME_MAX_S, True, False,
         words=' (seconds from the run speed to standstill), or null')
-    return {k: out[k] for k in KEYS}
+    return {k: out[k] for k in KEYS if k in out}     # doubled_reduction only when entered
 
 
 # ============================================================================== rules
@@ -482,13 +502,33 @@ def _doubled_end(case, rc, pid, d_from, missing):
         passes, _, _ = sc.route(case, {'route_labels': (case.get('setup_check') or {})
                                        .get('route_labels')})
     if not passes:
-        missing.append((f'the gauge entering the doubled last pass ({from_words}; the tool '
-                        'does not propose the doubled pass and stops at the gauge before '
-                        'doubling): a schedule whose route ends with the doubled pass',
-                        'schedule'))
-        out['sentence'] = (f'The product\'s last pass is doubled ({from_words}); the tool does '
-                           'not propose the doubled pass and, without a route that ends with '
-                           'the doubled pass, does not know the gauge before doubling.' + cat)
+        fin = rc['final_thickness_m']
+        if fin is None:
+            missing.append((f'the gauge entering the doubled last pass ({from_words}; the tool '
+                            'stops at the gauge before doubling): the product gauge per sheet, '
+                            'or a schedule whose route ends with the doubled pass',
+                            'setup_check.recipe.final_thickness_m'))
+            out['sentence'] = (f'The product\'s last pass is doubled ({from_words}); without a '
+                               'product gauge or a route that ends with the doubled pass, the '
+                               'tool does not know the gauge before doubling.' + cat)
+            return out
+        # SPEC29 package 12 (O5): the gauge before doubling by the rule, or the entered
+        # reduction of the doubled pass
+        red = rc.get('doubled_reduction')
+        red_from = 'entered (setup_check.recipe.doubled_reduction)' if red is not None else \
+            DOUBLED_REDUCTION_SOURCE
+        red = DOUBLED_REDUCTION if red is None else red
+        h0 = fin / (1 - red)
+        out.update(entry_thickness_m=h0, exit_thickness_m=fin, doubled_reduction=red,
+                   doubled_reduction_from=red_from,
+                   gauge_before_doubling_from=f'product gauge per sheet / (1 - {red:g})')
+        out['sentence'] = (f'The product\'s last pass is doubled ({from_words}); no route ends '
+                           f'with the doubled pass, so the gauge before doubling is '
+                           f'{sc.q(h0, "m")}: the product gauge {sc.q(fin, "m")} per sheet at a '
+                           f'reduction of {red:.0%} of the doubled pass ({red_from}). The tool '
+                           'does not propose the doubled pass itself: the proposal ends at the '
+                           'gauge before doubling, and the doubled pass is shown after it as an '
+                           'estimate (one strip of twice the gauge).' + cat)
         return out
     last = passes[-1]
     h0, h1 = last['src']['entry_thickness_m'], last['src']['exit_thickness_m']
@@ -506,11 +546,84 @@ def _doubled_end(case, rc, pid, d_from, missing):
     return out
 
 
-def doubled_block(rules):
+def _floor_lines(out, rc, doubled, b, missing):
+    """SPEC29 package 2: the product gauge against the floors of its kind of last pass
+    (``thin_gauge.FLOORS``). Refused below the refuse floor (the floors' sentence as the
+    missing line); below 8 µm with the kind not known, the kind is asked for; a single sheet of
+    6 to below 8 µm is covered with a mark and not proposed (the roll gap reaches a strip of
+    8 µm today, ``thin_gauge.ROLL_GAP_REACH_M``). A doubled product is searched to the gauge
+    before doubling (``_doubled_end``), which must be one the roll gap reaches; its gauge per
+    sheet takes the doubled floors."""
+    key = 'setup_check.recipe.final_thickness_m'
+    kind = tg.kind_from_word(doubled)
+    if kind == 'doubled':
+        d = out['doubled']
+        prod = d['exit_thickness_m'] if d['exit_thickness_m'] is not None else \
+            rc['final_thickness_m']
+        if b < tg.ROLL_GAP_REACH_M - tg.GAUGE_TOL_M:
+            missing.append((f'a gauge before doubling the roll gap reaches (now {sc.q(b, "m")}): '
+                            + tg.REACH_SENTENCE, 'schedule'))
+        if prod is None:
+            return
+        level, sentence, _ = tg.floor_level(prod, kind)
+        if level == 'refuse':
+            missing.append((f'a gauge per sheet of the doubled last pass at or above '
+                            f'{sc.q(tg.floor_m(kind, "cover_marked"), "m")} (now '
+                            f'{sc.q(prod, "m")}). {sentence}', key))
+        elif level == 'cover_marked':
+            d['sentence'] += (f' The product gauge of {sc.q(prod, "m")} per sheet is covered '
+                              f'with a mark: {sentence}')
+        return
+    level, sentence, _ = tg.floor_level(b, kind)
+    if level == 'refuse':
+        missing.append((f'a product gauge at or above the floor of a single-sheet last pass, '
+                        f'{sc.q(tg.floor_m("single_sheet", "cover_marked"), "m")} (now '
+                        f'{sc.q(b, "m")}). {sentence}', key))
+    elif level == tg.NEEDS_KIND:
+        missing.append((f'whether the last pass is doubled, for a product gauge of '
+                        f'{sc.q(b, "m")}. {sentence}', 'material.final_pass_doubled'))
+    elif level == 'cover_marked':
+        missing.append((f'a product gauge the roll gap reaches: {sc.q(b, "m")} single sheet is '
+                        'covered with a mark, not proposed: the roll gap reaches 8 µm of strip '
+                        f'today (ROLL_GAP_REACH_M). {sentence}', key))
+
+
+def doubled_block(rules, case=None):
     """``doubled_pass`` of the block and the search: present when the product's last pass is
-    doubled (status ``DOUBLED_PASS_NOT_PROPOSED``)."""
+    doubled (status ``DOUBLED_PASS_NOT_PROPOSED``). With ``case`` and a known gauge before
+    doubling, SPEC29 package 12 adds ``estimate``: the doubled pass as one strip of twice the
+    gauge (``thin_gauge.one_strip``), the route's doubled pass, or without a route the pass under
+    study's flow stress, friction, tensions and speed at the doubled pass's gauges (said)."""
     d = rules.get('doubled')
-    return None if d is None else dict(d)
+    if d is None:
+        return None
+    out = dict(d)
+    if case is not None and d.get('entry_thickness_m') is not None:
+        out['estimate'] = doubled_estimate(case, d)
+    return out
+
+
+def doubled_estimate(case, d):
+    """The doubled pass of a recipe block as one strip of twice the gauge (an estimate); its
+    error is its own status."""
+    try:
+        row = next((r for r in case.get('schedule') or []
+                    if d.get('doubled_label') is not None and r['label'] == d['doubled_label']),
+                   None)
+        if row is not None:
+            src, label, src_words = row, row['label'], 'the doubled pass of your route'
+        else:
+            src = dict(case['pass'], entry_thickness_m=d['entry_thickness_m'],
+                       exit_thickness_m=d['exit_thickness_m'])
+            label = 'doubled pass (proposed gauges)'
+            src_words = ('the gauges before and after doubling, with the flow stress, friction, '
+                         'tensions and speed of the pass under study (as entered, not proposed)')
+        est = tg.one_strip(case, src, 'doubled', label=label,
+                           kind_from=d.get('last_pass_doubled_from') or 'not entered')
+        est['pass_from'] = src_words
+        return est
+    except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+        return {'status': 'FAILED', 'error': f'doubled estimate: {exc}'}
 
 
 def resolve(case, rc, checked, result=None):
@@ -536,7 +649,11 @@ def resolve(case, rc, checked, result=None):
         if out['doubled']['entry_thickness_m'] is not None:
             out['final'] = (out['doubled']['entry_thickness_m'],
                             f'the entry gauge of the doubled last pass of your route '
-                            f'({out["doubled"]["doubled_label"]}): the gauge before doubling')
+                            f'({out["doubled"]["doubled_label"]}): the gauge before doubling'
+                            if out['doubled']['doubled_label'] is not None else
+                            'the gauge before doubling: '
+                            + out['doubled']['gauge_before_doubling_from'] + ' ('
+                            + out['doubled']['doubled_reduction_from'] + ')')
     elif rc['final_thickness_m'] is not None:
         out['final'] = (rc['final_thickness_m'], 'entered')
     elif rows:
@@ -550,9 +667,8 @@ def resolve(case, rc, checked, result=None):
             missing.append(('a product gauge below the stock gauge (now '
                             f'{sc.q(b, "m")} against {sc.q(a, "m")})',
                             'setup_check.recipe.final_thickness_m'))
-        elif not 8e-6 < b:
-            missing.append(('a product gauge above 8 µm',
-                            'setup_check.recipe.final_thickness_m'))
+        else:
+            _floor_lines(out, rc, doubled, b, missing)
         for x in rc['transfer_thickness_m']:
             if not b < x < a:
                 missing.append((f'a transfer gauge between the stock and the product gauge '
@@ -593,6 +709,10 @@ def resolve(case, rc, checked, result=None):
                                             'pass from the reference gauge '
                                             f'{sc.q(hard["reference_thickness_m"], "m")} '
                                             '(rate and temperature factors not applied)')}
+            if hard.get('anneals'):      # SPEC29 package 16: the law with its anneals
+                out['flow_stress']['anneals'] = hard['anneals']
+                out['flow_stress']['words'] += (' with the anneal steps you entered '
+                                                '(hardening.anneals)')
     elif fs == 'route':
         if not rows:
             missing.append(('the flow stress of the passes (a route, a work-hardening law or '
@@ -672,8 +792,10 @@ def flow_stress_of(rules, h0, h1):
     f = rules['flow_stress']
     if f['rule'] == 'hardening':
         ref = max(f['reference_m'], h0)
-        gauges = [ref, h0, h1] if ref > h0 * (1 + 1e-9) else [h0, h1]
-        res = bt.schedule_flow_stress(gauges, f['law'], prior_equivalent_strain=f['prior'])
+        anneals = f.get('anneals')
+        gauges = bproc.schedule_gauges(ref, h0, h1, anneals)
+        res = bt.schedule_flow_stress(gauges, f['law'], prior_equivalent_strain=f['prior'],
+                                      anneals=anneals)
         return res['passes'][-1]['mean_flow_stress_pa'], f['words']
     return _interp_ln(f['points'], h1), f['words']
 
@@ -800,6 +922,13 @@ class PassEvaluator:
               'refused': None, 'checks': []}
         try:
             st = self.nom.state(src)
+            if tg.fallback_not_used(self.case['model_options']['bite_model'], st['model'],
+                                    src['exit_thickness_m'], st.get('flags'),
+                                    st['force_n'] / self.case['pass']['width_m']):
+                # SPEC29 package 11 (ruling B): a not-credible thin fallback is shown in the
+                # engine's blocks, never used here: the candidate reads as before the package,
+                # a pass with no roll gap
+                raise ValueError(tg.FALLBACK_NOT_USED_REASON)
         except ValueError as exc:
             ev['refused'] = str(exc)
             ev['checks'] = self._checks(ev, None, None, None)
@@ -1631,7 +1760,7 @@ def _block(case, result, rc, checked):
     rules = resolve(case, rc, checked, result)
     out['inputs_used'] = inputs_used(rules, rc)
     if rules.get('doubled') is not None:
-        out['doubled_pass'] = doubled_block(rules)
+        out['doubled_pass'] = doubled_block(rules, case)
     if rules['missing']:
         out.update(sub_status='NOT_PROPOSED_NEEDS_INPUT',
                    missing=[{'what': w, 'key': k} for w, k in rules['missing']],
@@ -1685,7 +1814,7 @@ def search(case, rules, checked, nominal=None):
                    'candidates_tried': ev.tried, 'solves': nom.solves}
     out['basis'] = list(BASIS)
     if rules.get('doubled') is not None:
-        out['doubled_pass'] = doubled_block(rules)
+        out['doubled_pass'] = doubled_block(rules, case)
     out['sentences'] = search_sentences(out, rules)
     return out
 
@@ -1789,7 +1918,7 @@ def search_case(case, checked, **recipe):
     if rules['missing']:
         out = {'status': 'NOT_PROPOSED_NEEDS_INPUT', 'missing': rules['missing']}
         if rules.get('doubled') is not None:
-            out['doubled_pass'] = doubled_block(rules)
+            out['doubled_pass'] = doubled_block(rules, eff)
         return out
     return search(eff, rules, checked)
 

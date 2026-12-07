@@ -1,0 +1,11 @@
+{
+  "name": "physicroll-echarts-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recipe for the vendored ECharts file of the band app (SPEC28 package 10.2).",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "echarts": "6.1.0",
+    "esbuild": "0.25.0"
+  }
+}

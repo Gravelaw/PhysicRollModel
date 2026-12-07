@@ -62,6 +62,7 @@ NOT done here: any physics, any re-scoring, any plant validation. The engine own
 """
 from dataclasses import dataclass, field
 import copy
+import decimal
 import json
 import math
 import re
@@ -86,11 +87,34 @@ from . import recipe_search as rsearch
 from . import reject_register as rreg
 from . import roll_thermal as rt
 from . import band_report as breport
+from . import thin_gauge as tg
+from . import wound_roll as wr
 from . import setup_check as scheck
 from . import setup_sensitivity as ssens
 from . import setup_targets as stg
 
 SCHEMA = 'physicroll.band_plain.v1'
+# SPEC28 package 3, the version rule of the plain summary (written also in each
+# ``physicroll/_resources/schemas/band-app-*-v1.schema.json``): adding a key raises
+# SCHEMA_REVISION by one and keeps SCHEMA; removing, renaming or retyping a key makes a new name
+# (``...v2``), which the page must be taught before this layer writes it. A summary stored
+# without ``schema_revision`` (made before the key existed) is revision 1. The page reads the
+# names and revisions it knows (``01_core.js``, ``SUMMARY_READS``) and offers the report and the
+# files of any other summary (L-APP-21).
+# Revision 2 (SPEC28 package 8): typed values, ids and complete chart descriptions, added keys
+# only (``TYPED_KEYS``); every key of revision 1 keeps its name, type and value.
+# Revision 3 (SPEC28 package 9): ``room_share`` in the numbers of "How far each setting can go"
+# (a direction's room as a share of the range searched; a setting's smallest), for its sort, and
+# ``friction_ends`` of "The recipe, state by state", for its friction-end switch.
+# Revision 4 (SPEC28 package 10): ``chart_points`` of the two tail tables of "Along the coil"
+# (``chart_ids`` by friction end and ``x`` per row: the point of the tail chart each row is), so
+# a row and its chart point mark each other; in the chart descriptions, zoom_hint, the crown
+# chart's zoom_presets, a phase's tip, toggle_with and key_notes.
+# Revision 5 (SPEC29 packages 18 and 19): ``spray_bands`` (top level, both ways in); in the
+# set-up view ``thin`` and ``noise`` on each row, ``thin_apart`` and ``noise_apart`` on each pass,
+# ``doubled_part``; in the recipe view ``doubled_row`` and ``pinholes``. A stored summary of an
+# older revision lacks them and opens as before.
+SCHEMA_REVISION = 5
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -598,7 +622,8 @@ PASS_QUESTIONS = (
        unit='um', group='Material'),
     _p('doubled', 'material.final_pass_doubled', 'yesno',
        'Is the thinnest pass rolled doubled (two sheets in one roll gap)?',
-       'Only read for foil below 100 µm. The tool models one sheet in the gap.',
+       'The tool estimates a doubled pass as one strip of twice the gauge (an estimate, '
+       'marked). Gauges are per sheet.',
        group='Material'),
     _p('route', 'schedule', 'list', 'The other passes of the route',
        'Add the other passes of the route. The tool uses them for the "thinner or thicker" '
@@ -796,7 +821,9 @@ MILL_QUESTIONS = (
        'Length of the roll face.', unit='mm', ask_first=True, group='Spray header',
        also_keys=('coolant.barrel_length_m',)),
     _m('nozzle_pitch', 'width_model.spray_header.nozzle_pitch_m', 'number',
-       'Distance between nozzles', 'Nozzle pitch along the header.', unit='mm', ask_first=True,
+       'Distance between nozzles', 'Nozzle pitch along the header. Not all the same? Enter the '
+       'blocks under \'Rows of the spray header\' (for example 18 at 26 mm, then 22 at 35 mm).',
+       unit='mm', ask_first=True,
        group='Spray header', also_keys=('coolant.nozzle_pitch_m',)),
     _m('nozzle_standoff', 'width_model.spray_header.standoff_m', 'number',
        'Nozzle distance from the roll', 'Stand-off of the nozzle tips.', unit='mm',
@@ -1190,8 +1217,10 @@ PHASE1_QUESTIONS = (
                   Field('exit_speed_m_s', 'Strip speed', unit='m_min', optional=True))),
     _meas('rate_sensitivity', 'hardening.rate_temperature.rate_sensitivity', 'number',
           'How much the metal\'s strength rises with rolling speed (rate exponent)',
-          'One laboratory measurement on 16 µm foil gives 0.027, at speeds far below rolling; '
-          'rolling is about five decades faster, so the effect is an extrapolation.' + RATE_HELP,
+          'One laboratory measurement on 16 µm foil gives 0.027, at speeds about five decades '
+          'below rolling; two other published sources disagree with it by a factor of three to '
+          'seven, and none was measured on hard foil alloys at rolling rates, so the effect is '
+          'an extrapolation.' + RATE_HELP,
           unit='ratio'),
     _meas('rate_reference', 'hardening.rate_temperature.reference_strain_rate_per_s', 'number',
           'Strain rate of the tests that exponent comes from',
@@ -1259,10 +1288,16 @@ VALVE_LEVELS = {'on_off': [0.0, 1.0], 'three': [0.0, 0.5, 1.0],
                 'five_percent': [round(i * 0.05, 2) for i in range(21)]}
 STACK_LAW_WORDS = {'constant': 'One stiffness at every pressure (from a press test)',
                    'ratio_of_hoop_modulus': 'A fraction of the foil\'s own stiffness',
-                   'pfeiffer': 'Stiffening with pressure (two numbers from a press test)'}
-STACK_HELP = (' No measured value for oily aluminium foil was found: use your own press test '
-              'of a stack of your foil. Without it the coil is not computed lane by lane; the '
-              'tool never fills in a number.')
+                   'pfeiffer': 'Stiffening with pressure (two numbers from a press test)',
+                   # SPEC29 package 19: the one published law (wound_roll.PUBLISHED_STACK_LAWS)
+                   'published_law': 'The published law for 13 µm foil (one measurement)'}
+STACK_PUBLISHED_HELP = (' Or choose "The published law for 13 µm foil": the one measured stack '
+                        'law for wound aluminium foil (13 µm oily foil, on loading), valid from '
+                        '0.4 to 3.8 MPa of coil pressure, one measurement at one gauge; outside '
+                        'that range or gauge the result says so.')
+STACK_HELP = (' One measured law for oily aluminium foil is published (13 µm foil, 0.4 to 3.8 '
+              'MPa, one measurement); for other foil use your own press test of a stack of your '
+              'foil. The tool never fills in a number of a press test.')
 FC_NEEDS = ' Needs a flatness roll (the loop reads its zones).'
 PHASE2_QUESTIONS = (
     # the flatness control on the sprays, and a zone step test (both read the shapemeter)
@@ -1331,8 +1366,10 @@ PHASE2_QUESTIONS = (
     _meas('stack_law_kind', 'width_model.coil_winding.radial_law.kind', 'choice',
           'How stiff a stack of your foil is (from a press test)',
           'Press a stack of your foil, as it comes off the mill, and record how much it '
-          'compresses.' + STACK_HELP,
-          choices=_choices(('constant', 'ratio_of_hoop_modulus', 'pfeiffer'), STACK_LAW_WORDS)),
+          'compresses.' + STACK_PUBLISHED_HELP + ' The tool never fills in a number of a press '
+          'test.',
+          choices=_choices(('constant', 'ratio_of_hoop_modulus', 'pfeiffer', 'published_law'),
+                           STACK_LAW_WORDS)),
     _meas('stack_modulus', 'width_model.coil_winding.radial_law.radial_modulus_pa', 'number',
           'Stiffness of the stack', 'From your press test.' + STACK_HELP, unit='mpa',
           show_if=('stack_law_kind', ('constant',))),
@@ -1395,10 +1432,18 @@ PHASE2_QUESTIONS = (
     # gauge control and coil run-out
     _meas('gap_mode', 'foil_gauge_control.gap_mode', 'choice',
           'How the roll gap is held on this pass',
-          'From the mill\'s gauge control: constant rolling force, or a held gap position.',
+          'From the mill\'s gauge control: constant rolling force, a held gap position, or a '
+          'mill stiffness you enter.',
           choices=(('constant_force', 'Constant rolling force'),
                    ('position', 'Held gap position'),
                    ('supplied_modulus', 'With a mill stiffness I enter'))),
+    # issue 65: the stiffness of the choice "With a mill stiffness I enter", asked only with it
+    _meas('gap_mill_stiffness', 'foil_gauge_control.effective_mill_modulus_n_m', 'number',
+          'Mill stiffness for the gauge control',
+          'The force needed to open the loaded roll gap by 1 mm. From the mill builder\'s data '
+          'or a stiffness test of your mill. Needed when the gap is held with a mill stiffness '
+          'you enter; it is not filled in for you.', unit='kn_mm', lo_si=0.0, hi_si=1e12,
+          show_if=('gap_mode', ('supplied_modulus',))),
     _meas('gauge_distance', 'foil_gauge_control.gauge_distance_m', 'number',
           'Distance from the roll gap to the thickness gauge', 'Measured along the strip, to '
           'the centre of the gauge spot (at least half the spot length).',
@@ -1453,6 +1498,7 @@ ROW_ROLE_WORDS = {'basic': 'Basic row (stays on, follows the strip width)',
                   'selective': 'Selective row (switched by the flatness zones)',
                   'edge': 'Edge row (narrow nozzles at the strip edges)',
                   'hot_edge': 'Hot-edge row (outside the strip edge)'}
+ROW_SIDE_WORDS = {'not_stated': 'Not stated', 'entry': 'Entry side', 'exit': 'Exit side'}
 ROW_STAYS_ON = (('by_role', 'As its kind of row'), ('yes', 'Yes, stays on'),
                 ('no', 'No, closes with its zone'))
 HELD_WORDS = {'screw_load': 'The load (the screws hold the force)',
@@ -1627,14 +1673,38 @@ PHASE3A_QUESTIONS = (
           'From the spray bar drawing: one entry per row of nozzles, with its kind, its share of '
           'the header\'s flow (the shares add up to 100 %), whether it stays on when a flatness '
           'zone closes, and its own coolant temperature if it differs. The rows use the nozzle '
-          'spacing of the header above.',
+          'spacing of the header above. A header whose nozzles are not all the same distance '
+          'apart is entered as one row (its share 100 %) with its blocks: the nozzles of each '
+          'block from nozzle 1, and the spacing of each block (for example 18 and 22 nozzles at '
+          '26 and 35 mm). Blank block fields: the equal spacing of the header.',
           fields=(Field('role', 'Kind of row', kind='choice',
                         choices=tuple(ROW_ROLE_WORDS.items())),
                   Field('flow_share', 'Share of the flow', unit='percent'),
                   Field('stays_on_when_zone_closes', 'Stays on when its zone closes',
                         kind='choice', choices=ROW_STAYS_ON),
                   Field('coolant_temperature_k', 'Coolant temperature', unit='degc',
-                        optional=True))),
+                        optional=True),
+                  # SPEC29 package 19: blocks of spacing (blank: the header's equal spacing)
+                  Field('block_counts', 'Nozzles in each block, from nozzle 1', kind='numbers',
+                        unit='count', optional=True,
+                        hint='The number of nozzles of each block in turn, from nozzle 1, for '
+                             'example 18, 22. Blank: all nozzles at the header\'s spacing.'),
+                  Field('block_spacings_m', 'Spacing in each block', kind='numbers', unit='mm',
+                        optional=True,
+                        hint='The distance between nozzles in each block, in the same order, for '
+                             'example 26, 35. Two blocks meet at the mean of their spacings.'),
+                  Field('first_nozzle_position_m', 'First nozzle from the barrel end',
+                        unit='mm', optional=True,
+                        hint='From the spray bar drawing. Blank: the nozzles centred on the '
+                             'barrel.'),
+                  Field('block_widths_m', 'Pattern width in each block, if not all the same',
+                        kind='numbers', unit='mm', optional=True,
+                        hint='The spray pattern width on the roll of each block\'s nozzle type. '
+                             'Blank: the header\'s.'),
+                  Field('side', 'Side of the roll', kind='choice', optional=True,
+                        choices=tuple(ROW_SIDE_WORDS.items()),
+                        hint='Recorded and reported; the model does not read it. "Not stated": '
+                             'the default.'))),
     _meas('bending_in_loop', 'width_model.flatness_control.bending_from_roll_stack', 'yesno',
           'Does the flatness control also move the bender?',
           'Yes lets the simulated loop use the work-roll bending as well as the sprays. It needs '
@@ -1842,7 +1912,8 @@ ADDON_GROUPS = (
     ('gauge_control', 'Gauge control and coil run-out',
      'How gauge is held on this pass (tension and speed) and the run-out of the entry coil: '
      'the result shows the gauge loop and the gauge ripple a coil makes.',
-     ('gap_mode', 'gauge_distance', 'gauge_response', 'tension_loop_bandwidth',
+     ('gap_mode', 'gap_mill_stiffness', 'gauge_distance', 'gauge_response',
+      'tension_loop_bandwidth',
       'tension_trim_limit', 'smith_predictor', 'speed_ramp_limit', 'reel_coil_radius',
       'reel_core_radius', 'reel_motor_inertia', 'reel_runout', 'reel_regulator',
       'reel_regulator_bandwidth', 'ripple_pitches')),
@@ -2136,10 +2207,12 @@ RECIPE_INPUT_QUESTIONS = (
         show_if=_PROPOSE),
     _rq('recipe_product_gauge', 'rolling', RECIPE_CHOICE_GROUP,
         'setup_check.recipe.final_thickness_m', 'number', 'Product gauge',
-        'The gauge the last pass makes. Filled in from the product you chose (its typical '
-        'final gauge in the catalogue); change it to your order\'s gauge. When the last pass is '
-        'rolled doubled, the tool proposes the passes up to the gauge before doubling and takes '
-        'the doubled pass from your passes.', unit='um', lo_si=8e-6, hi_si=0.01,
+        'The gauge the last pass makes, per sheet. Filled in from the product you chose (its '
+        'typical final gauge in the catalogue); change it to your order\'s gauge. When the last '
+        'pass is rolled doubled, the tool proposes the passes up to the gauge before doubling '
+        'and shows the doubled pass after them as an estimate. Below 8 µm the lowest gauge '
+        'depends on whether the last pass is rolled doubled: single sheet from 6 µm, doubled '
+        'from 4 µm per sheet.', unit='um', lo_si=1e-9, hi_si=0.01,
         show_if=_PROPOSE),
     _rq('recipe_transfer', 'rolling', RECIPE_CHOICE_GROUP,
         'setup_check.recipe.transfer_thickness_m', 'numbers',
@@ -2259,6 +2332,131 @@ RECIPE_FOLD_SUBHEADINGS = {'recipe_values': tuple(
      tuple(c[0] for c in RECIPE_PLANT_CELLS if c[1] == st))
     for st in (s_ for s_, _, _ in rrec.STATES) if any(c[1] == st for c in RECIPE_PLANT_CELLS))}
 RECIPE_ORIGINS = ('product',)                # the product gauge filled in from the product
+
+# ============================================================================= display choices
+# SPEC28 package 9 (A4): how the set-up result is shown. A display preference, not a case
+# question: it has its own table (as RECIPE_QUESTIONS has), is sent as ``meta.display_questions``,
+# never enters QUESTIONS, ``case_from_answers``, the data sheet or a case, and changes nothing
+# the engine computes (L-APP-25). The page sends the choice as ``display.setup_view`` beside the
+# answers; the app keeps it in the run's ``meta.json`` as ``view_pref``; a run stored without it
+# opens as the default.
+SETUP_VIEWS = ('pass', 'route', 'both')
+SETUP_VIEW_DEFAULT = 'both'                  # O26: both, the whole route first
+DISPLAY_QUESTIONS = (
+    {'id': 'setup_view', 'way_in': 'setup', 'kind': 'choice',
+     'wording': 'Show the set-up result',
+     'help': ('How the result shows the margins: one pass at a time, the whole route at once '
+              '(checks as rows, passes as columns), or both. A display choice only: it changes '
+              'nothing the tool computes, and you can change it on the result.'),
+     'choices': [{'value': 'pass', 'label': 'Pass by pass', 'short': 'Pass by pass'},
+                 {'value': 'route', 'label': 'The whole route (all passes)',
+                  'short': 'The whole route'},
+                 {'value': 'both', 'label': 'Both', 'short': 'Both'}],
+     'default': SETUP_VIEW_DEFAULT},
+)
+DISPLAY_QUESTION_BY_ID = {q['id']: q for q in DISPLAY_QUESTIONS}
+if set(DISPLAY_QUESTION_BY_ID) & (set(QUESTION_BY_ID) | set(RECIPE_QUESTION_BY_ID)) or \
+        len(DISPLAY_QUESTION_BY_ID) != len(DISPLAY_QUESTIONS) or \
+        [c['value'] for c in DISPLAY_QUESTION_BY_ID['setup_view']['choices']] != \
+        list(SETUP_VIEWS):
+    raise RuntimeError('display question ids or choices')
+
+
+def display_choice(display):
+    """The set-up view of a start request's ``display`` object: one of ``SETUP_VIEWS``, or None
+    when none is given. Anything else is a ValueError (the app answers 400)."""
+    if display is None:
+        return None
+    if not isinstance(display, dict) or set(display) - {'setup_view'}:
+        raise ValueError('display must be an object with "setup_view" only')
+    v = display.get('setup_view')
+    if v is None:
+        return None
+    if v not in SETUP_VIEWS:
+        raise ValueError('setup_view must be one of ' + ', '.join(SETUP_VIEWS))
+    return v
+
+
+# SPEC28 package 9 (A5): the interactive tables of the results and the controls each shows. The
+# page draws a control on a table only when the control's row lists that table, so a control the
+# owner finds noise is dropped by deleting its row (or one table from its row); nothing else
+# changes. Package 10 adds the rows of its chart controls: a row names the chart families
+# (``RESULT_CHARTS``) it is drawn on under ``charts``, as it names tables under ``tables``. Sent as
+# ``meta.result_tables``, ``meta.result_charts`` and ``meta.result_controls``.
+RESULT_TABLES = (
+    ('limits', 'T1', 'How close each limit is (the set-up result)'),
+    ('limits_grid', 'T2', 'Can the mill do these passes? (the mill data sheet card)'),
+    ('recipe_states', 'T3', 'The recipe, state by state'),
+    ('along_tables', 'T4', 'The tables of "Along the coil"'),
+    ('windows', 'T5', 'How far each setting can go'),
+    ('moves', 'T6', 'What moves the closest limits'),
+    ('proposed_passes', 'T7', 'The proposed passes: what binds, pass by pass'),
+    ('runs', 'T8', 'Previous runs'),
+    ('shortlist', 'T9', 'The shortlist'),
+    ('notes', 'T10', 'How far to trust this: the notes'),
+    ('next_checks', 'T11', 'What to check next'),
+)
+RESULT_CONTROLS = (
+    {'id': 'route_view', 'tables': ['limits'],
+     'words': 'Pass by pass, the whole route, or both: the three choices at the top of the card '
+              '(remembered for the run)'},
+    {'id': 'sort', 'tables': ['limits', 'limits_grid', 'windows', 'moves', 'proposed_passes',
+                              'shortlist'],
+     'words': 'Sort the rows by a value the result carries (closest margin, worst share, room, '
+              'effect, gauge, score); a second press goes back to the app\'s order'},
+    {'id': 'filter_status', 'tables': ['limits', 'limits_grid', 'recipe_states', 'windows',
+                                       'moves', 'runs', 'shortlist', 'notes', 'next_checks'],
+     'words': 'Chips that keep only the rows of one kind (a status, a standing, a setting, '
+              'outside only, asks for something, open or answered)'},
+    {'id': 'search', 'tables': ['runs', 'notes'],
+     'words': 'A search box over the words of a list'},
+    {'id': 'columns', 'tables': ['limits_grid'],
+     'words': 'Show or hide a column (a limit of the mill data sheet)'},
+    {'id': 'pin_pass', 'tables': ['limits'], 'charts': ['recipe', 'pass_views', 'cards'],
+     'words': 'Pin a pass: its column is marked in the whole route and its tab opens below; '
+              'a click or Enter on a pass in a chart pins it too, and every chart with passes '
+              'marks it'},
+    {'id': 'pin_state', 'tables': ['recipe_states'],
+     'words': 'Pin a state of the coil: its column is marked and "Copy" copies it'},
+    {'id': 'end_switch', 'tables': ['recipe_states', 'along_tables', 'windows'],
+     'words': 'Show one friction end or both'},
+    {'id': 'copy', 'tables': ['limits', 'recipe_states', 'shortlist'],
+     'words': 'Copy the rows shown as text (for a mail or the recipe sheet)'},
+    {'id': 'csv', 'tables': ['limits', 'limits_grid', 'along_tables', 'proposed_passes'],
+     'words': 'Download the rows shown as a CSV file (each value with its SI number and unit)'},
+    {'id': 'compare_two', 'tables': ['runs'],
+     'words': 'Select two runs of the cause-finding path and compare them'},
+    # SPEC28 package 10.4: the controls of the charts
+    {'id': 'readout', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'A read-out beside a chart: the arrow keys go from point to point and it says the '
+              'value of every line shown there, in the words of the tooltip'},
+    {'id': 'series_toggle', 'tables': [], 'charts': ['along_coil', 'recipe', 'cards'],
+     'words': 'Show or hide one line of a chart (its key is a row of buttons); kept when the '
+              'chart is drawn again'},
+    {'id': 'zoom', 'tables': [], 'charts': ['along_coil', 'cards'],
+     'words': 'Zoom in time: "Zoom in", "Zoom out", "Whole coil" (or "Whole time"), and on '
+              '"Along the coil" the magnified start and end as "Start" and "End"'},
+    {'id': 'export_png', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'Save a chart as a picture (PNG)'},
+    {'id': 'export_svg', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'Save a chart as a drawing (SVG)'},
+    {'id': 'export_csv', 'tables': [], 'charts': ['along_coil', 'recipe', 'pass_views', 'cards'],
+     'words': 'Save the points of a chart as a CSV file (each with its tooltip words)'},
+)
+# SPEC28 package 10: the chart families a chart control is drawn on
+RESULT_CHARTS = (
+    ('along_coil', 'The charts of "Along the coil" (speed, crown and bending, the tail)'),
+    ('recipe', 'The proposed passes'),
+    ('pass_views', 'Thinner or thicker, and Temperature'),
+    ('cards', 'The charts of the add-on cards'),
+)
+RESULT_TABLE_IDS = tuple(t[0] for t in RESULT_TABLES)
+RESULT_CHART_IDS = tuple(t[0] for t in RESULT_CHARTS)
+if any(t not in RESULT_TABLE_IDS for c in RESULT_CONTROLS for t in c['tables']) or \
+        any(t not in RESULT_CHART_IDS for c in RESULT_CONTROLS for t in c.get('charts', ())) or \
+        any(not c['tables'] and not c.get('charts') for c in RESULT_CONTROLS) or \
+        len({c['id'] for c in RESULT_CONTROLS}) != len(RESULT_CONTROLS):
+    raise RuntimeError('result control rows')
 
 # nullable sub-objects the form may create when the starting point has none:
 # path -> (plain name, required keys, defaults)
@@ -2428,6 +2626,11 @@ def nozzle_layout(case):
     w = case.get('width_model')
     if w is None:
         return []
+    if isinstance(w.get('spray_rows'), dict):
+        # SPEC29 package 19: with rows (each with its own spacing or blocks) the nozzles are the
+        # engine's flat list over the rows, as the drawing and the nozzle marks read them; a
+        # header without rows is counted as before
+        return list(bw.spray_layout(case)['nozzle_positions_m'])
     h = w['spray_header']
     header = rt.SprayHeader(nozzle_pitch_m=h['nozzle_pitch_m'], standoff_m=h['standoff_m'],
                             spray_angle_rad=h['spray_angle_rad'],
@@ -2510,6 +2713,8 @@ def _num_display(value, unit, origin):
 
 def _field_si(q, f, value, origin):
     label = f'{q.wording}: {f.label}'
+    if value is None and f.optional:        # SPEC29 package 19: an optional field of any kind
+        return None
     if f.kind == 'number':
         if value is None and f.optional:
             return None
@@ -2630,9 +2835,14 @@ def answer_from_si(q, value, origin_m=0.0):
         return [{name: _field_display(fields[name], value[arr][i], origin_m)
                  for name, arr in arrays.items()} for i in range(n)]
     if q.kind == 'list' and q.key == 'width_model.spray_rows.rows':
-        return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields},
+        # SPEC29 package 19: the block fields only where the row has them (a row without
+        # blocks reads as before)
+        return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields
+                      if f.name not in ROW_LAYOUT_ANSWER_FIELDS
+                      or item.get(f.name) is not None},
                      stays_on_when_zone_closes=ROW_STAYS_ON_FROM_CASE[
-                         item.get('stays_on_when_zone_closes')]) for item in value]
+                         item.get('stays_on_when_zone_closes')], **_row_layout_answers(item))
+                for item in value]
     if q.kind == 'list' and q.key == 'schedule':
         # the logged force only where a row has one (a route without forces reads as before)
         return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields
@@ -2668,9 +2878,68 @@ def _route_row_extras(q, rec, item):
 ROW_STAYS_ON_FROM_CASE = {None: 'by_role', True: 'yes', False: 'no'}
 
 
+ROW_LAYOUT_FIELDS = ('block_counts', 'block_spacings_m', 'block_widths_m')
+ROW_LAYOUT_ANSWER_FIELDS = ROW_LAYOUT_FIELDS + ('first_nozzle_position_m', 'side')
+
+
+def _row_layout(rec):
+    """SPEC29 package 19: the block fields of a spray row (page) -> the engine's ``blocks``,
+    ``first_nozzle_position_m`` and ``side`` (``spray_rows.validate_layout``), in place; blank
+    fields leave the row as before (no key)."""
+    counts, spacings, widths = (rec.pop(k, None) or [] for k in ROW_LAYOUT_FIELDS)
+    qid = 'spray_rows'
+    if counts or spacings:
+        if len(counts) != len(spacings):
+            raise AnswerError(f'Rows of the spray header: give one spacing for each block '
+                              f'({len(counts)} blocks of nozzles, {len(spacings)} spacings).', qid)
+        if widths and len(widths) != len(counts):
+            raise AnswerError(f'Rows of the spray header: give one pattern width for each block '
+                              f'({len(counts)} blocks), or leave it blank.', qid)
+        blocks = []
+        for i, (c, sp) in enumerate(zip(counts, spacings)):
+            if not (isinstance(c, (int, float)) and float(c).is_integer() and c >= 1):
+                raise AnswerError('Rows of the spray header: the nozzles of a block are a whole '
+                                  f'number of 1 or more (block {i + 1}).', qid)
+            if not sp > 0:
+                raise AnswerError('Rows of the spray header: the spacing of a block must be above '
+                                  f'0 (block {i + 1}).', qid)
+            b = {'count': int(c), 'spacing_m': sp}
+            if widths:
+                if not widths[i] > 0:
+                    raise AnswerError('Rows of the spray header: a pattern width must be above 0 '
+                                      f'(block {i + 1}).', qid)
+                b['footprint_width_m'] = widths[i]
+            blocks.append(b)
+        rec['blocks'] = blocks
+    elif widths:
+        raise AnswerError('Rows of the spray header: a pattern width per block needs the blocks '
+                          '(their nozzles and spacings).', qid)
+    if rec.get('first_nozzle_position_m') is None:
+        rec.pop('first_nozzle_position_m', None)
+    side = rec.pop('side', None)
+    if side in bsr.SIDES:
+        rec['side'] = side
+
+
+def _row_layout_answers(item):
+    """The block fields of a spray row of the case (answers_from_case); blank without blocks."""
+    bl = item.get('blocks') or []
+    out = {}
+    if bl:
+        out['block_counts'] = [b['count'] for b in bl]
+        out['block_spacings_m'] = [from_si(b['spacing_m'], 'mm') for b in bl]
+        if all(b.get('footprint_width_m') is not None for b in bl):
+            out['block_widths_m'] = [from_si(b['footprint_width_m'], 'mm') for b in bl]
+    if item.get('side') in bsr.SIDES:
+        out['side'] = item['side']
+    return out
+
+
 def _row_to_case(rec):
     """A spray row of the page -> the engine's row keys: "stays on" yes / no / as its kind; a
-    row said to stay on is not switched by the zone valves (the engine refuses both)."""
+    row said to stay on is not switched by the zone valves (the engine refuses both). SPEC29
+    package 19: its blocks of spacing, first nozzle and side (``_row_layout``)."""
+    _row_layout(rec)
     so = {'by_role': None, 'yes': True, 'no': False}[rec['stays_on_when_zone_closes']]
     out = {'stays_on_when_zone_closes': so}
     if so:
@@ -3380,9 +3649,10 @@ def _recipe_tidy(case, base, values, origins):
     if stock is None and not has_route:
         raise AnswerError('"Propose passes for me" needs the stock gauge, or your passes (the '
                           'tool then starts from the entry gauge of the first).', 'recipe_stock')
-    if final is not None and not final > 8e-6:
-        raise AnswerError('The product gauge must be above 8 µm: the roll-gap models of the '
-                          'tool stop there.', 'recipe_product_gauge')
+    if final is not None:
+        fl = recipe_floor(case, final)
+        if fl['refused']:
+            raise AnswerError(fl['words'], 'recipe_product_gauge')
     if stock is not None and final is not None and not final < stock:
         raise AnswerError(f'The product gauge ({_um_words(final * 1e6)} µm) must be below the '
                           f'stock gauge ({_um_words(stock * 1e6)} µm).', 'recipe_product_gauge')
@@ -3415,8 +3685,11 @@ def _recipe_tidy(case, base, values, origins):
 
 def _recipe_doubled_check(case):
     """SPEC27 A2 on the app's path: a product whose last pass is rolled doubled is proposed up
-    to the gauge before doubling, which only the passes you enter give (the tool does not model
-    the doubled pass); its product gauge is the exit gauge of that doubled pass."""
+    to the gauge before doubling (the tool does not model the doubled pass); with a route its
+    product gauge is the exit gauge of that doubled pass. SPEC29 package 18: without a route
+    the engine takes the gauge before doubling from the product gauge per sheet and the
+    doubled pass's reduction (its 50 % rule, or the value of the case file), so a product gauge
+    per sheet is enough; with neither, the product gauge is asked for."""
     rc = (case.get('setup_check') or {}).get('recipe')
     if not isinstance(rc, dict) or rc.get('mode') != 'propose':
         return
@@ -3427,7 +3700,9 @@ def _recipe_doubled_check(case):
     if case.get('schedule'):
         passes, _, _ = scheck.route(case, case['setup_check'])
     if not passes:
-        raise AnswerError(DOUBLED_ROUTE_TEXT, 'route')
+        if rc.get('final_thickness_m') is None:
+            raise AnswerError(DOUBLED_ROUTE_TEXT, 'recipe_product_gauge')
+        return
     h1 = passes[-1]['src']['exit_thickness_m']
     fin = rc.get('final_thickness_m')
     if fin is not None and not abs(fin - h1) <= 1e-9 * max(fin, h1):
@@ -3439,8 +3714,57 @@ def _recipe_doubled_check(case):
 
 DOUBLED_ROUTE_TEXT = ('The last pass of this product is rolled doubled (two sheets in one roll '
                       'gap). The tool does not model that pass, so it proposes the passes up to '
-                      'the gauge before doubling, which it takes from your passes: enter them '
-                      'under "' + RECIPE_ROUTE_WORDING + '", ending with the doubled pass.')
+                      'the gauge before doubling: enter the product gauge per sheet (the gauge '
+                      'before doubling is then taken at the tool\'s rule of 50 % reduction for '
+                      'the doubled pass), or your passes under "' + RECIPE_ROUTE_WORDING + '", '
+                      'ending with the doubled pass.')
+RECIPE_FLOOR_KIND_FIRST = ('Answer whether the thinnest pass is rolled doubled first (What are you '
+                           'rolling?, More details, Material): below 8 µm the lowest gauge the '
+                           'tool accepts depends on it (single sheet from 6 µm, doubled from 4 µm '
+                           'per sheet).')
+RECIPE_FLOOR_KIND_WORDS = {'single_sheet': 'single sheet', 'doubled': 'per sheet, rolled doubled'}
+
+
+def recipe_floor(case, gauge_m):
+    """SPEC29 package 18: the product gauge of "Propose passes for me" against the floors of
+    its kind of last pass (``thin_gauge.floor_level``; the kind from the case's answer, else the
+    catalogue, ``reject_register.last_pass_doubled``). Returns {'level', 'kind', 'refused',
+    'words', 'mark'}: refused below the floor of its kind (or, below 8 µm, while the kind is
+    not known), the floors' sentence in plain words; covered with a mark: accepted, the mark
+    shown under the field."""
+    pid = (case.get('material') or {}).get('product')
+    entered = (case.get('material') or {}).get('final_pass_doubled')
+    if entered is not None:
+        word = 'yes' if entered else 'no'
+    elif pid:
+        try:
+            word = rreg.last_pass_doubled(pid, case)[0]
+        except (KeyError, ValueError):
+            word = 'not_known'
+    else:
+        word = 'not_known'
+    kind = tg.kind_from_word(word)
+    level, sentence, _ = tg.floor_level(gauge_m, kind)
+    g = f'{_um_words(gauge_m * 1e6)} µm'
+    out = {'level': level, 'kind': kind, 'refused': False, 'mark': '', 'words': ''}
+    if level == tg.NEEDS_KIND:
+        out.update(refused=True, words=RECIPE_FLOOR_KIND_FIRST)
+    elif level == 'refuse':
+        lowest = tg.floor_m(kind if kind in tg.KINDS else 'doubled', 'cover_marked')
+        kw = RECIPE_FLOOR_KIND_WORDS.get(kind, 'for any kind of last pass')
+        out.update(refused=True, words=(f'The product gauge of {g} is below the lowest gauge the '
+                                        f'tool accepts ({_um_words(lowest * 1e6)} µm {kw}). '
+                                        + clean(sentence)))
+    elif level == 'cover_marked':
+        reach = (' The tool does not propose passes to it: its roll gap reaches a strip of 8 µm '
+                 'today.' if kind == 'single_sheet' else '')
+        out['mark'] = (f'{g} {RECIPE_FLOOR_KIND_WORDS[kind]}: covered with a mark, not built to. '
+                       + clean(sentence) + reach)
+    elif level == 'build' and kind == 'doubled':
+        out['note'] = (f'{g} per sheet, rolled doubled: inside the floors the tool is built to. '
+                       'The tool proposes the passes to the gauge before doubling and shows the '
+                       'doubled pass after them as an estimate.')
+    return out
 
 
 def recipe_product_gauge(case):
@@ -3583,7 +3907,10 @@ def _section_questions(path):
 
 
 STACK_LAW_KEYS = {'constant': ('radial_modulus_pa',), 'ratio_of_hoop_modulus': ('ratio',),
-                  'pfeiffer': ('k1_pa', 'k2')}
+                  'pfeiffer': ('k1_pa', 'k2'), 'published_law': ()}
+# the app's choice 'published_law' is the engine's kind 'published' (a bare "published" is a
+# word of the page's own texts, so the choice keeps a value of its own)
+STACK_LAW_APP_KIND = {'published_law': 'published'}
 
 
 def _nozzle_count(case):
@@ -3592,6 +3919,56 @@ def _nozzle_count(case):
         return len(bw._header(w).nozzle_positions(w['roll']['barrel_length_m']))
     except (TypeError, KeyError, ValueError):
         return None
+
+
+# SPEC29 package 19 (O16): typical spray headers as a fill-in link in "Spray header"; not a
+# question and outside the counts. The answers it fills come from ``spray_rows.typical_header``
+# (only spray answers), each marked "typical (literature), not your mill's".
+TYPICAL_HEADER_CLASSES = (('foil_mill', 'a foil mill'), ('four_high_cold', 'a four-high cold mill'))
+TYPICAL_HEADER_ORIGIN = 'typical (literature), not your mill\'s'
+TYPICAL_HEADER_LEAD = 'Fill in a typical header for'
+TYPICAL_TAG_WORDS = {'published': 'a published value', 'assumed': 'assumed by the tool',
+                     'derived': 'worked out from the published values', 'entered': 'entered'}
+_TYPICAL_KEYS = (('nozzle_pitch', 'nozzle_pitch_m'), ('nozzle_standoff', 'standoff_m'),
+                 ('spray_angle', 'spray_angle_rad'), ('offset_angle', 'offset_angle_rad'))
+_TYPICAL_BARREL_M = 10.0          # the two classes offered have one spacing: any barrel will do
+
+
+def _cap1(t):
+    return t[:1].upper() + t[1:] if t else t
+
+
+def typical_headers():
+    """The fill-in link's headers: per class its words, the answers it fills (display units;
+    spray questions only) and where each value comes from in plain words. Nothing is computed
+    from a case."""
+    out = []
+    for cid, words_ in TYPICAL_HEADER_CLASSES:
+        t = bsr.typical_header(cid, _TYPICAL_BARREL_M)
+        h = t['width_model']['spray_header']
+        values, where = {}, {}
+        for qid, key in _TYPICAL_KEYS:
+            values[qid] = answer_from_si(QUESTION_BY_ID[qid], h[key])
+            tv = t['values'].get(key) or {}
+            where[qid] = TYPICAL_TAG_WORDS.get(tv.get('tag'), 'typical') + (
+                f' ({_read_words(tv.get("read_level") or "")})' if tv.get('read_level') else '')
+        sr = t['width_model']['spray_rows']
+        side = h.get('side') if h.get('side') in bsr.SIDES else 'not_stated'
+        values['spray_rows'] = None           # the class's header without rows of its own
+        if sr:
+            values['spray_rows'] = [
+                {'role': r['role'], 'flow_share': from_si(r['flow_share'], 'percent'),
+                 'stays_on_when_zone_closes': 'by_role', 'coolant_temperature_k': None,
+                 'block_counts': None, 'block_spacings_m': None, 'first_nozzle_position_m': None,
+                 'block_widths_m': None, 'side': side} for r in sr['rows']]
+            tv = t['values'].get('rows') or {}
+            where['spray_rows'] = TYPICAL_TAG_WORDS.get(tv.get('tag'), 'typical')
+        out.append({'id': cid, 'words': words_, 'label': clean(t['label']),
+                    'values': values, 'where': where, 'origin_words': TYPICAL_HEADER_ORIGIN,
+                    'note': _cap1(re.sub(r'\s*\(SH §[^)]*\)', '', clean(t['note'])))
+                    + '. The spray cooling strength is not part of a '
+                            'typical header: enter yours.'})
+    return out
 
 
 def _phase2_to_case(case):
@@ -3620,6 +3997,9 @@ def _phase2_tidy(case):
         for k in list(law):
             if k != 'kind' and k not in need:
                 del law[k]
+        if law.get('kind') in STACK_LAW_APP_KIND:   # SPEC29 package 19: the one published law
+            law['kind'] = STACK_LAW_APP_KIND[law['kind']]
+            law['name'] = wr.OND20_LAW
     sa = (case.get('width_model') or {}).get('span_alignment')
     for side in ('entry_span', 'exit_span'):
         sp = sa.get(side) if isinstance(sa, dict) else None
@@ -3629,6 +4009,14 @@ def _phase2_tidy(case):
     fgc = case.get('foil_gauge_control')
     if isinstance(fgc, dict) and not fgc.get('ripple_pitches_m'):
         fgc['ripple_pitches_m'] = None
+    if isinstance(fgc, dict):
+        # issue 65: the mill stiffness belongs to the choice "With a mill stiffness I enter":
+        # needed with it (the engine refuses the case without it), dropped with any other
+        if fgc.get('gap_mode') == 'supplied_modulus':
+            if fgc.get('effective_mill_modulus_n_m') is None:
+                _need('gap_mill_stiffness', 'the gauge control with a mill stiffness you enter')
+        elif fgc.get('effective_mill_modulus_n_m') is not None:
+            fgc['effective_mill_modulus_n_m'] = None
     reels = (case.get('foil_gauge_control') or {}).get('reels')
     if isinstance(reels, dict) and isinstance(reels.get('entry'), dict):
         if reels['entry'].get('regulator_bandwidth_hz') is None:
@@ -3771,6 +4159,9 @@ def answers_from_case(case):
         if q.origin_tracked and v is not None:
             origins[q.id] = noted.get(q.key, 'preset')
     _fold_nozzle_answers(case, values, origin)
+    for app_kind, kind in STACK_LAW_APP_KIND.items():      # SPEC29 package 19
+        if values.get('stack_law_kind') == kind:
+            values['stack_law_kind'] = app_kind
     values['control_zone_size'] = _control_zone_size(case)
     rv, ro = _recipe_answers(case)              # SPEC27 package 7: set-up path only
     values.update(rv)
@@ -4335,7 +4726,10 @@ def drawing_model(case, starting_point=None):
                          'state': _nozzle_state(lv), 'valve_events': by.get(i, [])}
                         for i, (x, lv) in enumerate(zip(lay['nozzle_positions_m'], levels))],
             'weak': sum(1 for lv in levels if 0 < lv < 1),
-            'blocked': sum(1 for lv in levels if lv <= 0)}
+            'blocked': sum(1 for lv in levels if lv <= 0),
+            # SPEC29 package 19: the spacing as the engine lays it out ("18 at 26 mm, 22 at
+            # 35 mm" for blocks; one spacing for an equal header)
+            'spacing_words': _spacing_words(wn, lay)}
         out['valve_events'] = [{'start_s': e['start_s'], 'duration_s': e['duration_s'],
                                 'level': e['level'], 'label': e.get('label'),
                                 'numbers': [j + 1 for j in e['nozzle_indices']]}
@@ -4368,6 +4762,18 @@ def drawing_model(case, starting_point=None):
     return out
 
 
+def _spacing_words(wn, lay):
+    """The drawing's spacing label: the blocks of the header or of its first row with a
+    layout (``spray_rows.layout_words``), else the one spacing."""
+    rows = ((wn.get('spray_rows') or {}).get('rows') or []) if isinstance(wn, dict) else []
+    for src in [wn.get('spray_header') or {}] + list(rows):
+        lw = (src.get('layout') or {}).get('words') if isinstance(src, dict) else None
+        if lw:
+            return f'spacing {lw}'
+    p = lay.get('nozzle_pitch_m')
+    return f'spacing {js_sig(p * 1e3, 4)} mm' if _isnum(p) else ''
+
+
 ROW_SHORT_WORDS = {'basic': 'basic', 'selective': 'selective', 'edge': 'edge',
                    'hot_edge': 'hot edge'}
 
@@ -4390,7 +4796,10 @@ def _spray_rows_layout(case):
                      'flow_share': r['flow_share'], 'zone_controlled': r['zone_controlled'],
                      'stays_on': r['stays_on_when_zone_closes'],
                      'coolant_temperature_k': r['coolant_temperature_k'],
-                     'positions_m': list(pos)})
+                     'positions_m': list(pos),
+                     # SPEC29 package 19: the row's blocks in words, its side
+                     'layout_words': (r.get('layout') or {}).get('words') or '',
+                     'side': r.get('side')})
     return {'rows': rows}
 
 
@@ -4518,6 +4927,7 @@ def apply_profile(case, profile):
 STANDING_WORDS = {'CONSISTENT_LEADING': 'fits best', 'CONSISTENT': 'fits',
                   'WEAKENED': 'weakened', 'NOT_ASSESSABLE': 'cannot tell',
                   'CONTRADICTED': 'does not fit'}
+STANDING_ORDER = tuple(STANDING_WORDS)            # SPEC28 package 8: the standing as a sort key
 WEIGHT_WORDS = {'strong': 'counts strongly', 'moderate': 'counts', 'weak': 'counts a little'}
 BASIS_WORDS = {'observation': 'what you saw', 'model': 'the model', 'input': 'the mill and pass '
                'data', 'model not assessable': 'the model (could not be computed)',
@@ -4847,7 +5257,9 @@ FLAGS = {
         'roll; the forward slip is less exact than usual.', 'Read forward slip as rough.'),
     'FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED': (
         'The flow stress of every pass was multiplied by your strain-rate and temperature '
-        'factor; the measured rate sensitivity stops five decades below rolling rates.',
+        'factor. The rate sensitivity it cites was measured about five decades below rolling '
+        'rates; two other published sources disagree with it by a factor of three to seven, and '
+        'none was measured on hard foil alloys at rolling rates.',
         'Enter both the rate and the temperature terms, or neither.'),
     'STRAIN_RATE_FROM_UNDEFORMED_ARC': (
         'The strain rate of each pass uses the contact length of the undeformed roll.',
@@ -4985,8 +5397,9 @@ FLAGS = {
         'In the lane-by-lane winding the inner laps end in compression along their length.',
         'No action; it is common in soft stacks.'),
     'RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND': (
-        'How the coil stack compresses was entered; no measured value for oily aluminium foil '
-        'is published, and the winding result depends on it.',
+        'How the coil stack compresses was entered as your own law. One measured law for oily '
+        'aluminium foil is published (13 µm foil, 0.4 to 3.8 MPa, one measurement) and the tool '
+        'offers it; the winding result depends on which law is used.',
         'A press test on a stack of the foil gives the value.'),
     'WIDTH_COUPLING_KERNEL_REPORTED': (
         'Beside the standard flatness levels, the page shows a second estimate of how much the '
@@ -5616,10 +6029,74 @@ FLAGS = {
         'The second friction assumption of the sensitivity run could not be formed for this '
         'pass; speed, oil temperature and roughness are shown at the case\'s own friction only.',
         'Read those settings at the one end shown; the other end is missing, not zero.'),
+    # SPEC29 packages 18 and 19: the flags the engine writes inside a result block (the floor
+    # record, the friction pair, the doubled-pass estimate and its rules, the spray layout, the
+    # published stack law, an entered anneal), moved from limitations.BLOCK_FLAG_REGISTER into
+    # the app's table; the app shows each beside the block that carries it
+    'GAUGE_FLOOR_COVERED_WITH_MARK': (
+        'The last-pass gauge is in the band the tool covers with a mark: rolled by few producers '
+        'or only at the limit, and no published check exists there.',
+        'Read every number of that pass as an estimate outside what the tool was built for.'),
+    'GAUGE_BELOW_FLOOR_REFUSED': (
+        'The last-pass gauge is below the lowest gauge reported for its kind of last pass, so '
+        'the tool computes nothing for it.',
+        'Check the gauge per sheet and whether the last pass is rolled doubled.'),
+    'LAST_PASS_KIND_NEEDED_BELOW_8_UM': (
+        'Below 8 µm the lowest gauge the tool accepts depends on whether the last pass is rolled '
+        'single or doubled, and that is not known.',
+        'Answer "Is the thinnest pass rolled doubled?" under What are you rolling.'),
+    'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': (
+        'Below a 12 µm strip the roll gap of this pass comes from the second foil model (not '
+        'checked against a mill), because the default foil model gave no result.',
+        'Read its roll force as rough; where it is marked not credible it is shown and not '
+        'used. Check the friction first.'),
+    'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': (
+        'The doubled pass is estimated as one strip of twice the gauge: an estimate shown beside '
+        'the statement that the tool does not model two sheets in one roll gap.',
+        'Use its numbers as rough guides only; nothing else in the result reads them.'),
+    'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE': (
+        'A value of the doubled pass lies outside what published doubled passes use (reduction, '
+        'speed, roll roughness, partner sheet or width): a mark, not a block.',
+        'Look at the rule rows of the doubled pass and the value each one names.'),
+    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS': (
+        'A partial anneal you entered lowers the flow stress to or below the hardening law\'s '
+        'starting value, so the strain starts again from zero after it.',
+        'Check the fraction the anneal lowers the flow stress by.'),
+    'SPRAY_LAYOUT_ENTERED': (
+        'The spray nozzles were entered by their positions or by blocks of spacing: the cooling '
+        'follows the real nozzle positions.', 'No action.'),
+    'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS': (
+        'The nozzles are not all the same distance apart: a band gap is compared with the '
+        'distance between the real nozzles nearest its two ends, not with one spacing.',
+        'No action; it explains how the band gaps were compared.'),
+    'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE': (
+        'The coil stack follows the one published stack law for wound aluminium foil (13 µm '
+        'oily foil, measured from 0.4 to 3.8 MPa): one measurement, one gauge.',
+        'A press test on a stack of your own foil replaces it.'),
+    'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES': (
+        'The coil reaches pressures outside the 0.4 to 3.8 MPa at which the published stack '
+        'law was measured.', 'Read the winding result as an extrapolation at those laps.'),
+    'RADIAL_STACK_LAW_OTHER_GAUGE': (
+        'The strip gauge is outside 9 to 20 µm; the published stack law was measured on 13 µm '
+        'foil only.', 'Read the winding result as an extrapolation to this gauge.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 
 GLOSSARY = {
+    # SPEC29 package 18: thin gauges and the doubled pass
+    'single sheet': 'One sheet of foil in the roll gap: both sides touch a work roll and come '
+                    'out bright.',
+    # SPEC29 package 18: the entry of SPEC24 ("the tool models one sheet and does not check it")
+    # said what the tool does today: not checked, estimated as one strip of twice the gauge
+    'doubled pass': 'A last pass rolled with two sheets in one roll gap; the sides that touch '
+                    'each other come out matt. Gauges are given per sheet. The tool does not '
+                    'check it: it shows it as an estimate, one strip of twice the gauge.',
+    'one strip of twice the gauge': 'How the tool estimates a doubled pass: the two sheets as one '
+                                    'strip of twice the gauge. An estimate; the tool does not '
+                                    'model two sheets in one roll gap.',
+    'printed records': 'Roll forces printed in patents, theses and papers for passes of a given '
+                       'gauge, kept as a reference beside the tool\'s own numbers; no record '
+                       'changes a number or a mark.',
     # SPEC27 package 7: the recipe
     'proposed pass': 'A pass the tool proposes from the stock gauge to the product gauge, within '
                      'the limits it knows of; checked like a pass you enter, not a set-up for a '
@@ -5725,8 +6202,6 @@ GLOSSARY = {
                        'gauges or widths (for example "ultra-high precision").',
     'judged by weight': 'A thickness tolerance checked by weighing a piece of known size, so '
                         'it applies to the mean gauge over the piece, not to every spot.',
-    'doubled pass': 'A last pass rolled with two sheets in one roll gap; the tool models one '
-                    'sheet and does not check it.',
     'screening model': 'A simplified model that ranks and compares quickly; its numbers are '
                        'not plant measurements and are not a verdict.',
 }
@@ -6137,7 +6612,11 @@ def _cause(h, edge_m=None):
             'neutral': [_evidence_item(e, edge_m) for e in ev if e['verdict'] == 'NEUTRAL'],
             'not_looked_at': nl, 'how_to_check': words(h['confirming_test']),
             'levers': [clean(x) for x in h.get('levers', [])],
-            'candidate_pitch': _candidate_pitch(h)}
+            'candidate_pitch': _candidate_pitch(h),
+            # SPEC28 package 8: numeric sort keys (the score; the standing in the order of
+            # STANDING_WORDS, best fit first; the questions not yet looked at)
+            'sort': {'score': h['score'], 'standing': STANDING_ORDER.index(h['standing']),
+                     'open_questions': len(nl)}}
 
 
 def _join_names(names):
@@ -6291,9 +6770,37 @@ def _trust(result, causes, origins, own_mill, asked, answered):
             'status_words': 'Screening result, not compared with plant data.'}
 
 
+# SPEC29 package 19: block flags no card of the app shows beside its block (the spray layout,
+# the published stack law, an entered anneal); found anywhere in the result, they join the notes
+# (the thin-gauge and doubled-pass flags are shown beside their blocks on the set-up result)
+NOTE_BLOCK_FLAGS = ('SPRAY_LAYOUT_ENTERED', 'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS',
+                    'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE',
+                    'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES', 'RADIAL_STACK_LAW_OTHER_GAUGE',
+                    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS')
+
+
+def _block_flags(result):
+    found = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                if isinstance(v, str):
+                    if v in NOTE_BLOCK_FLAGS and v not in found:
+                        found.append(v)
+                else:
+                    walk(v)
+    walk({k: v for k, v in result.items() if k not in ('inputs', 'flags')})
+    return [f for f in NOTE_BLOCK_FLAGS if f in found]
+
+
 def _flags_plain(result):
     out = []
-    for f in result.get('flags') or []:
+    top = list(result.get('flags') or [])
+    for f in top + [x for x in _block_flags(result) if x not in top]:
         if f in FLAGS:
             out.append({'flag': f, 'text': FLAGS[f][0], 'what_to_do': FLAGS[f][1],
                         'described': True})
@@ -6425,7 +6932,8 @@ def _gauge_view(result):
         outside = bool(r.get('rejected_outside_model_range'))   # the bite ran, the shape not
         mark = ('outside the model\'s range' if outside else 'no roll-gap result'
                 if 'rejected' in r else CREDIBILITY_WORDS.get(cred, cred))
-        passes.append({'label': r.get('label'), 'exit_thickness_m': r.get('exit_thickness_m'),
+        passes.append({'label': r.get('label'), 'pass_id': pass_id(r.get('label')),
+                       'exit_thickness_m': r.get('exit_thickness_m'),
                        'entry_thickness_m': r.get('entry_thickness_m'),
                        'credibility': cred, 'credibility_words': mark,
                        'not_credible': cred == 'FORCE_OUTSIDE_REPORTED_RANGE',
@@ -6479,7 +6987,8 @@ def _temperature_view(result):
         i = r.get('row_index')
         return srcs[i] if isinstance(i, int) and 0 <= i < len(srcs) and isinstance(
             srcs[i], dict) else {}
-    rows = [{'label': r.get('label'), 'value_c': r.get('value'), 'unit': r.get('unit'),
+    rows = [{'label': r.get('label'), 'pass_id': pass_id(r.get('label')),
+             'value_c': r.get('value'), 'unit': r.get('unit'),
              'published_high_c': r.get('published_high'),
              'published_low_c': r.get('published_low'), 'verdict': r.get('verdict'),
              'is_final_pass': r.get('is_final_pass'), 'basis': clean(r.get('basis')),
@@ -6638,7 +7147,8 @@ def _friction_view(result, case=None):
                  f'with the exit-tension feedback and {_fixed(co, 2)} I-units without it (roll '
                  'and strip compliance alone). Read the two together: neither is checked on a '
                  'mill.')
-    rows = [{'label': r.get('label'), 'exit_thickness_m': r.get('exit_thickness_m'),
+    rows = [{'label': r.get('label'), 'pass_id': pass_id(r.get('label')),
+             'exit_thickness_m': r.get('exit_thickness_m'),
              'with_feedback': r.get('i_units_per_percent_friction_with_feedback'),
              'compliance_only': r.get('i_units_per_percent_friction_compliance_only'),
              'credible': r.get('bite_credibility') != 'FORCE_OUTSIDE_REPORTED_RANGE'}
@@ -6927,7 +7437,8 @@ def _route_friction_view(result):
         e = [x.get('value') for x in (ends.get('lower') or {}, ends.get('higher') or {})
              if isinstance(x, dict) and x.get('status') == 'FOUND']
         used = r.get('friction_used')
-        out.append({'label': name, 'line': fl['line'], 'held': fl['held'],
+        out.append({'label': name, 'pass_id': CASE_PASS_ID if r.get('is_case_pass') else
+                    pass_id(r.get('label')), 'line': fl['line'], 'held': fl['held'],
                     'details': fl['details'], 'used': used, 'source': fl['source'],
                     'ends': ([min(e + [used]), max(e + [used])] if e and _isnum(used) else None),
                     'contact': fl['range'], 'estimated': fl['estimated']})
@@ -6962,7 +7473,8 @@ def _heat_share_view(result):
     for r in [op] + list(sched):
         h = r.get('heat_partition') if isinstance(r, dict) else None
         if isinstance(h, dict) and h.get('strip_heat_fraction_computed') is not None:
-            rows.append({'label': r.get('label'), 'entered': r.get('strip_heat_fraction'),
+            rows.append({'label': r.get('label'), 'pass_id': pass_id(r.get('label')),
+                         'entered': r.get('strip_heat_fraction'),
                          'computed': h['strip_heat_fraction_computed']})
     alt = hp.get('strip_heat_fraction_at_published_oil_conductivities') or []
     band = (hp.get('measured_strip_share_foil_mill') or {}).get('range') \
@@ -7016,15 +7528,17 @@ def _flow_stress_view(result):
     lo = min(r['rate_temperature_factor'] for r in rows)
     hi = max(r['rate_temperature_factor'] for r in rows)
     return {'available': True,
-            'rows': [{'label': r.get('label'), 'rate_factor': r.get('rate_factor'),
+            'rows': [{'label': r.get('label'), 'pass_id': pass_id(r.get('label')),
+                      'rate_factor': r.get('rate_factor'),
                       'temperature_factor': r.get('temperature_factor'),
                       'factor': r['rate_temperature_factor']} for r in rows],
             'text': (f'With the speed and temperature factor the metal\'s strength would be '
                      f'{_f3(lo)} to {_f3(hi)} times the entered value over the passes'
                      + ('; the roll forces use it.' if used else '; shown only, the roll forces '
                                                                  'do not use it.')),
-            'caveat': ('The speed part is an extrapolation: the measured speeds end about five '
-                       'decades below rolling.')}
+            'caveat': ('The speed part is an extrapolation: the measured speeds of the cited '
+                       'value end about five decades below rolling, and the published sources '
+                       'disagree by a factor of three to seven.')}
 
 
 # ============================================================================= Phase 2 views
@@ -7707,6 +8221,14 @@ def _mill_limits_view(result):
                        'tip': f'{r["label"]}: {c["label"]} not formed for this pass'
                               + (' (the roll model covers the pass where the bands show)'
                                  if c['id'] == 'screw' else '')} for c in cols]
+        # SPEC28 package 8: each value with its pass, its limit and its share (the fraction the
+        # bar draws), each pass with its worst share (the smallest)
+        r['pass_id'] = pass_id(r['label'])
+        for cell in r['cells']:
+            cell.update(pass_id=r['pass_id'], limit_id=cell['col'], share=cell['fraction'])
+        shares = [cell['fraction'] for cell in r['cells'] if _isnum(cell['fraction'])
+                  and cell['class'] in ('within', 'close', 'outside')]
+        r['worst_share'] = min(shares) if shares else None
     unchecked = [what for rid, what, _, _ in ML_ROWS if rid not in shown
                  and any(x[1] == rid for x in cells_all)]
     cw = (ml.get('case_wide') or {}).get('checks') or []
@@ -8237,6 +8759,9 @@ def _recipe_view(result):
             elif r.get('status') == 'GRADE_NOT_CAPTURED_IN_SOURCE':
                 lines.append(f'{r["standard"]}, {g}: the source does not give this grade at this '
                              'gauge.')
+            elif r.get('status') == rrules.BY_AGREEMENT:      # SPEC29 package 18
+                lines.append(f'{r["standard"]}, {g}: no number at {_um(gauge)}; the pinhole '
+                             'count is by agreement between supplier and customer.')
         if st.get('gauge_status') not in (None, 'IN_BAND'):
             lines.append(f'{st["standard"]}: the gauge of {_um(gauge)} is not covered by the '
                          'table (it is never extended).')
@@ -8272,6 +8797,13 @@ def _recipe_view(result):
     else:
         pin_text = ('Pinholes: no published limit at the final gauge of '
                     f'{_um(gauge) if gauge else "the route"}.')
+    # SPEC29 package 18: the particle context the rule does not use, marked as such
+    ctx = ph.get('context') if isinstance(ph.get('context'), dict) else None
+    for x in (ctx or {}).get('items') or []:
+        if isinstance(x, dict) and x.get('text'):
+            t = re.sub(r'\s*Context only, not used by the rule\.\s*$', '',
+                       thin_plain(x['text']))
+            lines.append(f'{PINHOLE_CONTEXT_TITLE}: {t}')
     if tk is None and not rows:
         return {'available': False}
     return {'available': True, 'coil_temperature_k': tk, 'refs': refs, 'rows': rows,
@@ -8505,7 +9037,8 @@ def _cards_from_views(views, result):
             'Dot: friction used; line: a 5 % lower and higher flow stress; open bar: the '
             'roll-contact range; never added together.',
             _spec({'type': 'route_friction',
-                   'rows': [{'label': r['label'], 'used': r['used'], 'ends': r['ends'],
+                   'rows': [{'label': r['label'], 'pass_id': r.get('pass_id'),
+                             'used': r['used'], 'ends': r['ends'],
                              'contact': r['contact'], 'line': r['line']} for r in v['rows']]},
                   {'title': 'friction coefficient', 'unit': None, 'dimensionless': True},
                   {'title': 'pass', 'unit': None, 'categories': True},
@@ -8569,7 +9102,7 @@ def _cards_from_views(views, result):
             'flowstress', 'Speed and temperature factor', 'model_choices', v['text'],
             'Speed and temperature together; 1 is the strength as entered.',
             _spec({'type': 'bars', 'unit': 'factor', 'line': 1, 'line_label': 'no change',
-             'rows': [{'label': r['label'], 'value': r['factor'],
+             'rows': [{'label': r['label'], 'value': r['factor'], 'pass_id': r.get('pass_id'),
                        'tip': f'{r["label"]}: speed {_f3(r["rate_factor"])} times, temperature '
                               f'{_f3(r["temperature_factor"])} times, together '
                               f'{_f3(r["factor"])} times'} for r in v['rows']]},
@@ -8755,7 +9288,7 @@ def _phase2_cards(views):
                    'no_authority': v['no_authority']},
                   {'title': 'time', 'unit': 's'}, {'title': 'valve', 'unit': None,
                                                    'categories': True},
-                  [_mk('level', 'valve level (pale = closed, dark = open)', 'bar', 'solid',
+                  [_mk('level', 'valve level (the fuller the colour, the more open)', 'bar', 'solid',
                        'blue'),
                    _mk('error', 'largest zone error, I-units', 'line', 'solid', 'orange')]),
             [x for x in (v['no_authority_text'],) if x]
@@ -8912,8 +9445,8 @@ def _phase2_cards(views):
             [x for x in (v['verdicts_text'], v['hardest_text'], v['agree_text'],
                          v['nip_text'], v['stack_text']) if x],
             [f'{x["label"]}: {_f3(x["value"])}, {x["verdict"]}' for x in v['lanes']],
-            caveat='The answer turns on the stack stiffness you entered; no measured value for '
-                   'oily aluminium foil was found.'))
+            caveat='The answer turns on the stack stiffness used; one measured law for oily '
+                   'aluminium foil is published (13 µm, 0.4 to 3.8 MPa, one measurement).'))
     t = (views['coil_view'] or {}).get('temperature') or {}
     if t.get('available') and t['times'] and t.get('regime') in ('warming', 'at_ambient'):
         warm = t['regime'] == 'warming'
@@ -9027,7 +9560,7 @@ def _cards_and_more(views, result, case=None):
     by_group = [{'group': g, 'title': GROUP_TITLES[g],
                  'in_use': bool((status.get(g) or {}).get('filled')),
                  'what': [m['what'] for m in more if m['group'] == g]} for g in groups]
-    return cards, {'items': more, 'text': text, 'groups': by_group}
+    return _complete_cards(cards), {'items': more, 'text': text, 'groups': by_group}
 
 
 def addon_sections(cards, status=None):
@@ -9320,8 +9853,17 @@ def recipe_input_model(case):
                         if n or other else 'not filled in: nothing is set beside the tool\'s '
                                             'values')}
     gauge = None
+    floor = None
     if propose or values.get('recipe_mode') == 'propose':
         gauge = recipe_product_gauge(case)
+        # SPEC29 package 18: the mark of a product gauge covered with a mark, under the field
+        fin = (rc or {}).get('final_thickness_m')
+        if _isnum(fin) and fin > 0:
+            f = recipe_floor(case, fin)
+            floor = {'level': f['level'], 'mark': f['mark'], 'note': f.get('note', ''),
+                     # the answer it was made for: the page shows the mark only beside it
+                     'answer': answer_from_si(RECIPE_QUESTION_BY_ID['recipe_product_gauge'],
+                                              fin)}
     ready, short = '', {}
     if propose:
         ready = ('It proposes the passes first, then checks them: on the worked example that '
@@ -9330,7 +9872,8 @@ def recipe_input_model(case):
                  'development machine; an estimate, not a promise).')
         short = {k: f'Proposes the passes (about {v} s more).' for k, v in RECIPE_ADDED_S.items()}
     return {'recipe_choose': choose, 'recipe_values': vals, 'recipe_propose': propose,
-            'recipe_gauge': gauge, 'recipe_ready': ready, 'recipe_ready_short': short}
+            'recipe_gauge': gauge, 'recipe_floor': floor, 'recipe_ready': ready,
+            'recipe_ready_short': short}
 
 
 # SPEC25 package 9: what "Along the coil" adds to the table run, measured through the engine's
@@ -9585,6 +10128,13 @@ def screen_text(text):
 
 SCREEN_RAW_KEYS = ('observed', 'expected', 'criterion', 'engine_text', 'engine_texts',
                    'engine_limitations', 'sources', 'read_tag')
+# SPEC28 package 8: ids and typed values are data, never words on the screen: no walk that puts
+# words on the screen (pass names, µm, signs) touches them, so an id stays what it was made as
+# (a pass id "F2" is the same in every view of one result). None of these keys existed before
+# revision 2, so leaving them out of the walks changes nothing that was there.
+TYPED_KEYS = ('pass_id', 'chart_id', 'limit_id', 'num', 'closest_by_pass',
+              'chart_ids', 'toggle_with')        # SPEC28 package 10: ids, never words
+SCREEN_RAW_KEYS += TYPED_KEYS
 
 
 def _screen_walk(obj, fn):
@@ -9731,7 +10281,8 @@ def _rename_passes(obj, names, codes):
     """The same structure with every pass label and pass code in its strings replaced by the
     plain pass name."""
     if isinstance(obj, dict):
-        return {k: _rename_passes(v, names, codes) for k, v in obj.items()}
+        return {k: (v if k in TYPED_KEYS else _rename_passes(v, names, codes))
+                for k, v in obj.items()}
     if isinstance(obj, list):
         return [_rename_passes(v, names, codes) for v in obj]
     if not isinstance(obj, str):
@@ -9745,6 +10296,661 @@ def _rename_passes(obj, names, codes):
     for code in sorted(codes, key=len, reverse=True):
         obj = re.sub(r'(?<![\w→.-])' + re.escape(code) + r'(?![\w-])', codes[code], obj)
     return obj
+
+
+# ============================================================================= SPEC28 package 8
+# Typed values, ids and complete chart descriptions (summary revision 2). Added keys only: a table
+# cell or chart point keeps its text and gains its number (SI in tables, the axis's own unit in
+# charts), its unit and a stable id beside it, made where the text is made from the same number
+# (L17), so that sorting, filtering, a pinned pass and CSV (package 9) and the ECharts adapter
+# (package 10) never parse words. Every chart is described in one of four shapes (``CHART_KINDS``)
+# with the same keys: ``chart_id`` (unique in the result), ``kind``, ``x_kind``, ``x_axis`` and
+# ``y_axis`` ({title, unit, unit_label, log, min, max}), ``series`` (each with ``id``, ``label``,
+# ``mark`` {id, shape, fill, dash, colour token}, ``step`` and ``points`` [{x, y, tip, pass_id}]),
+# ``references`` ({id, value or from/to, label, tip}), ``description`` and ``text_alternative``.
+# ``points`` are the marks a person can point at, each with ``tip`` (today's tooltip words, made
+# here with the page's own number format, ``js_sig``); a line drawn through many values (a
+# profile across the width, a step response, the zone error) carries them as ``line`` ([x, y]
+# pairs) and only its marked points in ``points``, so that the summary does not grow by the
+# lengths of its lines; where the chart already holds that line's two arrays in the axes' units
+# (a step response, the zone error) ``line_from`` names them by their path in the chart
+# ({'x': ['curves', 0, 'time_s'], 'y': ['curves', 0, 'i_units']}) instead of repeating them.
+COLOUR_TOKENS = ('blue', 'orange', 'purple', 'neutral', 'ink', 'soft', 'more', 'less', 'free',
+                 'ac-line', 'out', 'red')
+CHART_KINDS = ('card', 'along_coil', 'recipe', 'pass_view')
+X_KINDS = ('pass', 'time', 'width', 'speed', 'value')
+CASE_PASS_ID = 'case'
+
+
+def pass_id(label):
+    """The stable id of a pass in every view of one result: the route code of its label ('F2'
+    of 'F2 0.030->0.018 mm (plant pass 2, final)', 'P1' of a proposed pass), 'case' for the pass
+    where the bands show on the causes path, else the label itself."""
+    if not isinstance(label, str) or not label:
+        return None
+    if label in CASE_PASS_LABELS:
+        return CASE_PASS_ID
+    code = label.split()[0]
+    return code if PASS_CODE.fullmatch(code) else label
+
+
+def result_pass_ids(result):
+    """Every pass id a view of ``result`` may name: the route (schedule, the set-up check's
+    route) and its proposed passes, and the pass where the bands show."""
+    inp = result.get('inputs') or {}
+    ids = {CASE_PASS_ID}
+    for r in inp.get('schedule') or []:
+        if isinstance(r, dict) and pass_id(r.get('label')):
+            ids.add(pass_id(r.get('label')))
+    sc_ = result.get('setup_check') if isinstance(result.get('setup_check'), dict) else {}
+    for lab in (sc_.get('route') or {}).get('labels') or []:
+        ids.add(pass_id(lab))
+    for p in sc_.get('passes') or []:
+        ids.add(pass_id(p.get('label')))
+    for p in (_rc_block(result) or {}).get('passes') or []:
+        if pass_id(p.get('label')):
+            ids.add(pass_id(p.get('label')))
+    return ids
+
+
+def _js_locale(d):
+    """A decimal as the page's ``Number.toLocaleString('en-GB')`` writes it (thousands commas,
+    no trailing zeros)."""
+    neg = d.is_signed()
+    s = format(abs(d), 'f')
+    whole, _, frac = s.partition('.')
+    frac = frac.rstrip('0')
+    whole = f'{int(whole):,}'
+    return ('-' if neg else '') + whole + ('.' + frac if frac else '')
+
+
+def js_sig(x, n=3):
+    """The page's ``sig(x, n)`` (``01_core.js``): ``n`` significant figures, at most ten
+    decimals, thousands commas; '–' for a value that is not a number. Used for a chart tip made
+    here in the words today's chart writes."""
+    if not _isnum(x):
+        return '–'
+    if x == 0:
+        return '0'
+    d = min(max(0, (n or 3) - 1 - math.floor(math.log10(abs(x)))), 10)
+    return _js_locale(decimal.Decimal(x).quantize(decimal.Decimal(1).scaleb(-d),
+                                                  rounding=decimal.ROUND_HALF_UP))
+
+
+def js_round(x):
+    """The page's ``Math.round`` (halves up)."""
+    r = math.floor(x)
+    return int(r + 1 if x - r >= 0.5 else r)
+
+
+def js_num(x):
+    """A number as the page writes it by string concatenation."""
+    if isinstance(x, float) and x.is_integer():
+        return str(int(x))
+    return str(x)
+
+
+def mm_int(m):
+    """The page's ``mmInt``: whole millimetres with thousands commas."""
+    if not _isnum(m):
+        return '–'
+    v = js_round(m * 1000)
+    return ('-0' if v == 0 and m < 0 else f'{v:,}') + ' mm'
+
+
+def _mark(m):
+    """A series' mark from the chart's mark words: the existing mark id with its shape, fill, dash
+    and colour token (never a colour value)."""
+    return {'id': m['id'], 'shape': m.get('shape', 'line'), 'fill': m.get('fill', 'solid'),
+            'dash': m.get('line', m.get('dash', 'solid')), 'colour': m.get('colour', 'blue')}
+
+
+def _mk_of(chart, mid):
+    return next((m for m in chart.get('marks') or [] if m.get('id') == mid), None)
+
+
+def r6(x):
+    """A typed number as it goes into the summary: a computed float to 6 significant digits
+    (no more digits than it has meaning for; every text beside it is coarser), lists and dicts
+    of them alike; anything else as it is. Used wherever package 8 writes a typed number; never
+    on an existing key."""
+    if isinstance(x, float):
+        return float(f'{x:.6g}') if math.isfinite(x) else x
+    if isinstance(x, list):
+        return [r6(v) for v in x]
+    if isinstance(x, dict):
+        return {k: r6(v) for k, v in x.items()}
+    return x
+
+
+def _pt(x, y=None, tip=None, pid=None, **extra):
+    p = {'x': r6(x), 'y': r6(y)}
+    if tip is not None:
+        p['tip'] = tip
+    if pid is not None:
+        p['pass_id'] = pid
+    p.update(r6(extra))
+    return p
+
+
+def _ser(sid, label, mark, points, step=False, **extra):
+    """A series; ``points`` None where ``points_from`` names the chart's own point list."""
+    s = {'id': sid, 'label': label, 'mark': mark, 'step': step}
+    if points is not None:
+        s['points'] = points
+    s.update(extra)
+    return s
+
+
+def _ax(title, unit, unit_label=None, log=False, lo=None, hi=None, **extra):
+    a = {'title': title, 'unit': unit, 'unit_label': unit if unit_label is None else unit_label,
+         'log': log, 'min': r6(lo), 'max': r6(hi)}
+    a.update(r6(extra))
+    return a
+
+
+def text_alt(lead, lines=(), from_points=True, from_card=False):
+    """A chart's "chart as a list" (SPEC28 package 8): one lead line, then the ``tip`` of every
+    point of every series in order (``from_points``; not repeated here), then ``lines`` (what
+    no point says: hatched passes, a range end off the chart); for a card chart, the card's own
+    ``text_alternative`` (``from_card``)."""
+    return {'lead': lead, 'from_points': from_points, 'lines': list(lines),
+            'from_card': from_card}
+
+
+def _merge_missing(old, new):
+    """``old`` with the keys of ``new`` it does not have (an existing key keeps its value)."""
+    out = dict(old)
+    for k, v in new.items():
+        out.setdefault(k, v)
+    return out
+
+
+def chart_complete(chart, chart_id, kind, x_kind, x_axis, y_axis, series, references=(),
+                   description='', text_alternative=None, **extra):
+    """``chart`` with the keys of a complete chart description added where missing (R3: an
+    existing key keeps its name, type and value; an existing axis, series or reference gains
+    only the keys it lacks)."""
+    out = dict(chart or {})
+    out.setdefault('chart_id', chart_id)
+    out.setdefault('id', chart_id)
+    out.setdefault('kind', kind)
+    out.setdefault('x_kind', x_kind)
+    for key, ax in (('x_axis', x_axis), ('y_axis', y_axis)):
+        if key not in out:
+            out[key] = ax
+        elif isinstance(out[key], dict) and isinstance(ax, dict):
+            out[key] = _merge_missing(out[key], ax)
+        elif out[key] is None and ax is not None:
+            out[key + '_desc'] = ax            # the key exists as null: described beside it
+    if isinstance(out.get('series'), list):
+        old = out['series']
+        assert len(old) == len(series), (chart_id, len(old), len(series))
+        out['series'] = [_merge_missing(o, s) for o, s in zip(old, series)]
+    else:
+        out['series'] = list(series)
+    refs = [r6(r) for r in references]
+    if isinstance(out.get('references'), list):
+        by = {r.get('id'): r for r in refs}
+        out['references'] = [_merge_missing(r, by.get(r.get('id'), {}))
+                             for r in out['references']]
+    else:
+        out['references'] = refs
+    out.setdefault('description', description)
+    out.setdefault('text_alternative', text_alternative if text_alternative is not None
+                   else text_alt('', from_points=False))
+    for k, v in extra.items():
+        out.setdefault(k, v)
+    return out
+
+
+# ---------------------------------------------------------------- package 8: card charts
+ZONE_WORDS = {'zone_shows': 'zone that would show',
+              'zone_not': 'zone that would probably not show', 'profile': 'modelled flatness'}
+
+
+def _width_axis(c, old):
+    """The width charts keep the strip drawing's scale: x in mm from the strip edge, the axis
+    fixed to the barrel (both ends), as the drawing draws it."""
+    start = c['strip_start_m']
+    barrel = c.get('barrel_length_m') or (c['strip_end_m'] + c['strip_start_m'])
+    return _ax(old.get('title', ''), 'mm', lo=-start * 1000, hi=(barrel - start) * 1000,
+               strip=[0.0, (c['strip_end_m'] - start) * 1000])
+
+
+def _xmm(z, start):
+    """A barrel position as mm from the strip edge (binary noise dropped, as ``_mm_from``)."""
+    return round((z - start) * 1000, 6)
+
+
+def _line(xs, ys):
+    """The drawn line of a dense series, as [x, y] pairs (no marks of its own)."""
+    return [[r6(x), r6(y)] for x, y in zip(xs, ys)]
+
+
+def _card_series(c):
+    """(series, references, x axis, y axis, x kind) of one card chart, from the spec's own data;
+    tips in today's words (``06b_charts.js``)."""
+    t = c['type']
+    xa, ya = c.get('x_axis') or {}, c.get('y_axis') or {}
+    mk = {m['id']: _mark(m) for m in c.get('marks') or []}
+    rows = c.get('rows') or []
+
+    def pid(r):
+        return r.get('pass_id') if isinstance(r, dict) else None
+    if t == 'zones':
+        start, thr = c['strip_start_m'], c['threshold_i_units']
+        shows, notv = [], []
+        for z in c['zones']:
+            r = z.get('reading_i_units')
+            where = (f'Zone {z["index"] + 1} ({mm_int(z["start_m"] - start)} to '
+                     f'{mm_int(z["end_m"] - start)} from the strip edge)')
+            p = _pt(_xmm(z['start_m'], start), r, x2=_xmm(z['end_m'], start), zone=z['index'])
+            if not _isnum(r):
+                p['tip'] = where + ': does not cover the strip'
+                notv.append(p)
+                continue
+            s = abs(r) >= thr
+            p['tip'] = (where + ' would read ' + js_sig(r, 3) + ' I-units: '
+                        + ('would show' if s else 'would probably not show'))
+            (shows if s else notv).append(p)
+        mx = max([thr] + [abs(z['reading_i_units']) for z in c['zones']
+                          if _isnum(z.get('reading_i_units'))]
+                 + [abs(y) for y in c['profile']['i_units']])
+        series = []
+        for sid, pts in (('zone_shows', shows), ('zone_not', notv)):
+            m = mk.get(sid) or _mark({'id': sid, 'shape': 'bar', 'fill': 'solid' if sid ==
+                                      'zone_shows' else 'open', 'colour': 'blue'})
+            # the words of the page's ZONE_MARKS where the card lists no such mark
+            series.append(_ser(sid, (_mk_of(c, sid) or {}).get('label', ZONE_WORDS[sid]), m,
+                               pts, bars='spans'))
+        series.append(_ser('profile', (_mk_of(c, 'profile') or {}).get(
+                               'label', ZONE_WORDS['profile']),
+                           mk.get('profile') or _mark({'id': 'profile', 'colour': 'orange'}),
+                           [], line=_line([_xmm(z, start) for z in c['profile']['z_m']],
+                                          c['profile']['i_units'])))
+        refs = [{'id': 'band_level', 'value': thr, 'values': [thr, -thr],
+                 'tip': '± ' + js_sig(thr, 3) + ' I-units: band level'}]
+        return series, refs, _width_axis(c, xa), _ax(ya.get('title', ''), ya.get('unit'),
+                                                     lo=-mx, hi=mx), 'width'
+    if t == 'width_lines':
+        start = c['strip_start_m']
+        series = []
+        for k, s in enumerate(c['series']):
+            sid = s.get('id') or f's{k}'
+            vals = s['values']
+            ip = 0
+            for i, v in enumerate(vals):
+                if abs(v) > abs(vals[ip]):
+                    ip = i
+            z, v = s['z_m'][ip], vals[ip]
+            pts = [_pt(_xmm(z, start), v, f'{s["label"]}: {js_sig(v, 3)} {c["unit"]} at '
+                       f'{mm_int(z - start)} from the strip edge ('
+                       + ('longer fibre: loose' if v > 0 else 'shorter fibre: tight') + ')')]
+            series.append(_ser(sid, s['label'], mk.get(sid) or _mark({'id': sid}), pts,
+                               line=_line([_xmm(z, start) for z in s['z_m']], vals)))
+        return series, [], _width_axis(c, xa), _ax(ya.get('title', ''), ya.get('unit')), 'width'
+    if t == 'width_band':
+        start, end = c['strip_start_m'], c['strip_end_m']
+        mid = (start + end) / 2
+        series = []
+        for s in c['series']:
+            zs, vs = s['z_m'], s['values']
+            ic = 0
+            for i, z in enumerate(zs):
+                if abs(z - mid) < abs(zs[ic] - mid):
+                    ic = i
+            pts = [_pt(_xmm(zs[i], start), vs[i],
+                       f'{s.get("name") or s["label"]}: exit gauge {js_sig(vs[i], 4)} '
+                       f'{c["unit"]}, {mm_int(zs[i] - start)} from the strip edge'
+                       + (' (near the strip centre)' if q == 1 else ''), fill=('solid' if q == 1
+                                                                               else 'open'))
+                   for q, i in enumerate((0, ic, len(zs) - 1))]
+            series.append(_ser(s['id'], s['label'], mk.get(s['id']) or _mark({'id': s['id']}),
+                               pts, line=_line([_xmm(z, start) for z in zs], vs)))
+        refs = ([{'id': 'between', 'between': [s['id'] for s in c['series'][:2]],
+                  'tip': 'shaded: ' + next((r['label'] for r in c.get('references') or []
+                                            if r.get('id') == 'between'), '')}]
+                if len(c['series']) == 2 else [])
+        return series, refs, _width_axis(c, xa), _ax(ya.get('title', ''), ya.get('unit')), 'width'
+    if t == 'bars':
+        pct = c.get('unit') == 'percent'
+        m = (c.get('marks') or [{}])[0]
+
+        def fmt(v):
+            return js_sig(v * 100, 2) + ' %' if pct else js_sig(v, 3) + ' times'
+        vals = [r['value'] for r in rows] + [c['line']]
+        lo, hi = (0.0, 100.0) if pct else (min(0.8, min(vals)), max(vals) * 1.08)
+        pts = [_pt(r['value'] * 100 if pct else r['value'], r['label'],
+                   r.get('tip') or f'{r["label"]}: {fmt(r["value"])}', pid(r)) for r in rows]
+        ref = (c.get('references') or [{}])[0]
+        refs = [{'id': ref.get('id', 'line'), 'value': c['line'] * 100 if pct else c['line'],
+                 'tip': f'{c.get("line_label", "")}: {fmt(c["line"])}'}]
+        return ([_ser(m.get('id', 'bar'), m.get('label', ''), _mark(m), pts, bars='from_axis')],
+                refs, _ax(xa.get('title', ''), xa.get('unit'), lo=lo, hi=hi),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True), 'value')
+    if t == 'pass_levels':
+        lw = _mk_of(c, 'with') or {}
+        series = [
+            _ser('with', lw.get('label', ''), mk.get('with') or _mark({'id': 'with'}),
+                 [_pt(r['with_feedback'], r['label'],
+                      f'{r["label"]}, {lw.get("label", "")}: {js_sig(r["with_feedback"], 2)} '
+                      'I-units for 1 % more friction at one place', pid(r),
+                      credible=r.get('credible')) for r in rows]),
+            _ser('without', (_mk_of(c, 'without') or {}).get('label', ''),
+                 mk.get('without') or _mark({'id': 'without'}),
+                 [_pt(r['compliance_only'], r['label'],
+                      f'{r["label"]}, without the feedback (compliance alone): '
+                      f'{js_sig(r["compliance_only"], 2)} I-units for 1 % more friction', pid(r),
+                      credible=r.get('credible')) for r in rows])]
+        return (series, [], _ax(xa.get('title', ''), xa.get('unit'), log=True, magnitude=True),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True), 'value')
+    if t == 'records':
+        kw = {'force': 'from the force', 'slip': 'from the forward slip',
+              'torque': 'from the torque'}
+        series = []
+        for m in c.get('marks') or []:
+            pts = []
+            for r in rows:
+                for p in r['points']:
+                    if p.get('kind') != m['id']:
+                        continue
+                    pts.append(_pt(p['value'], r['label'],
+                                   f'{r["label"]}, friction {kw.get(p["kind"], "")}: '
+                                   f'{js_sig(p["value"], 3)} (no unit)'
+                                   + (f', between {js_sig(p["low"], 3)} and '
+                                      f'{js_sig(p["high"], 3)} for the measuring error'
+                                      if _isnum(p.get('low')) else ''),
+                                   x_lo=p.get('low'), x_hi=p.get('high')))
+            series.append(_ser(m['id'], m['label'], _mark(m), pts))
+        refs = []
+        if _isnum(c.get('case_value')):
+            lab = next((r['label'] for r in c.get('references') or [] if r.get('id') == 'case'),
+                       'case')
+            refs.append({'id': 'case', 'value': c['case_value'],
+                         'tip': f'{lab}: a friction coefficient of {js_sig(c["case_value"], 3)} '
+                                '(no unit)'})
+        return (series, refs, _ax(xa.get('title', ''), xa.get('unit'), unit_label='no unit'),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True), 'value')
+    if t == 'route_friction':
+        series = []
+        for m in c.get('marks') or []:
+            pts = []
+            for r in rows:
+                if m['id'] == 'used' and _isnum(r.get('used')):
+                    pts.append(_pt(r['used'], r['label'], f'{r["label"]}: {r["line"]}', pid(r)))
+                elif m['id'] == 'ends' and r.get('ends') and _isnum(r['ends'][0]):
+                    pts.append(_pt(r['ends'][0], r['label'],
+                                   f'{r["label"]}: at a 5 % lower and a 5 % higher flow stress, '
+                                   f'with the same force, the friction is '
+                                   f'{js_sig(r["ends"][0], 3)} to {js_sig(r["ends"][1], 3)} '
+                                   '(no unit)', pid(r), x2=r['ends'][1]))
+                elif m['id'] == 'contact' and r.get('contact'):
+                    pts.append(_pt(r['contact'][0], r['label'],
+                                   f'{r["label"]}: from the roll contact alone the force allows '
+                                   f'a friction between {js_sig(r["contact"][0], 3)} and '
+                                   f'{js_sig(r["contact"][1], 3)} (no unit)', pid(r),
+                                   x2=r['contact'][1]))
+            series.append(_ser(m['id'], m['label'], _mark(m), pts))
+        return (series, [], _ax(xa.get('title', ''), xa.get('unit'), unit_label='no unit'),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True), 'value')
+    if t == 'cycle':
+        series = []
+        for k, s in enumerate(c['series']):
+            m = _mk_of(c, f's{k}') or {'id': f's{k}'}
+            pts = sorted(((a, tk - 273.15) for a, tk in zip(s['angle_deg'], s['temperature_k'])),
+                         key=lambda q: q[0])
+            a, tc = pts[-1]
+            series.append(_ser(f's{k}', s['label'], _mark(m), [
+                _pt(a, tc, f'{s["label"]}: {js_sig(tc, 3)} °C just before the roll gap')],
+                line=[list(q) for q in pts], end_label=bool(m.get('direct_label'))))
+        return (series, [], _ax(xa.get('title', ''), xa.get('unit'), lo=0, hi=360),
+                _ax(ya.get('title', ''), ya.get('unit')), 'value')
+    if t == 'shares':
+        series = [
+            _ser('entered', (_mk_of(c, 'entered') or {}).get('label', 'entered'),
+                 mk.get('entered') or _mark({'id': 'entered'}),
+                 [_pt(r['entered'] * 100, r['label'],
+                      f'{r["label"]}, entered: {js_sig(r["entered"] * 100, 2)} % of the heat '
+                      'stays in the strip', pid(r)) for r in rows if _isnum(r.get('entered'))]),
+            _ser('computed', (_mk_of(c, 'computed') or {}).get('label', 'computed'),
+                 mk.get('computed') or _mark({'id': 'computed'}),
+                 [_pt(r['computed'] * 100, r['label'],
+                      f'{r["label"]}, computed by the tool: {js_sig(r["computed"] * 100, 2)} %',
+                      pid(r)) for r in rows])]
+        refs = []
+        if c.get('band'):
+            lab = next((r['label'] for r in c.get('references') or []
+                        if r.get('id') == 'measured'), 'measured')
+            refs.append({'id': 'measured', 'from': c['band'][0] * 100,
+                         'to': c['band'][1] * 100,
+                         'tip': f'{lab}: {js_sig(c["band"][0] * 100, 2)} to '
+                                f'{js_sig(c["band"][1] * 100, 2)} % of the heat stays in the '
+                                'strip'})
+        return (series, refs, _ax(xa.get('title', ''), xa.get('unit'), lo=0, hi=100, clip=True),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True), 'value')
+    if t == 'loads':
+        series = [_ser(p['id'], p['label'], mk.get(p['id']) or _mark({'id': p['id']}),
+                       [_pt(p['value'], None, f'{p["label"]}: a load of '
+                            f'{js_round(p["value"])} (no unit) on the published foil case')])
+                  for p in c['points']]
+        fam = next((r['label'] for r in c.get('references') or [] if r.get('id') == 'family'),
+                   'family')
+        refs = [{'id': 'published', 'value': c['published'],
+                 'tip': f'Published figure: a load of {js_num(c["published"])} (no unit)'},
+                {'id': 'family', 'from': c['range'][0], 'to': c['range'][1],
+                 'tip': f'{fam} give a load of {js_round(c["range"][0])} to '
+                        f'{js_round(c["range"][1])} (no unit), depending on a detail the paper '
+                        'does not state'}]
+        lo = min(c['range'][0], c['points'][1]['value']) - 10
+        hi = max(c['range'][1], c['published']) + 10
+        return (series, refs, _ax(xa.get('title', ''), xa.get('unit'), unit_label='no unit',
+                                  lo=lo, hi=hi), None, 'value')
+    if t == 'range':
+        vals = [v for r in rows for v in [r.get('low'), r.get('high')]
+                + [p['value'] for p in r.get('points') or []] if _isnum(v)]
+        vals += [x['value'] for x in c.get('references') or [] if _isnum(x.get('value'))]
+        log = bool(c.get('log')) and all(v > 0 for v in vals)
+        series = []
+        for m in c.get('marks') or []:
+            pts = []
+            for r in rows:
+                if m['id'] == 'range':
+                    if _isnum(r.get('low')) and _isnum(r.get('high')) and r['high'] > r['low']:
+                        pts.append(_pt(r['low'], r['label'],
+                                       f'{r["label"]}: from {js_sig(r["low"], 3)} to '
+                                       f'{js_sig(r["high"], 3)} {r.get("unit") or "no unit"}'
+                                       + (f'; {r["meaning"]}' if r.get('meaning') else ''),
+                                       x2=r['high']))
+                    continue
+                for p in r.get('points') or []:
+                    if p.get('id') == m['id']:
+                        pts.append(_pt(p['value'], r['label'], p.get('tip') or
+                                       f'{r["label"]}: {js_sig(p["value"], 3)}'))
+            series.append(_ser(m['id'], m['label'], _mark(m), pts))
+        refs = [{'id': x['id'], 'value': x.get('value'),
+                 'tip': x.get('tip') or f'{x["label"]}: {js_sig(x.get("value"), 3)}'}
+                for x in c.get('references') or [] if _isnum(x.get('value'))]
+        return (series, refs, _ax(xa.get('title', ''), xa.get('unit'), log=log),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True), 'value')
+    if t == 'valve_map':
+        ts, lev = c['time_s'], c['levels']
+        dead = c.get('no_authority') or []
+        n = len(lev[0]) if lev else 0
+        segs = []
+        for z in range(n):
+            k0 = 0
+            for k in range(1, len(ts) + 1):
+                if k == len(ts) or lev[k][z] != lev[k0][z]:
+                    lv = lev[k0][z]
+                    a = ts[k0 - 1] if k0 else 0
+                    d = bool(dead[z]) if z < len(dead) else False
+                    segs.append(_pt(a, z + 1, f'Valve {z + 1}'
+                                    + (': no authority (blocked), held at ' if d else ': ')
+                                    + f'{js_round(lv * 100)} % open from {js_round(a)} s to '
+                                      f'{js_round(ts[k - 1])} s', x2=ts[k - 1], value=lv))
+                    k0 = k
+        e = c.get('error') or {}
+        ei = e.get('i_units') or []
+        ip = 0
+        for i, v in enumerate(ei):
+            if v > ei[ip]:
+                ip = i
+        et = e.get('time_s') or []
+        epts = ([_pt(et[ip], ei[ip], f'Largest zone error {js_sig(ei[ip], 3)} I-units at '
+                     f'{js_round(et[ip])} s')] if et and ei else [])
+        ml, me = _mk_of(c, 'level') or {'id': 'level'}, _mk_of(c, 'error') or {'id': 'error'}
+        emax = max(ei + [1])
+        series = [_ser('level', ml.get('label', ''), _mark(ml), segs, bars='segments',
+                       shade='value'),
+                  _ser('error', me.get('label', ''), _mark(me), epts, y_axis='y2',
+                       line_from={'x': ['error', 'time_s'], 'y': ['error', 'i_units']})]
+        return (series, [], _ax(xa.get('title', ''), xa.get('unit'), lo=0,
+                                hi=ts[-1] if ts else 1),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True, lo=1, hi=n,
+                    inverse=True), 'time')
+    if t == 'step_response':
+        series = []
+        tmax = 0
+        for k, cv in enumerate(c['curves']):
+            m = _mk_of(c, f'c{k}') or {'id': f'c{k}'}
+            tmax = max(tmax, cv['time_s'][-1])
+            t_, v = cv['time_s'][-1], cv['i_units'][-1]
+            series.append(_ser(f'c{k}', cv['label'], _mark(m), [
+                _pt(t_, v, f'{cv["label"]}: {js_sig(v, 3)} I-units after {js_round(t_)} s')],
+                line_from={'x': ['curves', k, 'time_s'], 'y': ['curves', k, 'i_units']},
+                end_label=bool(m.get('direct_label'))))
+        refs = [{'id': x['id'], 'value': x['value'],
+                 'tip': x.get('tip') or f'{x["label"]}: {js_sig(x["value"], 3)} s'}
+                for x in c.get('references') or [] if _isnum(x.get('value'))]
+        return (series, refs, _ax(xa.get('title', ''), xa.get('unit'), lo=0, hi=tmax),
+                _ax(ya.get('title', ''), ya.get('unit')), 'time')
+    if t == 'limits_grid':
+        # stays hand-drawn (package 10.1, O25): a table of margin marks; its cells carry their
+        # pass and limit ids and shares (the limits grid of ``_mill_limits_view``)
+        return ([], [], _ax(xa.get('title', ''), xa.get('unit')),
+                _ax(ya.get('title', ''), ya.get('unit'), categories=True), 'value')
+    raise ValueError(f'no chart description for card type {t!r}')
+
+
+HATCH_WORDS = {'not_credible': 'not credible, left out',
+               'outside_model_range': 'outside the model\'s range, left out',
+               'no_bite': 'no roll-gap result, left out'}
+PASS_VIEW_MARK = {'id': 'value', 'shape': 'circle', 'fill': 'solid', 'dash': 'solid',
+                  'colour': 'blue'}
+
+
+def _hatch_kind(p):
+    return ('not_credible' if p.get('not_credible') else 'outside_model_range'
+            if p.get('outside_model_range') else 'no_bite' if p.get('no_bite') else None)
+
+
+def gauge_charts(gv):
+    """SPEC28 package 8: "Thinner or thicker" (``_gauge_view``, after its passes are named) as
+    one chart description per quantity: the passes thickest to thinnest on the x axis, the
+    hatched passes with their reason, the tips of today's marks (``04_pictos.js``,
+    ``multiples``)."""
+    if not gv.get('available'):
+        return []
+    ps = gv['passes']
+    cats = [{'pass_id': p.get('pass_id'), 'label': js_sig(p['exit_thickness_m'] * 1e6, 3)
+             if _isnum(p.get('exit_thickness_m')) else '–'} for p in ps]
+    hatched = [{'pass_id': p.get('pass_id'), 'reason': _hatch_kind(p),
+                'words': HATCH_WORDS[_hatch_kind(p)]} for p in ps if _hatch_kind(p)]
+    out = []
+    for qt in gv['quantities']:
+        f = 1e6 if qt['unit'] == 'um' else 1e-6 if qt['unit'] == 'mpa' else 1
+        pts = []
+        for p in ps:
+            v = p['values'].get(qt['key'])
+            if not _isnum(v) or p.get('not_credible'):
+                continue
+            y = v * f
+            pts.append(_pt(p.get('pass_id'), y, f'{p["label"]}: {js_sig(y, 3)} {qt["unit_label"]} '
+                           f'({p["credibility_words"]})', p.get('pass_id')))
+        ys = [q['y'] for q in pts]
+        lo, hi = min(ys + [0]), max(ys + [0])
+        if hi == lo:
+            hi = lo + 1
+        out.append(chart_complete(
+            {}, 'gauge-' + qt['key'], 'pass_view', 'pass',
+            _ax('exit gauge, µm; thinner →', 'µm', categories=cats),
+            _ax(qt['label'], qt['unit_label'], lo=lo, hi=hi),
+            [_ser('value', qt['label'], dict(PASS_VIEW_MARK), pts)],
+            description=(f'{qt["label"]} for each pass, thickest on the left, thinnest on the '
+                         f'right. {qt["reading"][:1].upper()}{qt["reading"][1:]}.'),
+            text_alternative=text_alt(
+                f'{qt["label"]} ({qt["unit_label"]}), pass by pass:',
+                [f'{p["label"]}: hatched, {HATCH_WORDS[_hatch_kind(p)]}' for p in ps
+                 if _hatch_kind(p)]),
+            hatched=hatched, quantity=qt['key'],
+            key_notes=[{'id': 'hatched-' + k, 'words': 'Hatched pass: ' + HATCH_WORDS[k],
+                        'mark': {'shape': 'hatch', 'colour': 'soft'}}
+                       for k in dict.fromkeys(h['reason'] for h in hatched)]))
+    return out
+
+
+def temperature_chart(tv):
+    """SPEC28 package 8: the temperature chart (``_temperature_view``) as a description: bars
+    per pass, thickest to thinnest exit gauge (passes of one gauge in their schedule order),
+    the final passes and the others as two series, the published limit as a reference
+    (``04_pictos.js``, ``tempSvg``)."""
+    if not tv.get('available'):
+        return None
+    rows = [x for _, x in sorted(enumerate(tv['rows']), key=lambda o: (
+        -(o[1]['exit_thickness_m'] if _isnum(o[1].get('exit_thickness_m')) else -1), o[0]))]
+    lim = ((tv.get('coil_limits_c') or {}).get('leaving_final_pass')
+           if tv.get('battery_limits_apply') and tv.get('coil_limits_c') else None)
+    cats = [{'pass_id': x.get('pass_id'), 'label': js_sig(x['exit_thickness_m'] * 1e6, 3)
+             if _isnum(x.get('exit_thickness_m')) else '–'} for x in rows]
+    series = []
+    for sid, label, colour, final in (('final', 'Final pass of a route', 'ink', True),
+                                      ('other', 'Other passes', 'soft', False)):
+        series.append(_ser(sid, label, {'id': sid, 'shape': 'bar', 'fill': 'solid',
+                                        'dash': 'solid', 'colour': colour}, [
+            _pt(x.get('pass_id'), x['value_c'],
+                f'{x.get("pass_name") or x["label"]}: {js_round(x["value_c"])} °C'
+                + (' (final pass)' if x.get('is_final_pass') else ''), x.get('pass_id'))
+            for x in rows if bool(x.get('is_final_pass')) == final], bars='from_axis'))
+    hi = max([x['value_c'] for x in rows] + [lim or 0, 100])
+    refs = ([{'id': 'coil_limit', 'value': lim, 'colour': 'red', 'dash': 'dashed',
+              'label': f'Published coil limit leaving the final pass: {js_num(lim)}\u00a0°C',
+              'tip': f'Published coil limit leaving the final pass: {js_num(lim)}\u00a0°C'}]
+            if lim else [])
+    return chart_complete(
+        {}, 'temperature', 'pass_view', 'pass',
+        _ax('exit gauge of each pass, µm; thinner →', 'µm', categories=cats),
+        _ax('modelled strip exit temperature', '°C', lo=0, hi=hi), series, refs,
+        description='Modelled strip exit temperature per pass'
+        + (f' against the published coil limit of {js_num(lim)} °C' if lim else '') + '. '
+        + tv.get('caveat', ''),
+        text_alternative=text_alt('Modelled strip exit temperature, pass by pass:'))
+
+
+def _complete_cards(cards):
+    """Every card chart with its complete description (package 8), beside the chart as
+    ``chart_description``: the chart keeps exactly its numbers (every number of a card chart is
+    a number of the result, tested since SPEC17), the description carries the axes' units. Its
+    ``line_from`` paths name arrays of the card's ``chart`` (``data_key``)."""
+    out = []
+    for card in cards:
+        c = card.get('chart')
+        if isinstance(c, dict):
+            series, refs, xa, ya, xk = _card_series(c)
+            old_refs = {r.get('id'): r for r in c.get('references') or []}
+            refs = [dict(old_refs.get(r['id'], {}), **r) for r in refs] + [
+                dict(r) for rid, r in old_refs.items() if rid not in {x['id'] for x in refs}]
+            card = dict(card, chart_description=chart_complete(
+                {}, 'card-' + card['id'], 'card', xk,
+                dict(c.get('x_axis') or {}, **xa) if xa is not None else None,
+                dict(c.get('y_axis') or {}, **ya) if ya is not None else None,
+                series, refs,
+                description=' '.join(x for x in (card.get('takeaway'), card.get('how_to_read'))
+                                     if x),
+                text_alternative=text_alt('', from_points=False, from_card=True),
+                type=c['type'], hand_drawn=c['type'] == 'limits_grid', data_key='chart'))
+        out.append(card)
+    return out
 
 
 # ============================================================================= the set-up path
@@ -9949,6 +11155,56 @@ def _value_words(row):
     return breport.SC_NO_VALUE_WORDS.get(st, 'no value')
 
 
+def _row_num(row):
+    """SPEC28 package 8: the numbers of a set-up row as its value, limit, margin and share words
+    show them (``band_report._sc_value``, ``_sc_limit``, ``_sc_margin``; the bar's share), in SI
+    with the engine's units: one number where the words give one (``value``, ``limit``,
+    ``margin``), both ends in ``*_range`` instead where they give two ('94.3 to 97.3 kN',
+    'outside by 0.757 to 3.64 percentage points'), the key left out where they give none (an
+    absent key means the row has no such number); 6 significant digits. ``share_lo`` and
+    ``share_hi`` are the margin as a signed share of the limit (negative: outside), the numbers
+    the margin bar is drawn from, not clipped; equal where the row has one share."""
+    def one(x):
+        return (x, x, x) if _isnum(x) else (None, None, None)
+    vr = row.get('value_range')
+    if vr and vr[0] != vr[1]:                                   # as _sc_value
+        v, vlo, vhi = None, vr[0], vr[1]
+    else:
+        v, vlo, vhi = one(row.get('value'))
+    lim = row.get('limit')
+    if row.get('limit_range'):                                  # as _sc_limit
+        a, b = row['limit_range'][:2]
+        lv, llo, lhi = one(a) if a == b else (None, a, b)
+    elif isinstance(lim, list):
+        lv, llo, lhi = None, lim[0], lim[1]
+    else:
+        lv, llo, lhi = one(lim)
+    mr = row.get('margin_range')
+    if mr and len(mr) >= 2 and mr[0] != mr[1]:
+        m, (mlo, mhi) = None, sorted(mr[:2])
+    else:
+        m = row.get('margin') if _isnum(row.get('margin')) else None
+        mlo = mhi = m
+    bar = _bar(row)
+    if bar is None:
+        slo = shi = None
+    else:
+        fr = row.get('margin_fraction_range')
+        slo, shi = (sorted(fr[:2]) if fr and len(fr) >= 2 and all(_isnum(x) for x in fr[:2])
+                    else (row['margin_fraction'], row['margin_fraction']))
+    unit = row.get('value_unit') or None
+    out = {'value': v, 'unit': unit if vlo is not None else None,
+           'limit': lv, 'limit_unit': (row.get('limit_unit') or unit) if llo is not None else None,
+           'margin': m, 'margin_unit': unit if mlo is not None else None,
+           'share_lo': slo, 'share_hi': shi}
+    for k, lo, one_, hi in (('value', vlo, v, vhi), ('limit', llo, lv, lhi),
+                            ('margin', mlo, m, mhi)):
+        if lo is not None and one_ is None:
+            out[k + '_range'] = [lo, hi]                       # the words give two numbers
+    # an absent key: the row has none (the words give no such number)
+    return r6({k: x for k, x in out.items() if x is not None})
+
+
 def _row_view(row, sc_, label, names, weakest=None):
     kind, words_ = _sv_kind_words(row)
     cond = breport._sc_condition(row, sc_, label)
@@ -9982,7 +11238,9 @@ def _row_view(row, sc_, label, names, weakest=None):
             'tip': clean(breport.sc_plain(tip, names)),
             'reason': clean(plain_reason(breport._sc_reason(row)))
             if row.get('status') == 'NOT_ASSESSABLE' else '',
-            'details': [clean(d) for d in details if d]}
+            'details': [clean(d) for d in details if d],
+            # SPEC28 package 8: the row's id (its check) and its numbers
+            'id': row.get('class_id'), 'pass_id': pass_id(label), 'num': _row_num(row)}
 
 
 # SPEC26 package 3: the friction of a pass in a short line, with the rest behind details
@@ -10171,6 +11429,474 @@ def _takeaway(row, sc_, label, names):
     return kind, clean(t)
 
 
+def _sc_pass_gauges(result, p):
+    """(entry, exit) gauge of a checked pass: a proposed pass by the search's own gauges, a
+    route pass by its row of the case (``row_index`` 0: the pass under study)."""
+    rc = _rc_block(result) or {}
+    prop = [x.get('label') for x in rc.get('passes') or [] if x.get('proposed')]
+    if p.get('label') in prop:
+        i = prop.index(p['label']) + 1
+        sp = next((x for x in (rc.get('search') or {}).get('passes') or []
+                   if x.get('pass') == i), {})
+        return sp.get('entry_thickness_m'), sp.get('exit_thickness_m')
+    inp = result.get('inputs') or {}
+    srcs = [inp.get('pass') or {}] + list(inp.get('schedule') or [])
+    i = p.get('row_index')
+    src = srcs[i] if isinstance(i, int) and 0 <= i < len(srcs) and isinstance(srcs[i],
+                                                                                dict) else {}
+    return src.get('entry_thickness_m'), src.get('exit_thickness_m')
+
+
+def route_matrix(passes, pass_rows):
+    """SPEC28 package 8 (A4): "The whole route". Rows: the checks by ``class_id`` (name and
+    group; in the order of the report's groups, then as they first appear); columns: the checked
+    passes by ``pass_id``, in the order of ``passes`` (whose names and gauges they are);
+    ``cells[row][col]``: the check on that pass, null where the pass has no such row:
+    ``kind`` and the shares (absent where the row has none) and, for a row shown in the pass's
+    table, ``class_id`` and ``pass_id`` of that row, whose status words, margin words and tip
+    are the cell's (no words copied); a check that the pass lists only in a "cannot say" line
+    has no row there, so its cell carries its status words as ``text``. ``closest_by_pass``
+    beside it names each pass's closest row."""
+    order = {gid: i for i, (gid, _) in enumerate(breport.SC_GROUPS)}
+    seen = {}
+    for rows in pass_rows:
+        for rv in rows:
+            if rv['id'] not in seen:
+                seen[rv['id']] = {'id': rv['id'], 'name': rv['name'], 'group': rv['group']}
+    rows_out = sorted(seen.values(), key=lambda r: order.get(r['group'], len(order)))
+    cols = [{'pass_id': p['pass_id']} for p in passes]
+    by = [{rv['id']: rv for rv in rows} for rows in pass_rows]
+    cells = []
+    for r in rows_out:
+        line = []
+        for b in by:
+            rv = b.get(r['id'])
+            if rv is None:
+                line.append(None)
+                continue
+            cell = {'kind': rv['kind']}
+            cell.update({k: rv['num'][k] for k in ('share_lo', 'share_hi') if k in rv['num']})
+            if rv['status'] in breport.SC_MARGIN_STATUSES:
+                cell.update(class_id=rv['id'], pass_id=rv['pass_id'])   # its row in the pass
+            else:
+                cell['text'] = rv['status_words']    # only in a "cannot say" line: its words
+            line.append(cell)
+        cells.append(line)
+    return {'rows': rows_out, 'columns': cols, 'cells': cells}
+
+
+# ------------------------------------------------------------------ SPEC29 package 18
+# Thin gauges and the doubled pass on the set-up result. Every number is made here (R4); the
+# page draws the words. A pass at or above 12 µm whose floor is "built to" and whose roll gap
+# comes from the usual model shows nothing new on its row beyond the force records the engine
+# already attached (R6: shown where it changes what a reader concludes); the floor sentence
+# and the roll-gap source stay in the row's details.
+THIN_SOURCE_WORDS = {tg.DEFAULT_FOIL_MODEL: 'the default foil model (not checked against a mill)',
+                     tg.SECOND_FOIL_MODEL: 'the second foil model only (not checked against a '
+                                           'mill)',
+                     tg.NO_ROLL_GAP: 'no roll-gap model gave a result for this pass',
+                     tg.SHEET_MODEL: 'the sheet model',
+                     tg.SUPPLIED: 'values you supplied'}
+FLOOR_LEVEL_SHORT = {'build': 'inside the floors the tool is built to',
+                     'cover_marked': 'covered with a mark (rolled by few, no published check)',
+                     'refuse': 'below the lowest gauge reported for its kind: nothing computed',
+                     tg.NEEDS_KIND: 'the lowest gauge depends on whether the last pass is '
+                                    'rolled doubled, which is not known'}
+FLOOR_KIND_SHORT = {'single_sheet': 'single sheet', 'doubled': 'per sheet, rolled doubled',
+                    tg.NOT_KNOWN: 'kind of last pass not known'}
+# the friction pair (rows shown beside the case and used for nothing, as the engine's pair
+# says): a not-credible row reads "shown, not used"
+CREDIBILITY_SHORT = {bd.CREDIBILITY_INSIDE: 'inside the 0.9 to 2.3 kN/mm reported for foil',
+                     bd.CREDIBILITY_OUTSIDE: 'not credible: shown, not used'}
+
+
+def credibility_words(cred, force_per_width, not_used):
+    """An estimate's credibility mark in words (review of packages 18 and 19): "shown, not
+    used" only where the engine leaves the roll gap unused (``not_used``, a not-credible
+    fallback); a not-credible value the engine still compares is "marked not credible" with
+    why, from the reported range (``band_diagnosis.FOIL_LOAD_RANGE_N_M``)."""
+    if cred == bd.CREDIBILITY_INSIDE:
+        return CREDIBILITY_SHORT[cred]
+    if cred != bd.CREDIBILITY_OUTSIDE:
+        return ''
+    lo, hi = bd.FOIL_LOAD_RANGE_N_M
+    side = ('above' if _isnum(force_per_width) and force_per_width > hi else
+            'below' if _isnum(force_per_width) and force_per_width < lo else 'outside')
+    why = (f'{side} the {js_sig(lo / 1e6, 3)} to {js_sig(hi / 1e6, 3)} kN/mm reported for '
+           'battery-foil passes')
+    return (f'not credible ({why}): shown, not used' if not_used
+            else f'marked not credible: {why}')
+NOISE_ORIGIN_WORDS = {'vendor_reference': 'a vendor\'s stated figure, not your gauge\'s',
+                      'entered': 'your gauge, as entered'}
+THIN_PAIR_TITLE = 'At two friction values'
+DOUBLED_PART_TITLE = 'The doubled pass, estimated as one strip of twice the gauge'
+DOUBLED_ESTIMATE_TIP = ('The two sheets are treated as one strip of twice the gauge: an '
+                        'estimate. The tool does not model two sheets in one roll gap (their '
+                        'oil film, their friction on each other, the matt sides).')
+DOUBLED_INPUT_WORDS = {
+    'setup_check.doubled_inputs.finishing_roll_ra_m': 'the roughness Ra of the finishing work '
+                                                       'roll',
+    'setup_check.doubled_inputs.partner_sheet_entry_thickness_m': 'the entry gauge of the other '
+                                                                   'sheet',
+    'setup_check.doubled_inputs.partner_sheet_exit_thickness_m': 'the exit gauge of the other '
+                                                                  'sheet',
+    'setup_check.doubled_inputs.sheets': 'the number of sheets in the roll gap',
+    'width_m of the doubled pass': 'the strip width of the doubled pass on its route row'}
+DOUBLED_INPUT_WHERE = ('Inputs marked "needs this input" are entered in the case file ("Download '
+                       'the case file" gives the file to edit); the app does not ask them.')
+RULE_KIND = {tg.RULE_INSIDE: 'within', tg.RULE_OUTSIDE: 'outside', tg.RULE_NEEDS_INPUT:
+             'not_assessed', tg.RULE_NOT_APPLICABLE: 'no_comparison', tg.RULE_NO_LIMIT:
+             'no_comparison', tg.RULE_REFUSED: 'outside', tg.RULE_REFERENCE: 'no_comparison'}
+DOUBLED_LIMIT_KIND = {'ESTIMATE_WITHIN_ENTERED_LIMIT': 'within',
+                      'ESTIMATE_ABOVE_ENTERED_LIMIT': 'outside',
+                      'ESTIMATE_LIMIT_NOT_ENTERED': 'not_assessed',
+                      'ESTIMATE_NOT_AVAILABLE': 'not_assessed',
+                      'ESTIMATE_NOT_CREDIBLE_NOT_USED': 'not_assessed'}
+_PLAIN_REF = re.compile(r'\s*\((?:SPEC\d+[^()]*|[A-Z]{2,3} Part [\d.]+[^()]*|O\d+|H\d+|L-[A-Z]+(?:-[A-Z]+)?-\d+)\)'
+                        r'|\s*\[[^\[\]]*\]')
+_MODULE_REF = re.compile(r'\s*\((?:[a-z_]+\.)+[a-z_]+\)')
+
+
+def thin_plain(text):
+    """Engine text of the thin-gauge blocks for the page: source keys as read words
+    (``clean``), case keys as the question that asks them (``ac_plain``), then left-over
+    bracketed references (a research note's part, a brief's package, a module's function)
+    dropped."""
+    if not isinstance(text, str) or not text:
+        return text or ''
+    t = ac_plain(text)[0]
+    t = _MODULE_REF.sub('', t)
+    t = _PLAIN_REF.sub('', t)
+    t = re.sub(r'\s+([.;,)])', r'\1', re.sub(r' {2,}', ' ', t)).strip()
+    return _NOT_VALIDATED.sub('not checked', t)
+
+
+def _mu(x):
+    return js_sig(x, 3) if _isnum(x) else 'not known'
+
+
+def _numd(**kw):
+    """A typed number set (R4): the keys with a value only, each to 6 significant digits."""
+    return r6({k: v for k, v in kw.items() if v is not None and v != []})
+
+
+def _first_lower(t):
+    return t[:1].lower() + t[1:] if t and not t[:2].isupper() else t
+
+
+def _um_q(x):
+    return scheck.q(x, 'm') if _isnum(x) else 'no value'
+
+
+def _kn_mm(x):
+    return f'{js_sig(x / 1e6, 3)} kN/mm'
+
+
+def _bite_source_of(result, label, is_case_pass):
+    """The roll-gap source of a checked pass (``thin_gauge.bite_source``) as the engine wrote
+    it: the route pass by its label, the pass under study from the gauge floor of the result."""
+    fr = result.get('foil_regime') if isinstance(result.get('foil_regime'), dict) else {}
+    for x in (fr.get('schedule_bites') or []) + list(
+            (fr.get('extended_bite_domain') or {}).get('passes') or []):
+        if isinstance(x, dict) and x.get('label') == label and isinstance(
+                x.get('bite_source'), dict):
+            return x['bite_source']
+    if is_case_pass:
+        bs = (fr.get('gauge_floor') or {}).get('bite_source')
+        if isinstance(bs, dict):
+            return bs
+    return None
+
+
+def records_line(fr):
+    """One short line of a pass's force against the printed records of its gauge
+    (``thin_gauge.force_records_view``); the span and the load-cell note go to the details."""
+    if not isinstance(fr, dict) or not _isnum(fr.get('force_per_width_n_m')):
+        return None
+    pos = fr.get('position')
+    kind = tg.RECORD_KIND_WORDS.get(fr.get('kind'), 'passes')
+    cls = fr.get('gauge_class_words') or 'this gauge'
+    n, printed = fr.get('count') or 0, fr.get('with_printed_width') or 0
+    if pos == tg.NO_RECORD:
+        text = f'no printed record for {kind} with a strip exit of {cls}'
+    else:
+        text = (f'{tg.POSITION_WORDS.get(pos, "against the printed records")} for {kind} with a '
+                f'strip exit of {cls} ({n} record{"" if n == 1 else "s"}, '
+                f'{printed if printed else "none"} with a printed width)')
+    cap = fr.get('mill_capacity') if isinstance(fr.get('mill_capacity'), dict) else None
+    if cap and cap.get('position') in tg.CAPACITY_WORDS:
+        lo, hi = cap.get('range_n_m') or tg.MILL_CAPACITY_N_M
+        text += (f'; {tg.CAPACITY_WORDS[cap["position"]]}, about {js_sig(lo / 1e6, 3)} to '
+                 f'{js_sig(hi / 1e6, 3)} kN/mm (from builders\' pages)')
+    span = fr.get('span_n_m')
+    det = [thin_plain(fr.get('sentence') or '')]
+    if fr.get('load_cell_note'):
+        det.append('The printed forces are load-cell totals: ' + thin_plain(
+            fr['load_cell_note'].replace('printed forces are load-cell totals; ', '')) + '.')
+    det.append('A reference only: the records change no number, mark or status.')
+    return {'text': f'Roll force {_kn_mm(fr["force_per_width_n_m"])} against the printed '
+                    f'records: {text}.',
+            'position': pos, 'details': [d for d in det if d],
+            'num': _numd(value=fr['force_per_width_n_m'], unit='N/m',
+                       span=span if isinstance(span, list) else None)}
+
+
+def stone_line(st):
+    """Stone's minimum gauge as context (``thin_gauge.stone_context``), never a floor."""
+    if not isinstance(st, dict) or not _isnum(st.get('printed_minimum_m')):
+        return None
+    less = st.get('printed_minimum_less_mean_tension_m')
+    return {'text': (f'Stone\'s minimum gauge (context, not a floor): {_um_q(st["printed_minimum_m"])} '
+                     f'at friction {_mu(st.get("friction_coefficient"))}'
+                     + (f' ({_um_q(less)} less the mean tension)' if _isnum(less) else '')
+                     + f'; the pass exits at {_um_q(st.get("exit_thickness_m"))}. The formula is '
+                     'known to give more than foil mills roll; it moves no floor and no number.'),
+            'num': _numd(value=st['printed_minimum_m'], unit='m',
+                       friction=st.get('friction_coefficient'))}
+
+
+def friction_pair_view(tp, not_used=None):
+    """The fold "At two friction values" of a thin pass (``foil_regime.thin_pass_friction_pair``
+    of the engine, SPEC29 package 11): each row with its friction, force, model and credibility
+    mark, the case's own friction, the conclusion sentence and the not-used reason."""
+    if not isinstance(tp, dict) or not tp.get('rows'):
+        return None
+    rows = []
+    for r in tp['rows']:
+        mu = r.get('friction_coefficient')
+        f = r.get('force_per_width_n_m')
+        cred = r.get('bite_credibility')
+        if r.get('refused') or not _isnum(f):
+            force, mark, kind = 'no result', 'no roll gap at this friction', 'not_assessed'
+            why = thin_plain(r.get('refused') or tg.NO_RESULT_AT_FRICTION)
+        else:
+            force = _kn_mm(f)
+            mark = CREDIBILITY_SHORT.get(cred, 'no credibility mark')
+            kind = 'outside' if cred == bd.CREDIBILITY_OUTSIDE else 'within'
+            why = ''
+        slip = r.get('forward_slip_fraction')
+        rows.append({'role': r.get('role'), 'role_words': thin_plain(r.get('role_words') or ''),
+                     'friction': _mu(mu), 'force': force,
+                     'model': thin_plain(r.get('model_words') or '') if _isnum(f) else '',
+                     'mark': mark, 'kind': kind, 'reason': why,
+                     'is_case': r.get('role') == 'case',
+                     'tip': thin_plain(r.get('sentence') or ''),
+                     'num': _numd(friction=mu, value=f if _isnum(f) else None,
+                                unit='N/m' if _isnum(f) else None,
+                                forward_slip=slip if _isnum(slip) else None)})
+    pair = tp.get('pair') or []
+    st = stone_line((tp.get('gauge_floor') or {}).get('stone_minimum_context'))
+    return {'title': THIN_PAIR_TITLE,
+            'lead': (f'The pass at the friction values fitted to published thin passes '
+                     f'({" and ".join(_mu(x) for x in pair)}: fits, not measured, not your '
+                     f'mill\'s friction) and at its own friction '
+                     f'{_mu(tp.get("case_friction_coefficient"))}. Shown beside it, used for no '
+                     'row, mark or status.'),
+            'rows': rows, 'conclusion': thin_plain(tp.get('conclusion') or ''),
+            'not_used': thin_plain(not_used) if not_used else '',
+            'flags': [FLAGS[x][0] for x in tp.get('flags') or [] if x in FLAGS],
+            'stone': st,
+            'num': _numd(pair=list(pair), case_friction=tp.get('case_friction_coefficient'))}
+
+
+def thin_model_view(row, result, p):
+    """What the model row of a checked pass carries for thin gauges (SPEC29 packages 2, 3, 11,
+    13): the floor and roll-gap source as one short line where they matter, the force records
+    line, the fold "At two friction values" of a thin pass, and the details (the floor sentence,
+    the roll-gap source, Stone's context). None where none of it applies."""
+    if not isinstance(row, dict):
+        return None
+    fl = row.get('gauge_floor') if isinstance(row.get('gauge_floor'), dict) else None
+    tp = row.get('thin_pass_friction_pair')
+    bs = _bite_source_of(result, p.get('label'), bool(p.get('is_case_pass')))
+    if bs is None and isinstance(tp, dict):
+        bs = (tp.get('gauge_floor') or {}).get('bite_source')
+    nu = None
+    fr_ = result.get('foil_regime') if isinstance(result.get('foil_regime'), dict) else {}
+    labels = {p.get('label')} | ({'case pass'} if p.get('is_case_pass') else set())
+    for x in fr_.get('thin_fallback_not_used') or []:
+        if isinstance(x, dict) and x.get('label') in labels:
+            nu = x.get('reason')
+    strip = (fl or {}).get('strip_gauge_m')
+    thin = _isnum(strip) and strip < tg.THIN_FALLBACK_BELOW_M
+    level = (fl or {}).get('level')
+    src = (bs or {}).get('source')
+    matters = bool(fl) and (level != 'build' or thin or src in (tg.SECOND_FOIL_MODEL,
+                                                                 tg.NO_ROLL_GAP))
+    line = ''
+    if matters:
+        g = fl.get('gauge_per_sheet_m')
+        line = (f'{_um_q(g)} {FLOOR_KIND_SHORT.get(fl.get("kind"), "")}: '
+                f'{FLOOR_LEVEL_SHORT.get(level, level)}.'
+                + (f' Roll gap from {THIN_SOURCE_WORDS[src]}' if src in THIN_SOURCE_WORDS else '')
+                + ('; its force is not credible: shown, not used.' if nu and src in
+                   THIN_SOURCE_WORDS else ' Its force is not credible: shown, not used.' if nu
+                   else '.' if src in THIN_SOURCE_WORDS else ''))
+    rec = records_line(row.get('force_records'))
+    pair = friction_pair_view(tp, nu)
+    details = []
+    if fl:
+        details.append('Gauge floor: ' + _first_lower(thin_plain(fl.get('sentence') or '')))
+        flag = fl.get('flag')
+        if flag in FLAGS:
+            details.append(FLAGS[flag][0])
+    if bs:
+        details.append(thin_plain(bs.get('text') or ''))
+    st = stone_line((fl or {}).get('stone_minimum_context')
+                    or ((fr_.get('gauge_floor') or {}).get('stone_minimum_context')
+                        if p.get('is_case_pass') else None))
+    if st and not pair:
+        details.append(st['text'])
+    if rec:
+        details += rec['details']
+    if not (line or rec or pair):
+        return {'line': '', 'records': None, 'pair': None, 'details': [d for d in details if d],
+                'level': level, 'source_code': src} if details else None
+    return {'line': line, 'records': rec, 'pair': pair, 'details': [d for d in details if d],
+            'level': level, 'source_code': src,
+            'num': _numd(gauge_per_sheet=(fl or {}).get('gauge_per_sheet_m'),
+                         strip_gauge=strip, unit='m')}
+
+
+def noise_line(mn):
+    """The gauge-noise line of the thickness row of the last checked pass (SPEC29 package 15):
+    the noise at two standard deviations, where it comes from, its share of the tolerance band;
+    never added to the budget."""
+    if not isinstance(mn, dict) or not _isnum(mn.get('noise_m')):
+        return None
+    share = mn.get('share_of_band')
+    band = mn.get('band_m')
+    text = (f'Gauge noise: ±{_um_q(mn["noise_m"])} at two standard deviations '
+            f'({NOISE_ORIGIN_WORDS.get(mn.get("origin"), "as stated")})'
+            + (f', {_pct(share)} % of the tolerance band of ±{_um_q(band)}' if _isnum(share)
+               and _isnum(band) else ', no tolerance band compared on this pass')
+            + '. The reading\'s noise, not the strip\'s variation: not added to the gauge budget.')
+    return {'text': text, 'details': [thin_plain(mn.get('sentence') or '')],
+            'num': _numd(value=mn['noise_m'], unit='m',
+                       share_of_band=share if _isnum(share) else None,
+                       band=band if _isnum(band) else None)}
+
+
+def _doubled_value_words(v, unit):
+    if not _isnum(v):
+        return 'no estimate'
+    return 'estimate ' + scheck.q(v, unit)
+
+
+def doubled_part(sc_):
+    """The card part "The doubled pass, estimated as one strip of twice the gauge" of a set-up
+    result whose last pass is doubled (``setup_check.doubled_pass``, SPEC29 packages 12 and 14):
+    every number named an estimate; the rule rows as a list with the engine's status words; a
+    rule that needs an input says which; not the headline and not counted. None without it."""
+    d = sc_.get('doubled_pass') if isinstance(sc_, dict) else None
+    if not isinstance(d, dict):
+        return None
+    if d.get('status') == 'FAILED':
+        return {'title': DOUBLED_PART_TITLE, 'failed': True,
+                'lead': 'The estimate could not be made: ' + thin_plain(words(
+                    str(d.get('error') or '').split(': ', 1)[-1])) + '.',
+                'tip': DOUBLED_ESTIMATE_TIP, 'table': None, 'rules': [], 'sheet': [],
+                'not_built': [], 'gauges': '', 'line': '', 'rules_line': '', 'flags': []}
+    e = d.get('estimate') or {}
+    h0, h1 = e.get('gauge_per_sheet_entry_m'), e.get('gauge_per_sheet_exit_m')
+    s0, s1 = e.get('strip_entry_thickness_m'), e.get('strip_exit_thickness_m')
+    gauges = ''
+    if _isnum(h0) and _isnum(h1):
+        gauges = (f'2 × {_um_words(h0 * 1e6)} → 2 × {_um_words(h1 * 1e6)} µm per sheet'
+                  + (f', as one strip of {_um_words(s0 * 1e6)} → {_um_words(s1 * 1e6)} µm'
+                     if _isnum(s0) and _isnum(s1) else ''))
+    rows, items = [], []
+    for x in d.get('limit_rows') or []:
+        v, lim, unit = x.get('value'), x.get('limit'), x.get('unit') or ''
+        kind = DOUBLED_LIMIT_KIND.get(x.get('status'), 'not_assessed')
+        flagged = (e.get('bite_credibility') == bd.CREDIBILITY_OUTSIDE and not e.get('not_used')
+                   and x.get('status') in ('ESTIMATE_WITHIN_ENTERED_LIMIT',
+                                           'ESTIMATE_ABOVE_ENTERED_LIMIT'))
+        rows.append([clean(x.get('name') or '').capitalize(), _doubled_value_words(v, unit),
+                     scheck.q(lim, unit) if _isnum(lim) else 'none entered',
+                     thin_plain(x.get('status_words') or '')
+                     + (', on a force marked not credible' if flagged else '')
+                     + (f': {thin_plain(x["reason"])}' if x.get('reason') else '')])
+        items.append({'id': x.get('quantity'), 'kind': kind,
+                      'num': _numd(value=v if _isnum(v) else None, unit=unit or None,
+                                 limit=lim if _isnum(lim) else None,
+                                 margin=x.get('margin') if _isnum(x.get('margin')) else None,
+                                 share=x.get('margin_fraction')
+                                 if _isnum(x.get('margin_fraction')) else None)})
+    table = {'head': ['Quantity', 'Estimate', 'Entered limit', 'Status'], 'rows': rows,
+             'items': items, 'id': 'doubled_estimate'} if rows else None
+    fpw = e.get('force_per_width_n_m')
+    slip = e.get('forward_slip_fraction')
+    est_line = ''
+    if _isnum(fpw):
+        est_line = (f'Estimate: {_kn_mm(fpw)} roll force per width'
+                    + (f', forward slip {js_sig(slip, 2)} (estimate)' if _isnum(slip) else '')
+                    + (f', from {THIN_SOURCE_WORDS[(e.get("bite_source") or {}).get("source")]}'
+                       if (e.get('bite_source') or {}).get('source') in THIN_SOURCE_WORDS else '')
+                    + (f'; {cw}' if (cw := credibility_words(e.get('bite_credibility'), fpw,
+                                                             e.get('not_used'))) else '')
+                    + '.')
+    elif e.get('status') and e.get('status') != tg.ESTIMATE:
+        est_line = 'No estimate: ' + thin_plain(e.get('sentence') or '')
+    rec = records_line(e.get('force_records'))
+    rules_in = (d.get('rules') or {}).get('rows') or []
+    rules, counts = [], {}
+    for r in rules_in:
+        st = r.get('status')
+        kind = RULE_KIND.get(st, 'no_comparison')
+        need = ''
+        if st == tg.RULE_NEEDS_INPUT:
+            need = ('Needs ' + DOUBLED_INPUT_WORDS.get(r.get('input'), 'a value of the case file')
+                    + ' (case file only).')
+        counts[st] = counts.get(st, 0) + 1
+        rules.append({'id': r.get('rule'), 'name': thin_plain(r.get('name') or '').capitalize(),
+                      'status': st, 'kind': kind,
+                      'status_words': thin_plain(r.get('status_words') or ''),
+                      'text': thin_plain(r.get('sentence') or ''), 'needs': need,
+                      'num': _numd(value=r.get('value') if _isnum(r.get('value')) else None,
+                                 unit=r.get('unit'))})
+    parts = []
+    for st, w in ((tg.RULE_OUTSIDE, 'outside published practice (a mark, not a block)'),
+                  (tg.RULE_NEEDS_INPUT, 'need an input'),
+                  (tg.RULE_INSIDE, 'inside published practice')):
+        if counts.get(st):
+            n = counts[st]
+            parts.append(f'{n} {w.replace("need ", "needs ") if n == 1 else w}')
+    sheet = []
+    for x in d.get('per_sheet_rows') or []:
+        if x.get('item') == 'pinholes':
+            for stn in x.get('standards') or []:
+                for pr in stn.get('rows') or []:
+                    if pr.get('sentence'):
+                        sheet.append(thin_plain(pr['sentence']))
+        elif x.get('sentence') and x.get('item') != 'floor':
+            sheet.append(thin_plain(x['sentence']))
+    fl = e.get('floor') or {}
+    floor_line = ''
+    if fl:
+        floor_line = (f'Gauge floor: {_um_q(fl.get("gauge_per_sheet_m"))} '
+                      f'{FLOOR_KIND_SHORT.get(fl.get("kind"), "")}, '
+                      f'{FLOOR_LEVEL_SHORT.get(fl.get("level"), "")}.')
+    det = [thin_plain(e.get('sentence') or '')] + ([thin_plain(fl['sentence'])]
+                                                    if fl.get('sentence') else [])
+    return {'title': DOUBLED_PART_TITLE, 'failed': False, 'pass_id': pass_id(d.get('label')),
+            'short': _short(d.get('label')), 'gauges': gauges,
+            'lead': ('Not the headline and not counted: the route is checked up to the pass '
+                     'before the doubled pass. Every number here is an estimate.'),
+            'tip': DOUBLED_ESTIMATE_TIP, 'line': est_line, 'floor': floor_line,
+            'records': rec, 'table': table,
+            'rules': rules, 'rules_where': DOUBLED_INPUT_WHERE if counts.get(
+                tg.RULE_NEEDS_INPUT) else '', 'rules_line': ('Published practice of the doubled pass: '
+                                           + ', '.join(parts) + '.') if parts else '',
+            'sheet': sheet,
+            'not_built': [thin_plain(t) for t in d.get('not_built') or []],
+            'flags': [FLAGS[f][0] for f in d.get('flags') or [] if f in FLAGS],
+            'details': [t for t in det if t],
+            'num': _numd(gauge_per_sheet_entry=h0, gauge_per_sheet_exit=h1,
+                       strip_entry=s0, strip_exit=s1, unit='m',
+                       force_per_width=fpw if _isnum(fpw) else None)}
+
+
 def setup_view(result):
     """The set-up check for the page (``setup_check`` of a result): product, scope, route, per
     checked pass the closest margin and the rows (margin rows with their bar; the others as one
@@ -10194,10 +11920,12 @@ def setup_view(result):
                if any(isinstance(n, str) and n.startswith(ORIGIN_NOTE) for n in notes) else {})
     rf_rows = scheck.route_friction_rows(result)
     closest_rows = {}
+    pass_rows = []                         # (pass, every row view) for the route matrix
     for p in sc_.get('passes') or []:
         names = breport._sc_names(sc_, p['label'], result)
         w = p.get('weakest') or {}
         rows = [_row_view(r, sc_, p['label'], names, w) for r in p.get('rows') or []]
+        pass_rows.append(rows)
         # SPEC26 package 3: the friction of the pass, the rows that rest on the flow stress,
         # and a row that depends on the friction range with its two ends
         fs = p.get('friction_source')
@@ -10210,11 +11938,33 @@ def setup_view(result):
                 and origins.get('pass.friction_coefficient') == 'preset')
             fric['details'] = [clean(breport.sc_plain(d, names)) for d in fric['details']]
         rests = set((fs or {}).get('rests_on_flow_stress') or ())
+        thin_apart = noise_apart = None
         for rv, r in zip(rows, p.get('rows') or []):
             rv['rests'] = r.get('class_id') in rests
+            # SPEC29 package 18: the thin-gauge lines of the model row, the noise line of the
+            # thickness row (added keys; None where the row carries none)
+            rv['thin'] = (thin_model_view(r, result, p) if r.get('class_id') == 'model_domain'
+                          else None)
+            rv['noise'] = noise_line(r.get('measurement_noise'))
+            if rv['thin'] and rv['thin'].get('details'):
+                rv['details'] = rv['details'] + [clean(d) for d in rv['thin']['details']]
+            if rv['noise']:
+                rv['details'] = rv['details'] + rv['noise']['details']
+            if r.get('status') not in breport.SC_MARGIN_STATUSES:
+                # a row the table folds into "cannot say": its lines shown on the pass instead
+                if rv['thin'] and (rv['thin'].get('line') or rv['thin'].get('records')
+                                   or rv['thin'].get('pair')):
+                    thin_apart = rv['thin']
+                if rv['noise']:
+                    noise_apart = rv['noise']
             rv['ends'] = _ends_lines(r)
             if rv['ends']:
                 rv.update(bar=None, margin='', value='')
+                # the words give no value and no margin here: nor do the numbers (each end's
+                # status and margin are in its line)
+                for k in ('value', 'unit', 'value_range', 'margin', 'margin_unit',
+                          'margin_range', 'share_lo', 'share_hi'):
+                    rv['num'].pop(k, None)
         wrow = next((r for r in p.get('rows') or [] if r.get('class_id') == w.get('class_id')),
                     None)
         closest = None
@@ -10223,6 +11973,7 @@ def setup_view(result):
                 (rv for rv, r in zip(rows, p.get('rows') or []) if r is wrow), None)
             k, t = _takeaway(wrow, sc_, p['label'], names)
             closest = {'kind': k, 'words': breport.SC_KINDS[k], 'text': t,
+                       'id': wrow.get('class_id'),
                        'name': clean(wrow.get('plain_name') or ''),
                        'margin': clean(_sc_margin_plain(wrow))}
         mr = p.get('model_range') or {}
@@ -10237,7 +11988,10 @@ def setup_view(result):
         rest = [r for r in shown if r['group'] not in dict(breport.SC_GROUPS)]
         if rest:
             groups.append({'id': 'other', 'title': 'Other', 'rows': rest})
+        gauges = _sc_pass_gauges(result, p)
         passes.append({'label': p['label'], 'short': _short(p['label']),
+                       'pass_id': pass_id(p['label']),
+                       'entry_thickness_m': r6(gauges[0]), 'exit_thickness_m': r6(gauges[1]),
                        'pass_name': p.get('pass_name') or p['label'],
                        'is_case_pass': bool(p.get('is_case_pass')),
                        'is_last': p['label'] == last, 'closest_of_route': p['label'] == route_w,
@@ -10245,7 +11999,10 @@ def setup_view(result):
                        'closest': closest, 'groups': groups,
                        'cannot_say': _cannot_say([r for r in rows if r not in shown]),
                        'estimate_names': names, 'friction': fric,
-                       'rests_tag': RESTS_TAG if rests else ''})
+                       'rests_tag': RESTS_TAG if rests else '',
+                       # SPEC29 package 18: the model row's thin-gauge lines and the noise line
+                       # where their row is folded into "cannot say"
+                       'thin_apart': thin_apart, 'noise_apart': noise_apart})
     rr_ = [_row_view(r, sc_, None, names_case) for r in sc_.get('route_rows') or []]
     route_shown = [r for r in rr_ if r['status'] in breport.SC_MARGIN_STATUSES]
     near = []
@@ -10255,6 +12012,7 @@ def setup_view(result):
         row = rows_by.get((x.get('label'), x.get('class_id')))
         kind, w_ = _sv_kind_words(row) if row else ('no_comparison', '')
         near.append({'kind': kind, 'status_words': w_, 'short': _short(x.get('label')),
+                     'pass_id': pass_id(x.get('label')), 'id': x.get('class_id'),
                      'text': clean(breport.sc_plain(x.get('sentence') or '',
                                                     breport._sc_names(sc_, x.get('label'),
                                                                       result)))})
@@ -10324,6 +12082,12 @@ def setup_view(result):
                        'held screw position from the stated disturbances, not a prediction of '
                        'the mill\'s gauge performance.'),
         'estimate_note': _estimate_note(sc_, passes),
+        # SPEC28 package 8 (A4): the whole route, checks as rows and passes as columns, from the
+        # same rows as the pass-by-pass tables (in every set-up summary, whatever the view chosen)
+        'route_matrix': route_matrix(passes, pass_rows),
+        'closest_by_pass': {p['pass_id']: (p['closest'] or {}).get('id') for p in passes},
+        # SPEC29 package 18: the doubled last pass as an estimate (None without one)
+        'doubled_part': doubled_part(sc_),
     })
 
 
@@ -10405,7 +12169,9 @@ def _moves_view(sv, sc_, result):
                 sub = [breport.sc_plain(x['estimate'], names)] if x.get('estimate') else []
                 sub.append(breport.SENS_CELL_WORDS.get(x.get('status'), ''))
                 a = _arrow(c)
-                by.append(dict(a, setting=clean(s.get('words') or x.get('setting') or ''),
+                by.append(dict(a, id=x.get('setting'),
+                               num=r6({'change': c, 'unit': u or None} if _isnum(c) else {}),
+                               setting=clean(s.get('words') or x.get('setting') or ''),
                                step=breport._sc_step(s),
                                amount=(scheck.q(abs(c), u) if _isnum(c) else ''),
                                share=(abs(c) / cmax if _isnum(c) and cmax > 0 else 0.0),
@@ -10422,7 +12188,9 @@ def _moves_view(sv, sc_, result):
                 if ks:
                     gaps.append(f'{what}: ' + ', '.join(settings.get(k, {}).get('words', k)
                                                         for k in ks))
-            items.append({'name': clean(m.get('plain_name') or ''), 'pass_name':
+            items.append({'id': m.get('class_id'), 'pass_id': pass_id(m.get('label')),
+                          'num': _row_num(row) if row else {},
+                          'name': clean(m.get('plain_name') or ''), 'pass_name':
                           m.get('pass_name') or '', 'short': _short(m.get('label')),
                           'kind': kind, 'status_words': w_,
                           'margin': clean(_sc_margin_plain(row)) if row else '',
@@ -10511,7 +12279,8 @@ def _window_end_view(ws, s, names, end):
         kind, near, far = breport.sc_window_extent(w, s)
         wk, wwords, _ = breport.SC_WINDOW.get(w.get('window_status'),
                                               ('w-none', 'not established', ''))
-        dirs.append({'dir': d, 'status': w.get('window_status'), 'mark': wk,
+        dirs.append({'id': d, 'num': _window_num(w, s, kind, near, far),
+                     'dir': d, 'status': w.get('window_status'), 'mark': wk,
                      'status_words': wwords,
                      'amount': _unit_words(clean(breport._sc_amount(w, s, names))),
                      'ends_it': clean(breport._sc_ends_it(w, names)),
@@ -10525,8 +12294,37 @@ def _window_end_view(ws, s, names, end):
                'value_words': _unit_words(scheck.q(v, s.get('unit'))),
                'low_words': _unit_words(scheck.q(rng[0], s.get('unit'))),
                'high_words': _unit_words(scheck.q(rng[1], s.get('unit')))}
-    return {'end': end, 'end_words': breport.SC_END_WORDS.get(end, '') if end else '',
+    return {'id': end or 'setting', 'end': end,
+            'end_words': breport.SC_END_WORDS.get(end, '') if end else '',
             'bar': bar, 'directions': dirs}
+
+
+def _window_num(w, s, kind, near, far):
+    """SPEC28 package 8: one direction of a window in numbers, as its amount words give them
+    (``band_report._sc_amount``) in the setting's own unit: ``to`` the range end where no margin
+    is used up in the range, ``change`` (the linear change where a margin is used up, signed as
+    the engine gives it) or ``change_range`` (used up between two changes, amount not known);
+    ``near`` and ``far``: the extent the bar draws from the setting now (``sc_window_extent``)."""
+    st = w.get('window_status')
+    rng = w.get('range') or [None, None]
+    out = {'kind': kind, 'near': near, 'far': far, 'unit': s.get('unit') or None,
+           'to': None, 'change': None}
+    if st == 'NO_MARGIN_USED_UP_IN_RANGE':
+        end = rng[1] if w.get('direction') == 'raise' else rng[0]
+        out['to'] = end if _isnum(end) else None
+    elif st in ('CONFIRMED', 'LINEAR_ESTIMATE_ONLY') and _isnum(w.get('linear_change')):
+        out['change'] = w['linear_change']
+    elif st == 'USED_UP_AMOUNT_NOT_KNOWN':
+        b = (w.get('check') or {}).get('between') or []
+        if len(b) == 2 and _isnum(b[0]) and _isnum(b[1]):
+            out['change_range'] = [b[0], b[1]]
+    # SPEC28 package 9 (T5, sort by room): the room the bar draws (``near``) as a share of the
+    # range searched in this direction (1: no margin used up to the range end); revision 3
+    v = w.get('value')
+    end = rng[1] if w.get('direction') == 'raise' else rng[0]
+    if kind is not None and _isnum(near) and _isnum(v) and _isnum(end) and abs(end - v) > 0:
+        out['room_share'] = near / abs(end - v)
+    return r6({k: v for k, v in out.items() if v is not None})
 
 
 def _windows_view(sv, sc_, result):
@@ -10559,7 +12357,16 @@ def _windows_view(sv, sc_, result):
                     rows.append(_window_end_view(ws, s, names, end))
                     if end == 'entered_law':          # SPEC25 package 9: with its provenance
                         rows[-1]['end_note'] = _ac_entered_law(result) or ''
-            settings.append({'id': s['name'], 'words': clean(short), 'qualifier': clean(qual),
+            # SPEC28 package 9: the smallest room of the setting's rows (revision 3)
+            rooms = [d['num']['room_share'] for r in rows for d in r['directions']
+                     if 'room_share' in d['num']]
+            settings.append({'id': s['name'], 'num': r6({k: v for k, v in {
+                                 'value': s.get('value') if _isnum(s.get('value')) else None,
+                                 'range': list(s['range']) if len(s.get('range') or []) == 2
+                                 else None, 'unit': s.get('unit') or None,
+                                 'room_share': min(rooms) if rooms else None}.items()
+                                 if v is not None}),
+                             'words': clean(short), 'qualifier': clean(qual),
                              'now': _unit_words(scheck.q(s.get('value'), s.get('unit')))
                              if s.get('value') is not None else '',
                              'range_from': clean(s.get('range_from') or ''),
@@ -10568,7 +12375,8 @@ def _windows_view(sv, sc_, result):
                              'not_available': ''})
         sentences = [clean(breport.sc_plain(w['sentence'], names))
                      for w in sv.get('setting_windows') or [] if w.get('label') == lab]
-        out.append({'label': lab, 'pass_name': p.get('pass_name') or lab,
+        out.append({'label': lab, 'pass_id': pass_id(lab),
+                    'pass_name': p.get('pass_name') or lab,
                     'already_outside': outside, 'settings': settings,
                     'sentences': sentences})
     return out
@@ -10614,8 +12422,8 @@ def setup_sensitivity_view(result):
 AC_CHART_HOW = {
     'timeline': ('The exit strip speed against the time from the start of threading. Points are '
                  'the phase boundaries of the table; between them the speed is a straight line '
-                 '(constant acceleration). The start and the end are drawn again, magnified, each '
-                 'with its own time axis.'),
+                 '(constant acceleration). Start and End show the start and the end magnified, '
+                 'each with its own time axis; on paper they are printed under the whole coil.'),
     'crown': ('One line per estimate of the roll model: the bending that keeps the strip flat, at '
               'each time the roll stack was re-solved. The dashed line is the end of the bender '
               'range you entered, where it is in sight; the small panel below is the roll crown. '
@@ -10706,30 +12514,104 @@ def _ac_texts(items):
     return out, needs
 
 
-def _ac_rows(head, rows):
-    """A small table as stacked blocks: the column names and the rows of cells (plain text)."""
-    return {'head': list(head), 'rows': [[clean(c) for c in r] for r in rows]}
+def _cell(text, value=None, unit=None, values=None):
+    """SPEC28 package 8: one table cell, its words and the number they show (signed, SI, with the
+    engine's unit; null where the words show none); ``values`` where they show several (each
+    {value, unit, what})."""
+    c = {'text': text, 'value': value if _isnum(value) else None,
+         'unit': unit if _isnum(value) else None}
+    if values:
+        c['values'] = [dict(v, value=v['value'] if _isnum(v.get('value')) else None)
+                       for v in values]
+    return c
+
+
+def _typed(c):
+    """The number of a cell for ``items`` (its words stay in ``rows``, at the same place): one
+    main number with its unit, the first number its words show (a cell with several, such as
+    'a to b' or a gauge change with the roll force there, gives its first: the one its column
+    sorts and its CSV column carries, T4 of package 9); null for a cell whose words show no
+    number."""
+    if not isinstance(c, dict):
+        return None
+    if c['value'] is not None:
+        return {'value': r6(c['value']), 'unit': c['unit']}
+    first = next((v for v in c.get('values') or [] if v['value'] is not None), None)
+    return {'value': r6(first['value']), 'unit': first['unit']} if first else None
+
+
+def _ac_rows(head, rows, tid=None, cols=None, row_ids=None, row_ends=None):
+    """A small table as stacked blocks: the column names and the rows of cells (plain text).
+    SPEC28 package 8: with ``tid`` the table's id, ``columns`` [{id, unit}] (each column's words
+    are ``head`` at the same place) and ``items`` (per row its id, its friction end where the
+    rows are per end, and ``cells``, one per column: {value, unit} of the main number the words
+    in ``rows`` at the same place show (``_typed``), or null where they show none); a row given
+    as cells (``_cell``) gives its words to ``rows`` and its number to ``items``."""
+    def text(c):
+        return c['text'] if isinstance(c, dict) else c
+    out = {'head': list(head), 'rows': [[clean(text(c)) for c in r] for r in rows]}
+    if tid is not None:
+        out['id'] = tid
+        out['columns'] = [{'id': cid, 'unit': u} for cid, u in cols]
+        out['items'] = [dict({'id': (row_ids[i] if row_ids else str(i)),
+                              'cells': [_typed(c) for c in r]},
+                             **({'end': row_ends[i]} if row_ends else {}))
+                        for i, r in enumerate(rows)]
+    return out
+
+
+def _speed_cell(a, b=None):
+    from . import coil_course as cc
+    if b is None or a == b:
+        return _cell(cc.speed_words(a), a, 'm/s')
+    return _cell(f'{cc.speed_words(a)} to {cc.speed_words(b)}', None, None,
+                 [{'value': a, 'unit': 'm/s', 'what': 'from'},
+                  {'value': b, 'unit': 'm/s', 'what': 'to'}])
 
 
 def _ac_timeline_details(tl):
     from . import coil_course as cc
-    rows = []
+    rows, ids = [], []
     for ph in tl.get('phases') or []:
+        share = _cell(f'{scheck._g(100 * ph["exit_length_share"])} %', ph['exit_length_share'],
+                      'fraction')
+        length = _cell(cc.length_words(ph['exit_length_m']), ph['exit_length_m'], 'm')
+        ids.append(ph.get('phase') or str(len(ids)))
         if ph['rolled']:
-            sp = (cc.speed_words(ph['start_exit_speed_m_s'])
-                  if ph['start_exit_speed_m_s'] == ph['end_exit_speed_m_s'] else
-                  f'{cc.speed_words(ph["start_exit_speed_m_s"])} to '
-                  f'{cc.speed_words(ph["end_exit_speed_m_s"])}')
-            rows.append([breport._cap(ph['words']), cc.time_words(ph['start_time_s']),
-                         cc.time_words(ph['duration_s']), cc.length_words(ph['exit_length_m']),
-                         f'{scheck._g(100 * ph["exit_length_share"])} %', sp])
+            rows.append([breport._cap(ph['words']),
+                         _cell(cc.time_words(ph['start_time_s']), ph['start_time_s'], 's'),
+                         _cell(cc.time_words(ph['duration_s']), ph['duration_s'], 's'),
+                         length, share,
+                         _speed_cell(ph['start_exit_speed_m_s'], ph['end_exit_speed_m_s'])])
         else:
             rows.append([breport._cap(ph['words']), 'not rolled', 'stays on the spool',
-                         cc.length_words(ph['exit_length_m']),
-                         f'{scheck._g(100 * ph["exit_length_share"])} %', 'not rolled'])
+                         length, share, 'not rolled'])
     return [{'title': 'Phases of the coil', 'table': _ac_rows(
         ('Phase', 'Starts at', 'Duration', 'Exit strip', 'Share of the coil', 'Exit speed'),
-        rows)}]
+        rows, 'timeline-phases', (('phase', None), ('start', 's'), ('duration', 's'),
+                                  ('exit_length', 'm'), ('share', 'fraction'),
+                                  ('exit_speed', 'm/s')), ids)}]
+
+
+def _move_cell(m, h_run):
+    from . import coil_states as cs
+    t = cs.move_words(m, h_run)
+    return _cell(t, m if _isnum(m) and abs(m) >= cs.GAUGE_RESOLUTION_FRACTION * h_run else None,
+                 'm')
+
+
+def _screw_cell_typed(g, words_fn, same):
+    """A held-screw response cell: the gauge change (fraction, signed: thicker above 0) and the
+    roll force there. The cell's number (its column "Exit gauge …", unit fraction) is the
+    engine's gauge change, also where the words say "the same as in the run" (a change below
+    ``same``): never the roll force, which is in newtons (SPEC28 package 10, a package 8 fix)."""
+    t = words_fn(g)
+    if g.get('status') != 'COMPUTED':
+        return _cell(t)
+    ch = g['change_fraction']
+    return _cell(t, ch, 'fraction', [{'value': ch, 'unit': 'fraction', 'what': 'change'},
+                                     {'value': g.get('force_n'), 'unit': 'N',
+                                      'what': 'roll_force'}])
 
 
 def _ac_states_details(st):
@@ -10740,11 +12622,12 @@ def _ac_states_details(st):
     names = st.get('estimate_names') or {}
     h_run = st['run_state']['exit_thickness_m']
     screw = st.get('held_screw_words') or cs.HELD_SCREW_WORDS['position']
-    g_rows, s_rows = [], []
+    g_rows, s_rows, ids = [], [], []
     for end in st.get('ends') or []:
         w = st['end_words'][end]
         for x in (st.get('states') or {}).get(end) or []:
-            sp = cc.speed_words(x['exit_speed_m_s'])
+            sp = _speed_cell(x['exit_speed_m_s'])
+            ids.append(f'{end}:{len(ids)}')
             if not breport._ac_ok(x):
                 why = 'not computed: ' + breport.AC_STATE_WORDS.get(breport._ac_why(x),
                                                                     'not computed')
@@ -10752,16 +12635,70 @@ def _ac_states_details(st):
                 s_rows.append([sp, w, why, ''])
                 continue
             hg = x['held_gauge']
-            g_rows.append([sp, w, scheck.q(hg['force_n'], 'N'),
-                           cs.move_words(hg['screw_move_m']['gap_open'], h_run)])
-            s_rows.append([sp, w] + [cs.screw_cell(x['held_screw'].get(e) or {})
+            g_rows.append([sp, w, _cell(scheck.q(hg['force_n'], 'N'), hg['force_n'], 'N'),
+                           _move_cell(hg['screw_move_m']['gap_open'], h_run)])
+            s_rows.append([sp, w] + [_screw_cell_typed(x['held_screw'].get(e) or {},
+                                                       cs.screw_cell,
+                                                       cs.GAUGE_RESOLUTION_FRACTION)
                                      for e in cs.ESTIMATES])
     est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in cs.ESTIMATES]
+    ends = [i.split(':')[0] for i in ids]
     return [{'title': breport._cap(cs.HELD_GAUGE_WORDS), 'table': _ac_rows(
-                ('Exit speed', 'Friction end', 'Roll force', 'Screw move'), g_rows)},
+                ('Exit speed', 'Friction end', 'Roll force', 'Screw move'), g_rows,
+                'speed-states-held-gauge', (('exit_speed', 'm/s'), ('end', None),
+                                            ('roll_force', 'N'), ('screw_move', 'm')),
+                ids, ends)},
             {'title': breport._cap(screw), 'table': _ac_rows(
                 ['Exit speed', 'Friction end'] + [f'Exit gauge {e} (roll force there)'
-                                                  for e in est], s_rows)}]
+                                                  for e in est], s_rows,
+                'speed-states-held-screw', (('exit_speed', 'm/s'), ('end', None))
+                + tuple((f'gauge_{e}', 'fraction') for e in cs.ESTIMATES), ids,
+                ends)}]
+
+
+def _reel_limits_typed(checks):
+    """The reel drive's limits cell (``band_report._reel_limits_cell``) with its numbers: per
+    check the share of the limit left (or the margin where there is no share) or how far
+    outside."""
+    from . import mill_limits as ml
+    vals = []
+    for c in checks:
+        if c['status'] == ml.WITHIN:
+            vals.append({'value': abs(c['margin']) if c.get('margin_fraction') is None
+                         else abs(c['margin_fraction']),
+                         'unit': c['unit'] if c.get('margin_fraction') is None else 'fraction',
+                         'what': c['check'] + ':left'})
+        elif c['status'] in (ml.OUTSIDE, ml.BELOW):
+            vals.append({'value': abs(c['margin']), 'unit': c['unit'],
+                         'what': c['check'] + ':outside_by'})
+    first = vals[0] if vals else {}
+    return _cell(breport._reel_limits_cell(checks), first.get('value'), first.get('unit'), vals)
+
+
+def _reel_error_typed(pt, est):
+    """The tension error cell (``band_report._reel_error_cell``) with its numbers: the tension
+    error (signed, N; its size for a stated band), its share of the set tension and the gauge
+    each reading leaves (signed fraction, thicker above 0; its size where it has no sign)."""
+    te = (pt.get('tension_error') or {}).get(est)
+    t = breport._reel_error_cell(pt, est)
+    if te is None or te['status'] in ('NOT_SHOWN_COMPENSATION_OFF', 'NO_ACCELERATION'):
+        return _cell(t)
+    if te['status'] == 'ONE_LISTING_STATED_BAND':
+        vals = [{'value': te['tension_error_magnitude_n'], 'unit': 'N',
+                 'what': 'tension_error_size'}]
+    else:
+        vals = [{'value': te['tension_error_n'], 'unit': 'N', 'what': 'tension_error'},
+                {'value': te['share_of_set_tension'], 'unit': 'fraction',
+                 'what': 'share_of_set_tension'}]
+    g = ((pt.get('gauge_error_left') or {}).get(est) or {})
+    for r in ('gap_open', 'rolls_touch'):
+        v = g.get(r)
+        if v is not None:
+            vals.append({'value': v['signed_fraction'] if v['signed_fraction'] is not None
+                         else v['magnitude_fraction'], 'unit': 'fraction',
+                         'what': 'gauge_' + r + ('' if v['signed_fraction'] is not None
+                                                 else '_size')})
+    return _cell(t, vals[0]['value'], vals[0]['unit'], vals)
 
 
 def _ac_reels_details(rb):
@@ -10774,29 +12711,45 @@ def _ac_reels_details(rb):
         title = f'{name[:1].upper()}{name[1:]} reel ({r["strip"]})'
         sents, needs = _ac_texts(r.get('sentences'))
         if r['status'] != 'COMPUTED':
+            pts = r.get('points_without_drive') or []
             rows = [[f'{rbm.PHASE_WORDS[p["phase"]]}, {p["point"]}',
-                     scheck.q(p['coil_radius_m'], 'm'),
-                     f'{scheck._g(p["speed_reel_shaft_rad_s"])} rad/s',
-                     scheck.q(p['tension_torque_reel_shaft_n_m'], 'N m'),
-                     rbm._signed(p['coil_inertia_torque_reel_shaft_n_m'], 'N m')]
-                    for p in r.get('points_without_drive') or []]
+                     _cell(scheck.q(p['coil_radius_m'], 'm'), p['coil_radius_m'], 'm'),
+                     _cell(f'{scheck._g(p["speed_reel_shaft_rad_s"])} rad/s',
+                           p['speed_reel_shaft_rad_s'], 'rad/s'),
+                     _cell(scheck.q(p['tension_torque_reel_shaft_n_m'], 'N m'),
+                           p['tension_torque_reel_shaft_n_m'], 'N m'),
+                     _cell(rbm._signed(p['coil_inertia_torque_reel_shaft_n_m'], 'N m'),
+                           p['coil_inertia_torque_reel_shaft_n_m'], 'N m')]
+                    for p in pts]
             out.append({'title': title, 'not_computed': True, 'sentences': sents,
                         'needs': needs, 'table': _ac_rows(
                             ('Phase', 'Coil radius', 'Reel speed at the reel shaft',
                              'Tension torque at the reel shaft',
-                             'The coil\'s own inertia torque at the reel shaft'), rows)})
+                             'The coil\'s own inertia torque at the reel shaft'), rows,
+                            f'reel-{name}', (('phase', None), ('coil_radius', 'm'),
+                                             ('reel_speed', 'rad/s'),
+                                             ('tension_torque', 'N m'),
+                                             ('inertia_torque', 'N m')),
+                            [f'{p["phase"]}:{p["point"]}' for p in pts])})
             continue
         rows = []
         for pt in r['points']:
             t, i, loss = rbm.parts(pt, r['side'])
+            vals = [{'value': t, 'unit': 'N m', 'what': 'tension'},
+                    {'value': i, 'unit': 'N m', 'what': 'inertia'}]
+            if loss is not None:
+                vals.append({'value': loss, 'unit': 'N m', 'what': 'loss'})
             rows.append([f'{breport.AC_PHASE_SHORT.get(pt["phase"], pt["phase"])}, '
-                         f'{pt["point"]}', scheck.q(pt['coil_radius_m'], 'm'),
-                         scheck.q(pt['torque_motor_shaft_n_m'], 'N m'),
-                         f'{scheck.q(t, "N m")} / {rbm._signed(i, "N m")}'
-                         + (f' / {rbm._signed(loss, "N m")}' if loss is not None else ''),
-                         breport._reel_limits_cell(pt['checks']),
-                         breport._reel_error_cell(pt, 'without_compensation'),
-                         breport._reel_error_cell(pt, 'with_compensation')])
+                         f'{pt["point"]}',
+                         _cell(scheck.q(pt['coil_radius_m'], 'm'), pt['coil_radius_m'], 'm'),
+                         _cell(scheck.q(pt['torque_motor_shaft_n_m'], 'N m'),
+                               pt['torque_motor_shaft_n_m'], 'N m'),
+                         _cell(f'{scheck.q(t, "N m")} / {rbm._signed(i, "N m")}'
+                               + (f' / {rbm._signed(loss, "N m")}' if loss is not None else ''),
+                               t, 'N m', vals),
+                         _reel_limits_typed(pt['checks']),
+                         _reel_error_typed(pt, 'without_compensation'),
+                         _reel_error_typed(pt, 'with_compensation')])
         out.append({'title': title, 'not_computed': False, 'sentences': sents, 'needs': needs,
                     'table': _ac_rows(
                         ('Phase', 'Coil radius', 'Motor torque at the motor shaft',
@@ -10804,7 +12757,13 @@ def _ac_reels_details(rb):
                          'Against the drive\'s limits',
                          'Tension error without inertia compensation (computed by the tool); '
                          'the gauge it leaves',
-                         'With compensation; the gauge it leaves'), rows)})
+                         'With compensation; the gauge it leaves'), rows,
+                        f'reel-{name}', (('phase', None), ('coil_radius', 'm'),
+                                         ('motor_torque', 'N m'), ('reel_shaft_torques', 'N m'),
+                                         ('drive_limits', None),
+                                         ('tension_error_without', 'N'),
+                                         ('tension_error_with', 'N')),
+                        [f'{p["phase"]}:{p["point"]}' for p in r['points']])})
     ge, gn = _ac_texts((rb.get('gauge_error') or {}).get('sentences'))
     if ge:
         out.append({'title': 'Both reels: the gauge error the tension errors leave',
@@ -10841,16 +12800,29 @@ def _ac_crown_details(cr):
                 continue
             rows = []
             for r in lv['rows']:
+                inside = r['bending_status'] == 'WITHIN_RANGE'
                 room = (f'{scheck.q(r["margin_to_range_n_per_chock"], "N")} per chock to the '
-                        f'{r["nearer_end"]} end' if r['bending_status'] == 'WITHIN_RANGE' else
+                        f'{r["nearer_end"]} end' if inside else
                         breport._CROWN_ROOM.get(r['bending_status']) or 'not assessed')
                 point = {'start': 'start of', 'end': 'end of', 'inside': 'during'}[r['point']]
-                rows.append([cc.time_words(r['time_s']), f'{point} {cc.PHASE_WORDS[r["phase"]]}',
-                             cc.speed_words(r['exit_speed_m_s']), ccr.um(r['crown_m']),
-                             ccr._bending_words(r), room])
+                bend = r['bending_for_flat_n_per_chock']
+                rows.append([_cell(cc.time_words(r['time_s']), r['time_s'], 's'),
+                             f'{point} {cc.PHASE_WORDS[r["phase"]]}',
+                             _speed_cell(r['exit_speed_m_s']),
+                             _cell(ccr.um(r['crown_m']), r['crown_m'], 'm'),
+                             _cell(ccr._bending_words(r), bend if r['bending_status'] !=
+                                   'OUTSIDE_AMOUNT_NOT_KNOWN' else None, 'N per chock'),
+                             _cell(room, r['margin_to_range_n_per_chock'] if inside else None,
+                                   'N per chock')])
             out.append({'title': breport._cap(f'{w}, {nm}'), 'table': _ac_rows(
                 ('Time', 'Phase', 'Exit speed', 'Roll crown', 'Bending for a flat strip',
-                 'Room to the bender range'), rows)})
+                 'Room to the bender range'), rows, f'crown-{end}-{lvl}',
+                (('time', 's'), ('phase', None), ('exit_speed', 'm/s'), ('crown', 'm'),
+                 ('bending', 'N per chock'), ('room', 'N per chock')),
+                [str(i) for i in range(len(lv['rows']))])})
+            # T4 of package 9: row i of this table is point i of this level's series
+            out[-1]['table'].update(end=end, chart_points={'chart_id': f'crown-{end}',
+                                                           'series': lvl})
     return out
 
 
@@ -10861,11 +12833,14 @@ def _ac_tail_details(tl):
         return []
     names = tl.get('estimate_names') or {}
     h_run = (tl.get('run_state') or {}).get('exit_thickness_m') or 1.0
-    g_rows, s_rows = [], []
+    g_rows, s_rows, ids = [], [], []
     for end in tl['ends']:
         w = tl['end_words'][end]
         for x in tl['states'][end]:
-            share = ct.share_words(x['entry_tension_fraction'])
+            f = x['entry_tension_fraction']
+            share = _cell(ct.share_words(f), f if f not in (0.0, 1.0) else None,
+                          'fraction')                 # 'the run entry tension': no number
+            ids.append(f'{end}:{len(ids)}')
             if x['status'] != 'COMPUTED':
                 why = ('not computed: refused by the roll-gap model' if x['status'] ==
                        'BITE_REFUSED' else 'not computed: no friction from the law here')
@@ -10873,18 +12848,34 @@ def _ac_tail_details(tl):
                 s_rows.append([share, w, why, ''])
                 continue
             hg = x['held_gauge']
-            g_rows.append([share, w, scheck.q(hg['force_n'], 'N'),
-                           cs.move_words(hg.get('screw_move_m'), h_run)])
-            s_rows.append([share, w] + [breport._tail_screw_cell(x['held_screw'].get(e) or {})
+            g_rows.append([share, w, _cell(scheck.q(hg['force_n'], 'N'), hg['force_n'], 'N'),
+                           _move_cell(hg.get('screw_move_m'), h_run)])
+            s_rows.append([share, w] + [_screw_cell_typed(x['held_screw'].get(e) or {},
+                                                          breport._tail_screw_cell,
+                                                          ct.GAUGE_SAME)
                                         for e in ct.ESTIMATES])
     est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in ct.ESTIMATES]
-    return [{'title': breport._cap(tl.get('held_gauge_words') or cs.HELD_GAUGE_WORDS),
+    ends = [i.split(':')[0] for i in ids]
+    # SPEC28 package 10 (T4): row i of either table is the point at x[i] (the entry tension in %
+    # of its run value, the chart's x) of the tail chart of its friction end (``chart_ids``)
+    pts = {'chart_ids': {e: f'tail-{e}' for e in tl['ends']},
+           'x': [r6(100 * x['entry_tension_fraction']) for e in tl['ends']
+                 for x in tl['states'][e]]}
+    out = [{'title': breport._cap(tl.get('held_gauge_words') or cs.HELD_GAUGE_WORDS),
              'table': _ac_rows(('Entry tension', 'Friction end', 'Roll force', 'Screw move'),
-                               g_rows)},
+                               g_rows, 'tail-held-gauge',
+                               (('entry_tension', 'fraction'), ('end', None),
+                                ('roll_force', 'N'), ('screw_move', 'm')), ids, ends)},
             {'title': breport._cap(tl.get('held_screw_words') or ''),
              'table': _ac_rows(['Entry tension', 'Friction end'] + [f'Exit gauge {e} (roll '
                                                                      'force there)'
-                                                                     for e in est], s_rows)}]
+                                                                     for e in est], s_rows,
+                               'tail-held-screw', (('entry_tension', 'fraction'), ('end', None))
+                               + tuple((f'gauge_{e}', 'fraction') for e in ct.ESTIMATES),
+                               ids, ends)}]
+    for b in out:
+        b['table']['chart_points'] = {'chart_ids': dict(pts['chart_ids']), 'x': list(pts['x'])}
+    return out
 
 
 def ac_timeline_chart(tl):
@@ -11008,6 +12999,194 @@ def ac_tail_charts(tl):
     return out
 
 
+AC_MARKS = ({'shape': 'circle', 'dash': 'solid', 'colour': 'more'},
+            {'shape': 'square', 'dash': 'dashed', 'colour': 'less'})   # 06d_along.js AC_COL
+
+
+def _xy(points, fx, fy):
+    """The points of an along-coil chart as they are, each gaining its ``x`` and ``y`` in the
+    axes' units (SPEC28 package 8: the series name them by ``points_from``, so their tips are not
+    repeated)."""
+    for q in points:
+        q['x'], q['y'] = r6(fx(q)), r6(fy(q))
+    return points
+
+
+def crowd_windows(times, t_end, plot_w=772.0):
+    """The spans at the start and at the end of a time chart where its points crowd (closer than
+    16 units on today's plot, 772 units wide: ``06d_along.js``, ``crowdWindows``): [(from, to,
+    'start' | 'end')]. SPEC28 package 10: the zoom presets of the crown and bending chart, the
+    same window at every size."""
+    ts = sorted(times)
+    n = len(ts)
+    out = []
+    if n < 3:
+        return out
+
+    def k(d):
+        return d * plot_w / (t_end or 1)
+    a = 0
+    while a + 1 < n and k(ts[a + 1] - ts[a]) < 16:
+        a += 1
+    b = n - 1
+    while b - 1 > a and k(ts[b] - ts[b - 1]) < 16:
+        b -= 1
+    if a > 0:
+        out.append((ts[0], ts[a] + max(0.08 * (ts[a] - ts[0]), 1e-6), 'start'))
+    if b < n - 1:
+        out.append((ts[b] - max(0.08 * (ts[n - 1] - ts[b]), 1e-6), ts[n - 1], 'end'))
+    return out
+
+
+def ac_chart_descriptions(charts, k, pid):
+    """SPEC28 package 8: the three "Along the coil" charts of pass ``k`` (``pid``) completed as
+    chart descriptions (``chart_complete``): the speed timeline, the crown and bending chart and
+    the tail chart per friction end, each with its axes, series (the marks and their tips as
+    the result rows give them; ``points_from`` names the chart's own point list, whose points
+    gain ``x`` and ``y``), references (the bender range ends in sight, the thickness tolerance)
+    and its zoom presets (the magnified start and end of today's chart)."""
+    from . import coil_course as cc
+    out = dict(charts)
+    tl = charts.get('timeline')
+    # SPEC28 package 10: each phase gains its words (its name and times), for the read-out and
+    # the "chart as a list" of the time charts (a name the chart has no room for is left out
+    # of the drawing, never out of the words)
+    for ph in (tl or {}).get('phases') or []:
+        ph.setdefault('tip', f'{ph["name"]}: {cc.time_words(ph["start"])} to '
+                             f'{cc.time_words(ph["end"])}')
+    for e in charts.get('crown') or []:
+        for ph in e.get('phases') or []:
+            ph.setdefault('tip', f'{ph["name"]}: {cc.time_words(ph["start"])} to '
+                                 f'{cc.time_words(ph["end"])}')
+    if tl:
+        vmax = max([q['v'] for q in tl['points']] or [0]) * 1.12 or 1
+        win = tl.get('windows') or []
+        _xy(tl['points'], lambda q: q['t'], lambda q: q['v'])
+        out['timeline'] = chart_complete(
+            tl, f'along-{k}-timeline', 'along_coil', 'time',
+            _ax('time from the start of threading', 's', lo=0, hi=tl['total_s']),
+            _ax('exit speed', 'm/s', lo=0, hi=vmax),
+            [_ser('speed', 'exit speed', {'id': 'speed', 'shape': 'circle', 'fill': 'solid',
+                                          'dash': 'solid', 'colour': 'ac-line'}, None,
+                  points_from=['points'])],
+            description=f'{tl["title"]}. {tl["how_to_read"]}',
+            text_alternative=text_alt('Exit speed at each phase boundary:'),
+            zoom_presets=[{'id': w, 'from': a, 'to': b, 'label': f'{lab}, magnified: {ww}'}
+                          for (a, b), w, lab, ww in zip(win, ('start', 'end'), ('Start', 'End'),
+                                                        tl.get('window_words') or [])],
+            zoom_hint=' '.join(f'{lab}: {ww}.' for lab, ww in zip(
+                ('Start', 'End'), tl.get('window_words') or [])),
+            pass_id=pid)
+    crowns = []
+    for e in charts.get('crown') or []:
+        cid = f'along-{k}-crown-{e["end"]}'
+        if not e.get('formed'):
+            crowns.append(chart_complete(
+                e, cid, 'along_coil', 'time', None, None, [],
+                description=clean(f'{breport._cap(e["end_words"])}: not formed, not drawn: '
+                                  f'{e["reason"]}.'), pass_id=pid, drawn=False))
+            continue
+        series = []
+        for i, lv in enumerate(e['levels']):
+            _xy(lv['points'], lambda q: q['t'],
+                lambda q: q['v'] / 1e3 if q['v'] is not None else None)
+            series.append(_ser(lv['id'], f'bending for a flat strip, {lv["name"]}',
+                               dict(AC_MARKS[i % 2], id=lv['id'], fill='solid'), None,
+                               points_from=['levels', i, 'points'], end_label=lv['name']))
+        _xy(e['crown_points'], lambda q: q['t'], lambda q: q['v'] * 1e6)
+        _xy(e['crown_line'], lambda q: q['t'], lambda q: q['v'] * 1e6)
+        cv = [q['y'] for q in e['crown_line']]
+        series.append(_ser('crown', 'roll crown', {'id': 'crown', 'shape': 'circle',
+                                                   'fill': 'solid', 'dash': 'solid',
+                                                   'colour': 'free'}, None,
+                           points_from=['crown_points'], line_from={'points': ['crown_line']},
+                           y_axis='y2', end_label='roll crown'))
+        refs = [{'id': f'bender_{r["which"]}', 'value': r['kn'], 'colour': 'ink',
+                 'dash': 'dashed', 'label': f'{r["which"]} end of the bender range, '
+                                            f'{js_sig(r["kn"], 3)} kN',
+                 'tip': f'{r["which"]} end of the bender range, {js_sig(r["kn"], 3)} kN'}
+                for r in e['range_drawn']]
+        times = sorted({q['t'] for lv in e['levels'] for q in lv['points'] if q['v'] is not None})
+        wins = crowd_windows(times, e['t_end'] or 1)
+        presets = [{'id': w, 'from': r6(a), 'to': r6(b),
+                    'label': f'{"Start" if w == "start" else "End"}, magnified: '
+                             f'{breport._ac_t(a)} to {breport._ac_t(b)} s'} for a, b, w in wins]
+        crowns.append(chart_complete(
+            e, cid, 'along_coil', 'time',
+            _ax('time from the start of threading', 's', lo=0, hi=e['t_end'] or 1),
+            _ax('bending for a flat strip', 'kN per chock', lo=e['span_kn'][0],
+                hi=e['span_kn'][1]),
+            series, refs,
+            description=clean(f'{AC_CHART_TITLES["crown"]}, {e["end_words"]}. '
+                              f'{AC_CHART_HOW["crown"]}'),
+            text_alternative=text_alt(f'{breport._cap(e["end_words"])}: the bending for a flat '
+                                      'strip and the roll crown at each time:',
+                                      e['range_stated']),
+            y2_axis=_ax('roll crown', 'µm', lo=min(cv + [0]), hi=max(cv + [0]) * 1.1 or 1),
+            zoom_presets=presets,
+            zoom_hint=' '.join(f'{x["label"].split(",")[0]}: {x["label"].split(": ", 1)[1]}.'
+                               for x in presets),
+            pass_id=pid, drawn=True))
+    out['crown'] = crowns
+    tails = []
+    for e in charts.get('tail') or []:
+        cid = f'along-{k}-tail-{e["end"]}'
+        if not e.get('formed'):
+            tails.append(chart_complete(
+                e, cid, 'along_coil', 'value', None, None, [],
+                description=clean(f'{breport._cap(e["end_words"])}: not drawn, {e["reason"]}.'),
+                pass_id=pid, drawn=False))
+            continue
+        series = []
+        for i, r in enumerate(e['responses']):
+            m = dict(AC_MARKS[i % 2], id=r['id'], fill='solid', dash='solid')
+            _xy(r['points'], lambda q: 100 * q['f'], lambda q: 100 * q['v'])
+            series.append(_ser(r['id'], f're-solved, {r["name"]}', m, None,
+                               points_from=['responses', i, 'points'], end_label=r['name']))
+            if r['linear']:
+                _xy(r['linear'], lambda q: 100 * q['f'], lambda q: 100 * q['v'])
+                series.append(_ser(r['id'] + '-linear', 'the gauge budget\'s linear estimate, '
+                                   + r['name'], dict(m, id=r['id'] + '-linear', dash='dotted'),
+                                   [], line_from={'points': ['responses', i, 'linear']},
+                                   toggle_with=r['id']))
+        refs = ([{'id': 'tolerance', 'value': 100 * e['tolerance_fraction'], 'colour': 'out',
+                  'dash': 'dashed', 'label': e['tolerance_words'], 'tip': e['tolerance_words']}]
+                if e.get('tolerance_fraction') else [])
+        tails.append(chart_complete(
+            e, cid, 'along_coil', 'value',
+            _ax('entry tension, % of its run value', '%', lo=0, hi=100),
+            _ax('exit gauge change, % (thicker above 0)', '%'), series, refs,
+            description=clean(f'{AC_CHART_TITLES["tail"]}, {e["end_words"]}. '
+                              f'{AC_CHART_HOW["tail"]}'),
+            text_alternative=text_alt(f'{breport._cap(e["end_words"])}: the exit gauge change '
+                                      'at each entry tension:'),
+            key_notes=([{'id': 'linear', 'words': 'dotted: the gauge budget\'s linear estimate, '
+                         'in the colour of its response',
+                         'mark': {'shape': 'line', 'dash': 'dotted', 'colour': 'soft'}}]
+                       if any(r['linear'] for r in e['responses']) else [])
+            + ([{'id': 'tolerance', 'words': 'the product\'s thickness tolerance',
+                 'mark': {'shape': 'line', 'dash': 'dashed', 'colour': 'out'}}]
+               if e.get('tolerance_fraction') else []),
+            pass_id=pid, drawn=True))
+    out['tail'] = tails
+    return out
+
+
+def _table_ids(blocks, prefix):
+    """The tables of a pass's detail blocks with ids unique in the result."""
+    for b in blocks:
+        t = b.get('table')
+        if isinstance(t, dict) and 'id' in t:
+            t['id'] = prefix + t['id']
+            if t.get('chart_points'):
+                cp = t['chart_points']
+                if 'chart_id' in cp:
+                    cp['chart_id'] = prefix + cp['chart_id']
+                if 'chart_ids' in cp:          # SPEC28 package 10: a table of several ends
+                    cp['chart_ids'] = {e: prefix + c for e, c in cp['chart_ids'].items()}
+    return blocks
+
+
 AC_LINE_DETAILS = {'timeline': lambda p: _ac_timeline_details(p.get('timeline') or {}),
                    'speed_states': lambda p: _ac_states_details(p.get('speed_states') or {}),
                    'reels': lambda p: _ac_reels_details(p.get('reels') or {}),
@@ -11066,19 +13245,22 @@ def along_coil_view(result):
                           'words': breport.AC_KINDS[kind], 'text': breport._cap(t),
                           'fact': ac_fact(key, kind, part_ if isinstance(part_, dict) else {}),
                           'needs': needs, 'sentences': sents,
-                          'blocks': AC_LINE_DETAILS[key](p)})
+                          'blocks': _table_ids(AC_LINE_DETAILS[key](p),
+                                               f'along-{len(passes)}-')})
         st = p.get('speed_states') or {}
         if st.get('status') == 'COMPUTED':
             ends_shown = True
             end_ids += [e for e in st.get('ends') or [] if e not in end_ids]
         tl = p.get('timeline') or {}
         passes.append({'label': lab, 'pass_name': p.get('pass_name') or lab,
-                       'short': _short(lab), 'lines': lines,
-                       'charts': {'timeline': ac_timeline_chart(tl),
-                                  'crown': ac_crown_charts(p.get('crown') or {}, tl)
-                                  if isinstance(p.get('crown'), dict) else [],
-                                  'tail': ac_tail_charts(p.get('tail') or {})
-                                  if isinstance(p.get('tail'), dict) else []}})
+                       'short': _short(lab), 'pass_id': pass_id(lab), 'lines': lines,
+                       'charts': ac_chart_descriptions(
+                           {'timeline': ac_timeline_chart(tl),
+                            'crown': ac_crown_charts(p.get('crown') or {}, tl)
+                            if isinstance(p.get('crown'), dict) else [],
+                            'tail': ac_tail_charts(p.get('tail') or {})
+                            if isinstance(p.get('tail'), dict) else []},
+                           len(passes), pass_id(lab))})
     ends = ''
     if ends_shown:
         ends = ac_plain(f'{breport.AC_ENDS_NOTE} {bbench.steel_law_sentence()}')[0]
@@ -11259,6 +13441,7 @@ def recipe_chart(result):
                + (f'. Up to {_rc_pct(rb["value"])} was within the limits that stop a pass; '
                   f'{ended} ends it' if _isnum(rb.get('value')) else '') + '.')
         prop.append({'pass': i, 'gauge_m': g[1], 'reduction': red,
+                     'pass_id': pass_id(p.get('label')),
                      'label': re.sub(r'^the ', '', ended),
                      'tip': clean(tip), 'name': gauge_words(g[0], g[1]) + ' (proposed)'})
     sched = {r.get('label'): r for r in (result.get('inputs') or {}).get('schedule') or []}
@@ -11277,6 +13460,7 @@ def recipe_chart(result):
                   else '; outside a limit that stops a pass at the search\'s level'
                   if e.get('within_blocking_tiers') is False else '') + '.')
         plant.append({'pass': i, 'gauge_m': r['exit_thickness_m'], 'reduction': red,
+                      'pass_id': pass_id(e.get('label')),
                       'label': '', 'tip': clean(tip),
                       'name': gauge_words(r['entry_thickness_m'], r['exit_thickness_m'])})
     return {'proposal': prop, 'plant': plant, 'x_label': 'Pass', 'y_label': 'Gauge (µm)',
@@ -11328,9 +13512,25 @@ def _rc_windows(search):
     return {'head': ['Pass', 'Friction end', 'Exit speeds within the limits'], 'rows': rows}
 
 
-def _rc_binds_rows(search):
-    rows = []
+def _proposed_ids(rc):
+    """{search pass number: pass id} of the proposed passes."""
+    return {i: pass_id(p.get('label')) for i, p in enumerate(
+        [p for p in rc.get('passes') or [] if p.get('proposed')], start=1)}
+
+
+def _rc_binds_rows(search, ids=None):
+    rows, items = [], []
     for p in search.get('passes') or []:
+        rb = p.get('reduction_binds') or {}
+        # T7 of package 9 (sort, CSV): the pass, its gauges, its reduction and the reduction
+        # that ends it (the binding margin's limit)
+        items.append(r6({k: v for k, v in {
+            'id': str(p.get('pass')), 'pass_id': (ids or {}).get(p.get('pass')),
+            'entry_thickness_m': p.get('entry_thickness_m'),
+            'exit_thickness_m': p.get('exit_thickness_m'),
+            'reduction': p.get('reduction') if _isnum(p.get('reduction')) else None,
+            'reduction_limit': rb.get('value') if _isnum(rb.get('value')) else None}.items()
+            if v is not None}))
         sp = p.get('exit_speed') or {}
         rows.append([f'Pass {p["pass"]}',
                      gauge_words(p.get('entry_thickness_m'), p.get('exit_thickness_m')) or '',
@@ -11344,7 +13544,7 @@ def _rc_binds_rows(search):
                      rc_plain('; '.join(p.get('marks_outside') or []))])
     return {'head': ['Pass', 'Gauges', 'Reduction', 'What ends a larger reduction',
                      'Speed from', 'Tensions from', 'Marks (they do not stop a pass)'],
-            'rows': rows}
+            'rows': rows, 'id': 'recipe-binds', 'items': items}
 
 
 def _rc_tiers_rows(search):
@@ -11381,6 +13581,138 @@ def _rc_friction(search):
     return rc_plain('Friction levels: ' + '; '.join(out) + '.') if out else ''
 
 
+RECIPE_LINE_MARKS = (('proposal', 'circle', 'solid', 'more'),
+                     ('plant', 'square', 'dashed', 'less'))
+
+
+def recipe_chart_description(c):
+    """SPEC28 package 8: the proposed-passes chart (``recipe_chart``) with its description: the
+    gauge (µm, log scale) against the pass number, the proposal and your passes as step lines
+    with their end labels, each step's mark with today's tip (``06e_recipe.js``)."""
+    lines = [('proposal', c['proposal'], c['proposal_name'])]
+    if len(c.get('plant') or []) > 1:
+        lines.append(('plant', c['plant'], c['plant_name']))
+    marks = {m[0]: {'id': m[0], 'shape': m[1], 'fill': 'solid', 'dash': m[2], 'colour': m[3]}
+             for m in RECIPE_LINE_MARKS}
+    series = [_ser(sid, name, marks[sid], [
+        _pt(q['pass'], q['gauge_m'] * 1e6, q['tip'], q.get('pass_id'),
+            step_label=q.get('label') or None) for q in pts], step='end', end_label=name)
+        for sid, pts, name in lines if pts]
+    ys = [q['y'] for s_ in series for q in s_['points']]
+    n = max([q['x'] for s_ in series for q in s_['points']] or [0])
+    return chart_complete(
+        c, 'recipe', 'recipe', 'pass',
+        _ax(c['x_label'] + ' (0: the stock)', None, lo=0, hi=n + 0.6),
+        _ax(c['y_label'], 'µm', log=True, lo=min(ys) / 1.25 if ys else None,
+            hi=max(ys) * 1.25 if ys else None),
+        series, description=RECIPE_HOW_TO_READ,
+        text_alternative=text_alt('The gauge after each pass:'))
+
+
+# SPEC29 package 18: the doubled pass after the proposal, and the pinhole lines of the recipe
+RECIPE_DOUBLED_TITLE = 'After the proposal: the doubled pass, an estimate'
+REDUCTION_RULE_WORDS = ('the tool\'s rule of 50 % reduction for the doubled pass (at most 50 % for '
+                        'a hard doubled pass, from a patent excerpt)')
+PINHOLE_CONTEXT_TITLE = 'Context, not used by the rule'
+
+
+def recipe_doubled_row(rc):
+    """The row of the doubled pass after the proposal (``record.doubled_pass_row`` and the
+    block's ``doubled_pass``, SPEC29 package 12): its gauges per sheet and as one strip, the
+    estimated force and slip, each named an estimate, and where the gauge before doubling comes
+    from, naming the reduction used (the tool's 50 % rule or the value entered). None
+    without a doubled pass."""
+    if not isinstance(rc, dict):
+        return None
+    dp = rc.get('doubled_pass') or (rc.get('search') or {}).get('doubled_pass')
+    if not isinstance(dp, dict):
+        return None
+    rec = rc.get('record') if isinstance(rc.get('record'), dict) else {}
+    row = rec.get('doubled_pass_row') if isinstance(rec.get('doubled_pass_row'), dict) else None
+    e = dp.get('estimate') if isinstance(dp.get('estimate'), dict) else {}
+    src = row or e
+    h0 = src.get('gauge_per_sheet_entry_m') or dp.get('entry_thickness_m')
+    h1 = src.get('gauge_per_sheet_exit_m') or dp.get('exit_thickness_m')
+    s0, s1 = src.get('strip_entry_thickness_m'), src.get('strip_exit_thickness_m')
+    fpw = src.get('force_per_width_n_m')
+    slip = src.get('forward_slip_fraction')
+    red, red_from = dp.get('doubled_reduction'), dp.get('doubled_reduction_from') or ''
+    if _isnum(red):
+        how = (f'the value you entered, {_pct(red)} %' if red_from.startswith('entered')
+               else REDUCTION_RULE_WORDS)
+        before = (f'The gauge before doubling, {_um_q(h0)}, is the product gauge {_um_q(h1)} per '
+                  f'sheet at a reduction of {_pct(red)} % of the doubled pass: {how}.')
+        used = 'entered' if red_from.startswith('entered') else 'rule'
+    elif _isnum(h0):
+        before = (f'The gauge before doubling, {_um_q(h0)}, is the entry gauge of the doubled '
+                  'pass of your route.')
+        used = 'route'
+    else:
+        before = thin_plain(dp.get('sentence') or '')
+        used = None
+    gauges = ''
+    if _isnum(h0) and _isnum(h1):
+        gauges = (f'2 × {_um_words(h0 * 1e6)} → 2 × {_um_words(h1 * 1e6)} µm per sheet'
+                  + (f' (one strip of {_um_words(s0 * 1e6)} → {_um_words(s1 * 1e6)} µm)'
+                     if _isnum(s0) and _isnum(s1) else ''))
+    if _isnum(fpw):
+        est = (f'estimate {_kn_mm(fpw)} roll force per width'
+               + (f', forward slip {js_sig(slip, 2)} (estimate)' if _isnum(slip) else '')
+               + (f', {cw}' if (cw := credibility_words(e.get('bite_credibility'), fpw,
+                                                        e.get('not_used'))) else ''))
+    elif e.get('status') == 'FAILED':
+        est = 'no estimate: ' + thin_plain(str(e.get('error') or '').split(': ', 1)[-1])
+    elif e.get('sentence'):
+        est = 'no estimate: ' + thin_plain(e['sentence'])
+    else:
+        est = 'no estimate: the gauge before doubling is not known'
+    return {'title': RECIPE_DOUBLED_TITLE, 'pass_id': pass_id(src.get('label')),
+            'gauges': gauges, 'line': (gauges + ': ' if gauges else '') + est + '.',
+            'before': before, 'reduction_from': used, 'tip': DOUBLED_ESTIMATE_TIP,
+            'num': _numd(gauge_per_sheet_entry=h0 if _isnum(h0) else None,
+                         gauge_per_sheet_exit=h1 if _isnum(h1) else None,
+                         strip_entry=s0 if _isnum(s0) else None,
+                         strip_exit=s1 if _isnum(s1) else None, unit='m',
+                         force_per_width=fpw if _isnum(fpw) else None,
+                         forward_slip=slip if _isnum(slip) else None,
+                         doubled_reduction=red if _isnum(red) else None)}
+
+
+def pinhole_lines(result):
+    """The pinhole rule of a result (``recipe_checks.pinholes``) in the lines the recipe shows
+    beside a proposal: each standard and grade without a number ("by agreement", SPEC29
+    package 2) said as such, and the context block marked "Context, not used by the rule"
+    (SPEC29 package 14). None where there is nothing of either."""
+    rc = result.get('recipe_checks') if isinstance(result, dict) else None
+    ph = (rc or {}).get('pinholes') if isinstance(rc, dict) else None
+    if not isinstance(ph, dict):
+        return None
+    lines = []
+    gauge = ph.get('final_gauge_m')
+    for st in ph.get('standards') or []:
+        rows = st.get('rows') or []
+        agreed = [r for r in rows if r.get('status') == rrules.BY_AGREEMENT]
+        # one line per standard when every grade of it is by agreement (the owner's rule: one
+        # short line where several marks say the same)
+        groups = [agreed] if agreed and len(agreed) == len(rows) else [[r] for r in agreed]
+        for grp in groups:
+            r = grp[0]
+            g = ('every grade' if len(grp) > 1 or len(rows) == 1 and len(grp) == 1 and
+                 r.get('grade') is None else GRADE_WORDS.get(r.get('grade'), 'every grade'))
+            lines.append(f'{r.get("standard") or st.get("standard")}, {g}: no number at '
+                         f'{_um_q(gauge)} (band {(r.get("band") or {}).get("label", "")}); '
+                         'the pinhole count is by agreement between supplier and customer. '
+                         'No limit is assumed.')
+    ctx = ph.get('context') if isinstance(ph.get('context'), dict) else None
+    items = [thin_plain(x.get('text') or '') for x in (ctx or {}).get('items') or []
+             if isinstance(x, dict) and x.get('text')]
+    items = [re.sub(r'\s*Context only, not used by the rule\.\s*$', '', t) for t in items]
+    if not lines and not items:
+        return None
+    return {'lines': lines,
+            'context': {'title': PINHOLE_CONTEXT_TITLE, 'items': items} if items else None}
+
+
 def recipe_view(result):
     """The card "The proposed passes" of a set-up result with "Propose passes for me": one
     sentence (the count and what bound it), the chart (from ``recipe_chart``), how to read it,
@@ -11401,15 +13733,20 @@ def recipe_view(result):
         json.dumps(out, allow_nan=False)
         return out
     cmp_ = rc.get('comparison') if isinstance(rc.get('comparison'), dict) else {}
-    out.update(proposed=True, sentence=_rc_sentence(rc), chart=recipe_chart(result),
+    out.update(proposed=True, sentence=_rc_sentence(rc),
+               chart=recipe_chart_description(recipe_chart(result)),
                more=[rc_plain(t) for t in (search.get('sentences') or [])[1:] if t],
                doubled=rc_plain((rc.get('doubled_pass') or search.get('doubled_pass')
                                  or {}).get('sentence') or ''),
                comparison=[rc_plain(t) for t in (cmp_.get('sentences') or [])
                            if t and not cmp_.get('not_supplied')],
-               details={'tiers': _rc_tiers_rows(search), 'binds': _rc_binds_rows(search),
+               details={'tiers': _rc_tiers_rows(search),
+                        'binds': _rc_binds_rows(search, _proposed_ids(rc)),
                         'windows': _rc_windows(search), 'friction': _rc_friction(search)},
-               check=[rc_plain(t) for t in rc.get('sentences') or [] if t])
+               check=[rc_plain(t) for t in rc.get('sentences') or [] if t],
+               # SPEC29 package 18 (added keys): the doubled pass after the proposal, the
+               # pinhole lines (by agreement; the context the rule does not use)
+               doubled_row=recipe_doubled_row(rc), pinholes=pinhole_lines(result))
     json.dumps(out, allow_nan=False)
     return out
 
@@ -11479,6 +13816,56 @@ def _rc_plant(c):
     return _rc_plant_tidy(_rc_plant_raw(c))
 
 
+def _rc_values(c, fam):
+    """SPEC28 package 8: the numbers of a cell's lines (``_rc_lines``), one per friction end
+    or one for the cell: the number the line shows, or its smallest and largest where it shows a
+    span ('0.3 to 35.8 m/s'), in the record's unit."""
+    if c.get('status') != 'COMPUTED':
+        return []
+    part = rrec.FAMILY_PART.get(fam) if fam else None
+    unit = rrec.UNIT_OF.get(part, c.get('unit')) if part else c.get('unit')
+    items = ([(breport.RC_END_SHORT.get(e, e.replace('_', ' ')), x)
+              for e, x in breport._rc_items(c['by_end'], breport.RC_END_SHORT)]
+             if c.get('by_end') else [('', c)])
+    out = []
+    for end, x in items:
+        nums = [] if x.get('status') == 'REFUSED' else [
+            v for v in breport._rc_glance_nums(x, part) if _isnum(v)]
+        if not nums:
+            continue
+        lo, hi = min(nums), max(nums)
+        v = {'end': end, 'unit': unit or None}
+        if lo != hi:
+            v['range'] = [lo, hi]           # T3: "outside the window" needs both ends
+        else:
+            v['value'] = lo
+        out.append(r6(v))
+    return out
+
+
+def _rc_plant_num(c):
+    """SPEC28 package 8: your value set beside a cell (the first of your values with a number)
+    and the window it is judged against, where the record has them: the highest lower end and
+    the lowest upper end of its limits, in the record's unit."""
+    p = next((x for x in c.get('plant') or [] if _isnum(x.get('value'))), None)
+    if p is None:
+        return {}
+    lo, hi = [], []
+    for lim in (p.get('window') or {}).get('limits') or []:
+        v = lim.get('limit')
+        if lim.get('kind') == 'window' and isinstance(v, list) and len(v) == 2:
+            lo.append(v[0])
+            hi.append(v[1])
+        elif lim.get('kind') == 'minimum' and _isnum(v):
+            lo.append(v)
+        elif lim.get('kind') == 'maximum' and _isnum(v):
+            hi.append(v)
+    return r6({k: v for k, v in {
+        'plant_value': p['value'], 'plant_unit': p.get('unit') or None,
+        'window_lo': max(lo) if lo else None, 'window_hi': min(hi) if hi else None}.items()
+        if v is not None})
+
+
 def _rc_cell(c, fam=None):
     st = c.get('status')
     kind = RECIPE_CELL_KIND.get(st, 'not_assessed')
@@ -11488,6 +13875,8 @@ def _rc_cell(c, fam=None):
         cell['lines'] = [{'end': '', 'text': rrec.STATUS_WORDS.get(st, 'not computed')}]
     else:
         cell['lines'] = [dict(x, text=rc_plain(x['text'])) for x in _rc_lines(c, fam)]
+    cell['values'] = _rc_values(c, fam)
+    cell.update(_rc_plant_num(c))
     return cell
 
 
@@ -11526,9 +13915,10 @@ def recipe_states_view(result):
             cs = got.get(s) or []
             if s not in fam_states:
                 row['cells'][s] = {'kind': 'na', 'lines': [{'end': '', 'text': 'not applicable'}],
-                                   'tip': '', 'plant': []}
+                                   'tip': '', 'plant': [], 'values': []}
             elif not cs:
-                row['cells'][s] = {'kind': 'blank', 'lines': [], 'tip': '', 'plant': []}
+                row['cells'][s] = {'kind': 'blank', 'lines': [], 'tip': '', 'plant': [],
+                                   'values': []}
             elif len(cs) == 1:
                 row['cells'][s] = _rc_cell(cs[0], fam)
             else:
@@ -11539,10 +13929,19 @@ def recipe_states_view(result):
                         ' of the state', '').replace('at the ', '')
                     lines += [{'end': (pt + (', ' + y['end'] if y['end'] else '')).strip(', '),
                                'text': y['text']} for y in x['lines']]
+                vals = []
+                for c, x in zip(cs, parts):
+                    pt = breport.RC_POINT_WORDS.get(c.get('point'), '').replace(
+                        ' of the state', '').replace('at the ', '')
+                    vals += [dict(v, end=(pt + (', ' + v['end'] if v['end'] else '')).strip(', '))
+                             for v in x['values']]
                 row['cells'][s] = {'kind': 'computed' if any(
                     x['kind'] == 'computed' for x in parts) else parts[0]['kind'],
                     'lines': lines, 'tip': ' '.join(x['tip'] for x in parts if x['tip']),
-                    'plant': _rc_plant_tidy([p for c in cs for p in _rc_plant_raw(c)])}
+                    'plant': _rc_plant_tidy([p for c in cs for p in _rc_plant_raw(c)]),
+                    'values': vals}
+                row['cells'][s].update(next((_rc_plant_num(c) for c in cs
+                                             if _rc_plant_num(c)), {}))
         rows.append(row)
     # the same cells per state (the phone's stacked blocks): only the families with a value or
     # a mark in that state
@@ -11569,11 +13968,17 @@ def recipe_states_view(result):
                          for e, w in breport._rc_items(ends, breport.RC_END_SHORT))
     cmp_ = rc.get('comparison') if isinstance(rc.get('comparison'), dict) else {}
     out = {'available': True, 'title': RECIPE_STATES_TITLE, 'label': lab,
+           'pass_id': pass_id(lab),
            'pass_name': st.get('pass_name') or lab, 'how_to_read': RECIPE_STATES_HOW,
            'columns': cols, 'rows': rows, 'blocks': blocks, 'lists': lists, 'counts': counts,
            'ends_key': (f'Where a value rests on friction it is given per friction end: '
                         f'{ends_key}. Each end is one of the tool\'s assumptions, not a bound.'
                         if ends_key else ''),
+           # SPEC28 package 9 (T3, the friction-end switch; revision 3): the friction ends a
+           # cell's lines are named by (a line's ``end`` is one of these ``end`` words; other
+           # line names are points of a state, such as "start" and "end")
+           'friction_ends': [{'id': e, 'end': breport.RC_END_SHORT.get(e, e), 'words': w}
+                             for e, w in breport._rc_items(ends, breport.RC_END_SHORT)],
            'plant_entered': bool(cmp_) and not cmp_.get('not_supplied'),
            'comparison': [rc_plain(t) for t in (cmp_.get('sentences') or [])
                           if t and not cmp_.get('not_supplied')],
@@ -11846,6 +14251,8 @@ def trust_notes(flags_plain):
     for n in notes:
         n['action'] = bool(n['described']) and needs_action(n['what_to_do'])
         n['rank'] = note_rank(n)
+        n['asks_for_input'] = n['action']             # SPEC28 package 8: the filter "asks for
+                                                      # something" (the fold line's count)
     ranked = sorted(notes, key=lambda n: n['rank'])            # stable: the result's order kept
     act = [n for n in ranked if n['action']]
     shown = act[:NOTES_SHOWN_MAX]
@@ -12139,13 +14546,69 @@ SETUP_STANDING = (
 )
 
 
+# SPEC29 package 18 (package 17 of the engine): the reference bands of the entered spray
+# coefficient, each on its own basis, the basis of the entered value first
+SPRAY_BANDS_TITLE = 'Your spray cooling strength against published values'
+SPRAY_BAND_KIND = {bthermal.SPRAY_BAND_INSIDE: 'within', bthermal.SPRAY_BAND_BELOW: 'outside',
+                   bthermal.SPRAY_BAND_ABOVE: 'outside',
+                   bthermal.SPRAY_BAND_OTHER_LENGTH: 'no_comparison',
+                   bthermal.SPRAY_BAND_NEEDS_ARC: 'no_comparison'}
+
+
+def _kw_m2k(x):
+    return f'{js_sig(x / 1e3, 3)} kW/m²K'
+
+
+def spray_bands_view(result):
+    """``thermal_check.inputs[spray].plausibility_band`` for the page: the basis of the entered
+    coefficient first, then each band with its basis, its range and its position in the
+    engine's words ("not compared: ..." where it says so), and the line that it is a reference,
+    not a check of the mill. None without it."""
+    tc = result.get('thermal_check') if isinstance(result, dict) else None
+    sp = next((f for f in (tc or {}).get('inputs') or [] if isinstance(f, dict)
+               and f.get('item') == 'spray_heat_transfer_coefficient'), None) \
+        if isinstance(tc, dict) else None
+    pb = (sp or {}).get('plausibility_band')
+    if not isinstance(pb, dict) or not pb.get('bands'):
+        return None
+    bands = []
+    for b in pb['bands']:
+        lo, hi = (b.get('range_w_m2k') or [None, None])[:2]
+        pos = b.get('position')
+        bands.append({'id': b.get('id'), 'basis': thin_plain(b.get('basis') or ''),
+                      'range': (f'{js_sig(lo / 1e3, 3)} to {_kw_m2k(hi)}'
+                                if _isnum(lo) and _isnum(hi) else ''),
+                      'position': bthermal.SPRAY_BAND_WORDS.get(pos, 'not compared'),
+                      'kind': SPRAY_BAND_KIND.get(pos, 'no_comparison'),
+                      'text': thin_plain(b.get('sentence') or ''),
+                      'num': _numd(low=lo, high=hi, unit='W/(m2 K)',
+                                   value=b.get('value_w_m2k'))})
+    value = sp.get('value')
+    first = bands[0] if bands else None
+    def part(b):
+        basis = ('as ' if b['basis'].startswith('a ') else '') + b['basis']
+        if b['position'].startswith('not compared: '):
+            return f'not compared {basis} ({b["position"][len("not compared: "):]})'
+        return f'{b["position"]} {basis}'
+    line = ((f'Your {_kw_m2k(value)}: ' if _isnum(value) else '')
+            + '; '.join(part(b) for b in bands) + '.')
+    return {'title': SPRAY_BANDS_TITLE,
+            'basis': thin_plain(pb.get('entered_basis_sentence') or ''),
+            'line': line[:1].upper() + line[1:] if not _isnum(value) else line,
+            'bands': bands, 'note': thin_plain(pb.get('not_a_calibration') or ''),
+            'kind': ('outside' if any(b['kind'] == 'outside' for b in bands) else
+                     first['kind'] if first else 'no_comparison'),
+            'num': _numd(value=value if _isnum(value) else None, unit='W/(m2 K)')}
+
+
 def setup_summary(result, case=None):
     """The plain summary of a set-up run (the set-up path, ``result['path'] == 'setup'``): the
     set-up views, the flags in plain words and the standing statements; no shortlist (the
     set-up path does not score causes)."""
     case = case if case is not None else result['inputs']
     sv = _rename_proposed(setup_view(result), result)
-    out = {'schema': SCHEMA, 'status': result['status'], 'way_in': 'setup',
+    out = {'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
+           'way_in': 'setup',
            'status_words': SETUP_STATEMENT, 'case_name': result.get('case_name'),
            'synthetic': result.get('synthetic'),
            'headline': {'text': sv.get('headline', {}).get('text') or
@@ -12158,6 +14621,8 @@ def setup_summary(result, case=None):
                                                 result),
            'flags_plain': _flags_plain(result),
            'notes_screen': trust_notes(_flags_plain(result)),
+           # SPEC29 package 18: the spray coefficient's reference bands (None without them)
+           'spray_bands': spray_bands_view(result),
            'limitations': list(SETUP_STANDING),
            'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
                                                              'exit_thickness_m', 'width_m',
@@ -12213,7 +14678,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         checks.append({'text': screen_signs(words(line)), 'questions': qs, 'mapped': bool(qs),
                        'answered': check_answered(case, origins, qs)})
     out = {
-        'schema': SCHEMA, 'status': result['status'],
+        'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
         'status_words': 'Screening result from a model that has not been compared with plant '
                         'data. It gives a shortlist of causes that fit what you entered, not a '
                         'finding.',
@@ -12257,6 +14722,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'mill_limits_view': _mill_limits_view(result),
         'roll_stack_view': _roll_stack_view(result),
         'recipe_view': _recipe_view(result),
+        # SPEC29 package 18: the spray coefficient's reference bands (None without them)
+        'spray_bands': spray_bands_view(result),
         'not_assessable': _not_assessable(result, causes),
         'roll_gap_failed': bool(result.get('bite_error')),
         'limitations': list(STANDING_LIMITATIONS),
@@ -12272,6 +14739,11 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     codes.update({k: v for k, v in pc.items() if k not in codes})
     for k in PASS_VIEWS:
         out[k] = _rename_passes(out[k], names, codes)
+    # SPEC28 package 8: the pass views' charts, from the passes as named on the screen; beside
+    # the views (every number of a view is a number of the result; a chart's are in its axes'
+    # units)
+    out['pass_view_charts'] = {'gauge': gauge_charts(out['gauge_view']),
+                               'temperature': temperature_chart(out['temperature_view'])}
     out['addon_cards'], out['addon_more'] = _cards_and_more(out, result, case)
     try:
         status = addon_status(case if case is not None else result['inputs'])

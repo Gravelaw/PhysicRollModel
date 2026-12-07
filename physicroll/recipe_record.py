@@ -2193,6 +2193,24 @@ def record_sentences(passes, states, ac):
     return out
 
 
+def doubled_row(dp):
+    """The row of the doubled pass after the proposal (SPEC29 package 12): the gauges per sheet
+    and as one strip, the estimate's force, slip and model, the floor, the sentence."""
+    e = dp['estimate']
+    return {'label': e.get('label'), 'after_the_proposal': True, 'status': e.get('status'),
+            'flag': e.get('flag'),
+            'gauge_per_sheet_entry_m': e.get('gauge_per_sheet_entry_m'),
+            'gauge_per_sheet_exit_m': e.get('gauge_per_sheet_exit_m'),
+            'strip_entry_thickness_m': e.get('strip_entry_thickness_m'),
+            'strip_exit_thickness_m': e.get('strip_exit_thickness_m'),
+            'force_per_width_n_m': e.get('force_per_width_n_m'),
+            'forward_slip_fraction': e.get('forward_slip_fraction'),
+            'model': e.get('model'), 'floor_level': (e.get('floor') or {}).get('level'),
+            'gauge_before_doubling_from': dp.get('gauge_before_doubling_from')
+            or 'the entry gauge of the doubled pass of your route',
+            'sentence': e.get('sentence') or e.get('error')}
+
+
 def add_to_block(block, case, result, checked, out_passes, along_coil, ctx=None):
     """Add ``passes``, ``states`` and ``record`` to the recipe block (in place); an error is
     their FAILED status, the block stands (L6)."""
@@ -2205,6 +2223,12 @@ def add_to_block(block, case, result, checked, out_passes, along_coil, ctx=None)
     try:
         passes, states, rec = record(case, result or {}, checked, out_passes, along_coil, rc,
                                      search, ctx)
+        dp = block.get('doubled_pass')
+        if isinstance(rec, dict) and isinstance(dp, dict) and isinstance(dp.get('estimate'),
+                                                                         dict):
+            # SPEC29 package 12 (added key): the doubled pass as a row after the proposal, an
+            # estimate; no count or status of the record reads it
+            rec['doubled_pass_row'] = doubled_row(dp)
         out = {'passes': passes, 'states': states, 'record': rec}
         json.dumps(out, allow_nan=False)
     except bproc.SECTION_ERRORS as exc:

@@ -134,7 +134,8 @@ class ValidationTest(unittest.TestCase):
         self.check(dict(base, mode='guess'), 'mode must be one of')
         # a zero gauge is refused (L1), and so is a product gauge not below the stock
         self.check(dict(base, stock_thickness_m=0), 'stock_thickness_m must be in (0, 0.01]')
-        self.check(dict(base, final_thickness_m=0), 'final_thickness_m must be in (8e-06')
+        # SPEC29 package 2: the product gauge from the lowest floor of any kind (4.0 µm per sheet)
+        self.check(dict(base, final_thickness_m=0), 'final_thickness_m must be in [4e-06, 0.01)')
         self.check(dict(base, transfer_thickness_m=[0.0]), 'transfer_thickness_m[0] must be')
         self.check(dict(base, stock_thickness_m=20e-6, final_thickness_m=20e-6),
                    'final_thickness_m must be below stock_thickness_m')
@@ -178,7 +179,12 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual((rc['reel_range'], rc['split'], rc['blocking'], rc['states_for']),
                          ('move_tension', 'equal_reductions_else_margin', [], 'last'))
         self.assertEqual(rc['transfer_thickness_m'], [])
-        self.assertEqual(tuple(rc), rs.KEYS)
+        # SPEC29 package 12: doubled_reduction is kept only when entered (SPEC29 R3: "a new
+        # case input is added to the validated case only when the case enters it")
+        self.assertEqual(tuple(rc), tuple(k for k in rs.KEYS if k != 'doubled_reduction'))
+        case['setup_check']['recipe'] = {'provenance': 't', 'doubled_reduction': 0.4}
+        self.assertEqual(bd.validate_case(case)['setup_check']['recipe']['doubled_reduction'],
+                         0.4)
 
     def test_block_without_the_input_and_in_check_entered_mode(self):
         eff, checked = effective(self.case)

@@ -702,10 +702,11 @@ class Package5ChartTest(unittest.TestCase):
         # the worked example's times (s): four points in the first 100 s, four in the last 70
         times = [0.0, 40.0, 60.0, 79.4, 109.4, 169.4, 259.4, 379.4, 559.4, 919.4, 4025.2,
                  4044.6, 4074.6, 4094.6]
-        code = js_function('crowdWindows') + (
-            'console.log(JSON.stringify([crowdWindows(%s, 4094.6, 650), '
-            'crowdWindows([0, 1000, 2000, 3000], 3000, 650)]));' % json.dumps(times))
-        wins, none = run_js(code)
+        # SPEC28 package 10: the crowded start and end are found in Python now (the crown chart's
+        # zoom presets, the same window at every size), by the same rule
+        from physicroll import band_plain as bpl
+        wins = [list(w) for w in bpl.crowd_windows(times, 4094.6, 650)]
+        none = bpl.crowd_windows([0, 1000, 2000, 3000], 3000, 650)
         self.assertEqual(none, [])
         self.assertEqual([w[2] for w in wins], ['start', 'end'])
         start, end = wins

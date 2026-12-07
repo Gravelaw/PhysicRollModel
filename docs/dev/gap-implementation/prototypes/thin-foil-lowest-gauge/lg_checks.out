@@ -1,0 +1,1242 @@
+lg_checks.out: output of lg_checks.py of 2026-12-06, made in five calls on one machine (sections: commit formulas mattress | halfspace | doubled bounds | bounds2 | film). MODEL OUTPUT and formula evaluations for the stated inputs; nothing here was measured on a mill.
+
+lg_checks.py: sections commit formulas mattress
+
+== commit
+  repository commit: 2bdecc331c602e60f47129ef4582793c927201c2
+  uncommitted changes under physicroll/ or scenarios/: none
+  guards read from the code: chatter.BITE_MIN_EXIT_THICKNESS_M = 8e-06 m, chatter.HITCHCOCK_MIN_EXIT_THICKNESS_M = 2e-05 m, chatter.BITE_MAX_REDUCTION = 0.65, foil_bite.EXTENDED_GAUGE_M = 2e-05 m
+  scenario scenarios/band_diagnosis_battery_foil.json pass: R 0.135 m, friction 0.03, width 1.20 m
+
+== formulas: published minimum-gauge formulas evaluated for a small steel work roll (NOT tool results; the formulas are the sources', the evaluation is this script's)
+  Stone as printed in a 2020 review: h_min = 3.58 mu D (1.15 s - t) / E, D = roll diameter,
+  s = yield strength, t = tension (mean of 38 and 42 MPa = 40 MPa here), E = 210 GPa.
+  "0.78 form": the same with 0.78 in place of 3.58 (a 2017 paper as the review prints it).
+  Fleck et al. 1992 eq. 29 as the guide 10.2 prints it: entry gauge below which the no-slip
+  zone appears, h_0c = 12 R r^0.5 mu^1.24 (Y_s / E*)^0.76, Y_s = plane-strain strength,
+  E* = E / (1 - nu^2); evaluated at r = 0.5. This is a regime boundary, not a minimum gauge.
+  columns: R, flow stress, friction -> Stone, 0.78 form, eq. 29 boundary (all um)
+  R 0.100 m, Y 150 MPa, mu 0.01: Stone   4.52 um; 0.78 form  0.98 um; eq. 29 boundary (entry gauge)  11.9 um
+  R 0.100 m, Y 150 MPa, mu 0.02: Stone   9.04 um; 0.78 form  1.97 um; eq. 29 boundary (entry gauge)  28.0 um
+  R 0.100 m, Y 150 MPa, mu 0.03: Stone  13.55 um; 0.78 form  2.95 um; eq. 29 boundary (entry gauge)  46.3 um
+  R 0.100 m, Y 150 MPa, mu 0.05: Stone  22.59 um; 0.78 form  4.92 um; eq. 29 boundary (entry gauge)  87.2 um
+  R 0.100 m, Y 185 MPa, mu 0.01: Stone   5.89 um; 0.78 form  1.28 um; eq. 29 boundary (entry gauge)  13.9 um
+  R 0.100 m, Y 185 MPa, mu 0.02: Stone  11.78 um; 0.78 form  2.57 um; eq. 29 boundary (entry gauge)  32.8 um
+  R 0.100 m, Y 185 MPa, mu 0.03: Stone  17.67 um; 0.78 form  3.85 um; eq. 29 boundary (entry gauge)  54.3 um
+  R 0.100 m, Y 185 MPa, mu 0.05: Stone  29.45 um; 0.78 form  6.42 um; eq. 29 boundary (entry gauge) 102.3 um
+  R 0.100 m, Y 250 MPa, mu 0.01: Stone   8.44 um; 0.78 form  1.84 um; eq. 29 boundary (entry gauge)  17.5 um
+  R 0.100 m, Y 250 MPa, mu 0.02: Stone  16.88 um; 0.78 form  3.68 um; eq. 29 boundary (entry gauge)  41.3 um
+  R 0.100 m, Y 250 MPa, mu 0.03: Stone  25.32 um; 0.78 form  5.52 um; eq. 29 boundary (entry gauge)  68.3 um
+  R 0.100 m, Y 250 MPa, mu 0.05: Stone  42.19 um; 0.78 form  9.19 um; eq. 29 boundary (entry gauge) 128.6 um
+  R 0.120 m, Y 150 MPa, mu 0.01: Stone   5.42 um; 0.78 form  1.18 um; eq. 29 boundary (entry gauge)  14.2 um
+  R 0.120 m, Y 150 MPa, mu 0.02: Stone  10.84 um; 0.78 form  2.36 um; eq. 29 boundary (entry gauge)  33.6 um
+  R 0.120 m, Y 150 MPa, mu 0.03: Stone  16.26 um; 0.78 form  3.54 um; eq. 29 boundary (entry gauge)  55.6 um
+  R 0.120 m, Y 150 MPa, mu 0.05: Stone  27.11 um; 0.78 form  5.91 um; eq. 29 boundary (entry gauge) 104.7 um
+  R 0.120 m, Y 185 MPa, mu 0.01: Stone   7.07 um; 0.78 form  1.54 um; eq. 29 boundary (entry gauge)  16.7 um
+  R 0.120 m, Y 185 MPa, mu 0.02: Stone  14.14 um; 0.78 form  3.08 um; eq. 29 boundary (entry gauge)  39.4 um
+  R 0.120 m, Y 185 MPa, mu 0.03: Stone  21.20 um; 0.78 form  4.62 um; eq. 29 boundary (entry gauge)  65.2 um
+  R 0.120 m, Y 185 MPa, mu 0.05: Stone  35.34 um; 0.78 form  7.70 um; eq. 29 boundary (entry gauge) 122.8 um
+  R 0.120 m, Y 250 MPa, mu 0.01: Stone  10.13 um; 0.78 form  2.21 um; eq. 29 boundary (entry gauge)  21.0 um
+  R 0.120 m, Y 250 MPa, mu 0.02: Stone  20.25 um; 0.78 form  4.41 um; eq. 29 boundary (entry gauge)  49.5 um
+  R 0.120 m, Y 250 MPa, mu 0.03: Stone  30.38 um; 0.78 form  6.62 um; eq. 29 boundary (entry gauge)  81.9 um
+  R 0.120 m, Y 250 MPa, mu 0.05: Stone  50.63 um; 0.78 form 11.03 um; eq. 29 boundary (entry gauge) 154.3 um
+  R 0.135 m, Y 150 MPa, mu 0.01: Stone   6.10 um; 0.78 form  1.33 um; eq. 29 boundary (entry gauge)  16.0 um
+  R 0.135 m, Y 150 MPa, mu 0.02: Stone  12.20 um; 0.78 form  2.66 um; eq. 29 boundary (entry gauge)  37.8 um
+  R 0.135 m, Y 150 MPa, mu 0.03: Stone  18.30 um; 0.78 form  3.99 um; eq. 29 boundary (entry gauge)  62.5 um
+  R 0.135 m, Y 150 MPa, mu 0.05: Stone  30.49 um; 0.78 form  6.64 um; eq. 29 boundary (entry gauge) 117.8 um
+  R 0.135 m, Y 185 MPa, mu 0.01: Stone   7.95 um; 0.78 form  1.73 um; eq. 29 boundary (entry gauge)  18.8 um
+  R 0.135 m, Y 185 MPa, mu 0.02: Stone  15.90 um; 0.78 form  3.46 um; eq. 29 boundary (entry gauge)  44.3 um
+  R 0.135 m, Y 185 MPa, mu 0.03: Stone  23.85 um; 0.78 form  5.20 um; eq. 29 boundary (entry gauge)  73.3 um
+  R 0.135 m, Y 185 MPa, mu 0.05: Stone  39.76 um; 0.78 form  8.66 um; eq. 29 boundary (entry gauge) 138.1 um
+  R 0.135 m, Y 250 MPa, mu 0.01: Stone  11.39 um; 0.78 form  2.48 um; eq. 29 boundary (entry gauge)  23.6 um
+  R 0.135 m, Y 250 MPa, mu 0.02: Stone  22.78 um; 0.78 form  4.96 um; eq. 29 boundary (entry gauge)  55.7 um
+  R 0.135 m, Y 250 MPa, mu 0.03: Stone  34.18 um; 0.78 form  7.45 um; eq. 29 boundary (entry gauge)  92.2 um
+  R 0.135 m, Y 250 MPa, mu 0.05: Stone  56.96 um; 0.78 form 12.41 um; eq. 29 boundary (entry gauge) 173.6 um
+  R 0.150 m, Y 150 MPa, mu 0.01: Stone   6.78 um; 0.78 form  1.48 um; eq. 29 boundary (entry gauge)  17.8 um
+  R 0.150 m, Y 150 MPa, mu 0.02: Stone  13.55 um; 0.78 form  2.95 um; eq. 29 boundary (entry gauge)  42.0 um
+  R 0.150 m, Y 150 MPa, mu 0.03: Stone  20.33 um; 0.78 form  4.43 um; eq. 29 boundary (entry gauge)  69.5 um
+  R 0.150 m, Y 150 MPa, mu 0.05: Stone  33.88 um; 0.78 form  7.38 um; eq. 29 boundary (entry gauge) 130.8 um
+  R 0.150 m, Y 185 MPa, mu 0.01: Stone   8.83 um; 0.78 form  1.92 um; eq. 29 boundary (entry gauge)  20.9 um
+  R 0.150 m, Y 185 MPa, mu 0.02: Stone  17.67 um; 0.78 form  3.85 um; eq. 29 boundary (entry gauge)  49.3 um
+  R 0.150 m, Y 185 MPa, mu 0.03: Stone  26.50 um; 0.78 form  5.77 um; eq. 29 boundary (entry gauge)  81.5 um
+  R 0.150 m, Y 185 MPa, mu 0.05: Stone  44.17 um; 0.78 form  9.62 um; eq. 29 boundary (entry gauge) 153.5 um
+  R 0.150 m, Y 250 MPa, mu 0.01: Stone  12.66 um; 0.78 form  2.76 um; eq. 29 boundary (entry gauge)  26.2 um
+  R 0.150 m, Y 250 MPa, mu 0.02: Stone  25.32 um; 0.78 form  5.52 um; eq. 29 boundary (entry gauge)  61.9 um
+  R 0.150 m, Y 250 MPa, mu 0.03: Stone  37.97 um; 0.78 form  8.27 um; eq. 29 boundary (entry gauge) 102.4 um
+  R 0.150 m, Y 250 MPa, mu 0.05: Stone  63.29 um; 0.78 form 13.79 um; eq. 29 boundary (entry gauge) 192.9 um
+  reading for a pack: a doubled pack of two sheets of gauge h is, as one strip, a strip of
+  gauge 2h. So a formula value H for the strip means H/2 per sheet for the pack:
+  0.78 form, R 0.100 m, Y 150 MPa: mu 0.02: single 1.97 um, per sheet doubled 0.98 um; mu 0.03: single 2.95 um, per sheet doubled 1.48 um; mu 0.05: single 4.92 um, per sheet doubled 2.46 um
+  0.78 form, R 0.100 m, Y 185 MPa: mu 0.02: single 2.57 um, per sheet doubled 1.28 um; mu 0.03: single 3.85 um, per sheet doubled 1.92 um; mu 0.05: single 6.42 um, per sheet doubled 3.21 um
+  0.78 form, R 0.135 m, Y 150 MPa: mu 0.02: single 2.66 um, per sheet doubled 1.33 um; mu 0.03: single 3.99 um, per sheet doubled 1.99 um; mu 0.05: single 6.64 um, per sheet doubled 3.32 um
+  0.78 form, R 0.135 m, Y 185 MPa: mu 0.02: single 3.46 um, per sheet doubled 1.73 um; mu 0.03: single 5.20 um, per sheet doubled 2.60 um; mu 0.05: single 8.66 um, per sheet doubled 4.33 um
+  0.78 form, R 0.150 m, Y 150 MPa: mu 0.02: single 2.95 um, per sheet doubled 1.48 um; mu 0.03: single 4.43 um, per sheet doubled 2.21 um; mu 0.05: single 7.38 um, per sheet doubled 3.69 um
+  0.78 form, R 0.150 m, Y 185 MPa: mu 0.02: single 3.85 um, per sheet doubled 1.92 um; mu 0.03: single 5.77 um, per sheet doubled 2.89 um; mu 0.05: single 9.62 um, per sheet doubled 4.81 um
+  mass and length: 2.70 g/cm3
+     1.0 um: 2.70 g/m2, 309 km per tonne at 1.2 m width
+     2.0 um: 5.40 g/m2, 154 km per tonne at 1.2 m width
+     3.0 um: 8.10 g/m2, 103 km per tonne at 1.2 m width
+     4.0 um: 10.80 g/m2, 77 km per tonne at 1.2 m width
+     4.5 um: 12.15 g/m2, 69 km per tonne at 1.2 m width
+     5.0 um: 13.50 g/m2, 62 km per tonne at 1.2 m width
+     6.0 um: 16.20 g/m2, 51 km per tonne at 1.2 m width
+     7.0 um: 18.90 g/m2, 44 km per tonne at 1.2 m width
+     8.0 um: 21.60 g/m2, 39 km per tonne at 1.2 m width
+
+== mattress: PROBE of the default foil model, guard lowered to 0.5 um in this process only. Single sheet, R 0.135 m, Y 185 MPa, 38/42 MPa
+  red 30 %, mu 0.01, exit 20.0 um: 0.31 kN/mm, slip 0.03, conventional, flat 0 %, peak 1.3 x Ys
+  red 30 %, mu 0.01, exit 18.0 um: 0.30 kN/mm, slip 0.03, conventional, flat 0 %, peak 1.4 x Ys
+  red 30 %, mu 0.01, exit 16.0 um: 0.30 kN/mm, slip 0.04, conventional, flat 0 %, peak 1.5 x Ys
+  red 30 %, mu 0.01, exit 14.0 um: 0.30 kN/mm, slip 0.05, foil, flat 1 %, peak 1.6 x Ys
+  red 30 %, mu 0.01, exit 13.0 um: 0.31 kN/mm, slip 0.05, foil, flat 3 %, peak 1.7 x Ys
+  red 30 %, mu 0.01, exit 12.0 um: 0.31 kN/mm, slip 0.06, foil, flat 4 %, peak 1.8 x Ys
+  red 30 %, mu 0.01, exit 11.0 um: 0.32 kN/mm, slip 0.07, foil, flat 7 %, peak 1.9 x Ys
+  red 30 %, mu 0.01, exit 10.0 um: 0.33 kN/mm, slip 0.08, foil, flat 10 %, peak 2.0 x Ys
+  red 30 %, mu 0.01, exit  9.0 um: 0.35 kN/mm, slip 0.09, foil, flat 14 %, peak 2.2 x Ys
+  red 30 %, mu 0.01, exit  8.0 um: 0.37 kN/mm, slip 0.10, foil, flat 19 %, peak 2.4 x Ys
+  red 30 %, mu 0.01, exit  7.5 um: 0.39 kN/mm, slip 0.11, foil, flat 22 %, peak 2.5 x Ys
+  red 30 %, mu 0.01, exit  7.0 um: 0.41 kN/mm, slip 0.12, foil, flat 26 %, peak 2.6 x Ys
+  red 30 %, mu 0.01, exit  6.5 um: 0.45 kN/mm, slip 0.13, foil, flat 31 %, peak 2.7 x Ys
+  red 30 %, mu 0.01, exit  6.0 um: 0.49 kN/mm, slip 0.14, foil, flat 37 %, peak 2.9 x Ys
+  red 30 %, mu 0.01, exit  5.5 um: 0.56 kN/mm, slip 0.15, foil, flat 44 %, peak 3.1 x Ys
+  red 30 %, mu 0.01, exit  5.0 um: 0.68 kN/mm, slip 0.15, foil, flat 52 %, peak 3.3 x Ys
+  red 30 %, mu 0.01, exit  4.5 um: 0.92 kN/mm, slip 0.14, foil, flat 63 %, peak 3.9 x Ys
+  red 30 %, mu 0.01, exit  4.0 um: 1.70 kN/mm, slip 0.05, foil, flat 78 %, peak 5.2 x Ys
+  red 30 %, mu 0.01, exit  3.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.01, exit  3.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.01, exit  2.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.01, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.01, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.01, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 30 %, mu 0.01: thickest solved 20 um; solved without a gap down to 4 um; thinnest solved at all 4 um
+  red 30 %, mu 0.02, exit 20.0 um: 0.55 kN/mm, slip 0.11, foil, flat 10 %, peak 2.9 x Ys
+  red 30 %, mu 0.02, exit 18.0 um: 0.58 kN/mm, slip 0.13, foil, flat 15 %, peak 3.2 x Ys
+  red 30 %, mu 0.02, exit 16.0 um: 0.63 kN/mm, slip 0.15, foil, flat 21 %, peak 3.5 x Ys
+  red 30 %, mu 0.02, exit 14.0 um: 0.71 kN/mm, slip 0.17, foil, flat 29 %, peak 3.8 x Ys
+  red 30 %, mu 0.02, exit 13.0 um: 0.77 kN/mm, slip 0.18, foil, flat 34 %, peak 3.9 x Ys
+  red 30 %, mu 0.02, exit 12.0 um: 0.85 kN/mm, slip 0.19, foil, flat 39 %, peak 4.1 x Ys
+  red 30 %, mu 0.02, exit 11.0 um: 0.96 kN/mm, slip 0.21, foil, flat 46 %, peak 4.3 x Ys
+  red 30 %, mu 0.02, exit 10.0 um: 1.14 kN/mm, slip 0.22, foil, flat 54 %, peak 4.6 x Ys
+  red 30 %, mu 0.02, exit  9.0 um: 1.51 kN/mm, slip 0.22, foil, flat 64 %, peak 5.1 x Ys
+  red 30 %, mu 0.02, exit  8.0 um: 2.62 kN/mm, slip 0.20, foil, flat 77 %, peak 6.6 x Ys
+  red 30 %, mu 0.02, exit  7.5 um: 4.87 kN/mm, slip 0.13, foil, flat 86 %, peak 8.9 x Ys
+  red 30 %, mu 0.02, exit  7.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.02, exit  6.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.02, exit  6.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.02, exit  5.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.02, exit  5.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.02, exit  4.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.02, exit  4.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.02, exit  3.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.02, exit  3.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.02, exit  2.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.02, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.02, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.02, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 30 %, mu 0.02: thickest solved 20 um; solved without a gap down to 7.5 um; thinnest solved at all 7.5 um
+  red 30 %, mu 0.03, exit 20.0 um: 1.07 kN/mm, slip 0.20, foil, flat 35 %, peak 4.9 x Ys
+  red 30 %, mu 0.03, exit 18.0 um: 1.21 kN/mm, slip 0.22, foil, flat 42 %, peak 5.1 x Ys
+  red 30 %, mu 0.03, exit 16.0 um: 1.43 kN/mm, slip 0.24, foil, flat 51 %, peak 5.4 x Ys
+  red 30 %, mu 0.03, exit 14.0 um: 1.88 kN/mm, slip 0.25, foil, flat 63 %, peak 5.9 x Ys
+  red 30 %, mu 0.03, exit 13.0 um: 2.36 kN/mm, slip 0.26, foil, flat 70 %, peak 6.5 x Ys
+  red 30 %, mu 0.03, exit 12.0 um: 3.48 kN/mm, slip 0.25, foil, flat 78 %, peak 7.7 x Ys
+  red 30 %, mu 0.03, exit 11.0 um: 8.73 kN/mm, slip 0.17, foil, flat 89 %, peak 12.0 x Ys
+  red 30 %, mu 0.03, exit 10.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  9.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  8.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  7.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  7.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  6.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  6.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.03, exit  5.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.03, exit  5.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  4.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.03, exit  4.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  3.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.03, exit  3.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  2.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.03, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.03, exit  1.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.03, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 30 %, mu 0.03: thickest solved 20 um; solved without a gap down to 11 um; thinnest solved at all 11 um
+  red 30 %, mu 0.05, exit 20.0 um: 5.13 kN/mm, slip 0.29, foil, flat 80 %, peak 9.5 x Ys
+  red 30 %, mu 0.05, exit 18.0 um: 17.24 kN/mm, slip 0.22, foil, flat 92 %, peak 16.9 x Ys
+  red 30 %, mu 0.05, exit 16.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit 14.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit 13.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit 12.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit 11.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit 10.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit  9.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit  8.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  7.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit  7.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  6.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  6.0 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit  5.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  5.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  4.5 um: refused: no-slip state reached before the exit
+  red 30 %, mu 0.05, exit  4.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  3.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  3.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  2.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 30 %, mu 0.05, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 30 %, mu 0.05: thickest solved 20 um; solved without a gap down to 18 um; thinnest solved at all 18 um
+  red 40 %, mu 0.01, exit 20.0 um: 0.36 kN/mm, slip 0.02, foil, flat 0 %, peak 1.3 x Ys
+  red 40 %, mu 0.01, exit 18.0 um: 0.36 kN/mm, slip 0.03, foil, flat 1 %, peak 1.4 x Ys
+  red 40 %, mu 0.01, exit 16.0 um: 0.36 kN/mm, slip 0.04, foil, flat 2 %, peak 1.5 x Ys
+  red 40 %, mu 0.01, exit 14.0 um: 0.36 kN/mm, slip 0.05, foil, flat 4 %, peak 1.7 x Ys
+  red 40 %, mu 0.01, exit 13.0 um: 0.37 kN/mm, slip 0.06, foil, flat 5 %, peak 1.8 x Ys
+  red 40 %, mu 0.01, exit 12.0 um: 0.38 kN/mm, slip 0.07, foil, flat 7 %, peak 1.9 x Ys
+  red 40 %, mu 0.01, exit 11.0 um: 0.39 kN/mm, slip 0.08, foil, flat 9 %, peak 2.0 x Ys
+  red 40 %, mu 0.01, exit 10.0 um: 0.40 kN/mm, slip 0.09, foil, flat 12 %, peak 2.2 x Ys
+  red 40 %, mu 0.01, exit  9.0 um: 0.42 kN/mm, slip 0.11, foil, flat 16 %, peak 2.3 x Ys
+  red 40 %, mu 0.01, exit  8.0 um: 0.46 kN/mm, slip 0.13, foil, flat 21 %, peak 2.5 x Ys
+  red 40 %, mu 0.01, exit  7.5 um: 0.48 kN/mm, slip 0.14, foil, flat 25 %, peak 2.6 x Ys
+  red 40 %, mu 0.01, exit  7.0 um: 0.51 kN/mm, slip 0.15, foil, flat 29 %, peak 2.8 x Ys
+  red 40 %, mu 0.01, exit  6.5 um: 0.55 kN/mm, slip 0.16, foil, flat 33 %, peak 2.9 x Ys
+  red 40 %, mu 0.01, exit  6.0 um: 0.61 kN/mm, slip 0.17, foil, flat 39 %, peak 3.1 x Ys
+  red 40 %, mu 0.01, exit  5.5 um: 0.69 kN/mm, slip 0.18, foil, flat 45 %, peak 3.3 x Ys
+  red 40 %, mu 0.01, exit  5.0 um: 0.83 kN/mm, slip 0.18, foil, flat 54 %, peak 3.6 x Ys
+  red 40 %, mu 0.01, exit  4.5 um: 1.11 kN/mm, slip 0.15, foil, flat 65 %, peak 4.1 x Ys
+  red 40 %, mu 0.01, exit  4.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.01, exit  3.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.01, exit  3.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.01, exit  2.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.01, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.01, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.01, exit  1.0 um: refused: no-slip state reached before the exit
+  >> SUMMARY mattress single, red 40 %, mu 0.01: thickest solved 20 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um
+  red 40 %, mu 0.02, exit 20.0 um: 0.72 kN/mm, slip 0.16, foil, flat 13 %, peak 3.3 x Ys
+  red 40 %, mu 0.02, exit 18.0 um: 0.76 kN/mm, slip 0.18, foil, flat 17 %, peak 3.6 x Ys
+  red 40 %, mu 0.02, exit 16.0 um: 0.84 kN/mm, slip 0.20, foil, flat 23 %, peak 3.9 x Ys
+  red 40 %, mu 0.02, exit 14.0 um: 0.94 kN/mm, slip 0.23, foil, flat 31 %, peak 4.3 x Ys
+  red 40 %, mu 0.02, exit 13.0 um: 1.02 kN/mm, slip 0.25, foil, flat 36 %, peak 4.4 x Ys
+  red 40 %, mu 0.02, exit 12.0 um: 1.12 kN/mm, slip 0.27, foil, flat 41 %, peak 4.6 x Ys
+  red 40 %, mu 0.02, exit 11.0 um: 1.27 kN/mm, slip 0.28, foil, flat 48 %, peak 4.8 x Ys
+  red 40 %, mu 0.02, exit 10.0 um: 1.51 kN/mm, slip 0.30, foil, flat 56 %, peak 5.2 x Ys
+  red 40 %, mu 0.02, exit  9.0 um: 1.96 kN/mm, slip 0.30, foil, flat 65 %, peak 5.8 x Ys
+  red 40 %, mu 0.02, exit  8.0 um: 3.31 kN/mm, slip 0.25, foil, flat 78 %, peak 7.4 x Ys
+  red 40 %, mu 0.02, exit  7.5 um: 5.94 kN/mm, slip 0.10, foil, flat 87 %, peak 9.8 x Ys
+  red 40 %, mu 0.02, exit  7.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  6.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  6.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  5.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  5.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  4.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  4.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  3.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  3.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.02, exit  2.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.02, exit  1.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.02, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 40 %, mu 0.02: thickest solved 20 um; solved without a gap down to 7.5 um; thinnest solved at all 7.5 um
+  red 40 %, mu 0.03, exit 20.0 um: 1.47 kN/mm, slip 0.29, foil, flat 37 %, peak 5.6 x Ys
+  red 40 %, mu 0.03, exit 18.0 um: 1.66 kN/mm, slip 0.31, foil, flat 44 %, peak 5.9 x Ys
+  red 40 %, mu 0.03, exit 16.0 um: 1.95 kN/mm, slip 0.34, foil, flat 53 %, peak 6.2 x Ys
+  red 40 %, mu 0.03, exit 14.0 um: 2.54 kN/mm, slip 0.36, foil, flat 64 %, peak 6.8 x Ys
+  red 40 %, mu 0.03, exit 13.0 um: 3.15 kN/mm, slip 0.36, foil, flat 71 %, peak 7.5 x Ys
+  red 40 %, mu 0.03, exit 12.0 um: 4.56 kN/mm, slip 0.34, foil, flat 79 %, peak 8.8 x Ys
+  red 40 %, mu 0.03, exit 11.0 um: 10.89 kN/mm, slip 0.18, foil, flat 89 %, peak 13.3 x Ys
+  red 40 %, mu 0.03, exit 10.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  9.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  8.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  7.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  7.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  6.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  6.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  5.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  5.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  4.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  4.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  3.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.03, exit  3.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  2.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.03, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 40 %, mu 0.03: thickest solved 20 um; solved without a gap down to 11 um; thinnest solved at all 11 um
+  red 40 %, mu 0.05, exit 20.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit 18.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit 16.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit 14.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit 13.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit 12.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit 11.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit 10.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit  9.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit  8.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit  7.5 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit  7.0 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit  6.5 um: refused: Coulomb shear above shear yield
+  red 40 %, mu 0.05, exit  6.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  5.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  5.0 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.05, exit  4.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  4.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  3.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  3.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  2.5 um: refused: no-slip state reached before the exit
+  red 40 %, mu 0.05, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 40 %, mu 0.05, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 40 %, mu 0.05: solves none of the scanned gauges
+  red 50 %, mu 0.01, exit 20.0 um: 0.39 kN/mm, slip 0.01, foil, flat 5 %, peak 1.2 x Ys
+  red 50 %, mu 0.01, exit 18.0 um: 0.40 kN/mm, slip 0.02, foil, flat 5 %, peak 1.3 x Ys
+  red 50 %, mu 0.01, exit 16.0 um: 0.40 kN/mm, slip 0.03, foil, flat 5 %, peak 1.5 x Ys
+  red 50 %, mu 0.01, exit 14.0 um: 0.41 kN/mm, slip 0.04, foil, flat 7 %, peak 1.6 x Ys
+  red 50 %, mu 0.01, exit 13.0 um: 0.42 kN/mm, slip 0.05, foil, flat 8 %, peak 1.7 x Ys
+  red 50 %, mu 0.01, exit 12.0 um: 0.43 kN/mm, slip 0.07, foil, flat 10 %, peak 1.9 x Ys
+  red 50 %, mu 0.01, exit 11.0 um: 0.45 kN/mm, slip 0.08, foil, flat 12 %, peak 2.0 x Ys
+  red 50 %, mu 0.01, exit 10.0 um: 0.47 kN/mm, slip 0.10, foil, flat 15 %, peak 2.2 x Ys
+  red 50 %, mu 0.01, exit  9.0 um: 0.50 kN/mm, slip 0.12, foil, flat 19 %, peak 2.4 x Ys
+  red 50 %, mu 0.01, exit  8.0 um: 0.54 kN/mm, slip 0.14, foil, flat 24 %, peak 2.6 x Ys
+  red 50 %, mu 0.01, exit  7.5 um: 0.57 kN/mm, slip 0.15, foil, flat 27 %, peak 2.7 x Ys
+  red 50 %, mu 0.01, exit  7.0 um: 0.61 kN/mm, slip 0.16, foil, flat 31 %, peak 2.8 x Ys
+  red 50 %, mu 0.01, exit  6.5 um: 0.66 kN/mm, slip 0.17, foil, flat 35 %, peak 3.0 x Ys
+  red 50 %, mu 0.01, exit  6.0 um: 0.73 kN/mm, slip 0.18, foil, flat 41 %, peak 3.2 x Ys
+  red 50 %, mu 0.01, exit  5.5 um: 0.83 kN/mm, slip 0.19, foil, flat 48 %, peak 3.4 x Ys
+  red 50 %, mu 0.01, exit  5.0 um: 0.99 kN/mm, slip 0.17, foil, flat 56 %, peak 3.8 x Ys
+  red 50 %, mu 0.01, exit  4.5 um: 1.30 kN/mm, slip 0.09, foil, flat 67 %, peak 4.3 x Ys
+  red 50 %, mu 0.01, exit  4.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.01, exit  3.5 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.01, exit  3.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.01, exit  2.5 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.01, exit  2.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.01, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.01, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 50 %, mu 0.01: thickest solved 20 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um
+  red 50 %, mu 0.02, exit 20.0 um: 0.90 kN/mm, slip 0.20, foil, flat 15 %, peak 3.7 x Ys
+  red 50 %, mu 0.02, exit 18.0 um: 0.97 kN/mm, slip 0.23, foil, flat 20 %, peak 4.0 x Ys
+  red 50 %, mu 0.02, exit 16.0 um: 1.06 kN/mm, slip 0.26, foil, flat 25 %, peak 4.3 x Ys
+  red 50 %, mu 0.02, exit 14.0 um: 1.20 kN/mm, slip 0.30, foil, flat 33 %, peak 4.7 x Ys
+  red 50 %, mu 0.02, exit 13.0 um: 1.31 kN/mm, slip 0.32, foil, flat 38 %, peak 4.8 x Ys
+  red 50 %, mu 0.02, exit 12.0 um: 1.44 kN/mm, slip 0.34, foil, flat 43 %, peak 5.1 x Ys
+  red 50 %, mu 0.02, exit 11.0 um: 1.63 kN/mm, slip 0.36, foil, flat 49 %, peak 5.3 x Ys
+  red 50 %, mu 0.02, exit 10.0 um: 1.92 kN/mm, slip 0.37, foil, flat 57 %, peak 5.7 x Ys
+  red 50 %, mu 0.02, exit  9.0 um: 2.49 kN/mm, slip 0.37, foil, flat 66 %, peak 6.4 x Ys
+  red 50 %, mu 0.02, exit  8.0 um: 4.13 kN/mm, slip 0.26, foil, flat 79 %, peak 8.1 x Ys
+  red 50 %, mu 0.02, exit  7.5 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  7.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  6.5 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  6.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  5.5 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  5.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  4.5 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  4.0 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.02, exit  3.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.02, exit  3.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.02, exit  2.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.02, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.02, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.02, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 50 %, mu 0.02: thickest solved 20 um; solved without a gap down to 8 um; thinnest solved at all 8 um
+  red 50 %, mu 0.03, exit 20.0 um: 1.94 kN/mm, slip 0.39, foil, flat 39 %, peak 6.3 x Ys
+  red 50 %, mu 0.03, exit 18.0 um: 2.19 kN/mm, slip 0.42, foil, flat 46 %, peak 6.6 x Ys
+  red 50 %, mu 0.03, exit 16.0 um: 2.58 kN/mm, slip 0.45, foil, flat 54 %, peak 7.0 x Ys
+  red 50 %, mu 0.03, exit 14.0 um: 3.33 kN/mm, slip 0.47, foil, flat 65 %, peak 7.7 x Ys
+  red 50 %, mu 0.03, exit 13.0 um: 4.12 kN/mm, slip 0.46, foil, flat 71 %, peak 8.4 x Ys
+  red 50 %, mu 0.03, exit 12.0 um: 5.88 kN/mm, slip 0.41, foil, flat 79 %, peak 9.9 x Ys
+  red 50 %, mu 0.03, exit 11.0 um: 13.53 kN/mm, slip 0.11, foil, flat 90 %, peak 14.7 x Ys
+  red 50 %, mu 0.03, exit 10.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.03, exit  9.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.03, exit  8.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.03, exit  7.5 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.03, exit  7.0 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  6.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  6.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.03, exit  5.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  5.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.03, exit  4.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  4.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.03, exit  3.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  3.0 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  2.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.03, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 50 %, mu 0.03: thickest solved 20 um; solved without a gap down to 11 um; thinnest solved at all 11 um
+  red 50 %, mu 0.05, exit 20.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit 18.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit 16.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit 14.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit 13.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit 12.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit 11.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit 10.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  9.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  8.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  7.5 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  7.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  6.5 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  6.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  5.5 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  5.0 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  4.5 um: refused: Coulomb shear above shear yield
+  red 50 %, mu 0.05, exit  4.0 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.05, exit  3.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.05, exit  3.0 um: refused: no-slip state reached before the exit
+  red 50 %, mu 0.05, exit  2.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.05, exit  2.0 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.05, exit  1.5 um: refused: at or below the limiting gauge of the model
+  red 50 %, mu 0.05, exit  1.0 um: refused: at or below the limiting gauge of the model
+  >> SUMMARY mattress single, red 50 %, mu 0.05: solves none of the scanned gauges
+  guard restored: 8e-06 m
+
+lg_checks.py: sections halfspace
+
+== halfspace: PROBE of the reduced half-space model (opt-in in the tool), guard lowered to 0.5 um in this process only. Single sheet, R 0.135 m, Y 185 MPa, 38/42 MPa
+  half-space single red 30 %, mu 0.01, Y 185, exit 12.0 um (cold, 1 s): 0.36 kN/mm, slip 0.07, zones A F, flat 0 % of 1.39 mm, peak 2.0 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit 11.0 um (cold, 1 s): 0.38 kN/mm, slip 0.08, zones A F, flat 0 % of 1.39 mm, peak 2.2 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit 10.0 um (cold, 1 s): 0.41 kN/mm, slip 0.10, zones A F, flat 0 % of 1.39 mm, peak 2.5 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  9.0 um (cold, 1 s): 0.47 kN/mm, slip 0.13, zones A F, flat 0 % of 1.42 mm, peak 2.9 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  8.0 um (cold, 1 s): 0.56 kN/mm, slip 0.17, zones A B E F, flat 15 % of 1.48 mm, peak 3.4 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  7.5 um (cold, 1 s): 0.61 kN/mm, slip 0.18, zones A B E F, flat 22 % of 1.52 mm, peak 3.6 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  7.0 um (cold, 1 s): 0.67 kN/mm, slip 0.19, zones A B E F, flat 29 % of 1.56 mm, peak 3.8 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  6.5 um (cold, 1 s): 0.74 kN/mm, slip 0.20, zones A B E F, flat 35 % of 1.62 mm, peak 4.0 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  6.0 um (cold, 1 s): 0.83 kN/mm, slip 0.21, zones A B E F, flat 42 % of 1.69 mm, peak 4.1 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  5.5 um (cold, 1 s): 0.94 kN/mm, slip 0.21, zones A B E F, flat 49 % of 1.77 mm, peak 4.2 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  5.0 um (cold, 1 s): 1.08 kN/mm, slip 0.22, zones A B F, flat 56 % of 1.88 mm, peak 4.4 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  4.5 um (cold, 1 s): 1.28 kN/mm, slip 0.23, zones A B F, flat 63 % of 2.02 mm, peak 4.5 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  4.0 um (cold, 1 s): 1.54 kN/mm, slip 0.23, zones A B F, flat 70 % of 2.21 mm, peak 4.5 x Ys, start cold
+  half-space single red 30 %, mu 0.01, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 0 s): 1.94 kN/mm, slip 0.23, zones A B F, flat 76 % of 2.45 mm, peak 4.8 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 30 %, mu 0.01, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 0 s): 2.54 kN/mm, slip 0.23, zones A B F, flat 82 % of 2.79 mm, peak 5.5 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 30 %, mu 0.01, Y 185, exit  2.5 um (warm from the next thicker solved gauge, 0 s): 3.54 kN/mm, slip 0.24, zones A B F, flat 87 % of 3.28 mm, peak 6.5 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 30 %, mu 0.01, Y 185, exit  2.0 um (warm from the next thicker solved gauge, 0 s): 5.42 kN/mm, slip 0.23, zones A B F, flat 91 % of 4.05 mm, peak 8.0 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 30 %, mu 0.01, Y 185, exit  1.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 30 %, mu 0.01, Y 185, exit  1.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: exit thickness 1.000e-06 m is at or below the mattress | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: exit thickness 1.000e-06 m is at or below the mattress
+  >> SUMMARY half-space single, red 30 %, mu 0.01: thickest solved 12 um; solved without a gap down to 2 um; thinnest solved at all 2 um
+  half-space single red 30 %, mu 0.02, Y 185, exit 12.0 um (cold, 1 s): 1.57 kN/mm, slip 0.24, zones A B E F, flat 49 % of 2.30 mm, peak 6.1 x Ys, start cold
+  half-space single red 30 %, mu 0.02, Y 185, exit 11.0 um (cold, 1 s): 1.79 kN/mm, slip 0.25, zones A B E F, flat 55 % of 2.43 mm, peak 6.3 x Ys, start cold
+  half-space single red 30 %, mu 0.02, Y 185, exit 10.0 um (cold, 1 s): 2.07 kN/mm, slip 0.25, zones A B F, flat 62 % of 2.59 mm, peak 6.4 x Ys, start cold
+  half-space single red 30 %, mu 0.02, Y 185, exit  9.0 um (cold, 1 s): 2.45 kN/mm, slip 0.26, zones A B F, flat 68 % of 2.79 mm, peak 6.5 x Ys, start cold
+  half-space single red 30 %, mu 0.02, Y 185, exit  8.0 um (cold, 1 s): 2.98 kN/mm, slip 0.26, zones A B F, flat 74 % of 3.05 mm, peak 6.6 x Ys, start cold
+  half-space single red 30 %, mu 0.02, Y 185, exit  7.5 um (cold, 1 s): 3.32 kN/mm, slip 0.26, zones A B F, flat 76 % of 3.21 mm, peak 6.6 x Ys, start cold
+  half-space single red 30 %, mu 0.02, Y 185, exit  7.0 um (cold, 1 s): 3.74 kN/mm, slip 0.27, zones A B F, flat 79 % of 3.40 mm, peak 6.7 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.02, Y 185, exit  6.5 um (cold, 1 s): 4.27 kN/mm, slip 0.27, zones A B F, flat 82 % of 3.62 mm, peak 7.2 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.02, Y 185, exit  6.0 um (cold, 1 s): 4.93 kN/mm, slip 0.27, zones A B F, flat 84 % of 3.88 mm, peak 7.7 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.02, Y 185, exit  5.5 um (cold, 1 s): 5.79 kN/mm, slip 0.27, zones A B F, flat 87 % of 4.20 mm, peak 8.3 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.02, Y 185, exit  5.0 um (cold, 1 s): 6.93 kN/mm, slip 0.27, zones A B F, flat 89 % of 4.58 mm, peak 9.1 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.02, Y 185, exit  4.5 um (cold, 1 s): 8.48 kN/mm, slip 0.27, zones A B F, flat 91 % of 5.06 mm, peak 10.1 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.02, Y 185, exit  4.0 um (cold, 1 s): 10.68 kN/mm, slip 0.27, zones A B F, flat 93 % of 5.67 mm, peak 11.3 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.02, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 0 s): 13.94 kN/mm, slip 0.26, zones A B F, flat 94 % of 6.47 mm, peak 12.9 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 30 %, mu 0.02, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 0 s): 19.01 kN/mm, slip 0.26, zones A B F, flat 96 % of 7.55 mm, peak 15.1 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 30 %, mu 0.02, Y 185, exit  2.5 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 30 %, mu 0.02, Y 185, exit  2.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 30 %, mu 0.02, Y 185, exit  1.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: exit thickness 1.500e-06 m is at or below the mattress | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: exit thickness 1.500e-06 m is at or below the mattress
+  half-space single red 30 %, mu 0.02: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 30 %, mu 0.02: thickest solved 12 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  half-space single red 30 %, mu 0.03, Y 185, exit 12.0 um (cold, 1 s): 4.68 kN/mm, slip 0.28, zones A B F, flat 77 % of 3.81 mm, peak 8.2 x Ys, start cold
+  half-space single red 30 %, mu 0.03, Y 185, exit 11.0 um (cold, 1 s): 5.44 kN/mm, slip 0.28, zones A B F, flat 80 % of 4.09 mm, peak 8.2 x Ys, start cold
+  half-space single red 30 %, mu 0.03, Y 185, exit 10.0 um (cold, 1 s): 6.44 kN/mm, slip 0.28, zones A B F, flat 83 % of 4.44 mm, peak 8.8 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  9.0 um (cold, 1 s): 7.80 kN/mm, slip 0.28, zones A B F, flat 86 % of 4.87 mm, peak 9.7 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  8.0 um (cold, 1 s): 9.73 kN/mm, slip 0.28, zones A B F, flat 89 % of 5.43 mm, peak 10.8 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  7.5 um (cold, 1 s): 11.01 kN/mm, slip 0.28, zones A B F, flat 90 % of 5.77 mm, peak 11.5 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  7.0 um (cold, 2 s): 12.59 kN/mm, slip 0.28, zones A B F, flat 91 % of 6.17 mm, peak 12.3 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  6.5 um (cold, 2 s): 14.57 kN/mm, slip 0.28, zones A B F, flat 93 % of 6.63 mm, peak 13.2 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  6.0 um (cold, 2 s): 17.09 kN/mm, slip 0.28, zones A B F, flat 94 % of 7.17 mm, peak 14.3 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  5.5 um (cold, 2 s): 20.37 kN/mm, slip 0.28, zones A B F, flat 95 % of 7.82 mm, peak 15.6 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  5.0 um (cold, 2 s): 24.72 kN/mm, slip 0.27, zones A B F, flat 96 % of 8.61 mm, peak 17.2 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  4.5 um (cold, 2 s): 30.64 kN/mm, slip 0.27, zones A B F, flat 96 % of 9.58 mm, peak 19.1 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  4.0 um (cold, 3 s): 38.88 kN/mm, slip 0.27, zones A B F, flat 97 % of 10.79 mm, peak 21.5 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.03, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 30 %, mu 0.03, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat
+  half-space single red 30 %, mu 0.03, Y 185, exit  2.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 30 %, mu 0.03: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 30 %, mu 0.03: thickest solved 12 um; solved without a gap down to 4 um; thinnest solved at all 4 um
+  half-space single red 30 %, mu 0.05, Y 185, exit 12.0 um (cold, 2 s): 23.28 kN/mm, slip 0.29, zones A B F, flat 93 % of 8.38 mm, peak 16.7 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit 11.0 um (cold, 2 s): 27.73 kN/mm, slip 0.29, zones A B F, flat 94 % of 9.14 mm, peak 18.2 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit 10.0 um (cold, 2 s): 33.66 kN/mm, slip 0.29, zones A B F, flat 95 % of 10.06 mm, peak 20.0 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit  9.0 um (cold, 2 s): 41.78 kN/mm, slip 0.28, zones A B F, flat 96 % of 11.20 mm, peak 22.3 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit  8.0 um (cold, 2 s): 53.22 kN/mm, slip 0.28, zones A B F, flat 97 % of 12.63 mm, peak 25.2 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit  7.5 um (cold, 3 s): 60.73 kN/mm, slip 0.28, zones A B F, flat 97 % of 13.49 mm, peak 26.9 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit  7.0 um (cold, 3 s): 69.84 kN/mm, slip 0.28, zones A B F, flat 97 % of 14.46 mm, peak 28.9 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit  6.5 um (cold, 5 s): 80.98 kN/mm, slip 0.27, zones A B F, flat 98 % of 15.57 mm, peak 31.1 x Ys, start cold by friction continuation
+  half-space single red 30 %, mu 0.05, Y 185, exit  6.0 um (warm from the next thicker solved gauge, 18 s): refused: half-space bite, friction march: failed at friction 0.048339: line search failed below step 1e-4 at residual 1.558e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.048339: line search failed below step 1e-4 at residual 1.558e-11
+  half-space single red 30 %, mu 0.05, Y 185, exit  5.5 um (warm from the next thicker solved gauge, 17 s): refused: half-space bite, friction march: failed at friction 0.042589: line search failed below step 1e-4 at residual 1.368e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.042589: line search failed below step 1e-4 at residual 1.368e-11
+  half-space single red 30 %, mu 0.05, Y 185, exit  5.0 um (warm from the next thicker solved gauge, 17 s): refused: half-space bite, friction march: failed at friction 0.039562: line search failed below step 1e-4 at residual 2.882e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.039562: line search failed below step 1e-4 at residual 2.882e-11
+  half-space single red 30 %, mu 0.05: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 30 %, mu 0.05: thickest solved 12 um; solved without a gap down to 6.5 um; thinnest solved at all 6.5 um
+  half-space single red 40 %, mu 0.01, Y 185, exit 12.0 um (cold, 1 s): 0.42 kN/mm, slip 0.08, zones A F, flat 0 % of 1.62 mm, peak 2.1 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit 11.0 um (cold, 1 s): 0.45 kN/mm, slip 0.09, zones A F, flat 0 % of 1.61 mm, peak 2.3 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit 10.0 um (cold, 1 s): 0.48 kN/mm, slip 0.12, zones A F, flat 0 % of 1.61 mm, peak 2.6 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  9.0 um (cold, 1 s): 0.56 kN/mm, slip 0.16, zones A F, flat 0 % of 1.64 mm, peak 3.2 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  8.0 um (cold, 1 s): 0.67 kN/mm, slip 0.21, zones A B E F, flat 14 % of 1.70 mm, peak 3.8 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  7.5 um (cold, 1 s): 0.73 kN/mm, slip 0.23, zones A B E F, flat 21 % of 1.74 mm, peak 4.0 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  7.0 um (cold, 1 s): 0.81 kN/mm, slip 0.24, zones A B E F, flat 27 % of 1.78 mm, peak 4.2 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  6.5 um (cold, 1 s): 0.90 kN/mm, slip 0.26, zones A B E F, flat 34 % of 1.84 mm, peak 4.4 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  6.0 um (cold, 1 s): 1.01 kN/mm, slip 0.27, zones A B E F, flat 41 % of 1.92 mm, peak 4.6 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  5.5 um (cold, 1 s): 1.15 kN/mm, slip 0.28, zones A B E F, flat 48 % of 2.01 mm, peak 4.8 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  5.0 um (cold, 1 s): 1.33 kN/mm, slip 0.29, zones A B F, flat 55 % of 2.13 mm, peak 4.9 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  4.5 um (cold, 1 s): 1.58 kN/mm, slip 0.30, zones A B F, flat 62 % of 2.29 mm, peak 5.0 x Ys, start cold
+  half-space single red 40 %, mu 0.01, Y 185, exit  4.0 um (warm from the next thicker solved gauge, 0 s): 1.91 kN/mm, slip 0.31, zones A B F, flat 69 % of 2.49 mm, peak 5.1 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 40 %, mu 0.01, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 0 s): 2.41 kN/mm, slip 0.31, zones A B F, flat 75 % of 2.77 mm, peak 5.4 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 40 %, mu 0.01, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 0 s): 3.16 kN/mm, slip 0.32, zones A B F, flat 81 % of 3.14 mm, peak 6.2 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 40 %, mu 0.01, Y 185, exit  2.5 um (warm from the next thicker solved gauge, 0 s): 4.42 kN/mm, slip 0.32, zones A B F, flat 86 % of 3.69 mm, peak 7.3 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 40 %, mu 0.01, Y 185, exit  2.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 40 %, mu 0.01, Y 185, exit  1.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 40 %, mu 0.01, Y 185, exit  1.0 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat
+  half-space single red 40 %, mu 0.01: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 40 %, mu 0.01: thickest solved 12 um; solved without a gap down to 2.5 um; thinnest solved at all 2.5 um
+  half-space single red 40 %, mu 0.02, Y 185, exit 12.0 um (cold, 1 s): 2.13 kN/mm, slip 0.34, zones A B E F, flat 49 % of 2.73 mm, peak 7.2 x Ys, start cold
+  half-space single red 40 %, mu 0.02, Y 185, exit 11.0 um (cold, 1 s): 2.43 kN/mm, slip 0.35, zones A B E F, flat 56 % of 2.88 mm, peak 7.4 x Ys, start cold
+  half-space single red 40 %, mu 0.02, Y 185, exit 10.0 um (cold, 1 s): 2.83 kN/mm, slip 0.36, zones A B F, flat 62 % of 3.06 mm, peak 7.6 x Ys, start cold
+  half-space single red 40 %, mu 0.02, Y 185, exit  9.0 um (cold, 1 s): 3.36 kN/mm, slip 0.36, zones A B F, flat 68 % of 3.30 mm, peak 7.7 x Ys, start cold
+  half-space single red 40 %, mu 0.02, Y 185, exit  8.0 um (cold, 1 s): 4.10 kN/mm, slip 0.37, zones A B F, flat 74 % of 3.61 mm, peak 7.7 x Ys, start cold
+  half-space single red 40 %, mu 0.02, Y 185, exit  7.5 um (cold, 2 s): 4.58 kN/mm, slip 0.37, zones A B F, flat 77 % of 3.80 mm, peak 7.8 x Ys, start cold
+  half-space single red 40 %, mu 0.02, Y 185, exit  7.0 um (cold, 1 s): 5.17 kN/mm, slip 0.37, zones A B F, flat 79 % of 4.02 mm, peak 7.9 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.02, Y 185, exit  6.5 um (cold, 1 s): 5.91 kN/mm, slip 0.37, zones A B F, flat 82 % of 4.28 mm, peak 8.4 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.02, Y 185, exit  6.0 um (cold, 1 s): 6.84 kN/mm, slip 0.38, zones A B F, flat 84 % of 4.59 mm, peak 9.1 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.02, Y 185, exit  5.5 um (cold, 1 s): 8.04 kN/mm, slip 0.38, zones A B F, flat 87 % of 4.97 mm, peak 9.8 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.02, Y 185, exit  5.0 um (cold, 2 s): 9.63 kN/mm, slip 0.38, zones A B F, flat 89 % of 5.42 mm, peak 10.7 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.02, Y 185, exit  4.5 um (cold, 1 s): 11.81 kN/mm, slip 0.37, zones A B F, flat 91 % of 5.99 mm, peak 11.9 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.02, Y 185, exit  4.0 um (warm from the next thicker solved gauge, 0 s): 14.90 kN/mm, slip 0.37, zones A B F, flat 93 % of 6.72 mm, peak 13.3 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 40 %, mu 0.02, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 0 s): 19.47 kN/mm, slip 0.37, zones A B F, flat 94 % of 7.66 mm, peak 15.2 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 40 %, mu 0.02, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 0 s): 26.57 kN/mm, slip 0.36, zones A B F, flat 96 % of 8.94 mm, peak 17.8 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 40 %, mu 0.02, Y 185, exit  2.5 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat
+  half-space single red 40 %, mu 0.02, Y 185, exit  2.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 40 %, mu 0.02, Y 185, exit  1.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat
+  half-space single red 40 %, mu 0.02: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 40 %, mu 0.02: thickest solved 12 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  half-space single red 40 %, mu 0.03, Y 185, exit 12.0 um (cold, 1 s): 6.83 kN/mm, slip 0.39, zones A B F, flat 77 % of 4.64 mm, peak 9.9 x Ys, start cold
+  half-space single red 40 %, mu 0.03, Y 185, exit 11.0 um (cold, 1 s): 7.97 kN/mm, slip 0.40, zones A B F, flat 81 % of 4.98 mm, peak 9.9 x Ys, start cold
+  half-space single red 40 %, mu 0.03, Y 185, exit 10.0 um (cold, 1 s): 9.46 kN/mm, slip 0.40, zones A B F, flat 84 % of 5.41 mm, peak 10.7 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  9.0 um (cold, 1 s): 11.50 kN/mm, slip 0.40, zones A B F, flat 87 % of 5.94 mm, peak 11.7 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  8.0 um (cold, 1 s): 14.39 kN/mm, slip 0.40, zones A B F, flat 89 % of 6.62 mm, peak 13.1 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  7.5 um (cold, 2 s): 16.30 kN/mm, slip 0.40, zones A B F, flat 91 % of 7.04 mm, peak 13.9 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  7.0 um (cold, 2 s): 18.67 kN/mm, slip 0.40, zones A B F, flat 92 % of 7.53 mm, peak 14.9 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  6.5 um (cold, 2 s): 21.63 kN/mm, slip 0.39, zones A B F, flat 93 % of 8.09 mm, peak 16.1 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  6.0 um (cold, 2 s): 25.41 kN/mm, slip 0.39, zones A B F, flat 94 % of 8.76 mm, peak 17.4 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  5.5 um (cold, 2 s): 30.31 kN/mm, slip 0.39, zones A B F, flat 95 % of 9.56 mm, peak 19.0 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  5.0 um (cold, 2 s): 36.81 kN/mm, slip 0.39, zones A B F, flat 96 % of 10.53 mm, peak 21.0 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  4.5 um (cold, 4 s): 45.63 kN/mm, slip 0.38, zones A B F, flat 97 % of 11.71 mm, peak 23.3 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.03, Y 185, exit  4.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 40 %, mu 0.03, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat
+  half-space single red 40 %, mu 0.03, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 40 %, mu 0.03: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 40 %, mu 0.03: thickest solved 12 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um
+  half-space single red 40 %, mu 0.05, Y 185, exit 12.0 um (cold, 2 s): 37.05 kN/mm, slip 0.42, zones A B F, flat 93 % of 10.59 mm, peak 21.0 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.05, Y 185, exit 11.0 um (cold, 2 s): 44.19 kN/mm, slip 0.41, zones A B F, flat 94 % of 11.55 mm, peak 22.9 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.05, Y 185, exit 10.0 um (cold, 2 s): 53.72 kN/mm, slip 0.41, zones A B F, flat 95 % of 12.72 mm, peak 25.3 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.05, Y 185, exit  9.0 um (cold, 3 s): 66.76 kN/mm, slip 0.41, zones A B F, flat 96 % of 14.17 mm, peak 28.2 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.05, Y 185, exit  8.0 um (cold, 5 s): 85.06 kN/mm, slip 0.40, zones A B F, flat 97 % of 15.98 mm, peak 31.8 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.05, Y 185, exit  7.5 um (cold, 5 s): 97.02 kN/mm, slip 0.40, zones A B F, flat 97 % of 17.06 mm, peak 34.0 x Ys, start cold by friction continuation
+  half-space single red 40 %, mu 0.05, Y 185, exit  7.0 um (warm from the next thicker solved gauge, 22 s): refused: half-space bite, friction march: failed at friction 0.046286: line search failed below step 1e-4 at residual 1.346e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.046286: line search failed below step 1e-4 at residual 1.346e-11
+  half-space single red 40 %, mu 0.05, Y 185, exit  6.5 um (warm from the next thicker solved gauge, 8 s): 129.09 kN/mm, slip 0.39, zones A B F, flat 98 % of 19.67 mm, peak 39.2 x Ys, start warm [cold start had: refused: half-space bite, friction march: failed at friction 0.043411:]
+  half-space single red 40 %, mu 0.05, Y 185, exit  6.0 um (warm from the next thicker solved gauge, 19 s): refused: half-space bite, friction march: failed at friction 0.040388: line search failed below step 1e-4 at residual 1.008e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.040388: line search failed below step 1e-4 at residual 1.008e-11
+  half-space single red 40 %, mu 0.05, Y 185, exit  5.5 um (warm from the next thicker solved gauge, 19 s): refused: half-space bite, friction march: failed at friction 0.040290: line search failed below step 1e-4 at residual 1.292e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.040290: line search failed below step 1e-4 at residual 1.292e-11
+  half-space single red 40 %, mu 0.05, Y 185, exit  5.0 um (warm from the next thicker solved gauge, 19 s): refused: half-space bite, friction march: failed at friction 0.036529: line search failed below step 1e-4 at residual 1.766e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.036529: line search failed below step 1e-4 at residual 1.766e-11
+  half-space single red 40 %, mu 0.05: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 40 %, mu 0.05: thickest solved 12 um; solved without a gap down to 7.5 um; thinnest solved at all 6.5 um; refused in between at 7
+  half-space single red 50 %, mu 0.01, Y 185, exit 12.0 um (cold, 1 s): 0.46 kN/mm, slip 0.08, zones A F, flat 0 % of 1.86 mm, peak 2.1 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit 11.0 um (cold, 1 s): 0.49 kN/mm, slip 0.10, zones A F, flat 0 % of 1.84 mm, peak 2.3 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit 10.0 um (cold, 1 s): 0.54 kN/mm, slip 0.13, zones A F, flat 0 % of 1.83 mm, peak 2.7 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  9.0 um (cold, 1 s): 0.62 kN/mm, slip 0.18, zones A F, flat 0 % of 1.86 mm, peak 3.3 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  8.0 um (cold, 1 s): 0.76 kN/mm, slip 0.24, zones A B E F, flat 13 % of 1.92 mm, peak 4.0 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  7.5 um (cold, 1 s): 0.83 kN/mm, slip 0.27, zones A B E F, flat 19 % of 1.96 mm, peak 4.3 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  7.0 um (cold, 1 s): 0.93 kN/mm, slip 0.29, zones A B E F, flat 26 % of 2.01 mm, peak 4.5 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  6.5 um (cold, 1 s): 1.04 kN/mm, slip 0.31, zones A B E F, flat 32 % of 2.07 mm, peak 4.8 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  6.0 um (cold, 1 s): 1.17 kN/mm, slip 0.33, zones A B E F, flat 39 % of 2.15 mm, peak 5.0 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  5.5 um (cold, 1 s): 1.34 kN/mm, slip 0.34, zones A B E F, flat 46 % of 2.25 mm, peak 5.2 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  5.0 um (cold, 1 s): 1.56 kN/mm, slip 0.36, zones A B E F, flat 53 % of 2.38 mm, peak 5.4 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  4.5 um (cold, 1 s): 1.85 kN/mm, slip 0.37, zones A B F, flat 60 % of 2.54 mm, peak 5.5 x Ys, start cold
+  half-space single red 50 %, mu 0.01, Y 185, exit  4.0 um (warm from the next thicker solved gauge, 0 s): 2.26 kN/mm, slip 0.38, zones A B F, flat 67 % of 2.76 mm, peak 5.6 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 50 %, mu 0.01, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 0 s): 2.85 kN/mm, slip 0.39, zones A B F, flat 74 % of 3.06 mm, peak 5.9 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 50 %, mu 0.01, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 0 s): 3.75 kN/mm, slip 0.39, zones A B F, flat 80 % of 3.47 mm, peak 6.7 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 50 %, mu 0.01, Y 185, exit  2.5 um (warm from the next thicker solved gauge, 0 s): 5.26 kN/mm, slip 0.39, zones A B F, flat 86 % of 4.06 mm, peak 7.9 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 50 %, mu 0.01, Y 185, exit  2.0 um (warm from the next thicker solved gauge, 0 s): 8.07 kN/mm, slip 0.39, zones A B F, flat 91 % of 4.99 mm, peak 9.8 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 50 %, mu 0.01, Y 185, exit  1.5 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 50 %, mu 0.01, Y 185, exit  1.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  >> SUMMARY half-space single, red 50 %, mu 0.01: thickest solved 12 um; solved without a gap down to 2 um; thinnest solved at all 2 um
+  half-space single red 50 %, mu 0.02, Y 185, exit 12.0 um (cold, 1 s): 2.75 kN/mm, slip 0.44, zones A B E F, flat 49 % of 3.18 mm, peak 8.2 x Ys, start cold
+  half-space single red 50 %, mu 0.02, Y 185, exit 11.0 um (cold, 1 s): 3.16 kN/mm, slip 0.45, zones A B F, flat 56 % of 3.35 mm, peak 8.5 x Ys, start cold
+  half-space single red 50 %, mu 0.02, Y 185, exit 10.0 um (cold, 1 s): 3.69 kN/mm, slip 0.46, zones A B F, flat 62 % of 3.56 mm, peak 8.6 x Ys, start cold
+  half-space single red 50 %, mu 0.02, Y 185, exit  9.0 um (cold, 1 s): 4.40 kN/mm, slip 0.47, zones A B F, flat 68 % of 3.84 mm, peak 8.8 x Ys, start cold
+  half-space single red 50 %, mu 0.02, Y 185, exit  8.0 um (cold, 1 s): 5.39 kN/mm, slip 0.48, zones A B F, flat 74 % of 4.19 mm, peak 8.9 x Ys, start cold
+  half-space single red 50 %, mu 0.02, Y 185, exit  7.5 um (cold, 1 s): 6.03 kN/mm, slip 0.49, zones A B F, flat 76 % of 4.41 mm, peak 8.9 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.02, Y 185, exit  7.0 um (cold, 1 s): 6.82 kN/mm, slip 0.49, zones A B F, flat 79 % of 4.67 mm, peak 9.1 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.02, Y 185, exit  6.5 um (cold, 1 s): 7.81 kN/mm, slip 0.49, zones A B F, flat 82 % of 4.97 mm, peak 9.7 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.02, Y 185, exit  6.0 um (cold, 1 s): 9.05 kN/mm, slip 0.49, zones A B F, flat 84 % of 5.33 mm, peak 10.4 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.02, Y 185, exit  5.5 um (cold, 1 s): 10.66 kN/mm, slip 0.49, zones A B F, flat 87 % of 5.76 mm, peak 11.3 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.02, Y 185, exit  5.0 um (cold, 1 s): 12.79 kN/mm, slip 0.49, zones A B F, flat 89 % of 6.28 mm, peak 12.4 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.02, Y 185, exit  4.5 um (cold, 1 s): 15.70 kN/mm, slip 0.49, zones A B F, flat 91 % of 6.94 mm, peak 13.7 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.02, Y 185, exit  4.0 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 50 %, mu 0.02, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 0 s): 25.92 kN/mm, slip 0.48, zones A B F, flat 94 % of 8.87 mm, peak 17.6 x Ys, start warm [cold start had: refused: half-space bite, cold start: the mattress bite rejected the p]
+  half-space single red 50 %, mu 0.02, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat
+  half-space single red 50 %, mu 0.02, Y 185, exit  2.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 50 %, mu 0.02, Y 185, exit  2.0 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: exit thickness 2.000e-06 m is at or below the mattress | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: exit thickness 2.000e-06 m is at or below the mattress
+  half-space single red 50 %, mu 0.02: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 50 %, mu 0.02: thickest solved 12 um; solved without a gap down to 4.5 um; thinnest solved at all 3.5 um; refused in between at 4
+  half-space single red 50 %, mu 0.03, Y 185, exit 12.0 um (cold, 1 s): 9.52 kN/mm, slip 0.52, zones A B F, flat 78 % of 5.52 mm, peak 11.5 x Ys, start cold
+  half-space single red 50 %, mu 0.03, Y 185, exit 11.0 um (cold, 2 s): 11.13 kN/mm, slip 0.53, zones A B F, flat 81 % of 5.94 mm, peak 11.6 x Ys, start cold
+  half-space single red 50 %, mu 0.03, Y 185, exit 10.0 um (cold, 1 s): 13.25 kN/mm, slip 0.53, zones A B F, flat 84 % of 6.44 mm, peak 12.6 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  9.0 um (cold, 1 s): 16.15 kN/mm, slip 0.53, zones A B F, flat 87 % of 7.08 mm, peak 13.9 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  8.0 um (cold, 1 s): 20.25 kN/mm, slip 0.53, zones A B F, flat 89 % of 7.89 mm, peak 15.5 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  7.5 um (cold, 2 s): 22.97 kN/mm, slip 0.53, zones A B F, flat 91 % of 8.39 mm, peak 16.6 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  7.0 um (cold, 2 s): 26.33 kN/mm, slip 0.53, zones A B F, flat 92 % of 8.97 mm, peak 17.7 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  6.5 um (cold, 2 s): 30.53 kN/mm, slip 0.53, zones A B F, flat 93 % of 9.64 mm, peak 19.1 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  6.0 um (cold, 2 s): 35.89 kN/mm, slip 0.52, zones A B F, flat 94 % of 10.44 mm, peak 20.7 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  5.5 um (cold, 2 s): 42.83 kN/mm, slip 0.52, zones A B F, flat 95 % of 11.39 mm, peak 22.6 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  5.0 um (cold, 3 s): 52.02 kN/mm, slip 0.51, zones A B F, flat 96 % of 12.53 mm, peak 24.9 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  4.5 um (cold, 4 s): 64.43 kN/mm, slip 0.51, zones A B F, flat 97 % of 13.93 mm, peak 27.7 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.03, Y 185, exit  4.0 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: the entry slip branch already reaches the no-slip stat
+  half-space single red 50 %, mu 0.03, Y 185, exit  3.5 um (warm from the next thicker solved gauge, 1 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 50 %, mu 0.03, Y 185, exit  3.0 um (warm from the next thicker solved gauge, 0 s): refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i | warm start: refused: half-space bite, cold start: the mattress bite rejected the pass: mattress slab equation became singular (h <= 2K/K_p) i
+  half-space single red 50 %, mu 0.03: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 50 %, mu 0.03: thickest solved 12 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um
+  half-space single red 50 %, mu 0.05, Y 185, exit 12.0 um (cold, 2 s): 55.32 kN/mm, slip 0.56, zones A B F, flat 93 % of 12.97 mm, peak 25.7 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.05, Y 185, exit 11.0 um (cold, 3 s): 66.02 kN/mm, slip 0.56, zones A B F, flat 94 % of 14.15 mm, peak 28.1 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.05, Y 185, exit 10.0 um (cold, 2 s): 80.23 kN/mm, slip 0.56, zones A B F, flat 95 % of 15.58 mm, peak 30.9 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.05, Y 185, exit  9.0 um (cold, 4 s): 99.57 kN/mm, slip 0.55, zones A B F, flat 96 % of 17.33 mm, peak 34.5 x Ys, start cold by friction continuation
+  half-space single red 50 %, mu 0.05, Y 185, exit  8.0 um (warm from the next thicker solved gauge, 13 s): refused: half-space bite, friction march: failed at friction 0.048580: line search failed below step 1e-4 at residual 1.758e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.048580: line search failed below step 1e-4 at residual 1.758e-11
+  half-space single red 50 %, mu 0.05, Y 185, exit  7.5 um (warm from the next thicker solved gauge, 18 s): refused: half-space bite, friction march: failed at friction 0.046687: line search failed below step 1e-4 at residual 2.178e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.046687: line search failed below step 1e-4 at residual 2.178e-11
+  half-space single red 50 %, mu 0.05, Y 185, exit  7.0 um (warm from the next thicker solved gauge, 9 s): 165.24 kN/mm, slip 0.53, zones A B F, flat 98 % of 22.28 mm, peak 44.4 x Ys, start warm [cold start had: refused: half-space bite, friction march: failed at friction 0.044407:]
+  half-space single red 50 %, mu 0.05, Y 185, exit  6.5 um (warm from the next thicker solved gauge, 19 s): refused: half-space bite, friction march: failed at friction 0.038543: line search failed below step 1e-4 at residual 1.053e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.038543: line search failed below step 1e-4 at residual 1.053e-11
+  half-space single red 50 %, mu 0.05, Y 185, exit  6.0 um (warm from the next thicker solved gauge, 24 s): refused: half-space bite, friction march: failed at friction 0.037256: line search failed below step 1e-4 at residual 1.490e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.037256: line search failed below step 1e-4 at residual 1.490e-11
+  half-space single red 50 %, mu 0.05, Y 185, exit  5.5 um (warm from the next thicker solved gauge, 17 s): refused: half-space bite, friction march: failed at friction 0.033522: line search failed below step 1e-4 at residual 1.290e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.033522: line search failed below step 1e-4 at residual 1.290e-11
+  half-space single red 50 %, mu 0.05: scan stopped after 3 gauges in a row without a solution
+  >> SUMMARY half-space single, red 50 %, mu 0.05: thickest solved 12 um; solved without a gap down to 9 um; thinnest solved at all 7 um; refused in between at 8, 7.5
+  guard restored: 8e-06 m
+
+lg_checks.py: sections doubled bounds
+
+== doubled: a doubled pack taken as ONE strip of twice the gauge (an assumption; no sheet-to-sheet model). Both models, R 0.135 m, 38/42 MPa. The guard is lowered as above but no strip here is thinner than 6 um.
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.01, Y 150: 0.21 kN/mm, slip 0.04, conventional, flat 0 %, peak 1.4 x Ys
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.01, Y 150: 0.21 kN/mm, slip 0.04, conventional, flat 0 %, peak 1.5 x Ys
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.01, Y 150: 0.21 kN/mm, slip 0.05, conventional, flat 0 %, peak 1.6 x Ys
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.01, Y 150: 0.21 kN/mm, slip 0.05, foil, flat 0 %, peak 1.7 x Ys
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.01, Y 150: 0.21 kN/mm, slip 0.06, foil, flat 2 %, peak 1.8 x Ys
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.01, Y 150: 0.22 kN/mm, slip 0.07, foil, flat 4 %, peak 1.9 x Ys
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.01, Y 150: 0.23 kN/mm, slip 0.08, foil, flat 8 %, peak 2.1 x Ys
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.01, Y 150: 0.24 kN/mm, slip 0.10, foil, flat 13 %, peak 2.3 x Ys
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.01, Y 150: 0.27 kN/mm, slip 0.12, foil, flat 20 %, peak 2.6 x Ys
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.01, Y 150 (0 s): 0.22 kN/mm, slip 0.04, zones A F, flat 0 % of 1.28 mm, peak 1.5 x Ys, start cold
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.01, Y 150 (0 s): 0.23 kN/mm, slip 0.05, zones A F, flat 0 % of 1.23 mm, peak 1.6 x Ys, start cold
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.01, Y 150 (1 s): 0.24 kN/mm, slip 0.07, zones A F, flat 0 % of 1.19 mm, peak 1.9 x Ys, start cold
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.01, Y 150 (1 s): 0.28 kN/mm, slip 0.10, zones A F, flat 0 % of 1.17 mm, peak 2.5 x Ys, start cold
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.01, Y 150 (1 s): 0.42 kN/mm, slip 0.18, zones A B E F, flat 19 % of 1.27 mm, peak 3.8 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 30 %, mu 0.01: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.02, Y 150: 0.42 kN/mm, slip 0.14, foil, flat 16 %, peak 3.5 x Ys
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.02, Y 150: 0.45 kN/mm, slip 0.15, foil, flat 19 %, peak 3.7 x Ys
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.02, Y 150: 0.47 kN/mm, slip 0.16, foil, flat 24 %, peak 3.9 x Ys
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.02, Y 150: 0.51 kN/mm, slip 0.18, foil, flat 29 %, peak 4.1 x Ys
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.02, Y 150: 0.56 kN/mm, slip 0.19, foil, flat 35 %, peak 4.3 x Ys
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.02, Y 150: 0.64 kN/mm, slip 0.21, foil, flat 43 %, peak 4.5 x Ys
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.02, Y 150: 0.77 kN/mm, slip 0.23, foil, flat 52 %, peak 4.8 x Ys
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.02, Y 150: 1.03 kN/mm, slip 0.25, foil, flat 64 %, peak 5.4 x Ys
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.02, Y 150: 2.11 kN/mm, slip 0.23, foil, flat 80 %, peak 7.4 x Ys
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.02, Y 150 (1 s): 0.65 kN/mm, slip 0.19, zones A B E F, flat 12 % of 1.66 mm, peak 5.2 x Ys, start cold
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.02, Y 150 (1 s): 0.82 kN/mm, slip 0.22, zones A B E F, flat 29 % of 1.76 mm, peak 6.0 x Ys, start cold
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.02, Y 150 (1 s): 1.07 kN/mm, slip 0.25, zones A B E F, flat 45 % of 1.92 mm, peak 6.6 x Ys, start cold
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.02, Y 150 (1 s): 1.50 kN/mm, slip 0.26, zones A B F, flat 61 % of 2.20 mm, peak 7.0 x Ys, start cold
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.02, Y 150 (1 s): 2.40 kN/mm, slip 0.27, zones A B F, flat 76 % of 2.73 mm, peak 7.2 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 30 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.03, Y 150: 0.89 kN/mm, slip 0.23, foil, flat 43 %, peak 5.5 x Ys
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.03, Y 150: 0.98 kN/mm, slip 0.24, foil, flat 49 %, peak 5.7 x Ys
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.03, Y 150: 1.10 kN/mm, slip 0.26, foil, flat 55 %, peak 5.9 x Ys
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.03, Y 150: 1.30 kN/mm, slip 0.27, foil, flat 62 %, peak 6.2 x Ys
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.03, Y 150: 1.68 kN/mm, slip 0.28, foil, flat 70 %, peak 6.9 x Ys
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.03, Y 150: 2.82 kN/mm, slip 0.27, foil, flat 81 %, peak 8.6 x Ys
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.03, Y 150: refused: no-slip state reached before the exit
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.03, Y 150: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.03, Y 150: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.03, Y 150 (1 s): 1.91 kN/mm, slip 0.27, zones A B F, flat 57 % of 2.51 mm, peak 8.7 x Ys, start cold
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.03, Y 150 (1 s): 2.42 kN/mm, slip 0.28, zones A B F, flat 66 % of 2.78 mm, peak 9.0 x Ys, start cold
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.03, Y 150 (1 s): 3.27 kN/mm, slip 0.28, zones A B F, flat 75 % of 3.18 mm, peak 9.1 x Ys, start cold
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.03, Y 150 (1 s): 4.83 kN/mm, slip 0.29, zones A B F, flat 83 % of 3.84 mm, peak 9.4 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.03, Y 150 (1 s): 8.27 kN/mm, slip 0.29, zones A B F, flat 90 % of 4.99 mm, peak 12.3 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 30 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.05, Y 150: refused: at or below the limiting gauge of the model
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.05, Y 150: refused: at or below the limiting gauge of the model
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.05, Y 150 (2 s): 8.89 kN/mm, slip 0.30, zones A B F, flat 86 % of 5.20 mm, peak 12.8 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.05, Y 150 (1 s): 11.85 kN/mm, slip 0.30, zones A B F, flat 89 % of 5.99 mm, peak 14.7 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.05, Y 150 (2 s): 16.91 kN/mm, slip 0.29, zones A B F, flat 92 % of 7.14 mm, peak 17.5 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.05, Y 150 (2 s): 26.61 kN/mm, slip 0.29, zones A B F, flat 95 % of 8.94 mm, peak 22.0 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.05, Y 150 (3 s): 48.35 kN/mm, slip 0.28, zones A B F, flat 97 % of 12.03 mm, peak 29.6 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 30 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.01, Y 150: 0.25 kN/mm, slip 0.04, conventional, flat 0 %, peak 1.5 x Ys
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.01, Y 150: 0.25 kN/mm, slip 0.05, conventional, flat 0 %, peak 1.5 x Ys
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.01, Y 150: 0.25 kN/mm, slip 0.05, foil, flat 1 %, peak 1.6 x Ys
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.01, Y 150: 0.26 kN/mm, slip 0.06, foil, flat 2 %, peak 1.8 x Ys
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.01, Y 150: 0.26 kN/mm, slip 0.08, foil, flat 4 %, peak 1.9 x Ys
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.01, Y 150: 0.27 kN/mm, slip 0.09, foil, flat 7 %, peak 2.1 x Ys
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.01, Y 150: 0.28 kN/mm, slip 0.11, foil, flat 10 %, peak 2.3 x Ys
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.01, Y 150: 0.30 kN/mm, slip 0.13, foil, flat 15 %, peak 2.5 x Ys
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.01, Y 150: 0.34 kN/mm, slip 0.16, foil, flat 23 %, peak 2.8 x Ys
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.01, Y 150 (0 s): 0.26 kN/mm, slip 0.05, zones A F, flat 0 % of 1.52 mm, peak 1.5 x Ys, start cold
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.01, Y 150 (0 s): 0.27 kN/mm, slip 0.06, zones A F, flat 0 % of 1.45 mm, peak 1.7 x Ys, start cold
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.01, Y 150 (1 s): 0.29 kN/mm, slip 0.08, zones A F, flat 0 % of 1.40 mm, peak 2.0 x Ys, start cold
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.01, Y 150 (1 s): 0.33 kN/mm, slip 0.12, zones A F, flat 0 % of 1.37 mm, peak 2.7 x Ys, start cold
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.01, Y 150 (1 s): 0.52 kN/mm, slip 0.24, zones A B E F, flat 19 % of 1.47 mm, peak 4.4 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 40 %, mu 0.01: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.02, Y 150: 0.57 kN/mm, slip 0.20, foil, flat 18 %, peak 4.0 x Ys
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.02, Y 150: 0.60 kN/mm, slip 0.22, foil, flat 22 %, peak 4.2 x Ys
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.02, Y 150: 0.64 kN/mm, slip 0.23, foil, flat 26 %, peak 4.5 x Ys
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.02, Y 150: 0.69 kN/mm, slip 0.25, foil, flat 31 %, peak 4.7 x Ys
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.02, Y 150: 0.76 kN/mm, slip 0.28, foil, flat 37 %, peak 4.9 x Ys
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.02, Y 150: 0.87 kN/mm, slip 0.30, foil, flat 45 %, peak 5.1 x Ys
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.02, Y 150: 1.03 kN/mm, slip 0.32, foil, flat 54 %, peak 5.5 x Ys
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.02, Y 150: 1.38 kN/mm, slip 0.34, foil, flat 65 %, peak 6.1 x Ys
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.02, Y 150: 2.72 kN/mm, slip 0.29, foil, flat 81 %, peak 8.3 x Ys
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.02, Y 150 (1 s): 0.89 kN/mm, slip 0.27, zones A B E F, flat 15 % of 2.00 mm, peak 6.3 x Ys, start cold
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.02, Y 150 (1 s): 1.14 kN/mm, slip 0.31, zones A B E F, flat 30 % of 2.11 mm, peak 7.2 x Ys, start cold
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.02, Y 150 (1 s): 1.50 kN/mm, slip 0.35, zones A B E F, flat 46 % of 2.31 mm, peak 7.9 x Ys, start cold
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.02, Y 150 (1 s): 2.13 kN/mm, slip 0.37, zones A B F, flat 62 % of 2.65 mm, peak 8.4 x Ys, start cold
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.02, Y 150 (1 s): 3.44 kN/mm, slip 0.39, zones A B F, flat 77 % of 3.29 mm, peak 8.7 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 40 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.03, Y 150: 1.24 kN/mm, slip 0.33, foil, flat 46 %, peak 6.5 x Ys
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.03, Y 150: 1.36 kN/mm, slip 0.35, foil, flat 51 %, peak 6.6 x Ys
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.03, Y 150: 1.53 kN/mm, slip 0.37, foil, flat 57 %, peak 6.9 x Ys
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.03, Y 150: 1.79 kN/mm, slip 0.38, foil, flat 63 %, peak 7.3 x Ys
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.03, Y 150: 2.29 kN/mm, slip 0.39, foil, flat 71 %, peak 8.0 x Ys
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.03, Y 150: 3.76 kN/mm, slip 0.37, foil, flat 81 %, peak 9.9 x Ys
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.03, Y 150: refused: at or below the limiting gauge of the model
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.03, Y 150: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.03, Y 150: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.03, Y 150 (1 s): 2.85 kN/mm, slip 0.38, zones A B F, flat 59 % of 3.09 mm, peak 10.7 x Ys, start cold
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.03, Y 150 (1 s): 3.65 kN/mm, slip 0.39, zones A B F, flat 68 % of 3.44 mm, peak 11.0 x Ys, start cold
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.03, Y 150 (1 s): 4.96 kN/mm, slip 0.40, zones A B F, flat 76 % of 3.95 mm, peak 11.1 x Ys, start cold
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.03, Y 150 (1 s): 7.38 kN/mm, slip 0.41, zones A B F, flat 84 % of 4.77 mm, peak 11.6 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.03, Y 150 (1 s): 12.75 kN/mm, slip 0.41, zones A B F, flat 91 % of 6.22 mm, peak 15.2 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 40 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.05, Y 150 (1 s): 14.52 kN/mm, slip 0.43, zones A B F, flat 87 % of 6.67 mm, peak 16.3 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.05, Y 150 (2 s): 19.45 kN/mm, slip 0.43, zones A B F, flat 90 % of 7.69 mm, peak 18.8 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.05, Y 150 (2 s): 27.86 kN/mm, slip 0.43, zones A B F, flat 93 % of 9.18 mm, peak 22.5 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.05, Y 150 (2 s): 44.02 kN/mm, slip 0.42, zones A B F, flat 95 % of 11.51 mm, peak 28.3 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.05, Y 150 (17 s): refused: half-space bite, friction march: failed at friction 0.049279: line search failed below step 1e-4 at residual 1.074e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.049279: line search failed below step 1e-4 at residual 1.074e-11
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 40 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.01, Y 150: 0.28 kN/mm, slip 0.03, foil, flat 2 %, peak 1.4 x Ys
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.01, Y 150: 0.28 kN/mm, slip 0.04, foil, flat 3 %, peak 1.5 x Ys
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.01, Y 150: 0.29 kN/mm, slip 0.05, foil, flat 4 %, peak 1.6 x Ys
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.01, Y 150: 0.29 kN/mm, slip 0.06, foil, flat 5 %, peak 1.8 x Ys
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.01, Y 150: 0.30 kN/mm, slip 0.08, foil, flat 7 %, peak 1.9 x Ys
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.01, Y 150: 0.32 kN/mm, slip 0.10, foil, flat 9 %, peak 2.1 x Ys
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.01, Y 150: 0.33 kN/mm, slip 0.12, foil, flat 13 %, peak 2.4 x Ys
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.01, Y 150: 0.36 kN/mm, slip 0.15, foil, flat 18 %, peak 2.6 x Ys
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.01, Y 150: 0.41 kN/mm, slip 0.18, foil, flat 25 %, peak 3.0 x Ys
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.01, Y 150 (1 s): 0.28 kN/mm, slip 0.04, zones A F, flat 0 % of 1.77 mm, peak 1.4 x Ys, start cold
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.01, Y 150 (0 s): 0.30 kN/mm, slip 0.06, zones A F, flat 0 % of 1.69 mm, peak 1.7 x Ys, start cold
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.01, Y 150 (1 s): 0.32 kN/mm, slip 0.08, zones A F, flat 0 % of 1.62 mm, peak 2.0 x Ys, start cold
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.01, Y 150 (1 s): 0.38 kN/mm, slip 0.14, zones A F, flat 0 % of 1.58 mm, peak 2.8 x Ys, start cold
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.01, Y 150 (1 s): 0.61 kN/mm, slip 0.29, zones A B E F, flat 18 % of 1.68 mm, peak 4.7 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 50 %, mu 0.01: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.02, Y 150: 0.73 kN/mm, slip 0.26, foil, flat 21 %, peak 4.5 x Ys
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.02, Y 150: 0.77 kN/mm, slip 0.28, foil, flat 24 %, peak 4.7 x Ys
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.02, Y 150: 0.83 kN/mm, slip 0.31, foil, flat 28 %, peak 5.0 x Ys
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.02, Y 150: 0.90 kN/mm, slip 0.34, foil, flat 33 %, peak 5.2 x Ys
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.02, Y 150: 1.00 kN/mm, slip 0.36, foil, flat 39 %, peak 5.4 x Ys
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.02, Y 150: 1.13 kN/mm, slip 0.39, foil, flat 46 %, peak 5.7 x Ys
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.02, Y 150: 1.34 kN/mm, slip 0.42, foil, flat 55 %, peak 6.1 x Ys
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.02, Y 150: 1.78 kN/mm, slip 0.43, foil, flat 66 %, peak 6.8 x Ys
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.02, Y 150: 3.44 kN/mm, slip 0.32, foil, flat 81 %, peak 9.2 x Ys
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.02, Y 150 (1 s): 1.16 kN/mm, slip 0.36, zones A B E F, flat 17 % of 2.36 mm, peak 7.3 x Ys, start cold
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.02, Y 150 (1 s): 1.50 kN/mm, slip 0.41, zones A B E F, flat 31 % of 2.50 mm, peak 8.3 x Ys, start cold
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.02, Y 150 (1 s): 2.00 kN/mm, slip 0.45, zones A B E F, flat 47 % of 2.73 mm, peak 9.1 x Ys, start cold
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.02, Y 150 (1 s): 2.87 kN/mm, slip 0.49, zones A B F, flat 63 % of 3.13 mm, peak 9.8 x Ys, start cold
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.02, Y 150 (1 s): 4.70 kN/mm, slip 0.51, zones A B F, flat 77 % of 3.88 mm, peak 10.0 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 50 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.03, Y 150: 1.67 kN/mm, slip 0.46, foil, flat 47 %, peak 7.3 x Ys
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.03, Y 150: 1.82 kN/mm, slip 0.48, foil, flat 52 %, peak 7.5 x Ys
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.03, Y 150: 2.04 kN/mm, slip 0.50, foil, flat 58 %, peak 7.8 x Ys
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.03, Y 150: 2.39 kN/mm, slip 0.51, foil, flat 64 %, peak 8.2 x Ys
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.03, Y 150: 3.04 kN/mm, slip 0.52, foil, flat 72 %, peak 9.0 x Ys
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.03, Y 150: 4.91 kN/mm, slip 0.46, foil, flat 82 %, peak 11.2 x Ys
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.03, Y 150: refused: at or below the limiting gauge of the model
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.03, Y 150: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.03, Y 150: refused: at or below the limiting gauge of the model
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.03, Y 150 (1 s): 4.04 kN/mm, slip 0.51, zones A B F, flat 60 % of 3.74 mm, peak 12.6 x Ys, start cold
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.03, Y 150 (1 s): 5.22 kN/mm, slip 0.53, zones A B F, flat 69 % of 4.16 mm, peak 12.9 x Ys, start cold
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.03, Y 150 (1 s): 7.15 kN/mm, slip 0.54, zones A B F, flat 77 % of 4.78 mm, peak 13.1 x Ys, start cold
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.03, Y 150 (1 s): 10.71 kN/mm, slip 0.55, zones A B F, flat 85 % of 5.78 mm, peak 14.0 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.03, Y 150 (1 s): 18.65 kN/mm, slip 0.55, zones A B F, flat 91 % of 7.55 mm, peak 18.4 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 50 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.05, Y 150 (1 s): 22.19 kN/mm, slip 0.58, zones A B F, flat 87 % of 8.28 mm, peak 20.1 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.05, Y 150 (1 s): 29.81 kN/mm, slip 0.58, zones A B F, flat 90 % of 9.55 mm, peak 23.3 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.05, Y 150 (2 s): 42.82 kN/mm, slip 0.58, zones A B F, flat 93 % of 11.40 mm, peak 27.9 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.05, Y 150 (3 s): 67.55 kN/mm, slip 0.57, zones A B F, flat 96 % of 14.28 mm, peak 35.0 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.05, Y 150 (15 s): refused: half-space bite, friction march: failed at friction 0.044580: line search failed below step 1e-4 at residual 1.504e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.044580: line search failed below step 1e-4 at residual 1.504e-11
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 50 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.01, Y 150: refused: no-slip state reached before the exit
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.01, Y 150: 0.29 kN/mm, slip 0.01, foil, flat 10 %, peak 1.2 x Ys
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.01, Y 150: 0.30 kN/mm, slip 0.02, foil, flat 10 %, peak 1.4 x Ys
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.01, Y 150: 0.31 kN/mm, slip 0.03, foil, flat 10 %, peak 1.5 x Ys
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.01, Y 150: 0.33 kN/mm, slip 0.05, foil, flat 11 %, peak 1.7 x Ys
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.01, Y 150: 0.34 kN/mm, slip 0.07, foil, flat 13 %, peak 1.9 x Ys
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.01, Y 150: 0.37 kN/mm, slip 0.10, foil, flat 16 %, peak 2.2 x Ys
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.01, Y 150: 0.41 kN/mm, slip 0.13, foil, flat 21 %, peak 2.5 x Ys
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.01, Y 150: 0.47 kN/mm, slip 0.18, foil, flat 28 %, peak 2.9 x Ys
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.01, Y 150 (3 s): refused: half-space bite, friction march: failed at friction 0.017865: line search failed below step 1e-4 at residual 2.029e-05
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.01, Y 150 (0 s): 0.30 kN/mm, slip 0.03, zones A F, flat 0 % of 1.96 mm, peak 1.5 x Ys, start cold
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.01, Y 150 (0 s): 0.33 kN/mm, slip 0.06, zones A F, flat 0 % of 1.87 mm, peak 1.9 x Ys, start cold
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.01, Y 150 (1 s): 0.40 kN/mm, slip 0.13, zones A F, flat 0 % of 1.81 mm, peak 2.8 x Ys, start cold
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.01, Y 150 (1 s): 0.66 kN/mm, slip 0.31, zones A B E F, flat 16 % of 1.90 mm, peak 4.9 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 60 %, mu 0.01: mattress: thickest solved 6.5 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 6 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.02, Y 150: 0.91 kN/mm, slip 0.32, foil, flat 23 %, peak 4.8 x Ys
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.02, Y 150: 0.97 kN/mm, slip 0.35, foil, flat 26 %, peak 5.1 x Ys
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.02, Y 150: 1.05 kN/mm, slip 0.38, foil, flat 30 %, peak 5.3 x Ys
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.02, Y 150: 1.14 kN/mm, slip 0.42, foil, flat 35 %, peak 5.6 x Ys
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.02, Y 150: 1.27 kN/mm, slip 0.45, foil, flat 41 %, peak 5.9 x Ys
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.02, Y 150: 1.44 kN/mm, slip 0.49, foil, flat 48 %, peak 6.2 x Ys
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.02, Y 150: 1.72 kN/mm, slip 0.51, foil, flat 56 %, peak 6.7 x Ys
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.02, Y 150: 2.28 kN/mm, slip 0.51, foil, flat 67 %, peak 7.5 x Ys
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.02, Y 150: 4.32 kN/mm, slip 0.27, foil, flat 82 %, peak 10.1 x Ys
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.02, Y 150 (1 s): 1.43 kN/mm, slip 0.43, zones A B E F, flat 17 % of 2.78 mm, peak 8.2 x Ys, start cold
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.02, Y 150 (1 s): 1.88 kN/mm, slip 0.51, zones A B E F, flat 32 % of 2.93 mm, peak 9.3 x Ys, start cold
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.02, Y 150 (1 s): 2.54 kN/mm, slip 0.56, zones A B E F, flat 47 % of 3.19 mm, peak 10.3 x Ys, start cold
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.02, Y 150 (1 s): 3.71 kN/mm, slip 0.61, zones A B F, flat 62 % of 3.65 mm, peak 11.0 x Ys, start cold
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.02, Y 150 (0 s): 6.14 kN/mm, slip 0.64, zones A B F, flat 77 % of 4.51 mm, peak 11.3 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 60 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.03, Y 150: 2.19 kN/mm, slip 0.59, foil, flat 49 %, peak 8.1 x Ys
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.03, Y 150: 2.40 kN/mm, slip 0.62, foil, flat 53 %, peak 8.4 x Ys
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.03, Y 150: 2.69 kN/mm, slip 0.64, foil, flat 59 %, peak 8.7 x Ys
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.03, Y 150: 3.14 kN/mm, slip 0.66, foil, flat 65 %, peak 9.2 x Ys
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.03, Y 150: 3.99 kN/mm, slip 0.64, foil, flat 73 %, peak 10.2 x Ys
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.03, Y 150: 6.40 kN/mm, slip 0.52, foil, flat 82 %, peak 12.6 x Ys
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.03, Y 150: refused: at or below the limiting gauge of the model
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.03, Y 150: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.03, Y 150: refused: at or below the limiting gauge of the model
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.03, Y 150 (1 s): 5.51 kN/mm, slip 0.66, zones A B F, flat 60 % of 4.47 mm, peak 14.5 x Ys, start cold
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.03, Y 150 (2 s): 7.17 kN/mm, slip 0.68, zones A B F, flat 69 % of 4.96 mm, peak 14.8 x Ys, start cold
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.03, Y 150 (2 s): 9.90 kN/mm, slip 0.70, zones A B F, flat 77 % of 5.70 mm, peak 15.0 x Ys, start cold
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.03, Y 150 (1 s): 14.94 kN/mm, slip 0.71, zones A B F, flat 85 % of 6.89 mm, peak 16.5 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.03, Y 150 (1 s): 26.16 kN/mm, slip 0.70, zones A B F, flat 91 % of 8.99 mm, peak 21.8 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 60 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 4.5 um; thinnest solved at all 4.5 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.05, Y 150: refused: Coulomb shear above shear yield
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.05, Y 150 (1 s): 32.35 kN/mm, slip 0.77, zones A B F, flat 87 % of 10.06 mm, peak 24.3 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.05, Y 150 (2 s): 43.50 kN/mm, slip 0.77, zones A B F, flat 90 % of 11.59 mm, peak 28.1 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.05, Y 150 (3 s): 62.45 kN/mm, slip 0.77, zones A B F, flat 93 % of 13.82 mm, peak 33.6 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.05, Y 150 (3 s): 98.40 kN/mm, slip 0.75, zones A B F, flat 96 % of 17.27 mm, peak 42.2 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.05, Y 150 (7 s): 175.68 kN/mm, slip 0.73, zones A B F, flat 98 % of 23.00 mm, peak 56.5 x Ys, start warm [cold start had: refused: half-space bite, friction march: failed at friction 0.038524:]
+  >> SUMMARY doubled (gauge per sheet), Y 150, red 60 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.01, Y 185: 0.30 kN/mm, slip 0.05, foil, flat 1 %, peak 1.6 x Ys
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.01, Y 185: 0.31 kN/mm, slip 0.05, foil, flat 3 %, peak 1.7 x Ys
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.01, Y 185: 0.31 kN/mm, slip 0.06, foil, flat 4 %, peak 1.8 x Ys
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.01, Y 185: 0.32 kN/mm, slip 0.07, foil, flat 7 %, peak 1.9 x Ys
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.01, Y 185: 0.33 kN/mm, slip 0.08, foil, flat 10 %, peak 2.0 x Ys
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.01, Y 185: 0.35 kN/mm, slip 0.09, foil, flat 14 %, peak 2.2 x Ys
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.01, Y 185: 0.37 kN/mm, slip 0.10, foil, flat 19 %, peak 2.4 x Ys
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.01, Y 185: 0.41 kN/mm, slip 0.12, foil, flat 26 %, peak 2.6 x Ys
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.01, Y 185: 0.49 kN/mm, slip 0.14, foil, flat 37 %, peak 2.9 x Ys
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.01, Y 185 (1 s): 0.34 kN/mm, slip 0.05, zones A F, flat 0 % of 1.42 mm, peak 1.7 x Ys, start cold
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.01, Y 185 (1 s): 0.36 kN/mm, slip 0.07, zones A F, flat 0 % of 1.39 mm, peak 2.0 x Ys, start cold
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.01, Y 185 (1 s): 0.41 kN/mm, slip 0.10, zones A F, flat 0 % of 1.39 mm, peak 2.5 x Ys, start cold
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.01, Y 185 (1 s): 0.56 kN/mm, slip 0.17, zones A B E F, flat 15 % of 1.48 mm, peak 3.4 x Ys, start cold
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.01, Y 185 (1 s): 0.83 kN/mm, slip 0.21, zones A B E F, flat 42 % of 1.69 mm, peak 4.1 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 30 %, mu 0.01: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.02, Y 185: 0.71 kN/mm, slip 0.17, foil, flat 29 %, peak 3.8 x Ys
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.02, Y 185: 0.77 kN/mm, slip 0.18, foil, flat 34 %, peak 3.9 x Ys
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.02, Y 185: 0.85 kN/mm, slip 0.19, foil, flat 39 %, peak 4.1 x Ys
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.02, Y 185: 0.96 kN/mm, slip 0.21, foil, flat 46 %, peak 4.3 x Ys
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.02, Y 185: 1.14 kN/mm, slip 0.22, foil, flat 54 %, peak 4.6 x Ys
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.02, Y 185: 1.51 kN/mm, slip 0.22, foil, flat 64 %, peak 5.1 x Ys
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.02, Y 185: 2.62 kN/mm, slip 0.20, foil, flat 77 %, peak 6.6 x Ys
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.02, Y 185: refused: at or below the limiting gauge of the model
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.02, Y 185: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.02, Y 185 (1 s): 1.26 kN/mm, slip 0.23, zones A B E F, flat 36 % of 2.13 mm, peak 5.7 x Ys, start cold
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.02, Y 185 (1 s): 1.57 kN/mm, slip 0.24, zones A B E F, flat 49 % of 2.30 mm, peak 6.1 x Ys, start cold
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.02, Y 185 (1 s): 2.07 kN/mm, slip 0.25, zones A B F, flat 62 % of 2.59 mm, peak 6.4 x Ys, start cold
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.02, Y 185 (1 s): 2.98 kN/mm, slip 0.26, zones A B F, flat 74 % of 3.05 mm, peak 6.6 x Ys, start cold
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.02, Y 185 (1 s): 4.93 kN/mm, slip 0.27, zones A B F, flat 84 % of 3.88 mm, peak 7.7 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 30 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.03, Y 185: 1.88 kN/mm, slip 0.25, foil, flat 63 %, peak 5.9 x Ys
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.03, Y 185: 2.36 kN/mm, slip 0.26, foil, flat 70 %, peak 6.5 x Ys
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.03, Y 185: 3.48 kN/mm, slip 0.25, foil, flat 78 %, peak 7.7 x Ys
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.03, Y 185: 8.73 kN/mm, slip 0.17, foil, flat 89 %, peak 12.0 x Ys
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.03, Y 185: refused: at or below the limiting gauge of the model
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.03, Y 185 (1 s): 3.61 kN/mm, slip 0.27, zones A B F, flat 69 % of 3.38 mm, peak 8.1 x Ys, start cold
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.03, Y 185 (1 s): 4.68 kN/mm, slip 0.28, zones A B F, flat 77 % of 3.81 mm, peak 8.2 x Ys, start cold
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.03, Y 185 (1 s): 6.44 kN/mm, slip 0.28, zones A B F, flat 83 % of 4.44 mm, peak 8.8 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.03, Y 185 (1 s): 9.73 kN/mm, slip 0.28, zones A B F, flat 89 % of 5.43 mm, peak 10.8 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.03, Y 185 (2 s): 17.09 kN/mm, slip 0.28, zones A B F, flat 94 % of 7.17 mm, peak 14.3 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 30 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 5.5 um; thinnest solved at all 5.5 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.05, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 6.5+6.5 um (strip 18.5714 -> 13 um), red 30 %, mu 0.05, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.05, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 5.5+5.5 um (strip 15.7143 -> 11 um), red 30 %, mu 0.05, Y 185: refused: at or below the limiting gauge of the model
+  mattress   pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.05, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4.5+4.5 um (strip 12.8571 -> 9 um), red 30 %, mu 0.05, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.05, Y 185: refused: at or below the limiting gauge of the model
+  mattress   pack 3.5+3.5 um (strip 10 -> 7 um), red 30 %, mu 0.05, Y 185: refused: at or below the limiting gauge of the model
+  mattress   pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.05, Y 185: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 20 -> 14 um), red 30 %, mu 0.05, Y 185 (2 s): 17.21 kN/mm, slip 0.29, zones A B F, flat 90 % of 7.22 mm, peak 14.3 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 17.1429 -> 12 um), red 30 %, mu 0.05, Y 185 (2 s): 23.28 kN/mm, slip 0.29, zones A B F, flat 93 % of 8.38 mm, peak 16.7 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 14.2857 -> 10 um), red 30 %, mu 0.05, Y 185 (2 s): 33.66 kN/mm, slip 0.29, zones A B F, flat 95 % of 10.06 mm, peak 20.0 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 11.4286 -> 8 um), red 30 %, mu 0.05, Y 185 (3 s): 53.22 kN/mm, slip 0.28, zones A B F, flat 97 % of 12.63 mm, peak 25.2 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 8.57143 -> 6 um), red 30 %, mu 0.05, Y 185 (20 s): refused: half-space bite, friction march: failed at friction 0.048339: line search failed below step 1e-4 at residual 1.558e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.048339: line search failed below step 1e-4 at residual 1.558e-11
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 30 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.01, Y 185: 0.36 kN/mm, slip 0.05, foil, flat 4 %, peak 1.7 x Ys
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.01, Y 185: 0.37 kN/mm, slip 0.06, foil, flat 5 %, peak 1.8 x Ys
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.01, Y 185: 0.38 kN/mm, slip 0.07, foil, flat 7 %, peak 1.9 x Ys
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.01, Y 185: 0.39 kN/mm, slip 0.08, foil, flat 9 %, peak 2.0 x Ys
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.01, Y 185: 0.40 kN/mm, slip 0.09, foil, flat 12 %, peak 2.2 x Ys
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.01, Y 185: 0.42 kN/mm, slip 0.11, foil, flat 16 %, peak 2.3 x Ys
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.01, Y 185: 0.46 kN/mm, slip 0.13, foil, flat 21 %, peak 2.5 x Ys
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.01, Y 185: 0.51 kN/mm, slip 0.15, foil, flat 29 %, peak 2.8 x Ys
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.01, Y 185: 0.61 kN/mm, slip 0.17, foil, flat 39 %, peak 3.1 x Ys
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.01, Y 185 (1 s): 0.40 kN/mm, slip 0.06, zones A F, flat 0 % of 1.66 mm, peak 1.8 x Ys, start cold
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.01, Y 185 (1 s): 0.42 kN/mm, slip 0.08, zones A F, flat 0 % of 1.62 mm, peak 2.1 x Ys, start cold
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.01, Y 185 (0 s): 0.48 kN/mm, slip 0.12, zones A F, flat 0 % of 1.61 mm, peak 2.6 x Ys, start cold
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.01, Y 185 (1 s): 0.67 kN/mm, slip 0.21, zones A B E F, flat 14 % of 1.70 mm, peak 3.8 x Ys, start cold
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.01, Y 185 (1 s): 1.01 kN/mm, slip 0.27, zones A B E F, flat 41 % of 1.92 mm, peak 4.6 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 40 %, mu 0.01: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.02, Y 185: 0.94 kN/mm, slip 0.23, foil, flat 31 %, peak 4.3 x Ys
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.02, Y 185: 1.02 kN/mm, slip 0.25, foil, flat 36 %, peak 4.4 x Ys
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.02, Y 185: 1.12 kN/mm, slip 0.27, foil, flat 41 %, peak 4.6 x Ys
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.02, Y 185: 1.27 kN/mm, slip 0.28, foil, flat 48 %, peak 4.8 x Ys
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.02, Y 185: 1.51 kN/mm, slip 0.30, foil, flat 56 %, peak 5.2 x Ys
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.02, Y 185: 1.96 kN/mm, slip 0.30, foil, flat 65 %, peak 5.8 x Ys
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.02, Y 185: 3.31 kN/mm, slip 0.25, foil, flat 78 %, peak 7.4 x Ys
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.02, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.02, Y 185: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.02, Y 185 (1 s): 1.68 kN/mm, slip 0.31, zones A B E F, flat 37 % of 2.52 mm, peak 6.7 x Ys, start cold
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.02, Y 185 (1 s): 2.13 kN/mm, slip 0.34, zones A B E F, flat 49 % of 2.73 mm, peak 7.2 x Ys, start cold
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.02, Y 185 (1 s): 2.83 kN/mm, slip 0.36, zones A B F, flat 62 % of 3.06 mm, peak 7.6 x Ys, start cold
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.02, Y 185 (1 s): 4.10 kN/mm, slip 0.37, zones A B F, flat 74 % of 3.61 mm, peak 7.7 x Ys, start cold
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.02, Y 185 (1 s): 6.84 kN/mm, slip 0.38, zones A B F, flat 84 % of 4.59 mm, peak 9.1 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 40 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.03, Y 185: 2.54 kN/mm, slip 0.36, foil, flat 64 %, peak 6.8 x Ys
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.03, Y 185: 3.15 kN/mm, slip 0.36, foil, flat 71 %, peak 7.5 x Ys
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.03, Y 185: 4.56 kN/mm, slip 0.34, foil, flat 79 %, peak 8.8 x Ys
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.03, Y 185: 10.89 kN/mm, slip 0.18, foil, flat 89 %, peak 13.3 x Ys
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.03, Y 185: refused: at or below the limiting gauge of the model
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.03, Y 185 (1 s): 5.26 kN/mm, slip 0.39, zones A B F, flat 70 % of 4.11 mm, peak 9.8 x Ys, start cold
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.03, Y 185 (1 s): 6.83 kN/mm, slip 0.39, zones A B F, flat 77 % of 4.64 mm, peak 9.9 x Ys, start cold
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.03, Y 185 (1 s): 9.46 kN/mm, slip 0.40, zones A B F, flat 84 % of 5.41 mm, peak 10.7 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.03, Y 185 (1 s): 14.39 kN/mm, slip 0.40, zones A B F, flat 89 % of 6.62 mm, peak 13.1 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.03, Y 185 (2 s): 25.41 kN/mm, slip 0.39, zones A B F, flat 94 % of 8.76 mm, peak 17.4 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 40 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 5.5 um; thinnest solved at all 5.5 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 6.5+6.5 um (strip 21.6667 -> 13 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 5.5+5.5 um (strip 18.3333 -> 11 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 4.5+4.5 um (strip 15 -> 9 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 3.5+3.5 um (strip 11.6667 -> 7 um), red 40 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.05, Y 185: refused: at or below the limiting gauge of the model
+  half-space pack 7+7 um (strip 23.3333 -> 14 um), red 40 %, mu 0.05, Y 185 (2 s): 27.30 kN/mm, slip 0.42, zones A B F, flat 91 % of 9.11 mm, peak 18.1 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 20 -> 12 um), red 40 %, mu 0.05, Y 185 (2 s): 37.05 kN/mm, slip 0.42, zones A B F, flat 93 % of 10.59 mm, peak 21.0 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 16.6667 -> 10 um), red 40 %, mu 0.05, Y 185 (2 s): 53.72 kN/mm, slip 0.41, zones A B F, flat 95 % of 12.72 mm, peak 25.3 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 13.3333 -> 8 um), red 40 %, mu 0.05, Y 185 (5 s): 85.06 kN/mm, slip 0.40, zones A B F, flat 97 % of 15.98 mm, peak 31.8 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 10 -> 6 um), red 40 %, mu 0.05, Y 185 (19 s): refused: half-space bite, friction march: failed at friction 0.040388: line search failed below step 1e-4 at residual 1.008e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.040388: line search failed below step 1e-4 at residual 1.008e-11
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 40 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.01, Y 185: 0.41 kN/mm, slip 0.04, foil, flat 7 %, peak 1.6 x Ys
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.01, Y 185: 0.42 kN/mm, slip 0.05, foil, flat 8 %, peak 1.7 x Ys
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.01, Y 185: 0.43 kN/mm, slip 0.07, foil, flat 10 %, peak 1.9 x Ys
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.01, Y 185: 0.45 kN/mm, slip 0.08, foil, flat 12 %, peak 2.0 x Ys
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.01, Y 185: 0.47 kN/mm, slip 0.10, foil, flat 15 %, peak 2.2 x Ys
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.01, Y 185: 0.50 kN/mm, slip 0.12, foil, flat 19 %, peak 2.4 x Ys
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.01, Y 185: 0.54 kN/mm, slip 0.14, foil, flat 24 %, peak 2.6 x Ys
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.01, Y 185: 0.61 kN/mm, slip 0.16, foil, flat 31 %, peak 2.8 x Ys
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.01, Y 185: 0.73 kN/mm, slip 0.18, foil, flat 41 %, peak 3.2 x Ys
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.01, Y 185 (0 s): 0.43 kN/mm, slip 0.05, zones A F, flat 0 % of 1.91 mm, peak 1.7 x Ys, start cold
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.01, Y 185 (1 s): 0.46 kN/mm, slip 0.08, zones A F, flat 0 % of 1.86 mm, peak 2.1 x Ys, start cold
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.01, Y 185 (1 s): 0.54 kN/mm, slip 0.13, zones A F, flat 0 % of 1.83 mm, peak 2.7 x Ys, start cold
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.01, Y 185 (1 s): 0.76 kN/mm, slip 0.24, zones A B E F, flat 13 % of 1.92 mm, peak 4.0 x Ys, start cold
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.01, Y 185 (1 s): 1.17 kN/mm, slip 0.33, zones A B E F, flat 39 % of 2.15 mm, peak 5.0 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 50 %, mu 0.01: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.02, Y 185: 1.20 kN/mm, slip 0.30, foil, flat 33 %, peak 4.7 x Ys
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.02, Y 185: 1.31 kN/mm, slip 0.32, foil, flat 38 %, peak 4.8 x Ys
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.02, Y 185: 1.44 kN/mm, slip 0.34, foil, flat 43 %, peak 5.1 x Ys
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.02, Y 185: 1.63 kN/mm, slip 0.36, foil, flat 49 %, peak 5.3 x Ys
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.02, Y 185: 1.92 kN/mm, slip 0.37, foil, flat 57 %, peak 5.7 x Ys
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.02, Y 185: 2.49 kN/mm, slip 0.37, foil, flat 66 %, peak 6.4 x Ys
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.02, Y 185: 4.13 kN/mm, slip 0.26, foil, flat 79 %, peak 8.1 x Ys
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.02, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.02, Y 185: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.02, Y 185 (1 s): 2.16 kN/mm, slip 0.41, zones A B E F, flat 37 % of 2.94 mm, peak 7.6 x Ys, start cold
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.02, Y 185 (1 s): 2.75 kN/mm, slip 0.44, zones A B E F, flat 49 % of 3.18 mm, peak 8.2 x Ys, start cold
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.02, Y 185 (1 s): 3.69 kN/mm, slip 0.46, zones A B F, flat 62 % of 3.56 mm, peak 8.6 x Ys, start cold
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.02, Y 185 (1 s): 5.39 kN/mm, slip 0.48, zones A B F, flat 74 % of 4.19 mm, peak 8.9 x Ys, start cold
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.02, Y 185 (1 s): 9.05 kN/mm, slip 0.49, zones A B F, flat 84 % of 5.33 mm, peak 10.4 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 50 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.03, Y 185: 3.33 kN/mm, slip 0.47, foil, flat 65 %, peak 7.7 x Ys
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.03, Y 185: 4.12 kN/mm, slip 0.46, foil, flat 71 %, peak 8.4 x Ys
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.03, Y 185: 5.88 kN/mm, slip 0.41, foil, flat 79 %, peak 9.9 x Ys
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.03, Y 185: 13.53 kN/mm, slip 0.11, foil, flat 90 %, peak 14.7 x Ys
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.03, Y 185: refused: at or below the limiting gauge of the model
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.03, Y 185 (1 s): 7.28 kN/mm, slip 0.52, zones A B F, flat 71 % of 4.90 mm, peak 11.4 x Ys, start cold
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.03, Y 185 (1 s): 9.52 kN/mm, slip 0.52, zones A B F, flat 78 % of 5.52 mm, peak 11.5 x Ys, start cold
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.03, Y 185 (1 s): 13.25 kN/mm, slip 0.53, zones A B F, flat 84 % of 6.44 mm, peak 12.6 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.03, Y 185 (2 s): 20.25 kN/mm, slip 0.53, zones A B F, flat 89 % of 7.89 mm, peak 15.5 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.03, Y 185 (2 s): 35.89 kN/mm, slip 0.52, zones A B F, flat 94 % of 10.44 mm, peak 20.7 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 50 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 5.5 um; thinnest solved at all 5.5 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 6.5+6.5 um (strip 26 -> 13 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 5.5+5.5 um (strip 22 -> 11 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 4.5+4.5 um (strip 18 -> 9 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 3.5+3.5 um (strip 14 -> 7 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  half-space pack 7+7 um (strip 28 -> 14 um), red 50 %, mu 0.05, Y 185 (2 s): 40.69 kN/mm, slip 0.57, zones A B F, flat 91 % of 11.16 mm, peak 22.0 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 24 -> 12 um), red 50 %, mu 0.05, Y 185 (2 s): 55.32 kN/mm, slip 0.56, zones A B F, flat 93 % of 12.97 mm, peak 25.7 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 20 -> 10 um), red 50 %, mu 0.05, Y 185 (3 s): 80.23 kN/mm, slip 0.56, zones A B F, flat 95 % of 15.58 mm, peak 30.9 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 16 -> 8 um), red 50 %, mu 0.05, Y 185 (15 s): refused: half-space bite, friction march: failed at friction 0.048580: line search failed below step 1e-4 at residual 1.758e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.048580: line search failed below step 1e-4 at residual 1.758e-11
+  half-space pack 3+3 um (strip 12 -> 6 um), red 50 %, mu 0.05, Y 185 (24 s): refused: half-space bite, friction march: failed at friction 0.037256: line search failed below step 1e-4 at residual 1.490e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.037256: line search failed below step 1e-4 at residual 1.490e-11
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 50 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 5 um; thinnest solved at all 5 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.01, Y 185: 0.43 kN/mm, slip 0.00, foil, flat 17 %, peak 1.3 x Ys
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.01, Y 185: 0.44 kN/mm, slip 0.01, foil, flat 15 %, peak 1.5 x Ys
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.01, Y 185: 0.46 kN/mm, slip 0.02, foil, flat 15 %, peak 1.6 x Ys
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.01, Y 185: 0.48 kN/mm, slip 0.04, foil, flat 17 %, peak 1.8 x Ys
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.01, Y 185: 0.51 kN/mm, slip 0.06, foil, flat 19 %, peak 1.9 x Ys
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.01, Y 185: 0.54 kN/mm, slip 0.08, foil, flat 22 %, peak 2.2 x Ys
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.01, Y 185: 0.60 kN/mm, slip 0.10, foil, flat 27 %, peak 2.4 x Ys
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.01, Y 185: 0.68 kN/mm, slip 0.12, foil, flat 34 %, peak 2.7 x Ys
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.01, Y 185: 0.82 kN/mm, slip 0.13, foil, flat 44 %, peak 3.1 x Ys
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.01, Y 185 (1 s): 0.43 kN/mm, slip 0.03, zones A F, flat 0 % of 2.20 mm, peak 1.5 x Ys, start cold
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.01, Y 185 (1 s): 0.47 kN/mm, slip 0.06, zones A F, flat 0 % of 2.12 mm, peak 1.9 x Ys, start cold
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.01, Y 185 (1 s): 0.55 kN/mm, slip 0.11, zones A F, flat 0 % of 2.08 mm, peak 2.6 x Ys, start cold
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.01, Y 185 (1 s): 0.79 kN/mm, slip 0.24, zones A B E F, flat 12 % of 2.15 mm, peak 4.0 x Ys, start cold
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.01, Y 185 (1 s): 1.26 kN/mm, slip 0.35, zones A B E F, flat 36 % of 2.37 mm, peak 5.1 x Ys, start cold
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 60 %, mu 0.01: mattress: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.02, Y 185: 1.50 kN/mm, slip 0.36, foil, flat 35 %, peak 4.9 x Ys
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.02, Y 185: 1.63 kN/mm, slip 0.39, foil, flat 39 %, peak 5.2 x Ys
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.02, Y 185: 1.80 kN/mm, slip 0.41, foil, flat 45 %, peak 5.4 x Ys
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.02, Y 185: 2.04 kN/mm, slip 0.43, foil, flat 51 %, peak 5.7 x Ys
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.02, Y 185: 2.41 kN/mm, slip 0.43, foil, flat 58 %, peak 6.2 x Ys
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.02, Y 185: 3.12 kN/mm, slip 0.40, foil, flat 67 %, peak 7.0 x Ys
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.02, Y 185: 5.09 kN/mm, slip 0.17, foil, flat 80 %, peak 8.8 x Ys
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.02, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.02, Y 185: refused: no-slip state reached before the exit
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.02, Y 185 (1 s): 2.63 kN/mm, slip 0.49, zones A B E F, flat 36 % of 3.40 mm, peak 8.4 x Ys, start cold
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.02, Y 185 (1 s): 3.39 kN/mm, slip 0.54, zones A B E F, flat 48 % of 3.67 mm, peak 9.1 x Ys, start cold
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.02, Y 185 (1 s): 4.60 kN/mm, slip 0.57, zones A B F, flat 61 % of 4.09 mm, peak 9.6 x Ys, start cold
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.02, Y 185 (0 s): 6.79 kN/mm, slip 0.60, zones A B F, flat 73 % of 4.79 mm, peak 9.9 x Ys, start cold
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.02, Y 185 (1 s): 11.49 kN/mm, slip 0.61, zones A B F, flat 84 % of 6.07 mm, peak 11.7 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 60 %, mu 0.02: mattress: thickest solved 7 um; solved without a gap down to 4 um; thinnest solved at all 4 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.03, Y 185: 4.32 kN/mm, slip 0.58, foil, flat 66 %, peak 8.6 x Ys
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.03, Y 185: 5.33 kN/mm, slip 0.55, foil, flat 72 %, peak 9.4 x Ys
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.03, Y 185: 7.57 kN/mm, slip 0.45, foil, flat 80 %, peak 11.0 x Ys
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.03, Y 185: refused: no-slip state reached before the exit
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.03, Y 185: refused: at or below the limiting gauge of the model
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.03, Y 185: refused: at or below the limiting gauge of the model
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.03, Y 185 (1 s): 9.71 kN/mm, slip 0.66, zones A B F, flat 71 % of 5.76 mm, peak 13.0 x Ys, start cold
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.03, Y 185 (1 s): 12.77 kN/mm, slip 0.67, zones A B F, flat 78 % of 6.48 mm, peak 13.1 x Ys, start cold
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.03, Y 185 (1 s): 17.86 kN/mm, slip 0.68, zones A B F, flat 84 % of 7.56 mm, peak 14.6 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.03, Y 185 (1 s): 27.40 kN/mm, slip 0.68, zones A B F, flat 89 % of 9.24 mm, peak 18.1 x Ys, start cold by friction continuation
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.03, Y 185 (2 s): 48.68 kN/mm, slip 0.67, zones A B F, flat 94 % of 12.20 mm, peak 24.1 x Ys, start cold by friction continuation
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 60 %, mu 0.03: mattress: thickest solved 7 um; solved without a gap down to 6 um; thinnest solved at all 6 um | half-space: thickest solved 7 um; solved without a gap down to 3 um; thinnest solved at all 3 um
+  mattress   pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 6.5+6.5 um (strip 32.5 -> 13 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 5.5+5.5 um (strip 27.5 -> 11 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 4.5+4.5 um (strip 22.5 -> 9 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 3.5+3.5 um (strip 17.5 -> 7 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  mattress   pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.05, Y 185: refused: Coulomb shear above shear yield
+  half-space pack 7+7 um (strip 35 -> 14 um), red 60 %, mu 0.05, Y 185 (2 s): 57.98 kN/mm, slip 0.75, zones A B F, flat 91 % of 13.39 mm, peak 26.3 x Ys, start cold by friction continuation
+  half-space pack 6+6 um (strip 30 -> 12 um), red 60 %, mu 0.05, Y 185 (2 s): 78.80 kN/mm, slip 0.74, zones A B F, flat 93 % of 15.53 mm, peak 30.6 x Ys, start cold by friction continuation
+  half-space pack 5+5 um (strip 25 -> 10 um), red 60 %, mu 0.05, Y 185 (3 s): 114.06 kN/mm, slip 0.73, zones A B F, flat 95 % of 18.62 mm, peak 36.9 x Ys, start cold by friction continuation
+  half-space pack 4+4 um (strip 20 -> 8 um), red 60 %, mu 0.05, Y 185 (19 s): refused: half-space bite, friction march: failed at friction 0.043046: line search failed below step 1e-4 at residual 1.139e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.043046: line search failed below step 1e-4 at residual 1.139e-11
+  half-space pack 3+3 um (strip 15 -> 6 um), red 60 %, mu 0.05, Y 185 (17 s): refused: half-space bite, friction march: failed at friction 0.036167: line search failed below step 1e-4 at residual 1.976e-11 | warm start: refused: half-space bite, friction march: failed at friction 0.036167: line search failed below step 1e-4 at residual 1.976e-11
+  >> SUMMARY doubled (gauge per sheet), Y 185, red 60 %, mu 0.05: mattress: solves none of the scanned gauges | half-space: thickest solved 7 um; solved without a gap down to 5 um; thinnest solved at all 5 um
+  guard restored: 8e-06 m
+
+== bounds: the published thin passes of the two notes, solved with ASSUMED roll radius and flow stress, to see where the model force leaves the published force. Guard lowered as above.
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 185, mu 0.01: mattress 0.33 kN/mm, slip 0.04, foil, flat 20 %, peak 1.9 x Ys | half-space (2 s) 0.39 kN/mm, slip 0.09, zones A F, flat 0 % of 1.43 mm, peak 2.6 x Ys, start cold   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 185, mu 0.02: mattress 1.66 kN/mm, slip 0.21, foil, flat 66 %, peak 5.5 x Ys | half-space (1 s) 2.66 kN/mm, slip 0.32, zones A B F, flat 66 % of 2.84 mm, peak 7.2 x Ys, start cold   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 185, mu 0.03: mattress refused: no-slip state reached before the exit | half-space (1 s) 9.51 kN/mm, slip 0.37, zones A B F, flat 86 % of 5.14 mm, peak 11.3 x Ys, start cold by friction continuation   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 185, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 56.95 kN/mm, slip 0.39, zones A B F, flat 96 % of 12.37 mm, peak 27.6 x Ys, start cold by friction continuation   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 250, mu 0.01: mattress 0.72 kN/mm, slip 0.03, foil, flat 40 %, peak 2.3 x Ys | half-space (1 s) 1.07 kN/mm, slip 0.16, zones A B E F, flat 33 % of 1.99 mm, peak 3.4 x Ys, start cold   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 250, mu 0.02: mattress refused: no-slip state reached before the exit | half-space (1 s) 7.13 kN/mm, slip 0.32, zones A B F, flat 80 % of 4.50 mm, peak 7.3 x Ys, start cold by friction continuation   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 250, mu 0.03: mattress refused: no-slip state reached before the exit | half-space (2 s) 25.47 kN/mm, slip 0.36, zones A B F, flat 92 % of 8.33 mm, peak 13.7 x Ys, start cold by friction continuation   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  single 13.8 -> 8 um (TF-CN1207; roll 240 mm)       R 0.120, Y 250, mu 0.05: mattress refused: no-slip state reached before the exit | half-space (10 s) refused: half-space bite, friction march: failed at friction 0.045791: line search failed below step 1e-4 at residual 1.016e-11   [published: 3000 to 4500 kN, width not printed: 1.9 to 3.75 kN/mm on an assumed 1.2 to 1.6 m]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 120, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (4 s) refused: half-space bite, friction march: failed at friction 0.019787: line search failed below step 1e-4 at residual 2.631e-05   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 120, mu 0.02: mattress 0.44 kN/mm, slip 0.22, foil, flat 18 %, peak 4.3 x Ys | half-space (1 s) 0.59 kN/mm, slip 0.27, zones A F, flat 0 % of 1.90 mm, peak 6.6 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 120, mu 0.03: mattress 1.10 kN/mm, slip 0.46, foil, flat 41 %, peak 7.9 x Ys | half-space (1 s) 2.61 kN/mm, slip 0.54, zones A B F, flat 52 % of 2.96 mm, peak 14.8 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 120, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (1 s) 15.80 kN/mm, slip 0.67, zones A B F, flat 84 % of 6.54 mm, peak 23.0 x Ys, start cold by friction continuation   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 150, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (3 s) refused: half-space bite, friction march: failed at friction 0.016393: line search failed below step 1e-4 at residual 2.249e-05   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 150, mu 0.02: mattress 0.78 kN/mm, slip 0.28, foil, flat 29 %, peak 4.7 x Ys | half-space (1 s) 1.28 kN/mm, slip 0.39, zones A B E F, flat 26 % of 2.34 mm, peak 8.1 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 150, mu 0.03: mattress 2.05 kN/mm, slip 0.51, foil, flat 57 %, peak 8.1 x Ys | half-space (1 s) 4.93 kN/mm, slip 0.57, zones A B F, flat 65 % of 3.86 mm, peak 13.7 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.115, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 29.79 kN/mm, slip 0.67, zones A B F, flat 89 % of 8.89 mm, peak 25.2 x Ys, start cold by friction continuation   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 120, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (3 s) refused: half-space bite, friction march: failed at friction 0.017452: line search failed below step 1e-4 at residual 3.864e-05   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 120, mu 0.02: mattress 0.60 kN/mm, slip 0.27, foil, flat 25 %, peak 4.9 x Ys | half-space (0 s) 0.97 kN/mm, slip 0.37, zones A B E F, flat 20 % of 2.33 mm, peak 8.6 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 120, mu 0.03: mattress 1.53 kN/mm, slip 0.52, foil, flat 51 %, peak 8.4 x Ys | half-space (1 s) 4.04 kN/mm, slip 0.57, zones A B F, flat 63 % of 3.83 mm, peak 15.4 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 120, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (1 s) 25.08 kN/mm, slip 0.68, zones A B F, flat 88 % of 8.85 mm, peak 26.7 x Ys, start cold by friction continuation   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 150, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (4 s) refused: half-space bite, friction march: failed at friction 0.014339: line search failed below step 1e-4 at residual 2.089e-05   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 150, mu 0.02: mattress 1.08 kN/mm, slip 0.33, foil, flat 38 %, peak 5.2 x Ys | half-space (1 s) 1.97 kN/mm, slip 0.44, zones A B E F, flat 40 % of 2.93 mm, peak 9.1 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 150, mu 0.03: mattress 3.34 kN/mm, slip 0.51, foil, flat 69 %, peak 9.2 x Ys | half-space (1 s) 7.67 kN/mm, slip 0.58, zones A B F, flat 74 % of 5.10 mm, peak 13.9 x Ys, start cold   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled (14+11.8) -> (6+5) um (TF-CN1048)          R 0.135, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 47.88 kN/mm, slip 0.66, zones A B F, flat 92 % of 12.14 mm, peak 29.5 x Ys, start cold by friction continuation   [published: 250 to 350 t on 1.24 m: 2.0 to 2.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.115, Y 150, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (3 s) refused: half-space bite, friction march: failed at friction 0.019041: line search failed below step 1e-4 at residual 3.250e-05   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.115, Y 150, mu 0.02: mattress 0.62 kN/mm, slip 0.23, foil, flat 19 %, peak 4.2 x Ys | half-space (1 s) 0.90 kN/mm, slip 0.31, zones A B E F, flat 9 % of 2.10 mm, peak 6.7 x Ys, start cold   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.115, Y 150, mu 0.03: mattress 1.46 kN/mm, slip 0.44, foil, flat 44 %, peak 7.2 x Ys | half-space (1 s) 3.34 kN/mm, slip 0.52, zones A B F, flat 55 % of 3.25 mm, peak 12.7 x Ys, start cold   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.115, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 18.76 kN/mm, slip 0.62, zones A B F, flat 85 % of 7.09 mm, peak 20.1 x Ys, start cold by friction continuation   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.135, Y 150, mu 0.01: mattress 0.27 kN/mm, slip 0.01, foil, flat 9 %, peak 1.3 x Ys | half-space (1 s) 0.27 kN/mm, slip 0.02, zones A F, flat 0 % of 1.82 mm, peak 1.4 x Ys, start cold   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.135, Y 150, mu 0.02: mattress 0.84 kN/mm, slip 0.28, foil, flat 27 %, peak 4.7 x Ys | half-space (1 s) 1.40 kN/mm, slip 0.38, zones A B E F, flat 25 % of 2.58 mm, peak 8.0 x Ys, start cold   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.135, Y 150, mu 0.03: mattress 2.10 kN/mm, slip 0.49, foil, flat 55 %, peak 7.8 x Ys | half-space (1 s) 5.13 kN/mm, slip 0.54, zones A B F, flat 65 % of 4.22 mm, peak 13.2 x Ys, start cold   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14 -> 2x6.5 um (PK-S16)                  R 0.135, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 29.82 kN/mm, slip 0.62, zones A B F, flat 89 % of 9.61 mm, peak 23.3 x Ys, start cold by friction continuation   [published: about 4903 kN on 0.84 to 1.48 m: 3.3 to 5.8 kN/mm]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.115, Y 150, mu 0.01: mattress 0.27 kN/mm, slip 0.03, foil, flat 4 %, peak 1.4 x Ys | half-space (0 s) 0.27 kN/mm, slip 0.04, zones A F, flat 0 % of 1.73 mm, peak 1.4 x Ys, start cold   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.115, Y 150, mu 0.02: mattress 0.77 kN/mm, slip 0.35, foil, flat 21 %, peak 5.0 x Ys | half-space (1 s) 1.24 kN/mm, slip 0.46, zones A B E F, flat 17 % of 2.32 mm, peak 8.3 x Ys, start cold   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.115, Y 150, mu 0.03: mattress 1.79 kN/mm, slip 0.61, foil, flat 47 %, peak 8.2 x Ys | half-space (1 s) 4.58 kN/mm, slip 0.68, zones A B F, flat 60 % of 3.72 mm, peak 14.6 x Ys, start cold   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.115, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (1 s) 26.17 kN/mm, slip 0.78, zones A B F, flat 87 % of 8.32 mm, peak 23.7 x Ys, start cold by friction continuation   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.135, Y 150, mu 0.01: mattress 0.33 kN/mm, slip 0.06, foil, flat 5 %, peak 1.6 x Ys | half-space (0 s) 0.33 kN/mm, slip 0.06, zones A F, flat 0 % of 1.93 mm, peak 1.7 x Ys, start cold   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.135, Y 150, mu 0.02: mattress 1.04 kN/mm, slip 0.41, foil, flat 29 %, peak 5.5 x Ys | half-space (1 s) 1.91 kN/mm, slip 0.54, zones A B E F, flat 32 % of 2.88 mm, peak 9.5 x Ys, start cold   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.135, Y 150, mu 0.03: mattress 2.55 kN/mm, slip 0.67, foil, flat 57 %, peak 8.7 x Ys | half-space (1 s) 7.04 kN/mm, slip 0.70, zones A B F, flat 69 % of 4.87 mm, peak 14.9 x Ys, start cold   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x14.5 -> 2x6 um (TF-CN1011)               R 0.135, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 41.76 kN/mm, slip 0.78, zones A B F, flat 90 % of 11.33 mm, peak 27.5 x Ys, start cold by friction continuation   [published: 1400 kN, width not printed: 0.9 to 1.4 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.115, Y 150, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (4 s) refused: half-space bite, friction march: failed at friction 0.015567: line search failed below step 1e-4 at residual 1.104e-05   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.115, Y 150, mu 0.02: mattress 0.86 kN/mm, slip 0.32, foil, flat 33 %, peak 4.9 x Ys | half-space (1 s) 1.47 kN/mm, slip 0.44, zones A B E F, flat 31 % of 2.50 mm, peak 8.8 x Ys, start cold   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.115, Y 150, mu 0.03: mattress 2.40 kN/mm, slip 0.58, foil, flat 61 %, peak 8.6 x Ys | half-space (1 s) 6.02 kN/mm, slip 0.64, zones A B F, flat 69 % of 4.26 mm, peak 14.4 x Ys, start cold   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.115, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 38.30 kN/mm, slip 0.75, zones A B F, flat 91 % of 10.08 mm, peak 28.6 x Ys, start cold by friction continuation   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.135, Y 150, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (4 s) refused: half-space bite, friction march: failed at friction 0.013630: line search failed below step 1e-4 at residual 1.189e-05   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.135, Y 150, mu 0.02: mattress 1.21 kN/mm, slip 0.38, foil, flat 42 %, peak 5.4 x Ys | half-space (1 s) 2.29 kN/mm, slip 0.50, zones A B E F, flat 45 % of 3.15 mm, peak 9.6 x Ys, start cold   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.135, Y 150, mu 0.03: mattress 4.19 kN/mm, slip 0.53, foil, flat 74 %, peak 10.2 x Ys | half-space (1 s) 9.44 kN/mm, slip 0.66, zones A B F, flat 76 % of 5.64 mm, peak 14.5 x Ys, start cold   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x13 -> 2x5 um (PQF-CN102)                 R 0.135, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 61.84 kN/mm, slip 0.74, zones A B F, flat 93 % of 13.79 mm, peak 33.5 x Ys, start cold by friction continuation   [published: 2600 to 3000 kN, width not printed: 1.6 to 3.0 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.115, Y 150, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (4 s) refused: half-space bite, friction march: failed at friction 0.015448: line search failed below step 1e-4 at residual 1.746e-05   [published: force not printed]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.115, Y 150, mu 0.02: mattress 0.91 kN/mm, slip 0.36, foil, flat 33 %, peak 5.2 x Ys | half-space (1 s) 1.61 kN/mm, slip 0.48, zones A B E F, flat 33 % of 2.55 mm, peak 9.2 x Ys, start cold   [published: force not printed]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.115, Y 150, mu 0.03: mattress 2.49 kN/mm, slip 0.62, foil, flat 61 %, peak 8.8 x Ys | half-space (1 s) 6.41 kN/mm, slip 0.67, zones A B F, flat 70 % of 4.36 mm, peak 14.8 x Ys, start cold   [published: force not printed]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.115, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 40.04 kN/mm, slip 0.78, zones A B F, flat 91 % of 10.28 mm, peak 29.2 x Ys, start cold by friction continuation   [published: force not printed]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.135, Y 150, mu 0.01: mattress refused: no-slip state reached before the exit | half-space (5 s) refused: half-space bite, friction march: failed at friction 0.013532: line search failed below step 1e-4 at residual 2.748e-05   [published: force not printed]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.135, Y 150, mu 0.02: mattress 1.28 kN/mm, slip 0.42, foil, flat 42 %, peak 5.7 x Ys | half-space (1 s) 2.49 kN/mm, slip 0.54, zones A B E F, flat 46 % of 3.22 mm, peak 10.1 x Ys, start cold   [published: force not printed]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.135, Y 150, mu 0.03: mattress 4.31 kN/mm, slip 0.59, foil, flat 74 %, peak 10.4 x Ys | half-space (1 s) 10.02 kN/mm, slip 0.69, zones A B F, flat 77 % of 5.78 mm, peak 14.9 x Ys, start cold   [published: force not printed]
+  doubled (12+14) -> (4.5+5.5) um (TF-CN2022)        R 0.135, Y 150, mu 0.05: mattress refused: Coulomb shear above shear yield | half-space (2 s) 64.64 kN/mm, slip 0.77, zones A B F, flat 93 % of 14.08 mm, peak 34.2 x Ys, start cold by friction continuation   [published: force not printed]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.115, Y 150, mu 0.01: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.115, Y 150, mu 0.02: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.115, Y 150, mu 0.03: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.115, Y 150, mu 0.05: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.135, Y 150, mu 0.01: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.135, Y 150, mu 0.02: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.135, Y 150, mu 0.03: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  four sheets 4x12 -> 4x4 um as one strip (TF-CN1028) R 0.135, Y 150, mu 0.05: mattress refused: mattress bite domain requires reduction in [0.02, 0.65] | half-space (0 s) refused: half-space bite domain requires reduction in [0.02, 0.65]   [published: 250 to 350 t, width not printed: 1.5 to 3.4 kN/mm on an assumed 1.0 to 1.6 m]
+  guard restored: 8e-06 m
+  roll radius and flow stress are ASSUMED in every row; widths marked "assumed" are assumed.
+
+lg_checks.py: sections bounds2
+
+== bounds2: one published route that prints a force for a single-sheet pass to 9 um AND for the doubled pass after it (LG-CN45B, hard 1235, 2 x 9 -> 2 x 4.5 um), solved with ASSUMED roll radius and flow stress. Guard lowered as above (no strip here is thinner than 9 um).
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 190, mu 0.010: mattress 0.35 kN/mm, slip 0.00, foil, flat 23 %, peak 1.6 x Ys | half-space (1 s) 0.37 kN/mm, slip 0.06, zones A F, flat 0 % of 1.59 mm, peak 2.1 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 190, mu 0.015: mattress 0.77 kN/mm, slip 0.17, foil, flat 35 %, peak 3.4 x Ys | half-space (1 s) 1.18 kN/mm, slip 0.29, zones A B E F, flat 31 % of 2.16 mm, peak 5.6 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 190, mu 0.020: mattress 1.61 kN/mm, slip 0.28, foil, flat 57 %, peak 5.3 x Ys | half-space (1 s) 2.86 kN/mm, slip 0.41, zones A B F, flat 58 % of 3.01 mm, peak 8.0 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 190, mu 0.030: mattress refused: no-slip state reached before the exit | half-space (1 s) 10.74 kN/mm, slip 0.50, zones A B F, flat 82 % of 5.42 mm, peak 12.0 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 210, mu 0.010: mattress 0.44 kN/mm, slip 0.00, foil, flat 27 %, peak 1.7 x Ys | half-space (1 s) 0.51 kN/mm, slip 0.09, zones A F, flat 0 % of 1.71 mm, peak 2.5 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 210, mu 0.015: mattress 1.02 kN/mm, slip 0.16, foil, flat 43 %, peak 3.5 x Ys | half-space (1 s) 1.62 kN/mm, slip 0.31, zones A B E F, flat 40 % of 2.42 mm, peak 5.6 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 210, mu 0.020: mattress 2.50 kN/mm, slip 0.20, foil, flat 67 %, peak 5.9 x Ys | half-space (1 s) 3.89 kN/mm, slip 0.41, zones A B F, flat 64 % of 3.43 mm, peak 7.7 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.115, Y 210, mu 0.030: mattress refused: no-slip state reached before the exit | half-space (1 s) 14.54 kN/mm, slip 0.50, zones A B F, flat 85 % of 6.27 mm, peak 12.6 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 190, mu 0.010: mattress 0.45 kN/mm, slip 0.02, foil, flat 26 %, peak 1.9 x Ys | half-space (1 s) 0.54 kN/mm, slip 0.11, zones A F, flat 0 % of 1.89 mm, peak 2.9 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 190, mu 0.015: mattress 1.11 kN/mm, slip 0.19, foil, flat 46 %, peak 3.8 x Ys | half-space (1 s) 1.81 kN/mm, slip 0.33, zones A B E F, flat 44 % of 2.73 mm, peak 6.1 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 190, mu 0.020: mattress 2.94 kN/mm, slip 0.19, foil, flat 72 %, peak 6.5 x Ys | half-space (1 s) 4.42 kN/mm, slip 0.43, zones A B F, flat 67 % of 3.93 mm, peak 8.2 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 190, mu 0.030: mattress refused: no-slip state reached before the exit | half-space (1 s) 17.05 kN/mm, slip 0.50, zones A B F, flat 87 % of 7.33 mm, peak 13.9 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 210, mu 0.010: mattress 0.58 kN/mm, slip 0.01, foil, flat 32 %, peak 2.0 x Ys | half-space (1 s) 0.76 kN/mm, slip 0.14, zones A B E F, flat 14 % of 2.07 mm, peak 3.2 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 210, mu 0.015: mattress 1.57 kN/mm, slip 0.15, foil, flat 56 %, peak 4.1 x Ys | half-space (1 s) 2.48 kN/mm, slip 0.34, zones A B F, flat 52 % of 3.10 mm, peak 6.1 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 210, mu 0.020: mattress refused: no-slip state reached before the exit | half-space (1 s) 6.04 kN/mm, slip 0.43, zones A B F, flat 72 % of 4.53 mm, peak 7.9 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  single 19 -> 9 um (LG-CN45B pass 4)                R 0.135, Y 210, mu 0.030: mattress refused: no-slip state reached before the exit | half-space (1 s) 23.21 kN/mm, slip 0.50, zones A B F, flat 89 % of 8.51 mm, peak 14.7 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 190, mu 0.010: mattress 0.43 kN/mm, slip 0.08, foil, flat 16 %, peak 2.1 x Ys | half-space (1 s) 0.49 kN/mm, slip 0.11, zones A F, flat 0 % of 1.62 mm, peak 2.7 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 190, mu 0.015: mattress 0.87 kN/mm, slip 0.24, foil, flat 35 %, peak 3.9 x Ys | half-space (1 s) 1.44 kN/mm, slip 0.35, zones A B E F, flat 36 % of 2.24 mm, peak 6.2 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 190, mu 0.020: mattress 1.80 kN/mm, slip 0.34, foil, flat 58 %, peak 5.8 x Ys | half-space (1 s) 3.29 kN/mm, slip 0.44, zones A B F, flat 61 % of 3.12 mm, peak 8.5 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 190, mu 0.030: mattress refused: no-slip state reached before the exit | half-space (1 s) 11.77 kN/mm, slip 0.51, zones A B F, flat 84 % of 5.62 mm, peak 12.5 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 210, mu 0.010: mattress 0.53 kN/mm, slip 0.08, foil, flat 21 %, peak 2.2 x Ys | half-space (1 s) 0.66 kN/mm, slip 0.16, zones A F, flat 0 % of 1.76 mm, peak 3.2 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 210, mu 0.015: mattress 1.15 kN/mm, slip 0.24, foil, flat 43 %, peak 4.0 x Ys | half-space (1 s) 1.92 kN/mm, slip 0.36, zones A B E F, flat 44 % of 2.51 mm, peak 6.2 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 210, mu 0.020: mattress 2.84 kN/mm, slip 0.28, foil, flat 69 %, peak 6.4 x Ys | half-space (1 s) 4.39 kN/mm, slip 0.44, zones A B F, flat 67 % of 3.56 mm, peak 8.1 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.115, Y 210, mu 0.030: mattress refused: no-slip state reached before the exit | half-space (1 s) 15.75 kN/mm, slip 0.51, zones A B F, flat 86 % of 6.47 mm, peak 13.1 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 190, mu 0.010: mattress 0.55 kN/mm, slip 0.11, foil, flat 22 %, peak 2.4 x Ys | half-space (1 s) 0.73 kN/mm, slip 0.20, zones A B E F, flat 7 % of 1.95 mm, peak 3.7 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 190, mu 0.015: mattress 1.26 kN/mm, slip 0.26, foil, flat 47 %, peak 4.3 x Ys | half-space (1 s) 2.18 kN/mm, slip 0.38, zones A B E F, flat 49 % of 2.85 mm, peak 6.7 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 190, mu 0.020: mattress 3.46 kN/mm, slip 0.28, foil, flat 74 %, peak 7.2 x Ys | half-space (1 s) 5.07 kN/mm, slip 0.46, zones A B F, flat 70 % of 4.11 mm, peak 8.7 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 190, mu 0.030: mattress refused: no-slip state reached before the exit | half-space (1 s) 18.70 kN/mm, slip 0.51, zones A B F, flat 88 % of 7.61 mm, peak 14.6 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 210, mu 0.010: mattress 0.69 kN/mm, slip 0.10, foil, flat 28 %, peak 2.5 x Ys | half-space (1 s) 0.98 kN/mm, slip 0.22, zones A B E F, flat 18 % of 2.15 mm, peak 3.9 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 210, mu 0.015: mattress 1.79 kN/mm, slip 0.23, foil, flat 56 %, peak 4.6 x Ys | half-space (1 s) 2.91 kN/mm, slip 0.39, zones A B F, flat 56 % of 3.23 mm, peak 6.5 x Ys, start cold   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 210, mu 0.020: mattress refused: no-slip state reached before the exit | half-space (1 s) 6.80 kN/mm, slip 0.45, zones A B F, flat 75 % of 4.71 mm, peak 8.2 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  doubled 2x9 -> 2x4.5 um as one strip (pass 5)      R 0.135, Y 210, mu 0.030: mattress refused: at or below the limiting gauge of the model | half-space (2 s) 25.14 kN/mm, slip 0.50, zones A B F, flat 90 % of 8.80 mm, peak 15.3 x Ys, start cold by friction continuation   [published: 1800 +/- 100 kN, width not printed: 1.1 to 1.9 kN/mm on an assumed 1.0 to 1.6 m]
+  guard restored: 8e-06 m
+  roll radius, flow stress and width are ASSUMED. The two passes print the same force in the source;
+  they are patent set-up values, not a mill log.
+
+lg_checks.py: sections film
+
+== film: the smooth-surface inlet oil film formula of Wilson and Walowit as printed in a 2000 paper on aluminium foil roughness, evaluated for thin passes (NOT a tool result)
+  h_w = 6 eta alpha U / (theta0 (1 - exp(-alpha Ys))); eta oil viscosity at ambient pressure,
+  alpha pressure-viscosity coefficient, U mean of roll speed and entry strip speed (slip left out:
+  U = v (2 - r) / 2), theta0 inlet angle = sqrt(draft / R) of the UNDEFORMED roll R 0.135 m (a
+  flattened roll has a smaller angle and so a thicker film: the values are lower bounds), Ys the
+  plane-strain strength. alpha 1.2e-8 1/Pa; eta 2.5e-3 Pa s (the oil values the tool holds from a
+  2001 foil lubrication paper) and 1.5e-3 Pa s (a thinner, hotter oil; assumed).
+  film ratio = h_w / combined roughness; combined roughness taken as 1.77 x roll Ra (roll and a
+  strip surface that copies the roll, r.m.s. = 1.25 Ra each; assumed).
+  single 13.8 -> 8 um      eta 2.5 mPa s, roll speed  300 m/min: inlet angle 6.55 mrad, film 0.118 um (1.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.33, Ra 0.09 um: 0.74, Ra 0.13 um: 0.51
+  single 13.8 -> 8 um      eta 2.5 mPa s, roll speed  600 m/min: inlet angle 6.55 mrad, film 0.235 um (2.9 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.66, Ra 0.09 um: 1.48, Ra 0.13 um: 1.02
+  single 13.8 -> 8 um      eta 2.5 mPa s, roll speed  900 m/min: inlet angle 6.55 mrad, film 0.353 um (4.4 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 3.98, Ra 0.09 um: 2.21, Ra 0.13 um: 1.53
+  single 13.8 -> 8 um      eta 1.5 mPa s, roll speed  300 m/min: inlet angle 6.55 mrad, film 0.071 um (0.9 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 0.80, Ra 0.09 um: 0.44, Ra 0.13 um: 0.31
+  single 13.8 -> 8 um      eta 1.5 mPa s, roll speed  600 m/min: inlet angle 6.55 mrad, film 0.141 um (1.8 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.59, Ra 0.09 um: 0.89, Ra 0.13 um: 0.61
+  single 13.8 -> 8 um      eta 1.5 mPa s, roll speed  900 m/min: inlet angle 6.55 mrad, film 0.212 um (2.6 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.39, Ra 0.09 um: 1.33, Ra 0.13 um: 0.92
+  single 10.3 -> 6 um      eta 2.5 mPa s, roll speed  300 m/min: inlet angle 5.64 mrad, film 0.137 um (2.3 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.54, Ra 0.09 um: 0.86, Ra 0.13 um: 0.59
+  single 10.3 -> 6 um      eta 2.5 mPa s, roll speed  600 m/min: inlet angle 5.64 mrad, film 0.273 um (4.6 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 3.09, Ra 0.09 um: 1.72, Ra 0.13 um: 1.19
+  single 10.3 -> 6 um      eta 2.5 mPa s, roll speed  900 m/min: inlet angle 5.64 mrad, film 0.410 um (6.8 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 4.63, Ra 0.09 um: 2.57, Ra 0.13 um: 1.78
+  single 10.3 -> 6 um      eta 1.5 mPa s, roll speed  300 m/min: inlet angle 5.64 mrad, film 0.082 um (1.4 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 0.93, Ra 0.09 um: 0.51, Ra 0.13 um: 0.36
+  single 10.3 -> 6 um      eta 1.5 mPa s, roll speed  600 m/min: inlet angle 5.64 mrad, film 0.164 um (2.7 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.85, Ra 0.09 um: 1.03, Ra 0.13 um: 0.71
+  single 10.3 -> 6 um      eta 1.5 mPa s, roll speed  900 m/min: inlet angle 5.64 mrad, film 0.246 um (4.1 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.78, Ra 0.09 um: 1.54, Ra 0.13 um: 1.07
+  single 7.8 -> 4.5 um     eta 2.5 mPa s, roll speed  300 m/min: inlet angle 4.94 mrad, film 0.156 um (3.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.76, Ra 0.09 um: 0.98, Ra 0.13 um: 0.68
+  single 7.8 -> 4.5 um     eta 2.5 mPa s, roll speed  600 m/min: inlet angle 4.94 mrad, film 0.311 um (6.9 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 3.51, Ra 0.09 um: 1.95, Ra 0.13 um: 1.35
+  single 7.8 -> 4.5 um     eta 2.5 mPa s, roll speed  900 m/min: inlet angle 4.94 mrad, film 0.467 um (10.4 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 5.27, Ra 0.09 um: 2.93, Ra 0.13 um: 2.03
+  single 7.8 -> 4.5 um     eta 1.5 mPa s, roll speed  300 m/min: inlet angle 4.94 mrad, film 0.093 um (2.1 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.05, Ra 0.09 um: 0.59, Ra 0.13 um: 0.41
+  single 7.8 -> 4.5 um     eta 1.5 mPa s, roll speed  600 m/min: inlet angle 4.94 mrad, film 0.187 um (4.1 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.11, Ra 0.09 um: 1.17, Ra 0.13 um: 0.81
+  single 7.8 -> 4.5 um     eta 1.5 mPa s, roll speed  900 m/min: inlet angle 4.94 mrad, film 0.280 um (6.2 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 3.16, Ra 0.09 um: 1.76, Ra 0.13 um: 1.22
+  doubled 2x12 -> 2x6 um   eta 2.5 mPa s, roll speed  300 m/min: inlet angle 9.43 mrad, film 0.082 um (1.4 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 0.92, Ra 0.09 um: 0.51, Ra 0.13 um: 0.36
+  doubled 2x12 -> 2x6 um   eta 2.5 mPa s, roll speed  600 m/min: inlet angle 9.43 mrad, film 0.164 um (2.7 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.85, Ra 0.09 um: 1.03, Ra 0.13 um: 0.71
+  doubled 2x12 -> 2x6 um   eta 2.5 mPa s, roll speed  900 m/min: inlet angle 9.43 mrad, film 0.246 um (4.1 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.77, Ra 0.09 um: 1.54, Ra 0.13 um: 1.07
+  doubled 2x12 -> 2x6 um   eta 1.5 mPa s, roll speed  300 m/min: inlet angle 9.43 mrad, film 0.049 um (0.8 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 0.55, Ra 0.09 um: 0.31, Ra 0.13 um: 0.21
+  doubled 2x12 -> 2x6 um   eta 1.5 mPa s, roll speed  600 m/min: inlet angle 9.43 mrad, film 0.098 um (1.6 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.11, Ra 0.09 um: 0.62, Ra 0.13 um: 0.43
+  doubled 2x12 -> 2x6 um   eta 1.5 mPa s, roll speed  900 m/min: inlet angle 9.43 mrad, film 0.147 um (2.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.66, Ra 0.09 um: 0.92, Ra 0.13 um: 0.64
+  doubled 2x9 -> 2x4.5 um  eta 2.5 mPa s, roll speed  300 m/min: inlet angle 8.16 mrad, film 0.094 um (2.1 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.07, Ra 0.09 um: 0.59, Ra 0.13 um: 0.41
+  doubled 2x9 -> 2x4.5 um  eta 2.5 mPa s, roll speed  600 m/min: inlet angle 8.16 mrad, film 0.189 um (4.2 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.14, Ra 0.09 um: 1.19, Ra 0.13 um: 0.82
+  doubled 2x9 -> 2x4.5 um  eta 2.5 mPa s, roll speed  900 m/min: inlet angle 8.16 mrad, film 0.283 um (6.3 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 3.20, Ra 0.09 um: 1.78, Ra 0.13 um: 1.23
+  doubled 2x9 -> 2x4.5 um  eta 1.5 mPa s, roll speed  300 m/min: inlet angle 8.16 mrad, film 0.057 um (1.3 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 0.64, Ra 0.09 um: 0.36, Ra 0.13 um: 0.25
+  doubled 2x9 -> 2x4.5 um  eta 1.5 mPa s, roll speed  600 m/min: inlet angle 8.16 mrad, film 0.113 um (2.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.28, Ra 0.09 um: 0.71, Ra 0.13 um: 0.49
+  doubled 2x9 -> 2x4.5 um  eta 1.5 mPa s, roll speed  900 m/min: inlet angle 8.16 mrad, film 0.170 um (3.8 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.92, Ra 0.09 um: 1.07, Ra 0.13 um: 0.74
+  doubled 2x8 -> 2x4 um    eta 2.5 mPa s, roll speed  300 m/min: inlet angle 7.70 mrad, film 0.100 um (2.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.13, Ra 0.09 um: 0.63, Ra 0.13 um: 0.44
+  doubled 2x8 -> 2x4 um    eta 2.5 mPa s, roll speed  600 m/min: inlet angle 7.70 mrad, film 0.200 um (5.0 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.26, Ra 0.09 um: 1.26, Ra 0.13 um: 0.87
+  doubled 2x8 -> 2x4 um    eta 2.5 mPa s, roll speed  900 m/min: inlet angle 7.70 mrad, film 0.301 um (7.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 3.40, Ra 0.09 um: 1.89, Ra 0.13 um: 1.31
+  doubled 2x8 -> 2x4 um    eta 1.5 mPa s, roll speed  300 m/min: inlet angle 7.70 mrad, film 0.060 um (1.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 0.68, Ra 0.09 um: 0.38, Ra 0.13 um: 0.26
+  doubled 2x8 -> 2x4 um    eta 1.5 mPa s, roll speed  600 m/min: inlet angle 7.70 mrad, film 0.120 um (3.0 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 1.36, Ra 0.09 um: 0.75, Ra 0.13 um: 0.52
+  doubled 2x8 -> 2x4 um    eta 1.5 mPa s, roll speed  900 m/min: inlet angle 7.70 mrad, film 0.180 um (4.5 % of the exit gauge of one sheet); film ratio at Ra 0.05 um: 2.04, Ra 0.09 um: 1.13, Ra 0.13 um: 0.78

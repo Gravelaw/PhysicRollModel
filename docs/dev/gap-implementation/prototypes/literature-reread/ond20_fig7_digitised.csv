@@ -1,0 +1,151 @@
+series,pressure_mpa,radial_modulus_mpa,band_upper_mpa,band_lower_mpa,note
+loading_5.72mm_dic,0.400,63.2,76.4,50.4,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.450,69.8,82.6,56.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.500,73.7,87.5,60.0,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.550,77.3,92.4,63.0,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.600,80.9,94.9,66.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.650,87.5,100.9,74.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.700,91.8,105.8,77.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.750,95.4,110.5,80.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.800,101.4,116.5,87.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.850,105.4,118.7,92.0,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.900,106.4,119.2,93.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,0.950,110.3,123.9,97.2,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.000,116.0,131.3,100.9,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.050,121.1,135.2,107.6,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.100,124.9,138.8,111.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.150,131.6,145.9,117.4,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.200,136.2,151.4,120.9,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.250,141.2,155.9,127.6,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.300,145.8,159.3,132.5,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.350,149.8,163.3,137.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.400,152.6,167.3,139.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.450,154.9,169.2,140.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.500,157.3,170.7,144.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.550,160.7,176.2,146.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.600,165.2,178.9,152.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.650,169.0,184.2,153.9,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.700,171.4,186.3,158.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.750,179.4,193.7,166.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.800,182.6,195.8,169.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.850,183.8,198.2,170.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.900,187.6,202.1,174.4,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,1.950,191.3,204.1,178.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.000,194.8,208.3,182.4,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.050,197.0,211.6,184.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.100,201.7,215.3,187.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.150,206.5,219.9,194.0,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.200,210.3,224.2,197.5,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.250,213.9,227.9,200.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.300,216.0,230.9,202.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.350,217.7,231.6,204.9,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.400,222.2,235.0,209.2,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.450,225.1,239.1,212.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.500,228.2,242.2,215.4,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.550,229.0,243.5,213.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.600,237.1,250.9,223.5,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.650,241.1,256.4,226.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.700,244.8,258.4,230.9,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.750,250.2,263.6,236.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.800,251.0,265.8,236.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.850,260.1,275.2,245.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.900,252.7,266.5,239.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,2.950,257.8,272.5,243.5,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.000,264.3,277.8,250.2,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.050,260.3,274.0,245.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.100,267.7,281.4,253.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.150,269.1,283.6,255.4,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.200,275.1,289.6,260.6,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.250,280.1,293.9,267.1,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.300,284.8,298.5,271.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.350,288.7,301.9,274.3,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.400,290.8,304.4,276.9,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.450,297.6,311.9,284.4,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.500,298.8,312.6,285.0,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.550,300.3,315.6,285.9,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.600,303.7,317.9,288.5,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.650,307.5,320.8,294.0,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.700,311.7,326.0,297.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.750,316.6,330.4,302.8,"centre line of the marker band, mean over a 0.05 MPa bin"
+loading_5.72mm_dic,3.800,316.6,332.7,300.7,"centre line of the marker band, mean over a 0.05 MPa bin"
+extensometer_54.2mm,1.229,126.5,,,"dash centroid; partly hidden under the green markers, biased low"
+extensometer_54.2mm,1.404,140.3,,,"dash centroid; partly hidden under the green markers, biased low"
+extensometer_54.2mm,1.540,147.3,,,"dash centroid; partly hidden under the green markers, biased low"
+extensometer_54.2mm,1.714,158.7,,,"dash centroid; partly hidden under the green markers, biased low"
+extensometer_54.2mm,1.866,168.3,,,dash centroid
+extensometer_54.2mm,2.023,179.7,,,dash centroid
+extensometer_54.2mm,2.179,187.4,,,dash centroid
+extensometer_54.2mm,2.336,198.7,,,dash centroid
+extensometer_54.2mm,2.497,206.3,,,dash centroid
+extensometer_54.2mm,2.662,215.3,,,dash centroid
+extensometer_54.2mm,2.820,229.6,,,dash centroid
+extensometer_54.2mm,2.981,235.5,,,dash centroid
+extensometer_54.2mm,3.138,244.8,,,dash centroid
+extensometer_54.2mm,3.299,258.4,,,dash centroid
+extensometer_54.2mm,3.458,264.9,,,dash centroid
+extensometer_54.2mm,3.621,272.6,,,dash centroid
+extensometer_54.2mm,3.778,285.1,,,dash centroid
+extensometer_54.2mm,3.934,294.6,,,dash centroid
+extensometer_54.2mm,4.093,299.1,,,dash centroid
+extensometer_54.2mm,4.256,307.5,,,dash centroid
+extensometer_54.2mm,4.415,323.6,,,dash centroid
+extensometer_54.2mm,4.578,336.9,,,dash centroid
+extensometer_54.2mm,4.740,347.9,,,dash centroid
+extensometer_54.2mm,4.898,349.2,,,dash centroid
+extensometer_54.2mm,5.060,358.8,,,dash centroid
+extensometer_54.2mm,5.223,368.4,,,dash centroid
+extensometer_54.2mm,5.353,383.5,,,dash centroid
+extensometer_54.2mm,5.546,394.0,,,dash centroid
+extensometer_54.2mm,5.712,400.7,,,dash centroid
+extensometer_54.2mm,5.876,408.7,,,dash centroid
+extensometer_54.2mm,6.034,422.5,,,dash centroid
+extensometer_54.2mm,6.195,445.7,,,dash centroid
+extensometer_54.2mm,6.360,454.4,,,dash centroid
+extensometer_54.2mm,6.530,456.2,,,dash centroid
+extensometer_54.2mm,6.690,470.2,,,dash centroid
+extensometer_54.2mm,6.844,482.0,,,dash centroid
+extensometer_54.2mm,7.011,503.9,,,dash centroid
+extensometer_54.2mm,7.178,516.1,,,dash centroid
+extensometer_54.2mm,7.337,507.0,,,dash centroid
+extensometer_54.2mm,7.491,494.2,,,dash centroid
+extensometer_54.2mm,7.660,485.9,,,dash centroid
+extensometer_54.2mm,7.825,500.1,,,dash centroid
+extensometer_54.2mm,7.961,519.3,,,dash centroid
+unloading_5.72mm_dic,0.200,57.6,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,0.300,99.9,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,0.400,139.1,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,0.500,181.4,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,0.600,221.2,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,0.700,264.1,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,0.800,306.7,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,0.900,354.0,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.000,397.5,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.100,441.1,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.200,496.1,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.300,548.8,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.400,605.3,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.500,661.8,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.600,705.3,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.700,763.2,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.800,810.5,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,1.900,872.5,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.000,934.6,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.100,1000.1,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.200,1094.8,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.300,1160.7,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.400,1225.4,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.500,1288.8,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.600,1354.4,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.700,1468.7,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.800,1533.6,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+unloading_5.72mm_dic,2.900,1659.4,,,"centroid of the red marker band, mean over a 0.1 MPa bin; markers scatter above 2 MPa"
+indentation_5.72mm,2.929,178.9,,,bounding-box centre of the triangle
+indentation_5.72mm,3.640,232.4,,,bounding-box centre of the triangle
+indentation_5.72mm,4.637,303.7,,,bounding-box centre of the triangle
+indentation_5.72mm,5.393,383.9,,,bounding-box centre of the triangle
+indentation_5.72mm,5.930,448.5,,,bounding-box centre of the triangle
+indentation_5.72mm,6.287,513.2,,,bounding-box centre of the triangle
+indentation_5.72mm,6.654,557.7,,,bounding-box centre of the triangle
+indentation_5.72mm,6.954,631.3,,,bounding-box centre of the triangle
+indentation_5.72mm,7.204,713.7,,,bounding-box centre of the triangle
+indentation_5.72mm,7.455,798.4,,,bounding-box centre of the triangle

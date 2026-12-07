@@ -134,8 +134,11 @@ class Rejections(unittest.TestCase):
             with self.assertRaises(ValueError) as cm:
                 _wind(10, law=law)
             self.assertIn('press test', str(cm.exception))
-            self.assertIn('no radial stack stiffness of wound aluminium foil is published',
+            # SPEC29 package 5 (A1, N.R1): one law is published (13 µm foil); the message
+            # names it and keeps saying what to measure for any other foil
+            self.assertIn('one radial stack stiffness of wound aluminium foil is published',
                           str(cm.exception))
+            self.assertIn('ond20_8079_13um_loading', str(cm.exception))
         for law in ({'kind': 'ratio_of_hoop_modulus', 'ratio': 0.5},
                     {'kind': 'pfeiffer', 'k1_pa': 0.0, 'k2': 30.0},
                     {'kind': 'pfeiffer', 'k1_pa': 1e4, 'k2': 2e4},

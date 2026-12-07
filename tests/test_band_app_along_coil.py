@@ -53,7 +53,11 @@ def strings(obj):
     out = []
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if k in ('id', 'kind', 'end', 'question', 'step', 'label', 'which', 's'):
+            if k in ('id', 'kind', 'end', 'question', 'step', 'label', 'which', 's',
+                     # SPEC28 package 8: ids and paths of the chart descriptions (data)
+                     'chart_id', 'points_from', 'line_from', 'pass_id',
+                     'chart_ids', 'toggle_with'):  # package 10: a tail table's charts;
+                     #                              a series on and off with another
                 continue
             out += strings(v)
     elif isinstance(obj, list):
@@ -220,8 +224,8 @@ class QuestionTableTest(unittest.TestCase):
 
 class CausesPathTest(unittest.TestCase):
     def test_steps_and_counts_unchanged(self):
-        """A12 (b): the causes path keeps its steps and question counts (31 / 44 / 223), 29
-        ask-first questions, 14 groups and 139 group questions."""
+        """A12 (b): the causes path keeps its steps and question counts (31 / 44 / 224; 223
+        before issue 65), 29 ask-first questions, 14 groups and 140 group questions."""
         self.assertEqual(bpl.STEPS, CAUSES_STEPS)
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
@@ -346,6 +350,26 @@ class CardViewTest(unittest.TestCase):
                              sorted((f, x['change_fraction'][resp['id']]) for f, x in lin.items()))
         self.assertEqual(tby['friction_held']['tolerance_fraction'],
                          tl['tolerance']['limit_fraction'])
+        # SPEC28 package 8: the chart descriptions name the same points, in the axes' units, to
+        # six significant digits
+        self.assertEqual([(x['x'], x['y']) for x in ch['timeline']['points']],
+                         [(bpl.r6(t), bpl.r6(v)) for t, v in pts])
+        self.assertEqual(ch['timeline']['series'][0]['points_from'], ['points'])
+        fh = by['friction_held']
+        for i, lv in enumerate(fh['levels']):
+            self.assertEqual(fh['series'][i]['points_from'], ['levels', i, 'points'])
+            self.assertEqual([x['y'] for x in lv['points']],
+                             [None if x['v'] is None else bpl.r6(x['v'] / 1e3)
+                              for x in lv['points']])
+        self.assertEqual([x['y'] for x in fh['crown_points']],
+                         [bpl.r6(x['v'] * 1e6) for x in fh['crown_points']])
+        self.assertEqual([r_['value'] for r_ in fh['references']], [400.0])
+        for i, resp in enumerate(tby['friction_held']['responses']):
+            self.assertEqual([(x['x'], x['y']) for x in resp['points']],
+                             [(bpl.r6(100 * x['f']), bpl.r6(100 * x['v']))
+                              for x in resp['points']])
+        self.assertEqual(tby['friction_held']['references'][0]['value'],
+                         bpl.r6(100 * tl['tolerance']['limit_fraction']))
 
     def test_details_keep_the_two_readings_apart(self):
         (vp,) = bpl.along_coil_view(demo())['passes']

@@ -280,16 +280,21 @@ then the schedule rows; the first such row at a tie). The standard is the one en
 (`pinhole_standard`) or follows `material.product`: battery collector foil (the products whose
 coil limits the thermal check applies) gets GB/T 33143-2022 [BF-S2 EX, a draft English
 translation read as excerpts] and T/ZZB 2638-2022 [BG-G3 FT]; packaging and household foil
-gets GB/T 3198-2020 [PK-S14: the standard text read as excerpts, the pinhole table a
+gets GB/T 3198-2020 [PK-S14; since SPEC29 package 2 the bands from 4.0 to 20 um are Table 8 of
+the standard's own text read as an extract, TF-GB3198 EX, and the band 20-40 um is still a
 third-party transcription, V]; any other product has no table. The tables (per m², as the
 standards state them) are printed in `docs/thin-gauge-products.md` ("Recipe rules"). Look-up
 [D, SPEC23: analyst choice]: the band whose closed range holds the gauge within 1e-12 m; at an
-end shared by two bands the LOWER band (10 um is in 8-10 um of T/ZZB 2638, 7 um in 6.5-7 um of
-GB/T 3198). Each row has a status: `LIMIT_FOUND`; `GAUGE_NOT_COVERED_BY_TABLE` (a gauge in no
-band, for example 6.0-6.5 um and 12-20 um, which the GB/T 3198 transcription does not give, or
-above 20 um for the battery standards: no published limit for this gauge, never extrapolated,
-flag `FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE`); `GRADE_NOT_CAPTURED_IN_SOURCE` (the ordinary
-grade at 15-20 um of GB/T 33143 as read). With no grade entered every grade is listed;
+end shared by two bands the LOWER band (10 um is in 8-10 um of T/ZZB 2638, 7 um in "above 6.5
+to 7 um" of GB/T 3198; GB/T 3198 states its bands as "above a to b", so 6.5 um is in "above
+6.0 to 6.5 um", 400 / 600 / 1000 per m²). Each row has a status: `LIMIT_FOUND`;
+`GAUGE_NOT_COVERED_BY_TABLE` (a gauge in no band, for example below 4.0 um or above 40 um for
+GB/T 3198, below 8 um, where the scope of GB/T 33143 starts [BF-S1], or above 20 um for the
+battery standards: no published limit for this gauge, never extrapolated, flag
+`FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE`); `GRADE_NOT_CAPTURED_IN_SOURCE` (the ordinary
+grade at 15-20 um of GB/T 33143 as read); `BY_AGREEMENT_NO_NUMBER` (GB/T 3198 from 4.0 to below
+6.0 um: the standard gives the band and no number, the count is by agreement; no limit is
+assumed). With no grade entered every grade is listed;
 T/ZZB 2638 has one limit for every grade. **This is a limit of the sources, not a choice**: no
 source relates pinhole count to gauge for a given stock, alloy or oil filtration grade, and no
 filtration-grade data was found, so the rule states the applicable limit and does not predict
@@ -301,13 +306,23 @@ committed results are unchanged: IS 16011:2012 [PQF-IS16011 FT], a guideline of 
 per m² at 20 / 25 / 30 um and 5 per m² above 40 um (the band taken to 60 um, the largest pharma
 final gauge [derived]), and T/ZZB 1203-2019 [PQF-TZZB1203 FT], at most 5 per m² below 15 um and
 none from 15 to 16 um (the band below 15 um is open at 15 um, so 15 um reads 0).
+Since SPEC29 package 14 the result carries `recipe_checks.pinholes.context` (for a product or
+standard with a table), never used by the rule: the repository's particle statement (foreign
+particles of 10 to 70 um perforate 40 um foil, aluminium-iron particles of 2 to 3 um do not)
+[TM-LB15]; what the full paper adds for 40 um pouch foil, read as a text copy in research step
+N.R8 (holes started by a silica particle of about 10 um, a filter-aid particle of about 32 um
+and melt inclusions of 55 x 83 and 61 x 71 um; one plant's counts 70, under 18, under 1 per
+10 000 m²), said to be counts for 40 um foil and not for thin foil; and at a final gauge of 6 to
+7 um the measured count of about 10 per dm² (1000 per m²) at 6.35 um, twin-roll-cast 8079 [PK-S3
+FT], a reference. The report shows it as one note under the pinhole table (register L-DATA-13).
 
 **What each product is rejected on (the catalogue's acceptance limits, SPEC24 package 1).** The
 catalogue now carries, for all 27 products, every reject class of the two product-requirements
 reports' matrices as a sourced record (`band_products.Product.reject_limits`; 152 matrix lines,
 171 product rows, 176 records: the two lines that name no class give none, and thick collector
 foil takes the seven collector-foil classes "as collector foil", with its own vendor strength
-of 170-200 MPa only). Each record holds the limit as published with its numbers as sourced
+of 170-200 MPa only). The two vendor-level products of SPEC29 package 8 add seven records of
+their own, written from the thin-foil notes in the same form (183 in all; section 3.10). Each record holds the limit as published with its numbers as sourced
 ranges in SI units, how it is judged, where the reject arises (rolling, upstream, downstream,
 the doubled pass), the read tag and the report's "tool today"; the generated guide prints them
 per product under "What the product is rejected on". The limits are literature values: many
@@ -443,7 +458,13 @@ and `schedule_sweep.rows` (friction 0.03 supplied on every pass, `bite_model: au
 - **The extended roll-bite domain.** `chatter.BitePass.validate` keeps a 20 um floor and a
   50 % reduction limit for the slab and Hitchcock path; the mattress model
   (`foil_bite.py`) accepts an exit gauge down to 8 um (`BITE_FLOOR_M`) and a reduction up to
-  65 %. Probe runs of this project found its solution converged and continuous across 20 um
+  65 %. The 8 um is a guard on the strip in the roll gap, not a range the model solves: a
+  single sheet of 8 um meets it, and so does a doubled pack of 2 x 4.0 um (one strip of 8 um;
+  the doubled pass itself is not modelled); only a single-sheet last pass of 7 or 6 um needs a
+  roll gap below it. On this demo mill at the demo friction (0.03) and a 42 % pass the default
+  foil model refuses an 8 um exit and its solved range ends near 11 um [TF Part 2.2, run on the
+  tool; not a mill value]. The gauge floors by kind of last pass (what the tool builds to,
+  covers with a mark and refuses) are a separate table, section 10.1. Probe runs of this project found its solution converged and continuous across 20 um
   and across 50 %, and published foil passes reach 64 % (section 3.1); no source validates it
   there. A bite below 20 um exit gauge carries `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN`,
   one above 50 % `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` (both in the row's
@@ -942,7 +963,7 @@ bender's and the tilt's (section 7.12). It changes no score.
 
 ### 3.10 Product survey
 
-`physicroll/band_survey.py` builds one synthetic **final pass per catalogue product** (27
+`physicroll/band_survey.py` builds one synthetic **final pass per catalogue product** (29
 products, every one with a published final gauge) from catalogue data only and evaluates it
 with the engine's own models, on one stated synthetic mill per gauge class: the battery-foil
 demo mill (work roll radius 0.135 m, strip 1.2 m) for an exit
@@ -972,7 +993,7 @@ assumption; `vendor_level_input` marks a row resting on vendor or trade-page dat
   H2x and other annealed final tempers the final cold pass is rolled hard and annealed
   afterwards: a published as-rolled H1x strength of the product is used if there is one,
   otherwise an ASSUMED 180 MPa, labelled
-  (19 of the 27 rows); annealed strength is never used as rolling flow stress;
+  (21 of the 29 rows); annealed strength is never used as rolling flow stress;
 - tensions 0.2 / 0.23 of the flow stress, friction 0.03 (the demos'
   value), speed from the middle of the published final-pass (or pass) speed span, else the demo
   mill's speed;
@@ -1024,22 +1045,35 @@ chatter: critical speed with / without bite damping at the survey speed, m/s):
 | 25 `can_end_stock` | 391 -> 274, sheet, 180 MPa | Hitchcock, 1.04 | 0.668 | 1.88 | -224 | -78.2 | 29.8 I; 2.3 / 0.0681 | 7.87 / 2.27 at 12 | flow stress assumed |
 | 26 `closure_sheet` | 303 -> 212, sheet, 148 MPa | Hitchcock, 0.782 | 0.415 | 1.16 | -157 | -60.5 | 29.7 I; 1.85 / 0.0683 | 7.28 / 2.14 at 12 | vendor-level input |
 | 27 `transformer_strip` | 756 -> 529, sheet, 180 MPa | Hitchcock, 1.26 | 2.27 | 3.63 | -433 | -151 | 35.4 I; 2.17 / 0.114 | 6.73 / 1.91 at 12 | flow stress assumed; vendor-level input |
+| 28 `plain_capacitor_foil` | 13.3 -> 6.36 per sheet, foil, 180 MPa | doubled pass not modelled | 0.000923 | 0.0363 | -6.93 | -2.18 | doubled pass not modelled | doubled pass not modelled | closed gap; flow stress assumed; vendor-level input |
+| 29 `aseptic_carton_foil` | 12.8 -> 6.15 per sheet, foil, 180 MPa | doubled pass not modelled | 0.000867 | 0.0351 | -6.71 | -2.11 | doubled pass not modelled | doubled pass not modelled | closed gap; flow stress assumed; vendor-level input |
 
 **Rankings** (most sensitive first; a ranking uses only rows carrying the quantity, never mixes
 a not-credible bite with credible ones, and lists every excluded row with its reason):
 
-- **Coil ridges (critical ridge height at the outer coil radius)**: most sensitive cigarette_liner_foil (0.037 um), converter_foil (0.0371 um), household_foil (0.06 um); rank correlation with thinner gauge +0.99; none excluded.
-- **Troughs and creases in the exit span (trough onset lateral stress, magnitude)**: most sensitive cigarette_liner_foil (7.07 kPa), converter_foil (7.09 kPa), household_foil (11.4 kPa); rank correlation with thinner gauge +1.00; none excluded.
-- **Roller wrinkles on the deflector roll (threshold magnitude)**: most sensitive cigarette_liner_foil (2.22 MPa), converter_foil (2.23 MPa), household_foil (3.6 MPa); rank correlation with thinner gauge +1.00; none excluded.
-- **Cooling stripes visible in the mill (in-mill onset height of a roll stripe)**: most sensitive container_foil_smooth_wall (1.26 um), litho_sheet (1.32 um), brazed_fin_stock (1.36 um); rank correlation with thinner gauge -0.66; 6 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
-- **Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited)**: most sensitive container_foil_smooth_wall (0.0397 um), litho_sheet (0.0511 um), container_foil_retortable (0.0531 um); rank correlation with thinner gauge -0.62; 6 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
-- **Chatter margin (survey speed over the critical speed without bite damping)**: most sensitive container_foil_smooth_wall (21.3), litho_sheet (13.7), container_foil_retortable (10.7); rank correlation with thinner gauge -0.28; 12 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); chatter onset above the span-wave limit (not reliable); doubled pass not modelled).
+- **Coil ridges (critical ridge height at the outer coil radius)**: most sensitive aseptic_carton_foil (0.0351 um), plain_capacitor_foil (0.0363 um), cigarette_liner_foil (0.037 um); rank correlation with thinner gauge +0.99; none excluded.
+- **Troughs and creases in the exit span (trough onset lateral stress, magnitude)**: most sensitive aseptic_carton_foil (6.71 kPa), plain_capacitor_foil (6.93 kPa), cigarette_liner_foil (7.07 kPa); rank correlation with thinner gauge +1.00; none excluded.
+- **Roller wrinkles on the deflector roll (threshold magnitude)**: most sensitive aseptic_carton_foil (2.11 MPa), plain_capacitor_foil (2.18 MPa), cigarette_liner_foil (2.22 MPa); rank correlation with thinner gauge +1.00; none excluded.
+- **Cooling stripes visible in the mill (in-mill onset height of a roll stripe)**: most sensitive container_foil_smooth_wall (1.26 um), litho_sheet (1.32 um), brazed_fin_stock (1.36 um); rank correlation with thinner gauge -0.66; 8 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
+- **Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited)**: most sensitive container_foil_smooth_wall (0.0397 um), litho_sheet (0.0511 um), container_foil_retortable (0.0531 um); rank correlation with thinner gauge -0.62; 8 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); doubled pass not modelled).
+- **Chatter margin (survey speed over the critical speed without bite damping)**: most sensitive container_foil_smooth_wall (21.3), litho_sheet (13.7), container_foil_retortable (10.7); rank correlation with thinner gauge -0.28; 14 excluded (bite NOT CREDIBLE (force outside the range reported for battery foil); chatter onset above the span-wave limit (not reliable); doubled pass not modelled).
 
-The generated summary (`summary`): "27 catalogue products, one synthetic final pass each: 22 with a roll bite, 5 doubled (bite not modelled), 1 with a bite marked not credible, 19 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive cigarette_liner_foil (6.48 um), converter_foil (6.5 um), household_foil (10.5 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 6 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 6 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 12 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates."
+The generated summary (`summary`): "29 catalogue products, one synthetic final pass each: 22 with a roll bite, 7 doubled (bite not modelled), 1 with a bite marked not credible, 21 with an assumed flow stress. Coil ridges (critical ridge height at the outer coil radius): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +0.99). Troughs and creases in the exit span (trough onset lateral stress, magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Roller wrinkles on the deflector roll (threshold magnitude): most sensitive aseptic_carton_foil (6.15 um), plain_capacitor_foil (6.36 um), cigarette_liner_foil (6.48 um); the thinner the product, the more sensitive (rank correlation +1.00). Cooling stripes visible in the mill (in-mill onset height of a roll stripe): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), brazed_fin_stock (89.4 um); no clear gauge order (rank correlation -0.66); 8 excluded. Cooling stripes visible after tension release (after-release onset height, an upper bound where reporting-limited): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.62); 8 excluded. Chatter margin (survey speed over the critical speed without bite damping): most sensitive container_foil_smooth_wall (134 um), litho_sheet (272 um), container_foil_retortable (91.7 um); no clear gauge order (rank correlation -0.28); 14 excluded. These are model sensitivities on one synthetic mill per gauge class with literature inputs, not plant defect rates."
+
+**The doubled rows, estimated as one strip of twice the gauge** (SPEC29 package 12; register
+L-THIN-05). Each doubled row keeps "doubled pass not modelled" (`bite_status`
+`DOUBLED_PASS_NOT_MODELLED`, no force key) and gains `one_strip_estimate`: its survey pass as one
+strip of twice the gauge on the foil mill (`thin_gauge.one_strip`), with status, model, force per
+strip width, forward slip, the published force records of doubled passes in the strip's class,
+the floor per sheet and the sentence "an estimate". No ranking, count or summary reads it; the
+report adds one line per doubled row under the table ("The doubled pass, estimated as one strip
+of twice the gauge").
 
 **How to read it.** The bite-free thresholds fall with gauge, so the thinnest products
-(cigarette liner, converter and household foil, all doubled) are the most sensitive to coil
-ridges, troughs and roller wrinkles. The cooling-stripe and chatter rankings show no clear gauge
+(aseptic carton, plain capacitor, cigarette liner and converter foil, all doubled) are the most
+sensitive to coil ridges, troughs and roller wrinkles. The two vendor-level products of SPEC29
+package 8 (rows 28 and 29) are the two thinnest survey passes, so they head these three
+rankings and every other product moves down two places; their order and values are unchanged. The cooling-stripe and chatter rankings show no clear gauge
 order across the two mills; within the foil mill the in-mill ranking runs against gauge (rank
 correlation of "more sensitive" with "thinner" -0.99 over 15 foil products),
 the finding of section 3.5: a given roll stripe is hidden more, not less, in thinner foil. The
@@ -1063,6 +1097,38 @@ rows cite YS/T 91-2020 and GB/T 40319-2021 [PQS-YS91, PQS-GB40319 EX] instead of
 producer specification, so its flow-stress basis, its alloy check and its flow-stress indicator
 list HX-S39, PQS-YS91 and PQS-GB40319 (before: HX-S38, HX-S39); the values and the weakest read
 status (vendor or trade page) are unchanged, and the survey's source list gains the two ids.
+
+**Two vendor-level products and the battery entry's one-side-bright note (SPEC29 package 8).**
+The catalogue gains two products from the thin-foil notes, appended after the 27 so that every
+earlier product keeps its number, each marked a vendor-level entry:
+
+- **Plain capacitor foil** (`plain_capacitor_foil`, battery and electronics; the plain,
+  unetched foil of film, paper and power capacitors, not the electrolytic foils): 4.5 to 9.0 um
+  per sheet and ±6 % at 5 um and below [LG-GB22642 EX, tables partly garbled in the copy read];
+  elongation at 4.5 to 6 um by agreement, "usually not less than 0.5 %" [LG-GB22642 EX]; width
+  up to 1050 mm in the standard [LG-GB22642 EX], 1000 to 1350 mm on vendor pages [LG-CHAL VP];
+  1235, 1145, 1070A in O and H18 (the H18 strength is not entered: not legible); doubled, rolled
+  one side bright [LG-TMR VP, TF-AMC VP]; pinholes "thousands per m² published, by agreement"
+  [LG-CNMN21 VP, LG-CN45B EX] as a statement, no limit.
+- **Aseptic carton foil** (`aseptic_carton_foil`, packaging and household): 6 to 6.3 um
+  [TF-ASE VP]; "from 5 to 9 um" in a patent [TF-EP340 EX]; 1235 and 8079, O; width 900 to
+  1500 mm; pinholes at most 300 per m² at 6 um and 150 per m² at 6.3 um, Rm at least 75 MPa,
+  elongation at least 1.5 %, unwinding length below 1.0 m [TF-ASE VP]; doubled, derived from the
+  gauge (neither source states it).
+
+Their acceptance limits are seven records of their own (`band_products.SPEC29_REJECT_LINES`);
+a class without a source reads "no published limit" (the carton foil's thickness). The pinhole
+rule of the recipe checks maps the carton foil to the GB/T 3198-2020 table (family packaging and
+household) and the capacitor foil to none: no capacitor-foil pinhole table is encoded, so its
+rule reads `NO_TABLE_FOR_PRODUCT`. The battery entry's caveats gain "one-side-bright (doubled) collector
+foil: 6 um [TF-CBEA23 VP]; 4.5 um hard for a laminated composite collector [LG-CN45B EX]; 4.0 um
+from a six-sheet pack [LG-CN6L AB]", and the mill-minimum statement ("1×12 um or 2×6 um") a
+second one beside it: "producers roll 8 um single sheet [TF-STD25 VP, LG-CBEA24 VP]; the
+builders' figure is the mill's stated minimum". Neither is copied into a diagnosis or set-up
+result. The product survey has two more rows (both doubled, so their bite-dependent cells read
+"doubled pass not modelled"). The app's product list shows the two products, each at the end of
+its group, without an app edit (the list is built from the catalogue). Register L-DATA-05 and
+L-DATA-14.
 
 ### 3.12 Process temperatures
 
@@ -1234,6 +1300,23 @@ For the battery-foil demo values (3400 and 50 W/m2K) a 60 degree arc would give 
 `ABOVE_PUBLISHED_RANGE` (pinned by `test_wetted_arc_conversion_and_range`); conversely 2.5-4.3
 kW/m2K inside a 60 degree jet zone is a mean of 0.42-0.72 kW/m2K [D]. The demo carries no arc
 (no plant value) and no coefficient was changed.
+
+**Reference bands for the entered spray coefficient** (SPEC29 package 17 as amended by A1,
+after research step N.R2; register L-HEAT-03). The spray finding also carries
+`plausibility_band`: first the basis of your coefficient (a mean around the work roll under one
+header), then two bands, each compared only on its own basis. The band 1 to 4.7 kW/m²K is a mean
+over about 0.9 m of roll surface per header (water flat jets on a rotating roll averaged over 900
+mm [SN4 FT], divided by the water-to-oil ratio of 3 to 6 [SN16 FT, L2-YAM60 FT] `[derived]`); it
+is set against your coefficient only when the work roll's circumference is within 20 % of 0.9 m
+[D, SPEC29: analyst choice] (inside, below or above the band), else "not compared: averaged over
+another length". The band 4 to 14 kW/m²K is published for oil on the directly sprayed patch
+[SN16 FT by figure, L2-YAM60 FT by correlation]; it is set against the footprint-equivalent
+coefficient only when the wetted arc is entered, and that holds only if the arc is the surface
+the spray and its run-off cover. Nothing is marked above a band on a basis its sources do not
+use; the verdict and the basis keys above are unchanged; the band does not replace a calibration
+on the mill. On the demos (3.4 kW/m²K on a roll 0.85 m around) the coefficient is inside the
+mean band and the patch band needs the wetted arc; on the lengthwise-bands demo (a roll 1.26 m
+around) the mean band is not compared. The report adds one note after the basis sentence.
 
 **Strip temperature across the width** (SPEC17 A1): a supplied scan gives the flatness a
 shapemeter measures hot against the flatness after cooling, about 2.4 I-units per kelvin
@@ -1528,6 +1611,76 @@ known whether the last pass is doubled" with the single-sheet reading beside. Ca
 end stock (tandem or six-high mills) and brazing sheet and clad fin stock (layered strip) are
 checked as entered with the catalogue's scope sentence first and the flag
 `PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE`.
+
+**The doubled pass, estimated as one strip of twice the gauge** (SPEC29 package 12; register
+L-THIN-05). When the last pass is doubled ("yes") the route is still checked up to the pass
+before it, with `LAST_PASS_DOUBLED_NOT_CHECKED`, and the result gains `setup_check.doubled_pass`:
+the doubled pass of the route as one strip of twice the gauge (`thin_gauge.one_strip`: entry and
+exit gauge twice the sheet's, tensions as stresses, width and flow stress as entered, the case's
+model rule with the second foil model below a 12 µm strip exit), with force, torque per work roll
+and roll power against the entered mill limits (`limit_rows`, each status an estimate:
+"estimate within the entered limit", "estimate above the entered limit", "estimate; no limit
+entered"; where the one strip's roll gap is a not-credible thin fallback, "not credible: not
+used" and no comparison), and per-sheet rows that need no roll gap (`per_sheet_rows`: the floor of the doubled
+pass per sheet, the wrinkle rule, the pinhole tables at the sheet's gauge). Troughs and the gauge
+tolerance per sheet are not formed (`not_built`, with the reason). The block says "an estimate",
+names what it leaves out (the sheet-to-sheet interface, how the matt sides form, unequal sheets),
+gives the pass heating [derived in SPEC29: the pack's strip temperature is that of one strip of
+twice the gauge, each sheet carries half the heat] and the published force records of doubled
+passes in the strip's class. It is never the headline (`headline` false, not in `sentences`) and
+never counted (`counted` false, not in `status_counts`; its flag
+`ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` stays inside the block). The report adds the collapsed
+part "The doubled pass, estimated as one strip of twice the gauge" at the end of the set-up part.
+**Gauge measurement noise beside the budget** (SPEC29 package 15; register L-THIN-08). The
+thickness row of the last checked pass carries `measurement_noise`: the thickness gauge's own
+noise at two sigma, entered as `measurement.thickness_gauge.noise_m` (metres, above 0 and up to
+10 um; kept in the validated case only when entered) or, without it, one supplier's stated
+figure for a foil-mill X-ray gauge, ±0.10 um [TF-IMS VP], marked "a vendor's stated figure,
+not your gauge's". It gives the noise as a share of the gauge and, where the row compares a
+tolerance band, as a share of that band (±0.10 um uses 62 % of ±2 % at 8 um, 83 % of ±2 % at
+6 um, 19 % of ±3 % at 18 um). It is not added to the budget's sum or root-sum-square: the
+budget is the strip's variation, the noise is the reading's; the row's status, value and
+sentence are unchanged. When the last pass is doubled, the record says that there the gauge
+reads the two sheets together and the tolerance per sheet is judged by weight. The report shows
+it as one sentence in the row's details.
+
+**Rule rows of the doubled pass** (SPEC29 package 14; register L-THIN-07). The block carries
+`rules`: published practice of the doubled pass, each row a rule that marks and never blocks,
+with its source and read level and a status in words (inside published practice; outside it, a
+mark; needs this input; for another case; shown with no published limit; refused, not modelled;
+a reference). The rows: the reduction of the doubled pass against at most 50 % for a hard pack
+[LG-CN45B EX] and against the 50 to 62 % of the published doubled passes [TF Part 3.1]; the exit
+speed against their 350 to 750 m/min; the finishing work roll's roughness Ra (the arithmetic mean
+height of the surface profile) against 0.03 to 0.06 um at 6.5 um per sheet and thinner; the
+mismatch of the two entry gauges (no published limit; a cause of slip and buckling between the
+sheets [TF-EP136 EX]); the partner of a 4.5 um sheet at most 6.5 um [TF-CN2022 EX]; the number of
+sheets (more than two is refused as not modelled, and the estimate is then not formed); the width
+at 4.5 um per sheet against 1050 mm (the standard) and 1350 mm (vendor pages); the matt side's
+measured roughness Ra 0.45 to 0.62 um as a reference. The other sheet's gauges, the number of
+sheets and the finishing roll's roughness are the optional case section
+`setup_check.doubled_inputs` (`provenance`, `partner_sheet_entry_thickness_m`,
+`partner_sheet_exit_thickness_m`, `sheets`, `finishing_roll_ra_m`; kept in the validated case
+only when entered); without them their rules read "needs this input": none has a default. A rule
+outside published practice adds `DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE` to the block's own
+flags. The report shows the rows as a table in the doubled-pass part.
+The engine writes the same estimate for a doubled case pass as `foil_regime.doubled_pass_estimate`
+(information only: the cause path's bite stays one sheet of the entered gauge and
+`DOUBLED_FINAL_PASS_NOT_MODELLED` stays). Probe on the battery-foil demo mill (185 MPa, 38 / 42
+MPa, width 1 m; `[run, SPEC29 package 12, not a mill value]`), force per strip width of the pack
+as one strip at friction 0.015 / 0.02 / 0.03:
+
+| doubled pass (per sheet) | as one strip | kN/mm | model |
+|---|---|---|---|
+| 2 × 10.3 → 2 × 6 µm | 20.6 → 12 µm | 0.67 / 1.18 / 4.79 | default foil model at all three |
+| 2 × 8.6 → 2 × 5 µm | 17.2 → 10 µm | 0.80 / 1.58 / 10.1 | default; second foil model at 0.03 |
+| 2 × 9 → 2 × 4.5 µm | 18 → 9 µm | 1.08 / 2.49 / 16.15 | default; second foil model at 0.03 |
+| 2 × 7.74 → 2 × 4.5 µm | 15.5 → 9 µm | 0.90 / 2.05 / 12.3 | default; second foil model at 0.03 |
+| 2 × 7.22 → 2 × 4.2 µm | 14.4 → 8.4 µm | 1.00 / 2.66 / 14.0 | default; second foil model at 0.03; covered with a mark (4.0 to 4.5 µm per sheet) |
+| 2 × 6.71 → 2 × 3.9 µm | – | refused below the doubled floor (4.0 µm per sheet) | – |
+
+LG-CN45B prints 1800 ± 100 kN for 2 × 9 → 2 × 4.5 µm on a width it does not print (1.06 to 1.9
+kN/mm on the 1.0 to 1.6 m assumed): the estimate at 0.015 lies inside, at 0.02 and 0.03 above
+(a records view, not a judgement).
 
 **Bending beyond the entered range (SPEC24 package 7 review).** Where the bending for a flat
 strip lies beyond the data sheet's bending range at a roll-model level (the roll model then
@@ -2250,12 +2403,32 @@ the search stops at the gauge before doubling, the entry gauge of the doubled la
 route, and says so (`doubled_pass`, status `DOUBLED_PASS_NOT_PROPOSED`, and a sentence). The
 doubled pass stays the last pass of the proposed route, so the set-up check names it and checks
 the proposed passes before it. An entered `final_thickness_m` is then the exit gauge of the
-doubled pass and must equal it. Without a route that ends with the doubled pass the gauge before
-doubling is not known: the block reads `NOT_PROPOSED_NEEDS_INPUT` naming `schedule`, and the
-catalogue's published final-pass entry span, where it has one, is quoted and not used. A product
+doubled pass and must equal it. Without a route that ends with the doubled pass (SPEC29 package
+12, open point O5; register L-RECIPE-10) the gauge before doubling is proposed as the product
+gauge per sheet / (1 − 0.5) [rule: at most 50 % for a hard doubled pass, LG-CN45B EX; the same 50 %
+for other tempers is the tool's rule], or with the entered `setup_check.recipe.doubled_reduction`
+(0.02 to 0.65, kept only when entered), and the search runs to it (`gauge_before_doubling_from`,
+`doubled_reduction`, `doubled_reduction_from` in the block); only without a product gauge as well
+does the block read `NOT_PROPOSED_NEEDS_INPUT`, naming `setup_check.recipe.final_thickness_m`. The
+catalogue's published final-pass entry span, where it has one, is quoted and not used. In every
+case the doubled pass follows the proposal as an estimate: `doubled_pass.estimate` (one strip of
+twice the gauge, as in section 3.14; the route's doubled pass, or without a route the gauges
+before and after doubling with the flow stress, friction, tensions and speed of the pass under
+study as entered, said in `pass_from`) and the record's `doubled_pass_row`; the report's recipe
+part adds one sentence. The search itself, its tiers and its counts are unchanged. A product
 that may be doubled (`either`, `inferred_yes`, `not_published`, as the battery foils) is proposed
 and checked to the product gauge, with its last pass read as "whether the last pass is doubled is
 not entered".
+
+The product gauge against the gauge floors (SPEC29 package 2, section 10.1): accepted from
+4.0 µm per sheet; a single sheet from 8 µm (closed); a single sheet of 6 to below 8 µm reads
+"covered with a mark, not proposed: the roll gap reaches 8 µm of strip today"; below 6 µm single
+sheet, or below 4.0 µm per sheet doubled, it is refused with the floors' sentence; below 8 µm with
+the kind of last pass not known (a battery foil without `material.final_pass_doubled`) the block
+asks for the kind; a doubled product needs a gauge before doubling the roll gap reaches, and a
+gauge per sheet of 4.0 to below 4.5 µm adds the mark to the doubled block's sentence. Each of
+these is a line of the block's `missing` list (status `NOT_PROPOSED_NEEDS_INPUT`), except the
+doubled mark.
 
 **What it cannot do.** It does not propose a speed from the windows, model a quality limit on
 speed, see a route between grid gauges, know a mill's own practice beyond the rules entered, or
@@ -2474,7 +2647,7 @@ python -m physicroll.band_products --grades battery_collector_foil --gauge-um 18
 python -m physicroll.band_products --temperatures
 ```
 
-- `--list` prints the 27 catalogue product ids with their group and name.
+- `--list` prints the 29 catalogue product ids with their group and name.
 - `--grades battery_collector_foil --gauge-um 18` prints the alloy and temper options for that
   gauge band with their evidence ratings, and a standard and a high-strength proposal (a
   literature proposal to confirm with the plant).
@@ -2638,6 +2811,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `tribology.interface_conductance_w_m2k`, `tribology.use_computed_heat_partition` | optional: a heat-transfer coefficient between strip and roll in the bite (else oil conductivity over film thickness), and whether the computed heat share replaces the entered one (section 8.2) | W/(m2 K), - | leave empty unless measured |
 | `tribology.speed_law` | optional: your law of friction against the strip exit speed (a law fitted against roll speed differs by the forward slip, a few per cent on the steel benchmark), `form` `plateau_exponential` (`e_folding_speed_m_s` in (0, 100], `standstill_excess` in [0, 0.3]) or `power` (`exponent` in [0, 2], `valid_from_m_s` or null), with `provenance`; used only as one more friction end of the exit speed in the set-up check's sensitivity run (sections 3.14, 8.1) | m/s, - | a fit to your own forward slip or force against speed; leave empty otherwise |
 | `hardening.rate_temperature` | optional strain-rate and temperature factor of the flow stress (section 8.3); no default number; enter the rate and temperature terms together or not at all | – | rate-jump and warm tensile tests on your stock |
+| `hardening.anneals` | optional (SPEC29 package 16; kept only when entered): 1 to 10 anneal steps of the route, each `{after_exit_thickness_m, kind, flow_stress_drop_fraction, provenance}`; `kind` `"full"` (the strain restarts at zero after that gauge; no drop fraction) or `"partial"` (`flow_stress_drop_fraction` in (0, 1): the strain is set where the law's flow stress is that much lower); an anneal acts between passes (one inside a pass is refused); no default drop. Read by `process.flow_stress` (rows gain `anneals_applied`, the section `anneals` with published anneal steps as references, never used) and by the recipe search's flow-stress rule (register L-MAT-04) | m, – | the plant's route sheet: the gauges after which coils are annealed, and the strength before and after a partial (temper) anneal |
 | `pass.friction_coefficient` | Coulomb friction in the roll bite; no catalogue value exists, the demos use 0.03 | – | back-calculated from measured roll force and forward slip, or the mill's setup model; enter measured passes in `measurement.pass_records` and the tool reports the friction they imply (section 8.5); or leave it null and enter the roll force you logged (`measured_roll_force_n`): the tool backs the friction out of it and uses it (section 8.5.1) |
 | `stand.work_roll_mass_kg`, `stand.backup_roll_mass_kg` | moving mass of one work-roll and one backup-roll assembly (roll, necks, chocks, bearings) | kg | roll and chock drawings |
 | `stand.work_backup_contact_stiffness_n_m` | stiffness of the work-roll / backup-roll contact | N/m | stand designer's data, or a roll-contact calculation |
@@ -2662,7 +2836,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `foil_gauge_control` (`gap_mode` required: `"constant_force"`, `"position"` or `"supplied_modulus"` with `effective_mill_modulus_n_m`; `kiss_stiffness_n_m`; `gauge_distance_m`, `gauge_time_constant_s` (or from `measurement.thickness_gauge`), `tension_loop_bandwidth_hz`, `tension_trim_limit_fraction` required; `integral_crossover_rad_s`, `smith_predictor`, `speed.ramp_limit_m_s2`; `provenance` required) | foil gauge control by speed and entry tension beside the gaugemeter section: sensitivities at constant force and constant tension and the tool's own loop (section 9.5) | –, N/m, m, s, Hz, –, rad/s, m/s² | the distance from the roll gap to the thickness gauge and its response time; the tension loop's bandwidth and how far the entry tension may be trimmed (controller documentation); the speed ramp limit; the roll-to-roll stiffness is not known (Phase 3) |
 | `width_model.span_alignment` (`entry_span`, `exit_span`: each null or `misalignment_m_per_m` 0 to 0.1, `taper_radius_difference_m` 0 to 1e-3, `roller_radius_m` (default `deflector_roll_radius_m`), `roller` {`outer_diameter_m`, `wall_thickness_m`, `face_length_m`, `youngs_modulus_pa`, `wrap_angle_rad`}; `provenance` required) | the lateral stress that roller misalignment and taper put into the span, for the trough and roller-wrinkle screens; the roller deflection as beam quantities only (section 7.2) | m/m (a survey reading of 0.5 mm/m is 0.0005), m, Pa, rad | roller alignment survey in mm per metre (laser tracker or optical survey of the deflector, idler and coiler rollers); taper from the roller grinding report (radius difference across the strip width) |
 | `width_model.coil_winding.ironing_roll` (`load_per_width_n_m`, `traction_coefficient`), `.air` (`mode`, `viscosity_pa_s`); `width_model.deflector_roll_roughness_rq_m`; `width_model.coil_thermal` (`surface_htc_w_m2k`, `ambient_temperature_k`, `strip_conductivity_w_mk`, `gap_medium`, `interlayer_gap_m`, `hold_times_s`, `provenance`) | the ironing roll and air in the coil (the two bounds of the nip effect), traction on the deflector roll, and the coil temperature after winding against the published coil limits (section 7.15) | N/m, –, m, W/m2K, K, W/mK, m, s | ironing-roll load from the coiler set-up; coil surface temperature against time with a contact probe after winding; the traction coefficient and the surface coefficient are assumptions unless measured |
-| `width_model.coil_winding` (`radial_law` required, `provenance` required; `core_stiffness_pa`, `lane_width_m`, `layers`, `tension_taper`, `thickness_profile`, `include_length_profile`, `air_gap_m`, `allocation_radius`) | the coil wound lane by lane beside the present criterion (section 7.15) | Pa, m, – | the stack law from a press test on 50 to 200 laps of the oily foil (pressure against strain); winding tension and taper from the coiler set-up; no stack value for aluminium foil is published |
+| `width_model.coil_winding` (`radial_law`: required except for a strip of 9 to 20 µm, where the one published law of 13 µm foil is the default inside its measured pressures, SPEC29 package 5; `provenance` required; `core_stiffness_pa`, `lane_width_m`, `layers`, `tension_taper`, `thickness_profile`, `include_length_profile`, `air_gap_m`, `allocation_radius`) | the coil wound lane by lane beside the present criterion (section 7.15) | Pa, m, – | the stack law from a press test on 50 to 200 laps of the oily foil (pressure against strain); winding tension and taper from the coiler set-up; one stack law for aluminium foil is published (13 µm 8079, loading, 0.4 to 3.8 MPa), `{"kind": "published", "name": "ond20_8079_13um_loading"}` |
 | `width_model.spray_header.footprint_profile` (`"tophat"` default / `"parabolic"`), `footprint_width_m` (null = geometric), `htc_flow_exponent` (0.5 to 1.0, default 1) | SPEC22 opt-in header options: the fan profile (parabolic is a stand-in, no measured profile is published), the pattern width along the barrel as built, how cooling follows flow (section 7.1) | –, m, – | nozzle data sheet: the catalogue spray width at your standoff; leave the profile and the exponent at their defaults unless a pressure-film print or a measurement says otherwise |
 | `width_model.spray_header`, `coolant_temperature_k`, `roll_heat_fraction_per_roll`, `numerics`, `rolls_carrying_stripe`, `shape_disturbing_coefficient`, `heredity_coefficient`, `cooling_zone_pitch_m`, `strip_centre_m` | spray header and cooling zones of the roll thermal model, coolant temperature, heat share into each roll, numerics | m, W/(m² K), K, – | spray header drawing, coolant system data; flatness-controller zone map; the spray coefficient can be fitted to a roll temperature scan or camber with `--calibrate-spray` (section 7.1) |
 | `width_model.coil`, `width_model.deflector_roll_radius_m`, `width_model.grinding` | coil inner and outer radius, winding tension and compaction; deflector (or ironing) roll radius; grinder traverse | m, Pa, m/s, Hz | winder data, line drawing, roll-grinder settings |
@@ -2721,7 +2895,8 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `disturbances` | null or an object of shares, each null or in (0, 0.5] (0.02 is 2 %; a zero is refused): `flow_stress_fraction` (null: 2 %, a typical hardness variation from the literature), `stock_thickness_fraction` (null: 5 % for a foil product, from one foil producer's stock; none for strip), `friction_fraction`, `entry_tension_fraction`, `exit_tension_fraction`, `exit_speed_fraction` (null: not assessed, "needs your value"), `entry_thickness_fraction` (null: as the passes before leave it; entered: the measured entry-gauge variation of the pass under study, used there instead), `provenance` (optional) | coil records of hardness and stock gauge; tension and speed logs; the speed ramp at the head and tail |
 | `sensitivity` | null (Part B not run) or an object (SPEC24 package 7, section 3.14 "What moves it"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels), `settings` (null: all twelve; or a list of `exit_speed`, `entry_tension`, `exit_tension`, `reduction`, `oil_inlet_temperature`, `bending`, `work_roll_camber`, `spray_level`, `coolant_temperature`, `work_roll_radius`, `roll_roughness`, `coil_start_temperature`), `workers` (null: `min(4, cores)`, or 1 to 8; never changes a number); the steps are fixed | - |
 | `along_coil` | null (the block is not supplied) or an object (SPEC25 package 2, section 3.14.1 "Along the coil"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels in rolling order), `thread_speed_m_s` (0, 5], `thread_length_m` (0, 1000] (strip run at thread speed before tension comes on: the gap to the reel plus the wraps), `tension_on_time_s` [0, 600], the ramps as a rate `ramp_up_m_s2`, `ramp_down_m_s2` (0, 10] or a time `ramp_up_time_s`, `ramp_down_time_s` (0, 1000] (one of the two per ramp), `tail_speed_m_s` (0, 5], `tail_length_m` [0, 5000], `heel_wraps` [0, 1000], `entry_coil_radius_m` (above the entry core; the entry coil of the first pass of `passes`; null: half of `kinematics.entry_coil_diameter_m` when that pass is the pass under study), `entry_core_radius_m`, `exit_core_radius_m` (above 0; null: `foil_gauge_control.reels.<side>.core_radius_m` when entered), `roll_start` (`"cold"` default or `"steady"`) and `inertia_compensation_error_fraction` [0, 1] (the share of the inertia force a reel's compensation leaves, read by the reels, SPEC25 package 5; null: the reels show one listing's stated band beside the uncompensated error), `bearing_oil_film` (null: off; or an object, SPEC25 package 4: `form` `"saturating"` with `a_m` (0, 1e-3] and `b_m_s_per_n` above 0, or `"speed_curve_times_force_modifier"` with `speed_curve` 2 to 20 points `{roll_surface_speed_m_s, film_m}` with the speeds increasing, `force_modifier` 2 to 20 points `{force_n, factor}` with the forces increasing and the factor 1 at `zeroing_force_n` (above 0); every point above zero; the keys of the other form null; `provenance` required), `provenance` (required). Every value is null unless entered: none has a default that stands for your mill | m/s, m, s, m/s2, wraps | the mill's thread and ramp settings (level-2 or drive set-points), the tail and heel practice, the spool cores and the coil sizes |
-| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (above 8 µm to 10 mm, below the stock; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null, the default; or an object `{route, cells, provenance}` with strict keys: the plant's own recipe values to set beside the tool's, SPEC27 package 5, section 3.14.4; `route` null or `"entered"`, `cells` 0 to 200 objects `{pass, state, quantity_id, value, unit, provenance}` with `pass` a schedule label or `"last"`, `state` one of the record's states, `quantity_id` a cell of that state (a part named for a cell of several parts, e.g. `exit_tension.reel_force_n`), `value` a finite number in the cell's SI unit (a text only for a cell with no unit), `unit` that SI unit exactly; a value in another unit is refused naming both units; messages read `setup_check.recipe.plant.<key> must be ...`), `roll_starts` (`"as_entered"`, the default: the crown part runs the along-coil block's roll start only; `"both"`: also the other start, for the warm-roll bending cells of the record, SPEC27 package 4, section 3.14.3), `stop_time_s` (null, the default: the quick-stop cell of the record needs it; or seconds from the run speed to standstill, more than 0 and up to 120), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
+| `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (from 4.0 µm per sheet to below 10 mm, below the stock, and checked against the gauge floors of the product's kind of last pass, section 10.1 and SPEC29 package 2; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null, the default; or an object `{route, cells, provenance}` with strict keys: the plant's own recipe values to set beside the tool's, SPEC27 package 5, section 3.14.4; `route` null or `"entered"`, `cells` 0 to 200 objects `{pass, state, quantity_id, value, unit, provenance}` with `pass` a schedule label or `"last"`, `state` one of the record's states, `quantity_id` a cell of that state (a part named for a cell of several parts, e.g. `exit_tension.reel_force_n`), `value` a finite number in the cell's SI unit (a text only for a cell with no unit), `unit` that SI unit exactly; a value in another unit is refused naming both units; messages read `setup_check.recipe.plant.<key> must be ...`), `roll_starts` (`"as_entered"`, the default: the crown part runs the along-coil block's roll start only; `"both"`: also the other start, for the warm-roll bending cells of the record, SPEC27 package 4, section 3.14.3), `stop_time_s` (null, the default: the quick-stop cell of the record needs it; or seconds from the run speed to standstill, more than 0 and up to 120), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
+| `doubled_inputs` | null (absent from the validated case) or an object (SPEC29 package 14, "Rule rows of the doubled pass"): `provenance` (required), `partner_sheet_entry_thickness_m`, `partner_sheet_exit_thickness_m` (the other sheet of the doubled pass; the route's gauges are the first sheet's; above 0 and below 1 mm, the exit below the entry), `sheets` (a whole number from 2 to 6; more than two is refused as not modelled), `finishing_roll_ra_m` (the finishing work roll's roughness Ra, above 0 and below 5 µm). Each null unless entered; none has a default. Read only by the rule rows of `setup_check.doubled_pass` (and `sheets` by its estimate) | m, sheets | the plant's doubled-pass practice: the two sheets' gauges, the pack, the finishing roll's grinding |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -2812,6 +2987,51 @@ on and off time (none found in an open source). The simple coverage check of the
 (`screens.spray_coverage.status` `NOT_ASSESSED_HEADER_OF_ROWS`, with the reason): it would count a
 header the case no longer describes, and no evidence item reads it (the width model's own results
 are used).
+
+**(a7) Nozzles that are not all the same distance apart (SPEC29 package 9, optional; register
+L-HEAT-19).** `width_model.spray_header`, or any row of `spray_rows`, takes one of two forms
+beside its other keys, never both:
+
+| key | what it is | where a mill engineer finds it |
+|---|---|---|
+| `nozzle_positions_m` | the position of every nozzle from the barrel end of nozzle 1, strictly increasing, on the barrel (at least 2); with it, optional parallel lists `footprint_widths_m` (null entries: the header's width) and `flow_factors` (the nozzle's flow against the reference nozzle, 0.01 to 100) | a header measured on the mill or its drawing: positions, not a spacing |
+| `blocks` | a list of `{count, spacing_m}` from the barrel end of nozzle 1, in any order (fine at both edges, at one edge, in the middle); each block may carry `footprint_width_m` or `spray_angle_rad` (its nozzle type) and `flow_factor`; `first_nozzle_position_m` places nozzle 1, else the nozzles are centred on the barrel as an equal header (first and last nozzle equally far from the ends) | the header drawing: how many nozzles at which spacing, in order |
+| `side` | `entry`, `exit` or null: the side of the roll the header or row sprays from; recorded and reported, not modelled | the mill layout |
+
+With a layout `nozzle_pitch_m` may be left out: the validated header carries the mean spacing
+(covered length over the nozzle count) for display only, and `layout` (positions, widths, flow
+factors, covered length, the blocks in words). Two blocks join at the mean of their spacings:
+each nozzle owns half the distance to each neighbour, so a block of `count` nozzles at
+`spacing_m` covers `count × spacing_m` of barrel. The owner's example, 40 nozzles with 18 at
+about 26 mm and 22 at about 35 mm, is `"blocks": [{"count": 18, "spacing_m": 0.026},
+{"count": 22, "spacing_m": 0.035}]` (or with the fine nozzles split over both edges,
+`[{"count": 9, ...0.026}, {"count": 22, ...0.035}, {"count": 9, ...0.026}]`): it covers
+468 + 770 = 1238 mm, mean spacing 30.95 mm, the gap at the join 30.5 mm. Where the fine block
+sits on a given header is an input; the tool assumes no placement. The cooling weight is
+normalised so that a healthy header averages 1 over the length its nozzles own [derived in
+SPEC29]: with equal nozzles the 26 mm block gets 35/26 = 1.35 times the weight (and the liquid)
+per metre of the 35 mm block. A different nozzle type per block (`footprint_width_m`, e.g. a
+wider fan where the spacing is wider) and flow factors enter the same sum. The vendor-overlap
+flag and the footprint description are formed per block and name the block. Without a layout
+every number is the equal-spacing one, bit for bit; the committed headers entered as positions
+give the same steady solution to 1e-12 relative (`tests/test_spray_layout.py`).
+
+**Typical headers per mill class (SPEC29 package 10; register L-HEAT-20).**
+`physicroll.spray_rows.typical_header(mill_class, barrel_length_m, rows=None,
+edge_nozzles_per_side=None)` returns a `width_model` fragment (`spray_header`, `spray_rows`)
+with the provenance "typical header from the literature (SPEC29), not your mill's" and every
+value tagged published (source id and read level) or assumed. Classes: `foil_mill` (one
+selective row at 52 mm [SN6 VP]; option `basic_and_selective`, 25 % and 75 % [SN2 FT]; fan 30°
+and twist 15° [SN5 VP]; nozzle to roll 0.13 m and 10 l/min per nozzle assumed; entry side
+[SH-2 FT]), `foil_mill_fine_edges` (26 mm at both edges [SH-3 EX], 52 mm in the body; the edge
+count is assumed, 6 per side, and is a parameter), `four_high_cold` (two selective rows, equal
+share, 52 mm, 31.6 l/min at 5 bar, entry side [SN14 FT]), `six_high_cold` (two work-roll rows,
+30 l/min [SH-4 FT]; 52 mm assumed; side not set: the sources disagree) and `can_stock_mixed`
+(25 × 26, 16 × 52, 25 × 26 mm [SH-1 EX], covering 2132 mm; a can-stock cold mill outside the
+single-stand screen, an example of a published mixed header). The fragment has no spray
+coefficient: enter your own (its basis is the problem of L-HEAT-03). The flow per nozzle and
+the pressure are tagged values beside the fragment, not header keys. Nothing in the engine reads
+a typical header; the product survey's presets are unchanged.
 
 **(b) The product and the pass.** `pass` gauges (`entry_thickness_m`, `exit_thickness_m`),
 `mean_flow_stress_pa`, `entry_tension_pa`, `exit_tension_pa`, `exit_speed_m_s`; `material`
@@ -2940,6 +3160,8 @@ threshold is used) and `provenance`. `thickness_gauge` (SPEC17 package 5, sectio
 `gauge_distance_m`, the spot being centred on the gauge) and `time_constant_s` of the first-order response
 (0-10 s) from the gauge data sheet, optional `sample_interval_s`, `position_m` on the barrel
 (null = strip centre), `spot_width_m` across the width, and `provenance`. Section 7.6.
+Optional since SPEC29 package 15: `noise_m`, the gauge's own noise at two sigma (above 0 and up
+to 10 um; kept only when entered), read only by the set-up check's `measurement_noise`.
 
 Optional keys added in SPEC17 package 3 (absent and `null` give the same result; the template
 lists them with `null`): `width_model.spray_wetted_arc_rad` (arc of the circumference the spray
@@ -3540,9 +3762,10 @@ Not modelled: the per-revolution surface temperature cycle, the bite contact con
 and roll-strip temperature coupling (`q` is supplied or computed from the pass, not coupled
 back), the flow distribution inside a fan, spray drift, temperature-dependent properties,
 neck and chock losses, axial mechanical coupling of the expansion, roll wear, bending and
-flattening. No measured spray heat-transfer coefficient for kerosene-based coolant was found
-(planner estimate 0.5-2 kW/m2K [D]; an Innoval blog gives 4.65-5.5 kW/m2K overall for an
-unspecified coolant); the coefficients are inputs.
+flattening. No measured spray heat-transfer coefficient for kerosene-based coolant is
+published (planner estimate 0.5-2 kW/m2K [D]; an Innoval blog gives 4.65-5.5 kW/m2K overall for
+an unspecified coolant); a mill builder measured kerosene sprays in 1985 and did not publish the
+result [TR-COL89, reference list, EX]; the coefficients are inputs.
 
 **Fitting the spray coefficient to a measurement (A5).**
 `python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json [--numerics case]`
@@ -3768,6 +3991,23 @@ QCA-1]; grinding feed pitch = traverse per revolution [V: EN 12258-1 grinding st
 sources]; gaps between observed positions are tested as integer multiples (up to 8) of the
 nozzle pitch, cooling-zone pitch, grinding feed pitch and trough wavelengths (analyst
 tolerances); a gap beyond 8 candidate pitches is "not comparable".
+
+**Spacing evidence on a header of mixed spacing (SPEC29 package 9; register L-HEAT-19).** When
+the header or a row is entered by nozzle positions or blocks (section 5.3, (a7)), one pitch does
+not describe it. The position tolerance is then a quarter of the smallest spacing (O11). The
+"spacing vs nozzle pitch" rule compares each gap between neighbouring observed band positions
+with the distance between the real nozzles nearest its two ends (`MATCHES_REAL_NOZZLE_DISTANCE`
+within the tolerance: SUPPORTS with the rule's own weight when every gap matches, else NEUTRAL);
+on the owner's example (18 at 26 mm, 22 at 35 mm) a gap over the fine block matches a multiple
+of 26 mm, one over the coarse block a multiple of 35 mm, and one across the join the real
+distance (for example 26 + 30.5 + 35 = 91.5 mm). A band spacing entered without positions is
+`NOT_COMPARABLE_MIXED_SPACING`, NEUTRAL (O13). The cooling-zone pitch, where entered, is
+compared as before. The result says so with `SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS` in
+`width.positions.flags` and `nozzle_spacing_rule`; the ripple of a healthy header uses the local
+spacing as its window; without entered control zones the flatness loop takes one nozzle per zone
+(O12); the coverage screen of `coolant` counts the width model's nozzles at their positions, each
+with its own footprint (`screens.spray_coverage.layout_status` `FROM_THE_WIDTH_MODEL_LAYOUT`,
+O14). No committed result has a layout, so no shortlist moves.
 
 **Lateral-flow filter (option, SPEC23 package 6; `width_model.lateral_flow`).** The published
 lateral-flow relation `w = -beta*E*r*(l_d^2/k_f)*d2eps/dz2` [P3-OGA91 FT eq. 18, attributed to
@@ -4967,12 +5207,27 @@ nu*d_sigma_t/E_t`:
 `sigma_r += y`, the hoop stress of every lap below `+= y + r*y'`, the radial displacement
 `u = r*((y + r*y') - nu*y)/E_t` accumulates per node.
 
-**The radial stack law is an input, and no value exists for aluminium foil.** `radial_law` is
-required (no default): `constant` (`E_r`), `ratio_of_hoop_modulus` (`E_r = E_t/ratio`; context
+**The radial stack law: one published law, one gauge (SPEC29 package 5).** One radial stack
+stiffness of wound aluminium foil is published and is in the tool as the named law
+`{"kind": "published", "name": "ond20_8079_13um_loading"}` (`wound_roll.PUBLISHED_STACK_LAWS`):
+the Pfeiffer form `E_r = K2*(P + K1)` with `K2 = 76.5` (no unit) and `K1 = 0.50 MPa`
+(`k1_pa` 500 000), `P` in Pa, fitted by relative least squares to the loading branch of a 5.72 mm
+stack of 13 µm 8079 foil, oily, cut from wound coils, from 0.4 to 3.8 MPa (69 points digitised
+by script from Fig. 7; relative rms 2.9 %, largest residual 8.7 % at 0.4 MPa) [L2-OND20 FT;
+SPEC29 N.R1, `docs/research/band-screening-2026-11/literature-reread-steps.md` section 2]. It is
+one measured law, one gauge: the authors say thinner foil gives a softer stack and give no law;
+the 54 mm stack of the same foil is 7 to 16 % softer from 1.9 to 6.8 MPa, so the law is not
+stretched above 3.8 MPa with these constants; unloading is 2.4 to 6.4 times stiffer and the
+winding model has no unloading. In this module every law is an input (no default). In the
+engine's section (second part below) the named law is the default when no `radial_law` is
+entered, only for a strip exit of 9 to 20 µm `[D, SPEC29: analyst choice]` and only while the
+coil's peak pressure stays inside 0.4 to 3.8 MPa; otherwise the default is withdrawn (not
+assessable, with the peak pressure) and the law can still be chosen by name. The other laws
+stay inputs: `constant` (`E_r`), `ratio_of_hoop_modulus` (`E_r = E_t/ratio`; context
 only: "about two orders of magnitude softer than the bulk" for metal coils [SS-S40 VP, a
-retelling]) or `pfeiffer` (`E_r = K2*(P + K1)` [SS-S42 EX]). What to measure: a press test on a
-stack of 50 to 200 laps of the oily foil; pressure against strain gives `K1` and `K2`. The
-validation message says so. No demo or scenario carries a stack law. The planner's lane model
+retelling]) or `pfeiffer` (`E_r = K2*(P + K1)` [SS-S42 EX]). What to measure for another foil:
+a press test on a stack of 50 to 200 laps of the oily foil; pressure against strain gives `K1`
+and `K2`. The validation message says so. No demo or scenario carries a stack law. The planner's lane model
 (package 10, SPEC19 finding 5) shows why this matters: one 0.1 um thicker lane gives a radius
 difference of 0.77 of laps x thickness difference with an isotropic stack, 0.12 with
 `E_r = E_t/100` and 0.02 with an assumed Pfeiffer stack (`K2` 30): the project's constant 0.5
@@ -4986,7 +5241,9 @@ a committed artifact]`. The sign of the build-up therefore depends on the stack 
 its size; the lane model's verdicts are reported beside the linear criterion and move no score.
 The effective compaction
 factor of a given stack is reported by the lane model (package 10), not by this single-lane
-module. Flag (on every result) `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND`.
+module. Flag (on every result) `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND` for an
+entered law of the three input kinds (it now reads "a law you entered; one published law exists
+for 13 µm foil"), `RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE` for the published law.
 
 **Air layer** `[D: isothermal gas law and springs in series; the idea in SS-S49 EX, SS-S50 AB]`:
 an air gap `g0` per lap at 101325 Pa thins to `g(P) = g0*P_a/(P + P_a)` with modulus `P + P_a`;
@@ -5024,9 +5281,10 @@ supplied; lumped layers; no thermal or creep term.
 `width_model.coil_winding` (needs `width_model.coil`; null = none) the result gains
 `width.coil_winding`: the exit profile of the case pass wound lane by lane, BESIDE the present
 linear criterion (`coil_ridge_buildup` with its compaction factor), which the coil verdicts, the
-ridge hypothesis and every score keep using. Keys: `radial_law` (REQUIRED, the three laws of the
-first part; the message says that no stack stiffness for aluminium foil is published and how to
-measure one), `core_stiffness_pa` (null = rigid), `lane_width_m` (default the shapemeter zone
+ridge hypothesis and every score keep using. Keys: `radial_law` (the laws of the first part;
+absent, the published law is the default for a strip exit of 9 to 20 µm, as below; at any other
+gauge it is required and the message says how to measure one and that the published law may be
+chosen by name), `core_stiffness_pa` (null = rigid), `lane_width_m` (default the shapemeter zone
 width, else 0.05 m [D]), `layers` (20 to 400, default 150; a coil with fewer laps than that is
 wound in one layer per whole lap, `floor(laps)`, the fractional lap shared among them, so the
 undeformed outer radius is always the entered one: `layers_requested`, `layers_used`), `tension_taper`,
@@ -5034,6 +5292,22 @@ undeformed outer radius is always the entered one: `layers_requested`, `layers_u
 `air_gap_m` (0), `allocation_radius` (`mid_layer`, the specification; `layer_top` reproduces the
 planner's prototype [D, analyst choice]) and `provenance`. No committed demo carries a stack
 law.
+
+With the published law (default or chosen by name) the section carries `stack_law`: the law as
+entered in the tool (form, `K2`, `K1`, units, pressure range, gauge, alloy, condition, fit,
+source and read level, the mark "one measured law, one gauge"), where it came from (`origin`:
+`default` or `entered_by_name`), the coil's peak pressure against 0.4 to 3.8 MPa, the share of
+the wound length below 0.4 MPa (the outermost laps of every coil; there the law is extrapolated
+to its intercept, 38 MPa), the strip gauge against 9 to 20 µm, and the sentence; the flags
+`RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE`, `RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES` (peak
+pressure outside the range) and `RADIAL_STACK_LAW_OTHER_GAUGE` (chosen by name outside 9 to
+20 µm) stay inside the section (the guided app does not translate them yet). The `stack_sentence`
+of the report names the law and its limits. A default whose coil leaves the measured range is
+withdrawn: the section reads `NOT_ASSESSABLE` with the peak pressure and keeps `stack_law`. A
+probe (rigid core 0.1 m, outer radius 0.3 m, 13 µm, 40 layers): the peak pressure is 3.2 MPa at a
+winding tension of 10 MPa (the default applies; 55 % of the wound length below 0.4 MPa), 7.7 MPa
+at 30 MPa and 16 MPa at 60 MPa (the default is withdrawn) `[run, SPEC29 package 5, not a mill
+value]`: at usual winding tensions the coil leaves the measured range.
 
 Lanes: equal lanes across the strip (the last one shortened, at least four); per lane the exit
 thickness plus the lane mean of `width.shape.steady.local_thickness_change_m` (with feedback)
@@ -5880,6 +6154,36 @@ computed_strip_share` shows the computed share beside the rows (which keep their
 share of the case pass F1 is 0.338 against the entered 0.22 (F2 0.210, ALT2 0.117); the stripe
 heights stay those of the entered 0.22.
 
+**The measured foil-mill heat split, as a record** (SPEC29 package 4,
+`bite_tribology.MEASURED_FOIL_PARTITION_RECORD`; register L-HEAT-02). The only measured
+foil-mill partition, held so far as an abstract (PT-T16 in the product survey, TM-LA19 in the gap
+study, `yin_2003` in `bite_tribology.SOURCES`), has been read in full [L2-YIN03 FT, through a
+text copy of the journal PDF whose nozzle table is damaged]; one paper, one record, three ids.
+What it is: six coils of 3A21 (3003 type), 1010 mm wide, one pass 85 -> 45 um at 5.0 to 6.4 m/s
+and 1280 to 1300 kN on a "1350" foil mill (the force column stands under a header that reads MN;
+kN is meant [derived: 1300 MN is not a mill force]), coolant 38 C in and 42 C out, strip entering
+at room temperature. Strip share per coil 0.111, 0.137, 0.136, 0.174, 0.288, 0.332; roll share
+0.668 to 0.889. Method: the strip share is the heat the strip carries out, from its exit surface
+temperature; the roll share is the heat the coolant carries off; the authors say the coolant
+also takes heat from the strip and that part cannot be separated. What it is not: a split inside
+the roll gap. It is a net balance after cooling, so a lower bound on the share the strip
+receives in the roll gap [derived]; it is one foil pass of a 3xxx alloy, with no value at sheet
+gauge and no interface conductance. The demos' 0.22 (L-DATA-07) and the measured high and low
+of the sensitivity rows (0.33, 0.11) stay. Each measured-share row of
+`width.thermal_sensitivity` (`shares[]` and `rows[]` whose basis begins "measured") carries
+`published_record` pointing at this record; the row's basis words ("abstract only") are kept as
+they were, because changing them is not additive.
+
+**A closed cooling zone, as a record** (`band_thermal.CLOSED_ZONE_RECORD`, the same paper and
+pass). Strip exit surface temperatures by infra-red at five points across the 1010 mm, three
+nozzle states, two coils each. With every zone nozzle open or evenly set, four coil levels of
+85 to 87, 82 to 83, 69 to 70 and 65 to 67 C, each flat within 2 K across the width; with the
+zone nozzles closed over one part of the width (state III) the strip there is 69 to 71 C against
+61 to 62 C beside it: 7 to 10 K hotter, at 85 -> 45 um and 5 to 6 m/s. Which nozzles were closed
+in which state is in the damaged table, and the roll surface temperature and the flatness or
+gauge that went with it are not given. The record is shown here only; a comparison with
+`width.local_state` on a matching case waits for the nozzle table to be re-read (SPEC29 N.R7).
+
 ### 8.3 Work hardening
 
 Equivalent strain `eps = prior + (2/sqrt(3))*ln(h_ref/h)` (as `physicroll.materials`). Laws:
@@ -5991,6 +6295,44 @@ effect: it is null, flag `FIT_CHARACTERISTIC_STRAIN_NOT_DETERMINED` with
 `characteristic_strain_reason`, and `law_rejected_by_validation` says so. A best characteristic
 strain at an end of the searched grid (0.05 or 5) carries `FIT_CHARACTERISTIC_STRAIN_AT_SEARCH_LIMIT`. Nothing is written into
 a case.
+
+**Published references (SPEC29 package 6; register L-MAT-01, L-MAT-04).** None of these changes
+a flow stress, a status or a demo.
+
+- *Battery-foil hardening values* (`band_products.HARDENING_REFERENCES`) [L2-FAN22 FT, printed
+  tables]: 1060 with 0.04 % Cu annealed at 0.5, 1.5 and 4.0 mm and rolled to 13 um (thickness
+  strains 3.65, 4.75 and 5.73, computed from the anneal gauges): proof stress 172, 183, 196 MPa,
+  tensile strength 186, 215, 223 MPa; ten 1060 and 1100 type compositions at strain 4.75: proof
+  stress 169 to 211 MPa, tensile 193 to 238 MPa. Without copper the hardening rate of 1060 drops
+  above a strain of about 2.5; with 0.04 to 0.08 % Cu it does not.
+- *A named preset, never a default*: `band_products.hardening_preset('battery_1xxx_cu_fan22',
+  prior_equivalent_strain=..., reference_thickness_m=..., use_computed_flow_stress=...)` returns
+  a `hardening` section of law `voce` fitted to the three proof stresses [derived in SPEC29]. The
+  tool's laws take the equivalent strain (2/sqrt(3) times the thickness strain), so the points sit
+  at equivalent strains 4.21, 5.48 and 6.62; three points fix a straight line only, so the
+  initial stress equals the saturation stress (no Voce transient; the characteristic strain, 1.0,
+  has no effect): 129.5 MPa plus 9.97 MPa per unit equivalent strain (11.5 MPa per unit
+  thickness strain, the late slope of L2 G-MAT-02), residuals +0.53, -1.13 and +0.60 MPa. Fitted
+  here to three printed points of one alloy; a tensile fit, which over-predicts the rolling flow
+  stress beyond about 0.3 strain (L-MAT-04); outside that strain range and for other alloys it is
+  not supported. No scenario and no demo uses it.
+- *Softening in storage*: for a product of `THERMAL_COLLECTOR_PRODUCTS` the softening rule of the
+  recipe checks carries `recipe_checks.softening.storage_softening`, a context line, not a limit
+  and without a status: "a hard 1xxx foil rolled to very large strain loses 3 to 5 % of its proof
+  stress in 4 to 16 days at room temperature [L2-FAN22 FT: 1060 with 0.04 % Cu at strain 5.7,
+  196 -> 186 MPa in 4 days; 1100 with 0.26 % Si at strain 5.5, 218 -> 211 MPa in 16 days]: a
+  strength measured days after rolling can be that much below the as-rolled value". The report
+  shows it under the softening table.
+- *Published bounds of the rate term*: with `hardening.rate_temperature` entered (no demo has
+  one), `process.flow_stress.rate_temperature.published_rate_bounds` lists the published terms,
+  each on its own reference rate as published, and their factors at each pass's strain rate:
+  `(rate/10 /s)^a1` with a1 = 0.0173 (1060) and 0.0309 (1100) [L2-WAN97 FT through a text copy;
+  cam-plastometer tests on foil stock, test range and temper not stated]; `(rate/1e-2 /s)^m` with
+  m = 0.027 [TM-LB1 EX; 16 um 1235-H18, 1e-5 to 1e-2 /s] (1.45 at 1e4 /s); and the form
+  `1 + C ln(rate/1e-2 /s)` of L2-TAN09 (half-hard 1100 and 3003, tensile tests to 1e3 /s), listed
+  but NOT entered as a value, because the research note read C off a figure by eye. The sources
+  disagree; none tested H18 foil between 1e3 and 1e4 /s. Reference only: the entered factor is the
+  one used.
 
 ### 8.4 Speed-consistent chatter critical speed
 
@@ -6563,11 +6905,205 @@ keeps an exit thickness of at least 2e-5 m (its **20 um floor**) and a reduction
 and 0.5, so `bite_model: "hitchcock"` rejects a thinner or heavier pass. The mattress model
 (`foil_bite.py`) accepts an exit thickness down to 8e-6 m (`BITE_FLOOR_M`, the **8 um floor**;
 the engine checks it first and reports `EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR`) and a reduction
-up to 0.65. Between 8 and 20 um, and between 50 and 65 %, its bite is in the **extended
+up to 0.65. The floor is a guard on the strip in the roll gap, which a single sheet of 8 um and
+a doubled pack of 2 x 4.0 um (one strip of 8 um) both meet; it is not the gauge to which the
+model solves: at friction 0.03 on the battery-foil demo mill the default foil model's solved
+range ends near 11 um exit for a 42 % pass [TF Part 2.2, run on the tool]. Between 8 and 20 um, and between 50 and 65 %, its bite is in the **extended
 domain**, flagged `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN` and
 `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` and, below 20 um, given a credibility mark
 against the force range reported for battery-foil passes (section 3.3). Below the 8 um floor no
 bite exists for the pass, whatever `bite_model` says.
+
+**The gauge floors by kind of last pass** (SPEC29 package 2, `physicroll/thin_gauge.py`,
+`FLOORS`; register L-THIN-01). A second table, separate from the 8 um guard: what the tool
+builds to, covers with a mark and refuses, by kind of last pass, as a gauge PER SHEET at the
+exit of the last pass. It is the owner's scope decision on the research's reading of published
+reports [LG Part 5.1 of `thin-foil-lowest-gauge.md`], not a physical limit; no cell was
+measured on a mill.
+
+| kind of last pass | built to | covered, with a mark | refused |
+|---|---|---|---|
+| single sheet (both sides bright) | 8 um and above: producers' statements of volume [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP], two patent set-ups ending at 8 and 9 um [TF-CN1207 EX, LG-CN45B EX]; no standard read below 8 um; no measured pass | 6 um to below 8 um: 7 um stated as produced by few, 6 um an open question; no published set-up [LG-CBEA24 VP, TF-SMM25b VP, TF-CBEA23 VP] | below 6 um: no report as product or trial; two patents call 4.5 um single sheet beyond the rolling limit [LG-CN45B EX, LG-CN2019 EX] |
+| doubled (two sheets, one matt side each) | 4.5 um per sheet and above: a product standard [LG-GB22642 EX], producers' sheets and a mill builder [TF-AMC VP, TF-SAM VP, LG-CNMN21 VP, LG-ACH VP], patents with schedules [LG-CN45B EX, TF-CN2022 EX, PQF-CN102 EX] | 4.0 um to below 4.5 um per sheet: a standard's lower limit [TF-GB3198 EX], one review [LG-FUK90 EX], two patents (one abstract only) [TF-CN1028 EX, LG-CN6L AB], trade statements [LG-BM06 VP, TF-SMM21 VP, TF-CBEA23 VP] | below 4.0 um per sheet: not reported as a product of a foil mill; laboratory and other-process evidence only [TF-NIE24 FT, LG-KIT89 EX, LG-LAB VP] |
+
+As a strip in the roll gap the two "built to" floors are strips of 8 and 9 um, and a pack of
+2 x 4.0 um is a strip of 8 um; only a single sheet of 6 to below 8 um needs a roll gap below the
+guard (`ROLL_GAP_REACH_M`, 8 um today), so it has none yet. With the kind of last pass not known
+(`reject_register.last_pass_doubled`: the entered `material.final_pass_doubled`, else the
+catalogue's yes / no) a gauge from 4.0 to below 8 um reads `NEEDS_KIND` ("enter whether the last
+pass is doubled"); below 4.0 um every kind refuses, from 8 um up every kind is built to. The
+engine writes the record of the pass under study as `foil_regime.gauge_floor` (kind and where it
+came from, level, evidence, sources, sentence, and a flag inside the block:
+`GAUGE_FLOOR_COVERED_WITH_MARK`, `GAUGE_BELOW_FLOOR_REFUSED` or
+`LAST_PASS_KIND_NEEDED_BELOW_8_UM`; none when built to); for a pass under study below the guard
+the floor sentence is added to `below_bite_model_floor.text`, and for a doubled case that text
+says that the guard is on the strip and that the pack is not modelled, only shown as an estimate (SPEC29 package 12). The set-up check
+writes the same record as `gauge_floor` on each checked pass's model-domain row (the last
+checked pass takes the kind of last pass, every other pass is a single sheet; the row's status
+and reason are unchanged). The recipe search reads it for the product gauge (section 3.14.2):
+accepted from 4.0 um per sheet; a single sheet from 8 um (closed); 6 to below 8 um single sheet
+"covered with a mark, not proposed: the roll gap reaches 8 um"; refused below the refuse floor
+with the floors' sentence; below 8 um with the kind not known the kind is asked for; a doubled
+product is searched to the gauge before doubling, which must be one the roll gap reaches, and a
+gauge per sheet of 4.0 to below 4.5 um adds the mark to the doubled block's sentence.
+
+**Where a pass's roll gap comes from** (`bite_source` on every entry of
+`foil_regime.schedule_bites` and `foil_regime.extended_bite_domain.passes`, and for the pass
+under study inside `foil_regime.gauge_floor`, also when it has no roll gap):
+`DEFAULT_FOIL_MODEL` (the experimental mattress model), `SECOND_FOIL_MODEL_ONLY_UNVALIDATED`
+(only the reduced half-space model gave it, not validated), `NO_ROLL_GAP` (no model gave a
+result: every part that needs one is not assessed); a sheet-gauge pass reads
+`SHEET_GAUGE_MODEL` and supplied values `SUPPLIED_ROLL_GAP`. Each carries its sentence.
+
+**Published force records by gauge** (SPEC29 package 3, `thin_gauge.FORCE_RECORDS`,
+`force_records_view`; register L-THIN-02). Beside the credibility mark, which stays the
+0.9 to 2.3 kN/mm range of section 3.3 with its gate (L-BITE-14; open point O1 of SPEC29), every
+marked pass carries `force_records`: the published records of single-sheet passes in its class
+of strip exit gauge (below 10, 10 to 13, 13 to 20, 20 to 50 um, lower end included; a record
+printed with a range of exit gauges is classed by its thinnest exit) [D, SPEC29: analyst
+choice], its `position` against their span of force per strip width (`INSIDE_PRINTED_RECORDS`,
+`ABOVE_PRINTED_RECORDS`, `BELOW_PRINTED_RECORDS`, `NO_RECORD_FOR_THIS_CLASS`), the count of
+records and how many have a printed width, the records of other kinds of pass in the class
+(counted, not compared), the line "printed forces are load-cell totals; with the rolls touching
+beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an
+upper bound on the strip's share", and, only when no mill force limit is entered
+(`mill_limits.max_separating_force_n`), the mill-capacity reference of about 3 to 6 kN/mm
+derived from builders' force and width ranges [LG-HY VP, LG-VIG VP; derived]
+(`ABOVE_MILL_CAPACITY_REFERENCE` above 6 kN/mm, `INSIDE_MILL_CAPACITY_REFERENCE`,
+`BELOW_MILL_CAPACITY_REFERENCE`). The roll gap of the tool is one sheet of the entered gauge, so
+it is compared with single-sheet records. The keys sit on every schedule row, gauge-trend row,
+friction-stripe row and extended-domain entry that carries `bite_credibility`, in
+`case_bite_credibility`, and on the set-up check's model-domain row of a marked pass; the
+report's foil part adds one sentence after each pass it marks not credible. Nothing here changes
+a number, a mark or a status. In the demos the 12 um pass ALT2 (6.19 kN/mm) has no single-sheet
+record in its class and lies above the capacity reference where it is shown; the 18 um final
+passes (1.54 and 1.96 kN/mm) lie inside the one single-sheet record of their class and the
+recipe's P4 (1.29 kN/mm) below it.
+
+| source, read level | kind | pass (gauge per sheet) | class (strip exit) | force as printed | width | kN/mm (per strip width unless said) | lacks |
+|---|---|---|---|---|---|---|---|
+| TF-CN1207 EX | single | 13.8 → 8 µm | below 10 µm | 3000 to 4500 kN | not printed; 1.2 to 1.6 m assumed in TF Part 3.1 | 1.88 to 3.75 | strip width, exit (rewind) tension, forward slip, ranges, not one operating point |
+| TF-CN1207 EX | single | 30 → 13.8 µm | 13 to 20 µm | 2300 to 3500 kN | not printed; 1.2 to 1.6 m, the range TF Part 3.1 assumes for the same patent's last pass [D, SPEC29: analyst choice] | 1.44 to 2.92 | strip width, exit (rewind) tension, roll diameter of this pass, forward slip, ranges, not one operating point |
+| LG-CN45B EX | single | 19 → 9 µm | below 10 µm | 1800 ± 100 kN | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.06 to 1.9 | strip width, roll diameter, speed, forward slip |
+| LG-CN45B EX | doubled | 2 × 9 → 2 × 4.5 µm | below 10 µm | 1800 ± 100 kN | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.06 to 1.9 | strip width, roll diameter, speed, forward slip |
+| TF-CN1048 EX | doubled | (14 + 11.8) → (6 + 5) µm, unequal sheets | 10 to 13 µm | 250 to 350 t on 1240 mm | 1240 mm, printed | 1.98 to 2.77 | roll diameter, forward slip, flow stress |
+| PK-S16 FT | doubled | 2 × 14 → 2 × 6.5 µm | 13 to 20 µm | about 500 t (4903 kN) | 840 to 1480 mm, the range of widths rolled (not per coil) | 3.31 to 5.84 | roll diameter, forward slip, flow stress, the width of the coil the force belongs to |
+| PQF-CN102 EX | doubled | 2 × 13 → 2 × 5 µm | 10 to 13 µm | 2600 to 3000 kN | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.62 to 3 | strip width, roll diameter, forward slip, flow stress |
+| TF-CN1011 EX | doubled | 2 × 14.5 → 2 × 6 µm | 10 to 13 µm | 1400 kN | not printed; 1.0 to 1.6 m assumed as in LG Part 4.3 [D, SPEC29: analyst choice] | 0.875 to 1.4 | strip width, roll diameter, forward slip |
+| TF-CN2016 EX | doubled | 2 × 14 to 2 × 15 → 2 × 6 to 2 × 6.5 µm | 10 to 13 µm | 2700 to 3100 kN | not printed; 1.0 to 1.6 m assumed as in LG Part 4.3 [D, SPEC29: analyst choice] | 1.69 to 3.1 | strip width, roll diameter, tensions, forward slip |
+| TF-EP136 EX | doubled | 2 × 27 → 2 × 13 µm | 20 to 50 µm | 373 t on 1490 mm | 1490 mm, printed | 2.45 | roll diameter, forward slip, flow stress |
+| TF-EP136 EX | doubled | 2 × 55 → 2 × 27 µm | above 50 µm (no class) | 363 t on 1520 mm | 1520 mm, printed | 2.34 | roll diameter, forward slip, flow stress |
+| TF-CN1028 EX | four sheets | 4 × 10 to 12 → 4 × 4 to 4.8 µm | 13 to 20 µm | 250 to 350 t | not printed; 1.0 to 1.6 m assumed in LG Part 4.3 | 1.53 to 3.43 | strip width, roll diameter, forward slip |
+| L2-EP152 FT | single | 40 → 20 µm | 20 to 50 µm | 1100 kN total, 1000 N/mm of barrel (barrel 1100 mm) | strip width not printed; force per barrel length of 1100 mm | 1 per barrel length (a lower bound per strip width) | strip width, tensions, forward slip |
+| L2-EP152 FT | single | 40 → 20 µm | 20 to 50 µm | 550 N/mm of barrel (barrel 1100 mm) | strip width not printed; force per barrel length of 1100 mm | 0.55 per barrel length (a lower bound per strip width) | strip width, tensions, forward slip |
+| L2-YIN03 FT | single | 85 → 45 µm | 20 to 50 µm | 1280 to 1300 kN (the table header reads MN; kN inferred [derived]) | 1010 mm, printed | 1.27 to 1.29 | roll diameter, tensions, forward slip (the two printed speeds per coil contradict mass flow as labelled; not used) |
+| L2-WAN97 FT | single | 0.40 → 0.24 mm | above 50 µm (no class) | 1533 kN | 840 mm, printed | 1.82 | roll radius, friction |
+| L2-WAN97 FT | single | 0.24 → 0.15 mm | above 50 µm (no class) | 1564 kN | 840 mm, printed | 1.86 | roll radius, friction |
+| L2-WAN97 FT | single | 0.16 → 0.11 mm | above 50 µm (no class) | 1105 kN | 840 mm, printed | 1.32 | roll radius, friction |
+| S3, S4 V | route | battery-foil routes of 260 or 280 µm down to doubled passes of 2 × 15 and 2 × 12 µm | none | about 0.9 to 2.3 kN per mm of width (conversion D) | not given per pass | 0.9 to 2.3 | the pass each load belongs to, strip width, roll diameter, tensions per pass |
+
+Widths: "assumed in" the research note where the note assumed them; three records without a
+printed or a noted width take 1.0 to 1.6 m (or the range the note assumes for the same patent)
+[D, SPEC29: analyst choice]. 1 t (force) = 9.80665 kN. The three L2-WAN97 passes are the only
+measured ones; the paper's set-up force model is not used until it is re-read (SPEC29 N.R6).
+The 0.9 to 2.3 kN/mm of S3, S4 is a load range over battery-foil routes, not given per pass,
+and is in no class. Stone's minimum gauge as printed is `3.58 mu D (1.15 sigma_s - sigma_p) /
+E` [TF-REN20 EX, TF-WAN21 EX]; the tool's coded form (flow stress less mean tension, without the
+factor 1.15) is about 15 % lower at the scenario's inputs and still drives the flag
+`BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY` (SPEC29 O7).
+
+**Single-sheet passes to an 8 um strip: the second foil model below 12 um, at two friction
+values** (SPEC29 package 11; register L-THIN-03, L-THIN-04). Under the model rule `auto` a pass
+whose strip exit is below 12 um (`thin_gauge.THIN_FALLBACK_BELOW_M`) and that the sheet model
+and the default foil model both refuse is solved by the reduced half-space model, not validated
+anywhere [D, SPEC29: analyst choice: where the default foil model's solved range ends at the
+demo friction, TF Part 2.2]. The derived bite (`_BiteCache.get`, a third try with the existing
+warm start) and one nominal solve (`NOMINAL_MODEL_ORDER['auto']`, its third entry
+`half_space_below_12_um`, read by the recipe search through `NominalPassStates`) follow the same
+rule; `bite_fallback_reason` names the sheet model's and the default foil model's refusals. At
+and above 12 um, and under `hitchcock`, `mattress`, `half_space` and `auto_half_space`, nothing
+changes; below 8 um nothing runs. A thin half-space bite is marked by the credibility gate as
+before (outside 0.9 to 2.3 kN/mm it is gated on the cause path).
+
+For each pass with a strip exit below 12 um (the pass under study and each schedule row; a
+doubled pass under study is left to the doubled-pass estimate) the result carries
+`foil_regime.thin_pass_friction_pair`: nominal solves at the friction pair of the temper (H18,
+H19: 0.015 and 0.02; other tempers 0.02 and 0.03; `thin_gauge.THIN_FRICTION_PAIRS`) and at the
+pass's own friction, each with force per strip width, forward slip, model, `bite_source`, the
+marks (the flag `THIN_PASS_SECOND_FOIL_MODEL_FALLBACK` where the second model gave it; the
+large-slip mark at a forward slip of 0.4 or more) and the force records; the floor record of the
+pass; and the sentence "friction values at which the tool's model meets the printed forces of
+published thin passes (fits with assumed width and radius); not measured, not the friction of
+your mill" [LG Part 4.3, run: bounds, bounds2]. A friction at which no model gives a result is a
+row with its reason ("the second foil model gives no result at this friction"), never retried.
+The set-up check copies the block onto the pass's model-domain row
+(`thin_pass_friction_pair`). Nothing reads it: the case's friction stays the case's (SPEC29 O3).
+No committed demo has a pass below 12 um, so no committed result carries it.
+
+Probe on the battery-foil demo mill (work roll radius 0.135 m, 185 MPa, tensions 38 / 42 MPa,
+H18; a 42 % pass ending at each gauge; force per strip width; `[run, SPEC29 package 11, not a
+mill value]`):
+
+| strip exit (pass) | friction 0.015 | friction 0.02 | friction 0.03 (the demo's) | friction 0.05 |
+|---|---|---|---|---|
+| 12 um (20.7 → 12) | 0.67, default foil model | 1.18, default | 4.81, default (no fallback at 12 um) | default refuses; no fallback at 12 um |
+| 10 um (17.2 → 10) | 0.80, default | 1.58, default | 10.1, second model (slip 0.42) | 58.1, second model |
+| 9 um (15.5 → 9) | 0.90, default | 2.06, default | 12.3, second model (slip 0.42) | 72.5, second model |
+| 8 um (13.8 → 8) | 1.08, default | 3.47, default | 15.5, second model (slip 0.42) | 92.7, second model |
+
+At 0.015 and 0.02 the default foil model solves every pass. Against the published records:
+the passes ending at 12 and 10 um have no single-sheet record in their class (10 to 13 um); in
+the class below 10 um (1.06 to 3.75 kN/mm per strip width) the 9 um pass reads below at 0.015,
+inside at 0.02 and above at 0.03, the 8 um pass inside at 0.015 and 0.02 and above at 0.03;
+every fallback lies above the mill-capacity reference of 3 to 6 kN/mm. LG Part 5.2 reports that the second model stops between 7 and 10 um at friction
+0.05; on these inputs it gave results down to 8 um (58 to 93 kN/mm). The second model returns a
+force at every friction tried, so a number from it is no evidence that the pass is rollable;
+every row carries the credibility mark, and a force outside 0.9 to 2.3 kN/mm reads "not
+credible, not used". When the friction entered gives a fallback or a not-credible force while a
+friction of the pair gives a credible force inside or near the published records, the block's
+`conclusion` says it in words, for the 13.8 → 8 um pass at 0.03: "At the friction entered (0.03)
+the default foil model gives no roll gap at this gauge and the second model's force (15.5 kN/mm)
+is not credible; at 0.015, the friction values fitted to published set-ups for this temper, the
+force is 1.08 kN/mm, inside the published records. The friction entered is the first thing to
+check." No status and no score come from it.
+
+**A not-credible fallback is shown, not used** (SPEC29 package 11). A roll gap from the thin-pass
+fallback that is marked not credible is listed in `foil_regime.thin_fallback_not_used` (label and
+reason; key only when there is one) and is not used by the mill-limit check (the pass reads
+`NO_BITE` with the reason), the thermal check against the coil limit (`NOT_ASSESSABLE`, no
+temperature), the set-up check's rows of that pass (mill force, torque, power, chatter, strip
+temperature, fire: not assessable with the reason) and the recipe search (the candidate is
+refused, as a pass without a roll gap). The reason reads "the roll gap of this pass is the second
+foil model's and is not credible: shown, not used". Before the package such a pass had no roll
+gap at all, so each of these reads what it read then. A fallback roll gap inside 0.9 to 2.3 kN/mm
+is used like any experimental roll gap in the extended domain, with its marks. A roll gap from
+the default foil model marked not credible is still compared with the mill limits and the coil
+limit as before (register L-LIM-06, an open point). One lean set-up state of the 13.8 → 8 um
+pass (coarse numerics of the set-up tests) took about 5 s, a full set-up run of the two-pass
+fixture with the per-pass states of the pass under study only about 38 s.
+
+**A single sheet from 8 down to 6 um: covered with a mark, not solved** (SPEC29 package 13 as
+amended by A1; register L-THIN-06). Research step N.R3 read the open minimum-thickness papers
+(PLoS ONE 2014, ISIJ International 2018 and 2024, Metals 2026 as an abstract only) and found no
+published model check and no measured aluminium pass below 13 um; the one force validation of a
+Fleck-type model (stainless, 15 to 50 um) is 46 to 60 % off with a fixed friction
+[`docs/research/band-screening-2026-11/literature-reread-steps.md` section 3]. So the roll-gap
+reach stays at 8 um of strip for every model (`thin_gauge.ROLL_GAP_REACH_M`), a single sheet of
+6 to below 8 um stays "covered with a mark, not solved", and below 6 um nothing runs. Not built
+for want of a published basis: the second foil model's reach to 6 um, a start-only floor of the
+default foil model, results or a friction pair between 6 and 8 um, and the recipe proposing such
+a product. What is added is **Stone's minimum gauge in its printed form as context**:
+`h_min = 1.5441 C0 f R K` with `C0 = 16 (1 - nu^2) / (pi E)` of the steel roll (the roll term
+only) and `K = 1.15` x flow stress, which is `3.58 f D K / E` [R3-PLOS14 FT eq. (1); the constant
+1.5441 is the minimum of `(e^m - 1)/m^2`, checked in N.R3]. The engine writes it beside the floor
+of the pass under study (`foil_regime.gauge_floor.stone_minimum_context`: the value, the value
+less the mean tension, the pass's exit gauge, the form, source and sentence), and the floors'
+table (`thin_gauge.table()`) carries the form and the sentence. On the battery-foil demo's inputs
+(R 0.135 m, 185 MPa, steel rolls 210 GPa) it gives 14.7, 19.6, 29.4 and 48.9 um at friction
+0.015, 0.02, 0.03 and 0.05 (the coded form of `foil_bite._stone` 10.0 to 33.4 um): 20 to 29 um at
+the demo's friction, above what routes already make, so it is context and not a floor. It moves no
+floor, mark or status; the coded form still drives `BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY`
+(SPEC29 O7).
 
 ### 10.2 Experimental mattress (elastic-foundation) model (`foil_bite.py`)
 
@@ -7638,6 +8174,7 @@ real mill.
 | half-space bite in the engine / `tests/test_halfspace_bite_sensitivity.py`, `tests/test_band_halfspace.py`, `tests/test_band_halfspace_default.py` | the sensitivity tables of the published case (spring and rigid strip) and 140 -> 70 um pinned and within 1e-3 of the planner's prototype; chord equals full Newton (1e-6); signs; the one-sided tension flag; the three-model comparison on the battery-foil demo within 1 % of the planner's table; with `half_space` (coarse battery-foil case, S3 and F2) the operating bite, `bite_extras`, the levers, the speed-consistent block, gauge trend, schedule sweep, friction stripe screen and pass heating all name the half-space model, and F2 (3.24 kN/mm) is marked not credible; `auto_half_space` falls back where Hitchcock stops; the template case with the default option gives the same result as before this package apart from the not-supplied `bite_extras` (sha256 pinned); a solver failure makes the bite not assessable without stopping `diagnose`. Software checks only |
 | roll surface cycle / `tests/test_roll_skin.py` | the half-space closed forms (sinusoid amplitude within 0.5 % and lag within 1 degree; constant flux within 4 % and 1.5 % with 48 cells; step in `h` 0.5724 within 0.5 %); the planner's cycle (before / after the bite, lowest, mean, flux, 60 revolutions, mean coefficient and its ratio); energy (deep flux within 1.5 %); superposition to 2e-3 K; nine unit solutions within the 3 s budget; layout validation messages naming the two regions and the wetted-arc consistency; in the engine (template case, supplied bite) the section, `not_supplied` without a layout, every other width result, the bite and the hypotheses identical with and without it, the reduction to the mean model with sprays all round (pitch-averaged, 1 % of the surface excess) and the report block |
 | spray calibration / `tests/test_band_spray_calibration.py` | twin tests on the battery-foil roll (quick numerics): both kinds recover 3400 W/m2K within 2 % and the misfit curve has its minimum there; with noise of the stated uncertainty the true value lies inside the reported interval; footprint equivalent with a wetted arc; a measurement beyond the range gives `AT_SEARCH_LIMIT`, a header-off scan an hour after the stop `NOT_DETERMINED_FLAT_MISFIT`; the refusals `TOO_FEW_POINTS` and `NO_CONTRAST`; validation messages; the CLI prints and writes nothing; `tests/test_benchmarks.py`: `TM-LA8-SPRAY-FIT` (reference only) |
+| a published foil-mill set-up force model, a reference record / `tests/test_literature_wan97.py` | SPEC29 package 7 as amended by A1 (research step N.R6): the three measured passes of L2-WAN97 (alloy 1100, 840 mm, 0.40 → 0.24, 0.24 → 0.15, 0.16 → 0.11 mm at 1533, 1564, 1105 kN) as cases `L2-WAN97-P1` to `-P3` in `physicroll/benchmarks.py`, with the paper's printed deformation resistance (no strain, speed or temper assumed); the paper's model has two unknowns, the radius and its coefficient times the friction, so that product is fitted per pass at assumed radii of 100 to 140 mm (lambda 0.6) and the friction is printed under both printed readings of the coefficient (9.603 and 8.603); beside it the friction the tool's sheet model needs to meet the measured force. Checked: the cases run, their values are pinned, the verdict is "published value only; inputs not recorded" and never within the band, the re-read's table is reproduced (0.330 / 0.327 / 0.244 at 100 mm), both readings are printed, the implied friction against the radius is stated, and what is missing to reproduce a pass is listed. It shows that the tool's sheet model needs about three times the friction the paper's model implies (0.058 to 0.106 against 0.017 to 0.040); it does not show that either is right: the radius and the friction are not printed |
 | heat partition / `tests/test_bite_tribology.py` (`HeatPartitionTests`), `tests/test_band_heat_partition.py` | the closed form against the scheme (1e-5) and its asymptotic branch; the worked numbers of section 8.2 (1e-4); energy balance to 1e-9; zero conductance gives share 1, zero heat changes nothing, a hotter roll gives a share above 1 and the flag; in the engine the heating rows carry the block, with the option absent the result without the new keys equals the result with the partition switched off, with it set pass heating and the width model's roll heat fraction follow; the report line; `tests/test_benchmarks.py`: `TM-LA19-HEAT-SPLIT` |
 | flow stress law forms / `tests/test_bite_tribology.py` (`FlowStressRateTemperatureTests`), `tests/test_band_rate_temperature.py` | the worked numbers of section 8.3 (1e-6); `m(T)` and its floor; factor limits; a negative late slope accepted with the positivity rule and its flag; the Tome form against a hand value (169999724 Pa to 1 Pa) and Simpson against 512 panels; the fit recovers a Voce law from 6 exact points (1e-3, positive and negative slope), flags 4 points and refuses 2; in the engine the rows carry the factor, `use_rate_temperature` needs computed flow stress, with it false nothing else differs, `chatter.rate_sensitivity_damping` equals the formula, and the worked damping share 0.046375 |
 | friction from pass records / `tests/test_band_friction_identification.py`, `tests/test_band_friction_identification_scan.py` | force, slip and torque generated at friction 0.027 on the battery-foil case pass return 0.027 from each quantity and jointly (1e-3), consistent, with a flow-stress scale of 1.000, for the mattress and the half-space bite (at most 42 solves); the load and slip exponents of the three regime cases of section 8.5 (1e-3) and the weak-slip mark on the published case; an unreachable slip gives `NOT_FOUND` and `MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE`; two records at two speeds give the slope and a contact friction that reproduces each friction through the load-sharing closure (1e-6); the worked contact friction 0.04086; validation messages; `not_supplied` without records; hypotheses, scores, bite, chatter, levers, screens and process identical with and without records; the report block renders and escapes; `tests/test_benchmarks.py`: `BT-V2-FRICTION-HS` |
@@ -8165,7 +8702,8 @@ mills, one mill each [VP]; P3-MAS83 and P3-IHI09 for roll sizes, bending ranges 
 in use [FT]. The demo record uses P3-M1 and the work-roll range of six listings.
 
 Recipe rules (sections 3.1 and 3.12; ids of the product reports, tags as printed there): pinhole
-limits GB/T 3198-2020 [PK-S14: standard text F as excerpts, the pinhole table a third-party
+limits GB/T 3198-2020 [PK-S14: standard text F as excerpts; the pinhole table from 4.0 to 20 um
+Table 8 of the standard's text, TF-GB3198 EX (SPEC29 package 2), above 20 um a third-party
 transcription V], GB/T 33143-2022 [BF-S2 EX, a draft English translation], T/ZZB 2638-2022
 [BG-G3 FT]; softening PT-T1 and PT-T2 [EX; figures not seen] (battery-foil 90 C statement),
 TM-LB6 [EX, figure values partly unreadable] and TM-LB18 [EX] (onsets), BG-G43 [VP] (1235-H18
@@ -8173,7 +8711,8 @@ above 220 C, a vendor statement); context only, not used:
 PT-T4 (above 200 C before softening shows, the strip in the roll gap, no alloy named), PT-T32
 (recovery kinetics of 1050), PT-T31 and PT-T39 (1100-H18 after long holding), TM-LB15 (particles
 that perforate foil). Not found: a time-temperature limit per alloy for a coil; a pinhole table
-by stock, alloy or filtration grade; 12-20 um in the GB/T 3198 transcription.
+by stock, alloy or filtration grade (12-20 um, missing from the GB/T 3198 transcription, was
+found in the standard's own text, SPEC29 package 2).
 
 Set-up check (section 3.14): no new source. Its limits are the acceptance limits of the two product-requirements reports as the catalogue records them (ids `PQF-`, `PQS-` and the earlier ids, tags as printed), the mill data sheet as entered, and the thresholds of the existing screens with their own sources (herringbone [Szucs et al. 2020; Alcoa citing Schey], the battery-foil force range [V S3, S4], the coil limits [PT-T1, PT-T2]). Part B (SPEC24 package 7) adds none either: its steps, its list of settings and its structural zeros are those of the Phase 4 framing report's house 3 (`docs/research/band-screening-2026-11/phase4-repo-and-framing.md`, P4R 3.4), whose F2 cells the test reproduces; the 15 % linearity mark is the report's.
 

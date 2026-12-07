@@ -497,7 +497,9 @@ class ResultTest(unittest.TestCase):
                                        'caveat': card['caveat']}))
         self.assertFalse(bpl._route_friction_view({'process': {}})['available'])
         js = assets.APP_JS
-        self.assertIn("if (c.type === 'route_friction') { return routeFrictionChart(c); }", js)
+        # SPEC28 package 10 (10.6): the card type is drawn by the adapter (every type the plain
+        # layer emits is mapped: tests/test_band_app_charts.py, AdapterCoversCardTypesTest)
+        self.assertIn("'route_friction'", js[js.index('var EC_CARD_TYPES'):js.index('var EC_WIDTH_TYPES')])
 
 
 class LiveRunTest(ServerCase):

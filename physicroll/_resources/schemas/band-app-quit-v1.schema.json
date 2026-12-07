@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-quit-v1.schema.json",
+  "title": "Band app quit (POST /api/quit)",
+  "description": "The answer to \"Quit the app\" (SPEC28 package 1; the page sends it from package 7, 7.2): ok true and the number of runs that were waiting or running (they are listed as interrupted at the next start); the app then stops. Or a refusal with a plain message: 404 in developer mode, 415 for a body that is not JSON, 403 for a wrong host, origin or token. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "unfinished_runs"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "unfinished_runs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "question": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "code": {
+              "enum": [
+                "token"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

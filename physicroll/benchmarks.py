@@ -95,7 +95,9 @@ CASE_IDS = ('BT-V1', 'BT-V2-R89', 'BT-V2-R135', 'BT-V3-FIG1-140UM', 'BT-V3-EQ29'
             'TM-LA8-SPRAY-FIT', 'SS-V8-LOOP', 'A6-ZONE-TIME-CONSTANT',
             'SS-V2-LOCAL-PLATE', 'SS-V2-WIDE-STRIP', 'SS-V3-WIDE-STRIP', 'SS-V14',
             'BT-G13-SPEED-EFFECT', 'P3-JIA11-T2-KISS', 'P3-MAS83-F17-KISS',
-            'TR-BOE20-5B', 'TR-BOE20-10B', 'TR-BOE20-6', 'TR-BOE20-11')
+            'TR-BOE20-5B', 'TR-BOE20-10B', 'TR-BOE20-6', 'TR-BOE20-11',
+            # SPEC29 package 7 (A1): reference records, not benchmarks the tool is held to
+            'L2-WAN97-P1', 'L2-WAN97-P2', 'L2-WAN97-P3')
 RECORDED_ON = '2026-11-19, commit 8f10cbe'
 RECORDED_ON_SPEC18_P1 = '2026-11-20, on commit dc1145a (SPEC18 package 1)'
 RECORDED_ON_SPEC18_P4 = '2026-11-20, on commit ec2d7b4 (SPEC18 package 4)'
@@ -108,6 +110,7 @@ RECORDED_ON_SPEC19_P5 = '2026-11-20, on commit c73b7f5 (SPEC19 package 5)'
 RECORDED_ON_SPEC19_P6 = '2026-11-20, on commit 4eddda0 (SPEC19 package 6)'
 RECORDED_ON_SPEC23_P5 = '2026-11-22, on commit 4d0ba4e (SPEC23 package 5)'
 RECORDED_ON_SPEC25_P1 = '2026-11-26, on commit f211be1 (SPEC25 package 1)'
+RECORDED_ON_SPEC29_P7 = '2026-12-06, on commit ad0f890 (SPEC29 package 7)'
 REL_TOL = 1e-6                # software pin, relative
 # SPEC25 L21: with every sentence that uses the steel pilot-mill cases TR-BOE20-*
 OTHER_METAL_CLAUSE = 'this shows the form of the law, not its size for aluminium foil'
@@ -169,6 +172,59 @@ TM_LC7_SUBSTITUTIONS = (
 # ---------------------------------------------------------------- recorded project values
 # [run] at RECORDED_ON; re-record deliberately, never loosen the tolerance.
 RECORDED = {
+    # SPEC29 package 7, at RECORDED_ON_SPEC29_P7 (a radius with no tool result has no pin)
+    'L2-WAN97-P1': {
+        'paper_a1_mu_r100mm': 0.3439446002659863,
+        'paper_friction_if_a1_9_603_r100mm': 0.03581636991210937,
+        'paper_friction_if_a1_8_603_r100mm': 0.03997961179425622,
+        'paper_a1_mu_r115mm': 0.2974722820028285,
+        'paper_friction_if_a1_9_603_r115mm': 0.03097701572454738,
+        'paper_friction_if_a1_8_603_r115mm': 0.03457773823117848,
+        'tool_friction_r115mm': 0.10642725577874075,
+        'paper_a1_mu_r130mm': 0.26181457516561457,
+        'paper_friction_if_a1_9_603_r130mm': 0.027263831632366405,
+        'paper_friction_if_a1_8_603_r130mm': 0.030432939110265556,
+        'tool_friction_r130mm': 0.09484216246333294,
+        'paper_a1_mu_r140mm': 0.2423271297224456,
+        'paper_friction_if_a1_9_603_r140mm': 0.025234523557476372,
+        'paper_friction_if_a1_8_603_r140mm': 0.028167747265191865,
+        'tool_friction_r140mm': 0.0883123907457778,
+    },
+    'L2-WAN97-P2': {
+        'paper_a1_mu_r100mm': 0.33264609747063006,
+        'paper_friction_if_a1_9_603_r100mm': 0.03463981021249923,
+        'paper_friction_if_a1_8_603_r100mm': 0.038666290534770435,
+        'paper_a1_mu_r115mm': 0.28786740666627303,
+        'paper_friction_if_a1_9_603_r115mm': 0.029976820438016562,
+        'paper_friction_if_a1_8_603_r115mm': 0.033461281723384056,
+        'paper_a1_mu_r130mm': 0.25350016547794535,
+        'paper_friction_if_a1_9_603_r130mm': 0.026398017856705754,
+        'paper_friction_if_a1_8_603_r130mm': 0.029466484421474527,
+        'tool_friction_r130mm': 0.0870289933698548,
+        'paper_a1_mu_r140mm': 0.23471402271081923,
+        'paper_friction_if_a1_9_603_r140mm': 0.024441739322172158,
+        'paper_friction_if_a1_8_603_r140mm': 0.027282810962550183,
+        'tool_friction_r140mm': 0.08160863162312577,
+    },
+    'L2-WAN97-P3': {
+        'paper_a1_mu_r100mm': 0.23665294002709447,
+        'paper_friction_if_a1_9_603_r100mm': 0.0246436467798703,
+        'paper_friction_if_a1_8_603_r100mm': 0.027508187844600077,
+        'tool_friction_r100mm': 0.08056590249415133,
+        'paper_a1_mu_r115mm': 0.20411397517244545,
+        'paper_friction_if_a1_9_603_r115mm': 0.02125523015437316,
+        'paper_friction_if_a1_8_603_r115mm': 0.023725906680512082,
+        'tool_friction_r115mm': 0.07066466880156966,
+        'paper_a1_mu_r130mm': 0.17917766302681412,
+        'paper_friction_if_a1_9_603_r130mm': 0.018658509114528182,
+        'paper_friction_if_a1_8_603_r130mm': 0.020827346626387785,
+        'tool_friction_r130mm': 0.0627486307835285,
+        'paper_a1_mu_r140mm': 0.16556295528361967,
+        'paper_friction_if_a1_9_603_r140mm': 0.01724075343992707,
+        'paper_friction_if_a1_8_603_r140mm': 0.019244793128399357,
+        'tool_friction_r140mm': 0.05828901578389245,
+    },
+
     'BT-V1': {'w_bar': 49.772441146213005, 'force_per_width_n_m': 1018841.8702629801,
               'forward_slip_fraction': 0.1697791266870894,
               'contact_length_m': 0.0014744706490123272},   # at RECORDED_ON_SPEC18_P1
@@ -2594,6 +2650,182 @@ def _boe20_note(test, strip, pts, used, s_slow, s_fast, trend, not_reached):
     return head + body + '; ' + OTHER_METAL_CLAUSE + '.'
 
 
+# ----------------------------------- a published foil-mill set-up force model (SPEC29 package 7)
+# L2-WAN97 [FT through a text copy of a third-party document library, two OCR layers compared;
+# research step N.R6, literature-reread-steps.md section 1; SPEC29 A1]. A REFERENCE RECORD, not
+# a benchmark the tool is held to: three passes of alloy 1100 measured on a foil mill (Table 2),
+# encoded with the paper's printed deformation resistance K (Table 3), so that no strain
+# definition, speed or temper has to be assumed. The paper's force model
+#     P = B l' K Q N_t,  l' = sqrt(R' dh),  R' = R (1 + C0 P / (B dh)),  C0 = 2.11e-5 mm2/N,
+#     N_t = 1 - (lambda s_H + (1 - lambda) s_h) / K,  Q = 0.539 + a1 mu e sqrt(R'/h0) - 0.897 e
+# has exactly two unknowns for a printed pass: the work-roll radius R (not printed) and the
+# product a1 mu (mu is the paper's self-learning quantity, never printed; a1 is printed once as
+# 9.603 and three times as 8.603, and the paper cannot settle it). So the product a1 mu is the
+# fitted quantity, per pass and radius, and the implied friction is printed under BOTH readings.
+# Beside it, the tool's sheet model (slab with Hitchcock flattening) gives the friction at which
+# its force meets the measured force on the same grid of radii. Nothing here is a verdict on
+# either model, and nothing feeds diagnose().
+WAN97_SOURCE = ('L2-WAN97: a foil-mill set-up force model and three measured passes of alloy '
+                '1100 (journal paper, full text read through a text copy of a document '
+                'library; SPEC29 N.R6)')
+WAN97_WIDTH_MM = 840.0                 # B, printed [L2-WAN97 FT]
+WAN97_STOCK_MM = 1.5                   # H, the stock of the three passes, printed
+WAN97_C0_MM2_N = 2.11e-5               # Hitchcock constant "for steel rolls", printed
+WAN97_ROLL_E_PA = 220e9                # [derived] 16(1 - nu^2)/(pi E) = 2.11e-5 mm2/N with nu 0.3
+WAN97_ROLL_NU = 0.3
+WAN97_Q = (0.539, -0.897)              # the constant and the reduction term of eq. (18), printed
+WAN97_A1_READINGS = (9.603, 8.603)     # eq. (18) once, p. 307 three times [L2-WAN97 FT; N.R6]
+WAN97_LAMBDA = 0.6                     # [D, SPEC29: analyst choice] the middle of the printed "usually 0.5 to 0.7"; the value used is not printed
+WAN97_RADII_M = (0.100, 0.115, 0.130, 0.140)   # [D, SPEC29: analyst choice] a grid over the 0.10 to 0.14 m of the brief; the radius is not printed
+WAN97_CELLS = 128
+WAN97_MAX_RADIUS_RATIO = 3.0
+# (label, h0 mm, h1 mm, measured force kN, first tension N, second tension N, the paper's
+# computed force kN, printed accuracy %, printed K MPa) [L2-WAN97 FT, Tables 2 and 3]
+WAN97_PASSES = (
+    ('L2-WAN97-P1', 0.40, 0.24, 1533.0, 10412.0, 6746.0, 1463.65, 4.52, 189.33),
+    ('L2-WAN97-P2', 0.24, 0.15, 1564.0, 11726.0, 4914.0, 1529.86, 2.28, 209.61),
+    ('L2-WAN97-P3', 0.16, 0.11, 1105.0, 6081.0, 2641.0, 1151.57, 4.21, 222.55))
+WAN97_MISSING = ('the work-roll radius', 'the friction of each pass (the paper\'s self-learning '
+                 'quantity)', 'the lambda used (printed only as usually 0.5 to 0.7)',
+                 'the strip speed', 'the temper and anneal state of the 1.5 mm stock',
+                 'which tension column is the entry tension (the headers are damaged; entry '
+                 'first is taken, the other order gives a front tension of 44 % of K in pass 2)')
+WAN97_BASIS = ('reference record (SPEC29 A1, N.R6): the measured forces are the reference; the '
+               'paper\'s model is shown only with a1 mu fitted per pass and radius, so it is not '
+               'an independent check; the tool\'s friction is the one its sheet model needs to '
+               'meet the measured force at an assumed radius; neither is a verdict')
+
+
+def wan97_fitted_product(h0_mm, h1_mm, force_n, t_entry_n, t_exit_n, k_mpa, radius_mm,
+                         lam=WAN97_LAMBDA):
+    """``(a1 mu, Q, R' mm, N_t)`` that the paper's force model needs to give ``force_n`` on a
+    printed pass at an assumed work-roll radius (eqs. 1, 2, 6, 18 of L2-WAN97; flattening at
+    that force; entry tension the first column)."""
+    b = WAN97_WIDTH_MM
+    dh = h0_mm - h1_mm
+    rp = radius_mm * (1 + WAN97_C0_MM2_N * force_n / (b * dh))
+    length = math.sqrt(rp * dh)
+    s_entry, s_exit = t_entry_n / (b * h0_mm), t_exit_n / (b * h1_mm)
+    nt = 1 - (lam * s_entry + (1 - lam) * s_exit) / k_mpa
+    q = force_n / (b * length * k_mpa * nt)
+    e = dh / h0_mm
+    c = (q - WAN97_Q[0] - WAN97_Q[1] * e) / (e * math.sqrt(rp / h0_mm))
+    return c, q, rp, nt
+
+
+def _wan97_tool_friction(h0_mm, h1_mm, force_n, t_entry_n, t_exit_n, k_mpa, radius_m):
+    """The friction at which the tool's sheet model (slab + Hitchcock, ``chatter``) gives the
+    measured force on the pass at ``radius_m`` (``band_process.friction_from_force``); the
+    uniaxial flow stress is the printed K / 1.15 (the paper's K = 1.15 sigma)."""
+    from . import band_process as bproc
+    w = WAN97_WIDTH_MM * 1e-3
+    h0, h1 = h0_mm * 1e-3, h1_mm * 1e-3
+    y = k_mpa * 1e6 / 1.15
+    te, tx = t_entry_n / (w * h0), t_exit_n / (w * h1)
+
+    def solve(mu):
+        p = chatter.BitePass(h0, h1, w, radius_m, y, mu, te, tx)
+        return chatter.converged_bite_state(
+            p, cells=WAN97_CELLS, max_radius_ratio=WAN97_MAX_RADIUS_RATIO,
+            roll_youngs_modulus_pa=WAN97_ROLL_E_PA,
+            roll_poisson_ratio=WAN97_ROLL_NU)['slab']['separating_force_n']
+    return bproc.friction_from_force(solve, force_n)
+
+
+def _wan97_case(case_id):
+    lab, h0, h1, pm, t1, t2, pc, acc, k = next(p for p in WAN97_PASSES if p[0] == case_id)
+    rec = RECORDED[case_id]
+    f_meas = pm * 1e3
+    q = [_quantity('roll_force_n', 'N', None, None, f_meas,
+                   f'measured roll force {pm:g} kN (MEASUREMENT, L2-WAN97 FT through a text '
+                   f'copy, Table 2); the paper\'s own model printed {pc:g} kN (Table 3)',
+                   row_verdict='REFERENCE_ONLY_INPUTS_NOT_RECORDED',
+                   recorded_on=RECORDED_ON_SPEC29_P7)]
+    tool_mu, paper_mu = [], []
+    for r_m in WAN97_RADII_M:
+        rmm = r_m * 1e3
+        tag = f'r{rmm:.0f}mm'
+        c, qp, rp, nt = wan97_fitted_product(h0, h1, f_meas, t1, t2, k, rmm)
+        q.append(_quantity(f'paper_a1_mu_{tag}', '1', c, rec.get(f'paper_a1_mu_{tag}'), None,
+                           f'the product a1 mu the paper\'s model needs for the measured force '
+                           f'at an assumed radius of {rmm:.0f} mm (lambda {WAN97_LAMBDA:g}, '
+                           f'entry tension first; Q {qp:.3f}); fitted, not measured',
+                           recorded_on=RECORDED_ON_SPEC29_P7))
+        for a1 in WAN97_A1_READINGS:
+            q.append(_quantity(f'paper_friction_if_a1_{a1:.3f}_{tag}'.replace('.', '_'), '1',
+                               c / a1, rec.get(f'paper_friction_if_a1_{a1:.3f}_{tag}'
+                                               .replace('.', '_')), None,
+                               f'the friction implied if a1 is {a1:.3f} (radius {rmm:.0f} mm); '
+                               'the paper prints a1 once as 9.603 and three times as 8.603',
+                               recorded_on=RECORDED_ON_SPEC29_P7))
+        paper_mu.append(c / WAN97_A1_READINGS[0])
+        tf = _wan97_tool_friction(h0, h1, f_meas, t1, t2, k, r_m)
+        val = tf['value'] if tf['status'] == 'FOUND' else None
+        tool_mu.append(val)
+        q.append(_quantity(f'tool_friction_{tag}', '1', val,
+                           rec.get(f'tool_friction_{tag}'), None,
+                           f'the friction at which the tool\'s sheet model (slab with Hitchcock '
+                           f'flattening, steel rolls of 220 GPa) meets the measured force at an '
+                           f'assumed radius of {rmm:.0f} mm, flow stress the printed K / 1.15 '
+                           f'({k / 1.15:.4g} MPa); search status {tf["status"]}',
+                           recorded_on=RECORDED_ON_SPEC29_P7))
+
+    def monotone(xs):
+        found = [x for x in xs if x is not None]
+        return len(found) >= 2 and all(b < a for a, b in zip(found, found[1:]))
+    no_tool = [f'{r * 1e3:.0f} mm' for r, x in zip(WAN97_RADII_M, tool_mu) if x is None]
+    recomputed_acc = abs(pm - pc) / pm * 100
+    notes = [
+        f'Pass {lab[-2:]} as printed [L2-WAN97 FT, Tables 2 and 3]: alloy 1100, stock '
+        f'{WAN97_STOCK_MM:g} mm, width {WAN97_WIDTH_MM:g} mm, {h0:g} -> {h1:g} mm, measured force '
+        f'{pm:g} kN, tensions {t1:g} N and {t2:g} N (entry first taken), printed K {k:g} MPa, '
+        f'the paper\'s computed force {pc:g} kN with a printed accuracy of {acc:g} % '
+        f'({recomputed_acc:.2f} % recomputed from the two forces'
+        + ('; the printed 2.28 is a misprint' if lab.endswith('P2') else '') + ').',
+        'The printed K is used as it is: rebuilt from the paper\'s flow law with the strain '
+        'cumulative from the 1.5 mm stock it is 1.0665 times that law in all three passes, a '
+        'factor the print does not explain (N.R6), so no strain, speed or temper is assumed.',
+        'Lambda 0.6 and the radii 100, 115, 130 and 140 mm are assumed [D, SPEC29: analyst '
+        'choice]; lambda 0.5 to 0.7 and the other tension order move Q by 2 to 7 % (N.R6).',
+        'Still missing to reproduce the pass: ' + '; '.join(WAN97_MISSING) + '.']
+    flags = ['MEASUREMENT_REFERENCE_RECORD', 'RADIUS_AND_FRICTION_NOT_PRINTED',
+             'A1_PRINTED_TWO_WAYS', 'NOT_A_BENCHMARK_THE_TOOL_IS_HELD_TO']
+    inputs = {'alloy': '1100', 'stock_thickness_mm': WAN97_STOCK_MM,
+              'width_mm': WAN97_WIDTH_MM, 'entry_thickness_mm': h0, 'exit_thickness_mm': h1,
+              'measured_force_kn': pm, 'tension_first_column_n': t1,
+              'tension_second_column_n': t2, 'printed_k_mpa': k,
+              'paper_computed_force_kn': pc, 'printed_accuracy_percent': acc,
+              'recomputed_accuracy_percent': recomputed_acc,
+              'hitchcock_constant_mm2_n': WAN97_C0_MM2_N, 'lambda_assumed': WAN97_LAMBDA,
+              'radii_assumed_m': list(WAN97_RADII_M), 'a1_readings': list(WAN97_A1_READINGS),
+              'tool_roll_youngs_modulus_pa': WAN97_ROLL_E_PA,
+              'tool_flow_stress_pa': k * 1e6 / 1.15,
+              'implied_friction_falls_with_radius': {'paper_if_9_603': monotone(paper_mu),
+                                                     'tool': monotone(tool_mu)},
+              'missing_to_reproduce': list(WAN97_MISSING), 'basis': WAN97_BASIS}
+    note = (f'Reference record: the measured force {pm:g} kN; at radii of 100 to 140 mm the '
+            f'paper\'s model needs its coefficient a1 times the friction to be '
+            f'{min(paper_mu) * 9.603:.3g} to '
+            f'{max(paper_mu) * 9.603:.3g} (friction {min(paper_mu):.3g} to '
+            f'{max(paper_mu):.3g} if a1 is 9.603, {min(paper_mu) * 9.603 / 8.603:.3g} to '
+            f'{max(paper_mu) * 9.603 / 8.603:.3g} if 8.603), and the tool\'s sheet model meets '
+            'the force at friction '
+            + (f'{min(x for x in tool_mu if x is not None):.3g} to '
+               f'{max(x for x in tool_mu if x is not None):.3g}'
+               if any(x is not None for x in tool_mu) else 'none in its search range')
+            + (f' (no result at {", ".join(no_tool)}: the friction would reach the strip\'s '
+               'shear strength)' if no_tool else '')
+            + '; the implied friction '
+            + ('falls as the radius grows in both, where found'
+               if monotone(paper_mu) and monotone(tool_mu)
+               else 'does not fall with the radius in every series')
+            + '. Not a check of either model: the radius and the friction are not printed.')
+    return _case(case_id, f'Foil-mill pass {h0:g} -> {h1:g} mm, alloy 1100: measured force and '
+                 'the friction two models need to meet it (reference record)', WAN97_SOURCE,
+                 'L2-WAN97', 'FT', 'MEASUREMENT', inputs, notes, q,
+                 'REFERENCE_ONLY_INPUTS_NOT_RECORDED', note, flags)
+
+
 _CASES = {'BT-V1': _bt_v1, 'BT-V2-R89': lambda: _bt_v2('BT-V2-R89', 0.089),
           'BT-V2-R135': lambda: _bt_v2('BT-V2-R135', 0.135),
           'BT-V3-FIG1-140UM': _bt_v3_fig1, 'BT-V3-EQ29': _bt_v3_eq29, 'SS-V2': _ss_v2,
@@ -2613,7 +2845,8 @@ _CASES = {'BT-V1': _bt_v1, 'BT-V2-R89': lambda: _bt_v2('BT-V2-R89', 0.089),
           'SS-V3-WIDE-STRIP': _ss_v3_wide_strip, 'SS-V14': _ss_v14_foil_factor,
           'BT-G13-SPEED-EFFECT': _bt_g13_speed_effect,
           'P3-JIA11-T2-KISS': _p3_jia11_t2_kiss, 'P3-MAS83-F17-KISS': _p3_mas83_f17_kiss,
-          **{cid: functools.partial(_boe20_case, cid, test) for cid, test in BOE20_CASES}}
+          **{cid: functools.partial(_boe20_case, cid, test) for cid, test in BOE20_CASES},
+          **{p[0]: functools.partial(_wan97_case, p[0]) for p in WAN97_PASSES}}
 
 
 def run_case(case_id: str) -> dict:

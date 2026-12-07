@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-compare-v1.schema.json",
+  "title": "Band app compare two runs (POST /api/compare)",
+  "description": "The answer to comparing two runs of the cause-finding path (SPEC28 package 9, T8), sent with the body {\"runs\": [id, id]}: ok, the two run ids older first, and the comparison band_plain.compare_summaries makes from the older to the newer (changes cause by cause with standing, place and score before and after, the trust level, a sentence and a short line); or a refusal with a plain message: 400 for a body that does not name two different runs, 404 for an id that is not a run, 409 for a run that is not a finished run of the cause-finding path whose result this version reads, 403 for a wrong host, origin or token. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "runs",
+        "comparison"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "comparison": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "changes",
+            "trust",
+            "text",
+            "line"
+          ],
+          "properties": {
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name",
+                  "text"
+                ]
+              }
+            },
+            "trust": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "text": {
+              "type": "string"
+            },
+            "line": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "question": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "code": {
+              "enum": [
+                "token"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

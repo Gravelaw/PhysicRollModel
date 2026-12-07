@@ -1,5 +1,6 @@
 """Build, install, and run the offline package check outside the source tree."""
 
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -10,6 +11,20 @@ import venv
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# SPEC28 package 10.2 (R8): the vendored chart library and the licences that ship beside it; the
+# installed wheel must carry all six, the library byte for byte as committed
+VENDOR_FILES = ('echarts.min.js', 'echarts.LICENSE', 'echarts.NOTICE', 'zrender.LICENSE',
+                'tslib.LICENSE', 'echarts.LICENSE-d3')
+VENDOR_CHECK = (
+    "import hashlib, sys; from importlib.resources import files; "
+    "d = files('physicroll').joinpath('_resources', 'vendor'); "
+    "names = sys.argv[1].split(','); "
+    "missing = [n for n in names if not d.joinpath(n).is_file() or not d.joinpath(n).read_bytes()]; "
+    "assert not missing, 'the installed wheel lacks ' + ', '.join(missing); "
+    "js = d.joinpath('echarts.min.js').read_bytes(); "
+    "assert hashlib.sha256(js).hexdigest() == sys.argv[2], 'echarts.min.js differs'; "
+    "assert b'eval(' not in js and b'new Function' not in js; "
+    "print('vendored files in the wheel:', len(names))")
 
 
 def main():
@@ -39,6 +54,10 @@ def main():
         outside = target / 'outside-checkout'
         outside.mkdir()
         subprocess.run([str(python), '-I', '-m', 'physicroll.package_check'],
+                       cwd=outside, env=clean_env, check=True)
+        sha = hashlib.sha256((ROOT / 'physicroll' / '_resources' / 'vendor' /
+                              'echarts.min.js').read_bytes()).hexdigest()
+        subprocess.run([str(python), '-I', '-c', VENDOR_CHECK, ','.join(VENDOR_FILES), sha],
                        cwd=outside, env=clean_env, check=True)
         subprocess.run([
             str(python), '-I', '-c',

@@ -26,8 +26,9 @@ two RULE CHECKS, each a status and a plain sentence:
   90 C statement has a time scale, and its figures were not seen). So there are no kinetics: no
   recovery or softening model, no equivalent time from an activation energy.
 - **Pinholes**: the ACCEPTANCE limit the product must meet at the final gauge, by product
-  standard and grade (``band_products.PINHOLE_LIMITS``): GB/T 3198-2020 [PK-S14; the pinhole
-  table is a third-party transcription, V], GB/T 33143-2022 [BF-S2 EX], T/ZZB 2638-2022
+  standard and grade (``band_products.PINHOLE_LIMITS``): GB/T 3198-2020 [PK-S14; since SPEC29
+  package 2 the bands from 4.0 to 20 µm from the standard's own text, EX, 4.0 to below 6.0 µm by
+  agreement, status ``BY_AGREEMENT_NO_NUMBER``], GB/T 33143-2022 [BF-S2 EX], T/ZZB 2638-2022
   [BG-G3 FT]; and, only when entered as ``pinhole_standard`` (no product maps to them, so the
   committed results are unchanged), IS 16011:2012 [PQF-IS16011 FT] and T/ZZB 1203-2019
   [PQF-TZZB1203 FT]. MISSING in every source: any table relating pinhole count to gauge for a given
@@ -77,6 +78,7 @@ _SEVERITY = {BELOW_ONSET: 0, INSIDE_ONSET: 1, ABOVE_ONSET: 2}
 LIMIT_FOUND = 'LIMIT_FOUND'
 NOT_COVERED = 'GAUGE_NOT_COVERED_BY_TABLE'
 NOT_CAPTURED = 'GRADE_NOT_CAPTURED_IN_SOURCE'
+BY_AGREEMENT = 'BY_AGREEMENT_NO_NUMBER'   # SPEC29 package 2: the standard gives the band, no number
 NO_TABLE = 'NO_TABLE_FOR_PRODUCT'
 NO_PRODUCT = 'NO_PRODUCT_ENTERED'
 CHECKED = 'CHECKED'
@@ -132,8 +134,12 @@ LIMITATIONS = (
     'Pinholes: the acceptance limit the product must meet at the final gauge, by standard and '
     'grade; the tool does not predict pinholes, and no stock, alloy cleanliness or oil '
     'filtration enters (none is published).',
-    'The GB/T 3198-2020 pinhole table is a third-party transcription [PK-S14 V]; the GB/T '
-    '33143-2022 table is a draft English translation read as excerpts [BF-S2 EX].',
+    # SPEC29 (the recorded wording exception after packages 18 and 19): since package 2 the
+    # bands to 20 µm come from the standard's own text; only the 20-40 µm band is a transcription
+    'The GB/T 3198-2020 pinhole table up to 20 µm is Table 8 of the standard\'s own text, read '
+    'as an extract [PK-S14 EX] (4.0 to below 6.0 µm by agreement, no number); its 20-40 µm band '
+    'is a third-party transcription [V], not seen in the extract; the GB/T 33143-2022 table is '
+    'a draft English translation read as excerpts [BF-S2 EX].',
 )
 
 
@@ -241,6 +247,10 @@ def pinhole_lookup(table, gauge_m, grade=None):
                'read_tag': table['read_tag'], 'unit_as_stated': table['unit_as_stated']}
         if band is None:
             row.update(status=NOT_COVERED, band=None, limit_per_m2=None)
+        elif band.get('by_agreement'):
+            row.update(status=BY_AGREEMENT, band={'low_m': band['low_m'], 'high_m': band['high_m'],
+                                                  'label': band['label']},
+                       limit_per_m2=None)
         else:
             v = band['limits_as_stated'][table['grades'].index(g)]
             row.update(status=LIMIT_FOUND if v is not None else NOT_CAPTURED,
@@ -264,6 +274,10 @@ def _pinhole_sentence(row, table, gauge_m, grade_not_used, grade):
                 f'table holds it (not covered: {"; ".join(table["uncovered"])}). No limit is '
                 'assumed or extrapolated.')
     lab = row['band']['label']
+    if row['status'] == BY_AGREEMENT:
+        return (f'{std}, {gw}, band {lab}: the standard sets no number here; the pinhole count '
+                f'is by agreement between supplier and customer [{table["source"]} '
+                f'{table["read_tag"]}]. No limit is assumed.')
     if row['status'] == NOT_CAPTURED:
         return (f'{std}, {gw}, band {lab}: the source as read does not give this limit (not '
                 f'captured) [{table["source"]} {table["read_tag"]}]. No limit is assumed.')
@@ -310,6 +324,33 @@ def standards_for(case, entered):
     return [], NO_TABLE, f'material.product {pid}'
 
 
+PINHOLE_CONTEXT_USE = 'context only, not used by the rule'
+
+
+def pinhole_context(gauge_m):
+    """The context of the pinhole rule at a final gauge (SPEC29 package 14): the repository's
+    particle statement (``band_products.PINHOLE_CONTEXT``, TM-LB15, unchanged), what the full
+    paper adds for 40 µm pouch foil (research step N.R8, context for that foil only) and, at a
+    final gauge of 6 to 7 µm, the measured count at 6.35 µm [PK-S3 FT]. Never used by the rule:
+    no status, no flag, nothing compared."""
+    items = [dict(s.to_dict(), use=PINHOLE_CONTEXT_USE) for s in bpr.PINHOLE_CONTEXT]
+    pc = bpr.PINHOLE_POUCH_FOIL_CONTEXT
+    items.append({'topic': 'pouch_foil', 'text': pc['text'], 'sources': [pc['source']],
+                  'read_status': pc['read_tag'], 'read_note': pc['read_note'],
+                  'applies_to': pc['applies_to'],
+                  'use': PINHOLE_CONTEXT_USE})
+    rc = bpr.PINHOLE_REFERENCE_COUNT
+    if rc['shown_from_m'] - GAUGE_TOL_M <= gauge_m <= rc['shown_to_m'] + GAUGE_TOL_M:
+        items.append({'topic': 'reference_count', 'text': rc['text'], 'sources': [rc['source']],
+                      'read_status': rc['read_tag'], 'read_note': rc['read_note'],
+                      'gauge_m': rc['gauge_m'],
+                      'count_per_m2': rc['count_per_m2'], 'use': 'reference, not a limit'})
+    words = ' '.join(f'{x["text"]} [{", ".join(x["sources"])}; {x["read_status"]}]'
+                     for x in items)
+    return {'use': PINHOLE_CONTEXT_USE, 'items': items,
+            'sentence': 'Context, not used by the rule: ' + words}
+
+
 def pinholes(case, rc):
     stds, status, basis = standards_for(case, rc['pinhole_standard'])
     h, gb = final_gauge(case, rc['final_gauge_m'])
@@ -326,6 +367,8 @@ def pinholes(case, rc):
             'band': None if band is None else {'low_m': band['low_m'], 'high_m': band['high_m'],
                                                'label': band['label']},
             'uncovered': list(t['uncovered']), 'rows': rows})
+    if stds:     # SPEC29 package 14 (added key): context, never used by the rule
+        out['context'] = pinhole_context(h)
     if status == NO_PRODUCT:
         out['sentence'] = ('No pinhole limit looked up: no product is entered '
                            '(material.product) and no standard either '
@@ -553,12 +596,36 @@ def onset_row(case, temp):
     return out
 
 
+# SPEC29 package 6 (L2 G-MAT-04): softening in storage at room temperature after very large
+# strain [L2-FAN22 FT, printed table]. A context line for collector products, not a limit: no
+# status of its own, no flag, nothing compared.
+STORAGE_SOFTENING = {
+    'source': 'L2-FAN22', 'read_tag': 'FT',
+    'applies_to': 'products of band_products.THERMAL_COLLECTOR_PRODUCTS',
+    'basis': 'context, not a limit (printed table of one paper, two alloys)',
+    'sentence': ('A hard 1xxx foil rolled to very large strain loses 3 to 5 % of its proof stress '
+                 'in 4 to 16 days at room temperature [L2-FAN22 FT: 1060 with 0.04 % Cu at '
+                 'strain 5.7, 196 → 186 MPa in 4 days; 1100 with 0.26 % Si at strain 5.5, '
+                 '218 → 211 MPa in 16 days]: a strength measured days after rolling can be that '
+                 'much below the as-rolled value.')}
+
+
+def storage_softening(case):
+    """The storage-softening context line for a collector product, else None (no key)."""
+    if case['material'].get('product') not in bpr.THERMAL_COLLECTOR_PRODUCTS:
+        return None
+    return dict(STORAGE_SOFTENING)
+
+
 def softening(case, result, rc):
     temp = coil_temperature(result, rc)
     out = {'status': CHECKED if temp['value_k'] is not None else NOT_ASSESSABLE,
            'coil_temperature': temp,
            'battery_90_c': battery_row(case, result, rc, temp),
            'onset': onset_row(case, temp)}
+    st = storage_softening(case)        # SPEC29 package 6: a context line, collector products
+    if st is not None:
+        out['storage_softening'] = st
     if temp['value_k'] is None:
         out['reason'] = ('needs a coil temperature (entered, or width_model.coil_thermal)')
     return out
@@ -601,6 +668,8 @@ def all_sentences(sec):
         out.append(tim['words'])
     out.append(soft['onset']['sentence'])
     out += [r['sentence'] for r in soft['onset']['rows']]
+    if soft.get('storage_softening'):
+        out.append(soft['storage_softening']['sentence'])
     pin = sec['pinholes']
     out += [pin['sentence'], pin['final_gauge']['sentence']]
     for s in pin['standards']:

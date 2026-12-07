@@ -1,0 +1,6 @@
+3 | openalex | 2004 | W13165137 | On the fracture of thin laminates | DiVA (Blekinge Institute of Technology) | oa=green | full:fracture toughness thin aluminium foil essential work o
+3 | openalex | 2004 | W2383093173 | Research on Processing Technology of 8011 Alloy Foil for Hose | Light Alloy Fabrication Technology | oa=closed | kw:strip break aluminium foil rolling ; full:strip break alu
+2 | crossref | 2002 | 10.1016/s0013-7944(01)00094-7 | Nickel–alumina interfacial fracture toughness using the thick foil technique | Engineering Fracture Mechanics | oa= | kw:thin aluminium foil fracture toughness H18 tear
+2 | openalex | 2012 | W972693097 | Fracture Toughness Analysis of Aluminium Foil and its Adhesion with LDPE for Packaging Industry | DiVA (Blekinge Institute of Technology) | oa=green | full:fracture toughness thin aluminium foil essential work o
+1 | openalex | 2009 | W1012688953 | 1991年～2007年中国铝物质流分析（I）：全生命周期进出口核算及其政策启示 | 资源科学 | oa=closed | kw:铝箔 断带 原因
+1 | openalex | 2007 | W2118462241 | Tearing Fracture & Microscopic Analysis of Laminate - Towards Sustainable Packaging | DiVA (Blekinge Institute of Technology) | oa=green | full:fracture toughness thin aluminium foil essential work o

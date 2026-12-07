@@ -4,3 +4,5 @@ __pycache__/
 *.blend1
 artifacts/*.log
 band-app-runs/
+/build/
+/dist/

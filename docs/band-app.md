@@ -13,21 +13,71 @@ trust level is never higher than "fair".
 ## Contents
 
 1. [Starting it](#1-starting-it)
-2. [The three steps](#2-the-three-steps)
+2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law))
 3. [Running](#3-running)
-4. [The result, block by block](#4-the-result-block-by-block)
+4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
 6. [The trust level](#6-the-trust-level)
 7. [Where runs are kept](#7-where-runs-are-kept)
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me))
+11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass))
 
 ## 1. Starting it
 
-You need Python 3.10 or newer. Nothing else is installed: the app uses only the Python standard
-library and opens in the web browser you already have.
+On Windows 10 or 11 the app can be installed as a program (below, "Installing on Windows"); then
+no Python is needed. Otherwise you need Python 3.10 or newer. Nothing else is installed: the app
+uses only the Python standard library and opens in the web browser you already have.
+
+### Installing on Windows
+
+**Where to get the installer.** No release of the app has been made yet. During the pilot the
+installer is built on GitHub by the workflow "Windows app" (its job "Windows frozen app,
+installer and smoke test") on every change to the app. Open a finished run of that workflow
+under "Actions" and download the artifact `band-screening-setup-<version>-<commit>`; it is kept
+for 90 days. The download is a zip file with the installer in it. A release build (started by a version tag)
+makes the same installer, named `band-screening-setup-<version>.exe`, and keeps it the same way.
+
+**Install (Windows 10 or 11).** Run `band-screening-setup-<version>.exe`. It installs for you
+only and does not ask for an administrator. While the installer is not signed, Windows may show
+"Windows protected your PC": choose "More info", then "Run anyway" (or ask your IT department to
+allow it). Start the app from the Start menu, "Band Screening". It opens in its own window (or
+in your browser) and runs on this computer only.
+
+**Your runs** are kept in `%LOCALAPPDATA%\Band Screening\runs`, and the app's log in
+`…\logs`. "Previous runs" has buttons that open both folders.
+
+**Update.** Run the newer installer; your runs stay. Quit the app first (the installer asks).
+
+**Remove.** Windows Settings, Apps, "Band Screening", Uninstall. Your runs, logs and settings
+stay in `%LOCALAPPDATA%\Band Screening`; delete that folder yourself if you no longer need them.
+
+**Stop the app.** "Quit the app" in the top bar. If you just close the window, the app stops by
+itself after 15 minutes without a page and without a run.
+
+More about the installed app:
+
+- **The window.** With Microsoft Edge on the computer (it is on every Windows 10 and 11) the app
+  opens in an Edge window of its own, without an address bar; without Edge, in your default
+  browser. Closing the Edge window stops the app 10 seconds later, or, if a run is going, once it
+  has finished. To use the default browser instead, write `{"window": "browser"}` into
+  `%LOCALAPPDATA%\Band Screening\settings.json`.
+- **Once at a time.** Starting the app while it runs opens a window on the app already running;
+  there is never a second one.
+- **"Quit the app"** stops it at once. With a run going it asks first ("A run is going.
+  Quitting stops it; it will be listed as interrupted."); the page then says "The app has
+  stopped. You can close this window." In the Python command (below) there is no such button:
+  Ctrl-C stops it, as before.
+- **The version** is the small line at the foot of every screen, for example "Band Screening
+  0.3.0 (build abc1234, 2026-12-20)"; with the Python command it names the package version only.
+- **The port.** The installed app uses the port it used last when it is free, so a page left open
+  finds it again after a restart.
+- It writes nothing outside `%LOCALAPPDATA%\Band Screening` (runs, logs, settings) and its
+  program folder (`%LOCALAPPDATA%\Programs\Band Screening`), and sends nothing anywhere
+  (register L-APP-16 to L-APP-18 and L-APP-27).
+
+### The Python command and the launchers
 
 **Double click**, in the repository folder:
 
@@ -61,6 +111,12 @@ The worked examples (section 2.3) are then not offered: they are read from the `
 folder of a source checkout, which a wheel does not contain. Everything else works the same.
 
 ## 2. The three steps
+
+With the keyboard, the first Tab on the page reaches a "Skip to the content" link (shown only
+while it has the focus): Enter on it moves the focus past the top bar to the page's content. On a
+phone or a touch screen every button, link button, chip, tab, fold heading and chart point is at
+least 32 by 32 pixels to tap (the main buttons 44 pixels high); a tap close to a chart point
+picks the nearest point.
 
 **What do you want to solve?** The first screen asks one question, with two cards and nothing
 else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see; the tool
@@ -232,7 +288,7 @@ and a backup-roll change did; and whether the marks are on one face or both.
   "not filled in"), and a **Clear** button when filled that sets every answer of the group back to
   "Don't know" in one action. None of these answers is "ask first", none changes the shortlist or
   the trust level unless a model choice says so, and each stays "Don't know" until you answer it.
-  The fourteen groups (139 questions):
+  The fourteen groups (140 questions):
   - **A flatness roll (shapemeter)** (7): the width of one measuring zone and the number of zones
     (both needed), narrower edge zones if any, the share of a zone's signal that spreads to each
     neighbour (only if your vendor states it; otherwise none), the smallest flatness difference
@@ -305,16 +361,19 @@ and a backup-roll change did; and whether the marks are on one face or both.
     grinding", and the question says so when they are missing);
   - **The coil: build-up, stack press test, ironing roll, cooling, product rules** (18): how stiff a stack of
     your foil is (a press test: one stiffness, a fraction of the foil's own stiffness, or two
-    numbers of a stiffening law). This has **no preset value**: no measured value for oily
-    aluminium foil was found, the question says what to measure, and the coil is not computed lane
-    by lane without it; the core stiffness, the winding taper, the ironing roll's load and friction,
+    numbers of a stiffening law). This has **no preset value**: the question says what to measure,
+    and it offers the one published law for 13 µm foil by name (section 2.5); the coil is not
+    computed lane by lane without an answer; the core stiffness, the winding taper, the ironing roll's load and friction,
     and how the coil cools (surface heat transfer, hall temperature, conductivity, what fills the
     gap between laps and how wide it is); and the product rules: the coil temperature after
     rolling and how long it stays there, the pinhole standard and grade on the order (without
     them the tool lists every standard and grade that applies to the product);
   - **A roller alignment survey** (6): misalignment (mm per metre), taper and diameter of the
     rollers before and after the mill;
-  - **Gauge control and coil run-out** (14): how the gap is held, the gauge distance and response,
+  - **Gauge control and coil run-out** (15): how the gap is held (with "With a mill stiffness I
+    enter" the mill stiffness in kN/mm is asked as well, the force that opens the loaded roll gap
+    by 1 mm, from the mill builder's data or a stiffness test; it has no default and the check
+    names it when it is empty), the gauge distance and response,
     the tension loop, the largest tension trim, a Smith predictor, the speed ramp limit, the entry
     coil (diameters, motor inertia, run-out, a tension regulator) and gauge ripple pitches you
     measured;
@@ -403,6 +462,98 @@ stored case from the runs folder. The notice "These are the answers of the run .
 waiting view): it opens that run's result again without running anything (the same
 after "Go to this question" in an "Along the coil" row). If that folder can no longer be read, the page says so ("the
 earlier run this one was built on can no longer be read") instead of using another mill.
+
+### 2.4 A data sheet for the shopfloor
+
+**A data sheet for the shopfloor.** If you collect the values away from the computer, choose
+"Get a data sheet" on the first step. It lists every value the app will ask for your choice of
+way in, starting point and product: what it means, its unit, the values it may take, and what
+the tool uses if you leave it empty. Take it as an Excel file, a JSON file, or a page to print.
+Fill in only what you know and mark what you measured. Back at the computer, choose "Fill in from
+a data sheet": the app shows what it read and what needs a look before it changes any answer.
+Write numbers in the unit shown; the app does not convert units or read handwriting.
+
+The two links sit on the first step of each way in ("What do you see?" when you look for causes,
+"What are you rolling?" when you check a set-up), on one line under the step's first sentence.
+
+- **Get a data sheet** opens a small window. It names the way in, the starting point and the
+  product the sheet is made for (change them in the form first if they are not the ones you will
+  collect for), lets you choose the form (an Excel workbook, a JSON file, a page to print) and
+  the add-on groups to include. The questions of each step are always in; the groups already
+  holding values are ticked; "Tick all" ticks every group. On the set-up path the groups are the
+  three folds of "Your mill" ("How a coil is run", "The reel drives", "How friction changes with
+  speed"), "Your recipe values" and the add-on groups; "Propose passes for me" and its questions
+  are in the sheet when that choice is made.
+- **The workbook** has a sheet "About" (how to fill it in, the tool's version, the date, the way
+  in, the starting point, the product and a cell "Name of this case"), one sheet per step and a
+  sheet "Lists" for the questions that are lists (the passes of the route, a list of
+  measurements): one block per list, one row per entry, as many empty rows as the starting point
+  has entries plus three. Each step sheet has one row per value: its id, the question (with "only
+  if ..." when another answer decides whether it is asked), **Your value**, the unit,
+  **Measured or estimated**, the default if left empty, the values allowed, what it means and
+  where the default comes from. Only "Your value" and "Measured or estimated" are white; the
+  shaded columns are locked (the sheets are protected without a password, so a slip of the hand
+  cannot change an id). Choices, yes/no and "measured, estimated" have a drop-down. Numbers in a
+  list cell (band positions, the level of each nozzle) are separated by `;`.
+- **The page to print** shows the same values as boxes to write in and tick boxes for the
+  choices, laid out for A4 and readable on a phone. Print it from the browser (or print to PDF).
+  It is not read back: type the values into the app or into the workbook later.
+- **Fill in from a data sheet** reads the workbook or the JSON file you choose (at most 700 KiB;
+  the page refuses a larger file before sending it) and shows **what the data sheet holds**:
+  "42 values read, 3 need a look, 2 not used", "This replaces 5 answers you gave" when it would
+  change answers you gave, and three lists: *Need a look, not applied* (out of range, not
+  understood, unit does not match, or a value the app's check refuses with the other answers),
+  *Not used* (asked only with other answers, an id the tool does not know, a value of the other
+  way in) and *Will be filled in*, each with the value and the reason. Nothing changes before you
+  press **Apply**; **Cancel** changes nothing. A sheet made for another starting point or way in
+  is read against the one you are on, and the window says so: switch first if you want the
+  other.
+- **Apply** fills in the accepted values with their marks (measured, or estimated when the cell
+  was empty or said so) and the name of the case, and the app checks the inputs as when you type.
+  A note above the step says how many values were filled in and lists each value that needs a
+  look with **Go to the question**.
+
+![The window "What the data sheet holds" after a filled workbook was chosen: "5 values read, 1 needs a look, 1 not used. 132 left empty.", the name of the case, the strip width "1,500" under "Need a look, not applied" because it could be 1.500 or 1500, a band width under "Not used" because it belongs to the other way in, the closed list "Will be filled in (3)", and the buttons Cancel and Apply](images/band-app/data-sheet-review.png)
+
+The review of a filled data sheet on the worked example "checking the battery-foil route": nothing
+is changed before **Apply**.
+
+What is read: rows are matched by their id, never by their place, so moved rows, added columns,
+blank rows, notes and other sheets do no harm. A number typed as text is read; "0,03" (one comma,
+no point) is read as 0.03; "1,500" could be one and a half or fifteen hundred and needs a look; a
+unit typed after the number is accepted when it is the row's unit ("700 m/min" in an m/min row)
+and needs a look otherwise (no unit is converted); a choice by its words or its value; yes and no
+as yes, no, y, n, 1, 0; an id written twice needs a look (neither value is applied); an empty
+cell means not given and leaves the form's answer as it is. A
+cell with a formula is not read ("a formula: type the value instead"), and a number the
+spreadsheet turned into a date needs a look.
+
+### 2.5 Spray headers with blocks, typical headers, the coil stack law
+
+These are fields and links on questions that were already there; no question was added
+(register L-APP-30).
+
+- **A header whose nozzles are not all the same distance apart** is entered under "Rows of the
+  spray header per work roll" (in the add-on group of the sprays) as one row (its share 100 %)
+  with its blocks: **Nozzles in each block, from nozzle 1** (for example 18, 22), **Spacing in
+  each block** (mm, for example 26, 35), and, optional, **First nozzle from the barrel end** (mm;
+  blank: the nozzles centred on the barrel), **Pattern width in each block, if not all the same**
+  (mm; blank: the header's) and **Side of the roll** (entry, exit or not stated; recorded and
+  reported, not modelled). Blank block fields leave the row as before. The rows are shown as one
+  block per row on every screen width. The help of "Distance between nozzles" points there. The
+  drawing of the spray header draws the nozzles at their real positions and its label reads the
+  blocks ("spacing 18 at 26 mm, 22 at 35 mm"); marked nozzles are reset with a notice when the
+  count changes.
+- **Fill in a typical header for a foil mill / a four-high cold mill**: a link at the top of
+  "Spray header". It fills only the spray answers (distance between nozzles, distance from the
+  roll, fan angle, twist; for the four-high cold mill also its two rows on the entry side) from
+  the typical headers of the literature (`spray_rows.typical_header`), and marks each filled
+  field "typical (literature), not your mill's" with where the value comes from (published, or
+  assumed by the tool), until you change it. The spray cooling strength is never filled in.
+- **How stiff a stack of your foil is** offers **The published law for 13 µm foil (one
+  measurement)**: the one measured stack law for wound aluminium foil, 13 µm oily foil, on
+  loading, valid from 0.4 to 3.8 MPa of coil pressure (its tooltip says so); outside that range
+  or gauge the result says so.
 
 ## 3. Running
 
@@ -550,10 +701,8 @@ in.". The heading's
    surface lines are listed in the legend instead). Charts across the width use the strip
    picture's scale. Passes are named the way the route is entered, by their gauges ("50 → 30
    µm"), with "(this pass)" on the pass where the bands show and "(alternative route)" where the
-   route row says so. Hover, tap or keyboard focus on a mark gives its exact value. Each chart
-   of a result is one Tab stop: the arrow keys go from point to point inside it (Home and End to
-   the first and last), Escape leaves it; a tap that misses a point picks the nearest one within
-   reach. Chart text is 12 px or more on the screen; the data-sheet grid names its columns on a
+   route row says so. How to read a value off a chart, hide a line, zoom or save a chart is in
+   section 4.2. Chart text is 12 px or more on the screen; the data-sheet grid names its columns on a
    phone by number, with the key under it. A technical
    term (I-unit, forward slip, heat share, half-space model, ...) is underlined with its plain
    meaning on its first use on a screen; the meanings come from one glossary in the plain layer.
@@ -641,6 +790,15 @@ updates and what-ifs are listed under the run they came from, each said as what 
 inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose
 name you left as the example's, with one or two numbers changed, shows them after its name
 ("Worked example: battery foil (exit speed 700 m/min)"); the stored case keeps its name.
+"Previous runs" opens over the page as a dialog (on a phone it fills the screen): the first run
+in it takes the keyboard focus, Tab and Shift-Tab stay inside it, and Escape or "Close" closes it
+and puts the focus back on the "Previous runs" button.
+
+**A part that could not be drawn.** If one card of a result cannot be drawn (a script error in
+that card), a small card in its place says "This part could not be drawn: <its title>. The full
+report has it." and the rest of the result is drawn as usual; in a closed group of add-on cards
+its heading says "One card could not be drawn". Read that part in the full engineering report
+(L-APP-26).
 
 **The cards of the add-on groups** (each only when its group is in use). Several results are ranges or not
 decided, and they look the same everywhere: one **range chart**, a bar from low to high, the
@@ -742,6 +900,121 @@ bound the header's rows choose (the oil following the valves), the carry-over bo
 as before) beside it as a second mark, and whether the two coincide, with the ratio of the remaining
 supply to the film's need at the worst lane.
 
+### 4.1 Table tools: sort, filter, copy and CSV
+
+Most tables of a result have a small fold **Table tools** above them, closed until you open it.
+With no tool used, every table reads as it always has. What each table offers:
+
+- **How close each limit is** (set-up path): "Closest margin first", "Show only" one or more
+  statuses (outside, close, depends, within), the pinned pass (section 11.3), **Copy** (the rows
+  as text, pass by pass, for a mail) and **Download CSV**.
+- **Can the mill do these passes?** (the mill data sheet card): passes "Worst margin first",
+  "passes with a value outside" only, the limits shown (a tick per column) and CSV.
+- **The recipe, state by state**: rows where your value differs from the tool's, where it lies
+  outside the window, or where the tool has no model; one friction end in place of "+1" (its line
+  in each cell); a state pinned by its column head (its column marked; **Copy** then copies that
+  state for the recipe sheet, else the whole table, tab separated). Its header stays in sight
+  while you scroll.
+- **The tables of "Along the coil"**: one friction end only, CSV. Pointing at a row (or moving the
+  keyboard focus into it) marks its point in the chart, and pointing at a point marks its row.
+- **How far each setting can go**: "Least room first" (the room each window leaves as a share of
+  the range searched), the settings whose window ends inside the range, one friction end.
+- **What moves the closest limits**: the most room gained or lost first, one setting only.
+- **The proposed passes, what binds**: sort by the exit gauge or the reduction (the column
+  heads; on a phone the same as chips), CSV.
+- **Previous runs**: a search over the name, product and gauge, "Way in" and "Status" chips,
+  and "Select two cause-finding runs to compare": tick two finished runs and **Compare the two**
+  shows, from the older to the newer, which causes changed standing, place or score and whether
+  the trust level moved (the words of an update's comparison). Delete works as before.
+- **The shortlist**: order by score, standing or open questions, one or more standings only,
+  **Copy as text** (the causes in order with their standing and score).
+- **How far to trust this**: a search over the notes, "Asks for something" only.
+- **What to check next**: the checks still open, or those answered.
+
+While a tool is in force a line under the fold says what it changed ("Showing only rows outside;
+closest margin first") with **Show all, in the app's order**. The choices stay when the page
+redraws, when the window is resized and when you open the run again. Sorting and filters use the
+numbers and statuses the result carries, never its words; every number shown or exported is the
+result's own, rounded as the result states it (L-APP-22).
+
+**CSV.** A file in UTF-8 with a byte-order mark (Excel opens it with the right characters),
+comma separated, "." as the decimal point, one header row. Beside each text column with a number
+comes the number in SI units and a column with its unit (for example "Value (SI)" and "Value unit
+(SI)"); a column with a fixed unit names it in its header ("Exit gauge (m)", "Share of the limit,
+low (fraction)"). Numbers stay numbers; a text cell that would start with =, +, - or @ starts with
+' so no spreadsheet reads it as a formula. The file holds the rows shown (after the filters).
+
+**Copy** uses the clipboard; where the browser offers none, the text appears selected in a box
+under the tools: press Ctrl+C (on a Mac ⌘C).
+
+Every tool is a button or a tick box with a word, works by keyboard (Tab to it, Enter or Space)
+and keeps the focus where it was after the table redraws. Each tool is listed with the tables it
+appears on in `band_plain.RESULT_CONTROLS`; a tool found to be noise is dropped there.
+
+### 4.2 Reading a chart
+
+Every chart of a result works the same way, in the cause-finding result and in a set-up result.
+
+**A value.** Hover over a point, a bar or a line with the mouse, or tap it on a phone or a touch
+screen: a small box gives its exact value with its unit and what the point is (the pass, the
+zone, the time). The same words appear in a line under the chart, so they stay readable when the
+box would hide something. A tap that misses a point picks the nearest one within reach. The
+numbers are the result's own, rounded as the result states them.
+
+**With the keyboard.** Each chart is one Tab stop. Once the chart has the focus, the arrow keys
+go from point to point (Left and Right along a line, Up and Down from one line to the next;
+Home and End go to the first and the last point), and the line under the chart says the value of
+the point you are on. Escape leaves the chart; the next Tab goes on to what follows it.
+
+**Lines on and off.** Where a chart has more than one line or kind of bar, its key above the
+chart is a row of buttons, one per line, each with the mark it stands for. Press one to hide
+that line; press it again to show it. A hidden line keeps its button, drawn faded. Lines that
+belong together (a response and its linear estimate) go on and off together. Reference lines
+(a limit, the band level, the measured range) are grey and are named on the chart or in the key;
+they cannot be hidden.
+
+**Pinning a pass.** On a set-up result, select a point of a pass (click, tap, or Enter on the
+point with the keyboard) to pin that pass: it is marked in every chart and in the table of
+limits ("Pinned: 50 → 30 µm" above each chart that shows it). Select it again, press **Unpin**
+or Escape in the table to clear it.
+
+**Across the width.** The charts across the width of the strip (what a flatness roll would show,
+the roll surface across the barrel, the rolls stacked up) use the same scale as the strip
+drawing above them: both strip edges sit at the same place on the drawing and on every chart.
+Pointing at one of them draws a dashed line at that width on the strip drawing and on the other
+charts, so you can see what lies at the same place in each.
+
+**Zoom in time.** A chart over time (the coil from threading to the tail, a step test, the
+valves over time) has buttons over it: **Zoom in**, **Zoom out** and **Whole coil** (**Whole
+time** on a card). Where the result names a crowded start or end, **Start** and **End** show
+those few seconds magnified, as the earlier separate start and end panels did; the line under
+the buttons says what each shows ("Start: the first 6 s."). When zoomed in, drag
+the chart sideways with the mouse to move in time; on a phone the page scrolls as usual and the
+buttons do the zooming. The scale of the time axis always says which part is shown.
+
+**Save this chart.** A closed fold under the chart. **Picture (PNG)** and **Drawing (SVG)** save
+the chart as it is shown, in the page's colours (the lines you hid stay hidden); **Points (CSV)**
+saves its points, one row per point, with the words of the value box. Not every chart offers all
+three.
+
+**The chart as a list.** A closed fold under the chart with the same content in words: what it
+shows, then one line per point or bar with its value. A screen reader announces the chart by its
+one-sentence description, and this list is the chart for anyone who would rather read it.
+
+**On paper.** Printing (or saving the page as PDF) draws each chart as a drawing scaled to the
+width of the paper, without the buttons, the value box and the folds. A chart over time is printed whole, and its
+Start and End, where it has them, as charts of their own under it, each with its heading. Charts
+that appear only on paper (the flatness roll of the one-page summary, the valve loop) are drawn
+the same way.
+
+**When the chart library is missing.** The charts are drawn by one chart library that comes with
+the app; the page loads nothing from the internet. If that file is missing or damaged, the page
+says "Charts could not be drawn: the chart library is missing. Reinstall the app." once at the
+top of the result, and every chart shows its list ("The chart as a list") open in its place, so
+no value is lost. The strip and mill drawings, the shortlist and the table of limits are drawn by
+the page itself and still show. A result stored by a much older version of the app may lack a
+chart's description; the place of that chart then says so and points to the full report.
+
 ## 5. Quick and detailed runs
 
 **Quick** is the default. It leaves out up to eight things; most of them apply only when the case
@@ -822,8 +1095,11 @@ higher?" lists the reasons for this case.
 
 ## 7. Where runs are kept
 
-Every run gets a folder under the runs folder (`band-app-runs` for the launchers), named by a
-random 32-character id:
+Every run gets a folder under the runs folder, named by a random 32-character id. The runs
+folder is `band-app-runs` for the launchers, the one named by `--runs-dir` for the Python
+command, and `%LOCALAPPDATA%\Band Screening\runs` for the installed app on Windows (its log is
+in `%LOCALAPPDATA%\Band Screening\logs`; "Previous runs" has the buttons "Open the runs folder"
+and "Open the log folder"; uninstalling the app keeps both):
 
 | File | What it is |
 |---|---|
@@ -835,8 +1111,25 @@ random 32-character id:
 | `meta.json` | when it was made, its status, the kind of run, the run it came from (for updates and what-ifs), the engine version and the time it took (the expected time of the next run of the same kind comes from it) |
 
 When the app starts it lists the runs already in the folder and skips any it cannot read. A run
-that was still waiting or running when the app was closed is marked as interrupted. Delete a run
-by deleting its folder while the app is stopped.
+that was still waiting or running when the app was closed is marked as interrupted.
+
+**"Previous runs"** lists the newest 100 runs, newest first. With more, its first line says so,
+for example "100 of 340 runs shown; the others are in the runs folder": the older runs are not
+deleted, they are only not listed (register L-APP-19).
+
+**Deleting a run.** Each run in "Previous runs" that has finished (done, failed, cancelled or
+interrupted) has a "Delete" button beside it, and a result has "Delete this run" under "Take it
+with you". The page first asks, on the page itself: "Delete the run "…"? Its folder is removed
+from this computer. This cannot be undone." "Keep it" (or Escape) keeps it; "Delete the run"
+removes that run's folder from the runs folder, and the list says "Deleted the run "…"." There
+is no undo (L-APP-20): keep a copy of the folder, or download the case file and the result,
+first if you may need it again. One run is deleted at a time. A run that is waiting or running
+has no delete button and the app refuses to delete it; cancel a waiting run first, or let a
+running one finish. Runs made from a deleted run (an update, a what-if, the second step of a
+set-up check) stay: "Previous runs" says "Made from a deleted run" under them and their result
+says "Made from a run that was deleted since" where the button back to it was. A page that still
+shows a deleted run (in another tab or window) says "This run is no longer here" when you next
+act on it. You can still delete a folder by hand while the app is stopped.
 
 ## 8. Safeguards
 
@@ -850,6 +1143,33 @@ by deleting its folder while the app is stopped.
   itself; an opened case file is read as JSON, checked by the engine's own validation and never
   written under a name from the browser. Request bodies are limited to 1 MiB and must be JSON; a larger file gets a plain "too large" message (the page itself refuses a case file above 900 KiB before sending it).
 - The engineering report is served under a stricter policy (no scripts at all).
+- **Deleting a run** goes through the same checks (address, token, JSON only); the run is named
+  only by its id, so nothing outside the runs folder can be removed. The app's icon
+  (`/favicon.ico`) is served without the token, like the page itself, its script and its style.
+- **The set-up view of a run and a comparison of two runs** (`POST /api/runs/<id>/view` with
+  `{"setup_view": "pass" | "route" | "both"}`, `POST /api/compare` with `{"runs": [id, id]}`)
+  go through the same checks; runs are named only by their ids, any other value or key is
+  refused, and nothing is run: the view is written into that run's `meta.json` (`view_pref`).
+- **A page error report** (`POST /api/client-error`) goes through the same checks, is at most
+  4 KiB, takes only the error's own words and where it happened (an unknown key is refused, so
+  an answer cannot be sent in it), and stays on this computer: in the app's log or its window.
+- **The installed app's own routes** exist only in the installed app (desktop mode); the Python
+  command answers them "unknown": "Quit the app" (`POST /api/quit`), the page's heartbeat every
+  30 s (`POST /api/alive`) and "Open the runs folder" / "Open the log folder"
+  (`POST /api/open-folder`). Each goes through the same checks (address, origin, token, JSON
+  only). The folder is named by one word, `{"which": "runs"}` or `{"which": "logs"}`; the app
+  opens its own folder for it, and any other body is refused: no path comes from the page.
+- **A data sheet is data** (`POST /api/sheet/make`, `POST /api/sheet/read`; the same checks:
+  address, origin, token, JSON only; the file travels in base64 inside the JSON body, never with
+  its name). Nothing in a sheet is evaluated: a formula is not read and its stored result is
+  ignored; a workbook with macros is refused whole; external links and any part the reader does
+  not need are never opened; every part is refused if it holds a document type declaration
+  (`<!DOCTYPE`), before it is parsed. A workbook is refused above 50 parts, above 20 MB unpacked
+  in all, above 5 MB for one part, or when a part expands more than a hundredfold; at most 3 000
+  rows and 500 characters a cell are read. A JSON sheet above 700 KiB or nested deeper than six
+  levels is refused. Nothing is written to disk. The installed app's log says that a sheet was
+  made or read, its form, its size and the counts by status; never a value. The sheet holds no
+  name of a person, a plant or a mill beyond your own "Name of this case".
 
 ## 9. What it cannot tell you
 
@@ -877,15 +1197,60 @@ by deleting its folder while the app is stopped.
   your browser. On a computer without a desktop browser start with `--no-browser`.
 - **"Port ... is already in use."** Another band app (or another program) uses that port. Start
   without `--port` to let the app pick a free one, or choose another port.
-- **The page says the app does not answer.** The window running the app was closed or stopped.
-  Start it again and reload the page; your runs are still in the runs folder.
+- **The page says the app does not answer.** A bar under the top of the page says "The app does
+  not answer. Trying again…", and a run you are waiting for says the same and keeps its waiting
+  view; the mark on "Previous runs" reads "not answering". The page asks again after 1, 2, 4 and
+  8 seconds and then every 15 seconds, for as long as it is open, and goes on by itself when the
+  app answers: a run that was still going shows its result, a run the app was closed during shows
+  as interrupted. If you closed the app, start it again; your answers stay on the page and your
+  runs are in the runs folder. A request that gets no answer in time counts the same: 20 seconds
+  for a check or a start (a start sent again is started only once), 15 seconds for each look at
+  a run, 60 seconds for the questions the page reads when it opens.
+- **"The app was restarted. Reloading this page…"** The app was started again while the page was
+  open: the page keeps the answers you had not run yet, reloads itself once and carries on. If it
+  happens again at once, it asks you to reload the page with a button. After a restart on
+  another port (the Python command without `--port` picks a free one) the old tab cannot reach
+  the app: open the address the app shows.
+- **"Part of this page failed to draw. Your answers and runs are safe. Reload the page."** A
+  script error the page did not expect. Press "Reload the page": the answers you had not run yet
+  come back after the reload, and your runs are in the runs folder. The page sends the error's
+  own words and where it happened (never your answers) to the app, which writes them to its log
+  (the installed app) or to the window it was started from, so the error can be fixed (at most
+  20 a minute and 200 per start of the app are written). A single card that fails shows a
+  small card in its place instead (section 4).
+- **"The run list could not be read."** "Previous runs" could not get the list (the app did not
+  answer): press "Try again", or wait until the bar says the app answers again.
 - **No worked examples are offered.** The app was started from an installed wheel; the examples
   come with the source folder (`scenarios/`).
+- **"Charts could not be drawn: the chart library is missing. Reinstall the app."** The file of
+  the chart library that comes with the app is missing or damaged. Every chart then shows its
+  values as a list in its place, so nothing is lost (section 4.2). Install the app again (the
+  installed app), or take a fresh copy of the source folder or the wheel. Your runs are not
+  touched.
+- **"This result cannot be shown on this page."** The run was stored by another version of the
+  app, and this version cannot read its picture page (register L-APP-21). The page offers the
+  full engineering report, the result and the case file of that run. Open the run in the version
+  that made it, or open its case file under "Start from" and run it again.
 - **A run takes long.** Detailed runs can take a few minutes; use the quick run first. A run that
   has started cannot be stopped from the page: the engine runs inside the app, partly in helper
   processes, and has no safe point at which it could be ended without leaving those processes
-  or a half-written run behind. To end one, stop the app (Ctrl-C or close its window): the run
-  is then listed as "interrupted" when the app starts again, and nothing else is lost.
+  or a half-written run behind. To end one, stop the app (Ctrl-C or close its window; in the
+  installed app "Quit the app"): the run is then listed as "interrupted" when the app starts
+  again, and nothing else is lost.
+- **"Windows protected your PC"** (the installed app). The installer is not signed yet (register
+  L-APP-16): choose "More info", then "Run anyway", or ask your IT department to allow it. A
+  company policy may block it altogether; then IT has to allow it.
+- **Where are the logs?** The installed app writes its log to `%LOCALAPPDATA%\Band
+  Screening\logs\band-app.log` (five older files of 1 MB are kept beside it, and `crash.log`
+  for a hard crash). "Open the log folder" in "Previous runs", and on an error view that says
+  "The details are in the app's log", opens that folder. Nothing in it is sent anywhere; send it
+  yourself with a question if you want. The Python command writes its messages to the window it
+  was started from.
+- **The app is already running** (the installed app). Starting it again opens a window on the
+  app already running. If nothing opens, the running app did not answer within 15 seconds; its
+  log says "does not answer". Wait a minute and start it again; if that does not help, end
+  "BandScreening" in the Task Manager and start it again (a run it was computing is then listed
+  as interrupted). The installer, too, asks you to quit the app before it updates or removes it.
 - **The answers came back after a reload, or did not.** Answers not yet run are kept for the
   browser tab only; a closed tab, another browser, or session storage switched off starts empty.
   The app's address carries its port, so after the app was restarted on another port the earlier
@@ -961,7 +1326,29 @@ roughly 58 s to 3 minutes. Shows which settings move the closest limits and how 
 go."), with the counts behind "How it is computed"; the box "Two ends, each an assumption of
 the tool." is shown once, on the first card that needs it, and later cards point back to it.
 
-### 11.3 How close each limit is, pass by pass
+### 11.3 How close each limit is: pass by pass, the whole route, or both
+
+**Show the set-up result.** In the bar at the foot of both set-up steps, beside "Quick" and
+"Detailed": **Pass by pass**, **The whole route (all passes)** or **Both** (the default). It is a
+display choice only: it changes nothing the tool computes, the case, the run or the report
+(L-APP-25); it is not a question of the case and is never in a data sheet. It is kept with your
+unsent answers and goes with the run; the same three choices sit at the top of the card on the
+result ("Show"), and a change there redraws the card at once and is remembered for that run
+(nothing is run again). A run stored before this choice existed opens as "Both"; a run whose
+result has no whole-route table (made by an older version) opens pass by pass, without the choice.
+
+- **The whole route**: one table, the checks as rows (grouped as in the pass table), the passes
+  as columns, each column head with the pass's gauges and its counts; each cell the status mark
+  and the margin bar of that check on that pass (its tooltip is the row's; the cells are one Tab
+  stop, the arrow keys go from cell to cell); a dash where the pass has no such check. Select a
+  column head to pin that pass: its column is marked, its tab opens below, and the pass is marked
+  in every chart that shows passes (section 4.2); "Unpin" or Escape clears it. Choosing a pass tab pins that pass too. With
+  "The whole route" alone, the pinned pass's rows open in a fold under the table, followed by the
+  route's own rows. On a phone the whole route is one block per check with the passes as a row
+  of marks; a mark opens that pass's line.
+- **Both**: the whole route first, "Pass by pass" under it; on a phone two tabs, "The whole route"
+  and "Pass by pass", with the pin shared between them.
+- **Pass by pass**: the card described here, as it was.
 
 One pass at a time, on desktop and phone alike: a row of buttons, one per checked pass in rolling
 order, each with the number of its rows within, close to and outside a limit (the last checked
@@ -1044,7 +1431,7 @@ no one-page print layout of its own.
 **The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
 with one line saying whether it is filled in. They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
-and 223 questions; 29 asked first; 14 groups with 139 questions).
+and 224 questions, one more since issue 65; 29 asked first; 14 groups with 140 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while
@@ -1208,10 +1595,14 @@ On the set-up path, "What are you rolling?" asks above the route **Where the pas
   band marking a pass without stopping it); none is a value of your mill.
 
 The route question then reads **Your passes (optional: the tool compares them with its
-proposal)**. A product whose last pass is rolled doubled (two sheets in one roll gap) needs your
-passes: the tool does not model the doubled pass, so it proposes the passes up to the gauge
-before doubling, takes the doubled pass from your route, and the product gauge is that pass's
-exit gauge; the page says so at the route question when the passes are missing.
+proposal)**. For a product whose last pass is rolled doubled (two sheets in one roll gap) the
+tool does not model the doubled pass, so it proposes the passes up to the gauge before doubling:
+with your passes it takes the doubled pass from your route, and the product gauge is that pass's
+exit gauge; without them the product gauge per sheet is enough, and the gauge before doubling is
+taken at the tool's rule of 50 % reduction for the doubled pass (a different reduction is entered
+in the case file, `setup_check.recipe.doubled_reduction`). With neither, the page asks for the
+product gauge per sheet or the route. Below 8 µm the product gauge follows the floors of section
+11.9.
 
 **Your recipe values** is a fold of "Your mill" on the set-up path, outside the add-on groups: per
 state of the coil (threading to the heel) the values a plant has on its recipe sheet for the last
@@ -1263,3 +1654,75 @@ The worked example **proposing passes for battery foil, and comparing them with 
 (scenario `band_diagnosis_recipe.json`) proposes four passes from a 260 µm stock to 18 µm and
 sets them beside the plant's five passes and eight recipe values; every mill, coil and recipe
 value is synthetic. A quick run took about 102 s through the app (development machine).
+
+### 11.9 Thin gauges and the doubled pass
+
+What the result shows for thin gauges and for a doubled last pass (register L-APP-29). Nothing
+new is asked: the kind of last pass is the
+question **Is the thinnest pass rolled doubled (two sheets in one roll gap)?** under "What are you
+rolling?" (More details, Material); its help says that a doubled pass is estimated as one strip of
+twice the gauge and that gauges are per sheet.
+
+**The product gauge of "Propose passes for me"** follows the tool's floors by kind of last pass
+(`thin_gauge.floor_level`): a single sheet from 8 µm and a doubled pass from 4.5 µm per sheet are
+inside what the tool is built to; 6 to below 8 µm single sheet and 4.0 to below 4.5 µm per sheet
+doubled are accepted with a mark under the field ("covered with a mark, not built to", with the
+floors' sentence; a 6 to 8 µm single sheet adds that the tool does not propose passes to it, since
+its roll gap reaches a strip of 8 µm today); below 6 µm single sheet or 4.0 µm doubled the value is
+refused with the floors' sentence ("No single-sheet aluminium foil below 6 µm is reported, as
+product or as trial; ... such gauges are rolled doubled"). Below 8 µm, when the kind of last pass
+is neither answered nor given by the catalogue, the field asks: "Answer whether the thinnest pass
+is rolled doubled first". The app refused every gauge of 8 µm and below before.
+
+**On the set-up result**, the row "Roll-gap model inside its range" of a pass carries, where it
+changes what a reader concludes (a strip below 12 µm, a gauge covered with a mark, a roll gap from
+the second foil model or no roll gap at all):
+
+- one short line: the gauge, its floor and where the roll gap comes from, and "its force is not
+  credible: shown, not used" where a fallback roll gap is not used (the rows of that pass that
+  need a roll gap then read "not assessable" with that reason, under "The tool cannot say more");
+- the line of the published force records of its gauge ("inside / above / below the printed
+  records for single-sheet passes with a strip exit of below 10 µm (2 records, none with a
+  printed width)", and, without an entered mill force limit, against what foil mills are built to
+  apply, about 3 to 6 kN/mm); this line is on every row where the engine put the records, the
+  demos' 18 µm passes included;
+- for a thin pass, the fold **At two friction values**: the pass at the two friction values
+  fitted to published thin passes (fits, not measured) and at its own friction, each row with
+  its force, model and mark (inside the reported range, or not credible: shown, not used), the
+  conclusion sentence of the engine, the not-used reason and Stone's minimum gauge as context
+  ("context, not a floor").
+
+The floor's full sentence, the roll-gap source and the records' span are in the row's details. A
+row folded into "The tool cannot say more" shows these lines on the pass instead. The thickness
+row of the last checked pass carries the gauge-noise line (a vendor's stated ±0.1 µm at two
+standard deviations unless you entered your gauge's, its share of the tolerance band; never
+added to the gauge budget).
+
+**A doubled last pass** gets its own card under the per-pass tables: **The doubled pass, estimated
+as one strip of twice the gauge**. Not the headline and not counted. Its gauges per sheet and as
+one strip, the estimated roll force and slip, its floor and force records, a table of the
+estimated force, torque and roll power against the limits you entered (every number named an
+estimate), and the fold of the rule rows of published doubled-pass practice (reduction, speed,
+finishing roll roughness, partner sheet, number of sheets, width, matt side), each with the
+engine's status words; a rule that needs an input says which one, and that it is entered in the
+case file (the app does not ask it). The per-sheet rows (wrinkle rule, the pinhole band) and what
+the estimate leaves out are folded. In "The proposed passes", the doubled pass follows the
+proposal as an estimate, with where the gauge before doubling comes from (your route, the tool's
+50 % rule or the reduction you entered); the fold **Pinholes at the product gauge** says where a
+standard sets no number ("by agreement between supplier and customer") and holds the particle
+context of the pinhole rule, marked **Context, not used by the rule**.
+
+![Card "The doubled pass, estimated as one strip of twice the gauge": the pass 2 × 9 → 2 × 4.5 µm per sheet as one strip of 18 → 9 µm, the box "Not the headline and not counted ... Every number here is an estimate.", the estimated roll force per width marked not credible, the gauge floor, the force against the printed records, a table of the estimated roll force, torque and roll power against the entered limits, and the closed folds of published practice, the per-sheet rows and what the estimate leaves out](images/band-app/doubled-pass.png)
+
+The card of a doubled last pass. No worked example has one: the picture shows a result the engine
+made from one of its own test cases (`tests/fixtures/thin/`), not a plant case.
+
+**How far to trust this** gains, where the result has it, the fold **Your spray cooling strength
+against published values**: the basis of your coefficient first, then each published band on its
+own basis, "not compared" where the engine says so.
+
+**Inputs left to the case file** (no new question; the pinned counts of the cause path stay):
+the doubled pass's own inputs (`setup_check.doubled_inputs`: the other sheet's gauges, the
+finishing roll's roughness, the number of sheets), the reduction of the doubled pass
+(`setup_check.recipe.doubled_reduction`), the gauge's own noise
+(`measurement.thickness_gauge.noise_m`) and anneal steps (`hardening.anneals`).

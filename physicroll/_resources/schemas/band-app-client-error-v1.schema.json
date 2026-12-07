@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-client-error-v1.schema.json",
+  "title": "Band app page error report (POST /api/client-error)",
+  "description": "The answer to a script error the page reports (SPEC28 package 5, 5.1): logged true when the report was written to the log (desktop mode) or to the console, false when the cap was reached (at most 20 a minute and 200 per start of the app); or a refusal with a plain message: 400 for a report not in the expected form (only the keys kind, message, part, source, stack, view, line and column; never an answer), 413 for one over 4 KiB, 415 for one that is not JSON, 403 for a wrong host, origin or token. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "logged"
+      ],
+      "properties": {
+        "logged": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "question": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "code": {
+              "enum": [
+                "token"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

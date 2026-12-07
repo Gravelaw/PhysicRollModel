@@ -121,8 +121,9 @@ class QuestionTableTest(unittest.TestCase):
                                        [g[2] for g in bpl.RECIPE_FOLDS]) == [])
 
     def test_the_causes_path_is_unchanged(self):
-        """A12 (b): steps and question counts (31 / 44 / 223), 29 ask-first questions, 14 groups
-        and 139 group questions; the recipe's questions are not among them."""
+        """A12 (b): steps and question counts (31 / 44 / 224; 223 before issue 65), 29
+        ask-first questions, 14 groups and 140 group questions; the recipe's questions are not
+        among them."""
         self.assertEqual(bpl.STEPS, CAUSES_STEPS)
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
@@ -247,16 +248,25 @@ class AnswersTest(unittest.TestCase):
                                          chosen[other])
 
     def test_a_doubled_product_asks_for_the_route(self):
-        """A2: the doubled pass is not modelled; its gauge comes from the passes entered."""
+        """A2: the doubled pass is not modelled. SPEC29 package 18 (the engine's package 12,
+        O5): without a route the engine takes the gauge before doubling from the product gauge
+        per sheet at its 50 % rule, so the app asks for the product gauge or the route (it asked
+        for the route alone before, question 'route'), and accepts a product gauge without a
+        route."""
         p = preset('foil_mill')
         a = setup_answers(p, product='household_foil', recipe_mode='propose',
                           recipe_stock=260.0)
         with self.assertRaises(ValueError) as cm:
             bpl.case_from_answers(a, p)
         err = bpl.plain_error(cm.exception, 'setup')
-        self.assertEqual(err['question'], 'route')
+        self.assertEqual(err['question'], 'recipe_product_gauge')
         self.assertIn('rolled doubled', err['text'])
+        self.assertIn('product gauge per sheet', err['text'])
         self.assertIn(bpl.RECIPE_ROUTE_WORDING, err['text'])
+        a = setup_answers(p, product='household_foil', recipe_mode='propose',
+                          recipe_stock=260.0, recipe_product_gauge=6.5)
+        rc = bpl.case_from_answers(a, p)['setup_check']['recipe']
+        self.assertAlmostEqual(rc['final_thickness_m'], 6.5e-6)
 
     def test_your_recipe_values(self):
         p = preset('example_setup_check')
@@ -444,7 +454,10 @@ class PageTest(unittest.TestCase):
     def test_the_page_code(self):
         js, css = assets.APP_JS, assets.APP_CSS
         for name in ('function recipeChoiceHtml()', 'function recipeCard(sum)',
-                     'function recipeStatesFold(sum)', 'function recipeChart(c)',
+                     # SPEC28 package 10 (10.6): the chart is the adapter's; that it draws both
+                     # step lines with their end labels is checked in the browser
+                     # (tests_browser/test_charts.py, test_recipe_steps_and_hatch_reasons)
+                     'function recipeStatesFold(sum)', 'ecRecipe(v.chart, binds)',
                      "['recipe-passes', 'Proposed passes']", 'recipeCard(sum) + passCard(v)',
                      'h += recipeStatesFold(sum);', 'M.recipe_route_wording',
                      "(M.recipe_questions || []).forEach(function (q) { Q[q.id] = q; });",

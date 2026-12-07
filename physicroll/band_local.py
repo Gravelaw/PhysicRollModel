@@ -249,7 +249,12 @@ def local_params(case, w, trib, lub, closure, surface, bite, heat_row, friction_
     supply = None
     if lc['oil_flow_per_nozzle_m3_s'] is not None and z_strip is not None:
         pitch = w['spray_header']['nozzle_pitch_m']
-        q_unit = lc['oil_flow_per_nozzle_m3_s'] * lc['oil_capture_fraction'] / pitch
+        lay = w['spray_header'].get('layout')
+        if lay is not None:     # SPEC29 package 9: the flow of every nozzle over the covered length
+            q_unit = (lc['oil_flow_per_nozzle_m3_s'] * lc['oil_capture_fraction']
+                      * math.fsum(lay['flow_factors']) / lay['covered_length_m'])
+        else:
+            q_unit = lc['oil_flow_per_nozzle_m3_s'] * lc['oil_capture_fraction'] / pitch
         if len(spray_weight) != len(z_strip) or len(nozzle_level) != len(z_strip):
             raise ValueError('the supply profile needs one weight and level per strip sample')
         healthy_sup = q_unit / u_bar

@@ -296,8 +296,10 @@ class CardsTest(unittest.TestCase):
         self.assertEqual((other['col'], other['class']), ('screw', 'none'))
         self.assertIn('not formed for this pass', other['tip'])
         from physicroll import band_app_assets as assets
+        # SPEC28 package 10 (10.6): widthBand is gone; the next function after limitsGrid is
+        # chartSvg
         grid = assets.APP_JS[assets.APP_JS.index('function limitsGrid('):
-                             assets.APP_JS.index('function widthBand(')]
+                             assets.APP_JS.index('function chartSvg(')]
         self.assertIn("cell['class'] === 'not_checked' || cell['class'] === 'none'", grid)
         self.assertNotIn("if (cell['class'] === 'none') { return; }", grid)
         # package 6 fix: the column's limit line is broken behind such a dash (never "-|-"); a

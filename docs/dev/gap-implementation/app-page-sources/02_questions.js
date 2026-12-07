@@ -119,7 +119,8 @@
     return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
   }
   function typicalLine(q, ctx) {
-    if (!q.origin_tracked || !ctx.origin) { return ''; }
+    var tf = typicalFillLine(q, ctx);              // SPEC29 package 19: filled from a typical header
+    if (!q.origin_tracked || !ctx.origin) { return tf; }
     // the friction of the pass: a view of the drawing model, redrawn with every check
     var pf = q.id === 'friction' && ctx.prefix === 'f' ? '<div data-view="passfric">' + passFricHtml() + '</div>' : '';
     if (pf && (model().route || {}).pass_friction_from_row) { return pf; }
@@ -127,13 +128,16 @@
     var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
     if (pe && passEstHtml()) { return pe; }
     if (p !== null && !same(p, ctx.get(q.id))) {
-      out = 'Typical value: ' + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">Use the typical value</button> ' : '');
+      // review of SPEC29 package 19: beside a value from a typical header the starting point's
+      // value is named so that the two cannot be mistaken for one another
+      var th = !!tf;
+      out = (th ? 'The app\'s own default: ' : 'Typical value: ') + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">' + (th ? 'Use it instead' : 'Use the typical value') + '</button> ' : '');
     }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe;
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf;
   }
   // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
   // pass", or the pass is its estimated route row in the built case), marked as on the route row
@@ -218,7 +222,9 @@
     var add = '<button type="button" class="btn" data-list-add="' + q.id + '">Add ' + (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
     if (!rows.length) { return add + ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
     // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
+    // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
+    // per row on every width, so no column hides at the side
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';

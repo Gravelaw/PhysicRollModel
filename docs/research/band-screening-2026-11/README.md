@@ -5,7 +5,10 @@ of the first round, and the later research notes and reports listed in the table
 equations and constants the gap reports cite, roll grinding, spray nozzles, the Phase 3 research
 and the two Phase 4 reports, literature side and repository side, the two product-requirements
 reports, the coil transitions, the aluminium friction-against-speed data, what else the tool
-could simulate and final gauges of 4 to 8 µm), twenty-one in all. They are kept as they were
+could simulate, final gauges of 4 to 8 µm, the lowest foil gauge by kind of last pass, the second
+literature pass through open research data bases, spray headers by product, the re-read of
+five sources for the engine build and the audit of idealisations against real mills),
+twenty-seven in all. They are kept as they were
 delivered: only file names in cross-references were changed when they were moved here. They are
 working research notes, not maintained documents. Where a later check corrected a statement,
 the maintained documents below carry the correction and the report does not.
@@ -43,6 +46,12 @@ Maintained documents built from these reports:
 | [aluminium-friction-speed-data.md](aluminium-friction-speed-data.md) (2026-11-30) | Friction against rolling speed for aluminium: what is openly readable (one laboratory speed series on thick strip, read off figures; friction against an oil-film measure from a 1968 paper; thin-oil laboratory cases), what the sources say together about the form, level and speed scale of the law, an estimate for foil in kerosene, and the paywalled sources that would settle it | `AS` |
 | [what-else-to-simulate.md](what-else-to-simulate.md) (2026-12-05) | What the tool could simulate after the recipe, ranked by value to a foil plant per unit of work: mill set-up beyond the recipe (roll and coolant plan, cambers, presets, doubled pass, two mills), defects class by class (published model, rule only or nothing; what the tool has today), optimisation of the present mill settings (how published optimisers pose it; inside the model against calibrate first), replay and calibration from a coil log, energy, roll life, downstream steps, and what is not worth building | `WE` |
 | [thin-foil-4-to-8-micron.md](thin-foil-4-to-8-micron.md) (2026-12-05) | Final gauges of 4 to 8 µm: which products they are and what each is rejected on (converter, aseptic-carton, cigarette-liner and plain capacitor foil, all finished doubled; thin battery collector foil at 8 µm, single sheet); what the code does there today, by reading and by run (no roll gap below 8 µm; the default foil model refuses a realistic 8 µm pass; the doubled pass marked and not modelled; a table per part); what is published (set-ups of single-sheet and doubled passes with force and tensions, foil roll-gap models and their stated validity, minimum gauge, pack rolling, pinholes against gauge, gauge measurement) and what is not; a ranked build list with the questions for the owner | `TF` |
+| [thin-foil-lowest-gauge.md](thin-foil-lowest-gauge.md) (2026-12-06) | How thin rolled aluminium foil goes, separately for a single-sheet and for a doubled last pass, as the floor the tool should be built to: three levels for each (sold and rolled in volume, reported but rare, not reported as rolled: single sheet 8 µm, 7 and 6 µm, below 6 µm; doubled 2 × 4.5 µm, 2 × 4.0 µm, below 4.0 µm) with the evidence level behind each number; the thinnest gauge by product family across industries and what the standards allow; what mill builders, producers and patents report (set-ups ending at 4 to 9 µm, four-sheet and six-sheet packs, laboratory records, the line to beaten leaf and deposited film); what sets each floor by mechanism (roll flattening and load for the single sheet; pinholes, strength and breaks for the pack); how far the tool's two foil models solve below 8 µm with the guard lowered, and where their force leaves the published forces; what changes in the build list of the 4 to 8 µm note and what data a check at the floor needs | `LG` |
+| [literature-second-pass.md](literature-second-pass.md) (2026-12-06) | A second, systematic pass at the gaps the earlier research left open, through open research data bases (OpenAlex, Crossref, J-STAGE, arXiv, OSTI, HAL, DOAJ, Zenodo, Figshare, DataCite) and, for the ten highest-ranked gaps, through Exa's search, page fetch and research agent: a ledger of 40 gaps in eight families; per gap whether it is closed, narrowed or still open (1, 10 and 29), with the numbers found and what was searched; a measured stack law for wound 13 µm foil, three disagreeing values of the rate term of the flow stress, a hardening table to strain 5.7 for battery-foil alloys, the foil-mill heat partition read in full with strip temperatures across the width, three more foil force records; what the data bases cover and do not (no Chinese journals, no patents); a comparison of the data bases with Exa; build items; data sets with licence and size; contradictions with the repository's documents | `L2` |
+| [spray-headers-by-product.md](spray-headers-by-product.md) (2026-12-06) | Work-roll spray headers for the mills that roll each of the 27 catalogue products: where finely spaced nozzles sit, rows per roll, entry or exit side, angles and flows as far as published, which nozzles switch as one zone; the 35 mm spacing question (not found); a typical default header per mill class and what the tool cannot enter yet | `SH-` (reuses `SN`) |
+| [literature-reread-steps.md](literature-reread-steps.md) (2026-12-06) | Five sources re-read before engine packages use their numbers (SPEC29, N.R1, N.R2, N.R3, N.R6, N.R8; N.R7 tried): the published stack law for wound foil digitised by script from its figure (usable within 0.4 to 3.8 MPa near 13 µm); a published foil-mill set-up force model whose leading coefficient is printed two ways and cannot be settled from the paper; four minimum-thickness papers, none of which gives a basis for a single-sheet roll gap between 8 and 6 µm; the spray coefficient band, whose basis is a mean over about 0.9 m of roll surface, not the wetted patch; and the pinhole particle sizes, where an earlier "55 to 83 µm" range was a misreading of one 55 × 83 µm inclusion. The digitised points and the recomputation scripts are in `docs/dev/gap-implementation/prototypes/literature-reread/`. |
+| [beyond-band-diagnosis.md](beyond-band-diagnosis.md) (2026-12-06) | What the tool could add now that it is more than a band app, foil mill first: synthetic fault scenarios and data in three tiers (faults the engine already models, with the injectable inputs, a generator design and what a set can and cannot teach; defects with a published mechanism but a missing plant input: breaks, pinholes, edge cracks, lubrication marks, coil slip and collapse, wrinkles, oil stains; classes with no mechanism), new jobs (what can my mill make, two set-ups side by side, a training view, the coil after the mill), options for the front page and a rename, a short verdict on the tandem mill, a ranked build list, and where it revises `what-else-to-simulate.md` | `BB-` |
+| [idealisations-against-real-mills.md](idealisations-against-real-mills.md) (2026-12-07) | Where the engine takes the machine as regular, symmetric, perfect, new or steady and a real foil mill is not, part by part (rolls, stand, actuators, coolant, incoming strip, reels, drives, measuring devices, control loops, the operation, the surroundings): 42 idealisations with the code evidence, whether an input exists, what published sources say, the size from 22 small engine runs or arithmetic, the fix class and what the plant must supply; a ranked list of 15 for a foil mill; what is already built away; which 13 the limitations register does not list; two plain defects seen in the code; check scripts under `docs/dev/gap-implementation/prototypes/idealisations-audit/` | `ID-` |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.
@@ -226,3 +235,34 @@ Tags of [phase1-equations.md](phase1-equations.md), from its own list (never upg
 - **Disagreements between the gap reports** (the size of the elastic strip zones at foil gauge,
   the share of load carried outside the strip in a closed gap, which gap best explains "worse at
   thin gauge") are listed in the merged gap study and were not resolved.
+
+Found by the second literature pass ([literature-second-pass.md](literature-second-pass.md), its
+last table) and the two thin-foil notes ([thin-foil-4-to-8-micron.md](thin-foil-4-to-8-micron.md)
+Part 6, [thin-foil-lowest-gauge.md](thin-foil-lowest-gauge.md) Part 7), corrected in the
+maintained documents by SPEC29 package 1 (the notes themselves are not edited):
+
+- **Stack law of wound foil "not published"**: one measured law for 13 µm 8079 foil, oily, given
+  as figures [L2-OND20 FT, read by eye]; register `L-COIL-09`, gap study section 11 row G9.
+- **Foil-mill heat partition "abstract only"**: read in full through a text copy, with its pass
+  data and a closed-zone strip temperature of 7 to 10 K [L2-YIN03 FT]; register `L-HEAT-02`
+  and `L-DATA-07`, gap study section 7.2, section 10 and appendix A.1.
+- **Rate sensitivity "measured five decades below rolling rates"**: true of TM-LB1; two more
+  sources disagree with it [L2-TAN09 FT by figure, L2-WAN97 FT]; register `L-MAT-01`, gap study
+  section 11 row B1.
+- **"No hardening curve of foil alloys to large strain"**: one printed table for 1xxx battery
+  foil to strain 5.7 [L2-FAN22 FT]; register `L-MAT-04`, gap study section 11 row B2.
+- **"No measured spray coefficient for kerosene"**: still none published; a 1985 measurement is
+  known from a reference list [TR-COL89 EX]; register part 4 (spray coefficient row) and
+  `L-HEAT-02`, guide 7.1.
+- **"No pinching model for cold strip or foil was found"**: not found for foil; two steel leads
+  not read (N.R5 of SPEC29); gap study section 11 row TR-TAIL.
+- **"No nip film formula in the reports"**: three open web-handling papers not read (N.R4 of
+  SPEC29); gap study section 11 row G10.
+- **The 0.9 to 2.3 kN/mm credibility range** (qualified, not contradicted): it depends on roll and
+  gauge [L2-EP152 FT, L2-YIN03 FT]; register `L-BITE-14`.
+- **Foil forward slip "generally 10 to 15 %"** (qualified, not settled): 6.0 to 6.9 % on one
+  reading of L2-YIN03's speeds [derived]; gap study section 6 row X34.
+- **"The foil model accepts an exit gauge down to 8 µm"**: the 8 µm is a guard on the strip in
+  the roll gap, which a 2 × 4.0 µm pack meets; at the demo friction the default foil model's
+  solved range ends near 11 µm [TF Part 2.2, run]; register `L-BITE-12`, `L-BITE-13`, guide 3.3
+  and 10.1.

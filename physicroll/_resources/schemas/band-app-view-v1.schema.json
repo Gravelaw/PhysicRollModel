@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-view-v1.schema.json",
+  "title": "Band app set-up view of a run (POST /api/runs/<id>/view)",
+  "description": "The answer to choosing how a set-up result is shown (SPEC28 package 9, A4), sent with the body {\"setup_view\": \"pass\" | \"route\" | \"both\"}: ok with the run id and the view kept as view_pref in the run's meta.json (any status of the run; no engine run; the case, the result and the report do not change), or a refusal with a plain message: 400 for another value or another key, 404 for an id that is not a run, 409 for a run of the cause-finding path, 403 for a wrong host, origin or token. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run.",
+  "x-schema-revision": 1,
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "id",
+        "view_pref"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "view_pref": {
+          "enum": [
+            "pass",
+            "route",
+            "both"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "question": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "code": {
+              "enum": [
+                "token"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

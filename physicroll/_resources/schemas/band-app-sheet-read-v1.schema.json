@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-sheet-read-v1.schema.json",
+  "title": "Band app read a data sheet (POST /api/sheet/read)",
+  "description": "The answer to reading a filled data sheet (SPEC28 package 7b, POST /api/sheet/read): the review of every value read, each with its status and reason in plain words (accepted; needs a look: out of range, not understood, unit does not match; not used: not asked with your other answers, unknown id, not for this way in); empty values are counted. Nothing is applied by this call: the page applies the accepted values after the person presses Apply. A refusal: 400 (not a data sheet, another format, a refused file, a bad request), 413 (too large), 403 (wrong host, origin or token). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the items.",
+  "x-schema-revision": 1,
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "form",
+        "sheet",
+        "made_for",
+        "case_name",
+        "counts",
+        "accepted",
+        "look",
+        "unused"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "form": {
+          "enum": [
+            "xlsx",
+            "json"
+          ]
+        },
+        "sheet": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "format",
+            "tool_version",
+            "made",
+            "way_in",
+            "preset",
+            "product"
+          ],
+          "properties": {
+            "format": {
+              "type": "string"
+            },
+            "tool_version": {
+              "type": "string"
+            },
+            "made": {
+              "type": "string"
+            },
+            "way_in": {
+              "type": "string"
+            },
+            "preset": {
+              "type": "string"
+            },
+            "product": {
+              "type": "string"
+            }
+          }
+        },
+        "made_for": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "case_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "read",
+            "accepted",
+            "look",
+            "unused",
+            "empty"
+          ],
+          "properties": {
+            "read": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "accepted": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "look": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unused": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "empty": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "accepted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id",
+              "question",
+              "value_text",
+              "status",
+              "status_words",
+              "value",
+              "origin"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "value_text": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "accepted",
+                  "out_of_range",
+                  "not_understood",
+                  "unit",
+                  "hidden",
+                  "unknown_id",
+                  "not_for_way"
+                ]
+              },
+              "status_words": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "goto": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "measured",
+                  "estimated",
+                  null
+                ]
+              }
+            }
+          }
+        },
+        "look": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id",
+              "question",
+              "value_text",
+              "status",
+              "status_words",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "value_text": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "accepted",
+                  "out_of_range",
+                  "not_understood",
+                  "unit",
+                  "hidden",
+                  "unknown_id",
+                  "not_for_way"
+                ]
+              },
+              "status_words": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "goto": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "measured",
+                  "estimated",
+                  null
+                ]
+              }
+            }
+          }
+        },
+        "unused": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id",
+              "question",
+              "value_text",
+              "status",
+              "status_words",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "value_text": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "accepted",
+                  "out_of_range",
+                  "not_understood",
+                  "unit",
+                  "hidden",
+                  "unknown_id",
+                  "not_for_way"
+                ]
+              },
+              "status_words": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "goto": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "measured",
+                  "estimated",
+                  null
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "question": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "code": {
+              "enum": [
+                "token"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

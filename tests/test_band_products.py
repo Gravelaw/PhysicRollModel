@@ -52,15 +52,19 @@ class IntegrityTests(unittest.TestCase):
             'container_foil_wrinkle_wall', 'container_foil_smooth_wall',
             'container_foil_retortable', 'brazed_fin_stock', 'brazing_sheet_tube',
             'hvac_fin_stock', 'litho_sheet', 'can_body_stock', 'can_end_stock', 'closure_sheet',
-            'transformer_strip'})
+            'transformer_strip',
+            # SPEC29 package 8: two vendor-level products, appended at the end
+            'plain_capacitor_foil', 'aseptic_carton_foil'})
+        self.assertEqual(ids[-2:], ('plain_capacitor_foil', 'aseptic_carton_foil'))
         self.assertEqual(len(set(sources())), len(sources()))
 
     def test_sources_have_urls_and_valid_status(self):
         for sid, s in sources().items():
             self.assertEqual(sid, s.id)
-            # TM-: SPEC17; PQF-, PQS-, P4-, TM-LC: the product-requirements reports (SPEC24)
+            # TM-: SPEC17; PQF-, PQS-, P4-, TM-LC: the product-requirements reports (SPEC24);
+            # LG-, TF-: the two thin-foil notes (SPEC29 package 8)
             self.assertRegex(sid, r'^((BF|PK|HX)-S\d+b?|BG-G\d+|PT-T\d+|TM-L[BC]\d+|'
-                                  r'PQ[FS]-[A-Z0-9]+|P4-[A-Z0-9]+)$')
+                                  r'PQ[FS]-[A-Z0-9]+|P4-[A-Z0-9]+|(LG|TF)-[A-Z0-9]+)$')
             self.assertTrue(s.urls)
             for u in s.urls:
                 self.assertRegex(u, r'^https?://\S+$')
@@ -119,7 +123,7 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(d['schema'], 'physicroll.band_products.v1')
         self.assertEqual(d['status'], 'LITERATURE_SURVEY_UNVALIDATED')
         self.assertTrue(d['limitations'])
-        self.assertEqual(d['counts']['products'], 27)
+        self.assertEqual(d['counts']['products'], 29)     # 27 + 2 (SPEC29 package 8)
         self.assertEqual(d['battery_grades']['status'],
                          'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT')
         self.assertEqual(d['counts']['sources'], len(sources()))
@@ -464,7 +468,7 @@ class DocumentTests(unittest.TestCase):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(bp.main(['--list']), 0)
-        self.assertEqual(len(buf.getvalue().strip().splitlines()), 27)
+        self.assertEqual(len(buf.getvalue().strip().splitlines()), 29)   # SPEC29 package 8
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(bp.main(['--grades', 'battery_collector_foil', '--gauge-um', '18']),

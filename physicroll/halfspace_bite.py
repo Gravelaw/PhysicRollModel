@@ -3,8 +3,14 @@
 Status: ``UNVALIDATED_REDUCED_HALF_SPACE_FOIL_BITE``. A REDUCED form of the foil-rolling model
 of Fleck, Johnson, Mear & Zhang (1992) [E1 FT; transcribed in
 docs/research/band-screening-2026-11/phase1-equations.md, sections 1.2-1.8, equation numbers
-below are E1's]. Opt-in: nothing in ``diagnose()`` calls this module (SPEC18 package 2). It
-lives beside the mattress bite (``foil_bite.py``) and takes its cold start from it.
+below are E1's]. Opt-in when it was added (SPEC18 package 2). ``diagnose()`` now calls it
+through ``band_diagnosis._BiteCache``: for every pass with ``model_options.bite_model``
+'half_space', when the sheet model refuses a pass with 'auto_half_space', and, since SPEC29
+package 11, with 'auto' as the fallback for a strip exit below 12 um that both the sheet model
+and the mattress model refuse (``thin_gauge.THIN_FALLBACK_BELOW_M``; flag
+``THIN_PASS_SECOND_FOIL_MODEL_FALLBACK``, register L-THIN-03). The set-up check reaches it
+through ``diagnose()``. It lives beside the mattress bite (``foil_bite.py``) and takes its cold
+start from it.
 Software-verified for internal consistency only (Hertz line contact, Winkler limit, work
 identity, grid behaviour); no plant validation is claimed.
 
@@ -182,6 +188,52 @@ _SELECTION_MAXIT = 60                   # rules 3 to 5 (rule 3: brief; 4, 5: pro
 _WARM_MAXIT = 25
 _FRICTION_MAXIT = 25
 _FD_STEP = 1e-7
+# What the engine takes from this model (band_diagnosis._BiteCache, band_process.pass_heating).
+# The solve stops at _NEWTON_TOL and _CHORD_TOL, so two C libraries whose math.log differs by one
+# unit in the last place give nominal values that agree to about 2e-11 and sensitivities (central
+# differences of iterated solves) that agree to about 1e-8 [D, measured on the two battery-foil
+# cells of the product survey; a Windows run differed from a Linux run by 2.5e-11 in the force].
+# Digits beyond that are noise of the iteration, not of the model, and a stored result must not
+# depend on the machine that made it: the engine takes the nominal values at 8 significant
+# digits and the sensitivities at 5. The solver's own callers (benchmarks) get the full values.
+ENGINE_NOMINAL_DIGITS = 8
+ENGINE_SENSITIVITY_DIGITS = 5
+_ENGINE_NOMINAL = ('separating_force_n', 'forward_slip_fraction', 'contact_length_m',
+                   'contact_radius_ratio', 'torque_per_work_roll_nm',
+                   'slip_dissipation_both_interfaces_over_roll_speed_n')
+
+
+def to_digits(x, digits):
+    """``x`` at ``digits`` significant digits (a float that is finite and not zero; else as is)."""
+    if isinstance(x, bool) or not isinstance(x, float) or x == 0.0 or not math.isfinite(x):
+        return x
+    return float(f'{x:.{digits - 1}e}')
+
+
+def engine_nominal(x):
+    """A nominal value of a solve as the engine takes it (ENGINE_NOMINAL_DIGITS)."""
+    return to_digits(x, ENGINE_NOMINAL_DIGITS)
+
+
+def engine_values(response, state):
+    """The response and state of ``derive_bite_response_half_space`` as the engine takes them:
+    nominal values at ENGINE_NOMINAL_DIGITS, sensitivities at ENGINE_SENSITIVITY_DIGITS. The
+    entered gauges, the solution (warm starts) and ``state['result']`` are not touched."""
+    from dataclasses import fields, replace
+    new = {}
+    for f in fields(response):
+        v = getattr(response, f.name)
+        if f.name in ('entry_thickness_m', 'exit_thickness_m') or not isinstance(v, float):
+            continue
+        new[f.name] = to_digits(v, ENGINE_NOMINAL_DIGITS if f.name in _ENGINE_NOMINAL
+                                else ENGINE_SENSITIVITY_DIGITS)
+    response = replace(response, **new)
+    response.validate()
+    state = dict(state)
+    state['extra'] = {k: to_digits(v, ENGINE_NOMINAL_DIGITS if k in _ENGINE_NOMINAL
+                                   else ENGINE_SENSITIVITY_DIGITS)
+                      for k, v in state['extra'].items()}
+    return response, state
 _MIN_GAP = 1e-9
 _TOL_DH = 1e-7                          # thickening tolerance per element (scaled by h1)
 _SHEAR_TOL = 1e-6                       # eq. (16) shear ratio above 1 + this: inadmissible
@@ -276,6 +328,16 @@ class HalfSpaceBiteError(ValueError):
 # ------------------------------------------------------------------ influence coefficients
 
 
+
+def _sum(values):
+    """Left-to-right float sum, the same on every Python version (SPEC29 package 11: the
+    builtin ``sum`` of floats compensates since Python 3.12, which made a half-space solution
+    differ between 3.10 and 3.12 in its last digits)."""
+    total = 0.0
+    for v in values:
+        total += v
+    return total
+
 def _g(t):
     return 0.0 if t == 0.0 else t * t * (0.5 * math.log(abs(t)) - 0.75)
 
@@ -343,12 +405,12 @@ def hertz_self_check(elements=80) -> dict:
     xs = [-a + 2 * a * i / n for i in range(n + 1)]
     p = [p0 * math.sqrt(max(0.0, 1 - (v / a) ** 2)) for v in xs]
     mat = influence_matrix(xs)
-    u = [-(2 / (math.pi * e_star)) * sum(m * q for m, q in zip(row, p[1:n])) for row in mat]
+    u = [-(2 / (math.pi * e_star)) * _sum(m * q for m, q in zip(row, p[1:n])) for row in mat]
     mid = n // 2
     depth = a * a / (2 * radius)
     err = [abs((u[mid] - u[j]) - xs[j] ** 2 / (2 * radius)) / depth for j in range(n + 1)]
     inner = [e for e, v in zip(err, xs) if abs(v) <= 0.8 * a + 1e-15]
-    load = sum(0.5 * (p[k] + p[k + 1]) * (xs[k + 1] - xs[k]) for k in range(n))
+    load = _sum(0.5 * (p[k] + p[k + 1]) * (xs[k + 1] - xs[k]) for k in range(n))
     return {'elements': n, 'max_error_over_depth_all_nodes': max(err),
             'max_error_over_depth_inner_nodes': max(inner),
             'trapezoid_load_error_relative': load / (math.pi * a * p0 / 2) - 1,
@@ -520,7 +582,7 @@ class _Problem:
                 mat[j][j - 1] += w
         pin = p[1:n]
         a1 = self.a1
-        h = [g0 + a1 * x[j] * x[j] + sum(m * q for m, q in zip(mat[j], pin))
+        h = [g0 + a1 * x[j] * x[j] + _sum(m * q for m, q in zip(mat[j], pin))
              for j in range(n + 1)]
         return p, bnd, g0, hn, x, h, mat
 
@@ -579,7 +641,7 @@ class _Problem:
                 # benchmark mode: analytic slope of the gap at the node (strip rigid, cs = 0)
                 # dH/dX = 2*a1*X_j - a2*Sum_k (dI_jk/dX_j)*P_k
                 srow = [-self.a2 * v for v in _slope_rows([x[j]], x)[0]]
-                res.append(2 * self.a1 * x[j] + sum(m * q for m, q in zip(srow, p[1:n])))
+                res.append(2 * self.a1 * x[j] + _sum(m * q for m, q in zip(srow, p[1:n])))
                 if want_jac:
                     r = [0.0] * nu
                     r[:n - 1] = srow
@@ -600,7 +662,7 @@ class _Problem:
                 rows.append(r)
 
         def yield_row(j, lo, hi, tension, h_side):
-            integ = sum(0.5 * (p[i] + p[i + 1]) * (x[i + 1] - x[i]) for i in range(lo, hi))
+            integ = _sum(0.5 * (p[i] + p[i + 1]) * (x[i + 1] - x[i]) for i in range(lo, hi))
             ce = 2 * mu * self.L / h_side
             res.append(p[j] + tension / self.k - ce * integ - 1.0)
             if want_jac:
@@ -795,7 +857,7 @@ class HalfSpaceSolution:
     def force_per_width_n_m(self):
         p, bnd, g0, hn, x, h, _ = self.problem.fields(self.unknowns)
         pr = self.problem
-        return pr.k * pr.L * sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j])
+        return pr.k * pr.L * _sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j])
                                  for j in range(pr.n))
 
     def measures(self):
@@ -1247,7 +1309,7 @@ def _power_terms(pr, u):
             hm = 0.5 * (h[j] + h[j + 1])
             trac += side * t * dx
             terms['A' if j < i2 else ('E' if j < ie else 'F')] += side * t * dx * (1 - hn / hm)
-    slip = sum(terms.values())
+    slip = _sum(terms.values())
     plastic = hn * h1 * k * math.log(h0 / h1)
     tension = hn * h1 * (pr.tf - pr.tb)
     scale = max(abs(2 * trac), plastic, abs(2 * slip), abs(tension), 1e-300)
@@ -1270,7 +1332,7 @@ def _result(pr, u, width, inputs, record, sel, counter):
     xs = [v * L for v in x]
     ps = [v * k for v in p]
     hs = [v * h1 for v in h]
-    force = sum(0.5 * (ps[j] + ps[j + 1]) * (xs[j + 1] - xs[j]) for j in range(n))
+    force = _sum(0.5 * (ps[j] + ps[j + 1]) * (xs[j + 1] - xs[j]) for j in range(n))
     pw = _power_terms(pr, u)
     trac, slip, slip_b, cap_active = pw['traction'], pw['slip'], pw['creep'], pw['cap_active']
     plastic, tension, work_rel = pw['plastic'], pw['tension'], pw['work_residual_relative']
@@ -1304,7 +1366,7 @@ def _result(pr, u, width, inputs, record, sel, counter):
              'HALF_SPACE_REGIME_FOIL' if pr.flat else 'HALF_SPACE_REGIME_CONVENTIONAL']
     flags += record['flags']
     rule = record['rule']
-    force_here = k * L * sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
+    force_here = k * L * _sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
     others = [c for c in sel.candidates if c['force_per_width_n_m'] is not None and
               not c['outcome'].startswith('accepted')]
     nearest = None
@@ -1501,7 +1563,7 @@ def _printed_end_condition_family(entry_thickness_m, exit_thickness_m, width_m,
         p, bnd, g0, hn, x, h, _ = pr.fields(u)
         n = pr.n
         i1, i2, i3, ie, i4 = pr.idx[1:6]
-        force = k * pr.L * sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
+        force = k * pr.L * _sum(0.5 * (p[j] + p[j + 1]) * (x[j + 1] - x[j]) for j in range(n))
         jmax = max(range(n + 1), key=lambda j: p[j])
         fbn = pr.full_bounds(bnd)
         thick = max([h[j + 1] - h[j] for j in range(i1, i2)] +

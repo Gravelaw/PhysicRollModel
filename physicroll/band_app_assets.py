@@ -14,10 +14,12 @@ PAGE_TEMPLATE = """<!doctype html>
 <meta name="band-app-token" content="{token}">
 <title>Band screening</title>
 <link rel="stylesheet" href="/app.css">
+<script src="/vendor/echarts.min.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
-<main id="app"><p>Loading the band screening tool.</p></main>
+<a class="skip" href="#app">Skip to the content</a>
+<main id="app" tabindex="-1"><p>Loading the band screening tool.</p></main>
 <noscript><p>This page needs JavaScript (it runs only on this computer).</p></noscript>
 </body>
 </html>
@@ -263,10 +265,6 @@ padding:.6rem .8rem;margin-top:.8rem}
 .stepper button{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:5px;background:var(--card)}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .compare>div{min-width:0}
-.multiples{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.multiples figure{margin:0;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--paper)}
-.multiples figcaption{font-size:.88rem;font-weight:600}
-.multiples svg{width:100%;height:auto;display:block}
 .fig svg{width:100%;height:auto;display:block}
 .flags{list-style:none;padding:0}
 .flags li{border-top:1px solid var(--line);padding:.5rem 0}
@@ -365,7 +363,6 @@ svg .spray{opacity:.11}
 .zones line{stroke:var(--blue);stroke-width:1.2;stroke-dasharray:3 3}
 .warnline{border-left:4px solid var(--amber);padding:.3rem .6rem;margin:.5rem 0}
 @media print{#shapemeter{display:none!important}.smprint{--blue:#000;--orange:#666;--orange-text:#000;--purple:#333}.stripcard{display:flow-root}.smprint{display:block!important;float:right;width:44%;margin:0 0 2px 8px}.smprint-h,.smprint-w{font-size:7.5pt;margin:0;line-height:1.25}.smprint svg{width:100%;height:auto}}
-
 /* add-on area of step 3: one line per group, filled state, clear in one action */
 .addons{border:1px solid var(--line);border-radius:8px;margin:1rem 0;padding:.2rem .8rem;background:var(--card)}
 .addons>summary{cursor:pointer;padding:.6rem 0;font-weight:700}
@@ -385,11 +382,9 @@ svg .spray{opacity:.11}
    and ranges are neutral; the legend draws each mark with the chart's own drawing */
 .interval{stroke-width:2.5}
 .ref{stroke:var(--soft);stroke-width:1.6;stroke-dasharray:5 4;fill:none}
-.ref-area{fill:var(--soft);opacity:.2}
-svg .ref-label{fill:var(--soft)}
 svg .axis-title{fill:var(--ink)}
 .grid{stroke:var(--line);stroke-width:.6;opacity:.6}
-.hbar{fill:var(--blue)}.hbar.low{fill:var(--orange)}.fig text.inbar{fill:var(--paper)}
+.hbar{fill:var(--blue)}.hbar.low{fill:var(--orange)}
 .addon-group>details>summary{list-style:none}.addon-group>details>summary::-webkit-details-marker{display:none}
 .addon-group>details>summary::before{content:'▸';display:inline-block;width:1em;color:var(--soft-text,var(--ink))}
 .addon-group>details[open]>summary::before{content:'▾'}
@@ -407,11 +402,9 @@ svg .axis-title{fill:var(--ink)}
 .addon-section>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .addon-section>.card.addon{box-shadow:none;margin:.8rem 0 0}
 .valve-bracket{fill:none;stroke:var(--soft);stroke-width:1.4}
-.valve-change{stroke:var(--ink);stroke-width:1;opacity:.55}
 .headline .addon-index{margin:.6rem 0 0}
 .addon-index .ai-row{margin:0}
 @media print{.lpprint{display:block!important;clear:both;margin-top:4px}.lpprint svg{width:60%;height:auto}}
-.valve-outline{fill:none;stroke:var(--blue);stroke-opacity:.35;stroke-width:.5}
 @media print{.checklist .row{display:flex;flex-wrap:wrap;justify-content:space-between}}
 /* SPEC23 package 11: the mill data sheet grid, the spray rows and the roll outline */
 .rowband{fill:var(--line);opacity:.18}
@@ -591,18 +584,7 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .actab th,.actab td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
 .actab th{font-size:.78rem;color:var(--soft);font-weight:600}
 .acch{margin:1.1rem 0 .3rem}
-.acfig{margin:.3rem 0 .8rem}.acs{width:100%;height:auto;display:block;max-width:1000px}
-.acpair{display:flex;flex-wrap:wrap;gap:.4rem 16px;max-width:1000px}.acpair .acs{flex:1 1 300px;min-width:0;width:auto;max-width:none}
-.acs text{fill:var(--ink);font-size:12px}.acs .actk{fill:var(--soft);font-size:12px}.acs .acat{font-size:12px}
-.acs .acttl{font-weight:700;font-size:13px}.acs .acph{fill:var(--soft);font-size:12px}.acs .aclab{font-size:12px;font-weight:600}
-.acs .acfr{fill:none;stroke:var(--line)}.acs .acgl{stroke:var(--line);stroke-opacity:.6}.acs .acax{stroke:var(--soft)}
-.acs .acpb{stroke:var(--soft);stroke-dasharray:3 3;stroke-opacity:.7}
-.acs .acmag{fill:var(--cl-bg);stroke:var(--cl);stroke-width:.8}
-.acs .acrg{stroke:var(--ink);stroke-width:1.4;stroke-dasharray:8 3}.acs .acrgt{fill:var(--ink);font-weight:600}
-.acs .actol{stroke:var(--out);stroke-width:1.6;stroke-dasharray:8 3}.acs .actolt{fill:var(--out);font-weight:600}
-.acs .acpt{cursor:pointer;outline:none}.acs .acpt:focus{stroke:var(--ink);stroke-width:2}
-.ackey{list-style:none;padding:0;margin:.1rem 0 .3rem;font-size:.82rem;color:var(--soft)}.ackey li{margin:.1rem 0}
-.ackey svg{vertical-align:middle;margin-right:.45rem}
+.acfig{margin:.3rem 0 .8rem}
 .acnot{font-size:.92rem;border-left:3px dashed var(--line);padding:.1rem .6rem}
 .oos{border:1px dashed var(--line);border-radius:6px;padding:.2rem .8rem;margin:.8rem 0 0}.oos p{margin:.3rem 0}
 @media (max-width:860px){
@@ -612,7 +594,6 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .actab tr{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;margin:.4rem 0;background:var(--card)}
 .actab td{border:0;padding:.1rem 0}
 .actab td::before{content:attr(data-label);display:block;font-size:.74rem;color:var(--soft);line-height:1.2}
-.acpair .acs{max-width:none}
 }
 .actd{margin:.2rem 0}.actd>summary{font-size:.84rem;color:var(--blue);cursor:pointer}
 /* SPEC26 package 3: the route with roll forces. The field labels carry the first sentence of
@@ -772,9 +753,6 @@ svg .band.moving{stroke:var(--orange);stroke-width:4;stroke-dasharray:5 3;opacit
 .routeedit th,.routeedit td{padding:0}
 .routeedit td.lact{grid-column:auto}
 }
-
-/* interface review package 5: chart text 12 px or more on screen */
-svg .onbar{fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
 svg .colkey{fill:var(--ink)}
 /* B4: "How far each setting can go", one block per row, the bar across the block */
 .wsets{grid-template-columns:minmax(0,1fr)}
@@ -835,7 +813,6 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
 .badge.fromprod{color:var(--blue-text);border:1px solid currentColor;border-radius:999px;padding:0 .45rem;font-size:.8rem;font-weight:600}
 .k-no_model{color:var(--na);background:var(--panel);border-style:dashed}
 .recipe .rcsent{font-weight:600;margin:.5rem 0}
-.acs .rcbind{fill:var(--soft);font-size:11px}
 .rcbinds{margin:.2rem 0 .6rem;padding-left:1.2rem}.rcbinds li{margin:.15rem 0}
 .rcdet{margin:.2rem 0}
 .rcstates>summary{font-weight:600}
@@ -860,6 +837,276 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
 .rcl{display:block}
 .rcall li{margin:.2rem 0;overflow-wrap:anywhere}
 @media (max-width:860px){.rcmat{display:none}.rcblocks{display:block}}
+/* SPEC28 package 4: the connection bar, the line of the waiting view, deleting a run */
+.connbar{position:sticky;top:0;z-index:25;background:var(--cl-bg);color:var(--ink);border-bottom:2px solid var(--amber);padding:.5rem 16px}
+.connbar[hidden]{display:none}
+.connbar p{margin:0 auto;max-width:1180px;display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem}
+.connbar .small{color:var(--soft)}
+.connline{margin:.2rem 0 .7rem;padding:.4rem .7rem;border-left:5px solid var(--amber);background:var(--cl-bg)}
+.connline strong{font-weight:700}
+.connline[hidden]{display:none}
+.connline .small{font-weight:400;color:var(--soft)}
+.prevbtn .runmark.off{color:var(--cl);background:var(--cl-bg)}
+.drawer .runrow{display:flex;align-items:flex-start;gap:.4rem}
+.drawer .runrow .runitem{flex:1 1 auto;min-width:0}
+.btn.rundel{flex:none;min-height:36px;padding:.3rem .6rem;font-size:.9rem;color:var(--red)}
+.btn.danger{background:var(--red);border-color:var(--red);color:var(--card);font-weight:700}
+.delask{margin:.4rem 0 .2rem;padding:.6rem .8rem;border:1px solid var(--line);border-top:4px solid var(--red);border-radius:8px;background:var(--card)}
+.delask p{margin:0 0 .6rem;font-weight:600}
+.delask p.err{color:var(--red);font-weight:400}
+.delask .askbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+#delslot .delask{max-width:560px;margin-top:.8rem}
+.deldone{margin:.2rem 0 .6rem;padding:.4rem .7rem;border-left:5px solid var(--ok);background:var(--ok-bg)}
+.deldone:focus{outline:none}.deldone:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.runsbad{margin:.6rem 0;padding:.6rem .8rem;border:1px solid var(--red);border-radius:8px}
+.runsbad p{margin:0 0 .5rem}
+.runcount{margin:.2rem 0 .4rem}
+@media (max-width:860px){.connbar{padding:.45rem 12px}
+.connbar .btn.primary,.delask .btn,.banner .takeaway .btn.primary{min-height:44px}
+.btn.rundel{min-height:40px}}
+@media print{.connbar,.connline{display:none!important}}
+/* SPEC28 package 5: the skip link, the error bar, a part that could not be drawn, "Previous
+   runs" as a modal dialog, and tap targets of at least 32 px on a phone or a touch screen */
+.skip{position:absolute;left:8px;top:-80px;z-index:60;background:var(--card);color:var(--blue);padding:.6rem 1rem;
+border:2px solid var(--focus);border-radius:6px;font-weight:700;text-decoration:underline}
+.skip:focus{top:8px}
+/* on a wide screen the link sits in the empty middle of the top bar, over no text */
+@media (min-width:1000px){.skip{left:50%;transform:translateX(-50%)}}
+#app:focus{outline:none}
+.errbar{position:sticky;top:0;z-index:26;background:var(--card);color:var(--ink);border-bottom:3px solid var(--red);border-top:3px solid var(--red);padding:.5rem 16px}
+.errbar p{margin:0 auto;max-width:1180px;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem}
+body.has-errbar .resbar{top:var(--errbar-h,0)}
+.partfail{border-left:5px solid var(--amber)}
+.partfail p{margin:0}
+.addon-section>summary .s-fail{grid-column:2;display:block;font-size:.875rem;font-weight:600;color:var(--orange-text)}
+dialog.drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:none;max-width:none;width:min(440px,100%);
+color:var(--ink);border:0;border-left:2px solid var(--ink)}
+dialog.drawer::backdrop{background:rgba(0,0,0,.35)}
+@media (max-width:600px){dialog.drawer{width:100%;border-left:0;box-shadow:none}}
+@media print{.errbar,.skip{display:none!important}}
+@media (max-width:600px),(pointer:coarse){
+button,.btn,.btn.link,[role=tab],.rb-chip{min-height:32px;min-width:32px}
+.btn.link{display:inline-flex;align-items:center;justify-content:center}
+.btn.primary{min-height:44px}
+details>summary{min-height:32px;padding-top:5px;padding-bottom:5px}
+.srow .s2.mark{display:flex;align-items:center;min-height:32px}
+.rcv.mark{display:inline-block;padding:5px 0}
+.term.mark,.flabt.mark{padding:8px 8px;margin:0 -8px}
+details.inline>summary{padding-top:8px;padding-bottom:8px}
+.addon-index a,.endsref a{padding:8px 0}
+.takeaway,.askbtns,.pbtns{gap:.6rem}
+}
+/* SPEC28 package 7: the installed program. "Quit the app" is a quiet button at the end of the
+   top bar; the version is a small line at the foot of every screen; the two folder buttons of
+   "Previous runs" are small; the stopped page is one calm card */
+.topbar .quitbtn{background:none;border-color:transparent;color:var(--soft)}
+.topbar .quitbtn:hover{border-color:var(--line);color:var(--ink)}
+.appfoot{max-width:1180px;margin:0 auto;padding:4px 16px 18px;color:var(--soft);font-size:.78rem;text-align:center}
+.drawer .folders{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .7rem}
+.btn.small{min-height:34px;padding:.2rem .6rem;font-size:.85rem}
+.stopped{max-width:640px;margin:2rem auto 0;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--card)}
+.stopped h2{margin-top:0}
+@media print{.appfoot{padding:0}}
+/* SPEC28 package 7b: a data sheet for the shopfloor (two quiet links, two dialogs, one note) */
+.sheetline{display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;margin:-.2rem 0 .8rem}
+.sheetline .sl-links{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 .4rem}
+.sheetline .btn.link{min-height:36px;padding:.2rem .1rem}
+.sheetline .sl-dot{color:var(--soft)}
+dialog.ask.sheetdlg{max-width:min(560px,calc(100% - 24px));max-height:calc(100vh - 32px);overflow:auto;border-top-color:var(--blue)}
+dialog.sheetdlg h2{font-size:1.1rem;margin:0 0 .5rem}
+dialog.sheetdlg p{font-weight:400;margin:0 0 .6rem}
+dialog.sheetdlg p.sd-counts,dialog.sheetdlg p.sd-replace{font-weight:600}
+dialog.sheetdlg .sd-warn{border-left:4px solid var(--amber);padding:.3rem .6rem;background:var(--panel);border-radius:4px}
+dialog.sheetdlg fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 .7rem;padding:.4rem .7rem .5rem}
+dialog.sheetdlg legend{font-weight:700;padding:0 .3rem}
+dialog.sheetdlg legend .btn.link{font-weight:400;margin-left:.5rem;min-height:32px}
+dialog.sheetdlg fieldset ul{list-style:none;margin:0;padding:0;columns:2 15rem;column-gap:1rem}
+dialog.sheetdlg fieldset li{break-inside:avoid}
+dialog.sheetdlg .chk{display:flex;align-items:flex-start;gap:.45rem;min-height:34px;padding:.2rem 0;cursor:pointer}
+dialog.sheetdlg .chk input{margin-top:.25rem;flex:none;width:1.05rem;height:1.05rem}
+dialog.sheetdlg .sg-forms .chk{flex-wrap:wrap}
+dialog.sheetdlg .sg-forms .chk .small{flex-basis:100%;margin-left:1.5rem;margin-top:-.2rem}
+dialog.sheetdlg .err:empty{display:none}
+.sd-list{margin:0 0 .6rem;border:1px solid var(--line);border-radius:6px;padding:.2rem .6rem}
+.sd-list>summary{cursor:pointer;font-weight:700;min-height:36px;padding:.4rem 0}
+.sd-list ul{margin:.1rem 0 .4rem;padding-left:1.1rem}
+.sd-list li{margin:.25rem 0}
+.sd-list .sv{font-variant-numeric:tabular-nums;background:var(--panel);border-radius:3px;padding:0 .3rem}
+.sd-look{border-left:4px solid var(--amber)}
+.sd-list .sst{font-weight:600}
+.sd-list .badge{font-weight:600}.sd-list .badge.sm-measured{color:var(--green)}.sd-list .badge.sm-estimated{color:var(--amber)}
+.sheetnote{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.5rem .8rem;margin:0 0 1rem;background:var(--panel)}
+.sheetnote p{margin:0 0 .3rem}.sheetnote ul{margin:.2rem 0 .3rem;padding-left:1.1rem}
+.sheetnote li{margin:.2rem 0}.sheetnote .sq{font-weight:600}.sheetnote .btn.link{min-height:32px}
+@media (max-width:600px){.sheetline .btn.link{min-height:40px}dialog.ask.sheetdlg{padding:.8rem .8rem}
+dialog.sheetdlg .askbtns .btn{flex:1 1 auto;min-height:44px}.sheetnote .btn.link{min-height:40px}}
+@media print{.sheetnote{display:none}}
+/* SPEC28 package 9: interactive tables. The controls are quiet: one small fold "Table tools"
+   above a table, closed by default; a line says what a control changed while one is in force.
+   Chips are buttons with a word (aria-pressed), never an icon alone */
+.ttools{margin:.2rem 0 .4rem;font-size:.86rem}
+.ttools>summary{cursor:pointer;color:var(--soft);font-weight:600;min-height:32px;padding:.3rem 0;width:max-content}
+.ttools>summary:hover{color:var(--ink)}
+.tbar{display:flex;flex-direction:column;gap:.35rem;border-left:3px solid var(--line);padding:.3rem 0 .35rem .6rem;margin:.1rem 0 .3rem}
+.tgrp{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .35rem;margin:0}
+.tgrp .tlab{font-size:.8rem;color:var(--soft);min-width:5.5rem;font-weight:600}
+.tchip{display:inline-flex;align-items:center;gap:.3em;border:1px solid var(--line);background:var(--card);border-radius:999px;
+padding:.15rem .65rem;min-height:30px;font-size:.84rem;color:var(--ink)}
+.tchip:hover{border-color:var(--soft)}
+.tchip.on,.tchip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tchip .n{font-variant-numeric:tabular-nums;color:inherit;opacity:.75;font-size:.78rem}
+.tchip .mk{width:11px;height:11px}
+.tchip.on .mk .k{stroke:var(--ink)}
+.tbtn{min-height:30px;padding:.1rem .6rem;font-size:.84rem}
+[data-done]::after{content:' — ' attr(data-done);color:var(--green);font-weight:600}
+.tcheck{display:inline-flex;align-items:center;gap:.3rem;font-size:.84rem;min-height:30px;padding:0 .4rem 0 0;cursor:pointer}
+.tsearch input{flex:1 1 12rem;min-width:0;max-width:22rem;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:.25rem .5rem;background:var(--card)}
+.tnote{margin:0}
+.tactive{font-size:.84rem;color:var(--soft);margin:.1rem 0 .4rem}
+.tactive .btn.link{font-size:.84rem}
+.thsort{white-space:nowrap}
+.thsort,.thpin{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;font-weight:inherit}
+.thsort:hover,.thpin:hover{text-decoration:underline}
+.thsort .sarr{color:var(--soft);font-size:.8em}
+th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
+.copybox{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:.4rem .6rem;margin:.2rem 0 .6rem;background:var(--panel)}
+.copybox p{margin:.1rem 0 .3rem}.copybox textarea{width:100%;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.tag.pin{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.pinline{font-size:.88rem;margin:.1rem 0 .4rem}
+/* T1: the view choice at the top of the card; "Both" stacks the whole route over the pass tabs
+   (a phone: two tabs); the whole route is a table, checks as rows and passes as columns */
+.vswitch{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin:.1rem 0 .5rem}
+.vswitch .vlab{font-size:.86rem;color:var(--soft);font-weight:600}
+.vseg{flex-wrap:wrap;font-size:.9rem}
+.vseg label{padding:.25rem .7rem;min-height:34px}
+.vhead{margin:1rem 0 .3rem;font-size:1rem;padding-top:.6rem;border-top:1px solid var(--line)}
+.vhead:first-of-type{border-top:0;padding-top:0;margin-top:.4rem}
+.rmatw{max-width:100%;overflow-x:auto;margin:.2rem 0 .6rem}
+.rmat{border-collapse:separate;border-spacing:0;width:100%;font-size:.86rem}
+.rmat th,.rmat td{border-bottom:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:middle}
+.rmat .c0{position:sticky;left:0;background:var(--card);z-index:1;min-width:11rem;max-width:18rem;font-weight:600}
+.rmat thead th{vertical-align:bottom;border-bottom:2px solid var(--ink)}
+.rmat thead .c0{font-size:.8rem;color:var(--soft)}
+.rmat tbody th.c0{font-weight:600}
+.rmat tr.gh th{font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);padding-top:.7rem;font-weight:700;background:var(--card)}
+.phead{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:.25rem .45rem;min-width:5.5rem;width:100%;text-align:left}
+.phead:hover{border-color:var(--soft)}
+.phead .pt{font-weight:700}.phead .pg{font-size:.76rem;color:var(--soft);font-weight:400;line-height:1.2}
+.phead .pc{display:flex;flex-wrap:wrap;gap:2px}.phead .cnt{font-size:.68rem;margin:0;padding:0 .2rem}
+.rmat th.pinned .phead{border:2px solid var(--ink);background:var(--panel)}
+.rmat td.pinned,.rmat th.pinned{background:var(--panel)}
+.rcell{display:flex;align-items:center;gap:.3rem;min-height:26px;outline-offset:1px}
+.rcell .mbar2{width:100%;max-width:130px;height:16px}
+.cmk{display:inline-flex;flex:none;background:none!important;border:0}
+.cmk .mk{width:13px;height:13px}
+.cmk.none{color:var(--soft);width:13px;justify-content:center}
+.rcell .nw,.cmark .nw{font-size:.74rem;color:var(--soft);white-space:nowrap}
+.rmat .nw[aria-hidden]{color:var(--soft)}
+.ptab.pinned{box-shadow:inset 0 -3px 0 var(--ink)}
+.vtabs{display:flex;gap:4px;margin:.2rem 0 .6rem;border-bottom:2px solid var(--ink)}
+.vtab{flex:1 1 0;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--card);padding:.4rem .5rem;min-height:44px;font-weight:600;color:var(--soft)}
+.vtab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cblocks{list-style:none;padding:0;margin:.2rem 0}
+.cblock{border-top:1px solid var(--line);padding:.4rem 0}
+.cblock .cbn{margin:0 0 .25rem;font-weight:600;font-size:.92rem}
+.cmarks{display:flex;flex-wrap:wrap;gap:4px}
+.cmark{display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:.15rem .4rem;min-height:34px;min-width:44px;font-size:.8rem}
+.cmark[aria-expanded=true]{border:2px solid var(--ink)}
+.cmark.pinned{background:var(--panel);box-shadow:inset 0 -3px 0 var(--ink)}
+.cdet{margin:.3rem 0 0;padding:.2rem .5rem;background:var(--paper);border-radius:6px}
+.routepass{margin:.4rem 0}
+/* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
+.rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
+.rcblock.rc-pin{border:2px solid var(--ink)}
+.rctab thead .thpin{font-size:.72rem;color:var(--soft);font-weight:600;line-height:1.15;text-decoration:underline dotted}
+@media (min-width:861px){.result .actab thead th,.result .rctab thead th{position:sticky;top:54px;z-index:2;background:var(--card)}}
+.runrow.picking{grid-template-columns:auto minmax(0,1fr) auto}
+.runrow .rpick{display:flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;cursor:pointer}
+.runrow .rpick input{width:1.15rem;height:1.15rem;margin:0}
+.cmpbar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:.88rem;margin:.2rem 0 .4rem}
+dialog.ask.cmpdlg{max-width:min(620px,calc(100% - 24px));max-height:calc(100vh - 32px);overflow:auto;border-top-color:var(--blue)}
+dialog.cmpdlg h2{font-size:1.1rem;margin:0 0 .4rem}
+dialog.cmpdlg p,dialog.cmpdlg li{font-weight:400}
+/* the run bar of the set-up path: "Show the set-up result" beside the quick or detailed choice */
+.vpick{display:inline-flex;align-items:center;gap:.4rem;font-size:.9rem}
+.vpick label{color:var(--soft);font-weight:600}
+.vpick select{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:.3rem .4rem;min-height:36px;max-width:16rem}
+@media (max-width:860px){.vpick select{max-width:9.5rem;min-height:36px}.vpick{font-size:.86rem}
+.tgrp .tlab{min-width:0;flex-basis:100%}
+.vseg label{padding:.25rem .5rem}}
+@media (min-width:861px){.tnarrow{display:none}}
+@media (max-width:600px),(pointer:coarse){.tchip,.tbtn,.thpin,.thsort,.tcheck,.ttools>summary{min-height:32px}.thpin,.thsort{min-width:32px;display:inline-flex;align-items:center}}
+@media print{.ttools,.tactive,.pinline,.vswitch,.copybox{display:none!important}}
+/* SPEC28 package 10: charts on ECharts and their one interaction layer */
+.ecfig{margin:.3rem 0 .8rem;min-width:0;max-width:1000px}
+.ecchart{width:100%;position:relative;border-radius:6px;outline-offset:3px}
+.ecchart:focus-visible{outline:3px solid var(--focus)}
+.ecbar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1rem;margin:.1rem 0 .2rem}
+.ecsers,.eczoom{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.ecser,.ecz{display:inline-flex;align-items:center;gap:.35em;border:1px solid var(--line);background:var(--card);border-radius:999px;
+padding:.1rem .6rem;min-height:32px;font-size:.82rem;color:var(--ink);text-align:left;line-height:1.2}
+.ecser:hover,.ecz:hover{border-color:var(--soft)}
+.ecser.off{color:var(--soft);border-style:dashed;background:transparent}
+.ecser.off svg{opacity:.35}
+.ecz.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.eckey{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-size:.82rem;color:var(--soft)}
+.eckey li,.ecser{max-width:100%}
+.eckey svg,.ecser svg{flex:none;vertical-align:middle;margin-right:.2rem}
+.ecpin{margin:0;font-size:.84rem}.ecpin:empty{display:none}
+.ecread{margin:.2rem 0 .3rem;padding:.3rem .6rem;border-left:3px solid var(--focus);background:var(--panel);font-size:.875rem;border-radius:0 4px 4px 0}
+.ecread:empty{display:none}
+.ectools{margin:.1rem 0 .2rem;font-size:.84rem}.ectools>summary{cursor:pointer;color:var(--soft);min-height:32px;display:flex;align-items:center}
+.ecsaves{display:flex;flex-wrap:wrap;gap:.4rem;padding:.2rem 0}.ecsaves .btn{min-height:34px;font-size:.84rem;padding:.2rem .7rem}
+.ecreadings{margin:.2rem 0 .4rem;padding-left:1.1rem}
+.ecmissing{border-left:4px solid var(--amber);background:var(--panel);padding:.45rem .8rem;margin:0 0 12px;font-weight:600}
+.ecfail{margin:.2rem 0}
+.ecnone .eclist>summary{font-weight:600}
+.fig.ecwide{max-width:none}
+tr.ecmark td{background:var(--panel);box-shadow:inset 0 0 0 9999px rgba(127,127,127,.08)}
+tr.pinned td{background:var(--panel)}tr.pinned td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+@media (max-width:600px),(pointer:coarse){.ecser,.ecz{min-height:34px}}
+@media print{.ecbar,.ecread,.ectools,.ecpin,.ecmissing{display:none!important}
+.ecchart{height:auto!important;break-inside:avoid}.ecchart>div{width:100%!important;height:auto!important}
+.ecchart svg{position:static!important;width:100%!important;height:auto!important;max-width:100%}
+.ecchart>div+div{display:none!important}.ecfig{max-width:100%}}
+.ecbar svg,.ecfig .eckey svg{width:26px!important;height:10px!important;max-width:none!important;display:inline-block}
+.fig .ecchart svg{width:auto;height:auto}.ecfig .eknotes svg[viewBox="0 0 14 14"]{width:14px!important;height:14px!important}
+.eknotes{margin:.1rem 0 .3rem}.ezhint{margin:.1rem 0 0;flex-basis:100%}
+@media print{.ecprint{display:block!important}.ecprint .ecchart{height:auto!important}}
+.ecfig.ecw{max-width:none}
+svg line.ecwline{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
+@media print{.smprint .ecchart,.lpprint .ecchart{height:auto!important}.smprint .eckey svg,.lpprint .eckey svg,.p3print .eckey svg{width:26px!important;height:10px!important;max-width:none!important}}
+/* SPEC29 package 18: thin gauges and the doubled pass (06h_thin.js) */
+.thin{border-left:4px solid var(--amber);padding:.15rem .7rem;margin:.35rem 0 .2rem}
+.thin .tl1{font-weight:600;margin:.15rem 0}.thin .tl2{font-size:.88rem;margin:.15rem 0}
+.thin details.tpair>summary,.drules>summary,.sbands>summary{color:var(--blue-text);font-weight:600;font-size:.9rem}
+.tpair{margin:.3rem 0}.tpair .tconc{font-weight:600;margin:.35rem 0}
+.tpairtab tr.tcase td{font-weight:600}
+.noise{border-left:4px solid var(--line);padding:.1rem .7rem;margin:.3rem 0;color:var(--soft)}
+.doubled .dgauges{margin:.2rem 0 .4rem}.doubled .tl1{font-weight:600}
+.drl,.sbl{list-style:none;padding:0;margin:.3rem 0}.drl li,.sbl li{margin:.35rem 0}
+.drl .cond,.sbl .cond{display:block;font-size:.86rem;color:var(--soft);margin-left:1.2rem}
+.drl .cond.needin{color:var(--ink)}
+.rcdoubled{border-left:4px solid var(--amber);padding:.2rem .7rem;margin:.6rem 0}
+.rcdoubled p{margin:.2rem 0}.ctxblk{border-top:1px dashed var(--line);margin-top:.4rem;padding-top:.2rem}
+.floormark{margin:.3rem 0}
+/* SPEC29 package 19: the rows of the spray header, one block per row on every width */
+.scrollbox:has(.rowsedit){overflow-x:visible}
+.rowsedit thead{display:none}
+.rowsedit,.rowsedit tbody{display:block;width:100%}
+.rowsedit tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem .7rem;
+border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 0;background:var(--card)}
+.rowsedit td{display:block;padding:0;min-width:0}
+.rowsedit td[data-label]::before{content:attr(data-label);display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.rowsedit .flab{display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.rowsedit .flabt{border-bottom:0}
+.rowsedit td.ldel{grid-column:-2/-1;justify-self:end;align-self:end}
+.rowsedit .rmw{display:inline}
+.rowsedit input,.rowsedit select{min-width:0}
+.typlink{margin:.3rem 0 .6rem}
+@media (max-width:600px){.rowsedit tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.srow .thin,.srow .noise{grid-column:1/-1}
+.thin .tl1{font-weight:600}
 '''
 
 APP_JS = r''''use strict';
@@ -887,6 +1134,68 @@ APP_JS = r''''use strict';
     active: {}, doneRun: null, popping: false, restoring: false, bannerSpot: null
   };
   var app = document.getElementById('app');
+
+  // ------------------------------------------------------------------ a script error (SPEC28 package 5)
+  // 5.1: an error the page did not catch (window "error", "unhandledrejection", and the shared
+  // .catch at the end of every request chain) shows one bar: "Part of this page failed to
+  // draw…", and is sent to the app (POST /api/client-error: the error's own words and where it
+  // happened, never an answer; at most 4 KiB). The app writes it to its log (desktop mode) or to
+  // the window it was started from. A page in an error loop sends at most ERR_SENT_MAX reports,
+  // each different message once; the app has a cap of its own.
+  var ERR_SENT_MAX = 10, ERR_BYTES_MAX = 4096;
+  var ERR = {sent: 0, seen: {}};
+  function errText(x, n) { return String(x === null || x === undefined ? '' : x).slice(0, n); }
+  function reportError(kind, err, where) {
+    try {
+      var e = err && typeof err === 'object' ? err : {message: err};
+      var msg = errText(e.message || e.name || 'unknown error', 300);
+      var key = kind + '|' + msg + '|' + (where && where.part || '');
+      if (ERR.sent >= ERR_SENT_MAX || ERR.seen[key]) { return; }
+      ERR.seen[key] = true; ERR.sent += 1;
+      var b = {kind: kind, message: msg, view: S && S.view ? S.view : 'start'};
+      if (where && where.part) { b.part = errText(where.part, 120); }
+      if (where && where.source) { b.source = errText(String(where.source).replace(/^.*\//, ''), 80); }
+      if (where && isFinite(where.line)) { b.line = Number(where.line); }
+      if (where && isFinite(where.column)) { b.column = Number(where.column); }
+      if (e.stack) { b.stack = errText(String(e.stack).split('\n').slice(0, 8).join('\n'), 1500); }
+      var text = JSON.stringify(b);
+      if (text.length > ERR_BYTES_MAX - 100) { delete b.stack; text = JSON.stringify(b); }
+      fetch('/api/client-error', {method: 'POST', headers: {'X-Band-App-Token': TOKEN, 'Content-Type': 'application/json'}, body: text})
+        .then(function (r) { return r.text(); }).then(function () { /* sent */ }, function () { /* the app does not answer: nothing more to do */ });
+      if (window.console && console.error) { console.error('band app page: ' + kind + ': ' + msg); }
+    } catch (ignore) { /* reporting never fails the page */ }
+  }
+  var ERR_BAR = '<p><span><strong>Part of this page failed to draw.</strong> Your answers and runs are safe. Reload the page.</span>' +
+    '<button type="button" class="btn primary" data-reload="1">Reload the page</button></p>';
+  function showErrBar() {
+    var b = document.getElementById('errbar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'errbar'; b.className = 'errbar'; b.setAttribute('role', 'alert');
+      document.body.insertBefore(b, app);
+    }
+    if (b.innerHTML !== ERR_BAR) { b.innerHTML = ERR_BAR; }
+    errBarHeight();
+  }
+  // the result's own sticky bar stays below the error bar (both stay at the top)
+  function errBarHeight() {
+    var b = document.getElementById('errbar');
+    if (b) { document.body.classList.add('has-errbar'); document.documentElement.style.setProperty('--errbar-h', b.offsetHeight + 'px'); }
+  }
+  window.addEventListener('resize', errBarHeight);
+  // the shared end of every request chain (and the window's own error events)
+  function pageFailed(err, where) { reportError(where && where.kind || 'error', err, where); showErrBar(); }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target !== window) { return; }          // a file that did not load, not a script error
+    pageFailed(e.error || e.message, {kind: 'error', source: e.filename, line: e.lineno, column: e.colno});
+  });
+  window.addEventListener('unhandledrejection', function (e) { pageFailed(e.reason, {kind: 'rejection'}); });
+  // 5.2: one part of a result (a card, an add-on card) that fails to draw is a small card in
+  // its place; the rest of the result is drawn as it is
+  function partFailed(title, err) {
+    reportError('part', err, {part: title});
+    return '<section class="card partfail" role="note"><p>This part could not be drawn: <strong>' + esc(title) + '</strong>. The full report has it.</p></section>';
+  }
+  function drawPart(title, fn) { try { return fn(); } catch (err) { return partFailed(title, err); } }
 
   // ------------------------------------------------------------------ helpers
   function esc(s) {
@@ -916,18 +1225,141 @@ APP_JS = r''''use strict';
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function el(sel) { return app.querySelector(sel); }
 
+  // SPEC28 package 3: the summaries this page reads: schema name -> the highest revision it was
+  // written for (band_plain.SCHEMA and SCHEMA_REVISION; tests/test_band_app_schema.py keeps them
+  // equal). A summary stored without "schema_revision" is revision 1. Any other summary (another
+  // name, a higher revision) is not drawn: its run opens with its report and files only.
+  // Revision 2 (SPEC28 package 8) only adds keys, so revision 1 and unversioned summaries open
+  // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
+  // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
+  // chart points of the tail tables (a row and its point mark each other only where it has them).
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 5};
+  function summaryReadable(sum) {
+    if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
+    var rev = sum.schema_revision === undefined ? 1 : sum.schema_revision;
+    return typeof rev === 'number' && rev % 1 === 0 && rev >= 1 && rev <= SUMMARY_READS[sum.schema];
+  }
+
   function api(method, path, body) {
     var opt = {method: method, headers: {'X-Band-App-Token': TOKEN}};
     if (body !== undefined) {
       opt.headers['Content-Type'] = 'application/json';
       opt.body = JSON.stringify(body);
     }
+    // SPEC28 4.6 (O20): a time limit on every request; a request given up is "no answer"
+    var ctl = window.AbortController ? new AbortController() : null, timer = null;
+    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, limitFor(method, path)); }
     return fetch(path, opt).then(function (r) {
       return r.json().then(function (d) { return {status: r.status, data: d}; },
-                          function () { return {status: r.status, data: {}}; });
+                          function () { if (ctl && ctl.signal.aborted) { throw new Error('time limit'); } return {status: r.status, data: {}}; });
+    }).then(function (res) {
+      if (timer) { clearTimeout(timer); }
+      // SPEC28 4.2: the app was restarted (a new session token): the page reloads itself once
+      if (res.status === 403 && res.data && res.data.error && res.data.error.code === 'token') { return tokenRefused(); }
+      connBack();
+      return res;
     }, function () {
-      return {status: 0, data: {error: {text: 'The app does not answer. Is it still running? ' +
-        'Start it again and reload this page.'}}};
+      if (timer) { clearTimeout(timer); }
+      connLost();
+      return {status: 0, data: {error: {text: NO_ANSWER_TEXT}}};
+    });
+  }
+  // ------------------------------------------------------------------ the connection (SPEC28 package 4)
+  // time limits (O20): 60 s for the questions read at start, 15 s for each look at a run, 20 s
+  // for everything else (checks, edits, starts, lists, files)
+  var LIMIT_MS = {meta: 60000, poll: 15000, other: 20000};
+  function limitFor(method, path) {
+    if (path === '/api/meta') { return LIMIT_MS.meta; }
+    if (method === 'GET' && /^\/api\/runs\/[0-9a-f]{32}$/.test(path)) { return LIMIT_MS.poll; }
+    return LIMIT_MS.other;
+  }
+  var NO_ANSWER_TEXT = 'The app does not answer. This page tries again by itself.';
+  // 4.1: while the app does not answer, a bar says so and the page asks again after 1, 2, 4 and
+  // 8 s, then every 15 s, without end; what waited for it goes on when it answers
+  var CONN = {down: false, restarted: false, tries: 0, timer: null, probing: false, then: {}};
+  function retryDelay(n) { return [1000, 2000, 4000, 8000][n] || 15000; }
+  function connLost() {
+    if (S.stopped) { return; }                // SPEC28 7.2: the app was quit from this page
+    if (!CONN.down) { CONN.down = true; CONN.tries = 0; paintConn(); paintMark(); }
+    if (!CONN.timer && !CONN.probing) { CONN.timer = setTimeout(probe, retryDelay(CONN.tries)); }
+  }
+  function probe() {
+    CONN.timer = null; CONN.probing = true; CONN.tries += 1;
+    api('GET', '/api/runs?limit=1').then(function (r) { CONN.probing = false; if (r.status === 0) { connLost(); } }).catch(pageFailed);
+  }
+  function connBack() {
+    if (!CONN.down) { return; }
+    CONN.down = false; CONN.tries = 0;
+    if (CONN.timer) { clearTimeout(CONN.timer); CONN.timer = null; }
+    paintConn(); paintMark();
+    var then = CONN.then; CONN.then = {};
+    Object.keys(then).forEach(function (k) { then[k](); });
+  }
+  // what to do when the app answers again (one task per name: the last one asked for)
+  function whenBack(name, fn) { CONN.then[name] = fn; }
+  function paintConn() {
+    var b = document.getElementById('connbar');
+    if (!b) { return; }
+    var html = CONN.restarted === 'reloading' ? '<p><span><strong>The app was restarted.</strong> Reloading this page…</span></p>' :
+      CONN.restarted ? '<p><span><strong>The app was restarted.</strong> Reload this page to go on.</span><button type="button" class="btn primary" data-reload="1">Reload the page</button></p>' :
+      CONN.down ? '<p><span><strong>The app does not answer.</strong> Trying again…</span><span class="small">If you closed the app, start it again. Your answers stay on this page.</span></p>' : '';
+    if (b.innerHTML !== html) { b.innerHTML = html; }
+    // a view that says it in its own line (a run being opened or waited for) shows no bar
+    var own = document.getElementById('run-conn');
+    b.hidden = !html || (!CONN.restarted && !!own && !own.hidden);
+  }
+  // 4.2: a refused session token means the app was restarted. The unsent answers are saved and,
+  // after a moment that says so, the page reloads once (the drawer opens again if it was open); a
+  // second refusal within 10 s of that reload asks the person to reload (no loop)
+  // the mark of that reload is kept with the unsent answers (ssGet, ssSet: session storage,
+  // this tab only; without it the page asks instead of reloading)
+  function reloadMark() {
+    var m = ssGet();
+    return m && m.reloaded && isNum(m.reloaded.at) ? m.reloaded : null;
+  }
+  function tokenRefused() {
+    if (!CONN.reloading && !S.stopped) {
+      CONN.reloading = true;
+      var last = reloadMark(), kept = false;
+      if (!last || Date.now() - last.at > 10000) {
+        if (persistTimer) { clearTimeout(persistTimer); }
+        persistNow();
+        var mark = {at: Date.now(), drawer: !!S.drawer}, saved = ssGet() || {};
+        saved.reloaded = mark; ssSet(saved);
+        var back = reloadMark(); kept = !!back && back.at === mark.at;
+      }
+      CONN.down = false; CONN.restarted = kept ? 'reloading' : true; paintConn(); paintMark();
+      if (kept) { setTimeout(function () { window.location.reload(); }, 400); }
+    }
+    return new Promise(function () { /* the page reloads or asks to: this reply is not used */ });
+  }
+  // after a reload made by a refused token: the drawer opens again if it was open
+  function afterReload() {
+    var m = reloadMark();
+    return m && Date.now() - m.at < 10000 ? m : null;
+  }
+  // 4.3: the id of one start, sent again unchanged when the start is retried
+  function requestId() {
+    var a = new Uint8Array(12), out = '';
+    try { window.crypto.getRandomValues(a); } catch (err) { for (var j = 0; j < a.length; j++) { a[j] = Math.floor(Math.random() * 256); } }
+    for (var i = 0; i < a.length; i++) { out += ('0' + a[i].toString(16)).slice(-2); }
+    return out;
+  }
+  // a start (a run, a what-if, an update, a rerun, the second step): one id; sent again with the
+  // same id while it gets no answer and the person stays where they pressed it (the app starts it
+  // once); onWait(true) while it waits for the app, onWait(false) when it answers
+  function startCall(path, b, nav, onWait) {
+    b.request_id = requestId();
+    var n = 0;
+    return new Promise(function (resolve) {
+      (function send() {
+        api('POST', path, b).then(function (r) {
+          if (r.status !== 0 || nav !== S.nav) { if (onWait && n) { onWait(false); } resolve(r); return; }
+          if (onWait) { onWait(true); }
+          setTimeout(send, retryDelay(n++));
+        }).catch(pageFailed);
+      })();
     });
   }
   // ------------------------------------------------------------------ unsent answers (package 3)
@@ -961,10 +1393,12 @@ APP_JS = r''''use strict';
     // saved as such; which of them were set that way, and the flow-stress estimate's mark as it
     // is (true, false or not set: each draws differently), are kept with them
     var pfe = S.answers.pass_flow_stress_estimated;
-    ssSet({v: 1, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+    var before = ssGet();                 // SPEC28 4.2: the mark of a reload made by a restart stays
+    ssSet({v: 1, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
-      flow_estimated: pfe === true || pfe === false ? pfe : null});
+      flow_estimated: pfe === true || pfe === false ? pfe : null,
+      setup_view: S.setupView || null});        // SPEC28 package 9: a display choice, kept with the unsent answers
   }
   // a stored answer is put back only in a shape the question takes; the server then checks the
   // whole as it checks typing, and an answer it refuses is dropped, not applied
@@ -1016,6 +1450,7 @@ APP_JS = r''''use strict';
       S.answers.own_mill = saved.own_mill === true;
       if (saved.flow_estimated === true || saved.flow_estimated === false) { S.answers.pass_flow_stress_estimated = saved.flow_estimated; }
       if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
+      if (['pass', 'route', 'both'].indexOf(saved.setup_view) >= 0) { S.setupView = saved.setup_view; }
       if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
       touch();
       return dropRefused(ids, info, 0);
@@ -1026,6 +1461,9 @@ APP_JS = r''''use strict';
     // nothing restored to test (no answer of the person's in the store): no check is sent; the
     // screen the address opens checks its own inputs (a step), or needs none (a run)
     if (!ids.length) { info.restored = 0; return Promise.resolve(info); }
+    // SPEC28 4.5: on the set-up path without a product the app refuses every check: the restored
+    // answers are checked with the first check, when a product is chosen
+    if (checkHeld()) { info.restored = ids.filter(function (k) { return !(S.dependent && S.dependent[k]); }).length; return Promise.resolve(info); }
     return api('POST', '/api/case/check', body()).then(function (r) {
       var q = r.status === 400 && r.data.error ? r.data.error.question : null;
       if (q && ids.indexOf(q) >= 0 && n < 40) {
@@ -1120,10 +1558,13 @@ APP_JS = r''''use strict';
   function answersWord(n) { return n + ' answer' + (n === 1 ? '' : 's'); }
 
   function apiBlob(path) {
-    return fetch(path, {headers: {'X-Band-App-Token': TOKEN}}).then(function (r) {
+    // SPEC28 4.6: a file of a run has the time limit of the other requests
+    var ctl = window.AbortController ? new AbortController() : null, timer = null, opt = {headers: {'X-Band-App-Token': TOKEN}};
+    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, LIMIT_MS.other); }
+    return fetch(path, opt).then(function (r) {
       if (!r.ok) { throw new Error('not available'); }
       return r.blob();
-    });
+    }).then(function (b) { if (timer) { clearTimeout(timer); } return b; }, function (err) { if (timer) { clearTimeout(timer); } throw err; });
   }
 
   // ------------------------------------------------------------------ answers
@@ -1167,6 +1608,7 @@ APP_JS = r''''use strict';
     S.touched[id] = true;
     if (S.dependent) { delete S.dependent[id]; }        // answered by the person now
     delete S.suggested[id];
+    if (S.typicalFill && !opts.typical) { delete S.typicalFill[id]; }   // SPEC29 package 19: typed, the person's own
     // SPEC26 review: a flow stress typed on the pass question is the person's own (the
     // estimate's mark taken from a route row goes)
     if (id === 'flow_stress' && !opts.fromEstimate) {
@@ -1283,18 +1725,28 @@ APP_JS = r''''use strict';
   // use the check; going back to the answers sends it (holdCheck, resumeCheck)
   function timedCheck() {
     if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
-    runCheck();
+    runCheck().catch(pageFailed);
   }
   function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
   function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
   // the one gate for /api/case/check and /api/case/edit replies: true = apply it
   function accept(rev) { return rev === S.rev; }
+  // SPEC28 4.5: on the set-up path the check waits until a product is chosen (the app would
+  // refuse it for the product alone); the page shows the quiet "required" state it showed when
+  // the refusal came back, and the first check goes when a product is chosen
+  function checkHeld() { return isSetup() && !val('product'); }
   function runCheck() {
     if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; }
+    if (checkHeld()) {
+      takeCheck({status: 400, data: {error: {text: M.setup_words.product_required, question: 'product', step: 'rolling'}}});
+      return Promise.resolve();
+    }
     var rev = S.rev;
     return api('POST', '/api/case/check', body()).then(function (r) {
       if (!accept(rev)) { return runCheck(); }          // older inputs: dropped whole, check again
       takeCheck(r);
+      // SPEC28 4.1: no answer: checked again when the app answers
+      if (r.status === 0) { whenBack('check', function () { if (S.view === 'input') { scheduleCheck(); } else { S.checkHeld = true; } }); }
     });
   }
   function checkNow() { updateSide(); return runCheck(); }
@@ -1333,6 +1785,7 @@ APP_JS = r''''use strict';
         return runCheck();
       });
     });
+    S.editChain.catch(pageFailed);        // SPEC28 5.1: the chain's end (settle() waits on it too)
     return S.editChain;
   }
   function takeCheck(r) {
@@ -1379,6 +1832,7 @@ APP_JS = r''''use strict';
       nodes[i].innerHTML = name.indexOf('addon:') === 0 ? addonStatusHtml(name.slice(6)) : name.indexOf('addonclear:') === 0 ? addonClearHtml(name.slice(11)) : name.indexOf('routepass:') === 0 ? routePassHtml(Number(name.slice(10))) : name === 'addoncount' ? addonCountHtml() : VIEWS[name]();
     }
     S.drawnKey = drawnState();
+    ecSweep();                            // SPEC28 package 10: charts whose box was drawn again
     if (keep) {
       var n = document.getElementById(keep.id);
       if (n) {
@@ -1561,7 +2015,8 @@ APP_JS = r''''use strict';
     return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
   }
   function typicalLine(q, ctx) {
-    if (!q.origin_tracked || !ctx.origin) { return ''; }
+    var tf = typicalFillLine(q, ctx);              // SPEC29 package 19: filled from a typical header
+    if (!q.origin_tracked || !ctx.origin) { return tf; }
     // the friction of the pass: a view of the drawing model, redrawn with every check
     var pf = q.id === 'friction' && ctx.prefix === 'f' ? '<div data-view="passfric">' + passFricHtml() + '</div>' : '';
     if (pf && (model().route || {}).pass_friction_from_row) { return pf; }
@@ -1569,13 +2024,16 @@ APP_JS = r''''use strict';
     var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
     if (pe && passEstHtml()) { return pe; }
     if (p !== null && !same(p, ctx.get(q.id))) {
-      out = 'Typical value: ' + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">Use the typical value</button> ' : '');
+      // review of SPEC29 package 19: beside a value from a typical header the starting point's
+      // value is named so that the two cannot be mistaken for one another
+      var th = !!tf;
+      out = (th ? 'The app\'s own default: ' : 'Typical value: ') + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">' + (th ? 'Use it instead' : 'Use the typical value') + '</button> ' : '');
     }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe;
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf;
   }
   // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
   // pass", or the pass is its estimated route row in the built case), marked as on the route row
@@ -1660,7 +2118,9 @@ APP_JS = r''''use strict';
     var add = '<button type="button" class="btn" data-list-add="' + q.id + '">Add ' + (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
     if (!rows.length) { return add + ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
     // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
+    // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
+    // per row on every width, so no column hides at the side
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
@@ -1776,7 +2236,9 @@ APP_JS = r''''use strict';
     function X(m) { return ML + m * sx; }
     var res = o.result, hasTh = res && res.thermal_profile;
     // the caption under the top label says what the view is (wrapped to the drawing width)
-    var cap = wrapWords(captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
+    // SPEC29 package 19: the spacing label reads the blocks of the header ("18 at 26 mm, 22 at
+    // 35 mm"), first in the caption, wrapped with it to the drawing width
+    var cap = wrapWords((o.spacing ? 'Nozzle ' + o.spacing + '. ' : '') + captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
     var off = 15 * cap.length, narrow = W < 600;
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
@@ -2041,7 +2503,7 @@ APP_JS = r''''use strict';
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || ''});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +
@@ -2112,22 +2574,32 @@ APP_JS = r''''use strict';
     if (!sr || !sr.rows.length) { return ''; }
     var a = stripArgs(m), w = drawW('rows'), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
     function X(z) { return ML + z * sx; }
-    var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
-    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
-    sr.rows.forEach(function (r, k) {
-      var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
+    // review of SPEC29 packages 18 and 19: each row's words wrap to the drawing width (the
+    // phone cut them), and the drawing is tall enough for the label of the strip
+    var maxc = Math.max(30, Math.floor((w - ML - MR) / 6.6)), LINE = 14;
+    var rows = sr.rows.map(function (r) {
+      var words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
         (r.stays_on ? 'stays on when its zone closes' : r.zone_controlled ? 'switched by the flatness zones' : 'not switched by the zones') +
         (isNum(r.coolant_temperature_k) ? ', coolant ' + sig(r.coolant_temperature_k - 273.15, 3) + ' °C' : '') + '; ' + r.positions_m.length + ' nozzles';
+      return {r: r, lines: wrapWords(words, maxc)};
+    });
+    var ys = [], yy = 22;
+    rows.forEach(function (x) { ys.push(yy); yy += 20 + LINE * x.lines.length; });
+    var yb = yy - 2, H = yb + 34;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (yb - 10) + '"/>';
+    rows.forEach(function (x, k) {
+      var r = x.r, y = ys[k];
       r.positions_m.forEach(function (z, i) {
         var t = 'Row ' + r.number + ', nozzle ' + (i + 1) + ': ' + mmInt(z - a.edge) + ' from the strip edge';
         s += '<circle class="rownoz' + (r.stays_on ? ' on' : '') + '" cx="' + X(z).toFixed(1) + '" cy="' + y + '" r="3.5" tabindex="0" data-tip="' + esc(t) + '" aria-label="' + esc(t) + '"/>';
       });
-      s += '<text x="' + X(0) + '" y="' + (y + 18) + '" font-size="12" class="dlab">' + esc(words) + '</text>';
+      x.lines.forEach(function (ln, n) {
+        s += '<text x="' + X(0) + '" y="' + (y + 18 + LINE * n) + '" font-size="12" class="dlab">' + esc(ln) + '</text>';
+      });
     });
-    var yb = 22 + rowH * sr.rows.length + 4;
     s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
-    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="12" class="softtext">the strip</text></svg>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 24) + '" font-size="12" class="softtext">the strip</text></svg>';
     return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
   }
 
@@ -2290,100 +2762,9 @@ APP_JS = r''''use strict';
     return s + '</svg>';
   }
 
-  // ------------------------------------------------------------------ thinner or thicker
-  function shortLabel(l) { return String(l || '').split(' ')[0]; }
-  // the pass code of a route label ("S1 0.260->0.135 mm" -> "S1"), or '' when it has none
-  function passCode(l) { var c = shortLabel(l); return /^[A-Z]{1,4}\d{1,2}$/.test(c) ? c : ''; }
   // a gauge for an axis label: always µm, so that one axis never mixes mm and µm
   function um(m) { return isNum(m) ? sig(m * 1e6, 3) : '–'; }
-  var HATCH = '<pattern id="mh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--soft)"/></pattern>';
-  var HATCH_WORDS = {not_credible: 'not credible, left out', outside_model_range: 'outside the model\'s range, left out', no_bite: 'no roll-gap result, left out'};
-  function hatchKind(p) { return p.not_credible ? 'not_credible' : p.outside_model_range ? 'outside_model_range' : p.no_bite ? 'no_bite' : null; }
-  function multiples(gv) {
-    var ps = gv.passes, n = ps.length;
-    var codes = ps.some(function (p) { return passCode(p.label); });
-    var kinds = []; ps.forEach(function (p) { var k = hatchKind(p); if (k && kinds.indexOf(k) < 0) { kinds.push(k); } });
-    // the hatched passes once, under the charts (never as text inside the narrow hatched band)
-    var leg = kinds.length ? legend(kinds.map(function (k) {
-      return {icon: '<defs>' + HATCH + '</defs><rect x="8" y="1" width="14" height="14" fill="url(#mh)"/>', text: 'Hatched pass: ' + HATCH_WORDS[k]};
-    })) : '';
-    return '<div class="multiples">' + gv.quantities.map(function (qt) {
-      var f = qt.unit === 'um' ? 1e6 : qt.unit === 'mpa' ? 1e-6 : 1;
-      // text 13 units in a 300-unit drawing on a phone (about 14 px there); 15 units on a wide
-      // screen, where four charts share a row and each is drawn smaller (package 5: 12 px or more)
-      var fs = window.innerWidth < 860 ? 13 : 15, w = 300, h = 176 + (codes ? fs + 2 : 0) + (fs - 13) * 2, l = 50, r = 14, t = 14, b = 44 + (codes ? fs + 2 : 0) + (fs - 13) * 2;
-      var vals = ps.map(function (p) { var v = p.values[qt.key]; return isNum(v) && !p.not_credible ? v * f : null; });
-      var ok = vals.filter(isNum);
-      var lo = Math.min.apply(null, ok.concat([0])), hi = Math.max.apply(null, ok.concat([0]));
-      if (hi === lo) { hi = lo + 1; }
-      function X(i) { return l + (n === 1 ? (w - l - r) / 2 : i * (w - l - r) / (n - 1)); }
-      function Y(v) { return t + (hi - v) / (hi - lo) * (h - t - b); }
-      var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(qt.label + ' for each pass, thickest on the left, thinnest on the right') + '">';
-      s += '<defs>' + HATCH + '</defs>';
-      ps.forEach(function (p, i) {
-        if (hatchKind(p)) { s += '<rect x="' + (X(i) - 12) + '" y="' + t + '" width="24" height="' + (h - t - b) + '" fill="url(#mh)" opacity=".7"/>'; }
-      });
-      s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
-      s += '<text x="' + (l - 5) + '" y="' + (Y(hi) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(hi, 3) + '</text>';
-      s += '<text x="' + (l - 5) + '" y="' + (Y(lo) + 5) + '" font-size="' + fs + '" text-anchor="end" class="softtext">' + sig(lo, 3) + '</text>';
-      var pts = [];
-      vals.forEach(function (v, i) { if (isNum(v)) { pts.push(X(i) + ',' + Y(v)); } });
-      if (pts.length > 1) { s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--blue)" stroke-width="2"/>'; }
-      var yl = h - b + 18;
-      vals.forEach(function (v, i) {
-        if (isNum(v)) {
-          var words = ps[i].label + ': ' + sig(v, 3) + ' ' + qt.unit_label + ' (' + ps[i].credibility_words + ')';
-          s += '<g class="mark" tabindex="0" data-tip="' + esc(words) + '" aria-label="' + esc(words) + '"><circle cx="' + X(i) + '" cy="' + Y(v) + '" r="4.5" fill="var(--blue)"/></g>';
-        }
-        if (codes) { s += '<text x="' + X(i) + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(ps[i].label)) + '</text>'; }
-        s += '<text x="' + X(i) + '" y="' + (yl + (codes ? fs + 2 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(ps[i].exit_thickness_m)) + '</text>';
-      });
-      s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge, µm; thinner →</text>';
-      return '<figure><figcaption>' + esc(qt.label) + ' (' + esc(qt.unit_label) + ')</figcaption>' + s + '</svg><p class="small soft">' + esc(qt.reading) + '</p></figure>';
-    }).join('') + '</div>' + leg;
-  }
 
-  // ------------------------------------------------------------------ temperature
-  // its own phone layout (drawn at the width it is shown, as the strip drawing): text 13 units
-  // at about one screen pixel each; passes named by code or exit gauge, always in µm; the limit
-  // and the two bar shades explained in the legend under it, value labels kept clear of the line
-  function tempSvg(tv) {
-    // thickest to thinnest exit gauge, as the "Thinner or thicker" charts beside it; passes of
-    // the same exit gauge (or none known) keep their schedule order
-    var rows = tv.rows.map(function (x, i) { return {x: x, i: i}; }).sort(function (a, b) {
-      var ga = isNum(a.x.exit_thickness_m) ? a.x.exit_thickness_m : -1, gb = isNum(b.x.exit_thickness_m) ? b.x.exit_thickness_m : -1;
-      return gb - ga || a.i - b.i;
-    }).map(function (o) { return o.x; });
-    var n = rows.length, narrow = window.innerWidth < 600;
-    var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;
-    var codes = rows.some(function (x) { return passCode(x.label); });
-    var h = 230 + (codes ? 16 : 0), l = 12, r = 12, t = 20, b = 44 + (codes ? 16 : 0);
-    var lim = tv.battery_limits_apply && tv.coil_limits_c ? tv.coil_limits_c.leaving_final_pass : null;
-    var hi = Math.max.apply(null, rows.map(function (x) { return x.value_c; }).concat([lim || 0, 100]));
-    function Y(v) { return t + (1 - v / hi) * (h - t - b); }
-    var bw = Math.min(60, (w - l - r) / n * 0.7);
-    var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Modelled strip exit temperature per pass' + (lim ? ' against the published coil limit of ' + lim + ' °C' : '') + '">';
-    s += '<line class="tick" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
-    if (lim) { s += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>'; }
-    rows.forEach(function (x, i) {
-      var cx = l + (i + 0.5) * (w - l - r) / n, name = x.pass_name || x.label;
-      var tip = name + ': ' + degc(x.value_c) + (x.is_final_pass ? ' (final pass)' : '');
-      s += '<g class="mark" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
-        '<rect x="' + (cx - bw / 2) + '" y="' + Y(x.value_c) + '" width="' + bw + '" height="' + (Y(0) - Y(x.value_c)) + '" fill="' + (x.is_final_pass ? 'var(--ink)' : 'var(--soft)') + '"/></g>';
-      // the value above its bar; inside the bar's top when the limit line runs there
-      var above = Y(x.value_c) - 5, inside = lim && Math.abs(above - 4 - Y(lim)) < fs + 2;
-      s += '<text x="' + cx + '" y="' + (inside ? Y(x.value_c) + fs + 3 : above) + '" font-size="' + fs + '" text-anchor="middle"' + (inside ? ' style="fill:var(--card)"' : '') + '>' + esc(narrow ? String(Math.round(x.value_c)) : degc(x.value_c)) + '</text>';
-      var yl = h - b + 18;
-      if (codes) { s += '<text x="' + cx + '" y="' + yl + '" font-size="' + fs + '" text-anchor="middle">' + esc(passCode(x.label)) + '</text>'; }
-      s += '<text x="' + cx + '" y="' + (yl + (codes ? 16 : 0)) + '" font-size="' + fs + '" text-anchor="middle"' + (codes ? ' class="softtext"' : '') + '>' + esc(um(x.exit_thickness_m)) + '</text>';
-    });
-    s += '<text x="' + (w - r) + '" y="' + (h - 6) + '" font-size="' + fs + '" text-anchor="end" class="softtext">exit gauge of each pass, µm; thinner →</text>';
-    if (narrow) { s += '<text x="' + l + '" y="' + (t - 6) + '" font-size="' + fs + '" class="softtext">values in °C</text>'; }
-    var items = [{icon: '<rect x="8" y="1" width="14" height="14" fill="var(--ink)"/>', text: 'Final pass of a route'},
-      {icon: '<rect x="8" y="1" width="14" height="14" fill="var(--soft)"/>', text: 'Other passes'}];
-    if (lim) { items.push({icon: '<line x1="1" x2="29" y1="8" y2="8" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 4"/>', text: 'Published coil limit leaving the final pass: ' + lim + '\u00a0°C'}); }
-    return s + '</svg>' + legend(items);
-  }
   // ------------------------------------------------------------------ front screen
   // SPEC24 package 10: "What do you want to solve?", one card per way in (band_plain.WAYS_IN)
   var WAY_ART = {
@@ -2407,7 +2788,10 @@ APP_JS = r''''use strict';
       }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
     renderDrawer();
     histSet({screen: 'front'}); schedulePersist();
-    var q = app.querySelector('.front-q'); if (q) { q.setAttribute('tabindex', '-1'); q.focus({preventScroll: true}); }
+    // the question takes the focus when the person came from another screen; on a fresh page the
+    // focus stays at the page's start, so the first Tab reaches the skip link (SPEC28 5.4)
+    var q = app.querySelector('.front-q'), here = document.activeElement && document.activeElement !== document.body;
+    if (q) { q.setAttribute('tabindex', '-1'); if (here) { q.focus({preventScroll: true}); } }
     window.scrollTo(0, 0);
   }
   // interface review package 3 (finding 5): one line of links under the two cards, each opening
@@ -2470,6 +2854,7 @@ APP_JS = r''''use strict';
     var o = val('orientation');
     var h = '<h2>1. What do you see?</h2><p class="howto">Start with the direction of the marks. Answer what you know; ' +
       '"Don\'t know" is always fine and never counts against a cause.</p>';
+    h += sheetLine();                     // SPEC28 package 7b: the first step of the way in
     h += '<div class="picks" role="radiogroup" aria-label="Which way do the marks run?">' +
       pickCard('longitudinal', 'Stripes along the strip', 'Lengthwise bands at fixed places across the width', PICK_ART.longitudinal) +
       pickCard('transverse', 'Marks across the strip', 'Lines across the width, repeating along the strip', PICK_ART.transverse) +
@@ -2522,6 +2907,7 @@ APP_JS = r''''use strict';
       // SPEC24 package 10: the route (the passes in rolling order) and the product, required;
       // finding 9: the one required answer first, so that a phone does not hide it below the route
       h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
+      h += sheetLine();                   // SPEC28 package 7b: the first step of the way in
       h += productBlock();
       // SPEC27 package 7: where the passes come from, above the route ("Propose passes for me")
       h += '<h3>The route</h3>' + recipeChoiceHtml() + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
@@ -2559,9 +2945,9 @@ APP_JS = r''''use strict';
     h += qsHtml(M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); }));
     // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
     if (isSetup()) {
-      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + renderQ(Q.nozzle_levels) + '</details>';
+      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + typicalHeaderLink() + renderQ(Q.nozzle_levels) + '</details>';
     } else {
-      h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+      h += '<h3>Spray header</h3>' + typicalHeaderLink() + renderQ(Q.nozzle_levels);
     }
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
     h += moreGroups('mill', rest);          // package 4: each sub-group its own fold
@@ -2674,17 +3060,17 @@ APP_JS = r''''use strict';
       (S.bannerBack && S.bannerBack.text === S.banner ? ' <button type="button" class="btn backres" data-open-run="' + esc(S.bannerBack.id) + '"' + (S.active[S.bannerBack.id] ? '>Back to the run</button>' : '>Back to the result</button>') : '') + '</p>' : '';
     var wayName = M.ways_in.filter(function (w) { return w.id === way(); })[0];
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
-    app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + stepHtml + nav +
+    app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + sheetNoteHtml() + stepHtml + nav +
       '</section><aside class="sidepanel"><div class="card" id="side" aria-live="polite"></div>' +
       '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' + setupViewPick() +
       // interface review A11: until the last step "Next: ..." is the main action; running stays
       // available as the second button
       (i < ids.length - 1 ? '<button type="button" class="btn primary nextbtn" data-step="' + ids[i + 1] + '"><span class="nx-long">Next: ' + esc(steps[i + 1].label) + '</span><span class="nx-short">Next: ' + STEP_SHORT[ids[i + 1]] + '</span></button>' : '') +
-      '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1">' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
+      '<button type="button" class="btn' + (i < ids.length - 1 ? '' : ' primary') + '" id="runbtn" data-run="1"' + (S.starting ? ' disabled' : '') + '>' + (i < ids.length - 1 ? '<span class="nx-long">' : '') + (isSetup() ? esc(M.setup_words.run_label) : 'Run the screening') + (i < ids.length - 1 ? '</span><span class="nx-short">Run</span>' : '') + '</button><span id="runmsg" class="msg" aria-live="polite"></span></div>';
     updateSide();
     if (fitDrawings()) { refreshViews(true); }
   }
@@ -2724,7 +3110,7 @@ APP_JS = r''''use strict';
     app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
-      '<p class="elapsed num" id="elapsed">0 s</p>' +
+      '<p class="elapsed num" id="elapsed">0 s</p><p class="connline" id="run-conn" role="status" hidden></p>' +
       '<div class="waitbar" id="waitbar" hidden><div class="wb-fill" id="wb-fill"></div></div>' +
       '<p class="wb-text" id="wb-text"></p><p class="sr" id="wb-live" aria-live="polite"></p>' +
       (!setup ? leftOutLine(run, prof, setup) : '') +
@@ -2732,7 +3118,7 @@ APP_JS = r''''use strict';
       (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
-      (sens && run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
+      (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
     updateRunning(st);
   }
@@ -2771,6 +3157,11 @@ APP_JS = r''''use strict';
       list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
   }
 
+  // SPEC28 7.8, 7.9: in the installed program an error text that names the log has the button
+  // that opens the log folder (the app opens it; the page sends only the word "logs")
+  function logButton(text) {
+    return M.desktop && /"Open the log folder"/.test(text || '') ? '<button type="button" class="btn" data-open-folder="logs">Open the log folder</button> ' : '';
+  }
   function renderFailed(st) {
     var run = st.run, e = run.error || {text: 'The run did not finish.'};
     var q = e.question && Q[e.question];
@@ -2778,7 +3169,7 @@ APP_JS = r''''use strict';
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
       (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
-      '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
+      logButton(e.text) + '<button type="button" class="btn" data-back-input="1">Back to the answers</button> ' +
       '<button type="button" class="btn" data-rerun="' + run.id + '" data-profile="' + run.profile + '">Run the same inputs again</button></section></div>';
   }
 
@@ -2908,7 +3299,8 @@ APP_JS = r''''use strict';
       }).join('') + '</ul>' : '<p>No cause changed its standing or score.</p>') +
       (moved ? '<p class="small">' + moved + ' other cause' + (moved > 1 ? 's' : '') + ' moved place only because of the change above.</p>' : '') +
       (cmp.trust ? '<p>' + esc(cmp.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      (cmp.line ? '</details>' : '') + '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>';
+      (cmp.line ? '</details>' : '') + (S.run && S.run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p></div>' :   // SPEC28 4.7
+      '<button type="button" class="btn noprint" data-open-run="' + cmp.base_run_id + '">Back to the earlier result</button> <span class="small soft">In the bars, the thin grey line is the earlier score.</span></div>');
   }
   function standingWordsOf(s) { return M.standing_words[s] || s; }
 
@@ -2938,57 +3330,15 @@ APP_JS = r''''use strict';
     return '<div class="fig">' + svg + '</div>' + legend(items) + '<details><summary>The same as a list</summary><ul class="small">' + (listRows || '<li>No band positions entered.</li>') + '</ul></details>';
   }
 
-  // ------------------------------------------------------------------ flatness roll and the other measurements
-  // the flatness roll chart: one bar per zone, the modelled flatness, the neutral band level.
-  // On the screen (spec = the card's chart) with its legend and axis titles; on the printed page
-  // (print) at its earlier size, the caption above it saying the same.
-  function shapemeterSvg(v, print, spec) {
-    W = print ? drawW() : chartWidth();
-    var barrel = v.barrel_length_m || (v.strip_end_m + v.strip_start_m);
-    var sx = (W - ML - MR) / barrel;
-    function X(m) { return ML + m * sx; }
-    var t = v.threshold_i_units, mx = t;
-    v.zones.forEach(function (z) { if (isNum(z.reading_i_units)) { mx = Math.max(mx, Math.abs(z.reading_i_units)); } });
-    v.profile.i_units.forEach(function (y) { mx = Math.max(mx, Math.abs(y)); });
-    var lg = print ? {s: '', h: 0} : chartLegend(spec || {legend: ['zone_shows', 'zone_not', 'profile']}, W, 0);
-    var top = print ? 18 : lg.h + 24, hh = 150, y0 = top + hh / 2, k = (hh / 2 - 6) / mx;
-    function Y(val) { return y0 - val * k; }
-    var edge = v.strip_start_m, ms = markOf(spec, 'zone_shows'), mn = markOf(spec, 'zone_not'), mp = markOf(spec, 'profile');
-    var s = lg.s + (print ? '' : yTitle(spec, 4, top - 10));
-    s += '<rect x="' + X(v.strip_start_m) + '" y="' + top + '" width="' + ((v.strip_end_m - v.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".45"/>';
-    s += '<line class="tick" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + y0 + '" y2="' + y0 + '"/>';
-    [t, -t].forEach(function (y) { s += refLine(X(0), Y(y), X(barrel), Y(y), 'band_level'); });
-    s += refText(X(barrel) - 2, Y(t) - 4, '± ' + sig(t, 3) + ' I-units: band level', 'end');
-    v.zones.forEach(function (z) {
-      var r = z.reading_i_units, x0 = X(z.start_m) + 1, wpx = Math.max(1, (z.end_m - z.start_m) * sx - 2);
-      var where = 'Zone ' + (z.index + 1) + ' (' + mmInt(z.start_m - edge) + ' to ' + mmInt(z.end_m - edge) + ' from the strip edge)';
-      if (!isNum(r)) {
-        s += '<g class="mark" tabindex="0" aria-label="' + esc(where + ': does not cover the strip') + '" data-tip="' + esc(where + ': does not cover the strip') + '"><rect x="' + x0 + '" y="' + (y0 - 2) + '" width="' + wpx + '" height="4" fill="none" stroke="var(--soft)"/></g>';
-        return;
-      }
-      var shows = Math.abs(r) >= t;
-      var words = where + ' would read ' + sig(r, 3) + ' I-units: ' + (shows ? 'would show' : 'would probably not show');
-      s += markG(barRect(shows ? ms : mn, x0, Math.min(Y(r), y0), wpx, Math.abs(Y(r) - y0)).replace('class="glyph"', 'class="glyph zbar' + (shows ? ' shows' : '') + '"'), words);
-    });
-    var pts = [];
-    v.profile.z_m.forEach(function (z, i) { pts.push(X(z).toFixed(1) + ',' + Y(v.profile.i_units[i]).toFixed(1)); });
-    if (pts.length) { s += lineOf(mp, pts); }
-    var yb = top + hh;
-    s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(v.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((v.strip_end_m - v.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
-    var label = 'What each shapemeter zone would read, with the modelled flatness as a line';
-    if (print) {
-      s += '<text x="' + X(v.strip_start_m) + '" y="' + (yb + 32) + '" font-size="12" class="softtext">mm from the strip edge nearest nozzle 1; up = longer (loose), down = shorter (tight)</text>';
-      return '<svg viewBox="0 0 ' + W + ' ' + (yb + 40) + '" role="group" aria-label="' + label + '">' + s + '</svg>';
-    }
-    var xt = xTitle(spec, yb + 32, W);
-    return svgOpen(W, yb + 22 + xt.h, label) + s + xt.s + '</svg>';
-  }
   // the printed page: the flatness roll chart beside the strip picture (the page has room there)
   function shapemeterPrint(sum) {
     var v = sum.shapemeter_view;
     if (!v || !v.available) { return ''; }
+    // SPEC28 package 10: the flatness roll card's chart, drawn by the adapter for the printed page
+    var card = (sum.addon_cards || []).filter(function (x) { return x.chart && x.chart.type === 'zones'; })[0];
+    if (!card || !card.chart_description) { return ''; }
     return '<div class="printonly smprint"><p class="smprint-h"><strong>What your flatness roll would show</strong> (bars: zone readings; line: modelled flatness; dashed: band level)</p>' +
-      shapemeterSvg(v, true) + '<p class="smprint-w">' + esc(v.caveat) + '</p></div>';
+      ecPrintChart(card) + '<p class="smprint-w">' + esc(v.caveat) + '</p></div>';
   }
   // the printed page: the flatness-control card in a compact form (takeaway, valve map, the
   // fixed sentence); its card on the screen is folded under its heading
@@ -2996,7 +3346,7 @@ APP_JS = r''''use strict';
     var c = (sum.addon_cards || []).filter(function (x) { return x.id === 'loop' && x.chart; })[0];
     if (!c) { return ''; }
     return '<div class="printonly lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
-      chartSvg(c.chart) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
+      ecPrintChart(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
   }
   // the printed page: the cards of the mill's data sheet, the roll drawings and the product
   // rules (SPEC23 package 11) in a compact form: title and takeaway, the chart, the caveat
@@ -3005,7 +3355,7 @@ APP_JS = r''''use strict';
     if (!cs.length) { return ''; }
     return '<section class="card printonly p3print">' + cs.map(function (c) {
       return '<div class="lpprint"><p class="smprint-h"><strong>' + esc(c.title) + '</strong>: ' + esc(c.takeaway) + '</p>' +
-        (c.chart ? chartSvg(c.chart) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
+        (c.chart ? (ecCardMoved(c.chart) ? ecPrintChart(c) : chartSvg(c.chart)) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
     }).join('') + '</section>';
   }
   // interface review package 2 (finding 3, A8): the items still to do first, the answered ones
@@ -3015,8 +3365,15 @@ APP_JS = r''''use strict';
     var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
     var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
     var other = all.filter(function (x) { return !x.qs.length; });
-    var list = todo.concat(done), more = list.length - 3;
-    var h = '<ul class="checklist">' + list.map(function (x, k) {
+    var list = todo.concat(done);
+    // SPEC28 package 9 (T11): keep the checks still open, or those answered (06f_tables.js)
+    var cs = checksState(sum, list);
+    list = cs.list;
+    var more = list.length - 3;
+    TBL.next_checks = {draw: function () { return '<div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div>'; },
+      act: function (a, v) { if (a !== 'cfilter') { return false; } cs.st.filter = cs.st.filter[v] ? {} : (v === 'open' ? {open: true} : {answered: true}); tableRedraw('next_checks', '[data-tc="next_checks"][data-act="cfilter"][data-v="' + v + '"]'); return true; },
+      say: function () { var c2 = checksState(sum, todo.concat(done)); return c2.list.length + ' of ' + (todo.length + done.length) + ' checks shown.'; }};
+    var h = checksTools(cs) + '<ul class="checklist">' + list.map(function (x, k) {
       var key = 'nc-' + x.i, open = S.openChecks[key];
       return '<li id="' + key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><span>' + (x.c.answered ? '<span class="tag done"><span aria-hidden="true">✓</span> answered</span> ' : '') + esc(x.c.text) + '</span>' +
         '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button></div>' +
@@ -3066,11 +3423,25 @@ APP_JS = r''''use strict';
     function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
     var ns = sum.notes_screen;
     if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
+    // SPEC28 package 9 (T10): a search over the notes and "asks for something" (06f_tables.js);
+    // while one is in force, the notes that match in one list
+    var nst = notesState(sum);
+    TBL.notes = {draw: function () { return notesHtml(sum); }, body: function () { return notesBody(); },
+      say: function () { var n2 = notesState(sum); return n2.on ? n2.hits.length + ' of ' + n2.all.length + ' notes shown.' : 'Every note shown.'; }};
+    function notesBody() {
+      var n2 = notesState(sum);
+      if (!n2.on) { return notesPlain(); }
+      return activeLine('notes', [(n2.ask ? 'Notes that ask for something' : 'Notes') + (String(n2.q || '').trim() ? ' with "' + String(n2.q).trim() + '"' : '') + ': ' + n2.hits.length + ' of ' + n2.all.length]) +
+        (n2.hits.length ? '<ul class="flags">' + n2.hits.map(li).join('') + '</ul>' : '<p class="small soft">No note matches.</p>');
+    }
+    return '<div class="tblock" data-table="notes">' + notesTools(sum, nst) + '<div data-tbody="notes">' + notesBody() + '</div></div>';
+    function notesPlain() {
     return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
       (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
         (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
           return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
         }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
+    }
   }
   // interface review package 2 (finding 1): the result's own sticky bar: back to the answers, a
   // chip per card that is on this result, the report
@@ -3096,6 +3467,7 @@ APP_JS = r''''use strict';
 
   function renderResult(st) {
     var sum = st.summary, run = st.run;
+    ecDisposeAll();                       // SPEC28 package 10: no instance outlives its drawing
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
     setTopbar('causes');
     S.summary = sum;
@@ -3111,54 +3483,87 @@ APP_JS = r''''use strict';
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
     var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
-    h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
-      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
-    var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
-    if (sum.roll_gap_failed && missing.length) {
-      h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
-        '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
-    }
-    h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
-      '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
-      barsHtml(sum, shortIds, {old: S.baseSummary}) +
-      (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
-      '</section>';
+    // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
+    // place ("This part could not be drawn: …") and the rest is drawn as it is
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    part('The headline', function () {
+      h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
+        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
+    });
+    part('What could not be assessed', function () {
+      var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
+      if (sum.roll_gap_failed && missing.length) {
+        h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
+          '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
+      }
+    });
+    part('The shortlist', function () {
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
+        '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
+        shortlistBlock(sum, shortIds) +
+        (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
+        '</section>';
+    });
     // on a phone the trust panel follows the shortlist (it sits beside the headline on a wide screen)
-    h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>';
+    part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {
-      h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
-        (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+      part('Along the strip', function () {
+        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
+          (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+      });
     } else {
-      h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
-        shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
+      part('Where across the width', function () {
+        h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
+          shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
+      });
     }
-    h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p>' + nextChecks(sum) + '</section>';
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
-    h += addonCards(sum);
-    h += phase3aPrint(sum);
-    h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>';
-    if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
-      h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
-    } else if (sum.gauge_view.available) {
-      h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
-        multiples(sum.gauge_view) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
-    }
-    if (sum.temperature_view.available) {
-      h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-        '<div class="fig" style="max-width:760px">' + tempSvg(sum.temperature_view) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
-    }
-    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-      '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
-      '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
-      '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
-    h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
-      '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+    part('The add-on cards', function () { h += addonCards(sum); });
+    part('The printed cards', function () { h += phase3aPrint(sum); });
+    part('What if', function () { h += '<section class="card noprint"><h2>What if</h2>' + whatIfCard() + '</section>'; });
+    part('Thinner or thicker', function () {
+      if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
+        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
+      } else if (sum.gauge_view.available) {
+        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
+          ecGauge((sum.pass_view_charts || {}).gauge) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+      }
+    });
+    part('Temperature', function () {
+      if (sum.temperature_view.available) {
+        h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
+          '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+      }
+    });
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
+        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) + sprayBandsHtml(sum.spray_bands) +
+        '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
+        '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+    });
+    h += '</div>';
     app.innerHTML = h;
     barFade();
     animateBars();
     chartStops();
-    if (fitDrawings()) { renderResult(st); }
+    if (fitDrawings()) { renderResult(st); return; }
+    ecMount(app);
+  }
+
+  // SPEC28 package 9 (T9): the shortlist sorted by score, standing or open questions, kept to
+  // one standing, copied as text (06f_tables.js); the bars, their animation and the details stay
+  function shortlistBlock(sum, shortIds) {
+    var sl = shortlistState(sum, shortIds);
+    TBL.shortlist = {draw: function () { var x = shortlistBlock(sum, shortIds); return x; }, after: function () { animateBars(); },
+      copy: function (el) { shortlistCopy(sum, shortlistState(sum, shortIds), el); },
+      say: function () { var s2 = shortlistState(sum, shortIds); return s2.ids.length + ' causes shown' + (s2.srt ? ', ' + SORT_WORDS[s2.srt] : '') + '.'; }};
+    return '<div class="tblock" data-table="shortlist">' + shortlistTools(sum, sl) + (sl.ids.length ? barsHtml(sum, sl.ids, {old: S.baseSummary}) : '<p class="small soft">No cause of the standing chosen.</p>') + '</div>';
   }
 
   function animateBars() {
@@ -3168,24 +3573,58 @@ APP_JS = r''''use strict';
     if (reduce) { go(); } else { requestAnimationFrame(function () { requestAnimationFrame(go); }); }
   }
 
+  // SPEC28 4.7: "Delete this run" under "Take it with you" (asked first, in the slot below it)
+  function deleteButton(run) {
+    return '<button type="button" class="btn" data-del-ask="' + run.id + '">Delete this run</button>';
+  }
   // ------------------------------------------------------------------ previous runs drawer
+  // SPEC28 5.3: a modal dialog (showModal) named by its heading: the page behind it cannot be
+  // reached; Tab and Shift-Tab stay inside it; Escape and "Close" give the focus back to the
+  // "Previous runs" button (closeDrawer, in 07_events.js). On a phone it fills the screen.
   function renderDrawer() {
     var d = document.getElementById('drawer');
-    if (!S.drawer) { if (d) { d.remove(); } return; }
-    if (!d) { d = document.createElement('aside'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-label', 'Previous runs'); document.body.appendChild(d); }
-    var kids = {}, roots = [];
-    S.runs.forEach(function (r) { if (r.base_run_id) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
-    var ids = {}; S.runs.forEach(function (r) { ids[r.id] = 1; });
-    S.runs.forEach(function (r) { if (r.base_run_id && !ids[r.base_run_id]) { roots.push(r); } });
+    if (!S.drawer) {
+      if (d) { if (d.open && d.close) { d.close(); } d.remove(); }
+      S.delAsk = null; S.delDone = null; return;
+    }
+    var opening = !d;
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'drawer'; d.className = 'drawer'; d.setAttribute('aria-labelledby', 'drawer-h');
+      d.addEventListener('cancel', function (e) { e.preventDefault(); closeDrawer(); });     // Escape
+      d.addEventListener('close', function () { if (S.drawer && this.isConnected) { closeDrawer(); } });   // closed by the browser itself
+      d.addEventListener('keydown', drawerTab);
+      document.body.appendChild(d);
+    }
+    // SPEC28 4.7: a redraw keeps the focus on the same control (or on the line after a delete)
+    var act = document.activeElement, keep = null;
+    if (act && d.contains(act)) {
+      keep = act.id ? '#' + act.id : act.dataset.delAsk ? '[data-del-ask="' + act.dataset.delAsk + '"]' : act.dataset.openRun ? '[data-open-run="' + act.dataset.openRun + '"]' :
+        act.dataset.delKeep ? '[data-del-keep]' : act.dataset.delYes ? '[data-del-yes]' : act.dataset.tc ? backSel(act) : act.dataset.tpick ? '[data-tpick="runs"][value="' + act.value + '"]' : null;
+    }
+    // SPEC28 package 9 (T8): search, filters by way in and status, two runs compared; the tree
+    // of runs made from runs is kept among the runs shown (a run whose parent is not shown
+    // stands at the top)
+    var rs, kids, roots;
+    function prep() {
+      rs = runsState(); kids = {}; roots = [];
+      var ids = {}; rs.list.forEach(function (r) { ids[r.id] = 1; });
+      rs.list.forEach(function (r) { if (r.base_run_id && ids[r.base_run_id]) { (kids[r.base_run_id] = kids[r.base_run_id] || []).push(r); } else { roots.push(r); } });
+    }
+    prep();
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
       var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
       var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
-      return '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
+      // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
+      // button beside it; a run that waits or runs has none
+      var going = r.status === 'queued' || r.status === 'running';
+      var pick = rs.cmp && rs.st.comparing && rs.pickable(r), on = rs.st.picked.indexOf(r.id) >= 0;
+      return '<div class="runrow' + (pick ? ' picking' : '') + '">' + (pick ? '<label class="rpick"><input type="checkbox" data-tpick="runs" value="' + r.id + '"' + (on ? ' checked' : '') + (!on && rs.st.picked.length >= 2 ? ' disabled' : '') + '><span class="sr">Compare the run ' + esc(r.name) + '</span></label>' : '') + '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
         esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
         (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
-        drawerChange(r) + '</span></button>';
+        drawerChange(r) + (r.base_deleted ? '<br>Made from a deleted run' : '') + '</span></button>' +
+        (going ? '' : '<button type="button" class="btn rundel" data-del-ask="' + r.id + '" aria-label="Delete the run ' + esc(r.name) + '">Delete</button>') + '</div>' + delAskHtml(r.id);
     }
     // what the run is beside the one it comes from, in its own words (the second step of a
     // set-up check is named by kindW above)
@@ -3196,8 +3635,55 @@ APP_JS = r''''use strict';
     function tree(list) {
       return '<ul class="runs">' + list.map(function (r) { return '<li>' + item(r) + (kids[r.id] ? tree(kids[r.id]) : '') + '</li>'; }).join('') + '</ul>';
     }
-    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2>Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' +
-      (S.runs.length ? tree(roots) : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>');
+    // SPEC28 4.2: a list that could not be read is never shown as "No runs yet"; 4.7 (O10): the
+    // newest 100 runs, with the total
+    var more = isNum(S.runsTotal) && S.runsTotal > S.runs.length;
+    // SPEC28 7.8: in the installed program, two small buttons open its runs and log folders
+    var folders = M.desktop ? '<p class="folders"><button type="button" class="btn small" data-open-folder="runs">Open the runs folder</button><button type="button" class="btn small" data-open-folder="logs">Open the log folder</button></p>' : '';
+    d.innerHTML = '<div class="numrow" style="justify-content:space-between"><h2 id="drawer-h">Previous runs</h2><button type="button" class="btn" data-drawer="0">Close</button></div>' + folders +
+      (S.delDone ? '<p class="deldone" id="deldone" role="status" tabindex="-1">' + esc(S.delDone) + '</p>' : '') +
+      (S.runsBad ? '<div class="runsbad" role="alert"><p>The run list could not be read.</p><button type="button" class="btn" data-runs-retry="1">Try again</button></div>' :
+        (more ? '<p class="small soft runcount">' + S.runs.length + ' of ' + S.runsTotal + ' runs shown; the others are in the runs folder.</p>' : '') +
+        (S.runs.length ? runsBlock() : '<p class="empty">No runs yet. Answer the three steps and press "Run the screening".</p>'));
+    function runsBody() {
+      return runsBodyTop(rs) + (rs.list.length ? tree(roots) : '<p class="empty">No run matches.</p>');
+    }
+    function runsBlock() { return '<div class="tblock" data-table="runs">' + runsTools(rs) + '<div data-tbody="runs">' + runsBody() + '</div></div>'; }
+    TBL.runs = {draw: function () { prep(); return runsBlock(); }, body: function () { prep(); return runsBody(); },
+      act: function (a, v, el) {
+        var st = rs.st;
+        if (a === 'way') { st.filter.way = v || null; } else if (a === 'rstatus') { st.filter.status = v || null; }
+        else if (a === 'comparing') { st.comparing = !st.comparing; st.picked = []; announce(st.comparing ? 'Select two runs of the cause-finding path.' : 'Comparing closed.'); }
+        else if (a === 'compare') { runsCompare(runsState(), el); return true; }
+        else if (a === 'clear') { st.filter = {}; st.q = ''; }
+        else { return false; }
+        var sel = a === 'clear' ? '#ts-runs, .ttools > summary' : backSel(el);
+        renderDrawer();
+        var f = document.querySelector('#drawer ' + sel.split(', ').join(', #drawer ')); if (f) { f.focus({preventScroll: true}); }
+        return true;
+      },
+      say: function () { var r2 = runsState(); return r2.list.length + ' of ' + S.runs.length + ' runs shown.'; }};
+    if (opening) {
+      if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); }
+      // the first run (or, with none, the first button) takes the focus
+      var first = d.querySelector('[data-open-run]') || d.querySelector('button');
+      if (first) { first.focus({preventScroll: true}); }
+      return;
+    }
+    var back = keep && d.querySelector(keep); if (back) { back.focus({preventScroll: true}); }
+    // the focus never falls out of the dialog when a redraw removed the control it was on
+    else if (keep && !d.contains(document.activeElement)) { var c0 = d.querySelector('[data-open-run]') || d.querySelector('button'); if (c0) { c0.focus({preventScroll: true}); } }
+  }
+  // Tab and Shift-Tab go round inside the dialog (the browser would leave it after the last)
+  function drawerTab(e) {
+    if (e.key !== 'Tab') { return; }
+    var d = document.getElementById('drawer');
+    // SPEC28 package 9: the search box, the run checkboxes and the tools fold are stops too
+    var all = Array.prototype.slice.call(d.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),summary,[tabindex="0"]')).filter(function (x) { return x.getClientRects().length; });
+    if (!all.length) { return; }
+    var a = document.activeElement, i = all.indexOf(a);
+    if (e.shiftKey && (i <= 0)) { all[all.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && (i < 0 || i === all.length - 1)) { all[0].focus(); e.preventDefault(); }
   }
   // interface review A10: the time a run was started in local time ("today 08:05")
   function whenWords(iso) {
@@ -3243,7 +3729,6 @@ APP_JS = r''''use strict';
   // the marks that are not labelled on the chart. Focusable marks give the exact value (hover,
   // keyboard focus, tap); "The same as a list" is the text alternative.
   var COL = {blue: 'var(--blue)', orange: 'var(--orange)', purple: 'var(--purple)', neutral: 'var(--soft)'};
-  var TEXTCOL = {blue: 'var(--blue)', orange: 'var(--orange-text)', purple: 'var(--purple)', neutral: 'var(--soft)'};
   var DASH = {solid: '', dashed: '7 4', dotted: '2 3'};
   // the flatness roll chart of the printed page has no card spec: the same marks as the card
   var ZONE_MARKS = {zone_shows: {id: 'zone_shows', label: 'zone that would show', shape: 'bar', fill: 'solid', colour: 'blue', line: 'solid'},
@@ -3272,10 +3757,6 @@ APP_JS = r''''use strict';
     return '<circle' + tag + ' cx="' + x + '" cy="' + y + '" r="' + r + '"/>';
   }
   function barRect(m, x, y, w, h) { return '<rect class="glyph" data-mark="' + esc(m.id) + '"' + paint(m) + ' x="' + x + '" y="' + y + '" width="' + Math.max(1, w) + '" height="' + Math.max(1, h) + '"/>'; }
-  function lineOf(m, pts) { return '<polyline class="glyph" data-mark="' + esc(m.id) + '"' + paint(m) + ' points="' + pts.join(' ') + '"/>'; }
-  function labelText(m, x, y, anchor, px) {
-    return '<text x="' + x + '" y="' + y + '" font-size="' + (px || 12) + '" style="fill:' + (TEXTCOL[m.colour] || 'var(--ink)') + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + ' class="dlab" data-mark="' + esc(m.id) + '">' + esc(m.label) + '</text>';
-  }
   // the legend: the marks the spec lists, each drawn by glyph(), wrapped to the width
   function chartLegend(c, w, y0) {
     var ids = (c && c.legend) || [];
@@ -3296,19 +3777,8 @@ APP_JS = r''''use strict';
     if (!t) { return {s: '', h: 0}; }
     return {s: wrapText(4, y, t, w - 8, 'class="axis-title" data-axis="x"'), h: wrapLines(t, w - 8).length * 14.4};
   }
-  function yTitle(c, x, y) {
-    var t = axisWords(c && c.y_axis);
-    return t ? '<text x="' + x + '" y="' + y + '" font-size="12" class="axis-title" data-axis="y">' + esc(t) + '</text>' : '';
-  }
   function refLine(x1, y1, x2, y2, id) { return '<line class="ref" data-ref="' + esc(id) + '" x1="' + x1 + '" x2="' + x2 + '" y1="' + y1 + '" y2="' + y2 + '"/>'; }
-  function refArea(x, y, w, h, id) { return '<rect class="ref-area" data-ref="' + esc(id) + '" x="' + x + '" y="' + y + '" width="' + Math.max(1, w) + '" height="' + h + '"/>'; }
-  function refText(x, y, text, anchor) { return '<text class="ref-label" x="' + x + '" y="' + y + '" font-size="12"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(text) + '</text>'; }
-  function refLabel(c, id) { var r = ((c && c.references) || []).filter(function (x) { return x.id === id; })[0]; return r ? r.label : id; }
   function svgOpen(w, h, label) { return '<svg viewBox="0 0 ' + w + ' ' + Math.ceil(h) + '"' + dwAttr(CUR_KEY, w) + ' role="group" aria-label="' + esc(label) + '">'; }
-  function niceRange(lo, hi) {
-    if (lo === hi) { lo -= 1; hi += 1; }
-    var pad = (hi - lo) * 0.08; return [lo - pad, hi + pad];
-  }
   function ticks(lo, hi, n) {
     var step = Math.pow(10, Math.floor(Math.log10((hi - lo) / n)));
     [1, 2, 2.5, 5, 10].some(function (k) { if ((hi - lo) / (step * k) <= n) { step *= k; return true; } return false; });
@@ -3346,354 +3816,18 @@ APP_JS = r''''use strict';
     var y = yMid + 4 - (lines.length - 1) * 7;
     return '<text x="' + x + '" y="' + y + '" font-size="12" text-anchor="end"' + (soft ? ' class="softtext"' : '') + '>' + lines.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 14 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
   }
-  // a horizontal value axis under rows: ticks and their numbers
-  function xTicks(tk, X, yTop, yBot, fmt) {
-    return tk.map(function (t) { return '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + yTop + '" y2="' + yBot + '"/><text x="' + X(t) + '" y="' + (yBot + 14) + '" font-size="12" text-anchor="middle">' + (fmt ? fmt(t) : sig(t, 3)) + '</text>'; }).join('');
-  }
 
-  // a profile across the strip, on the strip picture's horizontal scale (lines labelled on the chart)
-  function widthLines(c) {
-    var w = chartWidth(), barrel = c.barrel_length_m || (c.strip_end_m + c.strip_start_m);
-    var sx = (w - ML - MR) / barrel;
-    function X(m) { return ML + m * sx; }
-    var all = []; c.series.forEach(function (s) { all = all.concat(s.values); });
-    var r = niceRange(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])));
-    var lg = chartLegend(c, w, 0), top = lg.h + 24, hh = 150;
-    function Y(v) { return top + (r[1] - v) / (r[1] - r[0]) * hh; }
-    var s = lg.s + yTitle(c, 4, top - 10);
-    s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
-    ticks(r[0], r[1], 4).forEach(function (t) {
-      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="12" class="softtext">' + sig(t, 3) + '</text>';
-    });
-    s += '<line class="tick" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
-    c.series.forEach(function (ser, k) {
-      var m = markOf(c, ser.id || ('s' + k));
-      s += lineOf(m, ser.z_m.map(function (z, i) { return X(z).toFixed(1) + ',' + Y(ser.values[i]).toFixed(1); }));
-      var ip = 0; ser.values.forEach(function (v, i) { if (Math.abs(v) > Math.abs(ser.values[ip])) { ip = i; } });
-      var x = X(ser.z_m[ip]), y = Y(ser.values[ip]);
-      var tip = ser.label + ': ' + sig(ser.values[ip], 3) + ' ' + c.unit + ' at ' + mmInt(ser.z_m[ip] - c.strip_start_m) + ' from the strip edge (' + (ser.values[ip] > 0 ? 'longer fibre: loose' : 'shorter fibre: tight') + ')';
-      s += markG(glyph({id: m.id, shape: 'circle', fill: 'solid', colour: m.colour}, x, y), tip);
-      var right = x > w * 0.7;
-      s += labelText(m, right ? x - 8 : x + 8, y + (k ? 16 : -8), right ? 'end' : null);
-    });
-    var yb = top + hh;
-    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Profile across the strip in ' + c.unit) + s + xt.s + '</svg>';
-  }
 
-  // one horizontal bar per row (a share in % or a factor), with one neutral reference line
-  function barsChart(c) {
-    var m = markOf(c, ((c.marks || [])[0] || {}).id), pct = c.unit === 'percent';
-    var w = Math.min(760, chartWidth()), lw = Math.min(200, w * 0.4);
-    var rl = rowLabels(c.rows, lw, 26);
-    var vals = c.rows.map(function (r) { return r.value; }).concat([c.line]);
-    var lo = pct ? 0 : Math.min(0.8, Math.min.apply(null, vals)), hi = pct ? 1 : Math.max.apply(null, vals) * 1.08;
-    function X(v) { return lw + (v - lo) / (hi - lo) * (w - lw - 16); }
-    function fmt(v) { return pct ? sig(v * 100, 2) + ' %' : sig(v, 3) + ' times'; }
-    var lg = chartLegend(c, w, 0), top = lg.h + 20, yb = top + rl.total;
-    var s = lg.s;
-    s += xTicks(pct ? [0, 0.25, 0.5, 0.75, 1] : ticks(lo, hi, 4), X, top, yb, pct ? function (t) { return Math.round(t * 100); } : null);
-    c.rows.forEach(function (r, i) {
-      var y = top + rl.tops[i], rowH = rl.hs[i], bh = Math.min(rowH - 8, 18);
-      s += rowLabel(rl.lines[i], lw - 8, y + rowH / 2);
-      s += markG(barRect(m, X(lo), y + (rowH - bh) / 2, X(r.value) - X(lo), bh), r.tip || (r.label + ': ' + fmt(r.value)));
-      var inside = X(r.value) + 4 + fmt(r.value).length * 6.8 > w;     // no room on the right: in the bar
-      s += '<text x="' + (inside ? X(r.value) - 4 : X(r.value) + 4) + '" y="' + (y + rowH / 2 + 4) + '" font-size="12"' + (inside ? ' text-anchor="end" class="inbar"' : '') + '>' + fmt(r.value) + '</text>';
-    });
-    s += refLine(X(c.line), top - 4, X(c.line), yb, (c.references[0] || {}).id || 'line') + refText(X(c.line) + 4, top - 8, c.line_label);
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Bars: ' + axisWords(c.x_axis)) + s + xt.s + '</svg>';
-  }
 
-  // per pass, both friction levels on one logarithmic scale (they differ greatly)
-  function passLevels(c) {
-    var mw = markOf(c, 'with'), mo = markOf(c, 'without');
-    var w = Math.min(760, chartWidth()), lw = Math.min(210, w * 0.4);
-    var rows = c.rows.map(function (r) { var l = String(r.label); return {label: r.credible ? l : /\)$/.test(l) ? l.slice(0, -1) + ', not credible)' : l + ' (not credible)'}; });
-    var rl = rowLabels(rows, lw, 26);
-    var vals = []; c.rows.forEach(function (r) { vals.push(Math.abs(r.with_feedback), Math.abs(r.compliance_only)); });
-    var lo = Math.floor(Math.log10(Math.min.apply(null, vals))), hi = Math.ceil(Math.log10(Math.max.apply(null, vals)));
-    function X(v) { return lw + (Math.log10(Math.abs(v)) - lo) / (hi - lo) * (w - lw - 20); }
-    var lg = chartLegend(c, w, 0), top = lg.h + 8, yb = top + rl.total;
-    var s = lg.s;
-    var tk = []; for (var e = lo; e <= hi; e++) { tk.push(Math.pow(10, e)); }
-    s += xTicks(tk, X, top, yb, function (t) { return sig(t, 1); });
-    c.rows.forEach(function (r, i) {
-      var y = top + rl.tops[i] + rl.hs[i] / 2;
-      s += rowLabel(rl.lines[i], lw - 8, y, !r.credible);
-      s += '<line class="tick" x1="' + X(r.with_feedback) + '" x2="' + X(r.compliance_only) + '" y1="' + y + '" y2="' + y + '"/>';
-      s += markG(glyph(mw, X(r.with_feedback), y), r.label + ', ' + mw.label + ': ' + sig(r.with_feedback, 2) + ' I-units for 1 % more friction at one place');
-      s += markG(glyph(mo, X(r.compliance_only), y), r.label + ', without the feedback (compliance alone): ' + sig(r.compliance_only, 2) + ' I-units for 1 % more friction');
-    });
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Flatness per 1 % friction, with and without the exit-tension feedback, per pass') + s + xt.s + '</svg>';
-  }
 
   // friction from each measured quantity, with the range its measuring error allows
-  var KIND_WORDS = {force: 'from the force', slip: 'from the forward slip', torque: 'from the torque'};
-  function recordsChart(c) {
-    var w = Math.min(760, chartWidth()), lw = Math.min(150, w * 0.28);
-    var rl = rowLabels(c.rows, lw, Math.max(26, 12 + 10 * Math.max.apply(null, c.rows.map(function (r) { return r.points.length; }))));
-    var vals = [c.case_value]; c.rows.forEach(function (r) { r.points.forEach(function (p) { vals.push(p.value, p.low, p.high); }); });
-    vals = vals.filter(isNum);
-    var rg = niceRange(Math.min.apply(null, vals), Math.max.apply(null, vals));
-    function X(v) { return lw + (v - rg[0]) / (rg[1] - rg[0]) * (w - lw - 16); }
-    var lg = chartLegend(c, w, 0), top = lg.h + 20, yb = top + rl.total;
-    var s = lg.s + xTicks(ticks(rg[0], rg[1], 4), X, top, yb);
-    if (isNum(c.case_value)) {
-      var xc = X(c.case_value), right = xc > w * 0.75;
-      s += markG(refLine(xc, top - 4, xc, yb, 'case'), refLabel(c, 'case') + ': a friction coefficient of ' + sig(c.case_value, 3) + ' (no unit)') + refText(right ? xc - 4 : xc + 4, top - 8, refLabel(c, 'case'), right ? 'end' : null);
-    }
-    c.rows.forEach(function (r, i) {
-      var y0 = top + rl.tops[i], rowH = rl.hs[i], n = r.points.length;
-      s += rowLabel(rl.lines[i], lw - 8, y0 + rowH / 2);
-      r.points.forEach(function (p, k) {
-        var m = markOf(c, p.kind), y = y0 + rowH / 2 + (k - (n - 1) / 2) * 10;
-        if (isNum(p.low) && isNum(p.high)) { s += '<line class="interval" data-mark="' + esc(m.id) + '" stroke="' + COL[m.colour] + '" x1="' + X(p.low) + '" x2="' + X(p.high) + '" y1="' + y + '" y2="' + y + '"/>'; }
-        s += markG(glyph(m, X(p.value), y), r.label + ', friction ' + KIND_WORDS[p.kind] + ': ' + sig(p.value, 3) + ' (no unit)' + (isNum(p.low) ? ', between ' + sig(p.low, 3) + ' and ' + sig(p.high, 3) + ' for the measuring error' : ''));
-      });
-    });
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Friction from each pass record') + s + xt.s + '</svg>';
-  }
 
-  // SPEC26 package 3: the friction of each route pass on a logged force. The dot is the friction
-  // used; the thin line the two flow-stress ends (5 % lower and higher, the same force); the open
-  // bar, a row below, the range the force allows from the roll contact alone (two separate
-  // uncertainties, drawn apart and never added)
-  function routeFrictionChart(c) {
-    var w = Math.min(760, chartWidth()), lw = Math.min(170, w * 0.3);
-    var rl = rowLabels(c.rows, lw, 34);
-    var vals = []; c.rows.forEach(function (r) { vals.push(r.used); (r.ends || []).concat(r.contact || []).forEach(function (x) { vals.push(x); }); });
-    vals = vals.filter(isNum);
-    var rg = niceRange(Math.min.apply(null, vals), Math.max.apply(null, vals));
-    function X(v) { return lw + (v - rg[0]) / (rg[1] - rg[0]) * (w - lw - 16); }
-    var lg = chartLegend(c, w, 0), top = lg.h + 12, yb = top + rl.total;
-    var s = lg.s + xTicks(ticks(rg[0], rg[1], 4), X, top, yb, function (t) { return sig(t, 3); });
-    var mu = markOf(c, 'used'), me = markOf(c, 'ends'), mc = markOf(c, 'contact');
-    c.rows.forEach(function (r, i) {
-      var y0 = top + rl.tops[i], rowH = rl.hs[i], y = y0 + rowH / 2 - (r.contact ? 5 : 0);
-      s += rowLabel(rl.lines[i], lw - 8, y0 + rowH / 2);
-      if (r.ends && isNum(r.ends[0])) {
-        s += markG('<line class="glyph" data-mark="ends" stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[0]) + '" x2="' + X(r.ends[1]) + '" y1="' + y + '" y2="' + y + '"/>' +
-          '<line stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[0]) + '" x2="' + X(r.ends[0]) + '" y1="' + (y - 4) + '" y2="' + (y + 4) + '"/><line stroke="' + COL[me.colour] + '" stroke-width="2" x1="' + X(r.ends[1]) + '" x2="' + X(r.ends[1]) + '" y1="' + (y - 4) + '" y2="' + (y + 4) + '"/>',
-          r.label + ': at a 5 % lower and a 5 % higher flow stress, with the same force, the friction is ' + sig(r.ends[0], 3) + ' to ' + sig(r.ends[1], 3) + ' (no unit)');
-      }
-      if (r.contact) {
-        var yc = y + 11;
-        s += markG(barRect(mc, X(r.contact[0]), yc - 4, X(r.contact[1]) - X(r.contact[0]), 8),
-          r.label + ': from the roll contact alone the force allows a friction between ' + sig(r.contact[0], 3) + ' and ' + sig(r.contact[1], 3) + ' (no unit)');
-      }
-      if (isNum(r.used)) { s += markG(glyph(mu, X(r.used), y), r.label + ': ' + r.line); }
-    });
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Friction of each route pass on a logged roll force') + s + xt.s + '</svg>';
-  }
 
-  // the roll surface over one turn: temperature against angle after the roll gap
-  function cycleChart(c) {
-    var w = Math.min(860, chartWidth()), l = 34, r = Math.round(Math.min(170, w * 0.3)), hh = 170;
-    // labels at the line ends where each fits on one line; otherwise (a phone) the legend lists
-    // the same marks, drawn the same way, and the plot takes the whole width
-    var fits = c.series.every(function (ser, k) { return wrapLines(markOf(c, 's' + k).label, r - 10, 12).length === 1; });
-    if (!fits) { c = Object.assign({}, c, {legend: c.series.map(function (ser, k) { return 's' + k; })}); r = 14; }
-    var lg = chartLegend(c, w, 0), top = lg.h + 26;
-    var labs = [], all = []; c.series.forEach(function (s) { all = all.concat(s.temperature_k); });
-    var rg = niceRange(Math.min.apply(null, all) - 273.15, Math.max.apply(null, all) - 273.15);
-    function X(a) { return l + a / 360 * (w - l - r); }
-    function Y(tc) { return top + (rg[1] - tc) / (rg[1] - rg[0]) * hh; }
-    var s = lg.s + yTitle(c, 4, top - 12);
-    ticks(rg[0], rg[1], 5).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end">' + sig(t, 3) + '</text>'; });
-    [0, 90, 180, 270, 360].forEach(function (a) { s += '<text x="' + X(a) + '" y="' + (top + hh + 15) + '" font-size="12" text-anchor="middle">' + a + '</text>'; });
-    c.series.forEach(function (ser, k) {
-      var m = markOf(c, 's' + k);
-      // unwrap the angle so the line runs 0..360 from the roll gap exit
-      var pts = ser.angle_deg.map(function (a, i) { return [a, ser.temperature_k[i] - 273.15]; }).sort(function (p, q) { return p[0] - q[0]; });
-      s += lineOf(m, pts.map(function (p) { return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); }));
-      var end = pts[pts.length - 1];
-      labs.push({m: m, y: Y(end[1]) + 4});
-      s += markG(glyph({id: m.id, shape: 'circle', fill: 'solid', colour: m.colour}, X(end[0]), Y(end[1])), ser.label + ': ' + sig(end[1], 3) + ' °C just before the roll gap');
-    });
-    // labels beside the line ends, pushed apart and kept inside the plot
-    labs.sort(function (a, b) { return a.y - b.y; });
-    var prev = top + 4;
-    labs.forEach(function (lb) { lb.ls = wrapLines(lb.m.label, r - 10, 12); lb.y = Math.max(lb.y, prev); prev = lb.y + lb.ls.length * 14.4 + 3; });
-    var floor = top + hh;
-    for (var j = labs.length - 1; j >= 0; j--) {
-      var lim = j === labs.length - 1 ? floor - (labs[j].ls.length - 1) * 14.4 : labs[j + 1].y - labs[j].ls.length * 14.4 - 3;
-      if (labs[j].y > lim) { labs[j].y = lim; }
-    }
-    if (!fits) { labs = []; }
-    labs.forEach(function (lb) {
-      var x = w - r + 8;
-      s += '<text x="' + x + '" y="' + lb.y + '" font-size="12" style="fill:' + TEXTCOL[lb.m.colour] + '" class="dlab" data-mark="' + esc(lb.m.id) + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 14.4 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
-    });
-    var yb = top + hh, xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Roll surface temperature over one turn at three places') + s + xt.s + '</svg>';
-  }
 
-  // heat share per pass: entered and computed, with the measured range as a neutral area
-  function sharesChart(c) {
-    var me = markOf(c, 'entered'), mc = markOf(c, 'computed');
-    var w = Math.min(760, chartWidth()), lw = Math.min(200, w * 0.4);
-    var rl = rowLabels(c.rows, lw, 24);
-    function X(v) { return lw + v * (w - lw - 16); }
-    var lg = chartLegend(c, w, 0), top = lg.h + 20, yb = top + rl.total;
-    var s = lg.s;
-    if (c.band) {
-      s += markG(refArea(X(c.band[0]), top, X(c.band[1]) - X(c.band[0]), rl.total, 'measured'), refLabel(c, 'measured') + ': ' + sig(c.band[0] * 100, 2) + ' to ' + sig(c.band[1] * 100, 2) + ' % of the heat stays in the strip');
-      s += refText(X(c.band[1]) + 4, top - 8, refLabel(c, 'measured'));
-    }
-    s += xTicks([0, 0.25, 0.5, 0.75, 1], X, top, yb, function (t) { return Math.round(t * 100); });
-    c.rows.forEach(function (r, i) {
-      var y = top + rl.tops[i] + rl.hs[i] / 2;
-      s += rowLabel(rl.lines[i], lw - 8, y);
-      if (isNum(r.entered)) { s += markG(glyph(me, X(r.entered), y), r.label + ', entered: ' + sig(r.entered * 100, 2) + ' % of the heat stays in the strip'); }
-      s += markG(glyph(mc, X(Math.max(0, Math.min(1, r.computed))), y), r.label + ', computed by the tool: ' + sig(r.computed * 100, 2) + ' %');
-    });
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Heat share to the strip per pass, entered and computed') + s + xt.s + '</svg>';
-  }
 
-  // the published foil case on one line: two models, the published figure and the equations' range
-  function loadsChart(c) {
-    var w = Math.min(760, chartWidth()), l = 16, r = 16, y = 30;
-    var lo = Math.min(c.range[0], c.points[1].value) - 10, hi = Math.max(c.range[1], c.published) + 10;
-    function X(v) { return l + (v - lo) / (hi - lo) * (w - l - r); }
-    var s = '<line class="tick" x1="' + X(lo) + '" x2="' + X(hi) + '" y1="' + y + '" y2="' + y + '"/>';
-    s += markG(refArea(X(c.range[0]), y - 12, X(c.range[1]) - X(c.range[0]), 24, 'family'), refLabel(c, 'family') + ' give a load of ' + Math.round(c.range[0]) + ' to ' + Math.round(c.range[1]) + ' (no unit), depending on a detail the paper does not state');
-    s += markG(refLine(X(c.published), y - 16, X(c.published), y + 16, 'published'), 'Published figure: a load of ' + c.published + ' (no unit)');
-    s += refText(X(c.published), y + 30, refLabel(c, 'published'), 'middle');
-    var fam = refLabel(c, 'family') + ': ' + Math.round(c.range[0]) + ' to ' + Math.round(c.range[1]), fx = X(c.range[0]);
-    s += refText(fx + fam.length * 5.8 > w ? w - 2 : fx, y + 46, fam, fx + fam.length * 5.8 > w ? 'end' : null);
-    s += ticks(lo, hi, 5).map(function (t) { return '<text x="' + X(t) + '" y="' + (y + 64) + '" font-size="12" text-anchor="middle">' + sig(t, 3) + '</text>'; }).join('');
-    // the first model's label above the line, the second's below it: they never meet
-    c.points.forEach(function (p, k) {
-      var m = markOf(c, p.id), xl = X(p.value), left = xl < w * 0.6;
-      s += markG(glyph(m, xl, y), p.label + ': a load of ' + Math.round(p.value) + ' (no unit) on the published foil case');
-      s += labelText({id: m.id, label: p.label + ' ' + Math.round(p.value), colour: m.colour}, left ? Math.max(2, xl - 6) : Math.min(w - 2, xl + 6), k ? y + 30 : y - 18, left ? null : 'end', 12);
-    });
-    var xt = xTitle(c, y + 84, w);
-    return svgOpen(w, y + 74 + xt.h, 'Loads on the one published foil case') + s + xt.s + '</svg>';
-  }
 
-  // the one range chart: for each row a bar from low to high (the possible range), the value the
-  // scores or the model use as a distinct mark, other values as points; neutral reference lines
-  function rangeChart(c) {
-    var w = Math.min(760, chartWidth()), lw = Math.min(170, w * 0.32);
-    var rl = rowLabels(c.rows, lw, 30);
-    var vals = [];
-    c.rows.forEach(function (r) { [r.low, r.high].concat(r.points.map(function (p) { return p.value; })).forEach(function (v) { if (isNum(v)) { vals.push(v); } }); });
-    (c.references || []).forEach(function (x) { if (isNum(x.value)) { vals.push(x.value); } });
-    var log = !!c.log && vals.every(function (v) { return v > 0; });
-    var lo, hi, X, tk;
-    if (log) {
-      lo = Math.floor(Math.log10(Math.min.apply(null, vals))); hi = Math.ceil(Math.log10(Math.max.apply(null, vals)));
-      if (hi === lo) { hi += 1; }
-      X = function (v) { return lw + (Math.log10(v) - lo) / (hi - lo) * (w - lw - 20); };
-      tk = []; for (var e = lo; e <= hi; e++) { tk.push(Math.pow(10, e)); }
-    } else {
-      var rg = niceRange(Math.min.apply(null, vals), Math.max.apply(null, vals)); lo = rg[0]; hi = rg[1];
-      X = function (v) { return lw + (v - lo) / (hi - lo) * (w - lw - 20); };
-      tk = ticks(lo, hi, w < 500 ? 3 : 5);
-    }
-    var refs = (c.references || []).filter(function (x) { return isNum(x.value); });
-    var lg = chartLegend(c, w, 0), top = lg.h + 8 + refs.length * 14, yb = top + rl.total;
-    var s = lg.s + xTicks(tk, X, top, yb, function (t) { return sig(t, 3); });
-    refs.forEach(function (x, k) {
-      var xr = X(x.value), right = xr > w * 0.7;
-      s += markG(refLine(xr, top - 4, xr, yb, x.id), x.tip || (x.label + ': ' + sig(x.value, 3) + ' ' + axisWords(c.x_axis)));
-      s += refText(right ? xr - 4 : xr + 4, lg.h + 10 + k * 14, x.label, right ? 'end' : null);
-    });
-    var mr = markOf(c, 'range');
-    c.rows.forEach(function (r, i) {
-      var y = top + rl.tops[i] + rl.hs[i] / 2;
-      s += rowLabel(rl.lines[i], lw - 8, y);
-      if (isNum(r.low) && isNum(r.high) && r.high > r.low && (c.marks || []).some(function (m) { return m.id === 'range'; })) {
-        s += markG(barRect(mr, X(r.low), y - 7, X(r.high) - X(r.low), 14), r.label + ': from ' + sig(r.low, 3) + ' to ' + sig(r.high, 3) + ' ' + (r.unit || 'no unit') + (r.meaning ? '; ' + r.meaning : ''));
-      }
-      // the value the scores use is drawn last, so that no other point hides it
-      r.points.slice().sort(function (a, b) { return (a.id === 'used') - (b.id === 'used'); }).forEach(function (p) { s += markG(glyph(markOf(c, p.id), X(p.value), y), p.tip || (r.label + ': ' + sig(p.value, 3))); });
-    });
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Range: ' + axisWords(c.x_axis)) + s + xt.s + '</svg>';
-  }
 
-  // the valve map of the flatness loop: one row per valve, its level as the shade over time, and
-  // under it the largest zone error the flatness roll would read
-  function valveMap(c) {
-    var w = chartWidth(), l = 34, r = 8, mv = markOf(c, 'level'), me = markOf(c, 'error');
-    var n = (c.levels[0] || []).length, rowH = Math.max(5, Math.min(14, Math.floor(190 / Math.max(1, n))));
-    var lg = chartLegend(c, w, 0), top = lg.h + 22, mapH = n * rowH, gap = 30, errH = 70;
-    var t0 = 0, t1 = c.time_s[c.time_s.length - 1] || 1;
-    function X(t) { return l + (t - t0) / (t1 - t0) * (w - l - r); }
-    var s = lg.s + '<text x="4" y="' + (top - 8) + '" font-size="12" class="axis-title" data-axis="y">valve (control zone), 1 at the top</text>';
-    for (var z = 0; z < n; z++) {
-      var k0 = 0, dead = !!(c.no_authority && c.no_authority[z]);
-      for (var k = 1; k <= c.time_s.length; k++) {
-        if (k === c.time_s.length || c.levels[k][z] !== c.levels[k0][z]) {
-          var lev = c.levels[k0][z], xa = X(k0 ? c.time_s[k0 - 1] : t0), xb = X(c.time_s[k - 1]);
-          // closed is a pale tint with an outline (never the card itself), open the full colour;
-          // the lightness ramp is steep in the upper half, where most valves sit
-          var op = 0.1 + 0.9 * Math.pow(lev, 2.2);
-          s += '<rect class="valve-outline" x="' + xa + '" y="' + (top + z * rowH) + '" width="' + Math.max(1, xb - xa) + '" height="' + (rowH - 1) + '"/>';
-          s += markG(barRect(mv, xa, top + z * rowH, xb - xa, rowH - 1).replace('/>', ' fill-opacity="' + op.toFixed(2) + '"/>'),
-            'Valve ' + (z + 1) + (dead ? ': no authority (blocked), held at ' : ': ') + Math.round(lev * 100) + ' % open from ' + Math.round(k0 ? c.time_s[k0 - 1] : 0) + ' s to ' + Math.round(c.time_s[k - 1]) + ' s');
-          if (k < c.time_s.length) { s += '<line class="valve-change" x1="' + xb + '" x2="' + xb + '" y1="' + (top + z * rowH) + '" y2="' + (top + z * rowH + rowH - 1) + '"/>'; }
-          k0 = k;
-        }
-      }
-      // valve numbers at 12 px: every row where a row is tall enough, else every second (a
-      // phone: about seven numbers)
-      var every = w < 600 ? Math.max(1, Math.ceil(n / 7)) : rowH >= 13 ? 1 : 2;
-      if (z % every === 0) { s += '<text x="' + (l - 4) + '" y="' + (top + z * rowH + rowH / 2 + 4) + '" font-size="12" text-anchor="end">' + (z + 1) + '</text>'; }
-      if (dead) { s += '<text x="' + (l + 4) + '" y="' + (top + z * rowH + rowH / 2 + 4) + '" font-size="12" class="onbar">no authority (blocked)</text>'; }
-    }
-    var e = c.error || {}, ey = top + mapH + gap, emax = Math.max.apply(null, (e.i_units || [1]).concat([1]));
-    function Y(v) { return ey + errH - v / emax * errH; }
-    s += '<text x="4" y="' + (ey - 8) + '" font-size="12" class="axis-title" data-axis="y2">' + esc(me.label) + '</text>';
-    s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/><text x="' + (l - 4) + '" y="' + (Y(emax) + 4) + '" font-size="12" text-anchor="end">' + sig(emax, 2) + '</text><text x="' + (l - 4) + '" y="' + (Y(0) + 4) + '" font-size="12" text-anchor="end">0</text>';
-    if (e.time_s && e.time_s.length) {
-      s += lineOf(me, e.time_s.map(function (t, i) { return X(t).toFixed(1) + ',' + Y(e.i_units[i]).toFixed(1); }));
-      var ip = 0; e.i_units.forEach(function (v, i) { if (v > e.i_units[ip]) { ip = i; } });
-      s += markG(glyph({id: me.id, shape: 'circle', fill: 'solid', colour: me.colour}, X(e.time_s[ip]), Y(e.i_units[ip])), 'Largest zone error ' + sig(e.i_units[ip], 3) + ' I-units at ' + Math.round(e.time_s[ip]) + ' s');
-    }
-    var yb = ey + errH;
-    s += ticks(t0, t1, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Valve levels over time and the largest zone error') + s + xt.s + '</svg>';
-  }
 
-  // the zone step test: what the flatness roll zone would read after the zone was closed
-  function stepResponse(c) {
-    var w = Math.min(860, chartWidth()), l = 40, r = Math.round(Math.min(170, w * 0.3)), hh = 150;
-    var fits = c.curves.every(function (cv, k) { return wrapLines(markOf(c, 'c' + k).label, r - 10, 12).length === 1; });
-    if (!fits) { c = Object.assign({}, c, {legend: c.curves.map(function (cv, k) { return 'c' + k; })}); r = 12; }
-    var lg = chartLegend(c, w, 0), top = lg.h + 26, all = [0], tmax = 0;
-    c.curves.forEach(function (cv) { all = all.concat(cv.i_units); tmax = Math.max(tmax, cv.time_s[cv.time_s.length - 1]); });
-    var rg = niceRange(Math.min.apply(null, all), Math.max.apply(null, all));
-    function X(t) { return l + t / tmax * (w - l - r); }
-    function Y(v) { return top + (rg[1] - v) / (rg[1] - rg[0]) * hh; }
-    var s = lg.s + yTitle(c, 4, top - 12);
-    ticks(rg[0], rg[1], 4).forEach(function (t) { s += '<line class="grid" x1="' + l + '" x2="' + (w - r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (l - 4) + '" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end">' + sig(t, 3) + '</text>'; });
-    (c.references || []).forEach(function (x) {
-      if (!isNum(x.value)) { return; }
-      s += markG(refLine(X(x.value), top, X(x.value), top + hh, x.id), x.tip || (x.label + ': ' + sig(x.value, 3) + ' s'));
-      s += refText(X(x.value) + 4, top + 12, x.label);
-    });
-    c.curves.forEach(function (cv, k) {
-      var m = markOf(c, 'c' + k), step = Math.max(1, Math.floor(cv.time_s.length / 300));
-      s += lineOf(m, cv.time_s.filter(function (t, i) { return i % step === 0; }).map(function (t, j) { var i = j * step; return X(t).toFixed(1) + ',' + Y(cv.i_units[i]).toFixed(1); }));
-      var e = cv.time_s.length - 1;
-      s += markG(glyph({id: m.id, shape: 'circle', fill: 'solid', colour: m.colour}, X(cv.time_s[e]), Y(cv.i_units[e])), cv.label + ': ' + sig(cv.i_units[e], 3) + ' I-units after ' + Math.round(cv.time_s[e]) + ' s');
-      if (fits) { s += labelText({id: m.id, label: cv.label, colour: m.colour}, w - r + 6, Y(cv.i_units[e]) + 4 + (k - 1) * 14, null, 12); }
-    });
-    var yb = top + hh;
-    s += ticks(0, tmax, w < 500 ? 3 : 6).map(function (t) { return '<text x="' + X(t) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round(t) + '</text>'; }).join('');
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Zone step test: flatness roll reading over time') + s + xt.s + '</svg>';
-  }
 
   // the mill's data sheet (SPEC23 package 11): one row per pass, one column per limit; each cell
   // a bar of the room left to the limit (right of the cell's middle line) or how far the pass
@@ -3761,95 +3895,12 @@ APP_JS = r''''use strict';
     return svgOpen(w, yb + 22 + xt.h + kh, 'Every pass against the mill data sheet: room to each limit') + s + xt.s + '</svg>';
   }
 
-  // the exit gauge across the strip at the two feedback levels of the roll model (SPEC23 package
-  // 11): both lines, labelled on the chart, and the shading between them; the strip picture's scale
-  function widthBand(c) {
-    var w = chartWidth(), barrel = c.barrel_length_m || (c.strip_end_m + c.strip_start_m);
-    var sx = (w - ML - MR) / barrel;
-    function X(m) { return ML + m * sx; }
-    var all = []; c.series.forEach(function (ser) { all = all.concat(ser.values); });
-    var r = niceRange(Math.min.apply(null, all), Math.max.apply(null, all));
-    r[1] += (r[1] - r[0]) * 0.14;               // headroom for the label above the upper line
-    // on a phone the note on the shading stands one line above the axis title, not on it
-    var nb = w < 500, lg = chartLegend(c, w, 0), top = lg.h + (nb ? 40 : 26), hh = 170;
-    function Y(v) { return top + (r[1] - v) / (r[1] - r[0]) * hh; }
-    var s = lg.s + yTitle(c, 4, top - 12);
-    s += '<rect x="' + X(c.strip_start_m) + '" y="' + top + '" width="' + ((c.strip_end_m - c.strip_start_m) * sx) + '" height="' + hh + '" fill="var(--strip)" opacity=".4"/>';
-    ticks(r[0], r[1], 4).forEach(function (t) {
-      s += '<line class="grid" x1="' + X(0) + '" x2="' + X(barrel) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) + 2) + '" y="' + (Y(t) - 3) + '" font-size="12" class="softtext">' + sig(t, 4) + '</text>';
-    });
-    var a = c.series[0], b = c.series[1];
-    if (b && a.z_m.length === b.z_m.length) {
-      var poly = a.z_m.map(function (z, i) { return X(z).toFixed(1) + ',' + Y(a.values[i]).toFixed(1); }).concat(
-        b.z_m.map(function (z, i) { return X(z).toFixed(1) + ',' + Y(b.values[i]).toFixed(1); }).reverse());
-      s += '<polygon class="ref-area" data-ref="between" points="' + poly.join(' ') + '"/>';
-    }
-    var mid = (c.strip_start_m + c.strip_end_m) / 2;
-    c.series.forEach(function (ser, k) {
-      var m = markOf(c, ser.id);
-      s += lineOf(m, ser.z_m.map(function (z, i) { return X(z).toFixed(1) + ',' + Y(ser.values[i]).toFixed(1); }));
-      var ic = 0, ie = 0;
-      ser.z_m.forEach(function (z, i) { if (Math.abs(z - mid) < Math.abs(ser.z_m[ic] - mid)) { ic = i; } });
-      [ie, ic, ser.z_m.length - 1].forEach(function (i, q) {
-        var tip = (ser.name || ser.label) + ': exit gauge ' + sig(ser.values[i], 4) + ' ' + c.unit + ', ' + mmInt(ser.z_m[i] - c.strip_start_m) + ' from the strip edge' + (q === 1 ? ' (near the strip centre)' : '');
-        s += markG(glyph({id: m.id, shape: 'circle', fill: q === 1 ? 'solid' : 'open', colour: m.colour}, X(ser.z_m[i]), Y(ser.values[i])), tip);
-      });
-    });
-    // labels clear of every line and dot: the label of the higher line above all lines over
-    // the width of its text, the other below them; each where it fits nearest a fifth of the
-    // way in (the lines are apart there), otherwise at that place, kept inside the plot
-    var at = Math.floor(a.z_m.length * 0.2);
-    var ys = c.series.map(function (ser) { return Y(ser.values[Math.min(at, ser.values.length - 1)]); });
-    var xl = X(c.strip_start_m), xr = X(c.strip_end_m);
-    function span(x0, x1) {                    // the highest and lowest pixel of the lines in [x0, x1]
-      var lo = Infinity, hi = -Infinity;
-      c.series.forEach(function (ser) {
-        ser.z_m.forEach(function (z, i) {
-          var x = X(z), xn = i + 1 < ser.z_m.length ? X(ser.z_m[i + 1]) : x;
-          if (Math.max(x, xn) >= x0 - 6 && Math.min(x, xn) <= x1 + 6) {
-            lo = Math.min(lo, Y(ser.values[i]) - 6); hi = Math.max(hi, Y(ser.values[i]) + 6);
-            if (i + 1 < ser.z_m.length) { lo = Math.min(lo, Y(ser.values[i + 1]) - 6); hi = Math.max(hi, Y(ser.values[i + 1]) + 6); }
-          }
-        });
-      });
-      return [lo, hi];
-    }
-    c.series.forEach(function (ser, k) {
-      var m = markOf(c, ser.id), other = ys.length > 1 ? ys[1 - k] : ys[k] + 1;
-      var above = ys[k] <= other, tw = String(m.label).length * 12 * 0.56;
-      var want = X(ser.z_m[Math.min(at, ser.z_m.length - 1)]), best = null;
-      for (var x0 = xl; x0 + tw <= xr + 0.5 || x0 === xl; x0 += 4) {
-        var sp = span(x0, x0 + tw), ly = above ? sp[0] - 3 : sp[1] + 11;
-        var fits = above ? ly - 11 >= top : ly + 2 <= top + hh;
-        if (fits && (!best || Math.abs(x0 - want) < Math.abs(best.x - want))) { best = {x: x0, y: ly}; }
-        if (x0 + tw > xr) { break; }
-      }
-      if (!best) { var ly0 = above ? ys[k] - 8 : ys[k] + 17; best = {x: want, y: Math.max(top + 11, Math.min(top + hh - 4, ly0))}; }
-      s += labelText(m, best.x, best.y, 'start', 12);
-    });
-    var yb = top + hh;
-    s += '<text x="' + X(c.strip_start_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">0</text><text x="' + X(c.strip_end_m) + '" y="' + (yb + 15) + '" font-size="12" text-anchor="middle">' + Math.round((c.strip_end_m - c.strip_start_m) * 1000).toLocaleString('en-GB') + '</text>';
-    if (b) { s += refText(nb ? w - 4 : X(c.strip_end_m), nb ? top - 28 : top - 6, 'shaded: ' + refLabel(c, 'between'), 'end'); }
-    var xt = xTitle(c, yb + 32, w);
-    return svgOpen(w, yb + 22 + xt.h, 'Exit gauge across the strip at the two levels of the roll model') + s + xt.s + '</svg>';
-  }
 
+  // SPEC28 package 10: every chart with axes is drawn by the ECharts adapter (06g_echarts.js); the
+  // limits grid stays hand-drawn (a table of margin marks, O25)
   function chartSvg(c) {
     if (!c) { return ''; }
-    if (c.type === 'zones') { return shapemeterSvg(c, false, c); }
-    if (c.type === 'width_lines') { return widthLines(c); }
-    if (c.type === 'bars') { return barsChart(c); }
-    if (c.type === 'pass_levels') { return passLevels(c); }
-    if (c.type === 'records') { return recordsChart(c); }
-    if (c.type === 'route_friction') { return routeFrictionChart(c); }
-    if (c.type === 'cycle') { return cycleChart(c); }
-    if (c.type === 'shares') { return sharesChart(c); }
-    if (c.type === 'loads') { return loadsChart(c); }
-    if (c.type === 'range') { return rangeChart(c); }
-    if (c.type === 'valve_map') { return valveMap(c); }
-    if (c.type === 'step_response') { return stepResponse(c); }
     if (c.type === 'limits_grid') { return limitsGrid(c); }
-    if (c.type === 'width_band') { return widthBand(c); }
     return '';
   }
 
@@ -3860,7 +3911,11 @@ APP_JS = r''''use strict';
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
-    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig">' + chartSvg(card.chart) + '</div>'; CUR_KEY = null; }
+    // SPEC28 package 9 (T2): the limits grid with its table controls (06f_tables.js)
+    // SPEC28 package 10: the card types moved to ECharts are drawn from the card's chart
+    // description (06g_echarts.js); the others keep their drawing until their step
+    var moved = !!card.chart && ecCardMoved(card.chart) && !!card.chart_description;
+    if (card.chart) { CUR_KEY = 'card-' + card.id; h += '<div class="fig' + (moved ? ' ecwide' : '') + '">' + (card.chart.type === 'limits_grid' ? gridBlock(card.chart) : moved ? ecCard(card) : ecNoChart()) + '</div>'; CUR_KEY = null; }
     if (card.lines && card.lines.length) {
       // SPEC26 package 3: per pass the friction used and where it came from, one short line each
       h += '<ul class="flines">' + card.lines.map(function (l) { return '<li><b>' + esc(l.label) + '</b>: ' + esc(l.line) + '</li>'; }).join('') + '</ul>';
@@ -3868,7 +3923,7 @@ APP_JS = r''''use strict';
     h += '<p class="howto">' + gloss(card.how_to_read) + '</p>' + meaningBlock(card);
     if (card.caveat) { h += '<p class="warnline">' + gloss(card.caveat) + '</p>'; }
     // one fold: the details, then the chart as a list (its text alternative)
-    h += '<details class="more"><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
+    h += '<details class="more"' + (moved ? ' data-ec-cardlist="' + esc(card.id) + '"' + (ecLib() ? '' : ' open') : '') + '><summary>' + (card.details.length ? 'Details, and the chart as a list' : 'The chart as a list') + '</summary>' +
       (card.details.length ? '<ul class="small">' + card.details.map(function (d) { return '<li>' + gloss(d) + '</li>'; }).join('') + '</ul>' : '') +
       (card.details.length ? '<p class="small"><strong>The chart as a list</strong></p>' : '') + '<ul class="small">' + card.text_alternative.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>';
     return h + '<p class="small soft">' + (card.source_words ? esc(card.source_words) : fromStart ? 'From the starting point: "' + esc(card.group_title) + '" in step 3 is not filled in.' : 'From "' + esc(card.group_title) + '" in step 3.') + '</p></section>';
@@ -3885,9 +3940,16 @@ APP_JS = r''''use strict';
     // the data, comes after what they added and says where it comes from
     var h = addonSplit(sum).added.concat(addonSplit(sum).start).map(function (sec) {
       var open = S.openSections && S.openSections[sec.group], start = sec.in_use === false;
+      // SPEC28 5.2: each card is drawn on its own; one that fails is a small card in its place,
+      // and the closed heading says so
+      var failed = 0, cardsHtml = sec.cards.map(function (id) {
+        var c = by[id];
+        try { return addonCard(c, start); } catch (err) { CUR_KEY = null; failed += 1; return partFailed(c && c.title ? c.title : id, err); }
+      }).join('');
       return '<details class="addon-section card noprint' + (start ? ' from-start' : '') + '" id="sec-' + sec.group + '" data-section="' + sec.group + '"' + (open ? ' open' : '') + '><summary><span class="s-title">' + esc(sec.title) + '</span> <span class="small soft">' +
-        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span><span class="s-line">' + esc(sec.summary) + '</span></summary>' +
-        sec.cards.map(function (id) { return addonCard(by[id], start); }).join('') + '</details>';
+        sec.cards.length + (sec.cards.length === 1 ? ' card' : ' cards') + (start ? ' · from the starting point' : '') + '</span>' +
+        (failed ? '<span class="s-fail">' + (failed === 1 ? 'One card' : failed + ' cards') + ' could not be drawn</span>' : '') + '<span class="s-line">' + esc(sec.summary) + '</span></summary>' +
+        cardsHtml + '</details>';
     }).join('');
     // interface review package 2 (A8): what more can be added, as one closed fold
     var mg = sum.addon_more && sum.addon_more.groups;
@@ -3961,7 +4023,7 @@ APP_JS = r''''use strict';
       else { S.answers.values[id] = null; }
       S.touched[id] = true;
     });
-    touch(); render(); checkNow();
+    touch(); render(); checkNow().catch(pageFailed);
     announce(g.title + ': cleared');
   }
   // ------------------------------------------------------------------ the set-up path (SPEC24 package 10)
@@ -4102,6 +4164,7 @@ APP_JS = r''''use strict';
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
       '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
+      thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
   }
   // SPEC26 3.3: the friction of the pass in one short line, the line on what the logged force
@@ -4129,39 +4192,68 @@ APP_JS = r''''use strict';
     return parts.length ? parts.join(', ') : 'no row within, close to or outside a limit';
   }
   function passCard(v) {
+    // SPEC28 package 9 (A4): the card shows the passes one at a time (today's card), the whole
+    // route (checks as rows, passes as columns), or both, as the person chose; its table
+    // controls are those RESULT_CONTROLS lists for "limits" (06f_tables.js)
+    var view = limitsView(v);
+    TBL.limits = {draw: function () { return passCard(v); }, act: function (a, val, el) { return limitsAct(v, a, val, el); },
+      copy: function (el) { limitsCopy(v, el); }, csv: function (el) { limitsCsv(v, el); }, say: function () { return limitsSay(v); }};
+    var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
+      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + limitsTools(v, view) + limitsActive(v) + pinLine(v);
+    if (view === 'pass') { h += passPart(v); }
+    else if (view === 'route') { h += routePart(v, true); }
+    else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
+    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false)) + '</div>'; }
+    return h + (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
+        v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
+      '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
+      v.estimates.map(function (e) { return '<li>“' + esc(e.name) + '”: the roll model with ' + esc(e.what) + '.</li>'; }).join('') +
+      '<li>' + esc(v.gauge_note) + '</li>' + v.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + v.limitations.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></section>';
+  }
+  // the passes one at a time: the switcher and the selected pass's rows (today's card body)
+  function passPart(v) {
     var sel = S.setupPass && v.passes.some(function (p) { return p.label === S.setupPass; }) ? S.setupPass : v.default_pass;
     var p = v.passes.filter(function (x) { return x.label === sel; })[0] || v.passes[v.passes.length - 1];
     if (!p) { return ''; }
+    var pinOn = ctrlOn('limits', 'pin_pass');
     // the switcher: the route's passes in rolling order, each with the counts of its rows by kind
     // interface review package 5 (B1, E4): real tabs (the arrow keys, Home and End move between
     // them; the selected one is the tab stop), each named with its counts in the page's own
     // status words, which are its tooltip too ("7 within, 1 close, 3 outside")
     var tabs = '<div class="passtabs" role="tablist" aria-label="Checked passes">' + v.passes.map(function (x, i) {
-      var on = x.label === p.label, cw = countsWords(x.counts);
-      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + '"' +
-        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + ': ' + cw) + '">' +
+      var on = x.label === p.label, cw = countsWords(x.counts), pin = pinOn && S.ix.pass && S.ix.pass === x.pass_id;
+      return '<button type="button" role="tab" id="ptab-' + i + '" aria-controls="passpanel" tabindex="' + (on ? '0' : '-1') + '" aria-selected="' + (on ? 'true' : 'false') + '" data-pass="' + esc(x.label) + '" class="ptab' + (on ? ' on' : '') + (pin ? ' pinned' : '') + '"' +
+        ' title="' + esc(x.short + ': ' + cw) + '" aria-label="' + esc(x.short + (x.is_case_pass ? ' (pass under study)' : '') + (pin ? ' (pinned)' : '') + ': ' + cw) + '">' +
         '<span class="pt">' + esc(x.short) + '</span>' +
         '<span class="pc" aria-hidden="true">' + countsHtml(x.counts) + '</span></button>';
     }).join('') + '</div>';
     var selIx = v.passes.indexOf(p);
+    return tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + passBodyHtml(v, p) + '</div>';
+  }
+  function passBodyHtml(v, p) {
     var body = '<h3 class="pname">' + esc(p.pass_name) + (p.is_case_pass ? ' <span class="tag">pass under study</span>' : '') + (p.is_last ? ' <span class="tag">last checked pass</span>' : '') + '</h3>';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
     body += p.closest ? '<p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
     body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
-    body += p.groups.map(function (g) { return '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + g.rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }).join('');
-    if (p.is_last && v.route_rows.length) {
-      body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + v.route_rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>';
+    // SPEC28 package 9: the rows after the filter and the sort of the table tools (the groups
+    // stay unless the rows are sorted: then one list, closest margin first)
+    if (limitsSorted()) {
+      var all = []; p.groups.forEach(function (g) { all = all.concat(g.rows); });
+      var rs = limitsRows(all);
+      body += rs.length ? '<ul class="srows">' + rs.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : '';
+    } else {
+      body += p.groups.map(function (g) { var rs = limitsRows(g.rows); return rs.length ? '<h4 class="grp">' + esc(g.title) + '</h4><ul class="srows">' + rs.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : ''; }).join('');
     }
+    if (limitsFiltered() && !p.groups.some(function (g) { return limitsRows(g.rows).length; })) { body += '<p class="small soft">No row of this pass is of the kind chosen.</p>'; }
+    if (p.is_last && v.route_rows.length) {
+      var rr = limitsRows(v.route_rows);
+      if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
+    }
+    body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
-    return '<section class="card setup-card" id="setup-table"><h2>How close each limit is, pass by pass</h2>' +
-      '<p class="howto">' + esc(v.how_to_read) + '</p>' + tabs + '<div class="passbody" role="tabpanel" id="passpanel" aria-labelledby="ptab-' + selIx + '">' + body + '</div>' +
-      (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
-        v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
-      '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
-      v.estimates.map(function (e) { return '<li>“' + esc(e.name) + '”: the roll model with ' + esc(e.what) + '.</li>'; }).join('') +
-      '<li>' + esc(v.gauge_note) + '</li>' + v.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + v.limitations.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></section>';
+    return body;
   }
 
   function setupTop(sum, run) {
@@ -4243,18 +4335,34 @@ APP_JS = r''''use strict';
       h += frictionBox(st);
     });
     h += '<p class="howto">' + esc(sv.moves_how_to_read) + '</p>';
+    // SPEC28 package 9 (T6): sort by the effect, keep one setting (06f_tables.js)
+    var ms = movesState(sv), hidden = 0;
+    TBL.moves = {draw: function () { ENDS.shown = true; return movesBlock(sv); }, act: function (a, val) {
+      if (a === 'msort') { ms.st.sort = ms.st.sort === val ? null : val; } else if (a === 'setting') { ms.st.filter.setting = ms.st.filter.setting === val ? null : val; } else { return false; }
+      tableRedraw('moves', '[data-tc="moves"][data-act="' + a + '"][data-v="' + val + '"]'); return true; },
+      say: function () { var s2 = movesState(sv); return s2.pick ? 'Showing only ' + s2.names[s2.pick] + '.' : 'Every setting shown.'; }};
+    h += '<div class="tblock" data-table="moves">' + movesTools(sv, ms);
     sv.moves.forEach(function (g) {
+      var items = g.items.filter(function (m) { return !ms.pick || movesBy(m, ms).length; });
+      hidden += g.items.length - items.length;
+      if (!items.length) { return; }
       h += '<h3 class="grp">' + esc(g.title) + '</h3>';
-      g.items.forEach(function (m) {
+      items.forEach(function (m) {
         h += '<div class="mv"><p class="mvh">' + chip(m.kind, m.status_words) + ' <b>' + esc(m.name) + '</b> on ' + esc(m.short) + (m.margin ? '<span class="cond">' + esc(m.margin) + '</span>' : '') + '</p><ul class="mvl">' +
-          m.moved_by.map(function (x) {
+          movesBy(m, ms).map(function (x) {
             return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><span class="mvw">Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
               '<span class="cond">' + esc(x.note) + '</span></span></li>';
           }).join('') + (m.moved_by.length ? '' : '<li>No setting of the list moves it.</li>') + '</ul>' +
           (m.apart.length ? '<details class="apart"><summary>Settings that do not move it here</summary><p class="cond">' + esc(m.apart.join('; ')) + '.</p></details>' : '') + '</div>';
       });
     });
-    return h + '</section>';
+    if (hidden) { h += '<p class="small soft">' + hidden + ' margin' + (hidden > 1 ? 's are' : ' is') + ' not moved by ' + esc(ms.names[ms.pick]) + '.</p>'; }
+    return h + '</div></section>';
+  }
+  // the block of the moves card that its controls redraw
+  function movesBlock(sv) {
+    var html = movesCard(sv), i = html.indexOf('<div class="tblock" data-table="moves">');
+    return html.slice(i, html.length - '</section>'.length);
   }
   var WB = {w: 240, h: 26, x0: 8, x1: 232};
   function windowBar(row) {
@@ -4295,13 +4403,10 @@ APP_JS = r''''use strict';
       }
       var st = sv.statements.filter(function (x) { return x.label === p.label; })[0];
       if (st && p.settings.some(function (s) { return s.two_ends; })) { h += frictionBox(st); }
-      h += '<div class="wsets">' + p.settings.map(function (s) {
-        if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
-        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
-          (s.two_ends ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
-          s.rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
-      }).join('') + '</div>';
-      h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+      // SPEC28 package 9 (T5): sort by room, "ends inside the range", one friction end
+      var w = windowsState(p);
+      TBL.windows = {draw: function () { return windowsBlock(sv, p); }, say: function () { var w2 = windowsState(p); return w2.list.length + ' of ' + p.settings.length + ' settings shown.'; }};
+      h += windowsBlock(sv, p, w);
     });
     h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + '</ul></details>';
     if (sv.speed_terms.length || sv.limitations.length) {
@@ -4309,9 +4414,23 @@ APP_JS = r''''use strict';
     }
     return h + '</section>';
   }
+  function windowsBlock(sv, p, w) {
+    w = w || windowsState(p);
+    var h = '<div class="tblock" data-table="windows">' + windowsTools(sv, p, w);
+    h += '<div class="wsets">' + w.list.map(function (s) {
+        if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
+        var rows = w.end && s.two_ends ? s.rows.filter(function (r) { return r.end === w.end; }) : s.rows;
+        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
+          (s.two_ends && rows.length > 1 ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
+          rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
+      }).join('') + '</div>';
+    h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    return h + '</div>';
+  }
 
   function renderSetupResult(st) {
     var sum = st.summary, run = st.run, v = sum.setup_view;
+    ecDisposeAll();                       // SPEC28 package 10: no instance outlives its drawing
     S.summary = sum;
     S.resultGeometry = null;
     setTopbar('setup');
@@ -4326,27 +4445,46 @@ APP_JS = r''''use strict';
     if (v.available && rv && rv.available) { bar.splice(0, 0, ['recipe-passes', 'Proposed passes']); }
     bar.push(['trust', 'Trust']);
     var h = '<div class="wrap setup-result result">' + (v.available ? resultBar(bar, run) : '');
+    // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
+    // place ("This part could not be drawn: …") and the rest is drawn as it is
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
-      h += setupTop(sum, run) + recipeCard(sum) + passCard(v);   // SPEC27 package 7: above the per-pass tables
+      part('Set-up check', function () { h += setupTop(sum, run); });
+      // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
+      part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
+      // SPEC29 package 18: the doubled last pass, an estimate, under the per-pass tables
+      if (v.doubled_part) { part(v.doubled_part.title, function () { h += doubledCard(v); }); }
       var sv = sum.setup_sensitivity_view;
-      if (sv && sv.available) { h += movesCard(sv) + windowsCard(sv); }
+      if (sv && sv.available) {
+        part('What moves the closest limits', function () { h += movesCard(sv); });
+        part('How far each setting can go', function () { h += windowsCard(sv); });
+      }
       else if (run.kind === 'sensitivity' && sv && !sv.available) { h += '<section class="card"><h2>What moves it</h2><p>' + esc(sv.reason) + '</p></section>'; }
-      else { h += offerCard(sum, run); }
-      h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
+      else { part('What moves it, and how far each setting can go', function () { h += offerCard(sum, run); }); }
+      part('Along the coil', function () {
+        h += alongCard(sum);                    // SPEC25 package 9: after the existing cards
+      });
     }
-    h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
-      notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
-    h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
-      (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
-      '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-      (run.base_run_id ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
+        notesHtml(sum) + sprayBandsHtml(sum.spray_bands) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
+        (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
+        '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
+        (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section>';
+    });
+    h += '</div>';
     app.innerHTML = h;
     barFade();
     chartStops();
-    if (fitDrawings()) { renderSetupResult(st); }
+    if (fitDrawings()) { renderSetupResult(st); return; }
+    ecMount(app);
   }
   // ------------------------------------------------------------------ along the coil (SPEC25 package 9)
   // Inputs: three folds of "Your mill" on the set-up path only (outside the add-on group list).
@@ -4386,204 +4524,6 @@ APP_JS = r''''use strict';
   function alongReadyLine() { var t = ((model().setup || {}).along_coil_ready_short || {})[S.profile] || ''; return t ? ' ' + t : ''; }
 
   // ------------------------------------------------------------------ the card's charts
-  var AC_COL = ['var(--more)', 'var(--less)'], AC_DASH = ['', '6 3'];
-  // package 5 (C3): on a wide screen the charts take the card's width (up to 1000 units) and
-  // name their lines at the right end (the key under them stays); on a phone the key alone
-  function acW() { return Math.min(1000, drawW('along')); }
-  function acR(W) { return W >= 600 ? 178 : 22; }
-  // labels at the right ends of lines: [{text, y, col}] pushed apart, kept inside top..bottom
-  function acEndLabels(labs, x, top, bottom, maxW) {
-    labs.forEach(function (lb) { lb.ls = wrapLines(lb.text, maxW, 12); });
-    labs.sort(function (a, b) { return a.y - b.y; });
-    var prev = top + 4;
-    labs.forEach(function (lb) { lb.y = Math.max(lb.y + 4, prev); prev = lb.y + lb.ls.length * 14 + 4; });
-    for (var j = labs.length - 1; j >= 0; j--) {
-      var lim = j === labs.length - 1 ? bottom - (labs[j].ls.length - 1) * 14 : labs[j + 1].y - labs[j].ls.length * 14 - 4;
-      if (labs[j].y > lim) { labs[j].y = lim; }
-    }
-    return labs.map(function (lb) {
-      return '<text class="aclab" x="' + x + '" y="' + lb.y.toFixed(1) + '" style="fill:' + lb.col + '">' + lb.ls.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 14 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
-    }).join('');
-  }
-  // C2: where the points of the bending chart crowd (closer than 16 units on its time axis) at
-  // the start and at the end, the span is drawn again, magnified, with its own time axis
-  function crowdWindows(times, t1, plotW) {
-    var ts = times.slice().sort(function (a, b) { return a - b; }), n = ts.length, k = function (d) { return d * plotW / (t1 || 1); }, out = [];
-    if (n < 3) { return out; }
-    var a = 0; while (a + 1 < n && k(ts[a + 1] - ts[a]) < 16) { a += 1; }
-    var b = n - 1; while (b - 1 > a && k(ts[b] - ts[b - 1]) < 16) { b -= 1; }
-    if (a > 0) { out.push([ts[0], ts[a] + Math.max(0.08 * (ts[a] - ts[0]), 1e-6), 'start']); }
-    if (b < n - 1) { out.push([ts[b] - Math.max(0.08 * (ts[n - 1] - ts[b]), 1e-6), ts[n - 1], 'end']); }
-    return out;
-  }
-  function acFrame(p, xt, yt, xl, yl, xfmt, ylY) {
-    var s = '<rect class="acfr" x="' + p.l + '" y="' + p.t + '" width="' + p.w + '" height="' + p.h + '"/>';
-    yt.forEach(function (v) { var y = p.y(v); s += '<line class="acgl" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actk" x="' + (p.l - 5) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + esc(sig(v, 3)) + '</text>'; });
-    xt.forEach(function (v) { var x = p.x(v); s += '<line class="acax" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (p.t + p.h) + '" y2="' + (p.t + p.h + 4) + '"/><text class="actk" x="' + x.toFixed(1) + '" y="' + (p.t + p.h + 16) + '" text-anchor="middle">' + esc(xfmt ? xfmt(v) : sig(v, 3)) + '</text>'; });
-    if (yl) { s += '<text class="acat" x="4" y="' + (ylY || p.t - 8) + '">' + esc(yl) + '</text>'; }
-    if (xl) { s += '<text class="acat" x="' + (p.l + p.w / 2).toFixed(1) + '" y="' + (p.t + p.h + 32) + '" text-anchor="middle">' + esc(xl) + '</text>'; }
-    return s;
-  }
-  function acPlot(x0, x1, y0, y1, l, t, w, h) {
-    return {l: l, t: t, w: w, h: h, x: function (v) { return l + w * (v - x0) / ((x1 - x0) || 1); }, y: function (v) { return t + h - h * (v - y0) / ((y1 - y0) || 1); }};
-  }
-  function acLine(pts, col, dash, cls, wd) {
-    if (pts.length < 2) { return ''; }
-    return '<polyline fill="none" stroke="' + col + '" stroke-width="' + (wd || 2) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + (cls ? ' class="' + cls + '"' : '') + ' points="' + pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>';
-  }
-  function acDot(x, y, col, tip, data, shape) {
-    var a = ' class="acpt mark" tabindex="0" data-tip="' + esc(tip) + '"' + Object.keys(data).map(function (k) { return ' data-' + k + '="' + esc(String(data[k])) + '"'; }).join('');
-    if (shape === 'square') { return '<rect' + a + ' x="' + (x - 3.4).toFixed(1) + '" y="' + (y - 3.4).toFixed(1) + '" width="6.8" height="6.8" fill="' + col + '"/>'; }
-    return '<circle' + a + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.6" fill="' + col + '"/>';
-  }
-  function acKey(items) {
-    return '<ul class="ackey">' + items.map(function (k) {
-      var mk = k.shape === 'square' ? '<rect x="10" y="2" width="6" height="6" fill="' + k.col + '"/>' : k.shape === 'circle' ? '<circle cx="13" cy="5" r="3" fill="' + k.col + '"/>' : '';
-      return '<li><svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="' + k.col + '" stroke-width="2"' + (k.dash ? ' stroke-dasharray="' + k.dash + '"' : '') + '/>' + mk + '</svg>' + esc(k.label) + '</li>';
-    }).join('') + '</ul>';
-  }
-  function acPhaseMarks(p, phases, t0, t1, yText, group) {
-    // dashed phase boundaries; a name where its phase is wide enough, else one name for a run
-    var s = '', runs = [], cur = [];
-    phases.forEach(function (ph) {
-      var a = Math.max(ph.start, t0), b = Math.min(ph.end, t1);
-      if (b <= a) { return; }
-      if (ph.start > t0) { var x = p.x(ph.start); s += '<line class="acpb" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + p.t + '" y2="' + (p.t + p.h) + '"/>'; }
-      var wide = !group || p.x(b) - p.x(a) >= 6.4 * ph.name.length + 8;
-      if (wide) { if (cur.length) { runs.push(cur); cur = []; } runs.push([{a: a, b: b, n: ph.name}]); } else { cur.push({a: a, b: b, n: ph.name}); }
-    });
-    if (cur.length) { runs.push(cur); }
-    var placed = [];
-    runs.forEach(function (g, i) {
-      var n = g.length === 1 ? g[0].n : (i === 0 && g[0].a <= t0 ? 'start' : i === runs.length - 1 && g[g.length - 1].b >= t1 ? 'end' : g[0].n + ' to ' + g[g.length - 1].n);
-      var wd = 6.4 * n.length, cx = (p.x(g[0].a) + p.x(g[g.length - 1].b)) / 2, lo = Math.min(Math.max(cx - wd / 2, p.l), p.l + p.w - wd), row = 0;
-      while (placed.some(function (q) { return q.r === row && lo < q.b + 6 && lo + wd > q.a - 6; })) { row += 1; }
-      placed.push({a: lo, b: lo + wd, r: row});
-      s += '<text class="acph" x="' + lo.toFixed(1) + '" y="' + (yText + 13 * row) + '">' + esc(n) + '</text>';
-    });
-    return s;
-  }
-  function speedPanel(c, t0, t1, W, title, cls, mag) {
-    var vmax = Math.max.apply(null, c.points.map(function (q) { return q.v; })) * 1.12 || 1;
-    var L = 44, top = 74, H = 110, p = acPlot(t0, t1, 0, vmax, L, top, W - L - 22, H);
-    var s = '<text class="acttl" x="4" y="15">' + esc(title) + '</text>';
-    (mag || []).forEach(function (m) { s += '<rect class="acmag" x="' + p.x(m[0]).toFixed(1) + '" y="' + p.t + '" width="' + Math.max(3, p.x(m[1]) - p.x(m[0])).toFixed(1) + '" height="' + p.h + '"/>'; });
-    s += acFrame(p, ticks(t0, t1, W < 420 ? 3 : 5), ticks(0, vmax, 3), 'time from the start of threading, s', 'exit speed, m/s', function (v) { return sig(v, 4); }, 33);
-    s += acPhaseMarks(p, c.phases, t0, t1, 52, !!mag);
-    var seg = [];
-    c.points.forEach(function (q, i) {
-      if (i === 0) { return; }
-      var a = c.points[i - 1];
-      if (q.t < t0 || a.t > t1) { return; }
-      [Math.max(a.t, t0), Math.min(q.t, t1)].forEach(function (t) { var v = q.t === a.t ? q.v : a.v + (q.v - a.v) * (t - a.t) / (q.t - a.t); seg.push([p.x(t), p.y(v)]); });
-    });
-    s += acLine(seg, 'var(--ac-line)', '', '', 2.2);
-    c.points.forEach(function (q) { if (q.t >= t0 && q.t <= t1) { s += acDot(p.x(q.t), p.y(q.v), 'var(--ac-line)', q.tip, {t: q.t, v: q.v, s: cls}); } });
-    return '<svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc(title) + '">' + s + '</svg>';
-  }
-  function timelineChart(c) {
-    if (!c) { return ''; }
-    var W = acW(), whole = speedPanel(c, 0, c.total_s, W, 'The whole coil: ' + c.total_words, 'whole', c.windows || []);
-    if (!c.windows) { return '<div class="acfig" data-chart="timeline">' + whole + '</div>'; }
-    var w2 = W < 600 ? W : Math.floor((W - 16) / 2);
-    return '<div class="acfig" data-chart="timeline">' + whole + '<p class="small soft">The shaded strips are drawn again below, magnified, each with its own time axis: ' + esc(c.window_words.join(' and ')) + '.</p><div class="acpair">' +
-      speedPanel(c, c.windows[0][0], c.windows[0][1], w2, 'Start, magnified: ' + c.window_words[0], 'start') +
-      speedPanel(c, c.windows[1][0], c.windows[1][1], w2, 'End, magnified: ' + c.window_words[1], 'end') + '</div></div>';
-  }
-  function crownChart(e) {
-    if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not formed, not drawn: ' + esc(e.reason) + '.</p>'; }
-    var W = acW(), R = acR(W), L = 50, top = 74, H = 160, t1 = e.t_end || 1;
-    var p = acPlot(0, t1, e.span_kn[0], e.span_kn[1], L, top, W - L - R, H);
-    var times = []; e.levels.forEach(function (lv) { lv.points.forEach(function (q) { if (q.v !== null && times.indexOf(q.t) < 0) { times.push(q.t); } }); });
-    var wins = crowdWindows(times, t1, p.w);
-    var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
-    wins.forEach(function (m) { s += '<rect class="acmag" x="' + p.x(m[0]).toFixed(1) + '" y="' + p.t + '" width="' + Math.max(3, p.x(m[1]) - p.x(m[0])).toFixed(1) + '" height="' + p.h + '"/>'; });
-    s += acFrame(p, [], ticks(e.span_kn[0], e.span_kn[1], 4), null, 'bending for a flat strip, kN per chock', null, 33);
-    s += acPhaseMarks(p, e.phases, 0, t1, 52, true);
-    e.range_drawn.forEach(function (r) {
-      var y = p.y(r.kn);
-      s += '<line class="acrg" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="acrgt" x="' + (p.l + p.w - 4) + '" y="' + (y + (r.which === 'upper' ? 14 : -5)).toFixed(1) + '" text-anchor="end">' + esc(r.which + ' end of the bender range, ' + sig(r.kn, 3) + ' kN') + '</text>';
-    });
-    var key = [], labs = [];
-    e.levels.forEach(function (lv, i) {
-      var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle', run = [], runs = [];
-      lv.points.forEach(function (q) { if (q.v === null) { runs.push(run); run = []; return; } run.push(q); });
-      runs.push(run);
-      runs.forEach(function (r) {
-        s += acLine(r.map(function (q) { return [p.x(q.t), p.y(q.v / 1e3)]; }), col, AC_DASH[i % 2]);
-        r.forEach(function (q) { s += acDot(p.x(q.t), p.y(q.v / 1e3), col, q.tip, {t: q.t, v: q.v, s: lv.id}, sh); });
-      });
-      var last = lv.points.filter(function (q) { return q.v !== null; }).pop();
-      if (last) { labs.push({text: lv.name, y: p.y(last.v / 1e3), col: col}); }
-      key.push({label: 'bending for a flat strip, ' + lv.name, col: col, dash: AC_DASH[i % 2], shape: sh});
-    });
-    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
-    // the crown on its own small panel
-    var cv = e.crown_line.map(function (q) { return q.v * 1e6; }), chi = Math.max.apply(null, cv.concat([0])) * 1.1 || 1;
-    var cp = acPlot(0, t1, Math.min.apply(null, cv.concat([0])), chi, L, top + H + 26, W - L - R, 64);
-    e.phases.forEach(function (ph) { if (ph.start > 0) { var x = cp.x(ph.start); s += '<line class="acpb" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + cp.t + '" y2="' + (cp.t + cp.h) + '"/>'; } });
-    s += acFrame(cp, ticks(0, t1, W < 420 ? 3 : 5), ticks(0, chi, 2), 'time from the start of threading, s', 'roll crown, µm', function (v) { return sig(v, 4); }, cp.t - 7);
-    s += acLine(e.crown_line.map(function (q) { return [cp.x(q.t), cp.y(q.v * 1e6)]; }), 'var(--free)', '', 'accrl', 1.6);
-    e.crown_points.forEach(function (q) { s += acDot(cp.x(q.t), cp.y(q.v * 1e6), 'var(--free)', q.tip, {t: q.t, v: q.v, s: 'crown'}); });
-    if (R > 100) { var lc = e.crown_line[e.crown_line.length - 1]; if (lc) { s += acEndLabels([{text: 'roll crown', y: cp.y(lc.v * 1e6), col: 'var(--free)'}], cp.l + cp.w + 8, cp.t, cp.t + cp.h, R - 14); } }
-    key.push({label: 'roll crown (line: every recorded time; points: the times of the table)', col: 'var(--free)', shape: 'circle'});
-    if (e.range_drawn.length) { key.push({label: 'the bender range you entered, where it is in sight', col: 'var(--ink)', dash: '8 3'}); }
-    var mag = '';
-    if (wins.length) {
-      var w2 = W < 600 ? W : Math.floor((W - 16) / 2);
-      mag = '<p class="small soft">The shaded strips, where the points lie close together, are drawn again below, magnified, each with its own time axis.</p><div class="acpair">' +
-        wins.map(function (m) { return crownMag(e, m, w2); }).join('') + '</div>';
-    }
-    return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (cp.t + cp.h + 40) + '" role="group" aria-label="' + esc('bending for a flat strip and roll crown against time, ' + e.end_words) + '">' + s + '</svg>' + mag + acKey(key) +
-      (e.range_stated.length ? '<p class="small soft">' + esc(e.range_stated.join(' ')) + '</p>' : '') + '</div>';
-  }
-  // one magnified span of the bending chart: both estimates, the same points, their own time axis
-  function crownMag(e, m, W) {
-    var t0 = m[0], t1 = m[1], L = 50, top = 40, H = 120;
-    var vals = [];
-    e.levels.forEach(function (lv) { lv.points.forEach(function (q) { if (q.v !== null && q.t >= t0 && q.t <= t1) { vals.push(q.v / 1e3); } }); });
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-    if (!(hi > lo)) { lo -= 1; hi += 1; }
-    var pad = (hi - lo) * 0.12, p = acPlot(t0, t1, lo - pad, hi + pad, L, top, W - L - 22, H);
-    var title = (m[2] === 'start' ? 'Start, magnified: ' : 'End, magnified: ') + sig(t0, 4) + ' to ' + sig(t1, 4) + ' s';
-    var s = '<text class="acttl" x="4" y="15">' + esc(title) + '</text>';
-    s += acFrame(p, ticks(t0, t1, W < 420 ? 3 : 4), ticks(lo - pad, hi + pad, 3), 'time from the start of threading, s', 'kN per chock', function (v) { return sig(v, 4); }, 31);
-    e.levels.forEach(function (lv, i) {
-      var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle', seg = [];
-      lv.points.forEach(function (q) { if (q.v !== null && q.t >= t0 && q.t <= t1) { seg.push(q); } });
-      s += acLine(seg.map(function (q) { return [p.x(q.t), p.y(q.v / 1e3)]; }), col, AC_DASH[i % 2]);
-      seg.forEach(function (q) { s += acDot(p.x(q.t), p.y(q.v / 1e3), col, q.tip, {t: q.t, v: q.v, s: lv.id, w: m[2]}, sh); });
-    });
-    return '<svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc('bending for a flat strip, ' + title + ', ' + e.end_words) + '">' + s + '</svg>';
-  }
-  function tailChart(e) {
-    if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not drawn, ' + esc(e.reason) + '.</p>'; }
-    var vals = [0];
-    e.responses.forEach(function (r) { r.points.concat(r.linear).forEach(function (q) { vals.push(100 * q.v); }); });
-    if (e.tolerance_fraction) { vals.push(100 * e.tolerance_fraction); }
-    var hi = Math.max.apply(null, vals) * 1.12 || 1, lo = Math.min.apply(null, vals);
-    var W = acW(), R = acR(W), L = 46, top = 46, H = 160, p = acPlot(0, 100, lo, hi, L, top, W - L - R, H);
-    var s = '<text class="acttl" x="4" y="15">' + esc(cap(e.end_words)) + '</text>';
-    s += acFrame(p, [0, 25, 50, 75, 100], ticks(lo, hi, 4), 'entry tension, % of its run value', 'exit gauge change, % (thicker above 0)', null, 33);
-    if (e.tolerance_fraction) {
-      var y = p.y(100 * e.tolerance_fraction);
-      s += '<line class="actol" x1="' + p.l + '" x2="' + (p.l + p.w) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="actolt" x="' + (p.l + p.w - 4) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="end">' + esc(e.tolerance_words) + '</text>';
-    }
-    var key = [], labs = [];
-    e.responses.forEach(function (r, i) {
-      var col = AC_COL[i % 2], sh = i % 2 ? 'square' : 'circle';
-      s += acLine(r.points.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col);
-      s += acLine(r.linear.map(function (q) { return [p.x(100 * q.f), p.y(100 * q.v)]; }), col, '2 3', 'aclin', 1.3);
-      r.points.forEach(function (q) { s += acDot(p.x(100 * q.f), p.y(100 * q.v), col, q.tip, {f: q.f, v: q.v, s: r.id}, sh); });
-      var last = r.points.reduce(function (a, q) { return !a || q.f > a.f ? q : a; }, null);
-      if (last) { labs.push({text: r.name, y: p.y(100 * last.v), col: col}); }
-      key.push({label: 're-solved, ' + r.name, col: col, shape: sh});
-    });
-    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
-    if (e.responses.some(function (r) { return r.linear.length; })) { key.push({label: 'dotted: the gauge budget\'s linear estimate, in the colour of its response', col: 'var(--soft)', dash: '2 3'}); }
-    if (e.tolerance_fraction) { key.push({label: 'the product\'s thickness tolerance', col: 'var(--out)', dash: '8 3'}); }
-    return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><svg class="acs" viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' + esc('tail: exit gauge change against the entry tension, ' + e.end_words) + '">' + s + '</svg>' + acKey(key) + '</div>';
-  }
   function cap(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
 
   // ------------------------------------------------------------------ the card
@@ -4601,7 +4541,7 @@ APP_JS = r''''use strict';
   function acBlock(b) {
     return '<div class="acblk">' + (b.title ? '<p class="acbt">' + esc(b.title) + '</p>' : '') + needsHtml(b.needs) +
       (b.sentences && b.sentences.length ? '<ul class="small">' + b.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
-      (b.table && b.table.rows.length ? '<details class="actd"><summary>The table, row by row (' + b.table.rows.length + ' rows)</summary>' + acTable(b.table) + '</details>' : '') + '</div>';
+      (b.table && b.table.rows.length ? '<details class="actd"><summary>The table, row by row (' + b.table.rows.length + ' rows)</summary>' + acTableBlock(b.table) + '</details>' : '') + '</div>';   // SPEC28 package 9 (T4)
   }
   function acLineHtml(l, pass) {
     var open = S.acOpen && S.acOpen[pass + ':' + l.id];
@@ -4632,11 +4572,31 @@ APP_JS = r''''use strict';
       ENDS.shown = true;
       h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
     }
-    v.passes.forEach(function (p) {
-      var c = p.charts, pre = many ? p.short + ': ' : '';
-      if (c.timeline) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.timeline) + '</p>' + timelineChart(c.timeline); }
-      if (c.crown.length) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.crown) + '</p>' + c.crown.map(crownChart).join(''); }
-      if (c.tail.length) { h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.tail) + '</p>' + c.tail.map(tailChart).join(''); }
+    // SPEC28 package 10: the charts are drawn by the ECharts adapter (06g_echarts.js) from their
+    // descriptions; the time charts of one pass share a read-out (group); a chart not formed keeps
+    // its sentence. Summaries stored before package 8 carry no description: today's drawing.
+    v.passes.forEach(function (p, pi) {
+      var c = p.charts, pre = many ? p.short + ': ' : '', grp = 'along-' + pi;
+      var described = function (e) { return !!(e && e.chart_id && e.series); };
+      if (c.timeline) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.timeline) + '</p>' +
+          (described(c.timeline) ? ecAlong(c.timeline, 'timeline', grp) : ecNoChart());
+      }
+      if (c.crown.length) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.crown) + '</p>' + c.crown.map(function (e) {
+          if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not formed, not drawn: ' + esc(e.reason) + '.</p>'; }
+          if (!described(e)) { return ecNoChart(); }
+          return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'crown', grp) +
+            (e.range_stated.length ? '<p class="small soft">' + esc(e.range_stated.join(' ')) + '</p>' : '') + '</div>';
+        }).join('');
+      }
+      if (c.tail.length) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.tail) + '</p>' + c.tail.map(function (e) {
+          if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not drawn, ' + esc(e.reason) + '.</p>'; }
+          if (!described(e)) { return ecNoChart(); }
+          return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'tail', null) + '</div>';
+        }).join('');
+      }
     });
     h += '<details class="more"><summary>The values the coil run used, and the limits of this part</summary><ul class="small">' + v.inputs.concat(v.film ? [v.film] : []).concat(v.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     return h + oosHtml(v) + '</section>';
@@ -4677,10 +4637,15 @@ APP_JS = r''''use strict';
   // the product gauge: "from the product" while the value is the one filled in from the catalogue
   VIEWS.recipegauge = function () {
     var g = (model().setup || {}).recipe_gauge;
+    var fl = (model().setup || {}).recipe_floor;    // SPEC29 package 18: a gauge covered with a mark
+    // shown only beside the gauge it was made for, and not while the field shows a refusal
+    var here = fl && fl.answer === val('recipe_product_gauge') && !shownErr('recipe_product_gauge');
+    var mark = here && fl.mark ? '<p class="small floormark"><span class="badge est">covered with a mark</span> ' + esc(fl.mark) + '</p>' :
+      here && fl.note ? '<p class="small soft floormark">' + esc(fl.note) + '</p>' : '';
     if (S.answers.origins.recipe_product_gauge === 'product' && isNum(val('recipe_product_gauge'))) {
-      return '<p class="small"><span class="badge fromprod">from the product</span> Type your order\'s gauge to replace it.</p>';
+      return '<p class="small"><span class="badge fromprod">from the product</span> Type your order\'s gauge to replace it.</p>' + mark;
     }
-    return g && g.gauge_m === null && g.words ? '<p class="small soft">' + esc(g.words) + '</p>' : '';
+    return mark + (g && g.gauge_m === null && g.words && !isNum(val('recipe_product_gauge')) ? '<p class="small soft">' + esc(g.words) + '</p>' : '');
   };
   // the choice above the route: "Use my passes" is today's way (a "Don't know" there is it too)
   function recipeChoiceHtml() {
@@ -4701,7 +4666,6 @@ APP_JS = r''''use strict';
   function recipeReadyLine() { var t = ((model().setup || {}).recipe_ready_short || {})[S.profile] || ''; return t ? ' ' + t : ''; }
 
   // ------------------------------------------------------------------ the card "The proposed passes"
-  var RC_COL = ['var(--more)', 'var(--less)'];
   function rcLog(v) { return Math.log(v) / Math.LN10; }
   function rcTicks(lo, hi) {
     var out = [];
@@ -4709,50 +4673,6 @@ APP_JS = r''''use strict';
       [1, 2, 5].forEach(function (k) { var t = k * Math.pow(10, e); if (t >= lo * 0.999 && t <= hi * 1.001) { out.push(t); } });
     }
     return out;
-  }
-  function recipeChart(c) {
-    var lines = [{pts: c.proposal, name: c.proposal_name, col: RC_COL[0], dash: '', sh: 'circle', id: 'proposal'}];
-    if (c.plant && c.plant.length > 1) { lines.push({pts: c.plant, name: c.plant_name, col: RC_COL[1], dash: '6 3', sh: 'square', id: 'plant'}); }
-    var all = [];
-    lines.forEach(function (l) { l.pts.forEach(function (q) { all.push(q.gauge_m * 1e6); }); });
-    var n = Math.max.apply(null, lines.map(function (l) { return l.pts[l.pts.length - 1].pass; }));
-    var lo = Math.min.apply(null, all) / 1.25, hi = Math.max.apply(null, all) * 1.25;
-    var W = acW(), R = acR(W), L = 48, top = 30, H = W >= 600 ? 250 : 210;
-    var p = {l: L, t: top, w: W - L - R - 8, h: H};
-    p.x = function (v) { return p.l + p.w * v / (n + 0.6); };
-    p.y = function (v) { return p.t + p.h - p.h * (rcLog(v) - rcLog(lo)) / (rcLog(hi) - rcLog(lo)); };
-    var xt = []; for (var i = 0; i <= n; i++) { xt.push(i); }
-    var s = acFrame(p, xt, rcTicks(lo, hi), c.x_label + ' (0: the stock)', c.y_label, function (v) { return String(v); }, 16);
-    var step = p.x(1) - p.x(0), inChart = step >= 118, labs = [];
-    lines.forEach(function (l, li) {
-      var pts = [], last = l.pts[0];
-      l.pts.forEach(function (q, k) {
-        if (k) { pts.push([p.x(q.pass), p.y(last.gauge_m * 1e6)]); }
-        pts.push([p.x(q.pass), p.y(q.gauge_m * 1e6)]);
-        last = q;
-      });
-      pts.push([p.x(last.pass + 0.45), p.y(last.gauge_m * 1e6)]);
-      s += acLine(pts, l.col, l.dash, 'rcline', 2.2);
-      l.pts.forEach(function (q) {
-        s += acDot(p.x(q.pass), p.y(q.gauge_m * 1e6), l.col, q.tip, {pass: q.pass, g: q.gauge_m, line: l.id}, l.sh);
-        // the proposal's steps carry what ended them (a phone: the list under the chart)
-        if (li === 0 && q.pass > 0 && q.label && inChart) {
-          var ls = wrapLines(q.label, step - 14, 11).slice(0, 3), x = p.x(q.pass) + 7, y = p.y(q.gauge_m * 1e6) + 15;
-          s += '<text class="rcbind" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '">' + ls.map(function (t, j) { return '<tspan x="' + x.toFixed(1) + '" dy="' + (j ? 13 : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>';
-        }
-      });
-      labs.push({text: l.name, y: p.y(last.gauge_m * 1e6), col: l.col});
-    });
-    if (R > 100) { s += acEndLabels(labs, p.l + p.w + 8, p.t, p.t + p.h, R - 14); }
-    var key = lines.map(function (l) { return {label: l.name, col: l.col, dash: l.dash, shape: l.sh}; });
-    var h = '<div class="acfig rcfig" data-chart="recipe"><svg class="acs"' + dwAttr('recipe', W) + ' viewBox="0 0 ' + W + ' ' + (top + H + 40) + '" role="group" aria-label="' +
-      esc(c.y_label + ' against ' + c.x_label.toLowerCase() + ': ' + lines.map(function (l) { return l.name; }).join('; ')) + '">' + s + '</svg>' + acKey(key) + '</div>';
-    if (!inChart) {
-      h += '<ol class="rcbinds small">' + c.proposal.filter(function (q) { return q.pass > 0; }).map(function (q) {
-        return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>';
-      }).join('') + '</ol>';
-    }
-    return h;
   }
   function rcList(items) { return items && items.length ? '<ul class="small">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : ''; }
   function rcFold(title, inner, id) {
@@ -4770,15 +4690,20 @@ APP_JS = r''''use strict';
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
     if (v.doubled) { h += '<p class="banner">' + esc(v.doubled) + '</p>'; }
     h += '<p class="rcsent">' + esc(v.sentence) + '</p>';
-    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + recipeChart(v.chart);
+    // SPEC28 package 10: the ECharts adapter draws it from its description (today's drawing for
+    // a summary stored before package 8)
+    var binds = '<ol class="rcbinds small">' + (v.chart.proposal || []).filter(function (q) { return q.pass > 0; }).map(function (q) { return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>'; }).join('') + '</ol>';
+    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
+    h += recipeDoubledHtml(v.doubled_row);            // SPEC29 package 18 (06h_thin.js)
     var d = v.details || {};
     h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
-    h += rcFold('What binds, pass by pass', acTable(d.binds), 'rc_binds');
+    h += rcFold('What binds, pass by pass', d.binds ? bindsBlock(d.binds) : '', 'rc_binds');     // SPEC28 package 9 (T7)
     h += rcFold('The speed window of each pass, one row per friction end', acTable(d.windows), 'rc_windows');
     h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
     h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
     h += rcFold('How the proposal was checked', rcList(v.check), 'rc_check');
+    h += rcFold('Pinholes at the product gauge', pinholesHtml(v.pinholes), 'rc_pinholes');
     return h + '</section>';
   }
 
@@ -4789,13 +4714,16 @@ APP_JS = r''''use strict';
   function rcPlant(c) {
     return (c.plant || []).map(function (q) { return '<span class="rcpl">' + chip(q.kind, q.text) + '<span class="sr"> (' + esc(q.words) + ')</span></span>'; }).join('');
   }
-  // a matrix cell: the first value (the other friction ends and points behind the tooltip)
-  function rcMatCell(c, col) {
-    if (!c || c.kind === 'blank') { return '<td class="rc-blank" data-col="' + col + '"></td>'; }
-    if (c.kind === 'na') { return '<td class="rc-na" data-col="' + col + '"><span class="sr">not applicable</span><span aria-hidden="true">·</span></td>'; }
-    var tip = rcCellTip(c), first = c.lines[0] || {end: '', text: ''}, more = c.lines.length - 1;
-    return '<td class="rc-' + esc(c.kind) + '" data-col="' + col + '">' + (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') +
-      (first.end ? '<span class="rcend">' + esc(first.end) + ':</span> ' : '') + esc(first.text) + (more > 0 ? ' <span class="rcmore">+' + more + '</span>' : '') + '</span>' + rcPlant(c) + '</td>';
+  // a matrix cell: the first value (the other friction ends and points behind the tooltip); with
+  // the friction-end switch (SPEC28 package 9, T3) the line of that end in place of "+N"
+  function rcMatCell(c, col, sw) {
+    var pin = sw && sw.pin === col ? ' rc-pin' : '';
+    if (!c || c.kind === 'blank') { return '<td class="rc-blank' + pin + '" data-col="' + col + '"></td>'; }
+    if (c.kind === 'na') { return '<td class="rc-na' + pin + '" data-col="' + col + '"><span class="sr">not applicable</span><span aria-hidden="true">·</span></td>'; }
+    var tip = rcCellTip(c), pick = sw ? rcLinesFor(c, sw.end, sw.shorts) : null;
+    var ls = pick || [c.lines[0] || {end: '', text: ''}], more = pick ? 0 : c.lines.length - 1;
+    return '<td class="rc-' + esc(c.kind) + pin + '" data-col="' + col + '">' + (tip ? '<span class="mark rcv" tabindex="0" data-tip="' + esc(tip) + '">' : '<span class="rcv">') +
+      (ls.length ? ls.map(function (first) { return (first.end ? '<span class="rcend">' + esc(first.end) + ':</span> ' : '') + esc(first.text); }).join('; ') : '<span class="soft">no line for this end</span>') + (more > 0 ? ' <span class="rcmore">+' + more + '</span>' : '') + '</span>' + rcPlant(c) + '</td>';
   }
   // a block cell (the phone): every line of the cell, with its friction end or point
   function rcBlockCell(c) {
@@ -4812,26 +4740,7 @@ APP_JS = r''''use strict';
     h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
     h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
     if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
-    // the wide screen: rows are the quantities, columns the states
-    h += '<div class="rcmat"><table class="rctab"><caption class="sr">' + esc(v.title + ', ' + v.pass_name) + '</caption><thead><tr><th scope="col">Setting or value</th>' +
-      v.columns.map(function (c) { return '<th scope="col"' + (c.short !== c.words ? ' title="' + esc(c.words) + '"' : '') + '>' + esc(c.short) + '</th>'; }).join('') + '</tr></thead><tbody>';
-    v.rows.forEach(function (r) {
-      h += '<tr data-row="' + esc(r.id) + '"><th scope="row">' + esc(r.name) + (r.note ? '<span class="rcnote">' + esc(r.note) + '</span>' : '') + '</th>';
-      if (r.every_state) {
-        h += '<td class="rc-' + esc(r.every_state.kind) + ' rc-all" colspan="' + v.columns.length + '" data-col="every">' + '<span class="mark rcv" tabindex="0" data-tip="' + esc(rcCellTip(r.every_state)) + '">' +
-          esc(r.every_state.lines.map(function (l) { return l.text; }).join('; ')) + ', every state</span>' + rcPlant(r.every_state) + '</td>';
-      } else {
-        h += v.columns.map(function (c) { return rcMatCell(r.cells[c.id], c.id); }).join('');
-      }
-      h += '</tr>';
-    });
-    h += '</tbody></table></div>';
-    // the phone: one block per state, stacked; the same cells
-    h += '<div class="rcblocks">' + v.blocks.map(function (b) {
-      return '<section class="rcblock" data-col="' + esc(b.id) + '"><h4>' + esc(b.words) + '</h4>' + (b.items.length ? '<dl>' + b.items.map(function (it) {
-        return '<div class="rcitem rc-' + esc(it.cell.kind) + '" data-row="' + esc(it.id) + '"><dt>' + esc(it.name) + '</dt><dd>' + rcBlockCell(it.cell) + '</dd></div>';
-      }).join('') + '</dl>' : '<p class="small soft">No value in this state.</p>') + '</section>';
-    }).join('') + '</div>';
+    h += rcStatesBlock(v);
     if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }
     h += '<details class="actd"><summary>Every value, state by state</summary>' + v.lists.map(function (b) {
       return '<p class="acbt">' + esc(b.words) + '</p><ul class="small rcall">' + b.items.map(function (it) {
@@ -4840,6 +4749,2599 @@ APP_JS = r''''use strict';
     }).join('') + '</details>';
     return h + '<p class="small soft">' + esc(v.statement) + '</p></details>';
   }
+  // SPEC28 package 9 (T3): the matrix and the phone's blocks with the table controls: rows kept
+  // where mine differs, outside the window or no model; one friction end in place of "+1"; a
+  // state pinned (its column marked, "Copy" copies it); a fixed header (06f_tables.js)
+  function rcStatesBlock(v) {
+    var sw = rcState(v), key = sw.key, pinOn = ctrlOn(key, 'pin_state');
+    TBL[key] = {draw: function () { return rcStatesBlock(v); }, copy: function (el) { rcCopy(v, el); },
+      say: function () { var s2 = rcState(v); return s2.rows.length + ' of ' + v.rows.length + ' rows shown.'; }};
+    var h = '<div class="tblock" data-table="' + key + '">' + rcTools(v, sw);
+    if (sw.pin) { var pc = v.columns.filter(function (c) { return c.id === sw.pin; })[0]; h += '<p class="pinline noprint"><span class="tag pin">pinned</span> <b>' + esc(pc.words) + '</b> <button type="button" class="btn link" data-tc="' + key + '" data-act="unpinstate" data-v="">Unpin</button></p>'; }
+    // the wide screen: rows are the quantities, columns the states
+    h += '<div class="rcmat"><table class="rctab"><caption class="sr">' + esc(v.title + ', ' + v.pass_name) + '</caption><thead><tr><th scope="col">Setting or value</th>' +
+      v.columns.map(function (c) {
+        var on = sw.pin === c.id;
+        return '<th scope="col"' + (on ? ' class="rc-pin"' : '') + (c.short !== c.words ? ' title="' + esc(c.words) + '"' : '') + '>' + (pinOn ? '<button type="button" class="thpin" data-tc="' + key + '" data-act="pinstate" data-v="' + esc(c.id) + '" data-words="' + esc(c.words) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc((on ? 'Unpin ' : 'Pin ') + c.words) + '">' + esc(c.short) + '</button>' : esc(c.short)) + '</th>';
+      }).join('') + '</tr></thead><tbody>';
+    sw.rows.forEach(function (r) {
+      h += '<tr data-row="' + esc(r.id) + '"><th scope="row">' + esc(r.name) + (r.note ? '<span class="rcnote">' + esc(r.note) + '</span>' : '') + '</th>';
+      if (r.every_state) {
+        h += '<td class="rc-' + esc(r.every_state.kind) + ' rc-all" colspan="' + v.columns.length + '" data-col="every">' + '<span class="mark rcv" tabindex="0" data-tip="' + esc(rcCellTip(r.every_state)) + '">' +
+          esc(r.every_state.lines.map(function (l) { return l.text; }).join('; ')) + ', every state</span>' + rcPlant(r.every_state) + '</td>';
+      } else {
+        h += v.columns.map(function (c) { return rcMatCell(r.cells[c.id], c.id, sw); }).join('');
+      }
+      h += '</tr>';
+    });
+    if (!sw.rows.length) { h += '<tr><td colspan="' + (v.columns.length + 1) + '" class="small soft">No row of the kind chosen.</td></tr>'; }
+    h += '</tbody></table></div>';
+    // the phone: one block per state, stacked; the same cells
+    var keep = {}; sw.rows.forEach(function (r) { keep[r.id] = 1; });
+    h += '<div class="rcblocks">' + v.blocks.map(function (b) {
+      var on = sw.pin === b.id, items = b.items.filter(function (it) { return keep[it.id]; });
+      return '<section class="rcblock' + (on ? ' rc-pin' : '') + '" data-col="' + esc(b.id) + '"><h4>' + (pinOn ? '<button type="button" class="thpin" data-tc="' + key + '" data-act="pinstate" data-v="' + esc(b.id) + '" data-words="' + esc(b.words) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(b.words) + (on ? ' <span class="tag pin">pinned</span>' : '') + '</button>' : esc(b.words)) + '</h4>' + (items.length ? '<dl>' + items.map(function (it) {
+        var pick = rcLinesFor(it.cell, sw.end, sw.shorts);
+        return '<div class="rcitem rc-' + esc(it.cell.kind) + '" data-row="' + esc(it.id) + '"><dt>' + esc(it.name) + '</dt><dd>' + (pick ? rcBlockCell({lines: pick, tip: it.cell.tip, plant: it.cell.plant}) : rcBlockCell(it.cell)) + '</dd></div>';
+      }).join('') + '</dl>' : '<p class="small soft">' + (b.items.length ? 'No row of the kind chosen in this state.' : 'No value in this state.') + '</p>') + '</section>';
+    }).join('') + '</div>';
+    return h + '</div>';
+  }
+  // ------------------------------------------------------------------ a data sheet for the shopfloor (SPEC28 package 7b)
+  // Two quiet links on the first step of each way in: "Get a data sheet" (a small dialog: the
+  // groups to include and the form; POST /api/sheet/make answers with the file) and "Fill in from
+  // a data sheet" (the file is read here and sent in base64 to POST /api/sheet/read, which
+  // answers with the review). Nothing is applied before "Apply"; the accepted values then become
+  // answers with their origin mark and the normal check runs. Every word and status comes from
+  // the app (physicroll.band_sheet); the page counts only the answers it would replace.
+  var SHEET_MAX_BYTES = 700 * 1024;
+  var SHEET_TOO_LARGE = 'A data sheet is normally far smaller: check that you chose the right file.';
+  var SHEET_FORMS = [['xlsx', 'Excel workbook (.xlsx)', 'to fill in on a computer or a phone'],
+    ['json', 'JSON file (.json)', 'for scripts and SCADA exports'],
+    ['html', 'A page to print (.html)', 'to fill in on paper; it is not read back']];
+  function sheetLine() {
+    return '<p class="sheetline noprint"><span class="small soft">Collecting the values away from the computer?</span> <span class="sl-links">' +
+      '<button type="button" class="btn link" data-sheet-get="1">Get a data sheet</button><span class="soft sl-dot" aria-hidden="true">·</span>' +
+      '<button type="button" class="btn link" data-sheet-fill="1">Fill in from a data sheet</button></span>' +
+      '<input type="file" id="sheetfile" class="hidden" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" aria-hidden="true"></p>';
+  }
+  // the groups the dialog offers (band_sheet.group_choices): on the set-up path its three folds
+  // of "Your mill" and "Your recipe values" first, then the add-on groups
+  function sheetGroups() {
+    var out = [], st = model().setup || {}, ad = model().addons || {};
+    if (isSetup()) {
+      (M.setup_mill_folds || []).forEach(function (g) { out.push({id: g.id, title: g.title, filled: !!(st[g.id] || {}).filled}); });
+      (M.recipe_folds || []).forEach(function (g) { if (g.id === 'recipe_values') { out.push({id: g.id, title: g.title, filled: !!(st[g.id] || {}).filled}); } });
+    }
+    M.addon_groups.forEach(function (g) { out.push({id: g.id, title: g.title, filled: !!(ad[g.id] || {}).filled}); });
+    return out;
+  }
+  function productName(pid) {
+    var n = null;
+    M.products.forEach(function (gr) { gr.products.forEach(function (p) { if (p.id === pid) { n = p.name; } }); });
+    return n;
+  }
+  // a dialog of the page's pattern: takes the focus, gives it back to the control used; Escape
+  // closes it
+  function sheetDialog(html, back, label) {
+    var dlg = document.createElement('dialog');
+    dlg.className = 'ask sheetdlg'; dlg.setAttribute('aria-labelledby', label);
+    dlg.innerHTML = html;
+    document.body.appendChild(dlg);
+    dlg.closeIt = function () {
+      if (dlg.open) { dlg.close(); } dlg.remove();
+      if (back && back.isConnected && back.focus) { back.focus({preventScroll: true}); }
+    };
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); dlg.closeIt(); });
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+    return dlg;
+  }
+  function forLine() {
+    var w = M.ways_in.filter(function (x) { return x.id === way(); })[0], pid = val('product');
+    return '<p class="small">For: <strong>' + esc(w ? w.title : '') + '</strong> · starting point: <strong>' + esc(preset().label) +
+      '</strong> · product: <strong>' + esc(pid ? productName(pid) || pid : 'not chosen') + '</strong></p>';
+  }
+  function openSheetGet(btn) {
+    var gs = sheetGroups();
+    var h = '<h2 id="sg-t">Get a data sheet</h2>' + forLine() +
+      '<p class="small soft">It lists every value the app asks for these choices, with what it means, its unit and what the tool uses if it is left empty. Change the choices in the form first if they are not the ones you will collect for.</p>' +
+      '<fieldset class="sg-forms"><legend>Form</legend>' + SHEET_FORMS.map(function (f, i) {
+        return '<label class="chk"><input type="radio" name="sg-form" value="' + f[0] + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(f[1]) + ' <span class="small soft">' + esc(f[2]) + '</span></label>';
+      }).join('') + '</fieldset>' +
+      '<fieldset class="sg-groups"><legend>Add-on groups to include <button type="button" class="btn link" data-sg-all="1">Tick all</button></legend>' +
+      '<p class="small soft">The questions of each step are always in. Ticked: the groups that already hold values.</p><ul>' +
+      gs.map(function (g) { return '<li><label class="chk"><input type="checkbox" value="' + esc(g.id) + '"' + (g.filled ? ' checked' : '') + '> ' + esc(g.title) + '</label></li>'; }).join('') + '</ul></fieldset>' +
+      '<p class="err" role="alert" id="sg-err"></p>' +
+      '<div class="askbtns"><button type="button" class="btn" data-sg-no="1">Cancel</button><button type="button" class="btn primary" data-sg-yes="1">Download</button></div>';
+    var dlg = sheetDialog(h, btn, 'sg-t');
+    dlg.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) { return; }
+      if (t.dataset.sgNo) { dlg.closeIt(); }
+      else if (t.dataset.sgAll) { dlg.querySelectorAll('.sg-groups input').forEach(function (c) { c.checked = true; }); }
+      else if (t.dataset.sgYes) { sheetDownload(dlg, t); }
+    });
+    dlg.querySelector('[data-sg-yes]').focus({preventScroll: true}); dlg.scrollTop = 0;
+  }
+  function sheetDownload(dlg, btn) {
+    var groups = Array.prototype.slice.call(dlg.querySelectorAll('.sg-groups input:checked')).map(function (c) { return c.value; });
+    var f = dlg.querySelector('input[name="sg-form"]:checked'), form = f ? f.value : 'xlsx';
+    var b = body(); b.groups = groups; b.form = form;
+    var err = dlg.querySelector('#sg-err');
+    btn.disabled = true; btn.textContent = 'Making the sheet…'; err.textContent = '';
+    postFile('/api/sheet/make', b).then(function (res) {
+      btn.disabled = false; btn.textContent = 'Download';
+      if (!res.blob) { err.textContent = res.text; return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(res.blob);
+      a.download = 'data-sheet-' + way() + '.' + form;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+      dlg.closeIt(); announce('The data sheet was made: ' + a.download);
+    }).catch(pageFailed);
+  }
+  // a POST whose answer is a file: {blob} or {text} (the app's refusal in its words)
+  function postFile(path, b) {
+    var ctl = window.AbortController ? new AbortController() : null, timer = null;
+    var opt = {method: 'POST', headers: {'X-Band-App-Token': TOKEN, 'Content-Type': 'application/json'}, body: JSON.stringify(b)};
+    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, LIMIT_MS.other); }
+    return fetch(path, opt).then(function (r) {
+      if (r.ok) { return r.blob().then(function (x) { if (timer) { clearTimeout(timer); } connBack(); return {blob: x}; }); }
+      return r.json().then(function (d) {
+        if (timer) { clearTimeout(timer); }
+        if (r.status === 403 && d && d.error && d.error.code === 'token') { return tokenRefused(); }
+        return {text: (d.error || {}).text || 'The data sheet could not be made.'};
+      }, function () { if (timer) { clearTimeout(timer); } return {text: 'The data sheet could not be made.'}; });
+    }, function () { if (timer) { clearTimeout(timer); } connLost(); return {text: NO_ANSWER_TEXT}; });
+  }
+  function pickSheetFile() { var f = document.getElementById('sheetfile'); if (f) { f.click(); } }
+  function readSheetFile(file) {
+    if (!file) { return; }
+    if (file.size > SHEET_MAX_BYTES) { alertBox(SHEET_TOO_LARGE); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var bytes = new Uint8Array(reader.result), bin = '';
+      for (var i = 0; i < bytes.length; i += 8192) { bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); }
+      var b = body(); b.file = window.btoa(bin);
+      var req = ++S.openReq, rev = S.rev;
+      api('POST', '/api/sheet/read', b).then(function (r) {
+        if (req !== S.openReq) { return; }                 // a later file was chosen
+        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The data sheet could not be read.'); return; }
+        if (rev !== S.rev) { alertBox('The answers changed while the data sheet was being read. Choose the file again.'); return; }
+        sheetReview(r.data);
+      }).catch(pageFailed);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  // the answers the person gave that "Apply" would change (the page's own count, as askFirst's)
+  function sheetReplaces(acc) {
+    var n = 0;
+    acc.forEach(function (a) {
+      var k = a.id;
+      if (!Q[k] || !S.touched[k] || (S.dependent && S.dependent[k])) { return; }
+      var cur = val(k);
+      if (same(cur, pv(k)) && (!Q[k].origin_tracked || (S.answers.origins[k] || 'preset') === 'preset')) { return; }
+      if (same(cur, a.value) && (!Q[k].origin_tracked || S.answers.origins[k] === (a.origin || 'estimated'))) { return; }
+      n += 1;
+    });
+    return n;
+  }
+  function sheetItems(list, accepted) {
+    return '<ul>' + list.map(function (x) {
+      return '<li><span class="sq">' + esc(x.question) + '</span> <span class="sv">' + esc(x.value_text || '(empty)') + '</span>' +
+        (accepted ? (x.origin ? ' <span class="badge sm-' + esc(x.origin) + '">' + esc(x.origin) + '</span>' : '') :
+          '<br><span class="small"><span class="sst">' + esc(x.status_words) + ':</span> ' + esc(x.reason) + '</span>') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function sheetReview(rv) {
+    var c = rv.counts, sh = rv.sheet, n = sheetReplaces(rv.accepted);
+    var can = rv.accepted.length > 0 || !!rv.case_name;
+    var h = '<h2 id="sr-t">What the data sheet holds</h2>' +
+      '<p class="small soft">Made by ' + esc(sh.tool_version || 'an earlier version') + (sh.made ? ' on ' + esc(sh.made) : '') + (sh.preset ? ' for ' + esc(sh.preset) : '') + (sh.product && sh.product !== 'not chosen' ? ', ' + esc(sh.product) : '') + '.</p>' +
+      (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read against the current one; switch first if you want the other.</p>' : '') +
+      '<p class="sd-counts"><strong>' + c.read + ' value' + (c.read === 1 ? '' : 's') + ' read, ' + c.look + ' need' + (c.look === 1 ? 's' : '') + ' a look, ' + c.unused + ' not used.</strong> <span class="small soft">' + c.empty + ' left empty.</span></p>' +
+      (n ? '<p class="sd-replace">This replaces ' + answersWord(n) + ' you gave.</p>' : '') +
+      (rv.case_name ? '<p class="small">Name of this case: <strong>' + esc(rv.case_name) + '</strong></p>' : '') +
+      (rv.look.length ? '<details class="sd-list sd-look" open><summary>Need a look, not applied (' + rv.look.length + ')</summary>' + sheetItems(rv.look) + '</details>' : '') +
+      (rv.unused.length ? '<details class="sd-list sd-unused"' + (rv.unused.length <= 6 ? ' open' : '') + '><summary>Not used (' + rv.unused.length + ')</summary>' + sheetItems(rv.unused) + '</details>' : '') +
+      (rv.accepted.length ? '<details class="sd-list sd-acc"><summary>Will be filled in (' + rv.accepted.length + ')</summary>' + sheetItems(rv.accepted, true) + '</details>' : '<p class="small">Nothing to fill in.</p>') +
+      '<div class="askbtns"><button type="button" class="btn" data-sd-no="1">' + (can ? 'Cancel' : 'Close') + '</button>' +
+      (can ? '<button type="button" class="btn primary" data-sd-yes="1">Apply</button>' : '') + '</div>';
+    var dlg = sheetDialog(h, document.querySelector('[data-sheet-fill]'), 'sr-t'), rev = S.rev;
+    dlg.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) { return; }
+      if (t.dataset.sdNo) { dlg.closeIt(); }
+      else if (t.dataset.sdYes) {
+        dlg.closeIt();
+        if (rev !== S.rev) { alertBox('The answers changed while the review was open. Choose the file again.'); return; }
+        applySheet(rv);
+      }
+    });
+    (dlg.querySelector('[data-sd-yes]') || dlg.querySelector('[data-sd-no]')).focus({preventScroll: true}); dlg.scrollTop = 0;
+  }
+  function applySheet(rv) {
+    rv.accepted.forEach(function (a) {
+      if (!Q[a.id]) { return; }
+      setVal(a.id, a.value, Q[a.id].origin_tracked ? {origin: a.origin || 'estimated'} : {});
+    });
+    if (rv.case_name) { S.answers.name = rv.case_name; }
+    touch();
+    S.sheetNote = {applied: rv.accepted.length, look: rv.look.filter(function (x) { return x.goto; }), lookAll: rv.look.length};
+    render();
+    var nt = document.getElementById('sheetnote'); if (nt) { nt.focus({preventScroll: true}); nt.scrollIntoView({block: 'nearest'}); }
+    checkNow().catch(pageFailed);
+  }
+  // after "Apply": what was filled in, and each value that needs a look with "Go to the question"
+  function sheetNoteHtml() {
+    var n = S.sheetNote;
+    if (!n) { return ''; }
+    return '<div class="sheetnote" id="sheetnote" tabindex="-1" role="status"><p><strong>Filled in ' + n.applied + ' value' + (n.applied === 1 ? '' : 's') + ' from the data sheet.</strong>' +
+      (n.lookAll ? ' ' + n.lookAll + ' need' + (n.lookAll === 1 ? 's' : '') + ' a look and ' + (n.lookAll === 1 ? 'was' : 'were') + ' not applied' + (n.look.length ? ':' : '.') : ' Their marks say where each comes from.') + '</p>' +
+      (n.look.length ? '<ul>' + n.look.map(function (x) {
+        return '<li><span class="sq">' + esc(x.question) + '</span> <button type="button" class="btn link" data-goto="' + esc(x.goto) + '">Go to the question</button><br><span class="small">' + esc(x.reason) + '</span></li>';
+      }).join('') + '</ul>' : '') + '<button type="button" class="btn link sn-close" data-sheet-note-close="1">Close this note</button></div>';
+  }
+  // ------------------------------------------------------------------ interactive tables (SPEC28 package 9)
+  // One small hand-written helper for the tables of the results (A3: no table library). A table
+  // draws a control only when band_plain.RESULT_CONTROLS (meta.result_controls) lists that table
+  // for the control (A5): a control the owner finds noise is dropped by deleting its row there.
+  // Sorting, filters, copy and CSV read the typed values of the summary (package 8), never its
+  // words; every number shown or exported is the summary's own (R4: nothing is computed or
+  // converted here). With no control used, every table reads as before. State per table in
+  // S.tables[key]: kept over a redraw, a resize and the opening of another run.
+  S.tables = {};
+  S.ix = {pass: null};                    // the pinned pass (package 10 marks it in its charts)
+  var TBL = {};                           // key -> {draw: html of the block, body, copy, csv}
+  function ctrlOn(table, id) {
+    var list = (M && M.result_controls) || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return (list[i].tables || []).indexOf(table) >= 0; } }
+    return false;
+  }
+  function tst(key) {
+    var t = S.tables[key];
+    if (!t) { t = S.tables[key] = {sort: null, filter: {}, q: '', hide: {}, end: null, pin: null, open: false, cell: null, picked: [], comparing: false}; }
+    return t;
+  }
+  // the filter values in force: those chosen that this table offers now (a value chosen on
+  // another run that this one does not have is not applied)
+  function activeOf(st, offered) { return offered.filter(function (k) { return st.filter[k]; }); }
+  function narrowView() { return !!(window.matchMedia && window.matchMedia('(max-width: 860px)').matches); }
+  function tchip(key, act, v, on, label, extra) {
+    return '<button type="button" class="tchip' + (on ? ' on' : '') + '" data-tc="' + esc(key) + '" data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (extra || '') + '>' + label + '</button>';
+  }
+  function tbtn(key, act, label, extra) {
+    return '<button type="button" class="btn small tbtn" data-tc="' + esc(key) + '" data-act="' + act + '" data-v=""' + (extra || '') + '>' + label + '</button>';
+  }
+  function tgroup(label, inner) {
+    return inner ? '<div class="tgrp" role="group" aria-label="' + esc(label) + '"><span class="tlab" aria-hidden="true">' + esc(label) + '</span>' + inner + '</div>' : '';
+  }
+  // the quiet fold "Table tools" above a table; closed by default, its state kept
+  function toolsHtml(key, groups) {
+    var parts = groups.filter(Boolean);
+    if (!parts.length) { return ''; }
+    var st = tst(key);
+    return '<details class="ttools noprint" data-tfold="' + esc(key) + '"' + (st.open ? ' open' : '') + '><summary>Table tools</summary><div class="tbar">' + parts.join('') + '</div></details>';
+  }
+  // the line that says what a control changed (only while one is in force), with "Show all"
+  function activeLine(key, bits) {
+    var b = bits.filter(Boolean);
+    if (!b.length) { return ''; }
+    return '<p class="tactive noprint">' + esc(b.join('; ')) + '. <button type="button" class="btn link" data-tc="' + esc(key) + '" data-act="clear" data-v="">Show all, in the app\'s order</button></p>';
+  }
+  function shownWords(n, total, noun) { return n === total ? '' : 'Showing ' + n + ' of ' + total + ' ' + noun; }
+  function sortTh(key, v, label, st, natural, cls) {
+    // a sort button in a column head; aria-sort says the order in force
+    var on = st.sort === v;
+    return '<th scope="col"' + (cls ? ' class="' + cls + '"' : '') + ' aria-sort="' + (on ? natural : 'none') + '"><button type="button" class="thsort" data-tc="' + esc(key) + '" data-act="sort" data-v="' + esc(v) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(label) +
+      '<span class="sarr" aria-hidden="true">' + (on ? (natural === 'ascending' ? ' ▲' : ' ▼') : ' ↕') + '</span></button></th>';
+  }
+  // a stable sort by a number (rows without one keep their order, after the others)
+  function sortBy(list, num, desc) {
+    return list.map(function (x, i) { return {x: x, i: i, v: num(x)}; }).sort(function (a, b) {
+      var av = isNum(a.v), bv = isNum(b.v);
+      if (av && bv && a.v !== b.v) { return desc ? b.v - a.v : a.v - b.v; }
+      if (av !== bv) { return av ? -1 : 1; }
+      return a.i - b.i;
+    }).map(function (o) { return o.x; });
+  }
+  function textHit(q, parts) {
+    var t = String(q || '').trim().toLowerCase();
+    if (!t) { return true; }
+    var all = parts.join(' ').toLowerCase();
+    return t.split(/\s+/).every(function (w) { return all.indexOf(w) >= 0; });
+  }
+
+  // ------------------------------------------------------------------ copy and CSV
+  // "Copy" uses the clipboard where the browser offers it; where it does not (or refuses), the
+  // text is shown selected in a box under the tools, to copy with Ctrl+C
+  function copyText(text, el, what) {
+    function done() { announce('Copied ' + what + '.'); markDone(el, 'Copied'); }
+    function fallback() { copyBox(text, el, what); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); return; }
+    } catch (err) { /* no clipboard here */ }
+    fallback();
+  }
+  function copyBox(text, el, what) {
+    var host = el && el.closest('[data-table]'), old = host && host.querySelector('.copybox');
+    if (old) { old.remove(); }
+    var box = document.createElement('div');
+    box.className = 'copybox noprint'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Text to copy: ' + what);
+    box.innerHTML = '<p class="small">The clipboard is not available here. The text is selected below: press Ctrl+C (on a Mac ⌘C) to copy it.</p><textarea readonly rows="6"></textarea><p><button type="button" class="btn small" data-copy-close="1">Close</button></p>';
+    box.querySelector('textarea').value = text;
+    var tools = host && host.querySelector('.ttools');
+    if (tools && tools.parentNode) { tools.parentNode.insertBefore(box, tools.nextSibling); } else if (el && el.parentNode) { el.parentNode.appendChild(box); } else { return; }
+    var ta = box.querySelector('textarea');
+    ta.focus({preventScroll: true}); ta.select();
+    var ok = false;
+    try { ok = document.execCommand && document.execCommand('copy'); } catch (err) { ok = false; }
+    if (ok) { box.querySelector('p').textContent = 'Copied with the browser\'s own copy. The text is below as well.'; }
+    announce(ok ? 'Copied ' + what + '.' : 'The text is selected: press Ctrl+C to copy it.');
+  }
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest && e.target.closest('[data-copy-close]');
+    if (!c) { return; }
+    var box = c.closest('.copybox'), host = box.closest('[data-table]');
+    box.remove();
+    var b = host && host.querySelector('[data-act="copy"]'); if (b) { b.focus({preventScroll: true}); }
+  });
+  function markDone(el, word) {
+    if (!el) { return; }
+    el.setAttribute('data-done', word);
+    setTimeout(function () { if (el.isConnected) { el.removeAttribute('data-done'); } }, 2500);
+  }
+  // CSV (O21): UTF-8 with a byte-order mark (Excel opens it as UTF-8), comma separated, "." as the
+  // decimal point, a header row with the units; numbers stay numbers; a text cell that starts
+  // with =, +, -, @ (or a tab or a carriage return) gets a leading ' so no spreadsheet takes it
+  // for a formula
+  function csvCell(x) {
+    if (x === null || x === undefined) { return ''; }
+    if (typeof x === 'number') { return isFinite(x) ? String(x) : ''; }
+    var s = String(x);
+    if (/^[=+\-@\t\r]/.test(s)) { s = "'" + s; }
+    if (/[",\r\n]/.test(s)) { s = '"' + s.replace(/"/g, '""') + '"'; }
+    return s;
+  }
+  function csvText(head, rows) {
+    return '\ufeff' + [head].concat(rows).map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+  function saveText(name, text, type) {
+    var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], {type: type}));
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function fileStem(what) {
+    var n = (S.run && S.run.name) || 'band';
+    return (n + '-' + what).replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/-+/g, '-').slice(0, 120);
+  }
+  function csvSave(key, what, head, rows, el) {
+    saveText(fileStem(what) + '.csv', csvText(head, rows), 'text/csv;charset=utf-8');
+    announce('Downloaded ' + rows.length + ' rows as a CSV file.');
+    markDone(el, 'Saved');
+  }
+
+  // ------------------------------------------------------------------ actions and redraws
+  // a table is one block [data-table=key]; a control redraws that block only (the rest of the
+  // page and the focus stay; the focus goes back to the same control)
+  function tableRedraw(key, back) {
+    var el = document.querySelector('[data-table="' + key + '"]'), t = TBL[key];
+    if (!el || !t) { return; }
+    var y = window.scrollY;
+    var wrap = document.createElement('div'); wrap.innerHTML = t.draw();
+    var fresh = wrap.firstElementChild;
+    if (!fresh) { return; }
+    el.parentNode.replaceChild(fresh, el);
+    if (fresh.closest('.result')) { chartStops(fresh); }
+    if (t.after) { t.after(fresh); }
+    var f = back ? fresh.querySelector(back) : null;
+    if (!f && back) { f = fresh.querySelector('.ttools > summary'); }
+    if (f) { f.focus({preventScroll: true}); }
+    window.scrollTo(0, y);
+  }
+  function backSel(el) {
+    if (!el) { return null; }
+    var a = el.getAttribute('data-act'), v = el.getAttribute('data-v'), k = el.getAttribute('data-tc');
+    if (el.hasAttribute('data-tsearch')) { return '[data-tsearch="' + k + '"]'; }
+    return '[data-tc="' + k + '"][data-act="' + a + '"][data-v="' + String(v === null ? '' : v).replace(/["\\]/g, '\\$&') + '"]';
+  }
+  function tableAct(key, act, v, el) {
+    var st = tst(key), t = TBL[key];
+    if (act === 'copy') { if (t && t.copy) { t.copy(el); } return; }
+    if (act === 'csv') { if (t && t.csv) { t.csv(el); } return; }
+    if (t && t.act && t.act(act, v, el) === true) { return; }       // a table's own action
+    if (act === 'sort') { st.sort = st.sort === v ? null : v; }
+    else if (act === 'filter') { if (v === '') { st.filter = {}; } else { st.filter[v] = !st.filter[v]; } }
+    else if (act === 'end') { st.end = v || null; }
+    else if (act === 'col') { st.hide[v] = !st.hide[v]; }
+    else if (act === 'pinstate') { st.pin = st.pin === v ? null : v; announce(st.pin ? 'State pinned: ' + (el.getAttribute('data-words') || v) + '.' : 'No state pinned.'); }
+    else if (act === 'unpinstate') { st.pin = null; announce('No state pinned.'); }
+    else if (act === 'clear') { st.sort = null; st.filter = {}; st.q = ''; st.end = null; st.hide = {}; announce('All rows shown, in the app\'s order.'); }
+    else { return; }
+    tableRedraw(key, act === 'clear' ? '.ttools > summary' : backSel(el));
+    if (act !== 'clear' && t && t.say) { announce(t.say()); }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tc]');
+    if (!t || t.tagName === 'INPUT') { return; }
+    e.preventDefault();
+    tableAct(t.getAttribute('data-tc'), t.getAttribute('data-act'), t.getAttribute('data-v'), t);
+  });
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d.getAttribute && d.getAttribute('data-tfold')) { tst(d.getAttribute('data-tfold')).open = d.open; }
+  }, true);
+  // a search box redraws the rows only (the box keeps the focus and what is typed)
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-tsearch')) { return; }
+    var key = t.getAttribute('data-tsearch'), st = tst(key), tb = TBL[key];
+    st.q = t.value;
+    var body = document.querySelector('[data-tbody="' + key + '"]');
+    if (body && tb && tb.body) { body.innerHTML = tb.body(); if (tb.say) { announceSoon(tb.say()); } }
+  });
+  var sayT = null;
+  function announceSoon(text) { clearTimeout(sayT); sayT = setTimeout(function () { announce(text); }, 600); }
+  // the checkbox of a run to compare (T8) is a real checkbox
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-tpick')) { return; }
+    var key = t.getAttribute('data-tpick'), st = tst(key), id = t.value;
+    st.picked = st.picked.filter(function (x) { return x !== id; });
+    if (t.checked) { st.picked.push(id); }
+    if (st.picked.length > 2) { st.picked = st.picked.slice(-2); }
+    tableRedraw(key, '[data-tpick="' + key + '"][value="' + id + '"]');
+    announce(st.picked.length === 2 ? 'Two runs selected: press "Compare the two".' : st.picked.length + ' of 2 runs selected.');
+  });
+
+  // ------------------------------------------------------------------ the set-up view, asked with the answers
+  // "Show the set-up result" (A4): in the run bar of the set-up path, beside the quick or
+  // detailed choice, on both set-up steps; a display choice (meta.display_questions), sent as
+  // display.setup_view beside the answers and never in them; kept with the unsent answers and
+  // the default of the next run
+  function setupViewQ() { return ((M && M.display_questions) || []).filter(function (x) { return x.id === 'setup_view'; })[0] || null; }
+  function setupViewNow() {
+    var q = setupViewQ(), ok = q ? q.choices.map(function (c) { return c.value; }) : [];
+    return ok.indexOf(S.setupView) >= 0 ? S.setupView : q ? q.default : 'both';
+  }
+  function setupViewPick() {
+    var q = setupViewQ();
+    if (!q || !isSetup()) { return ''; }
+    var cur = setupViewNow();
+    return '<span class="vpick"><label for="f-setup-view"><span class="nx-long">' + esc(q.wording) + '</span><span class="nx-short">Show</span></label>' +
+      '<select id="f-setup-view" data-setup-pref="1" title="' + esc(q.help) + '">' + q.choices.map(function (c) {
+        return '<option value="' + esc(c.value) + '"' + (c.value === cur ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+      }).join('') + '</select></span>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-setup-pref')) { return; }
+    S.setupView = t.value; schedulePersist();
+  });
+
+  // ------------------------------------------------------------------ T1: how close each limit is
+  // The set-up result pass by pass, as the whole route, or both (A4): the view chosen with the
+  // answers (the run's view_pref), changeable at the top of the card (route_view), remembered
+  // for the run. A run stored without it opens as "both" (O26).
+  function displayChoices() {
+    var q = ((M && M.display_questions) || []).filter(function (x) { return x.id === 'setup_view'; })[0];
+    return q ? q.choices : [];
+  }
+  function limitsView(v) {
+    if (!v.route_matrix || !v.route_matrix.rows || !displayChoices().length) { return 'pass'; }   // an older summary: today's card
+    var p = S.run && S.run.view_pref;
+    return ['pass', 'route', 'both'].indexOf(p) >= 0 ? p : 'both';
+  }
+  function viewSwitch(v, view) {
+    if (!ctrlOn('limits', 'route_view') || !v.route_matrix || !v.route_matrix.rows) { return ''; }
+    var cs = displayChoices();
+    if (!cs.length) { return ''; }
+    return '<div class="vswitch noprint" role="radiogroup" aria-label="Show the set-up result"><span class="vlab" aria-hidden="true">Show</span><span class="seg vseg">' + cs.map(function (c) {
+      return '<label><input type="radio" name="setup-view" data-setup-view="' + esc(c.value) + '"' + (view === c.value ? ' checked' : '') + '>' + esc(c.short || c.label) + '</label>';
+    }).join('') + '</span></div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-setup-view') || !t.checked || !S.run) { return; }
+    var v = t.getAttribute('data-setup-view'), run = S.run;
+    run.view_pref = v;
+    tableRedraw('limits', 'input[data-setup-view="' + v + '"]');
+    announce('Shown: ' + (displayChoices().filter(function (c) { return c.value === v; })[0] || {label: v}).label + '.');
+    // remembered for the run (no engine run); a refusal leaves the page as it is
+    api('POST', '/api/runs/' + run.id + '/view', {setup_view: v}).then(function () { /* kept */ }).catch(pageFailed);
+  });
+  function passOfId(v, id) { return v.passes.filter(function (p) { return p.pass_id === id; })[0] || null; }
+  function passIdOf(v, label) { var p = v.passes.filter(function (x) { return x.label === label; })[0]; return p ? p.pass_id : null; }
+  // a pass's rows as the pass table shows them (margin rows), by check id
+  function rowsByPass(v) {
+    var out = {};
+    v.passes.forEach(function (p) { var m = out[p.pass_id] = {}; p.groups.forEach(function (g) { g.rows.forEach(function (r) { m[r.id || r.class_id] = r; }); }); });
+    return out;
+  }
+  function rowShare(r) {
+    var n = r.num || {};
+    if (isNum(n.share_lo) && isNum(n.share_hi)) { return Math.min(n.share_lo, n.share_hi); }
+    return isNum(n.share_lo) ? n.share_lo : isNum(n.share_hi) ? n.share_hi : null;
+  }
+  var LIMIT_KINDS = ['outside', 'close', 'depends', 'within'];
+  var KIND_SHORT = {outside: 'outside', close: 'close', depends: 'depends', within: 'within', not_assessed: 'not assessed', no_comparison: 'no comparison'};
+  function limitsKinds(v) {
+    var n = {};
+    v.passes.forEach(function (p) { p.groups.forEach(function (g) { g.rows.forEach(function (r) { n[r.kind] = (n[r.kind] || 0) + 1; }); }); });
+    return n;
+  }
+  function limitsTools(v, view) {
+    var key = 'limits', st = tst(key), n = limitsKinds(v), kinds = LIMIT_KINDS.filter(function (k) { return n[k]; });
+    var g = [];
+    if (ctrlOn(key, 'sort')) { g.push(tgroup('Order', tchip(key, 'sort', 'share', st.sort === 'share', 'Closest margin first'))); }
+    if (ctrlOn(key, 'filter_status') && kinds.length > 1) {
+      g.push(tgroup('Show only', kinds.map(function (k) { return tchip(key, 'filter', k, !!st.filter[k], scMark(k) + esc(KIND_SHORT[k]) + ' <span class="n">' + n[k] + '</span>', ' title="' + esc((v.legend.filter(function (l) { return l.kind === k; })[0] || {}).words || '') + '"'); }).join('')));
+    }
+    var out = [];
+    if (ctrlOn(key, 'copy')) { out.push(tbtn(key, 'copy', 'Copy')); }
+    if (ctrlOn(key, 'csv')) { out.push(tbtn(key, 'csv', 'Download CSV')); }
+    if (out.length) { g.push(tgroup('Take the rows', out.join(''))); }
+    return toolsHtml(key, g);
+  }
+  function limitsActive(v) {
+    var st = tst('limits'), n = limitsKinds(v), act = activeOf(st, LIMIT_KINDS.filter(function (k) { return n[k]; }));
+    var bits = [];
+    if (act.length && ctrlOn('limits', 'filter_status')) { bits.push('Showing only rows ' + act.map(function (k) { return KIND_SHORT[k]; }).join(' or ')); }
+    if (st.sort === 'share' && ctrlOn('limits', 'sort')) { bits.push('closest margin first'); }
+    return activeLine('limits', bits);
+  }
+  function pinLine(v) {
+    if (!ctrlOn('limits', 'pin_pass') || !S.ix.pass) { return ''; }
+    var p = passOfId(v, S.ix.pass);
+    if (!p) { return ''; }
+    return '<p class="pinline noprint"><span class="tag pin">pinned</span> <b>' + esc(p.pass_name) + '</b> <button type="button" class="btn link" data-tc="limits" data-act="unpin" data-v="">Unpin</button></p>';
+  }
+  // the rows of one pass after the filter and the sort (the pass table keeps its groups unless
+  // sorted: then one list, closest margin first)
+  function limitsRows(rows) {
+    var st = tst('limits'), kinds = LIMIT_KINDS.filter(function (k) { return rows.some(function (r) { return r.kind === k; }); });
+    var act = ctrlOn('limits', 'filter_status') ? LIMIT_KINDS.filter(function (k) { return st.filter[k]; }) : [];
+    var out = act.length ? rows.filter(function (r) { return act.indexOf(r.kind) >= 0; }) : rows.slice();
+    if (st.sort === 'share' && ctrlOn('limits', 'sort')) { out = sortBy(out, rowShare); }
+    return out;
+  }
+  function limitsSorted() { return tst('limits').sort === 'share' && ctrlOn('limits', 'sort'); }
+  function limitsFiltered() { var st = tst('limits'); return ctrlOn('limits', 'filter_status') && LIMIT_KINDS.some(function (k) { return st.filter[k]; }); }
+
+  // the whole route: checks as rows, passes as columns (route_matrix, package 8); each cell the
+  // status mark and the margin bar of that pass's row (its words and tooltip are the row's)
+  function routeRows(v) {
+    var rm = v.route_matrix, by = rowsByPass(v), titles = {};
+    v.passes.forEach(function (p) { p.groups.forEach(function (g) { titles[g.id] = g.title; }); });
+    return rm.rows.map(function (r, i) {
+      var cells = rm.columns.map(function (c, j) {
+        var cell = (rm.cells[i] || [])[j] || null, row = cell && cell.class_id ? (by[c.pass_id] || {})[cell.class_id] || null : null;
+        return {pass_id: c.pass_id, cell: cell, row: row};
+      });
+      return {id: r.id, name: r.name, group: r.group, gtitle: titles[r.group] || 'Other', cells: cells, order: i};
+    });
+  }
+  function routeKey(r) {
+    // the closest margin of a check over the route (on the pinned pass when one is pinned)
+    var best = null;
+    r.cells.forEach(function (c) {
+      if (!c.cell || (S.ix.pass && ctrlOn('limits', 'pin_pass') && c.pass_id !== S.ix.pass)) { return; }
+      var x = c.cell, s = isNum(x.share_lo) && isNum(x.share_hi) ? Math.min(x.share_lo, x.share_hi) : isNum(x.share_lo) ? x.share_lo : isNum(x.share_hi) ? x.share_hi : null;
+      if (s === null && x.kind === 'outside') { s = -1e9; }
+      if (s !== null && (best === null || s < best)) { best = s; }
+    });
+    return best;
+  }
+  function routeShown(v) {
+    var st = tst('limits'), rows = routeRows(v);
+    var act = ctrlOn('limits', 'filter_status') ? LIMIT_KINDS.filter(function (k) { return st.filter[k]; }) : [];
+    if (act.length) { rows = rows.filter(function (r) { return r.cells.some(function (c) { return c.cell && act.indexOf(c.cell.kind) >= 0; }); }); }
+    if (limitsSorted()) { rows = sortBy(rows, routeKey); }
+    return rows;
+  }
+  function cellWords(c) {
+    if (!c.cell) { return 'not checked on this pass'; }
+    return c.row ? c.row.tip : (c.cell.text || KIND_SHORT[c.cell.kind] || '');
+  }
+  function cellInner(c) {
+    if (!c.cell) { return '<span class="nw" aria-hidden="true">–</span>'; }
+    var k = c.cell.kind, mk = '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>';
+    if (c.row && c.row.ends && c.row.ends.length) { return mk + '<span class="nw">two ends</span>'; }
+    if (c.row && c.row.bar) { return mk + marginBar(c.row); }
+    return mk + '<span class="nw">' + esc(KIND_SHORT[k] || '') + '</span>';
+  }
+  function passHeadWords(p) {
+    var n = String(p.pass_name || ''), pre = p.short + ', ';
+    return n.indexOf(pre) === 0 ? n.slice(pre.length) : n === p.short ? '' : n;
+  }
+  function routeTable(v, rows) {
+    var key = 'limits', st = tst(key), pinOn = ctrlOn(key, 'pin_pass');
+    var cols = v.route_matrix.columns.map(function (c) { return passOfId(v, c.pass_id) || {pass_id: c.pass_id, short: c.pass_id, pass_name: c.pass_id, counts: []}; });
+    var h = '<div class="rmatw"><table class="rmat"><caption class="sr">How close each limit is: the checks as rows, the passes as columns</caption><thead><tr>' +
+      (ctrlOn(key, 'sort') ? sortTh(key, 'share', 'Check', st, 'ascending', 'c0') : '<th scope="col" class="c0">Check</th>');
+    cols.forEach(function (p) {
+      var pin = pinOn && S.ix.pass === p.pass_id;
+      h += '<th scope="col" class="ph' + (pin ? ' pinned' : '') + '"><button type="button" class="phead" data-tc="' + key + '" data-act="' + (pinOn ? 'pin' : 'selpass') + '" data-v="' + esc(p.pass_id) + '"' + (pinOn ? ' aria-pressed="' + (pin ? 'true' : 'false') + '"' : '') +
+        ' aria-label="' + esc((pinOn ? (pin ? 'Unpin ' : 'Pin ') : 'Open ') + p.pass_name + ': ' + countsWords(p.counts || [])) + '"><span class="pt">' + esc(p.short) + (pin ? ' <span class="tag pin">pinned</span>' : '') + '</span><span class="pg">' + esc(passHeadWords(p)) + '</span>' +
+        '<span class="pc" aria-hidden="true">' + countsHtml(p.counts || []) + '</span></button></th>';
+    });
+    h += '</tr></thead><tbody>';
+    var lastG = null;
+    rows.forEach(function (r) {
+      if (!limitsSorted() && r.group !== lastG) { lastG = r.group; h += '<tr class="gh"><th colspan="' + (cols.length + 1) + '" scope="colgroup">' + esc(r.gtitle) + '</th></tr>'; }
+      h += '<tr data-row="' + esc(r.id) + '"><th scope="row" class="c0">' + esc(r.name) + '</th>' + r.cells.map(function (c) {
+        var p = passOfId(v, c.pass_id), pin = pinOn && S.ix.pass === c.pass_id;
+        return '<td class="' + (pin ? 'pinned' : '') + '" data-col="' + esc(c.pass_id) + '"><span class="rcell mark" tabindex="0" data-tip="' + esc((p ? p.short + ': ' : '') + cellWords(c)) + '" aria-label="' + esc((p ? p.pass_name + ': ' : '') + cellWords(c)) + '">' + cellInner(c) + '</span></td>';
+      }).join('') + '</tr>';
+    });
+    if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
+    return h + '</tbody></table></div>';
+  }
+  // the phone: one block per check, the passes as a row of marks that open their cell
+  function routeBlocks(v, rows) {
+    var key = 'limits', st = tst(key), pinOn = ctrlOn(key, 'pin_pass');
+    if (!rows.length) { return '<p class="small soft">No check is of the kind chosen.</p>'; }
+    return '<ul class="cblocks">' + rows.map(function (r) {
+      var open = st.cell && st.cell.split('|')[0] === r.id ? st.cell.split('|')[1] : null;
+      var oc = open ? r.cells.filter(function (c) { return c.pass_id === open; })[0] : null;
+      return '<li class="cblock" data-row="' + esc(r.id) + '"><p class="cbn">' + esc(r.name) + '</p><div class="cmarks" role="group" aria-label="' + esc(r.name + ', pass by pass') + '">' + r.cells.map(function (c) {
+        var p = passOfId(v, c.pass_id), k = c.cell ? c.cell.kind : 'none', pin = pinOn && S.ix.pass === c.pass_id;
+        return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
+          (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
+      }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function routePart(v, routeOnly) {
+    var rows = routeShown(v), st = tst('limits');
+    var h = narrowView() ? routeBlocks(v, rows) : routeTable(v, rows);
+    if (!routeOnly) { return h; }
+    // the whole route only: a click on a column head opens that pass's rows under the matrix
+    var sel = st.open ? v.passes.filter(function (p) { return p.label === st.open; })[0] : null;
+    if (sel) {
+      h += '<details class="more routepass" open data-routepass="1"><summary>' + esc(sel.pass_name) + ': its rows</summary>' + passBodyHtml(v, sel) + '</details>';
+    } else if (!narrowView()) { h += '<p class="small soft noprint">Select a pass at the head of a column to see its rows here.</p>'; }
+    if (v.route_rows.length) {
+      var rr = limitsRows(v.route_rows);
+      h += '<h4 class="grp">The route and the final gauge</h4>' + (rr.length ? '<ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>' : '<p class="small soft">No row of this kind.</p>');
+    }
+    return h;
+  }
+  // T1 copy: the rows shown, pass by pass, in words; CSV: the same rows with their numbers
+  function limitsAllRows(v) {
+    var out = [];
+    v.passes.forEach(function (p) {
+      var rs = []; p.groups.forEach(function (g) { rs = rs.concat(g.rows); });
+      limitsRows(rs).forEach(function (r) { out.push({pass: p.short, r: r}); });
+    });
+    limitsRows(v.route_rows).forEach(function (r) { out.push({pass: 'route', r: r}); });
+    return out;
+  }
+  function limitsCopy(v, el) {
+    var lines = [], last = null;
+    limitsAllRows(v).forEach(function (x) {
+      if (x.pass !== last) { last = x.pass; lines.push(x.pass === 'route' ? 'The route and the final gauge' : (passOfId(v, x.r.pass_id) || {pass_name: x.pass}).pass_name); }
+      var r = x.r;
+      lines.push('- ' + r.name + ': ' + r.status_words + (r.value ? '; ' + r.value + ' against ' + r.limit : r.limit ? '; limit ' + r.limit : '') + (r.margin ? '; ' + r.margin : ''));
+    });
+    copyText(lines.join('\n') + '\n', el, 'the rows of the table');
+  }
+  var LIMITS_CSV_HEAD = ['Pass', 'Check', 'Status', 'Value', 'Value (SI)', 'Value, second estimate (SI)', 'Value unit (SI)',
+    'Limit', 'Limit (SI)', 'Limit, upper (SI)', 'Limit unit (SI)', 'Margin', 'Margin (SI)', 'Margin, second estimate (SI)', 'Margin unit (SI)',
+    'Share of the limit, low (fraction)', 'Share of the limit, high (fraction)'];
+  function pairOf(n, one, two) {
+    var r = n[two];
+    return Array.isArray(r) && r.length === 2 ? [r[0], r[1]] : [isNum(n[one]) ? n[one] : null, null];
+  }
+  function limitsCsv(v, el) {
+    var rows = limitsAllRows(v).map(function (x) {
+      var r = x.r, n = r.num || {}, val = pairOf(n, 'value', 'value_range'), lim = pairOf(n, 'limit', 'limit_range'), mg = pairOf(n, 'margin', 'margin_range');
+      return [x.pass === 'route' ? 'route' : r.pass_id || x.pass, r.name, r.status_words, r.value || '', val[0], val[1], n.unit || '',
+        r.limit || '', lim[0], lim[1], n.limit_unit || '', r.margin || '', mg[0], mg[1], n.margin_unit || '',
+        isNum(n.share_lo) ? n.share_lo : null, isNum(n.share_hi) ? n.share_hi : null];
+    });
+    csvSave('limits', 'set-up-limits', LIMITS_CSV_HEAD, rows, el);
+  }
+  function limitsSay(v) {
+    var st = tst('limits'), n = limitsAllRows(v).length;
+    return n + ' rows shown' + (limitsSorted() ? ', closest margin first' : '') + '.' + (S.ix.pass && ctrlOn('limits', 'pin_pass') ? ' Pinned: ' + ((passOfId(v, S.ix.pass) || {}).pass_name || S.ix.pass) + '.' : '');
+  }
+  // a pass tab chosen (a click or the arrow keys, or a pass named above the card): its tab
+  // opens, and the pass is pinned (its column of the whole route is marked)
+  function pickPassTab(label) {
+    S.setupPass = label;
+    var v = S.summary && S.summary.setup_view;
+    if (!v || !v.passes || !ctrlOn('limits', 'pin_pass')) { return; }
+    var id = passIdOf(v, label);
+    if (id && S.ix.pass !== id) { S.ix.pass = id; announce('Pass ' + ((passOfId(v, id) || {}).short || id) + ' pinned.'); ixPassChanged(); }
+  }
+  // the pinned pass: set by a column head of the whole route or by a pass tab; the tab of that
+  // pass opens; announced; "Unpin" or Escape clears it
+  function pinPass(v, id, toggle) {
+    var p = passOfId(v, id);
+    if (!p) { return; }
+    S.setupPass = p.label;
+    if (ctrlOn('limits', 'pin_pass')) {
+      S.ix.pass = toggle && S.ix.pass === id ? null : id;
+      announce(S.ix.pass ? 'Pass ' + p.short + ' pinned.' : 'No pass pinned.');
+      ixPassChanged();
+    }
+  }
+  function limitsAct(v, act, val, el) {
+    var st = tst('limits');
+    if (act === 'pin' || act === 'selpass') {
+      pinPass(v, val, act === 'pin');
+      var p = passOfId(v, val); if (p) { st.open = p.label; }
+      tableRedraw('limits', backSel(el)); return true;
+    }
+    if (act === 'unpin') { S.ix.pass = null; announce('No pass pinned.'); tableRedraw('limits', '.ttools > summary, .vswitch input:checked'); ixPassChanged(); return true; }
+    if (act === 'cell') { st.cell = st.cell === val ? null : val; tableRedraw('limits', backSel(el)); return true; }
+    if (act === 'ltab') { S.limitsTab = val; tableRedraw('limits', '[data-act="ltab"][data-v="' + val + '"]'); return true; }
+    return false;
+  }
+  // Escape on the card (not inside a chart's points) unpins the pass
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.key !== 'Escape' || !S.ix.pass || !t.closest || !t.closest('[data-table="limits"]') || (t.classList && t.classList.contains('cg-i'))) { return; }
+    var v = S.summary && S.summary.setup_view;
+    if (!v) { return; }
+    S.ix.pass = null; announce('No pass pinned.');
+    tableRedraw('limits', backSel(t.closest('[data-tc]')) || '.ttools > summary');
+    ixPassChanged();
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  // the two tabs of "Both" on a phone: the whole route first, then pass by pass
+  function limitsTabs() {
+    var cur = S.limitsTab === 'pass' ? 'pass' : 'route';
+    return '<div class="vtabs" role="tablist" aria-label="How close each limit is">' + [['route', 'The whole route'], ['pass', 'Pass by pass']].map(function (x, i) {
+      var on = x[0] === cur;
+      return '<button type="button" role="tab" class="vtab' + (on ? ' on' : '') + '" id="vtab-' + x[0] + '" aria-controls="vpanel" aria-selected="' + (on ? 'true' : 'false') + '" tabindex="' + (on ? '0' : '-1') + '" data-tc="limits" data-act="ltab" data-v="' + x[0] + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!(t.classList && t.classList.contains('vtab'))) { return; }
+    if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(e.key) < 0) { return; }
+    e.preventDefault();
+    var next = t.getAttribute('data-v') === 'route' ? 'pass' : 'route';
+    if (e.key === 'Home') { next = 'route'; } else if (e.key === 'End') { next = 'pass'; }
+    S.limitsTab = next; tableRedraw('limits', '[data-act="ltab"][data-v="' + next + '"]');
+  });
+
+  // ------------------------------------------------------------------ T2: can the mill do these passes?
+  // the limits grid (hand-drawn, O25) with its table controls: passes sorted by their worst
+  // share, "outside only", the limits (columns) on and off, CSV
+  function gridKey() { return 'limits_grid'; }
+  function gridView(c) {
+    var key = gridKey(), st = tst(key);
+    var cols = c.columns.map(function (col, j) { return {col: col, j: j}; }).filter(function (x) { return !(ctrlOn(key, 'columns') && st.hide[x.col.id]); });
+    var rows = c.rows.slice();
+    if (ctrlOn(key, 'filter_status') && st.filter.outside) { rows = rows.filter(function (r) { return r.cells.some(function (x) { return x['class'] === 'outside'; }); }); }
+    if (ctrlOn(key, 'sort') && st.sort === 'worst') { rows = sortBy(rows, function (r) { return r.worst_share; }); }
+    var spec = {};
+    Object.keys(c).forEach(function (k) { spec[k] = c[k]; });
+    spec.columns = cols.map(function (x) { return x.col; });
+    spec.rows = rows.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; }); o.cells = cols.map(function (x) { return r.cells[x.j]; }); return o; });
+    return spec;
+  }
+  function gridBlock(c) {
+    var key = gridKey(), st = tst(key), g = [];
+    var typed = c.rows.some(function (r) { return r.worst_share !== undefined; });
+    if (typed && ctrlOn(key, 'sort')) { g.push(tgroup('Order', tchip(key, 'sort', 'worst', st.sort === 'worst', 'Worst margin first'))); }
+    var nOut = c.rows.filter(function (r) { return r.cells.some(function (x) { return x['class'] === 'outside'; }); }).length;
+    if (ctrlOn(key, 'filter_status') && nOut && nOut < c.rows.length) { g.push(tgroup('Show only', tchip(key, 'filter', 'outside', !!st.filter.outside, scMark('outside') + 'passes with a value outside <span class="n">' + nOut + '</span>'))); }
+    if (ctrlOn(key, 'columns') && c.columns.length > 1) {
+      g.push(tgroup('Limits shown', c.columns.map(function (col) {
+        return '<label class="tcheck"><input type="checkbox" data-tc="' + key + '" data-act="col" data-v="' + esc(col.id) + '"' + (st.hide[col.id] ? '' : ' checked') + '>' + esc(col.short) + '</label>';
+      }).join('')));
+    }
+    if (typed && ctrlOn(key, 'csv')) { g.push(tgroup('Take the rows', tbtn(key, 'csv', 'Download CSV'))); }
+    var spec = gridView(c), bits = [];
+    if (ctrlOn(key, 'filter_status') && st.filter.outside && nOut < c.rows.length) { bits.push(shownWords(spec.rows.length, c.rows.length, 'passes') || 'Passes with a value outside'); }
+    if (ctrlOn(key, 'sort') && st.sort === 'worst' && typed) { bits.push('worst margin first'); }
+    var hidden = c.columns.length - spec.columns.length;
+    if (hidden && ctrlOn(key, 'columns')) { bits.push(hidden + ' limit' + (hidden > 1 ? 's' : '') + ' hidden'); }
+    var ck = CUR_KEY;                     // the card's width key (the grid is drawn at its width)
+    TBL[key] = {draw: function () { var keep = CUR_KEY; CUR_KEY = ck; try { return gridBlock(c); } finally { CUR_KEY = keep; } }, csv: function (el) { gridCsv(c, el); },
+      say: function () { var sp = gridView(c); return sp.rows.length + ' passes and ' + sp.columns.length + ' limits shown.'; }};
+    return '<div class="tblock" data-table="' + key + '">' + toolsHtml(key, g) + activeLine(key, bits) +
+      (spec.columns.length && spec.rows.length ? chartSvg(spec) : '<p class="small soft">No pass or limit left to show.</p>') + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.tagName !== 'INPUT' || t.type !== 'checkbox' || !t.getAttribute('data-tc')) { return; }
+    tableAct(t.getAttribute('data-tc'), t.getAttribute('data-act'), t.getAttribute('data-v'), t);
+  });
+  var GRID_WORDS = {within: 'within', close: 'close', outside: 'outside', not_checked: 'not checked', none: 'not formed'};
+  function gridCsv(c, el) {
+    var spec = gridView(c), head = ['Pass', 'Worst share of the limits (fraction)'];
+    spec.columns.forEach(function (col) { head.push(col.label + ': status', col.label + ': share of the limit (fraction)'); });
+    var rows = spec.rows.map(function (r) {
+      var line = [r.pass_id || r.label, isNum(r.worst_share) ? r.worst_share : null];
+      r.cells.forEach(function (x) { line.push(GRID_WORDS[x['class']] || x['class'], isNum(x.share) ? x.share : null); });
+      return line;
+    });
+    csvSave(gridKey(), 'mill-limits', head, rows, el);
+  }
+
+  // ------------------------------------------------------------------ T4: the tables of "Along the coil"
+  // filter by friction end (the rows carry it), a fixed header, CSV of the rows shown; each row
+  // names its point for the charts (data-point, package 10)
+  function acTableBlock(t) {
+    var base = 'along_tables', key = base + ':' + t.id, st = tst(key);
+    ecRegisterRows(t);                    // package 10: its rows and its chart's points mark each other
+    var typed = Array.isArray(t.items) && t.items.length === t.rows.length && Array.isArray(t.columns);
+    var ends = [];
+    if (typed) { t.items.forEach(function (it) { if (it.end && ends.indexOf(it.end) < 0) { ends.push(it.end); } }); }
+    var endCol = typed ? t.columns.map(function (c) { return c.id; }).indexOf('end') : -1;
+    var words = {};
+    if (typed && endCol >= 0) { t.items.forEach(function (it, i) { if (it.end) { words[it.end] = t.rows[i][endCol]; } }); }
+    var useEnd = ctrlOn(base, 'end_switch') && ends.length > 1 && ends.indexOf(st.end) >= 0 ? st.end : null;
+    var idx = t.rows.map(function (r, i) { return i; }).filter(function (i) { return !useEnd || t.items[i].end === useEnd; });
+    var g = [];
+    if (ctrlOn(base, 'end_switch') && ends.length > 1) {
+      g.push(tgroup('Friction end', tchip(key, 'end', '', !useEnd, 'Both') + ends.map(function (e) { return tchip(key, 'end', e, useEnd === e, esc(words[e] || e)); }).join('')));
+    }
+    if (typed && ctrlOn(base, 'csv')) { g.push(tgroup('Take the rows', tbtn(key, 'csv', 'Download CSV'))); }
+    TBL[key] = {draw: function () { return acTableBlock(t); }, csv: function (el) { acCsv(t, idx, el); },
+      say: function () { return idx.length + ' of ' + t.rows.length + ' rows shown.'; }};
+    var html = '<div class="actabw"><table class="actab"><thead><tr>' + t.head.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      idx.map(function (i) {
+        var r = t.rows[i], it = typed ? t.items[i] : null;
+        return '<tr' + (it ? ' data-point="' + esc(t.id + ':' + it.id) + '"' : '') + '>' + r.map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    if (!g.length) { return html; }
+    return '<div class="tblock" data-table="' + esc(key) + '">' + toolsHtml(key, g) + activeLine(key, [useEnd ? 'Showing the rows of one friction end: ' + (words[useEnd] || useEnd) : '']) + html + '</div>';
+  }
+  function acCsv(t, idx, el) {
+    var head = [];
+    t.columns.forEach(function (c, j) { head.push(t.head[j]); if (c.unit) { head.push(t.head[j] + ' (SI)', t.head[j] + ': unit (SI)'); } });
+    var rows = idx.map(function (i) {
+      var line = [];
+      t.columns.forEach(function (c, j) {
+        var cell = t.items[i].cells[j];
+        line.push(t.rows[i][j]);
+        if (c.unit) { line.push(cell && isNum(cell.value) ? cell.value : null, cell ? cell.unit : ''); }
+      });
+      return line;
+    });
+    csvSave('along_tables:' + t.id, t.id, head, rows, el);
+  }
+
+  // ------------------------------------------------------------------ T7: the proposed passes, what binds
+  function bindsBlock(t) {
+    var key = 'proposed_passes', st = tst(key);
+    var typed = Array.isArray(t.items) && t.items.length === t.rows.length;
+    if (!typed || !(ctrlOn(key, 'sort') || ctrlOn(key, 'csv'))) { return acTable(t); }
+    var idx = t.rows.map(function (r, i) { return i; });
+    if (ctrlOn(key, 'sort') && st.sort === 'gauge') { idx = sortBy(idx, function (i) { return t.items[i].exit_thickness_m; }); }
+    if (ctrlOn(key, 'sort') && st.sort === 'reduction') { idx = sortBy(idx, function (i) { return t.items[i].reduction; }, true); }
+    var natural = {gauge: 'ascending', reduction: 'descending'}, sortCol = {1: 'gauge', 2: 'reduction'};
+    var g = [];
+    // on a phone the column heads are hidden (one block per row): the same sort as chips
+    if (ctrlOn(key, 'sort')) { g.push('<div class="tnarrow">' + tgroup('Order', tchip(key, 'sort', 'gauge', st.sort === 'gauge', 'Thinnest exit gauge first') + tchip(key, 'sort', 'reduction', st.sort === 'reduction', 'Largest reduction first')) + '</div>'); }
+    if (ctrlOn(key, 'csv')) { g.push(tgroup('Take the rows', tbtn(key, 'csv', 'Download CSV'))); }
+    TBL[key] = {draw: function () { return bindsBlock(t); }, csv: function (el) { bindsCsv(t, idx, el); },
+      say: function () { return st.sort === 'gauge' ? 'Thinnest exit gauge first.' : st.sort === 'reduction' ? 'Largest reduction first.' : 'In the order of the passes.'; }};
+    var head = t.head.map(function (x, j) { return ctrlOn(key, 'sort') && sortCol[j] ? sortTh(key, sortCol[j], x, st, natural[sortCol[j]]) : '<th scope="col">' + esc(x) + '</th>'; }).join('');
+    return '<div class="tblock" data-table="' + key + '">' + toolsHtml(key, g) + activeLine(key, [st.sort === 'gauge' ? 'Thinnest exit gauge first' : st.sort === 'reduction' ? 'Largest reduction first' : '']) +
+      '<div class="actabw"><table class="actab"><thead><tr>' + head + '</tr></thead><tbody>' + idx.map(function (i) {
+        return '<tr data-point="' + esc((t.id || 'binds') + ':' + t.items[i].id) + '" data-pass-id="' + esc(t.items[i].pass_id || '') + '"' + (S.ix.pass && S.ix.pass === t.items[i].pass_id ? ' class="pinned"' : '') + '>' + t.rows[i].map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+  function bindsCsv(t, idx, el) {
+    var head = t.head.concat(['Pass id', 'Entry gauge (m)', 'Exit gauge (m)', 'Reduction (fraction)', 'Largest reduction allowed (fraction)']);
+    var rows = idx.map(function (i) {
+      var it = t.items[i];
+      return t.rows[i].concat([it.pass_id || '', isNum(it.entry_thickness_m) ? it.entry_thickness_m : null, isNum(it.exit_thickness_m) ? it.exit_thickness_m : null,
+        isNum(it.reduction) ? it.reduction : null, isNum(it.reduction_limit) ? it.reduction_limit : null]);
+    });
+    csvSave('proposed_passes', 'proposed-passes', head, rows, el);
+  }
+
+  // ------------------------------------------------------------------ T3: the recipe, state by state
+  function rcFrictionShorts(v) { return (v.friction_ends || []).map(function (e) { return e.end; }); }
+  // a cell as the switch shows it: the first line (today, with "+N"), or the line of one friction end
+  function rcLinesFor(c, end, shorts) {
+    if (!end || !c.lines || c.lines.length < 2) { return null; }
+    var hits = c.lines.filter(function (l) { return l.end === end; });
+    var others = c.lines.filter(function (l) { return shorts.indexOf(l.end) >= 0; });
+    return others.length ? hits : null;
+  }
+  function rcDiffers(c) {
+    if (!c || !isNum(c.plant_value) || !c.values || !c.values.length) { return false; }
+    return !c.values.some(function (x) { return isNum(x.value) ? x.value === c.plant_value : Array.isArray(x.range) && x.range[0] <= c.plant_value && c.plant_value <= x.range[1]; });
+  }
+  function rcOutside(c) { return !!c && (c.plant || []).some(function (q) { return q.kind === 'outside'; }); }
+  var RC_FILTERS = [['differs', 'Mine differs'], ['outside', 'Outside the window'], ['no_model', 'No model']];
+  function rcCellsOf(v, r) { return r.every_state ? [r.every_state] : v.columns.map(function (c) { return r.cells[c.id]; }).filter(Boolean); }
+  function rcRowHit(v, r, f) {
+    return rcCellsOf(v, r).some(function (c) { return f === 'differs' ? rcDiffers(c) : f === 'outside' ? rcOutside(c) : c.kind === 'no_model'; });
+  }
+  function rcState(v) {
+    var key = 'recipe_states', st = tst(key), counts = {};
+    RC_FILTERS.forEach(function (f) { counts[f[0]] = v.rows.filter(function (r) { return rcRowHit(v, r, f[0]); }).length; });
+    var offered = RC_FILTERS.map(function (f) { return f[0]; }).filter(function (k) { return counts[k]; });
+    var act = ctrlOn(key, 'filter_status') ? activeOf(st, offered) : [];
+    var rows = act.length ? v.rows.filter(function (r) { return act.some(function (f) { return rcRowHit(v, r, f); }); }) : v.rows;
+    var shorts = rcFrictionShorts(v), end = ctrlOn(key, 'end_switch') && shorts.indexOf(st.end) >= 0 ? st.end : null;
+    var pin = ctrlOn(key, 'pin_state') && v.columns.some(function (c) { return c.id === st.pin; }) ? st.pin : null;
+    return {key: key, st: st, counts: counts, offered: offered, act: act, rows: rows, end: end, shorts: shorts, pin: pin};
+  }
+  function rcTools(v, s) {
+    var key = s.key, g = [];
+    if (ctrlOn(key, 'filter_status') && s.offered.length) {
+      g.push(tgroup('Show only rows where', RC_FILTERS.filter(function (f) { return s.counts[f[0]]; }).map(function (f) { return tchip(key, 'filter', f[0], !!s.st.filter[f[0]], esc(f[1]) + ' <span class="n">' + s.counts[f[0]] + '</span>'); }).join('')));
+    }
+    if (ctrlOn(key, 'end_switch') && s.shorts.length > 1) {
+      g.push(tgroup('Friction end', tchip(key, 'end', '', !s.end, 'The first, with the others in the tooltip') + (v.friction_ends || []).map(function (e) { return tchip(key, 'end', e.end, s.end === e.end, esc(e.words), ' title="' + esc(e.words) + '"'); }).join('')));
+    }
+    if (ctrlOn(key, 'pin_state')) { g.push('<p class="small soft tnote">Pin a state: select its name.</p>'); }
+    if (ctrlOn(key, 'copy')) { g.push(tgroup('Take the values', tbtn(key, 'copy', s.pin ? 'Copy the pinned state' : 'Copy for the recipe sheet'))); }
+    var bits = [];
+    if (s.act.length) { bits.push('Showing ' + s.rows.length + ' of ' + v.rows.length + ' rows (' + s.act.map(function (f) { return RC_FILTERS.filter(function (x) { return x[0] === f; })[0][1].toLowerCase(); }).join(' or ') + ')'); }
+    if (s.end) { bits.push('values of the friction end "' + s.end + '"'); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+  function rcCopy(v, el) {
+    var s = rcState(v), cols = s.pin ? v.columns.filter(function (c) { return c.id === s.pin; }) : v.columns;
+    var lines = [v.title + ': ' + v.pass_name, ['Setting or value'].concat(cols.map(function (c) { return c.words; })).join('\t')];
+    s.rows.forEach(function (r) {
+      lines.push([r.name].concat(cols.map(function (c) {
+        var cell = r.every_state || r.cells[c.id];
+        if (!cell || cell.kind === 'blank' || cell.kind === 'na') { return ''; }
+        var ls = rcLinesFor(cell, s.end, s.shorts) || cell.lines;
+        return ls.map(function (l) { return (l.end ? l.end + ': ' : '') + l.text; }).join('; ');
+      })).join('\t'));
+    });
+    copyText(lines.join('\n') + '\n', el, s.pin ? 'the pinned state' : 'the recipe, state by state');
+  }
+
+  // ------------------------------------------------------------------ T5, T6: what moves it, how far each setting can go
+  function windowsState(p) {
+    var key = 'windows', st = tst(key);
+    var ends = [];
+    p.settings.forEach(function (s) { (s.rows || []).forEach(function (r) { if (r.end && ends.indexOf(r.end) < 0) { ends.push(r.end); } }); });
+    var inside = function (s) { return (s.rows || []).some(function (r) { return r.directions.some(function (d) { return d.num && (d.num.kind === 'end' || d.num.kind === 'bracket'); }); }); };
+    var nIn = p.settings.filter(inside).length;
+    var typedRoom = p.settings.some(function (s) { return s.num && isNum(s.num.room_share); });
+    var list = p.settings.slice();
+    if (ctrlOn(key, 'filter_status') && st.filter.inside && nIn) { list = list.filter(inside); }
+    if (ctrlOn(key, 'sort') && st.sort === 'room' && typedRoom) { list = sortBy(list, function (s) { return s.num ? s.num.room_share : null; }); }
+    var end = ctrlOn(key, 'end_switch') && ends.length > 1 && ends.indexOf(st.end) >= 0 ? st.end : null;
+    return {key: key, st: st, ends: ends, nIn: nIn, typedRoom: typedRoom, list: list, end: end};
+  }
+  function windowsTools(sv, p, w) {
+    var key = w.key, st = w.st, g = [];
+    if (ctrlOn(key, 'sort') && w.typedRoom) { g.push(tgroup('Order', tchip(key, 'sort', 'room', st.sort === 'room', 'Least room first'))); }
+    if (ctrlOn(key, 'filter_status') && w.nIn && w.nIn < p.settings.length) { g.push(tgroup('Show only', tchip(key, 'filter', 'inside', !!st.filter.inside, 'settings whose window ends inside the range <span class="n">' + w.nIn + '</span>'))); }
+    if (ctrlOn(key, 'end_switch') && w.ends.length > 1) {
+      g.push(tgroup('Friction end', tchip(key, 'end', '', !w.end, 'Both') + w.ends.map(function (e) { return tchip(key, 'end', e, w.end === e, esc((sv.end_words || {})[e] || e)); }).join('')));
+    }
+    var bits = [];
+    if (ctrlOn(key, 'filter_status') && st.filter.inside && w.nIn && w.nIn < p.settings.length) { bits.push('Showing ' + w.list.length + ' of ' + p.settings.length + ' settings (a window that ends inside the range)'); }
+    if (ctrlOn(key, 'sort') && st.sort === 'room' && w.typedRoom) { bits.push('least room first'); }
+    if (w.end) { bits.push('one friction end: ' + ((sv.end_words || {})[w.end] || w.end)); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+  function movesState(sv) {
+    var key = 'moves', st = tst(key), sets = [], names = {};
+    sv.moves.forEach(function (g) { g.items.forEach(function (m) { m.moved_by.forEach(function (x) { var id = x.id || x.setting; if (sets.indexOf(id) < 0) { sets.push(id); names[id] = x.setting; } }); }); });
+    var pick = ctrlOn(key, 'filter_status') && sets.indexOf(st.filter.setting) >= 0 ? st.filter.setting : null;
+    var typed = sv.moves.some(function (g) { return g.items.some(function (m) { return m.moved_by.some(function (x) { return x.num && isNum(x.num.change); }); }); });
+    var order = ctrlOn(key, 'sort') && typed && (st.sort === 'more' || st.sort === 'less') ? st.sort : null;
+    return {key: key, st: st, sets: sets, names: names, pick: pick, order: order, typed: typed};
+  }
+  function movesBy(m, s) {
+    var list = m.moved_by;
+    if (s.pick) { list = list.filter(function (x) { return (x.id || x.setting) === s.pick; }); }
+    if (s.order) { list = sortBy(list, function (x) { return x.num ? x.num.change : null; }, s.order === 'more'); }
+    return list;
+  }
+  function movesTools(sv, s) {
+    var key = s.key, g = [];
+    if (ctrlOn(key, 'sort') && s.typed) {
+      g.push(tgroup('Order', tchip(key, 'msort', 'more', s.order === 'more', 'Most room gained first') + tchip(key, 'msort', 'less', s.order === 'less', 'Most room lost first')));
+    }
+    if (ctrlOn(key, 'filter_status') && s.sets.length > 1) {
+      g.push(tgroup('Setting', s.sets.map(function (id) { return tchip(key, 'setting', id, s.pick === id, esc(s.names[id])); }).join('')));
+    }
+    var bits = [];
+    if (s.pick) { bits.push('Showing only ' + s.names[s.pick]); }
+    if (s.order) { bits.push(s.order === 'more' ? 'most room gained first' : 'most room lost first'); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+
+  // ------------------------------------------------------------------ T9, T10, T11: the cause-finding result
+  var STAND_ORDER = ['CONSISTENT_LEADING', 'CONSISTENT', 'WEAKENED', 'NOT_ASSESSABLE', 'CONTRADICTED'];
+  function shortlistState(sum, ids) {
+    var key = 'shortlist', st = tst(key), by = {};
+    sum.causes.forEach(function (c) { by[c.id] = c; });
+    var list = ids.filter(function (id) { return by[id]; });
+    var stands = STAND_ORDER.filter(function (s) { return list.some(function (id) { return by[id].standing === s; }); });
+    var act = ctrlOn(key, 'filter_status') ? activeOf(st, stands) : [];
+    if (act.length) { list = list.filter(function (id) { return act.indexOf(by[id].standing) >= 0; }); }
+    var typed = list.some(function (id) { return by[id].sort; });
+    var srt = ctrlOn(key, 'sort') && typed ? st.sort : null;
+    if (srt === 'score') { list = sortBy(list, function (id) { return (by[id].sort || {}).score; }, true); }
+    if (srt === 'standing') { list = sortBy(list, function (id) { return (by[id].sort || {}).standing; }); }
+    if (srt === 'open') { list = sortBy(list, function (id) { return (by[id].sort || {}).open_questions; }, true); }
+    return {key: key, st: st, by: by, ids: list, all: ids.filter(function (id) { return by[id]; }), stands: stands, act: act, srt: srt, typed: typed};
+  }
+  var SORT_WORDS = {score: 'highest score first', standing: 'best standing first', open: 'most open questions first'};
+  function shortlistTools(sum, s) {
+    var key = s.key, g = [];
+    if (ctrlOn(key, 'sort') && s.typed) {
+      g.push(tgroup('Order', [['score', 'Score'], ['standing', 'Standing'], ['open', 'Open questions']].map(function (x) { return tchip(key, 'sort', x[0], s.srt === x[0], x[1]); }).join('')));
+    }
+    if (ctrlOn(key, 'filter_status') && s.stands.length > 1) {
+      g.push(tgroup('Show only', s.stands.map(function (x) {
+        var n = s.all.filter(function (id) { return s.by[id].standing === x; }).length;
+        return tchip(key, 'filter', x, !!s.st.filter[x], '<span aria-hidden="true">' + SICON[x] + '</span> ' + esc(standingWordsOf(x)) + ' <span class="n">' + n + '</span>');
+      }).join('')));
+    }
+    if (ctrlOn(key, 'copy')) { g.push(tgroup('Take the list', tbtn(key, 'copy', 'Copy as text'))); }
+    var bits = [];
+    if (s.act.length) { bits.push(shownWords(s.ids.length, s.all.length, 'causes') || 'Showing ' + s.act.map(standingWordsOf).join(' or ')); }
+    if (s.srt) { bits.push(SORT_WORDS[s.srt]); }
+    return toolsHtml(key, g) + activeLine(key, bits);
+  }
+  function shortlistCopy(sum, s, el) {
+    var lines = ['The shortlist: ' + sum.case_name, 'A shortlist from a screening model that has not been compared with plant data, not a finding.'];
+    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + ': ' + c.standing_words + ', score ' + c.score); });
+    copyText(lines.join('\n') + '\n', el, 'the shortlist');
+  }
+  function notesState(sum) {
+    var key = 'notes', st = tst(key), ns = sum.notes_screen;
+    var all = ns ? ns.shown.concat(ns.folded) : [];
+    var typed = all.some(function (f) { return f.asks_for_input !== undefined; });
+    var ask = ctrlOn(key, 'filter_status') && typed && st.filter.asks;
+    var q = ctrlOn(key, 'search') ? st.q : '';
+    var on = !!(ask || String(q || '').trim());
+    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || '']); });
+    return {key: key, st: st, all: all, typed: typed, ask: ask, q: q, on: on, hits: hits, nAsk: all.filter(function (f) { return f.asks_for_input; }).length};
+  }
+  function notesTools(sum, s) {
+    var key = s.key, g = [];
+    if (!sum.notes_screen || !s.all.length) { return ''; }
+    if (ctrlOn(key, 'search')) { g.push('<div class="tgrp tsearch"><label class="tlab" for="ts-' + key + '">Search the notes</label><input type="search" id="ts-' + key + '" data-tsearch="' + key + '" value="' + esc(s.st.q) + '" autocomplete="off"></div>'); }
+    if (ctrlOn(key, 'filter_status') && s.typed && s.nAsk) { g.push(tgroup('Show only', tchip(key, 'filter', 'asks', !!s.st.filter.asks, 'Asks for something <span class="n">' + s.nAsk + '</span>'))); }
+    return toolsHtml(key, g);
+  }
+  function checksState(sum, list) {
+    var key = 'next_checks', st = tst(key);
+    var nOpen = list.filter(function (x) { return !x.c.answered; }).length, nDone = list.length - nOpen;
+    var on = ctrlOn(key, 'filter_status') && nOpen && nDone ? (st.filter.open ? 'open' : st.filter.answered ? 'answered' : null) : null;
+    return {key: key, st: st, nOpen: nOpen, nDone: nDone, on: on, list: on ? list.filter(function (x) { return on === 'open' ? !x.c.answered : x.c.answered; }) : list};
+  }
+  function checksTools(s) {
+    var key = s.key;
+    if (!ctrlOn(key, 'filter_status') || !s.nOpen || !s.nDone) { return ''; }
+    return toolsHtml(key, [tgroup('Show only', tchip(key, 'cfilter', 'open', s.on === 'open', 'Still open <span class="n">' + s.nOpen + '</span>') + tchip(key, 'cfilter', 'answered', s.on === 'answered', 'Answered <span class="n">' + s.nDone + '</span>'))]) +
+      activeLine(key, [s.on ? 'Showing the ' + (s.on === 'open' ? 'checks still open' : 'checks answered') : '']);
+  }
+
+  // ------------------------------------------------------------------ T8: previous runs
+  function runsState() {
+    var key = 'runs', st = tst(key);
+    var ways = [], stats = [];
+    S.runs.forEach(function (r) { var w = r.way_in || 'causes'; if (ways.indexOf(w) < 0) { ways.push(w); } if (stats.indexOf(r.status) < 0) { stats.push(r.status); } });
+    var fw = ctrlOn(key, 'filter_status') && ways.indexOf(st.filter.way) >= 0 ? st.filter.way : null;
+    var fs = ctrlOn(key, 'filter_status') && stats.indexOf(st.filter.status) >= 0 ? st.filter.status : null;
+    var q = ctrlOn(key, 'search') ? st.q : '';
+    var list = S.runs.filter(function (r) {
+      return (!fw || (r.way_in || 'causes') === fw) && (!fs || r.status === fs) &&
+        textHit(q, [r.name || '', r.name_change || '', r.product ? productName(r.product) : '', r.product || '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '']);
+    });
+    var cmp = ctrlOn(key, 'compare_two');
+    var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes'; };
+    st.picked = st.picked.filter(function (id) { return S.runs.some(function (r) { return r.id === id && pickable(r); }); });
+    return {key: key, st: st, ways: ways, stats: stats, fw: fw, fs: fs, q: q, list: list, cmp: cmp, pickable: pickable,
+      on: !!(fw || fs || String(q || '').trim())};
+  }
+  var WAY_WORDS = {causes: 'Cause finding', setup: 'Set-up check'};
+  var STATUS_RUN_WORDS = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
+  function runsTools(s) {
+    var key = s.key, g = [];
+    if (!S.runs.length) { return ''; }
+    if (ctrlOn(key, 'search')) { g.push('<div class="tgrp tsearch"><label class="tlab" for="ts-runs">Search name, product or gauge</label><input type="search" id="ts-runs" data-tsearch="runs" value="' + esc(s.st.q) + '" autocomplete="off"></div>'); }
+    if (ctrlOn(key, 'filter_status') && s.ways.length > 1) { g.push(tgroup('Way in', tchip(key, 'way', '', !s.fw, 'All') + s.ways.map(function (w) { return tchip(key, 'way', w, s.fw === w, esc(WAY_WORDS[w] || w)); }).join(''))); }
+    if (ctrlOn(key, 'filter_status') && s.stats.length > 1) { g.push(tgroup('Status', tchip(key, 'rstatus', '', !s.fs, 'All') + s.stats.map(function (x) { return tchip(key, 'rstatus', x, s.fs === x, esc(STATUS_RUN_WORDS[x] || x)); }).join(''))); }
+    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Select two cause-finding runs to compare'))); }
+    return toolsHtml(key, g);
+  }
+  function runsBodyTop(s) {
+    var bits = [];
+    if (s.on) { bits.push('Showing ' + s.list.length + ' of ' + S.runs.length + ' runs'); }
+    var h = activeLine(s.key, bits);
+    if (s.cmp && s.st.comparing) {
+      var two = s.st.picked.length === 2;
+      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs of the cause-finding path (' + s.st.picked.length + ' of 2).') +
+        ' <button type="button" class="btn small primary" data-tc="runs" data-act="compare" data-v=""' + (two ? '' : ' disabled') + '>Compare the two</button></p>';
+    }
+    return h;
+  }
+  // the comparison of two runs: the app's own words (band_plain.compare_summaries), in a dialog
+  function runsCompare(s, el) {
+    if (s.st.picked.length !== 2) { return; }
+    var ids = s.st.picked.slice();
+    el.disabled = true;
+    api('POST', '/api/compare', {runs: ids}).then(function (r) {
+      el.disabled = false;
+      if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The two runs could not be compared.'); return; }
+      showCompare(r.data, el);
+    }).catch(pageFailed);
+  }
+  function runById(id) { return S.runs.filter(function (r) { return r.id === id; })[0] || {name: id}; }
+  function showCompare(d, back) {
+    var dlg = document.createElement('dialog'), c = d.comparison, a = runById(d.runs[0]), b = runById(d.runs[1]);
+    dlg.className = 'ask cmpdlg'; dlg.setAttribute('aria-labelledby', 'cmp-h');
+    dlg.innerHTML = '<h2 id="cmp-h">Two runs compared</h2><p class="small">From <b>' + esc(a.name) + '</b> (' + esc(whenWords(a.created)) + ') to <b>' + esc(b.name) + '</b> (' + esc(whenWords(b.created)) + ').</p>' +
+      (c.line ? '<p><strong>' + esc(c.line) + '</strong></p>' : '') +
+      (c.changes.length ? '<ul class="small">' + c.changes.map(function (x) {
+        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ' → <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
+          'score ' + esc(x.score_before) + ' → ' + esc(x.score_after) + ', place ' + esc(x.rank_before) + ' → ' + esc(x.rank_after) + '</li>';
+      }).join('') + '</ul>' : '<p>No cause changed its standing, place or score.</p>') +
+      (c.trust ? '<p>' + esc(c.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
+      '<p class="small soft">A comparison of two screening results, not a finding. The answers of the two runs may differ in more than one place.</p>' +
+      '<div class="askbtns"><button type="button" class="btn" data-open-run="' + esc(d.runs[0]) + '">Open the older</button><button type="button" class="btn" data-open-run="' + esc(d.runs[1]) + '">Open the newer</button><button type="button" class="btn primary" data-cmp-close="1">Close</button></div>';
+    document.body.appendChild(dlg);
+    function close() { if (dlg.open) { dlg.close(); } dlg.remove(); if (back && back.isConnected) { back.focus({preventScroll: true}); } }
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
+    dlg.addEventListener('click', function (e) { if (e.target.closest('[data-cmp-close]')) { close(); } else if (e.target.closest('[data-open-run]')) { if (dlg.open) { dlg.close(); } dlg.remove(); } });
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+    var f = dlg.querySelector('[data-cmp-close]'); if (f) { f.focus(); }
+    announce('Two runs compared.');
+  }
+  // ------------------------------------------------------------------ charts on ECharts (SPEC28 package 10)
+  // One adapter and one interaction layer for every chart with axes. The view-model's chart
+  // descriptions (package 8: chart_id, axes, series with their points and tips, references) are
+  // the contract: ecOption turns one description into an ECharts option; nothing here computes a
+  // physical quantity or rewords a tip (R4). The vendored library (/vendor/echarts.min.js, loaded
+  // before app.js) is used only through this file. A chart is one Tab stop: the arrow keys go
+  // from point to point and the read-out beside it says what the tooltip says. Series on and off,
+  // the pinned pass, zoom in time and export are the layer's own buttons, each drawn only where
+  // band_plain.RESULT_CONTROLS lists it for the chart's family (A5).
+  S.ix.hidden = {};                       // chart id -> {series id: true} (kept over redraws)
+  S.ix.zoom = {};                         // chart id -> {from, to} in the x axis' unit, or none
+  var EC = {box: {}, reg: {}, io: null, rows: {}, dark: null};
+  // the page's font (no quotes: the exported SVG carries it in an attribute)
+  var EC_FONT = 'system-ui,-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif';
+  var EC_TOKEN = {blue: '--blue', orange: '--orange', purple: '--purple', neutral: '--soft', ink: '--ink', soft: '--soft',
+    more: '--more', less: '--less', free: '--free', 'ac-line': '--ac-line', out: '--out', red: '--red'};
+  var EC_MISSING = 'Charts could not be drawn: the chart library is missing. Reinstall the app.';
+  var EC_KEYS = 'The arrow keys go from point to point, Up and Down from line to line; Escape leaves.';
+  // the card types drawn here (the others keep their drawing until their step of package 10)
+  var EC_CARD_TYPES = ['bars', 'pass_levels', 'records', 'route_friction', 'cycle', 'shares', 'loads', 'zones', 'width_lines', 'width_band',
+    'step_response', 'valve_map', 'range'];
+  var EC_WIDTH_TYPES = ['zones', 'width_lines', 'width_band'];
+  function ecLib() { return window.echarts && typeof window.echarts.init === 'function' ? window.echarts : null; }
+  function ecCardMoved(c) { return !!c && EC_CARD_TYPES.indexOf(c.type) >= 0; }
+  // a chart control is drawn only where its row of RESULT_CONTROLS names the chart's family
+  function ecCtl(fam, id) {
+    var list = (M && M.result_controls) || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return (list[i].charts || []).indexOf(fam) >= 0; } }
+    return false;
+  }
+  // a result stored before package 8 carries no chart descriptions: its charts are in the report
+  function ecNoChart() { return '<p class="small soft ecnochart">This chart is not drawn for a result stored by an earlier version of the app; the full report has it.</p>'; }
+
+  // ------------------------------------------------------------------ colours, from the page's own variables
+  function ecVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function ecTheme() {
+    var T = {ink: ecVar('--ink'), soft: ecVar('--soft'), line: ecVar('--line'), card: ecVar('--card'), paper: ecVar('--paper'), strip: ecVar('--strip'),
+      panel: ecVar('--panel'), pinBg: ecVar('--cl-bg'), pin: ecVar('--cl'), focus: ecVar('--focus'), tok: {}};
+    Object.keys(EC_TOKEN).forEach(function (k) { T.tok[k] = ecVar(EC_TOKEN[k]) || T.ink; });
+    return T;
+  }
+  function ecCol(T, token) { return T.tok[token] || T.tok.blue; }
+  function ecDash(d) { return d === 'dashed' ? [7, 4] : d === 'dotted' ? [2, 3] : 'solid'; }
+  function ecSym(shape) { return shape === 'square' ? 'rect' : shape === 'diamond' ? 'diamond' : 'circle'; }
+  function ecPath(o, p) { (p || []).forEach(function (k) { o = o === null || o === undefined ? undefined : o[k]; }); return o; }
+  // the points of a series: its own, or the chart's list it names (points_from)
+  function ecPts(box, ser) { return ser.points || ecPath(box.desc, ser.points_from) || []; }
+  // the dense line of a series as [x, y] pairs (no marks of its own), or null
+  function ecDense(box, ser) {
+    if (Array.isArray(ser.line)) { return ser.line; }
+    var lf = ser.line_from;
+    if (!lf) { return null; }
+    if (lf.points) { return (ecPath(box.desc, lf.points) || []).map(function (q) { return [q.x, q.y]; }); }
+    var root = box.o.src || box.desc, xs = ecPath(root, lf.x) || [], ys = ecPath(root, lf.y) || [];
+    return xs.map(function (x, i) { return [x, ys[i]]; });
+  }
+  // an axis title with its unit, as today's charts write it (a title that names its unit already
+  // keeps its words)
+  function ecAxisWords(a) {
+    if (!a) { return ''; }
+    var u = a.unit_label || a.unit || '', t = a.title || '';
+    var named = u && new RegExp('(^|[\\s,(])' + u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([\\s,;)]|$)').test(t);
+    return t + (u && !named ? ', ' + u : !u && a.dimensionless ? ' (no unit)' : '');
+  }
+  function ecPassCode(pid) { return pid && /^[A-Z]{1,4}\d{1,2}$/.test(pid) ? pid : ''; }
+  function ecTextAlt(box) {
+    var d = box.desc, ta = d.text_alternative || {}, out = [];
+    if (ta.from_points) { d.series.forEach(function (s) { ecPts(box, s).forEach(function (q) { if (q.tip) { out.push(q.tip); } }); }); }
+    // the phases of a time chart, each in its own words (a name the drawing has no room for is
+    // still here)
+    var phases = d.x_kind === 'time' ? (d.phases || []).filter(function (ph) { return ph.tip; }).map(function (ph) { return ph.tip; }) : [];
+    return {lead: ta.lead || '', items: out.concat(ta.lines || []).concat(phases)};
+  }
+
+  // ------------------------------------------------------------------ the box a render writes
+  // o: {fam (RESULT_CHARTS id), src (the card's chart, for line_from paths), list (false: the
+  // card has its own "chart as a list"), group (charts that share a read-out), extra (html under
+  // the chart), pass (a chart with passes: it marks the pinned pass)}
+  function ecHeight(box, w) {
+    var d = box.desc, narrow = w < 600, k = box.o.shape;
+    if (k === 'multiples') { var cols = w >= 900 ? 4 : w >= 520 ? 2 : 1; return Math.ceil(d.length / cols) * 250; }
+    if (k === 'rows') { return ecRowsOf(box).length * (narrow ? 44 : 36) + ecRowsTop(box) + 32 + 16 * ecTitleLines(box.desc.x_axis, w).length; }
+    return ({timeline: narrow ? 250 : 262, crown: narrow ? 390 : 400, tail: narrow ? 290 : 300, recipe: narrow ? 300 : 340,
+      temperature: narrow ? 290 : 300, loads: 170, cycle: narrow ? 280 : 290, width: narrow ? 250 : 270, step: narrow ? 280 : 290,
+      valves: ecValvesHeight(box, w)})[k] || 300;
+  }
+  // an axis title as lines that fit the chart box (a number and its unit never apart)
+  function ecTitleLines(a, w) {
+    var t = ecAxisWords(a).replace(/(\d) (?=[^\s\d])/g, '$1\u00a0');
+    return t ? wrapLines(t, Math.max(120, w - 24), 12) : [];
+  }
+  // the room above the rows of a row chart: for the name of a shaded range above it
+  function ecRowsTop(box) { return (box.desc.references || []).some(function (r) { return (isNum(r.from) || isNum(r.value)) && (r.label || ''); }) ? 26 : 12; }
+  function ecKeyNotes(box) {
+    var ds = box.o.shape === 'multiples' ? box.desc : [box.desc], seen = {}, out = [];
+    ds.forEach(function (d) { (d.key_notes || []).forEach(function (k) { if (!seen[k.id]) { seen[k.id] = true; out.push(k); } }); });
+    // the band between two lines (width band): its words as a key line, the band as its swatch
+    ds.forEach(function (d) { (d.references || []).forEach(function (r) { if (r.between && r.tip) { out.push({id: r.id, words: r.tip, mark: {shape: 'band'}}); } }); });
+    if (!out.length) { return ''; }
+    return '<ul class="eckey eknotes">' + out.map(function (k) {
+      var g = k.mark && k.mark.shape === 'band' ? '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect x=".5" y="3.5" width="13" height="7" fill="var(--panel)" stroke="var(--soft)"/></svg>' : k.mark && k.mark.shape === 'hatch' ? '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect x=".5" y=".5" width="13" height="13" fill="var(--card)" stroke="var(--soft)"/><path d="M0 14 14 0M-4 10 10-4M4 18 18 4" stroke="var(--soft)" stroke-width="1.6"/></svg>' : ecKeyGlyph(k.mark || {shape: 'line'});
+      return '<li>' + g + esc(k.words) + '</li>';
+    }).join('') + '</ul>';
+  }
+  function ecW0() { return Math.max(280, Math.min(1112, drawW0())); }
+  function ecBox(desc, o) {
+    var id = o.id || desc.chart_id, box = {id: id, desc: desc, o: o};
+    EC.box[id] = box;
+    var lib = ecLib();
+    var list = o.list === false ? '' : ecListFold(box, !lib);
+    if (!lib) { return '<figure class="ecfig ecnone" data-ecfig="' + esc(id) + '">' + (o.extra || '') + list + '</figure>'; }
+    var h = ecHeight(box, ecW0()), fam = o.fam;
+    var bar = ecSeriesBar(box) + ecZoomBar(box) + (o.pass && ecCtl(fam, 'pin_pass') ? '<p class="ecpin" data-ec-pin="' + esc(id) + '">' + ecPinLine(box) + '</p>' : '');
+    // print: paper cannot zoom, so a time chart with presets prints the whole coil and each
+    // preset window as charts of their own, each with its heading (as today's three panels)
+    var pre = o.fixedZoom || desc.x_kind !== 'time' ? [] : ecPresets(box), print = '';
+    if (pre.length) {
+      print = '<div class="ecprint printonly">' + pre.map(function (p) {
+        var pid = id + '~' + p.id;
+        EC.box[pid] = {id: pid, desc: desc, o: dictWith(o, {id: pid, fixedZoom: {from: p.from, to: p.to}, group: null, printOnly: true})};
+        return '<p class="acbt">' + esc(p.label) + '</p><div class="ecchart" data-chart-id="' + esc(pid) + '" role="img" aria-label="' + esc((o.label || desc.description || '') + ' ' + p.label) + '" style="height:' + h + 'px"></div>';
+      }).join('') + '</div>';
+    }
+    var label = o.label || desc.description || '';
+    var saves = [['export_png', 'png', 'Picture (PNG)'], ['export_svg', 'svg', 'Drawing (SVG)'], ['export_csv', 'csv', 'Points (CSV)']].filter(function (x) { return ecCtl(fam, x[0]); });
+    return '<figure class="ecfig' + (o.shape === 'width' ? ' ecw' : '') + '" data-ecfig="' + esc(id) + '">' + (bar ? '<div class="ecbar noprint">' + bar + '</div>' : '') +
+      (pre.length ? '<p class="acbt printonly">' + esc('The whole coil' + (desc.total_words ? ': ' + desc.total_words : '')) + '</p>' : '') +
+      '<div class="ecchart" data-chart-id="' + esc(id) + '" tabindex="0" role="img" aria-label="' + esc(label) + '" aria-describedby="eck-' + esc(id) + '" style="height:' + h + 'px"></div>' +
+      '<span class="sr" id="eck-' + esc(id) + '">' + EC_KEYS + '</span>' +
+      ecKeyNotes(box) + (ecCtl(fam, 'readout') ? '<p class="ecread noprint" id="ecr-' + esc(id) + '" aria-live="polite"></p>' : '') + (o.extra || '') + print +
+      (saves.length ? '<details class="ectools noprint"><summary>Save this chart</summary><div class="ecsaves">' + saves.map(function (x) {
+        return '<button type="button" class="btn small" data-ec="save" data-ec-id="' + esc(id) + '" data-ec-v="' + x[1] + '">' + x[2] + '</button>';
+      }).join('') + '</div></details>' : '') + list + '</figure>';
+  }
+  function ecListFold(box, open) {
+    var ta = ecTextAlt(box);
+    return '<details class="more eclist"' + (open ? ' open' : '') + ' data-eclist="' + esc(box.id) + '"><summary>The chart as a list</summary>' +
+      (ta.lead ? '<p class="small">' + esc(ta.lead) + '</p>' : '') + '<ul class="small">' + ta.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+  }
+  // the key of a chart: the layer's buttons (series on and off) or, where that control is not
+  // listed, the same marks as a plain key
+  function ecKeyGlyph(m, T) {
+    var col = 'var(' + (EC_TOKEN[m.colour] || '--blue') + ')', dash = m.dash === 'dashed' ? ' stroke-dasharray="6 3"' : m.dash === 'dotted' ? ' stroke-dasharray="2 3"' : '';
+    var open = m.fill === 'open', fill = open ? 'var(--card)' : col;
+    var mk = m.shape === 'square' ? '<rect x="9" y="1" width="8" height="8" fill="' + fill + '" stroke="' + col + '"/>' : m.shape === 'diamond' ? '<path d="M13 0 18 5 13 10 8 5Z" fill="' + fill + '" stroke="' + col + '"/>' :
+      m.shape === 'bar' ? '<rect x="6" y="1" width="14" height="8" fill="' + fill + '" stroke="' + col + '"/>' : m.shape === 'line' ? '' : '<circle cx="13" cy="5" r="4" fill="' + fill + '" stroke="' + col + '"/>';
+    var line = m.shape === 'bar' || m.noline ? '' : '<line x1="1" y1="5" x2="25" y2="5" stroke="' + col + '" stroke-width="2"' + dash + '/>';
+    return '<svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true">' + line + mk + '</svg>';
+  }
+  function ecKeyItems(box) {
+    var d = box.desc;
+    if (box.o.shape === 'multiples' || box.o.shape === 'timeline') { return []; }
+    // a series that goes on and off with another (a linear estimate with its response) has no
+    // button of its own
+    return d.series.filter(function (s) { return !s.toggle_with && (ecPts(box, s).length || ecDense(box, s)); }).map(function (s) {
+      var m = s.mark || {};
+      return {id: s.id, label: s.label, mark: dictWith(m, {noline: m.shape !== 'line' && (box.o.shape === 'rows' || box.o.shape === 'loads' || !!s.bars)})};
+    });
+  }
+  function dictWith(a, b) { var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; }); Object.keys(b).forEach(function (k) { o[k] = b[k]; }); return o; }
+  function ecSeriesBar(box) {
+    var items = ecKeyItems(box), refs = box.o.refKey ? (box.desc.references || []).filter(function (r) { return r.label && isNum(r.value); }) : [];
+    var refKey = refs.map(function (r) { return '<li>' + ecKeyGlyph({shape: 'line', dash: r.dash || 'dashed', colour: r.colour || 'neutral'}) + esc(r.values && r.values.length > 1 && r.tip ? r.tip : r.label) + '</li>'; }).join('');
+    if (items.length < 2) { return refKey ? '<ul class="eckey">' + refKey + '</ul>' : ''; }
+    var hid = S.ix.hidden[box.id] || {};
+    if (!ecCtl(box.o.fam, 'series_toggle')) {
+      return '<ul class="eckey">' + items.map(function (k) { return '<li>' + ecKeyGlyph(k.mark) + esc(k.label) + '</li>'; }).join('') + refKey + '</ul>';
+    }
+    return '<div class="ecsers" role="group" aria-label="Lines shown">' + items.map(function (k) {
+      var on = !hid[k.id];
+      return '<button type="button" class="ecser' + (on ? '' : ' off') + '" data-ec="ser" data-ec-id="' + esc(box.id) + '" data-ec-v="' + esc(k.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + ecKeyGlyph(k.mark) + esc(k.label) + '</button>';
+    }).join('') + '</div>' + (refKey ? '<ul class="eckey">' + refKey + '</ul>' : '');
+  }
+  // zoom in time: the buttons, and the presets of the description (today's magnified start and
+  // end); a chart of crown and bending finds its crowded start and end as today's chart did
+  function ecPresets(box) {
+    return box.desc.zoom_presets || [];
+  }
+  function ecZoomBar(box) {
+    if (box.desc.x_kind !== 'time' || !ecCtl(box.o.fam, 'zoom')) { return ''; }
+    var z = S.ix.zoom[box.id], b = function (v, label, on, title) {
+      return '<button type="button" class="ecz' + (on ? ' on' : '') + '" data-ec="zoom" data-ec-id="' + esc(box.id) + '" data-ec-v="' + esc(v) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(label) + '</button>';
+    };
+    var pre = ecPresets(box).map(function (p) { return b('preset:' + p.id, p.id === 'start' ? 'Start' : p.id === 'end' ? 'End' : p.label, !!z && z.preset === p.id, p.label); }).join('');
+    return '<div class="eczoom" role="group" aria-label="Zoom in time">' + b('in', 'Zoom in', false) + b('out', 'Zoom out', false) + b('all', box.o.whole || 'Whole coil', !z) + pre + '</div>' +
+      (box.desc.zoom_hint ? '<p class="small soft ezhint">' + esc(box.desc.zoom_hint) + '</p>' : '');
+  }
+  function ecPinLine(box) {
+    var pid = S.ix.pass;
+    if (!pid || !ecHasPass(box, pid)) { return ''; }
+    return 'Pinned: <b>' + esc(ecPassName(box, pid)) + '</b> <button type="button" class="btn link" data-ec="unpin" data-ec-id="' + esc(box.id) + '">Unpin</button>';
+  }
+  function ecHasPass(box, pid) {
+    var d = box.o.shape === 'multiples' ? box.desc[0] : box.desc;
+    return !!d && d.series.some(function (s) { return ecPts(box, s).some(function (q) { return q.pass_id === pid; }); }) ||
+      !!(d && d.x_axis && Array.isArray(d.x_axis.categories) && d.x_axis.categories.some(function (c) { return c.pass_id === pid; }));
+  }
+  function ecPassName(box, pid) {
+    var v = S.summary && S.summary.setup_view, p = v && v.passes ? passOfId(v, pid) : null;
+    if (p) { return p.pass_name || p.short || pid; }
+    var d = box.o.shape === 'multiples' ? box.desc[0] : box.desc, cat = d && d.x_axis && Array.isArray(d.x_axis.categories) ? d.x_axis.categories.filter(function (c) { return c.pass_id === pid; })[0] : null;
+    return cat ? (ecPassCode(pid) ? pid + ', ' : '') + cat.label + ' µm' : pid;
+  }
+
+  // ------------------------------------------------------------------ the option
+  // ctx: {T (colours), w (px), h (px)}; returns {option, sers: the points a person can reach,
+  // per drawn series: [{sid, label, eIdx, items: [{x, y, tip, pid, di}]}]}
+  function ecRowsOf(box) {
+    var rows = [], d = box.desc;
+    d.series.forEach(function (s) { ecPts(box, s).forEach(function (q) { if (typeof q.y === 'string' && rows.indexOf(q.y) < 0) { rows.push(q.y); } }); });
+    ((box.o.src || {}).rows || []).forEach(function (r) { if (r.label && rows.indexOf(r.label) < 0) { rows.push(r.label); } });
+    return rows;
+  }
+  function ecAxisBase(T, narrow) {
+    return {axisLine: {lineStyle: {color: T.soft}}, axisTick: {lineStyle: {color: T.soft}}, axisLabel: {color: T.soft, fontSize: 12, hideOverlap: true, formatter: ecTick},
+      splitLine: {lineStyle: {color: T.line, opacity: 0.7}}, nameTextStyle: {color: T.ink, fontSize: 12}, splitNumber: narrow ? 3 : 5};
+  }
+  // the numbers of an axis: three significant figures, as today's charts write them
+  function ecTick(v) { return sig(v, 3); }
+  function ecTip(T) {
+    return {trigger: 'item', confine: true, enterable: false, transitionDuration: 0, backgroundColor: T.card, borderColor: T.soft, borderWidth: 1,
+      padding: [6, 9], textStyle: {color: T.ink, fontSize: 13, fontFamily: EC_FONT}, extraCssText: 'max-width:320px;white-space:normal;box-shadow:0 2px 6px rgba(0,0,0,.18);border-radius:6px'};
+  }
+  function ecOption(box, ctx) {
+    if (box.o.shape === 'multiples') { return ecMultiples(box, ctx); }
+    if (box.o.shape === 'loads') { return ecLoads(box, ctx); }
+    if (box.o.shape === 'valves') { return ecValves(box, ctx); }
+    var d = box.desc, T = ctx.T, W = ctx.w, H = ctx.h, narrow = W < 600, shape = box.o.shape, hid = S.ix.hidden[box.id] || {};
+    var xa = d.x_axis || {}, ya = d.y_axis || d.y_axis_desc || null;
+    var xCat = Array.isArray(xa.categories), yCat = !!(ya && ya.categories === true), rows = yCat ? ecRowsOf(box) : [];
+    var ends = !narrow && d.series.some(function (s) { return s.end_label && !hid[s.id]; });
+    var y2 = d.y2_axis || null, two = shape === 'crown' && !!y2;   // crown: a small panel below
+    var y2R = y2 && !two;
+    var grid = {left: yCat ? 8 : 58, right: ends ? (y2R ? 196 : 150) : y2R ? 54 : 22, top: shape === 'timeline' || shape === 'crown' ? 62 : yCat ? ecRowsTop(box) : 40, bottom: 56, containLabel: yCat};
+    var CROWN_H = 64, CROWN_GAP = 34;
+    if (two) { grid.bottom += CROWN_H + CROWN_GAP; }
+    // a width chart: its plot is the barrel at the strip drawing's own pixels (both strip edges at
+    // the same x as on the drawing above), its y numbers inside the plot
+    var wid = shape === 'width';
+    if (wid) {
+      var sg = ctx.strip || {left: Math.round(W * ML / 1000), right: Math.round(W * MR / 1000)};
+      // (a plot cannot start left of its box: where the barrel's end lies outside the box, the
+      // plot starts at the box's edge and its axis at the mm the drawing has there)
+      grid.left = Math.max(0, sg.left); grid.right = Math.max(0, sg.right); grid.top = 40;
+      if (ctx.strip) { box.o.xmin = (grid.left - sg.a) / sg.b; box.o.xmax = (W - grid.right - sg.a) / sg.b; }
+    }
+    if (shape === 'step' && ends) { grid.right = 150; }
+    if (shape === 'step' && (d.references || []).length) { grid.top = 58; }
+    var plotW = Math.max(60, W - grid.left - grid.right - (yCat ? Math.min(200, W * 0.4) : 0)), plotH = Math.max(40, H - grid.top - grid.bottom);
+    var src0 = box.o.src || {};
+    var cats = xCat ? xa.categories.map(function (c) { var code = ecPassCode(c.pass_id); return (code ? code + '\n' : '') + c.label; }) : null;
+    var catIdx = function (q) { if (!xCat) { return q.x; } for (var i = 0; i < xa.categories.length; i++) { if (xa.categories[i].pass_id === (q.pass_id || q.x)) { return i; } } return null; };
+    var mag = !!xa.magnitude, clip = !!xa.clip;
+    var xv = function (q) { var x = xCat ? catIdx(q) : q.x; if (mag && isNum(x)) { x = Math.abs(x); } if (clip && isNum(x)) { x = Math.max(xa.min, Math.min(xa.max, x)); } return x; };
+    var yv = function (q) { return yCat ? q.y : isNum(q.y) ? q.y : null; };
+    var series = [], sers = [], frame = {type: 'line', id: 'ecframe', data: [], silent: false, symbol: 'none', z: 1, markLine: {symbol: 'none', silent: false, data: []}, markArea: {silent: false, data: []}};
+    series.push(frame);
+    // the y range (value axes): the description's where it has one, else the drawn values
+    var ys = [];
+    var ylo = ya && isNum(ya.min) ? ya.min : null, yhi = ya && isNum(ya.max) ? ya.max : null;
+    var xlo = isNum(xa.min) ? xa.min : null, xhi = isNum(xa.max) ? xa.max : null;
+    var endLabs = [], wlNames = [];
+    // the proposed passes: room below the last gauge for its step's words
+    if (shape === 'recipe' && isNum(ylo)) { ylo = ylo / 1.5; }
+    var logPy = function (v) { return grid.top + plotH * (1 - (Math.log(v) - Math.log(ylo)) / ((Math.log(yhi) - Math.log(ylo)) || 1)); };
+    d.series.forEach(function (s, k) {
+      var pts = ecPts(box, s), dense = ecDense(box, s), m = s.mark || {}, col = ecCol(T, m.colour), open = m.fill === 'open';
+      pts.forEach(function (q) { if (isNum(q.y)) { ys.push(q.y); } });
+      (dense || []).forEach(function (p) { if (isNum(p[1])) { ys.push(p[1]); } });
+      if (hid[s.id] || (s.toggle_with && hid[s.toggle_with])) { return; }
+      var yIdx = s.y_axis === 'y2' && y2 ? 1 : 0, items = [];
+      var data = pts.map(function (q, i) {
+        var it = {x: q.x, y: q.y, tip: q.tip || '', pid: q.pass_id || null, di: i};
+        if (q.tip && (yCat ? typeof q.y === 'string' : shape === 'loads' || isNum(q.y) || s.bars === 'spans')) { items.push(it); }
+        return {value: [xv(q), yv(q)], tip: q.tip || '', pid: q.pass_id || null};
+      });
+      // marks of today's size: 8 px on the lines, 11 px where a mark stands alone (row charts)
+      var sym = {symbol: ecSym(m.shape), symbolSize: shape === 'rows' ? 11 : 8, itemStyle: {color: open ? T.card : col, borderColor: open ? col : T.card, borderWidth: open ? 2 : 1}};
+      var base = {id: 's:' + s.id, name: s.label, xAxisIndex: 0, yAxisIndex: yIdx, z: 3, emphasis: {scale: 1.6, focus: 'none'}};
+      var ser = null, extra = [];
+      if (s.bars === 'spans') {
+        // the zones of a flatness roll: a bar from 0 to its reading across the zone's width; a
+        // zone that does not cover the strip, a thin outline at 0 (the fifth value says so)
+        ser = dictWith(base, {type: 'custom', encode: {x: [0, 2], y: 1}, data: pts.map(function (q, i) {
+          return {value: [q.x, isNum(q.y) ? q.y : 0, q.x2, i, isNum(q.y) ? 0 : 1], tip: q.tip || '', pid: null};
+        }), renderItem: ecZoneItem(col, open, T)});
+      } else if (s.bars === 'from_axis') {
+        // a bar's value above it; above the limit line where that line runs there (today's
+        // chart puts it inside the bar's top; a label inside a bar is drawn under the bars here)
+        var lim = !yCat ? (d.references || []).filter(function (r) { return isNum(r.value); })[0] : null;
+        if (lim && isNum(ya.max)) {
+          var py = function (v) { return H - 56 - (H - 56 - 40) * (v - (ya.min || 0)) / ((ya.max - (ya.min || 0)) || 1); };
+          data.forEach(function (o) { var v = o.value[1]; if (isNum(v) && Math.abs(py(v) - 9 - py(lim.value)) < 16) { o.label = {offset: [0, Math.min(0, py(lim.value) - py(v) - 4)]}; } });
+        }
+        ser = dictWith(base, {type: 'bar', data: data, barGap: '-100%', barMaxWidth: yCat ? 18 : 60, barCategoryGap: '30%', itemStyle: {color: col},
+          label: {show: true, position: yCat ? 'right' : 'top', color: T.ink, fontSize: 12, formatter: function (p) { return ecBarLabel(p.value, ya, xa, yCat, narrow); }}});
+      } else if (pts.some(function (q) { return isNum(q.x2); })) {
+        // a span per row (the ends a flow stress allows, the roll-contact range, a possible range)
+        var off = shape === 'rows' && s.id === 'contact' ? 6 : s.id === 'ends' ? -5 : 0;
+        var spanKind = s.id === 'contact' ? 'bar' : s.id === 'range' ? (open ? 'rangeopen' : 'range') : 'line';
+        // (the fifth value: the span's offset from its row's middle, in pixels)
+        ser = dictWith(base, {type: 'custom', data: pts.map(function (q, i) { return {value: [q.x, q.y, q.x2, i, off], tip: q.tip || '', pid: q.pass_id || null}; }), encode: {x: [0, 2], y: 1},
+          renderItem: ecSpanItem(col, spanKind, off, T), z: s.id === 'range' ? 2 : 3});
+      } else if (dense) {
+        // a line drawn through many values (no marks of its own) and its marked points on it
+        ser = dictWith(base, {type: 'line', data: dense.map(function (p) { return [p[0], p[1]]; }), symbol: 'none', silent: true, z: 2,
+          lineStyle: {color: col, width: 2, type: ecDash(m.dash)}, connectNulls: false, step: s.step ? 'end' : false});
+        if (pts.length) {
+          var dots = dictWith(dictWith(base, {id: 's:' + s.id + ':pts', type: 'scatter', data: data}), sym);
+          if (src0.type === 'width_lines') {
+            // the line's name beside its marked point (today's chart names its lines there)
+            // (placed once the y range is known: clear of every line and of the other names)
+            wlNames.push({dots: dots, q: pts[0], text: s.label, col: col});
+          }
+          if (src0.type === 'width_band') {
+            dots.data = data.map(function (o, i) { var f = pts[i].fill; return dictWith(o, {itemStyle: {color: f === 'open' ? T.card : col, borderColor: col, borderWidth: 2}}); });
+          }
+          extra.push(dots);
+          if (s.end_label && ends) { endLabs.push({ser: ser, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: dense.length ? dense[dense.length - 1][1] : null, yIdx: yIdx}); }
+        } else if (s.end_label && ends) { endLabs.push({ser: ser, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: dense.length ? dense[dense.length - 1][1] : null, yIdx: yIdx}); }
+      } else if (yCat || shape === 'loads' || box.desc.kind === 'card') {
+        var offs = s.id === 'used' && shape === 'rows' && ((box.o.src || {}).rows || []).some(function (r) { return r.contact; }) ? -5 : 0;
+        if (pts.some(function (q) { return isNum(q.x_lo); })) {
+          // the measuring-error ranges of the records, on the same offsets as their marks
+          extra.push(dictWith(base, {id: 's:' + s.id + ':err', type: 'custom', silent: true, z: 2, data: pts.map(function (q, i) { return {value: [q.x_lo, q.y, q.x_hi, i]}; }).filter(function (o) { return isNum(o.value[0]); }),
+            encode: {x: [0, 2], y: 1}, renderItem: ecSpanItem(col, 'thin', ecRecOff(box, s.id))}));
+        }
+        ser = dictWith(dictWith(base, {type: 'scatter', data: data.map(function (o, i) { var q = pts[i], r = ecRecOff(box, s.id, q); if (r || offs) { o.symbolOffset = [0, r + offs]; } if (shape === 'loads') { o.value = [o.value[0], 0]; } return o; })}), sym);
+      } else {
+        // a line through its points (the time charts, the tail, the proposed passes, the pass views)
+        ser = dictWith(dictWith(base, {type: 'line', data: data, connectNulls: false, step: s.step ? 'end' : false, lineStyle: {color: col, width: 2.2, type: ecDash(m.dash)}}), sym);
+        var lastq = pts.filter(function (q) { return isNum(q.y); }).pop();
+        if (shape === 'recipe' && m.dash && m.dash !== 'solid') {
+          // a band of the card's colour under a dashed line: a grid line never shows through its
+          // gaps (it read as a second, pale line where a step lies on a grid line)
+          extra.push({type: 'line', id: 'aux:halo:' + s.id, silent: true, symbol: 'none', z: 2, step: s.step ? 'end' : false, tooltip: {show: false},
+            data: data.map(function (o) { return o.value; }), lineStyle: {color: T.card, width: 5, type: 'solid'}});
+        }
+        if (shape === 'recipe' && lastq) {
+          // the line runs on a little past its last step, as today's chart draws it (no point there)
+          var run = {type: 'line', id: 'aux:' + s.id, silent: true, symbol: 'none', z: 2, data: [[lastq.x, lastq.y], [lastq.x + 0.45, lastq.y]], lineStyle: {color: col, width: 2.2, type: ecDash(m.dash)}, tooltip: {show: false}};
+          extra.push(run);
+          if (s.end_label && ends) { endLabs.push({ser: run, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: lastq.y, yIdx: yIdx, past: (box.o.xmax !== undefined ? 0 : (xhi - lastq.x - 0.45)) }); }
+        } else if (s.end_label && ends) { endLabs.push({ser: ser, text: typeof s.end_label === 'string' ? s.end_label : s.label, col: col, y: lastq ? lastq.y : null, yIdx: yIdx}); }
+        if (shape === 'recipe' && s.id === 'proposal' && box.o.stepLabels) {
+          // the words broken into lines here (never by ECharts), so the height the layer places is
+          // the height drawn: one line where it fits before the next step, else lines that fit
+          var stepLines = function (t) { return t.length * 6.1 <= box.o.stepLabels ? [t] : wrapLines(t, box.o.stepLabels, 11); };
+          ser.label = {show: true, position: 'right', distance: 6, offset: [0, 14], color: T.soft, fontSize: 11, align: 'left', lineHeight: 13,
+            formatter: function (p) { var q = pts[p.dataIndex]; return q && q.x > 0 && q.step_label ? stepLines(q.step_label).join('\n') : ''; }};
+          // each step's words below its step, or above it where "your passes" runs below; never
+          // across a line or the axis
+          var plant = (d.series.filter(function (x) { return x.id !== s.id; })[0] || {}).points || [];
+          data.forEach(function (o, i) {
+            var q = pts[i];
+            if (!q || !(q.x > 0) || !q.step_label || !isNum(q.y)) { return; }
+            var hh = stepLines(q.step_label).length * 13, y0 = logPy(q.y);
+            var other = plant.filter(function (r) { return isNum(r.y) && r.x <= q.x; }).pop(), oy = other ? logPy(other.y) : null;
+            var hits = function (a, b) { return oy !== null && oy >= a - 4 && oy <= b + 4; };
+            var below = [y0 + 6, y0 + 6 + hh], above = [y0 - 6 - hh, y0 - 6];
+            var up = (hits(below[0], below[1]) || below[1] > grid.top + plotH - 2) && !hits(above[0], above[1]) && above[0] > grid.top;
+            o.label = {offset: [0, up ? -(6 + hh / 2) : 6 + hh / 2]};
+          });
+        }
+      }
+      ser.__sid = s.id;
+      series.push(ser);
+      var eIdx = series.length - 1;
+      extra.forEach(function (e) { series.push(e); if (e.type === 'scatter' && String(e.id).indexOf(':pts') > 0) { eIdx = series.length - 1; } });
+      sers.push({sid: s.id, label: s.label, eIdx: eIdx, items: items, pass: items.some(function (it) { return it.pid; })});
+    });
+    if (yCat) { ylo = null; yhi = null; }
+    if (!yCat && ylo === null && ys.length) {
+      var lo = Math.min.apply(null, ys.concat([0])), hi = Math.max.apply(null, ys.concat([0]));
+      (d.references || []).forEach(function (r) { if (isNum(r.value)) { lo = Math.min(lo, r.value); hi = Math.max(hi, r.value); } });
+      ylo = lo; yhi = hi > lo ? hi + (hi - lo) * 0.12 : lo + 1;
+      if (shape === 'cycle' || src0.type === 'width_band') {   // its own range, 8 % room each way (today's)
+        lo = Math.min.apply(null, ys); hi = Math.max.apply(null, ys);
+        var pad = ((hi - lo) || 2) * 0.08; ylo = lo - pad; yhi = hi + pad;
+      }
+    }
+    // the axes
+    var A = ecAxisBase(T, narrow);
+    var xAxis = dictWith(A, {type: xCat ? 'category' : xa.log ? 'log' : 'value', name: ecAxisWords(xa), nameLocation: 'middle', nameGap: xCat ? 44 : 30,
+      min: xCat ? null : (box.o.xmin !== undefined ? box.o.xmin : xlo), max: xCat ? null : (box.o.xmax !== undefined ? box.o.xmax : xhi),
+      axisPointer: {show: !!box.o.group, type: 'line', triggerTooltip: false, label: {show: false}, lineStyle: {color: T.soft, type: [4, 3]}}});
+    // the x title: on a row chart across the whole chart box (centred on the box, not on the
+    // plot beside the row names); a number and its unit never on two lines
+    if (yCat) {
+      var lw = Math.min(narrow ? 120 : 200, W * 0.4), tl = ecTitleLines(xa, W);
+      xAxis.name = tl.join('\n'); xAxis.nameGap = 26; grid.bottom = 32 + 16 * tl.length;
+      xAxis.nameTextStyle = dictWith(A.nameTextStyle, {lineHeight: 16, verticalAlign: 'top', padding: [0, Math.max(0, lw - 14), 0, 0]});
+    } else if (xAxis.name && xAxis.name.length * 6.6 > plotW + 20) {
+      var xl = ecTitleLines(xa, plotW + 44); xAxis.name = xl.join('\n'); xAxis.nameGap += 7 * (xl.length - 1); grid.bottom += 22 * (xl.length - 1); xAxis.nameTextStyle = dictWith(A.nameTextStyle, {lineHeight: 15});
+    }
+    if (!xCat && isNum(xAxis.max) && !(xAxis.max % 10 === 0)) { xAxis.axisLabel = dictWith(xAxis.axisLabel || A.axisLabel, {showMaxLabel: false}); }
+    if (xCat) { xAxis.data = cats; xAxis.axisLabel = dictWith(A.axisLabel, {interval: 0, lineHeight: 15, formatter: null, hideOverlap: false}); xAxis.splitLine = {show: false}; }
+    if (shape === 'recipe') { xAxis.minInterval = 1; xAxis.interval = 1; xAxis.axisLabel = dictWith(A.axisLabel, {formatter: function (v) { return v % 1 === 0 ? String(v) : ''; }}); xAxis.splitLine = {show: false}; }
+    if (shape === 'cycle') { xAxis.interval = 90; }
+    if (xa.log && !xCat) { xAxis.axisLabel = dictWith(A.axisLabel, {formatter: function (v) { return sig(v, 1); }}); xAxis.min = null; xAxis.max = null; }
+    if (shape === 'tail') { xAxis.interval = 25; }
+    if (mag || xa.log) { xAxis.logBase = 10; }
+    if (wlNames.length) { ecPlaceNames(wlNames, d, box, {left: grid.left, top: grid.top, w: plotW, h: Math.max(40, H - grid.top - grid.bottom),
+      x0: box.o.xmin !== undefined ? box.o.xmin : xlo, x1: box.o.xmax !== undefined ? box.o.xmax : xhi, y0: ylo, y1: yhi}); }
+    var yName = ya ? ecAxisWords(ya) : '';
+    var yAxis = [dictWith(A, {type: yCat ? 'category' : ya && ya.log ? 'log' : 'value', name: yCat ? '' : yName, nameLocation: 'end', nameGap: d.phases && d.phases.length || shape === 'step' && (d.references || []).length ? 32 : 12,
+      nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -50]}, min: yCat ? null : ylo, max: yCat ? null : yhi, scale: false})];
+    if (yCat) {
+      yAxis[0].data = rows; yAxis[0].inverse = true; yAxis[0].axisTick = {show: false};
+      yAxis[0].axisLabel = dictWith(A.axisLabel, {formatter: null, color: T.ink, width: Math.min(narrow ? 120 : 200, W * 0.4), overflow: 'break', lineHeight: 14, hideOverlap: false, interval: 0});
+      yAxis[0].splitLine = {show: true, lineStyle: {color: T.line, opacity: 0.4}};
+    }
+    if (ya && ya.log && isNum(ylo) && isNum(yhi)) {
+      yAxis[0].logBase = 10; yAxis[0].axisLabel = {show: false}; yAxis[0].splitLine = {show: false}; yAxis[0].axisTick = {show: false};
+      series.push({type: 'line', id: 'aux:ticks', data: [], silent: true, symbol: 'none', z: 1, tooltip: {show: false}, markLine: {symbol: 'none', silent: true, data: rcTicks(ylo, yhi).map(function (t) {
+        return {yAxis: t, lineStyle: {color: T.line, type: 'solid', width: 1, opacity: 0.8}, label: {show: true, position: 'start', formatter: String(t), color: T.soft, fontSize: 12, distance: 6}};
+      })}});
+    }
+    if (!yCat) { yAxis[0].axisLabel = dictWith(yAxis[0].axisLabel, {showMaxLabel: false, showMinLabel: shape === 'cycle' ? false : null}); }
+    if (wid) {
+      // (the numbers drawn over the plot's marks on the card's colour, so a band, a bar or a
+      // limit line never covers a digit)
+      yAxis[0].axisLabel = dictWith(yAxis[0].axisLabel, {inside: true, verticalAlign: 'bottom', padding: [0, 2, 1, 2], backgroundColor: T.card, showMinLabel: false}); yAxis[0].axisTick = {show: false}; yAxis[0].splitNumber = 4; yAxis[0].z = 6;
+      if (grid.left < 6) { yAxis[0].nameTextStyle.padding = [0, 0, 0, 2]; }   // the barrel starts at or left of the box
+      var sw = (xa.strip || [0, 0])[1];
+      xAxis.splitLine = {show: false};
+      // the strip drawing's ruler at this size: the same step and the same numbers (03_drawings)
+      var ppm = ctx.strip ? ctx.strip.ppm : plotW / ((sw || 1)), step = [50, 100, 200, 250, 500].filter(function (st) { return st * ppm >= 28; })[0] || 500, tks = [], tls = [];
+      for (var tt = 0; tt <= sw + 0.1; tt += step) { tks.push(tt); if (tt % (step * 2) === 0 || step * ppm >= 55) { tls.push(tt); } }
+      xAxis.axisLabel = dictWith(A.axisLabel, {customValues: tls, hideOverlap: false, showMinLabel: true, showMaxLabel: true, formatter: function (v) { return String(Math.round(v)); }});
+      xAxis.axisTick = {customValues: tks, lineStyle: {color: T.soft}};
+      // the strip, shaded across the plot (as on the hand-drawn chart); not where a shaded band
+      // between two lines is the chart's own fill (it would vanish into the strip's shade)
+      if (!(d.references || []).some(function (r) { return r.between; })) series.push({type: 'line', id: 'aux:strip', data: [], silent: true, symbol: 'none', z: 0, tooltip: {show: false},
+        markArea: {silent: true, data: [[{xAxis: 0, itemStyle: {color: T.strip, opacity: 0.45}}, {xAxis: sw}]]}});
+    }
+    if (yCat && narrow && !xa.log) { xAxis.splitNumber = 2; }   // a phone: fewer numbers that never meet
+    if (shape === 'loads') { yAxis = [{type: 'value', show: false, min: -1, max: 1}]; }
+    if (y2R) {
+      yAxis.push(dictWith(A, {type: 'value', name: ecAxisWords(y2), nameLocation: 'end', position: 'right', min: y2.min, max: y2.max, splitLine: {show: false}, axisLabel: dictWith(A.axisLabel, {showMaxLabel: false}),
+        nameGap: d.phases && d.phases.length ? 32 : 12, nameTextStyle: {color: T.ink, fontSize: 12, align: 'right', padding: [0, -46, 0, 0]}}));
+    }
+    // the y title sits above the plot at its left; its x lies under the axis labels
+    if (!yCat && yAxis[0].name && !(wid && grid.left < 6)) { yAxis[0].nameTextStyle.padding = [0, 0, 0, -(grid.left - 6)]; }
+    // references: limit lines and bands, with their own tips
+    // (a step response's references are times: lines across the time axis)
+    var yNum = !yCat && shape !== 'loads' && shape !== 'step';
+    (d.references || []).forEach(function (r) {
+      var col = r.colour ? ecCol(T, r.colour) : T.soft, ls = {color: col, type: r.dash === 'solid' ? 'solid' : [7, 4], width: 1.6};
+      var lab = r.label || '';
+      if (isNum(r.value) && (r.values || [r.value]).length) {
+        (r.values || [r.value]).forEach(function (v, j) {
+          var it = yNum ? {yAxis: v} : {xAxis: v};
+          it.tip = r.tip || lab; it.lineStyle = ls;
+          // a limit line's name on the side of the line away from the top of the plot (where the
+          // names of the phases are)
+          var upper = yNum && isNum(ylo) && isNum(yhi) && (v - ylo) / ((yhi - ylo) || 1) > 0.5;
+          // a line across a row chart: its name above the plot at the line (the rows run from the
+          // top, so that is the line's start), never in the row of the axis numbers
+          var words = r.values && r.values.length > 1 && r.tip ? r.tip : lab;
+          it.label = {show: !!lab && j === 0 && !box.o.refKey, formatter: words, color: col, fontSize: 12, fontWeight: 600, position: yNum ? (upper ? 'insideEndBottom' : 'insideEndTop') : yCat ? 'start' : 'end', distance: 4};
+          frame.markLine.data.push(it);
+        });
+      } else if (isNum(r.from) && isNum(r.to)) {
+        var a = yNum ? {yAxis: r.from} : {xAxis: r.from}, b = yNum ? {yAxis: r.to} : {xAxis: r.to};
+        a.tip = r.tip || lab; a.itemStyle = {color: T.panel, opacity: 0.85}; a.label = {show: !!lab, formatter: lab, color: T.soft, fontSize: 12, position: 'top', distance: 6};
+        frame.markArea.data.push([a, b]);
+      }
+    });
+    if (wid) { frame.markLine.silent = true; }   // a width chart names its limit lines in its key; the bars take the pointer
+    // the phases of the coil (time charts): a dashed line where each begins, its name above
+    // (their own series, silent: a phase line never takes a point's tooltip)
+    if (d.phases && d.phases.length && d.x_kind === 'time') {
+      var ph = {type: 'line', id: 'aux:phases', data: [], silent: true, symbol: 'none', z: 1, tooltip: {show: false}, markLine: {symbol: 'none', silent: true, data: []}, markArea: {silent: true, data: []}};
+      ecPhaseMarks(box, ph, T, plotW, ctx.zoom);
+      series.push(ph);
+    }
+    // the hatched passes of a pass view, with the reason in their tooltip
+    // the pinned pass: a band on its category or its step
+    if (box.o.pass && ecCtl(box.o.fam, 'pin_pass') && S.ix.pass && ecHasPass(box, S.ix.pass)) {
+      if (xCat || yCat) { series.push(ecPinSeries(box, T, xCat ? 'x' : 'y', xCat ? catIdx({pass_id: S.ix.pass}) : ecPinRow(box, rows))); }
+      else {
+        var px = null; d.series.forEach(function (s) { ecPts(box, s).forEach(function (q) { if (q.pass_id === S.ix.pass && px === null) { px = q.x; } }); });
+        if (px !== null) { frame.markArea.data.push([{xAxis: px - 0.42, itemStyle: {color: T.pinBg, borderColor: T.pin, borderWidth: 1}, tip: 'Pinned: ' + ecPassName(box, S.ix.pass), label: {show: true, formatter: 'pinned', color: T.ink, fontSize: 11, position: 'insideTop'}}, {xAxis: px + 0.42}]); }
+      }
+    }
+    // labels at the right ends of lines, pushed apart so that none overlaps another
+    // pass levels: a thin line joins the two levels of each pass (today's chart); a pass that is
+    // not credible says so in its row's name
+    var src = box.o.src || {};
+    if (src.type === 'width_band') {
+      (d.references || []).forEach(function (r) {
+        if (!r.between || r.between.some(function (id) { return hid[id]; })) { return; }
+        var ls = r.between.map(function (id) { var x = d.series.filter(function (q) { return q.id === id; })[0]; return x ? ecDense(box, x) || [] : []; });
+        if (!ls[0].length || !ls[1].length) { return; }
+        var poly = ls[0].concat(ls[1].slice().reverse());
+        series.push({type: 'custom', id: 'aux:band', z: 1, data: [{value: [poly[0][0], poly[0][1]], tip: r.tip || ''}], encode: {x: 0, y: 1},
+          renderItem: function (params, api) { return {type: 'polygon', shape: {points: poly.map(function (q) { return api.coord(q); })}, style: {fill: T.panel, opacity: 0.85}}; }});
+      });
+    }
+    if (src.type === 'pass_levels' && !hid['with'] && !hid['without']) {   // no bar to a hidden end
+      series.push({type: 'custom', id: 'aux:join', silent: true, z: 2, tooltip: {show: false}, encode: {x: [0, 2], y: 1}, renderItem: ecSpanItem(T.soft, 'plain', 0),
+        data: (src.rows || []).filter(function (r) { return isNum(r.with_feedback) && isNum(r.compliance_only); }).map(function (r) { return [Math.abs(r.with_feedback), r.label, Math.abs(r.compliance_only)]; })});
+    }
+    if (src.type === 'pass_levels') {
+      yAxis[0].axisLabel.formatter = function (lab) {
+        var row = (src.rows || []).filter(function (r) { return r.label === lab; })[0];
+        if (!row || row.credible !== false) { return lab; }
+        return /\)$/.test(lab) ? lab.slice(0, -1) + ', not credible)' : lab + ' (not credible)';
+      };
+    }
+    var zoom = ctx.zoom;
+    // zoomed in: the axis ends are not round numbers, so they are not labelled
+    if (zoom && !xCat) { xAxis.axisLabel = dictWith(xAxis.axisLabel || A.axisLabel, {showMinLabel: false, showMaxLabel: false}); }
+    var grids = [grid];
+    if (two) {
+      // the roll crown in a small panel below the bending, one time axis for both (today's chart)
+      var g1 = dictWith(grid, {top: H - 56 - CROWN_H, bottom: 56});
+      grids = [grid, g1];
+      var x0 = dictWith(xAxis, {gridIndex: 0, name: '', axisLabel: {show: false}, axisTick: {show: false}});
+      xAxis = [x0, dictWith(xAxis, {gridIndex: 1})];
+      yAxis[1] = dictWith(A, {type: 'value', gridIndex: 1, name: ecAxisWords(y2), nameLocation: 'end', nameGap: 8, min: y2.min, max: y2.max, splitNumber: 2,
+        axisLabel: dictWith(A.axisLabel, {showMaxLabel: false}), nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -(grid.left - 6)]}});
+      series.forEach(function (x) { if (x.yAxisIndex === 1) { x.xAxisIndex = 1; } });
+      var ph0 = series.filter(function (x) { return x.id === 'aux:phases'; })[0];
+      if (ph0) { series.push({type: 'line', id: 'aux:phases1', xAxisIndex: 1, yAxisIndex: 1, data: [], silent: true, symbol: 'none', z: 1, tooltip: {show: false}, markLine: {symbol: 'none', silent: true, data: ph0.markLine.data.slice()}}); }
+    }
+    if (endLabs.length) {
+      endLabs.forEach(function (lb) { var g = two && lb.yIdx ? grids[1] : grid; lb.gt = g.top; lb.gh = two && lb.yIdx ? CROWN_H : plotH; });
+      ecEndLabels(endLabs, yAxis, y2R ? 48 : 8, plotW / (((isNum(xhi) ? xhi : 1) - (isNum(xlo) ? xlo : 0)) || 1));
+    }
+    var opt = {animation: false, backgroundColor: 'transparent', textStyle: {fontFamily: EC_FONT, fontSize: 12, color: T.ink},
+      aria: {enabled: true, label: {description: box.o.label || d.description || ''}},
+      grid: two ? grids : grid, xAxis: xAxis, yAxis: yAxis, series: series, tooltip: dictWith(ecTip(T), {formatter: function (p) { return ecTipHtml(box, p); }})};
+    if (two) { opt.axisPointer = {link: [{xAxisIndex: 'all'}]}; xAxis.forEach(function (a) { a.axisPointer = dictWith(a.axisPointer || {}, {show: true}); }); }
+    if (d.x_kind === 'time') {
+      // the window in time: an inside dataZoom that ECharts itself does not move (an enabled one
+      // takes the mouse wheel from the page in this version, even with wheel zoom off); the
+      // buttons, the presets and a drag on desktop (ecPan) set it
+      opt.dataZoom = [{type: 'inside', xAxisIndex: two ? [0, 1] : 0, filterMode: 'none', disabled: true, zoomOnMouseWheel: false, moveOnMouseWheel: false, moveOnMouseMove: false,
+        startValue: zoom ? zoom.from : xlo, endValue: zoom ? zoom.to : xhi}];
+      if (zoom) { yAxis[0].min = null; yAxis[0].max = null; yAxis[0].scale = true; if (yAxis[1]) { yAxis[1].min = null; yAxis[1].max = null; yAxis[1].scale = true; } }
+    }
+    return {option: opt, sers: sers, plotW: plotW, grid0: grid};
+  }
+  function ecBarLabel(v, ya, xa, yCat, narrow) {
+    var x = yCat ? v[0] : v[1], a = yCat ? xa : ya;
+    if (!isNum(x)) { return ''; }
+    if (a && a.unit === '°C') { return narrow ? String(Math.round(x)) : Math.round(x) + ' °C'; }
+    return sig(x, a && a.unit === '%' ? 2 : 3) + (a && a.unit ? (a.unit === '%' ? ' %' : ' ' + a.unit) : '');
+  }
+  // the records: the marks of one row a little apart, as today's chart draws them
+  function ecRecOff(box, sid, q) {
+    var c = box.o.src;
+    if (!c || c.type !== 'records') { return 0; }
+    var row = q ? (c.rows || []).filter(function (r) { return r.label === q.y; })[0] : null;
+    if (!row) { return 0; }
+    var n = row.points.length, k = 0;
+    row.points.forEach(function (p, i) { if (p.kind === sid) { k = i; } });
+    return (k - (n - 1) / 2) * 10;
+  }
+  // a zone of a flatness roll: a bar from 0 to the reading across the zone (an outline at 0 where
+  // the zone does not cover the strip)
+  function ecZoneItem(col, open, T) {
+    return function (params, api) {
+      var a = api.coord([api.value(0), 0]), b = api.coord([api.value(2), api.value(1)]), none = api.value(4) === 1;
+      var x = a[0] + 1, w = Math.max(1, b[0] - a[0] - 2);
+      if (none) { return {type: 'rect', shape: {x: x, y: a[1] - 2, width: w, height: 4}, style: {fill: 'none', stroke: T.soft, lineWidth: 1}}; }
+      var y = Math.min(a[1], b[1]), h = Math.max(1, Math.abs(a[1] - b[1]));
+      return {type: 'rect', shape: {x: x, y: y, width: w, height: h}, style: open ? {fill: T.card, stroke: col, lineWidth: 2} : {fill: col}};
+    };
+  }
+  // the names of the lines of a width chart beside their marked points: the first place around
+  // the point (right or left, above or below, near or a little farther) that no line crosses and
+  // no other name takes; pixels from the plot box and the axis ranges
+  function ecPlaceNames(names, d, box, g) {
+    if (!names.every(function (n) { return n.q && isNum(n.q.x) && isNum(n.q.y); }) || !isNum(g.x0) || !isNum(g.x1) || !isNum(g.y0) || !isNum(g.y1)) { return; }
+    var px = function (x) { return g.left + g.w * (x - g.x0) / ((g.x1 - g.x0) || 1); }, py = function (y) { return g.top + g.h * (1 - (y - g.y0) / ((g.y1 - g.y0) || 1)); };
+    var lines = d.series.map(function (s) { return (ecDense(box, s) || ecPts(box, s).map(function (q) { return [q.x, q.y]; })).filter(function (p) { return isNum(p[0]) && isNum(p[1]); }).map(function (p) { return [px(p[0]), py(p[1])]; }); });
+    var segHits = function (r, a, b) {   // a segment against a box: sampled every 2 px
+      var n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / 2));
+      for (var i = 0; i <= n; i++) { var x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) { return true; } }
+      return false;
+    };
+    var taken = [];
+    names.forEach(function (n) {
+      var P = [px(n.q.x), py(n.q.y)], tw = n.text.length * 6.6 + 4, th = 15, best = null;
+      var cand = [];
+      [8, 20, 36, 60].forEach(function (dx) { [-6, 6, -20, 20, -36, 36].forEach(function (dy) { cand.push([dx, dy], [-dx, dy]); }); });
+      cand.forEach(function (o) {
+        var L = o[0] > 0 ? P[0] + o[0] : P[0] + o[0] - tw, Tp = o[1] < 0 ? P[1] + o[1] - th : P[1] + o[1], r = [L, Tp, L + tw, Tp + th];
+        if (r[0] < g.left + 2 || r[2] > g.left + g.w - 2 || r[1] < g.top + 2 || r[3] > g.top + g.h - 2) { return; }
+        var hits = 0, rr = [r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3];
+        lines.forEach(function (l) { for (var i = 1; i < l.length; i++) { if (segHits(rr, l[i - 1], l[i])) { hits++; break; } } });
+        // (nor beside another line's marked point, where it would read as that line's name)
+        var dist = function (X) { var dx = Math.max(r[0] - X[0], 0, X[0] - r[2]), dy = Math.max(r[1] - X[1], 0, X[1] - r[3]); return Math.sqrt(dx * dx + dy * dy); };
+        names.forEach(function (m) { if (m !== n && dist([px(m.q.x), py(m.q.y)]) < dist(P) + 10) { hits++; } });
+        taken.forEach(function (t) { if (r[0] < t[2] + 4 && r[2] > t[0] - 4 && r[1] < t[3] + 2 && r[3] > t[1] - 2) { hits += 2; } });
+        if (!best || hits < best.hits) { best = {hits: hits, r: r}; }   // (the nearest clear place: the candidates go outward)
+      });
+      if (!best) { return; }
+      taken.push(best.r);
+      // a label's position: from the top left of the mark's own box (8 px)
+      n.dots.data = n.dots.data.map(function (o, i) {
+        return i ? o : dictWith(o, {label: {show: true, position: [best.r[0] - (P[0] - 4), best.r[1] - (P[1] - 4)], align: 'left', verticalAlign: 'top', color: n.col, fontSize: 12, fontWeight: 600, formatter: '{n|' + n.text + '}', rich: {n: {color: n.col, fontSize: 12, fontWeight: 600}}}});
+      });
+    });
+  }
+  function ecSpanItem(col, kind, off, T) {
+    return function (params, api) {
+      var a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(2), api.value(1)]), y = a[1] + (off || 0);
+      if (kind === 'range' || kind === 'rangeopen') {     // a possible range: a bar 14 px high
+        return {type: 'rect', shape: {x: a[0], y: y - 7, width: Math.max(1, b[0] - a[0]), height: 14}, style: kind === 'rangeopen' ? {fill: (T || {}).card || '#fff', stroke: col, lineWidth: 2} : {fill: col, opacity: 0.85}};
+      }
+      // a span a pointer can reach: a clear band of 10 px around it takes the pointer
+      var hit = {type: 'rect', shape: {x: a[0] - 4, y: y - 5, width: Math.max(8, b[0] - a[0] + 8), height: 10}, style: {fill: 'rgba(0,0,0,0)'}};
+      if (kind === 'bar') { return {type: 'group', children: [hit, {type: 'rect', shape: {x: a[0], y: y - 4, width: Math.max(1, b[0] - a[0]), height: 8}, style: {fill: 'none', stroke: col, lineWidth: 2}}]}; }
+      if (kind === 'plain') { return {type: 'line', shape: {x1: a[0], y1: y, x2: b[0], y2: y}, style: {stroke: col, lineWidth: 1}}; }
+      var w = kind === 'thin' ? 1.4 : 2;
+      return {type: 'group', children: [kind === 'thin' ? {type: 'group', children: []} : hit, {type: 'line', shape: {x1: a[0], y1: y, x2: b[0], y2: y}, style: {stroke: col, lineWidth: w}},
+        {type: 'line', shape: {x1: a[0], y1: y - 4, x2: a[0], y2: y + 4}, style: {stroke: col, lineWidth: w}},
+        {type: 'line', shape: {x1: b[0], y1: y - 4, x2: b[0], y2: y + 4}, style: {stroke: col, lineWidth: w}}]};
+    };
+  }
+  function ecPinRow(box, rows) {
+    var row = null;
+    box.desc.series.forEach(function (s) { ecPts(box, s).forEach(function (q) { if (q.pass_id === S.ix.pass && row === null) { row = q.y; } }); });
+    return rows.indexOf(row);
+  }
+  function ecPinSeries(box, T, dim, idx) {
+    return {type: 'custom', id: 'ecpin', silent: true, z: 0, data: [[idx]], encode: dim === 'x' ? {x: 0} : {y: 0},
+      renderItem: function (params, api) {
+        var c = params.coordSys, at = dim === 'x' ? api.coord([idx, 0]) : api.coord([0, idx]), size = api.size(dim === 'x' ? [1, 0] : [0, 1]);
+        var band = (dim === 'x' ? size[0] : size[1]) * 0.86;
+        var shape = dim === 'x' ? {x: at[0] - band / 2, y: c.y, width: band, height: c.height} : {x: c.x, y: at[1] - band / 2, width: c.width, height: band};
+        return {type: 'rect', shape: shape, style: {fill: T.pinBg, stroke: T.pin, lineWidth: 1}};
+      }};
+  }
+  function ecPhaseMarks(box, frame, T, plotW, zoom) {
+    // a dashed line where each phase begins; each phase's name above it where the name fits in
+    // the phase's own width at this window, else no name (never a name standing for others):
+    // every phase is in the read-out and the "chart as a list" in its own words
+    var d = box.desc, t0 = zoom ? zoom.from : 0, t1 = zoom ? zoom.to : (d.x_axis.max || d.total_s || d.t_end || 1);
+    var k = plotW / ((t1 - t0) || 1);
+    d.phases.forEach(function (ph) {
+      if (ph.start > 0) { frame.markLine.data.push({xAxis: ph.start, lineStyle: {color: T.soft, type: [3, 3], width: 1, opacity: 0.8}, label: {show: false}, tip: 'Start of the phase: ' + ph.name}); }
+      var a = Math.max(ph.start, t0), b = Math.min(ph.end, t1);
+      if (b <= a || (b - a) * k < 6.4 * ph.name.length + 8) { return; }
+      frame.markArea.data.push([{xAxis: a, tip: ph.tip || ph.name, itemStyle: {color: 'transparent'}, label: {show: true, formatter: ph.name, position: 'top', color: T.soft, fontSize: 12, distance: 4}}, {xAxis: b}]);
+    });
+  }
+  // end labels: today's rule (push apart, keep inside the plot), as an offset of each label
+  function ecEndLabels(labs, yAxis, dist, kx) {
+    [0, 1].forEach(function (g) { var some = labs.filter(function (lb) { return (lb.yIdx || 0) === g; }); if (some.length) { ecEndLabelsIn(some, yAxis, some[0].gt, some[0].gh, dist, kx); } });
+  }
+  function ecEndLabelsIn(labs, yAxis, gtop, plotH, dist, kx) {
+    var grid = {top: gtop};
+    var yPix = function (lb) {
+      var ax = yAxis[lb.yIdx] || yAxis[0], lo = ax.min, hi = ax.max, v = lb.y;
+      if (!isNum(v) || !isNum(lo) || !isNum(hi) || hi === lo) { return grid.top + plotH / 2; }
+      if (ax.type === 'log') { lo = Math.log(lo); hi = Math.log(hi); v = Math.log(v); }
+      return grid.top + plotH * (1 - (v - lo) / (hi - lo));
+    };
+    labs.forEach(function (lb) { lb.ls = wrapLines(lb.text, 136, 12).slice(0, 3); lb.hh = lb.ls.length * 14; lb.y0 = yPix(lb); lb.yy = lb.y0 - (lb.hh - 14) / 2; });
+    labs.sort(function (a, b) { return a.y0 - b.y0; });
+    var prev = grid.top - 8;
+    labs.forEach(function (lb) { lb.yy = Math.max(lb.yy, prev); prev = lb.yy + lb.hh + 4; });
+    for (var j = labs.length - 1; j >= 0; j--) { var lim = j === labs.length - 1 ? grid.top + plotH + 8 - labs[j].hh : labs[j + 1].yy - labs[j].hh - 4; if (labs[j].yy > lim) { labs[j].yy = lim; } }
+    labs.forEach(function (lb) {
+      lb.ser.endLabel = {show: true, formatter: lb.ls.join('\n'), color: lb.col, fontSize: 12, fontWeight: 600, lineHeight: 14, distance: dist + (lb.past ? Math.round(lb.past * kx) : 0), align: 'left',
+        offset: [0, Math.round(lb.yy + (lb.hh - 14) / 2 - lb.y0)]};
+    });
+  }
+  // the published foil case on one line (card type "loads", today's layout): the two models'
+  // points with their names in their colours above the line, the published figure and the
+  // range of the equations below it, each name clear of the others and inside the chart box
+  function ecLoads(box, ctx) {
+    var d = box.desc, T = ctx.T, W = ctx.w, H = ctx.h, xa = d.x_axis || {}, hid = S.ix.hidden[box.id] || {};
+    var lo = Math.floor(xa.min / 10) * 10, hi = Math.ceil(xa.max / 10) * 10, L = 16, R = 16, plotW = W - L - R;
+    var px = function (v) { return (v - lo) / ((hi - lo) || 1) * plotW; };
+    var labs = [], series = [], sers = [];
+    (d.references || []).forEach(function (r) {
+      if (isNum(r.value)) { labs.push({x: r.value, text: r.label || '', side: 1, col: T.ink, bold: true, centre: true, ref: r}); }
+      else if (isNum(r.from) && isNum(r.to)) { labs.push({x: r.from, x2: r.to, text: (r.label || '') + ': ' + Math.round(r.from) + ' to ' + Math.round(r.to), side: 1, col: T.soft, ref: r}); }
+    });
+    d.series.forEach(function (s) {
+      if (hid[s.id]) { return; }
+      var q = ecPts(box, s)[0];
+      if (q && isNum(q.x)) { labs.push({x: q.x, text: s.label + ' ' + Math.round(q.x), side: -1, col: ecCol(T, (s.mark || {}).colour), bold: true}); }
+    });
+    // each name: its span in pixels, then the first row of its side where it meets no other
+    var rows = {'-1': [], '1': []};
+    labs.forEach(function (lb) {
+      var w = lb.text.length * 6.7 + 4, at = px(lb.x), a;
+      if (lb.centre) { a = at - w / 2; } else if (lb.x2 !== undefined) { a = at + w > plotW ? px(lb.x2) - w : at; } else { a = at < plotW * 0.6 ? at - 6 : at + 6 - w; }
+      a = Math.max(0, Math.min(plotW - w, a));
+      var row = 0;
+      while (rows[lb.side].some(function (q) { return q.r === row && a < q.b + 8 && a + w > q.a - 8; })) { row += 1; }
+      rows[lb.side].push({a: a, b: a + w, r: row});
+      lb.a = a; lb.row = row;
+    });
+    var up = Math.max.apply(null, [0].concat(rows['-1'].map(function (q) { return q.r + 1; }))), down = Math.max.apply(null, [0].concat(rows['1'].map(function (q) { return q.r + 1; })));
+    var band = 24, top = 18 + 17 * up, axisOff = 12 + 17 * down;
+    var grid = {left: L, right: R, top: top, height: band};
+    var k = 2 / band;                                       // pixels to the hidden y axis (-1 .. 1)
+    var frame = {type: 'line', id: 'ecframe', data: [], symbol: 'none', z: 1, markLine: {symbol: 'none', data: []}, markArea: {data: []}};
+    // the number line itself: silent (it never takes a point's tooltip)
+    series.push({type: 'line', id: 'aux:line', data: [], symbol: 'none', z: 1, silent: true, tooltip: {show: false},
+      markLine: {symbol: 'none', silent: true, data: [{yAxis: 0, lineStyle: {color: T.soft, type: 'solid', width: 1}, label: {show: false}}]}});
+    series.push(frame);
+    labs.forEach(function (lb) {
+      if (!lb.ref) { return; }
+      if (lb.x2 === undefined) { frame.markLine.data.push({xAxis: lb.x, tip: lb.ref.tip || lb.text, lineStyle: {color: lb.ref.colour ? ecCol(T, lb.ref.colour) : T.ink, type: [7, 4], width: 1.6}, label: {show: false}}); }
+      else { frame.markArea.data.push([{xAxis: lb.x, tip: lb.ref.tip || lb.text, itemStyle: {color: T.panel, opacity: 0.9}, label: {show: false}}, {xAxis: lb.x2}]); }
+    });
+    d.series.forEach(function (s) {
+      if (hid[s.id]) { return; }
+      var m = s.mark || {}, col = ecCol(T, m.colour), open = m.fill === 'open', items = [];
+      var data = ecPts(box, s).map(function (q, i) { if (q.tip) { items.push({x: q.x, y: 0, tip: q.tip, pid: null, di: i}); } return {value: [q.x, 0], tip: q.tip || '', pid: null}; });
+      series.push({type: 'scatter', id: 's:' + s.id, name: s.label, z: 3, data: data, symbol: ecSym(m.shape), symbolSize: 11, emphasis: {scale: 1.4},
+        itemStyle: {color: open ? T.card : col, borderColor: open ? col : T.card, borderWidth: open ? 2 : 1}});
+      sers.push({sid: s.id, label: s.label, eIdx: series.length - 1, items: items, pass: false});
+    });
+    // the names, each its own silent label series (a series' own label colour and alignment)
+    labs.forEach(function (lb, i) {
+      var ypx = lb.side < 0 ? -(band / 2 + 10 + 17 * lb.row) : band / 2 + 12 + 17 * lb.row;
+      var x = lo + (lb.a / plotW) * (hi - lo);
+      series.push({type: 'scatter', id: 'aux:name' + i, silent: true, clip: false, z: 4, symbolSize: 0, tooltip: {show: false}, data: [[x, -ypx * k]],
+        label: {show: true, position: 'inside', align: 'left', verticalAlign: 'middle', formatter: '{n|' + lb.text + '}', rich: {n: {color: lb.col, fontSize: 12, fontWeight: lb.bold ? 600 : 400}}}});
+    });
+    var A = ecAxisBase(T, W < 600);
+    var opt = {animation: false, backgroundColor: 'transparent', textStyle: {fontFamily: EC_FONT, fontSize: 12, color: T.ink},
+      aria: {enabled: true, label: {description: box.o.label || d.description || ''}}, grid: grid,
+      xAxis: dictWith(A, {type: 'value', min: lo, max: hi, offset: axisOff, axisLine: {show: false}, axisTick: {show: false}, splitLine: {show: false}, name: ecAxisWords(xa), nameLocation: 'middle', nameGap: 28}),
+      yAxis: {type: 'value', show: false, min: -1, max: 1}, series: series,
+      tooltip: dictWith(ecTip(T), {formatter: function (p) { return ecTipHtml(box, p); }})};
+    void H;
+    return {option: opt, sers: sers, plotW: plotW, grid0: grid};
+  }
+  // the valve map of a flatness loop: one row per valve, one rectangle per span of constant level
+  // (shade by level, a line where the level changes, "no authority" written on a blocked valve's
+  // row), and under it, on the same time axis, the largest zone error as a line
+  function ecValvesRows(box) { return (((box.o.src || {}).levels || [])[0] || []).length; }
+  function ecValvesRowH(n) { return Math.max(5, Math.min(14, Math.floor(190 / Math.max(1, n)))); }
+  function ecValvesHeight(box) { var n = ecValvesRows(box); return 44 + n * ecValvesRowH(n) + 44 + 70 + 56; }
+  function ecValves(box, ctx) {
+    var d = box.desc, c = box.o.src || {}, T = ctx.T, W = ctx.w, narrow = W < 600, hid = S.ix.hidden[box.id] || {}, zoom = ctx.zoom;
+    var n = ecValvesRows(box), rowH = ecValvesRowH(n), mapH = n * rowH, errH = 70, t1 = d.x_axis.max || 1;
+    var dead = c.no_authority || [], every = narrow ? Math.max(1, Math.ceil(n / 7)) : rowH >= 13 ? 1 : 2;
+    var g0 = {left: 40, right: 14, top: 44, height: mapH}, g1 = {left: 40, right: 14, top: 44 + mapH + 44, height: errH};
+    var A = ecAxisBase(T, narrow), series = [], sers = [];
+    var lev = d.series.filter(function (x) { return x.id === 'level'; })[0], er = d.series.filter(function (x) { return x.id === 'error'; })[0];
+    if (lev && !hid.level) {
+      var col = ecCol(T, (lev.mark || {}).colour), items = [];
+      var data = ecPts(box, lev).map(function (q, i) { items.push({x: q.x, y: q.y, tip: q.tip, pid: null, di: i}); return {value: [q.x, q.y, q.x2, q.value, i], tip: q.tip || ''}; });
+      series.push({type: 'custom', id: 's:level', name: lev.label, xAxisIndex: 0, yAxisIndex: 0, clip: true, z: 2, encode: {x: [0, 2], y: 1}, data: data,
+        renderItem: function (params, api) {
+          var a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(2), api.value(1)]), hh = api.size([0, 1])[1], y = a[1] - hh / 2;
+          var lv = api.value(3), z = api.value(1), w = Math.max(1, b[0] - a[0]), kids = [
+            {type: 'rect', shape: {x: a[0], y: y, width: w, height: hh - 1}, style: {fill: col, opacity: 0.1 + 0.9 * Math.pow(lv, 2.2)}},
+            {type: 'rect', shape: {x: a[0], y: y, width: w, height: hh - 1}, style: {fill: 'none', stroke: T.line, lineWidth: 0.6}}];
+          if (api.value(2) < t1 - 1e-9) { kids.push({type: 'line', shape: {x1: b[0], y1: y, x2: b[0], y2: y + hh - 1}, style: {stroke: T.ink, lineWidth: 1}}); }
+          if (dead[z - 1] && api.value(0) <= 0 && hh >= 9) { kids.push({type: 'text', style: {x: a[0] + 4, y: y + hh / 2, text: 'no authority (blocked)', fill: T.ink, font: '12px ' + EC_FONT, verticalAlign: 'middle'}}); }
+          return {type: 'group', children: kids};
+        }});
+      sers.push({sid: 'level', label: lev.label, eIdx: series.length - 1, items: items, pass: false});
+    }
+    var emax = 1;
+    if (er && !hid.error) {
+      var ecol = ecCol(T, (er.mark || {}).colour), dense = ecDense(box, er) || [], eitems = [];
+      dense.forEach(function (q) { if (isNum(q[1])) { emax = Math.max(emax, q[1]); } });
+      series.push({type: 'line', id: 's:error', name: er.label, xAxisIndex: 1, yAxisIndex: 1, silent: true, symbol: 'none', z: 2, data: dense, lineStyle: {color: ecol, width: 2}});
+      series.push({type: 'scatter', id: 's:error:pts', name: er.label, xAxisIndex: 1, yAxisIndex: 1, z: 3, symbolSize: 9, itemStyle: {color: ecol, borderColor: T.card, borderWidth: 1},
+        data: ecPts(box, er).map(function (q, i) { eitems.push({x: q.x, y: q.y, tip: q.tip, pid: null, di: i}); return {value: [q.x, q.y], tip: q.tip || ''}; })});
+      sers.push({sid: 'error', label: er.label, eIdx: series.length - 1, items: eitems, pass: false});
+    }
+    var xb = {type: 'value', min: 0, max: t1, splitLine: {show: false}};
+    var x0 = dictWith(A, dictWith(xb, {gridIndex: 0, axisLabel: {show: false}, axisTick: {show: false}}));
+    var x1 = dictWith(A, dictWith(xb, {gridIndex: 1, name: ecAxisWords(d.x_axis), nameLocation: 'middle', nameGap: 30}));
+    if (zoom) { x1.axisLabel = dictWith(A.axisLabel, {showMinLabel: false, showMaxLabel: false}); }
+    var y0 = dictWith(A, {type: 'value', gridIndex: 0, min: 0.5, max: n + 0.5, inverse: true, interval: 1, splitLine: {show: false}, axisTick: {show: false},
+      name: ecAxisWords(d.y_axis) + ' (control zone), 1 at the top', nameLocation: 'start', nameGap: 12,
+      nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -34]},
+      axisLabel: dictWith(A.axisLabel, {hideOverlap: false, customValues: Array.apply(null, Array(n)).map(function (x, i) { return i + 1; }).filter(function (v) { return (v - 1) % every === 0; }), formatter: function (v) { return String(v); }})});
+    var y1 = dictWith(A, {type: 'value', gridIndex: 1, min: 0, max: emax, splitNumber: 2, name: er ? er.label : '', nameLocation: 'end', nameGap: 10,
+      nameTextStyle: {color: T.ink, fontSize: 12, align: 'left', padding: [0, 0, 0, -34]}, axisLabel: dictWith(A.axisLabel, {formatter: function (v) { return sig(v, 2); }})});
+    var opt = {animation: false, backgroundColor: 'transparent', textStyle: {fontFamily: EC_FONT, fontSize: 12, color: T.ink},
+      aria: {enabled: true, label: {description: box.o.label || d.description || ''}}, grid: [g0, g1], xAxis: [x0, x1], yAxis: [y0, y1], series: series,
+      axisPointer: {link: [{xAxisIndex: 'all'}]}, tooltip: dictWith(ecTip(T), {formatter: function (p) { return ecTipHtml(box, p); }}),
+      dataZoom: [{type: 'inside', xAxisIndex: [0, 1], filterMode: 'none', disabled: true, zoomOnMouseWheel: false, moveOnMouseWheel: false, moveOnMouseMove: false,
+        startValue: zoom ? zoom.from : 0, endValue: zoom ? zoom.to : t1}]};
+    return {option: opt, sers: sers, plotW: W - 54, grid0: g0};
+  }
+  // "Thinner or thicker": one small chart per quantity, in one instance
+  function ecMultiples(box, ctx) {
+    var list = box.desc, T = ctx.T, W = ctx.w, cols = W >= 900 ? 4 : W >= 520 ? 2 : 1, cw = W / cols, ch = 250;
+    var opt = {animation: false, backgroundColor: 'transparent', textStyle: {fontFamily: EC_FONT, fontSize: 12, color: T.ink},
+      aria: {enabled: true, label: {description: box.o.label}}, title: [], grid: [], xAxis: [], yAxis: [], series: [],
+      tooltip: dictWith(ecTip(T), {formatter: function (p) { return ecTipHtml(box, p); }})};
+    var sers = [], A = ecAxisBase(T, true);
+    list.forEach(function (d, g) {
+      var c = g % cols, r = Math.floor(g / cols), left = c * cw, top = r * ch;
+      var cats = d.x_axis.categories, catIdx = function (pid) { for (var i = 0; i < cats.length; i++) { if (cats[i].pass_id === pid) { return i; } } return null; };
+      opt.title.push({text: d.y_axis.title + ' (' + d.y_axis.unit_label + ')', left: left + 6, top: top + 2, textStyle: {color: T.ink, fontSize: 13, fontWeight: 600, width: cw - 18, overflow: 'break', lineHeight: 16}});
+      opt.grid.push({left: left + 52, width: cw - 52 - 16, top: top + 52, height: ch - 52 - 70});
+      opt.xAxis.push(dictWith(A, {type: 'category', gridIndex: g, data: cats.map(function (c) { var code = ecPassCode(c.pass_id); return (code ? code + '\n' : '') + c.label; }),
+        name: d.x_axis.title, nameLocation: 'middle', nameGap: 44, axisLabel: dictWith(A.axisLabel, {interval: 0, lineHeight: 15, fontSize: cats.length > 6 && cw < 300 ? 11 : 12, formatter: null, hideOverlap: false}), splitLine: {show: false}}));
+      opt.yAxis.push(dictWith(A, {type: 'value', gridIndex: g, min: d.y_axis.min, max: d.y_axis.max, splitNumber: 3, axisLabel: dictWith(A.axisLabel, {formatter: function (v) { return sig(v, 3); }})}));
+      var s = d.series[0], pts = s.points, items = [];
+      // hatched passes: a hatched band at the pass, its reason in the tooltip and the list
+      var hatched = d.hatched || [], lines = (d.text_alternative || {}).lines || [];
+      if (hatched.length) {
+        [d.y_axis.max, d.y_axis.min].forEach(function (v, j) {
+          if (!isNum(v) || (j === 1 && v >= 0)) { return; }
+          opt.series.push({type: 'bar', xAxisIndex: g, yAxisIndex: g, barWidth: 24, z: 1, barGap: '-100%', data: hatched.map(function (h, i) { return {value: [catIdx(h.pass_id), v], tip: lines[i] || h.words}; }),
+            itemStyle: {color: T.card, opacity: 0.85, decal: {symbol: 'rect', symbolSize: 1, dashArrayX: [1, 0], dashArrayY: [2, 4], rotation: -Math.PI / 4, color: T.soft}}});
+        });
+      }
+      if (box.o.pass && ecCtl(box.o.fam, 'pin_pass') && S.ix.pass && catIdx(S.ix.pass) !== null) { var ps = ecPinSeries(box, T, 'x', catIdx(S.ix.pass)); ps.id = 'ecpin:' + g; ps.xAxisIndex = g; ps.yAxisIndex = g; opt.series.push(ps); }
+      opt.series.push({type: 'line', id: 'q:' + d.chart_id, name: s.label, xAxisIndex: g, yAxisIndex: g, z: 3, data: pts.map(function (q, i) {
+        items.push({x: q.x, y: q.y, tip: q.tip, pid: q.pass_id, di: i});
+        return {value: [catIdx(q.pass_id), q.y], tip: q.tip, pid: q.pass_id};
+      }), symbol: 'circle', symbolSize: 9, lineStyle: {color: ecCol(T, 'blue'), width: 2}, itemStyle: {color: ecCol(T, 'blue'), borderColor: T.card, borderWidth: 1}, emphasis: {scale: 1.5}});
+      sers.push({sid: d.chart_id, label: d.y_axis.title, eIdx: opt.series.length - 1, items: items, pass: true});
+    });
+    return {option: opt, sers: sers, plotW: cw};
+  }
+  // the tooltip: the point's own words (the description's tip); where other lines of the chart
+  // lie within a few pixels at the same x, their words too, so that none is hidden
+  function ecTipHtml(box, p) {
+    var tip = p.data && p.data.tip;
+    if (p.componentType === 'markLine' || p.componentType === 'markArea') { return esc((p.data && p.data.tip) || ''); }
+    if (!tip) { return ''; }
+    var r = EC.reg[box.id], out = [tip];
+    if (r && r.model && p.data && p.data.value && isNum(p.data.value[0])) { ecNear(r, p.seriesIndex, p.dataIndex, 10).forEach(function (t) { out.push(t); }); }
+    return out.map(esc).join('<br>');
+  }
+  // the words of the other shown series at the x of point (eIdx, di); within px pixels in y (or
+  // at any y when px is null)
+  function ecNear(r, eIdx, di, px) {
+    var m = r.model, me = null, out = [];
+    m.sers.forEach(function (s) { if (s.eIdx === eIdx) { s.items.forEach(function (it) { if (it.di === di) { me = it; } }); } });
+    if (!me || !isNum(me.x)) { return out; }
+    var at = null;
+    try { at = r.inst.convertToPixel({seriesIndex: eIdx}, [me.x, me.y]); } catch (err) { at = null; }
+    m.sers.forEach(function (s) {
+      if (s.eIdx === eIdx) { return; }
+      s.items.forEach(function (it) {
+        if (it.x !== me.x || !it.tip) { return; }
+        if (px !== null && at) {
+          var b = null; try { b = r.inst.convertToPixel({seriesIndex: s.eIdx}, [it.x, it.y]); } catch (err) { b = null; }
+          if (!b || Math.abs(b[1] - at[1]) > px) { return; }
+        }
+        out.push(it.tip);
+      });
+    });
+    return out;
+  }
+
+  // ------------------------------------------------------------------ drawing, lazily, and the registry
+  function ecSel(id) { return '.ecchart[data-chart-id="' + String(id).replace(/["\\]/g, '\\$&') + '"]'; }
+  function ecMount(root) {
+    root = root || app;
+    if (!ecLib()) { ecMissingLine(root); return; }
+    var els = root.querySelectorAll('.ecchart[data-chart-id]');
+    if (!els.length) { return; }
+    if (!EC.io && window.IntersectionObserver) {
+      EC.io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { EC.io.unobserve(en.target); ecDraw(en.target.getAttribute('data-chart-id')); } });
+      }, {rootMargin: '400px 0px'});
+    }
+    for (var i = 0; i < els.length; i++) {
+      var id = els[i].getAttribute('data-chart-id');
+      if (EC.reg[id]) { continue; }
+      if (EC.io) { EC.io.observe(els[i]); } else { ecDraw(id); }
+    }
+  }
+  function ecMissingLine(root) {
+    var res = (root.closest && root.closest('.result')) || root.querySelector('.result');
+    if (!res || res.querySelector('.ecmissing') || !res.querySelector('.ecnone, [data-ec-cardlist]')) { return; }
+    var p = document.createElement('p'); p.className = 'ecmissing'; p.setAttribute('role', 'note'); p.textContent = EC_MISSING;
+    var bar = res.querySelector('.resbar');
+    if (bar && bar.parentNode === res) { res.insertBefore(p, bar.nextSibling); } else { res.insertBefore(p, res.firstChild); }
+  }
+  function ecCtx(r) {
+    return {T: ecTheme(), w: r.w, h: r.h, zoom: r.box.o.fixedZoom || S.ix.zoom[r.id] || null, strip: r.box.o.shape === 'width' && !r.box.o.printOnly ? ecStripGeom(r.el, r.w) : null};   // a print-only chart sits beside the drawing, not under it
+  }
+  // the hand-drawn strip drawing of the result: where its barrel starts and ends, in pixels from
+  // the left and the right of a chart box (null where there is no drawing, or it does not fit)
+  function ecStripSvg(el) { return ((el && el.closest('.result')) || app).querySelector('svg[data-barrel]'); }
+  function ecStripGeom(el, w) {
+    var sv = ecStripSvg(el);
+    if (!sv || !el.getClientRects().length) { return null; }
+    var rs = sv.getBoundingClientRect(), re = el.getBoundingClientRect(), vb = sv.viewBox && sv.viewBox.baseVal;
+    if (!rs.width || !re.width || !vb || !vb.width) { return null; }
+    var k = rs.width / vb.width, ml = Number(sv.getAttribute('data-ml')), sx = Number(sv.getAttribute('data-sx')), barrel = Number(sv.getAttribute('data-barrel'));
+    var left = rs.left + ml * k - re.left, right = re.right - (rs.left + (ml + barrel * sx) * k);
+    // the drawing's own map of mm from the strip edge to pixels of this box: px = a + b * mm
+    var edge = Number(sv.getAttribute('data-edge')), b = sx * k / 1000, a = rs.left - re.left + (ml + edge * sx) * k;
+    // (a chart narrower than the drawing, a card inside a card: the barrel's ends may lie outside
+    // the chart box; the strip's edges are what must meet)
+    if (w - left - right < 120) { return null; }
+    return {left: left, right: right, a: a, b: b, ppm: sx / 1000};   // ppm: the drawing's own units per mm (its ruler's step)
+  }
+  function ecDraw(id, force) {
+    var box = EC.box[id], el = document.querySelector(ecSel(id)), lib = ecLib();
+    if (!box || !el || !lib || (EC.reg[id] && !force)) { return EC.reg[id] || null; }
+    try {
+      var w = el.clientWidth || Math.max(280, (el.closest('.card') || app).clientWidth - 34) || ecW0();
+      var h = ecHeight(box, w);
+      el.style.height = h + 'px';
+      var inst = lib.init(el, null, el.clientWidth ? {renderer: 'svg'} : {renderer: 'svg', width: w, height: h});
+      var r = EC.reg[id] = {id: id, box: box, el: el, inst: inst, w: w, h: h, cur: null, sized: !!el.clientWidth};
+      ecSet(r);
+      ecEvents(r);
+      el.setAttribute('data-ec', 'drawn');
+      return r;
+    } catch (err) {
+      ecFailed(id, el, err);
+      return null;
+    }
+  }
+  function ecSet(r) {
+    r.model = ecOption(r.box, ecCtx(r));
+    r.inst.setOption(r.model.option, true);
+  }
+  // a chart that throws while it is drawn shows its list (package 5's part guard)
+  function ecFailed(id, el, err) {
+    reportError('part', err, {part: 'chart ' + id});
+    var reg = EC.reg[id]; if (reg) { try { reg.inst.dispose(); } catch (e2) { /* gone */ } delete EC.reg[id]; }
+    var fig = el.closest('.ecfig') || el.parentNode, note = document.createElement('p');
+    note.className = 'small soft ecfail'; note.textContent = 'This chart could not be drawn; here it is as a list.';
+    el.parentNode.replaceChild(note, el);
+    var list = fig.querySelector('.eclist') || (fig.closest('.card') && fig.closest('.card').querySelector('[data-ec-cardlist]'));
+    if (list) { list.open = true; }
+    fig.querySelectorAll('.ecbar, .ectools, .ecread').forEach(function (x) { x.remove(); });
+  }
+  function ecDisposeAll() {
+    Object.keys(EC.reg).forEach(function (id) { try { EC.reg[id].inst.dispose(); } catch (err) { /* gone */ } });
+    EC.reg = {}; EC.box = {}; EC.rows = {};
+    if (EC.io) { EC.io.disconnect(); }
+  }
+  // instances whose box left the page (a part of the page drawn again) are let go
+  function ecSweep() {
+    Object.keys(EC.reg).forEach(function (id) { var r = EC.reg[id]; if (!document.contains(r.el)) { try { r.inst.dispose(); } catch (err) { /* gone */ } delete EC.reg[id]; } });
+  }
+  function ecResizeAll() {
+    Object.keys(EC.reg).forEach(function (id) {
+      var r = EC.reg[id], w = r.el.clientWidth;
+      if (!w || (w === r.w && r.sized)) { return; }
+      r.w = w; r.h = ecHeight(r.box, w); r.el.style.height = r.h + 'px'; r.sized = true;
+      r.inst.resize({width: w, height: r.h}); ecSet(r);
+    });
+  }
+  window.addEventListener('resize', function () { clearTimeout(EC.rt); EC.rt = setTimeout(ecResizeAll, 120); });
+  // a fold that opens: its charts take their real width
+  document.addEventListener('toggle', function (e) { if (e.target.open && e.target.querySelector && e.target.querySelector('.ecchart')) { ecResizeAll(); ecMount(e.target); } }, true);
+  // the other colour scheme: every chart gets the other colours
+  if (window.matchMedia) {
+    var ecMq = window.matchMedia('(prefers-color-scheme: dark)');
+    var ecRetheme = function () { Object.keys(EC.reg).forEach(function (id) { ecSet(EC.reg[id]); }); };
+    if (ecMq.addEventListener) { ecMq.addEventListener('change', ecRetheme); } else if (ecMq.addListener) { ecMq.addListener(ecRetheme); }
+  }
+
+  // ------------------------------------------------------------------ pointer, read-out and the shared read-out
+  function ecEvents(r) {
+    r.inst.on('mouseover', function (p) {
+      if (p.componentType !== 'series' || !p.data || !p.data.tip) { return; }
+      var it = ecItemOf(r, p.seriesIndex, p.dataIndex);
+      if (it) { ecLinkRows(r, it.s, it.it, true); ecGroupPointer(r, it.it.x); }
+    });
+    r.inst.on('mouseout', function () { ecLinkRows(r, null, null, false); ecGroupPointer(r, null); });
+    r.inst.on('click', function (p) {
+      if (p.componentType !== 'series' || !p.data || !p.data.pid || !r.box.o.pass) { return; }
+      ecPinFromChart(p.data.pid);
+    });
+    if (r.box.desc.x_kind === 'time') { ecPan(r); }
+    if (r.box.o.shape === 'width') {
+      // pointing anywhere over a width chart: a line at that width on the strip drawing and the
+      // pointer line on the other width charts
+      var zr = r.inst.getZr();
+      zr.on('mousemove', function (e) {
+        var at = [e.offsetX, e.offsetY];
+        if (!r.inst.containPixel({gridIndex: 0}, at)) { ecStripLine(null); return; }
+        var v = r.inst.convertFromPixel({xAxisIndex: 0}, at[0]);
+        ecStripLine(v); ecGroupPointer(r, v);
+      });
+      zr.on('globalout', function () { ecStripLine(null); ecGroupPointer(r, null); });
+    }
+  }
+  // a vertical line on the hand-drawn strip drawing at mm from the strip edge (null: none)
+  function ecStripLine(mm) {
+    var sv = ecStripSvg(app);
+    if (!sv) { return; }
+    var old = sv.querySelector('line.ecwline'); if (old) { old.remove(); }
+    if (mm === null || !isNum(mm)) { return; }
+    var x = Number(sv.getAttribute('data-ml')) + (Number(sv.getAttribute('data-edge')) + mm / 1000) * Number(sv.getAttribute('data-sx'));
+    var ln = document.createElementNS(sv.namespaceURI, 'line');
+    ln.setAttribute('class', 'ecwline'); ln.setAttribute('x1', x.toFixed(1)); ln.setAttribute('x2', x.toFixed(1));
+    ln.setAttribute('y1', '0'); ln.setAttribute('y2', String(sv.viewBox.baseVal.height)); ln.setAttribute('data-mm', String(mm));
+    sv.appendChild(ln);
+  }
+  // pointing at the strip drawing of a result: the pointer line at that width on every width chart
+  document.addEventListener('pointermove', function (e) {
+    var sv = e.target.closest && e.target.closest('.result svg[data-barrel]');
+    if (!sv || !Object.keys(EC.reg).some(function (id) { return EC.reg[id].box.o.group === 'width'; })) { return; }
+    var rc = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, xv = (e.clientX - rc.left) / rc.width * vb.width;
+    var mm = ((xv - Number(sv.getAttribute('data-ml'))) / Number(sv.getAttribute('data-sx')) - Number(sv.getAttribute('data-edge'))) * 1000;
+    Object.keys(EC.reg).forEach(function (id) { var o = EC.reg[id]; if (o.box.o.group === 'width') { ecPointerAt(o, mm); } });
+  });
+  document.addEventListener('pointerout', function (e) {
+    var sv = e.target.closest && e.target.closest('.result svg[data-barrel]');
+    if (sv && !(e.relatedTarget && sv.contains(e.relatedTarget))) { Object.keys(EC.reg).forEach(function (id) { var o = EC.reg[id]; if (o.box.o.group === 'width') { ecPointerAt(o, null); } }); }
+  });
+  // a drag on desktop moves the window in time (when zoomed in); a touch scrolls the page
+  function ecPan(r) {
+    var zr = r.inst.getZr(), drag = null;
+    zr.on('mousedown', function (e) {
+      var z = S.ix.zoom[r.id], ev = e.event || {};
+      if (!z || ev.pointerType === 'touch' || (ev.button !== undefined && ev.button !== 0)) { return; }
+      drag = {x: e.offsetX, z: {from: z.from, to: z.to}};
+    });
+    zr.on('mousemove', function (e) {
+      if (!drag) { return; }
+      var d = r.box.desc, lo = d.x_axis.min || 0, hi = d.x_axis.max, span = drag.z.to - drag.z.from;
+      var dt = -(e.offsetX - drag.x) * span / (r.model.plotW || 1), a = Math.max(lo, Math.min(hi - span, drag.z.from + dt));
+      S.ix.zoom[r.id] = {from: a, to: a + span};
+      r.inst.setOption({dataZoom: [{startValue: a, endValue: a + span}]});
+    });
+    var stop = function () { if (drag) { drag = null; ecSet(r); ecZoomPressed(r); } };
+    zr.on('mouseup', stop); zr.on('globalout', stop);
+  }
+  function ecItemOf(r, eIdx, di) {
+    var out = null;
+    r.model.sers.forEach(function (s) { if (s.eIdx === eIdx) { s.items.forEach(function (it, k) { if (it.di === di) { out = {s: s, it: it, k: k}; } }); } });
+    return out;
+  }
+  // the charts of one group (the time charts of a pass of "Along the coil") show a vertical line
+  // at the same time when one is pointed at (linked by the axis value, never by point number)
+  function ecGroupPointer(r, x) {
+    var g = r.box.o.group;
+    if (!g) { return; }
+    Object.keys(EC.reg).forEach(function (id) {
+      var o = EC.reg[id];
+      if (o === r || o.box.o.group !== g) { return; }
+      ecPointerAt(o, x);
+    });
+    if (g === 'width') { ecStripLine(x); }
+  }
+  function ecPointerAt(o, x) {
+    if (x === null) { o.inst.dispatchAction({type: 'updateAxisPointer', currTrigger: 'leave'}); return; }
+    try {
+      var gp = o.inst.convertToPixel({xAxisIndex: 0}, x), gr = o.model.grid0;
+      o.inst.dispatchAction({type: 'updateAxisPointer', currTrigger: 'mousemove', x: gp, y: gr.top + 4});
+    } catch (err) { /* not drawn yet */ }
+  }
+  function ecReadout(r, s, it) {
+    var out = document.getElementById('ecr-' + r.id);
+    var words = [it.tip].concat(ecNear(r, s.eIdx, it.di, null));
+    if (r.box.desc.x_kind === 'time' && isNum(it.x)) {
+      (r.box.desc.phases || []).forEach(function (ph) { if (ph.start <= it.x && it.x <= ph.end) { words.push('phase: ' + ph.name); } });
+    }
+    if (out) { out.textContent = words.join(' · '); } else { announce(words.join('. ')); }
+  }
+  function ecShow(r, sIdx, k) {
+    var s = r.model.sers[sIdx], it = s && s.items[k];
+    if (!it) { return; }
+    if (r.cur) { r.inst.dispatchAction({type: 'downplay', seriesIndex: r.model.sers[r.cur.s] ? r.model.sers[r.cur.s].eIdx : s.eIdx}); }
+    r.cur = {s: sIdx, k: k};
+    r.inst.dispatchAction({type: 'highlight', seriesIndex: s.eIdx, dataIndex: it.di});
+    r.inst.dispatchAction({type: 'showTip', seriesIndex: s.eIdx, dataIndex: it.di});
+    ecReadout(r, s, it);
+    ecLinkRows(r, s, it, true);
+    ecGroupPointer(r, it.x);
+  }
+  function ecLeave(r) {
+    if (!r.cur) { return false; }
+    var s = r.model.sers[r.cur.s];
+    if (s) { r.inst.dispatchAction({type: 'downplay', seriesIndex: s.eIdx}); }
+    r.inst.dispatchAction({type: 'hideTip'});
+    r.cur = null;
+    var out = document.getElementById('ecr-' + r.id); if (out) { out.textContent = ''; }
+    ecLinkRows(r, null, null, false); ecGroupPointer(r, null);
+    return true;
+  }
+  document.addEventListener('keydown', function (e) {
+    var el = e.target;
+    if (!(el.classList && el.classList.contains('ecchart'))) { return; }
+    var r = EC.reg[el.getAttribute('data-chart-id')] || ecDraw(el.getAttribute('data-chart-id'));
+    if (!r || !r.model) { return; }
+    var sers = r.model.sers.filter(function (s) { return s.items.length; }), key = e.key;
+    if (!sers.length) { return; }
+    var cur = r.cur && r.model.sers[r.cur.s] && r.model.sers[r.cur.s].items.length ? r.cur : null;
+    var si = cur ? r.model.sers.indexOf(r.model.sers[cur.s]) : r.model.sers.indexOf(sers[0]), k = cur ? cur.k : -1;
+    var list = r.model.sers[si].items;
+    if (key === 'ArrowRight' || key === 'ArrowLeft') { k = cur ? Math.max(0, Math.min(list.length - 1, k + (key === 'ArrowRight' ? 1 : -1))) : 0; }
+    else if (key === 'Home') { k = 0; } else if (key === 'End') { k = list.length - 1; }
+    else if (key === 'ArrowUp' || key === 'ArrowDown') {
+      var order = sers.map(function (s) { return r.model.sers.indexOf(s); }), at = order.indexOf(si), nx = order[Math.max(0, Math.min(order.length - 1, at + (key === 'ArrowDown' ? 1 : -1)))];
+      var x = cur ? list[k].x : null, best = 0, bd = Infinity;
+      r.model.sers[nx].items.forEach(function (it, j) { var dd = x === null || !isNum(x) || !isNum(it.x) ? j : Math.abs(it.x - x); if (dd < bd) { bd = dd; best = j; } });
+      si = nx; k = best;
+    } else if ((key === 'Enter' || key === ' ') && cur && r.box.o.pass) {
+      var pid = list[k].pid; if (pid) { ecPinFromChart(pid); } e.preventDefault(); return;
+    } else if (key === 'Escape') {
+      if (ecLeave(r)) { e.preventDefault(); e.stopPropagation(); return; }
+      if (S.ix.pass && r.box.o.pass) { ecUnpin(); e.preventDefault(); e.stopPropagation(); }
+      return;
+    } else { return; }
+    e.preventDefault();
+    ecShow(r, si, k);
+  });
+  document.addEventListener('focusout', function (e) {
+    var el = e.target;
+    if (el.classList && el.classList.contains('ecchart')) { var r = EC.reg[el.getAttribute('data-chart-id')]; if (r) { r.inst.dispatchAction({type: 'hideTip'}); } }
+  });
+
+  // ------------------------------------------------------------------ the layer's buttons
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ec]');
+    if (!b) { return; }
+    var act = b.getAttribute('data-ec'), id = b.getAttribute('data-ec-id'), v = b.getAttribute('data-ec-v'), r = EC.reg[id] || ecDraw(id);
+    e.preventDefault();
+    if (act === 'ser') {
+      var h = S.ix.hidden[id] = S.ix.hidden[id] || {};
+      h[v] = !h[v];
+      b.setAttribute('aria-pressed', h[v] ? 'false' : 'true'); b.classList.toggle('off', !!h[v]);
+      if (r) { ecLeave(r); ecSet(r); }
+      announce((b.textContent || v) + (h[v] ? ': hidden.' : ': shown.'));
+    } else if (act === 'zoom' && r) {
+      ecZoom(r, v);
+    } else if (act === 'unpin') {
+      ecUnpin();
+    } else if (act === 'save' && r) {
+      if (v === 'png') { ecPng(r, b); } else if (v === 'svg') { ecSaveBlob(fileStem(id) + '.svg', new Blob([r.inst.renderToSVGString()], {type: 'image/svg+xml'})); markDone(b, 'Saved'); announce('Saved the chart as a drawing (SVG).'); }
+      else { ecCsv(r, b); }
+    }
+  });
+  function ecZoom(r, v) {
+    var d = r.box.desc, lo = d.x_axis.min || 0, hi = d.x_axis.max, z = S.ix.zoom[r.id] || {from: lo, to: hi}, span = z.to - z.from, mid = (z.from + z.to) / 2;
+    if (v === 'all') { z = null; }
+    else if (v === 'in') { z = {from: mid - span / 4, to: mid + span / 4}; }
+    else if (v === 'out') { z = {from: Math.max(lo, mid - span), to: Math.min(hi, mid + span)}; if (z.from <= lo && z.to >= hi) { z = null; } }
+    else if (v.indexOf('preset:') === 0) { var p = ecPresets(r.box).filter(function (x) { return x.id === v.slice(7); })[0]; if (p) { z = {from: p.from, to: p.to, preset: p.id}; } }
+    S.ix.zoom[r.id] = z;
+    ecLeave(r); ecSet(r); ecZoomPressed(r);
+    announce(z ? 'Shown: ' + sig(z.from, 4) + ' to ' + sig(z.to, 4) + ' s.' : 'Shown: the whole coil.');
+  }
+  function ecZoomPressed(r) {
+    var z = S.ix.zoom[r.id], fig = r.el.closest('.ecfig');
+    if (!fig) { return; }
+    fig.querySelectorAll('.ecz').forEach(function (b) {
+      var v = b.getAttribute('data-ec-v'), on = v === 'all' ? !z : v.indexOf('preset:') === 0 ? !!z && z.preset === v.slice(7) : false;
+      if (v === 'all' || v.indexOf('preset:') === 0) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('on', on); }
+    });
+  }
+  // export: the drawing as it is (SVG), a picture at twice its size on the theme's background
+  // (PNG), or the description's points (CSV, the rules of package 9)
+  function ecSaveBlob(name, blob) {
+    var a = document.createElement('a'), url = URL.createObjectURL(blob);
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function ecPng(r, btn) {
+    var svg = r.inst.renderToSVGString(), img = new Image(), T = ecTheme();
+    img.onload = function () {
+      var c = document.createElement('canvas'); c.width = r.w * 2; c.height = r.h * 2;
+      var g = c.getContext('2d'); g.fillStyle = T.card || '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (b) { if (b) { ecSaveBlob(fileStem(r.id) + '.png', b); markDone(btn, 'Saved'); announce('Saved the chart as a picture (PNG).'); } }, 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function ecCsv(r, btn) {
+    var box = r.box, descs = box.o.shape === 'multiples' ? box.desc : [box.desc], rows = [];
+    var d0 = descs[0], xw = ecAxisWords(d0.x_axis) || 'x', yw = box.o.shape === 'multiples' ? 'Value' : ecAxisWords(d0.y_axis || d0.y_axis_desc) || 'y';
+    descs.forEach(function (d) {
+      var b2 = {desc: d, o: box.o};
+      d.series.forEach(function (s) {
+        ecPts(b2, s).forEach(function (q) {
+          rows.push([box.o.shape === 'multiples' ? ecAxisWords(d.y_axis) : s.label, q.x, q.y, q.pass_id || '', q.tip || '']);
+        });
+      });
+    });
+    csvSave('chart:' + r.id, r.id, ['Line', xw, yw, 'Pass id', 'Tooltip'], rows, btn);
+  }
+
+  // ------------------------------------------------------------------ the pinned pass, across charts and tables
+  function ecPinFromChart(pid) {
+    var v = S.summary && S.summary.setup_view, inT1 = v && v.passes && ctrlOn('limits', 'pin_pass') && passOfId(v, pid);
+    if (inT1) { pinPass(v, pid, true); tableRedraw('limits', null); } else { S.ix.pass = S.ix.pass === pid ? null : pid; announce(S.ix.pass ? 'Pass ' + pid + ' pinned.' : 'No pass pinned.'); }
+    ixPassChanged();
+  }
+  function ecUnpin() {
+    if (!S.ix.pass) { return; }
+    S.ix.pass = null; announce('No pass pinned.');
+    if (document.querySelector('[data-table="limits"]')) { tableRedraw('limits', null); }
+    ixPassChanged();
+  }
+  // every chart with passes marks the pinned pass, the proposed passes' rows (T7) mark theirs
+  function ixPassChanged() {
+    Object.keys(EC.reg).forEach(function (id) { var r = EC.reg[id]; if (r.box.o.pass) { ecLeave(r); ecSet(r); } });
+    document.querySelectorAll('[data-ec-pin]').forEach(function (p) { var b = EC.box[p.getAttribute('data-ec-pin')]; if (b) { p.innerHTML = ecPinLine(b); } });
+    document.querySelectorAll('tr[data-pass-id]').forEach(function (tr) { tr.classList.toggle('pinned', !!S.ix.pass && tr.getAttribute('data-pass-id') === S.ix.pass); });
+  }
+
+  // ------------------------------------------------------------------ table rows and chart points mark each other (T4, T7)
+  function ecRegisterRows(t) { if (t && t.id && t.chart_points) { EC.rows[t.id] = {cp: t.chart_points, ids: (t.items || []).map(function (it) { return it.id; })}; } }
+  // the chart points a row is: [{r, s (series of the model), it}]
+  function ecPointsOfRow(tr) {
+    var dp = tr.getAttribute('data-point') || '', cut = dp.indexOf(':'), tid = dp.slice(0, cut), iid = dp.slice(cut + 1), out = [];
+    var pid = tr.getAttribute('data-pass-id');
+    if (pid) {
+      Object.keys(EC.reg).forEach(function (id) { var r = EC.reg[id]; if (r.box.o.shape !== 'recipe') { return; } r.model.sers.forEach(function (s) { s.items.forEach(function (it) { if (it.pid === pid && s.sid === 'proposal') { out.push({r: r, s: s, it: it}); } }); }); });
+      return out;
+    }
+    var reg = EC.rows[tid];
+    if (!reg) { return out; }
+    var cp = reg.cp;
+    if (cp.chart_id) {
+      var r = EC.reg[cp.chart_id];
+      if (r) { r.model.sers.forEach(function (s) { if (s.sid === cp.series) { s.items.forEach(function (it) { if (it.di === Number(iid)) { out.push({r: r, s: s, it: it}); } }); } }); }
+    } else if (cp.chart_ids) {
+      var i = reg.ids.indexOf(iid), end = iid.split(':')[0], r2 = EC.reg[cp.chart_ids[end]], x = cp.x[i];
+      if (r2 && isNum(x)) { r2.model.sers.forEach(function (s) { s.items.forEach(function (it) { if (it.x === x) { out.push({r: r2, s: s, it: it}); } }); }); }
+    }
+    return out;
+  }
+  function ecRowsOfPoint(r, s, it) {
+    var out = [];
+    if (r.box.o.shape === 'recipe' && it.pid) { return Array.prototype.slice.call(document.querySelectorAll('tr[data-pass-id="' + it.pid.replace(/["\\]/g, '') + '"]')); }
+    Object.keys(EC.rows).forEach(function (tid) {
+      var reg = EC.rows[tid], cp = reg.cp;
+      if (cp.chart_id === r.id && cp.series === s.sid) { out.push('tr[data-point="' + tid + ':' + it.di + '"]'); }
+      if (cp.chart_ids) { reg.ids.forEach(function (iid, i) { if (cp.chart_ids[iid.split(':')[0]] === r.id && cp.x[i] === it.x) { out.push('tr[data-point="' + tid + ':' + iid + '"]'); } }); }
+    });
+    return out.length ? Array.prototype.slice.call(document.querySelectorAll(out.join(','))) : [];
+  }
+  function ecLinkRows(r, s, it, on) {
+    document.querySelectorAll('tr.ecmark').forEach(function (tr) { tr.classList.remove('ecmark'); });
+    if (on && s && it) { ecRowsOfPoint(r, s, it).forEach(function (tr) { tr.classList.add('ecmark'); }); }
+  }
+  function ecRowMark(tr, on) {
+    ecPointsOfRow(tr).forEach(function (p, j) {
+      if (on) {
+        p.r.inst.dispatchAction({type: 'highlight', seriesIndex: p.s.eIdx, dataIndex: p.it.di});
+        if (!j) { p.r.inst.dispatchAction({type: 'showTip', seriesIndex: p.s.eIdx, dataIndex: p.it.di}); }
+      } else {
+        p.r.inst.dispatchAction({type: 'downplay', seriesIndex: p.s.eIdx, dataIndex: p.it.di});
+        p.r.inst.dispatchAction({type: 'hideTip'});
+      }
+    });
+    tr.classList.toggle('ecmark', !!on && ecPointsOfRow(tr).length > 0);
+  }
+  ['pointerover', 'focusin'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { var tr = e.target.closest && e.target.closest('tr[data-point]'); if (tr) { ecRowMark(tr, true); } });
+  });
+  ['pointerout', 'focusout'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { var tr = e.target.closest && e.target.closest('tr[data-point]'); if (tr && !(e.relatedTarget && tr.contains(e.relatedTarget))) { ecRowMark(tr, false); } });
+  });
+
+  // ------------------------------------------------------------------ print: every chart drawn, as vectors, without the layer's controls
+  window.addEventListener('beforeprint', function () {
+    Object.keys(EC.box).forEach(function (id) { if (!EC.reg[id]) { ecDraw(id); } });
+    Object.keys(EC.reg).forEach(function (id) {
+      var r = EC.reg[id], svg = r.el.querySelector('svg');
+      r.inst.dispatchAction({type: 'hideTip'});
+      if (svg && !svg.getAttribute('viewBox')) { svg.setAttribute('viewBox', '0 0 ' + svg.getAttribute('width') + ' ' + svg.getAttribute('height')); svg.setAttribute('data-ec-print', '1'); }
+    });
+  });
+  window.addEventListener('afterprint', function () {
+    document.querySelectorAll('svg[data-ec-print]').forEach(function (s) { s.removeAttribute('viewBox'); s.removeAttribute('data-ec-print'); });
+  });
+
+  // ------------------------------------------------------------------ the families
+  // "Along the coil": the speed timeline (zoom presets: today's magnified start and end), the
+  // crown and bending chart per friction end (the roll crown on a second axis), the tail chart
+  function ecAlong(desc, shape, group) {
+    var o = {fam: 'along_coil', shape: shape, group: group, whole: 'Whole coil', refKey: shape === 'crown' && ecW0() < 600};
+    if (shape === 'timeline') { o.label = desc.description; }
+    return ecBox(desc, o);
+  }
+  function ecRecipe(desc, binds) {
+    var w = ecW0(), n = Math.max.apply(null, desc.series.map(function (s) { return ecPts({desc: desc}, s).length; })) || 1;
+    var step = (w - 58 - 150) / (n + 0.6);
+    var o = {fam: 'recipe', shape: 'recipe', pass: true, xmin: 0, stepLabels: step >= 118 && w >= 600 ? Math.floor(step - 14) : 0, extra: step >= 118 && w >= 600 ? '' : binds};
+    return ecBox(desc, o);
+  }
+  function ecGauge(list) {
+    if (!list || !list.length) { return ecNoChart(); }
+    var readings = '<ul class="small soft ecreadings">' + list.map(function (d) { return '<li><b>' + esc(d.y_axis.title) + '</b>: ' + esc(d.description.split('. ').slice(1).join('. ')) + '</li>'; }).join('') + '</ul>';
+    var lead = list.map(function (d) { return d.description; }).join(' ');
+    var desc = list.slice();
+    desc.chart_id = 'gauge'; desc.series = [];
+    return (ecBox(desc, {id: 'gauge', fam: 'pass_views', shape: 'multiples', pass: true, label: lead, list: false, extra: readings + ecMultiList(list)}));
+  }
+  function ecMultiList(list) {
+    return '<details class="more eclist"' + (ecLib() ? '' : ' open') + ' data-eclist="gauge"><summary>The charts as a list</summary>' + list.map(function (d) {
+      var ta = d.text_alternative || {};
+      return '<p class="small"><b>' + esc(ta.lead || d.y_axis.title) + '</b></p><ul class="small">' + d.series[0].points.map(function (q) { return '<li>' + esc(q.tip) + '</li>'; }).join('') + (ta.lines || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }).join('') + '</details>';
+  }
+  function ecTemperature(desc) {
+    if (!desc) { return ecNoChart(); }
+    return ecBox(desc, {fam: 'pass_views', shape: 'temperature', pass: true, refKey: true});
+  }
+  // a card chart (types EC_CARD_TYPES): the card keeps its own "chart as a list"
+  function ecCard(card) {
+    var d = card.chart_description, c = card.chart;
+    if (!d || !ecCardMoved(c)) { return ecNoChart(); }
+    var shape = ecCardShape(c);
+    var pass = d.series.some(function (s) { return ecPts({desc: d, o: {}}, s).some(function (q) { return q.pass_id; }); });
+    // a width chart names its limit lines in the key (the barrel's end is where its bars run)
+    return (ecBox(d, {fam: 'cards', shape: shape, src: c, list: false, pass: pass, label: d.description, group: shape === 'width' ? 'width' : null, whole: 'Whole time', refKey: shape === 'width'}));
+  }
+  function ecCardShape(c) {
+    return c.type === 'loads' ? 'loads' : c.type === 'cycle' ? 'cycle' : EC_WIDTH_TYPES.indexOf(c.type) >= 0 ? 'width' : c.type === 'step_response' ? 'step' : c.type === 'valve_map' ? 'valves' : 'rows';
+  }
+  // a card's chart on the printed page only (the print blocks of the result): drawn when the
+  // page is printed, without controls
+  function ecPrintChart(card) {
+    var d = card && card.chart_description, c = card && card.chart;
+    if (!d || !ecCardMoved(c) || !ecLib()) { return ''; }
+    var id = d.chart_id + '~print', box = {id: id, desc: d, o: {id: id, fam: 'cards', shape: ecCardShape(c), src: c, list: false, label: d.description, printOnly: true, refKey: ecCardShape(c) === 'width'}};   // the print heading names the dashed lines
+    EC.box[id] = box;
+    // paper has no series buttons: the same marks as a plain key, where there is more than one line
+    var items = ecKeyItems(box), key = items.length > 1 ? '<ul class="eckey">' + items.map(function (k) { return '<li>' + ecKeyGlyph(k.mark) + esc(k.label) + '</li>'; }).join('') + '</ul>' : '';
+    return key + '<div class="ecchart" data-chart-id="' + esc(id) + '" role="img" aria-label="' + esc(d.description || '') + '" style="height:' + ecHeight(box, ecW0()) + 'px"></div>';
+  }
+  // ------------------------------------------------------------------ thin gauges (SPEC29 package 18)
+  // The set-up result's thin-gauge lines (the model row: the floor and roll-gap line, the force
+  // records, the fold "At two friction values"), the gauge-noise line of the thickness row, the
+  // part "The doubled pass, estimated as one strip of twice the gauge", the recipe's doubled
+  // row and pinhole lines, and the spray coefficient's reference bands. Every word and number
+  // comes from band_plain (R4): nothing is scaled, rounded or compared here.
+  function thinPairHtml(pr, key) {
+    if (!pr) { return ''; }
+    var open = S.openMore && S.openMore[key];
+    var head = ['Friction', 'Roll force', 'Model', 'Mark'];
+    var rows = pr.rows.map(function (r) {
+      return '<tr class="' + (r.is_case ? 'tcase' : '') + '"><td data-label="' + esc(head[0]) + '"><span class="mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + esc(r.friction) + '</span> <span class="small soft">' + esc(r.role_words) + '</span></td>' +
+        '<td data-label="' + esc(head[1]) + '">' + esc(r.force) + '</td><td data-label="' + esc(head[2]) + '">' + esc(r.model || r.reason) + '</td>' +
+        '<td data-label="' + esc(head[3]) + '">' + chip(r.kind, r.mark) + '</td></tr>';
+    }).join('');
+    return '<details class="tpair" data-more="' + esc(key) + '"' + (open ? ' open' : '') + '><summary>' + esc(pr.title) + '</summary>' +
+      '<p class="small">' + esc(pr.lead) + '</p>' +
+      '<div class="actabw"><table class="actab tpairtab"><thead><tr>' + head.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (pr.conclusion ? '<p class="tconc">' + esc(pr.conclusion) + '</p>' : '') +
+      (pr.not_used ? '<p class="small">' + chip('not_assessed', 'not used') + ' ' + esc(pr.not_used.charAt(0).toUpperCase() + pr.not_used.slice(1)) + '.</p>' : '') +
+      (pr.stone ? '<p class="small soft">' + esc(pr.stone.text) + '</p>' : '') + '</details>';
+  }
+  // the lines of the model row: one short line (floor, roll-gap source, not used), the force
+  // records line, and the friction fold of a thin pass
+  function thinRowHtml(t, pid) {
+    if (!t || !(t.line || t.records || t.pair)) { return ''; }
+    return '<div class="thin">' + (t.line ? '<p class="tl1">' + esc(t.line) + '</p>' : '') +
+      (t.records ? '<p class="tl2">' + esc(t.records.text) + '</p>' : '') + thinPairHtml(t.pair, 'tpair:' + (pid || '')) + '</div>';
+  }
+  function noiseHtml(n) { return n ? '<p class="noise small">' + esc(n.text) + '</p>' : ''; }
+  // a pass whose model row or thickness row is folded into "cannot say": its lines on the pass
+  function thinApartHtml(p) {
+    var h = '';
+    if (p.thin_apart) { h += '<h4 class="grp">Roll-gap model and gauge floor</h4>' + thinRowHtml(p.thin_apart, p.pass_id); }
+    if (p.noise_apart) { h += '<h4 class="grp">The gauge</h4>' + noiseHtml(p.noise_apart); }
+    return h;
+  }
+
+  // ------------------------------------------------------------------ the doubled pass, an estimate
+  function doubledCard(v) {
+    var d = v.doubled_part;
+    if (!d) { return ''; }
+    var h = '<section class="card setup-card doubled" id="setup-doubled"><h2>' + esc(d.title) + '</h2>';
+    if (d.failed) { return h + '<p>' + esc(d.lead) + '</p></section>'; }
+    h += '<p class="dgauges"><b>' + esc(d.short) + '</b> ' + esc(d.gauges) + '</p>';
+    h += '<p class="banner">' + esc(d.lead.replace(/an estimate\.$/, '')) + '<span class="mark" tabindex="0" data-tip="' + esc(d.tip) + '">an estimate</span>.</p>';
+    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
+    if (d.floor) { h += '<p class="small">' + esc(d.floor) + '</p>'; }
+    if (d.records) { h += '<p class="small">' + esc(d.records.text) + '</p>'; }
+    if (d.table) { h += acTable(d.table); }
+    if (d.rules.length) {
+      var out = d.rules.some(function (r) { return r.kind === 'outside'; });
+      var open = (S.openMore && S.openMore.drules) || (out && !(S.openMore && S.openMore.drules === false));
+      h += '<details class="more drules" data-more="drules"' + (open ? ' open' : '') + '><summary>' + esc(d.rules_line || 'Published practice of the doubled pass') + '</summary>' +
+        '<p class="small soft">Rules that mark and never block; not counted.</p><ul class="drl">' + d.rules.map(function (r) {
+          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b><span class="cond">' + esc(r.text) + '</span>' + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
+        }).join('') + '</ul>' + (d.rules_where ? '<p class="small soft">' + esc(d.rules_where) + '</p>' : '') + '</details>';
+    }
+    if (d.sheet.length) { h += '<details class="more"><summary>Per sheet, without a roll gap (' + d.sheet.length + ')</summary><ul class="small">' + d.sheet.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
+    var more = d.not_built.map(function (t) { return 'Not built here: ' + t + '.'; }).concat(d.flags, d.details);
+    if (more.length) { h += '<details class="more"><summary>What the estimate leaves out, in full</summary><ul class="small">' + more.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
+    return h + '</section>';
+  }
+
+  // ------------------------------------------------------------------ the recipe: doubled row, pinholes
+  function recipeDoubledHtml(r) {
+    if (!r) { return ''; }
+    return '<div class="rcdoubled"><p class="acbt">' + esc(r.title) + '</p><p><span class="mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + esc(r.line) + '</span></p>' +
+      (r.before ? '<p class="small">' + esc(r.before) + '</p>' : '') + '</div>';
+  }
+  function pinholesHtml(ph) {
+    if (!ph) { return ''; }
+    var h = ph.lines.length ? '<ul class="small">' + ph.lines.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '';
+    if (ph.context) {
+      h += '<div class="ctxblk"><p class="small"><b>' + esc(ph.context.title) + '</b></p><ul class="small soft">' + ph.context.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+    }
+    return h;
+  }
+
+  // ------------------------------------------------------------------ the spray coefficient's reference bands
+  function sprayBandsHtml(sb) {
+    if (!sb) { return ''; }
+    var open = S.openMore && S.openMore.sbands;
+    return '<details class="more sbands" data-more="sbands"' + (open ? ' open' : '') + '><summary>' + esc(sb.title) + '</summary>' +
+      '<p class="small">' + esc(sb.basis) + '</p><ul class="sbl">' + sb.bands.map(function (b) {
+        return '<li>' + chip(b.kind, b.position) + ' <b>' + esc(b.range) + '</b> <span class="soft">' + esc(b.basis) + '</span><span class="cond">' + esc(b.text) + '</span></li>';
+      }).join('') + '</ul>' + (sb.note ? '<p class="small soft">' + esc(sb.note) + '</p>' : '') + '</details>';
+  }
+  // ------------------------------------------------------------------ typical spray headers (SPEC29 package 19)
+  // One link in "Spray header": "Fill in a typical header for a foil mill / a four-high cold
+  // mill". It fills only the spray answers band_plain gives for that class (meta.typical_headers,
+  // from spray_rows.typical_header) and marks each filled field "typical (literature), not your
+  // mill's" until the person changes it. Not a question; outside the counts.
+  S.typicalFill = {};
+  function typicalHeaderLink() {
+    var th = M.typical_headers || [];
+    if (!th.length) { return ''; }
+    return '<div id="typical-header"><p class="small typlink">Fill in a typical header for ' + th.map(function (t, i) {
+      return (i ? ' / ' : '') + '<button type="button" class="btn link" data-typical-header="' + esc(t.id) + '" title="' + esc(t.label + '. ' + t.note) + '">' + esc(t.words) + '</button>';
+    }).join('') + ' <span class="soft">(typical values from the literature, not your mill\'s; only the spray answers)</span></p>' +
+      (S.typicalInfo ? '<p class="small typinfo" role="status">' + esc(S.typicalInfo) + '</p>' : '') + '</div>';
+  }
+  function typicalFillLine(q, ctx) {
+    var f = ctx && ctx.prefix === 'f' && S.typicalFill ? S.typicalFill[q.id] : null;
+    if (!f) { return ''; }
+    return '<div class="typical"><span class="badge suggest">' + esc(f.origin) + '</span> ' + esc(f.where ? 'Value ' + f.where + ', from a typical header for ' + f.words + '.' : 'From a typical header for ' + f.words + '.') + '</div>';
+  }
+  function fillTypicalHeader(id) {
+    var t = (M.typical_headers || []).filter(function (x) { return x.id === id; })[0];
+    if (!t) { return; }
+    var n = 0;
+    Object.keys(t.values).forEach(function (k) {
+      if (!Q[k]) { return; }
+      setVal(k, clone(t.values[k]), Q[k].origin_tracked ? {origin: 'estimated', typical: true} : {typical: true});
+      S.typicalFill[k] = {origin: t.origin_words, words: t.words, where: (t.where || {})[k] || ''};
+      n += 1;
+    });
+    S.typicalInfo = 'Filled in ' + n + ' spray answers from a typical header for ' + t.words + ' (' + t.label + '). ' + t.note;
+    touch(); scheduleCheck(); render();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-typical-header]');
+    if (b) { e.preventDefault(); fillTypicalHeader(b.dataset.typicalHeader); }
+  });
   // ------------------------------------------------------------------ render and navigation
   function render() {
     var active = document.activeElement && document.activeElement.id;
@@ -4868,21 +7370,33 @@ APP_JS = r''''use strict';
   }
 
   // leaving the current view: replies that would change the view or the result are dropped
-  function stopPoll() { S.nav += 1; if (S.poll) { clearTimeout(S.poll); S.poll = null; } }
+  function stopPoll() { S.nav += 1; if (S.poll) { clearTimeout(S.poll); S.poll = null; } if (CONN.down) { setTimeout(paintConn, 0); } }
   function openRun(id, opts) {
-    stopPoll();
+    stopPoll(); S.starting = false;
     S.drawer = false; renderDrawer();
     S.openChecks = {}; S.pending = {}; S.compare = opts && opts.keepCompare ? S.compare : null; S.whatif = null; S.openCause = null; S.notesOpen = false;
     S.view = 'run'; holdCheck();
     histSet({screen: 'run', id: id}); positionNote();
     poll(id, true);
   }
-  function poll(id, first) {
+  function poll(id, first, tries) {
     var nav = S.nav;
     api('GET', '/api/runs/' + id).then(function (r) {
       if (nav !== S.nav) { return; }                      // another run or view opened since
-      if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'This run cannot be opened.') + '</p><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
+      // SPEC28 4.1: no answer (the app stopped, or the time limit passed): the view stays, says
+      // so and asks again (1, 2, 4, 8, then every 15 s, and at once when the app answers)
+      if (r.status === 0) {
+        pollTrouble(id);
+        var again = function () { if (nav === S.nav && S.poll) { clearTimeout(S.poll); S.poll = null; poll(id, first, (tries || 0) + 1); } };
+        S.poll = setTimeout(again, retryDelay(tries || 0));
+        whenBack('poll', again);
+        return;
+      }
+      // SPEC28 4.7: a run that is not in the runs folder (deleted here or in another window)
+      if (r.status === 404) { S.poll = null; renderGone(false); return; }
+      if (r.status !== 200) { var et = (r.data.error || {}).text || 'This run cannot be opened.'; app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc(et) + '</p>' + logButton(et) + '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></div>'; return; }
       var st = r.data, run = st.run;
+      pollTrouble(null);
       S.run = run;
       watchUpdate(run);
       if (run.status === 'queued' || run.status === 'running') {
@@ -4895,15 +7409,17 @@ APP_JS = r''''use strict';
       var fromWaiting = !!document.getElementById('elapsed');
       if (S.doneRun && S.doneRun.id === run.id && !document.hidden) { clearDone(); }
       if (run.status === 'done' && run.summary_error) { renderSummaryError(st); return; }
+      // SPEC28 package 3: a summary this page cannot read is not drawn (its report and files are)
+      if (run.status === 'done' && !summaryReadable(st.summary)) { renderUnreadable(st); return; }
       if (run.status !== 'done') {
-        api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); });
+        api('GET', '/api/runs/' + id + '/answers.json').then(function (a) { if (nav !== S.nav) { return; } S.runAnswers = a.status === 200 ? a.data.answers : null; renderFailed(st); }).catch(pageFailed);
         return;
       }
       Promise.all([api('GET', '/api/runs/' + id + '/answers.json'),
-        run.base_run_id ? api('GET', '/api/runs/' + run.base_run_id) : Promise.resolve(null)]).then(function (res) {
+        run.base_run_id && !run.base_deleted ? api('GET', '/api/runs/' + run.base_run_id) : Promise.resolve(null)]).then(function (res) {
         if (nav !== S.nav) { return; }
         S.runAnswers = res[0].status === 200 ? res[0].data.answers : null;
-        S.baseSummary = res[1] && res[1].status === 200 && res[1].data.summary ? res[1].data.summary : null;
+        S.baseSummary = res[1] && res[1].status === 200 && summaryReadable(res[1].data.summary) ? res[1].data.summary : null;
         S.sensRuns = st.sensitivity_runs || [];
         if (st.summary && st.summary.way_in === 'setup' && S.wayIn !== 'setup') { S.wayIn = 'setup'; }
         renderResult(st);
@@ -4912,8 +7428,36 @@ APP_JS = r''''use strict';
         // package 3 (finding 4): a finished second step opens at "What moves the closest limits"
         else if ((first || fromWaiting) && run.kind === 'sensitivity' && document.getElementById('setup-moves')) { window.scrollTo(0, 0); jumpTo('setup-moves'); }
         else if (first || fromWaiting) { window.scrollTo(0, 0); var hd = app.querySelector('.headline .text, .setup-top h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll: true}); } }
-      });
-    });
+      }).catch(pageFailed);
+    }).catch(pageFailed);
+  }
+  // SPEC28 4.1: the line of the waiting view while the app does not answer (null: answered). A
+  // run opened while the app does not answer gets a waiting card of its own
+  function pollTrouble(id) {
+    var line = document.getElementById('run-conn');
+    if (id === null) { if (line && !line.hidden) { line.hidden = true; line.textContent = ''; paintConn(); } return; }
+    if (!line && !document.getElementById('elapsed')) {
+      app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+        '<h2 id="run-title">Opening the run</h2></div></div><p class="connline" id="run-conn" role="status" hidden></p>' +
+        '<div class="takeaway"><button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+      line = document.getElementById('run-conn');
+    }
+    if (line && line.hidden) { line.hidden = false; line.innerHTML = '<strong>' + CONN_LINE + '</strong> <span class="small">' + CONN_HINT + '</span>'; }
+    paintConn();                                  // the line says it here: the bar is not shown
+  }
+  var CONN_LINE = 'The app does not answer. Trying again…', CONN_HINT = 'If you closed the app, start it again.';
+  // SPEC28 4.7: the run shown is no longer in the runs folder: deleted here (true) or elsewhere
+  function renderGone(here) {
+    stopPoll(); S.run = null; S.summary = null; S.compare = null;
+    app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2 tabindex="-1" id="gone-h">' + (here ? 'The run was deleted' : 'This run is no longer here') + '</h2>' +
+      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window: its folder is no longer in the runs folder.') + '</p>' +
+      '<div class="takeaway"><button type="button" class="btn primary" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button></div></section></div>';
+    var h = document.getElementById('gone-h'); if (h && here && !S.drawer) { h.focus({preventScroll: true}); }
+  }
+  // an action on the run shown was refused with 404: if the run itself is gone, say so;
+  // otherwise the action's own message
+  function goneOr(id, otherwise) {
+    api('GET', '/api/runs/' + id).then(function (s) { if (s.status === 404) { renderGone(false); } else { otherwise(); } }).catch(pageFailed);
   }
   // a chip of the result bar: the card's heading lands below the bar (its scroll margin) and
   // takes the focus
@@ -4934,42 +7478,51 @@ APP_JS = r''''use strict';
     window.scrollTo(0, y);
   }
 
+  // SPEC28 4.3: one click starts one run: the button is off from the click (before the inputs
+  // settle) until the start is refused; the start carries an id the app starts once
+  function runButton(on) { S.starting = !on; var btn = document.getElementById('runbtn'); if (btn) { btn.disabled = !on; } }
+  function runMsg(text) { var m = document.getElementById('runmsg'); if (m) { m.textContent = text || ''; m.classList.toggle('err', !!text); } }
   function startRun() {
+    if (S.starting) { return; }
+    runButton(false);
     // first let pending edits and checks settle, so the run starts from what is drawn
-    settle().then(startRunNow);
+    settle().then(startRunNow).catch(pageFailed);
   }
   function startRunNow() {
     S.runTried = true;       // from now on an empty product is marked as any other answer
     if (S.generalError || Object.keys(S.errors).length) {
+      runButton(true);
       var first = Object.keys(S.errors)[0];
       if (first && Q[first]) { goStep(stepOf(first), first); }
       markErrors(); updateSide();
       return;
     }
     var b = body(), rev = S.rev, nav = S.nav; b.profile = S.profile;
-    var btn = document.getElementById('runbtn'); if (btn) { btn.disabled = true; }
-    api('POST', '/api/runs', b).then(function (r) {
+    if (isSetup() && setupViewQ()) { b.display = {setup_view: setupViewNow()}; }     // SPEC28 package 9: beside the answers, never in them
+    runButton(false);
+    startCall('/api/runs', b, nav, function (waiting) { runMsg(waiting ? CONN_LINE : ''); }).then(function (r) {
       // the run is what was pressed; it is opened unless the person went elsewhere meanwhile
-      if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } return; }
-      if (btn) { btn.disabled = false; }
-      if (!accept(rev)) { runCheck(); return; }          // refused for inputs no longer held
+      if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
+      runButton(true);
+      if (r.status === 0) { return; }                    // the person went elsewhere meanwhile
+      if (!accept(rev)) { runCheck().catch(pageFailed); return; }          // refused for inputs no longer held
       var e = r.data.error || {text: 'The run could not be started.'};
       var patched = applyReconciled(r.data);
       if (patched) { touch(); }
       if (patched || (r.data.reconciled || []).length) {
         // a run is never started from answers the person has not seen: show the redrawn header
-        S.check = null; runCheck();
+        S.check = null; runCheck().catch(pageFailed);
         goStep(Q[e.question] ? stepOf(e.question) : S.step, e.question);
         return;
       }
       if (e.question) { S.errors[e.question] = e.text; goStep(Q[e.question] ? stepOf(e.question) : S.step, e.question); markErrors(); }
       else { S.generalError = e.text; updateSide(); }
-    });
+    }).catch(pageFailed);
   }
 
   function setPreset(id, info) {
     var keepSteps = ['see', 'rolling'];
-    S.bannerBack = null; S.bannerSpot = null;
+    S.bannerBack = null; S.bannerSpot = null; S.sheetNote = null;
     touch(); S.ctx += 1;
     S.presetId = id;
     var p = preset();
@@ -5037,7 +7590,7 @@ APP_JS = r''''use strict';
     setVal('band_positions', list.length ? list : null);
     // drawn when the server's model of the new case arrives (redrawn on any difference)
     S.focusSel = focusIndex !== undefined ? '[data-band="' + focusIndex + '"]' : null;
-    checkNow();
+    checkNow().catch(pageFailed);
   }
   // edits compose on the stored answer (what was typed); what is drawn is the model
   function bandsList() { var v = val('band_positions'); return Array.isArray(v) ? v.slice() : []; }
@@ -5057,19 +7610,19 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset]');
+    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
     else if (d.front) { stopPoll(); renderFront(); }
     else if (d.pass) {
-      S.setupPass = d.pass; rerenderResult();
+      pickPassTab(d.pass); rerenderResult();
       if (d.gotoTable) { var tb = document.getElementById('setup-table'); if (tb) { tb.scrollIntoView({block: 'start'}); } }
       var tab = app.querySelector('.ptab[data-pass="' + d.pass.replace(/"/g, '\\"') + '"]'); if (tab && !d.gotoTable) { tab.focus({preventScroll: true}); }
     }
     else if (d.sens) {
       var navS = S.nav; t.disabled = true;
-      api('POST', '/api/runs/' + d.sens + '/sensitivity', {}).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else { t.disabled = false; alertBox((r.data.error || {}).text); } });
+      startCall('/api/runs/' + d.sens + '/sensitivity', {}, navS).then(function (r) { if (navS !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.sens, function () { t.disabled = false; alertBox((r.data.error || {}).text); }); } else { t.disabled = false; alertBox((r.data.error || {}).text); } }).catch(pageFailed);
     }
     else if (d.step) { goStep(d.step); }
     else if (d.run) { startRun(); }
@@ -5077,31 +7630,37 @@ APP_JS = r''''use strict';
     else if (d.answer) { var k = 'nl-' + S.openCause + '-' + d.answer; S.openChecks[k] = !S.openChecks[k]; rerenderResult(); }
     else if (d.check) { S.openChecks[d.check] = !S.openChecks[d.check]; rerenderResult(); }
     else if (d.update) {
-      var navU = S.nav;
-      api('POST', '/api/runs/' + S.run.id + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}).then(function (r) {
+      var navU = S.nav, upId = S.run.id; t.disabled = true;
+      startCall('/api/runs/' + upId + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}, navU).then(function (r) {
         if (navU !== S.nav) { return; }
-        if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
-      });
+        t.disabled = false;
+        if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else if (r.status === 404) { goneOr(upId, function () { alertBox((r.data.error || {}).text || 'The update could not be started.'); }); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
+      }).catch(pageFailed);
     }
     else if (d.discard) { S.pending = {}; S.openChecks = {}; rerenderResult(); }
     else if (d.openRun) { openRun(d.openRun); }
-    else if (d.rerun) { var navR = S.nav; api('POST', '/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}).then(function (r) { if (navR !== S.nav) { return; } if (r.status === 202) { openRun(r.data.id); } else { alertBox((r.data.error || {}).text); } }); }
-    else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }); }
+    else if (d.rerun) { var navR = S.nav; t.disabled = true; startCall('/api/runs/' + d.rerun + '/rerun', {profile: d.profile || 'detailed'}, navR).then(function (r) { if (navR !== S.nav) { return; } t.disabled = false; if (r.status === 202) { openRun(r.data.id); } else if (r.status === 404) { goneOr(d.rerun, function () { alertBox((r.data.error || {}).text); }); } else { alertBox((r.data.error || {}).text); } }).catch(pageFailed); }
+    else if (d.cancel) { var navC = S.nav; api('POST', '/api/runs/' + d.cancel + '/cancel', {}).then(function () { if (navC === S.nav) { stopPoll(); poll(d.cancel, true); } }).catch(pageFailed); }
     else if (d.backInput) { if (S.run && S.view !== 'input') { reopenRun(S.run.id, null); } else { goStep(S.step); } }
+    else if (d.sheetGet) { openSheetGet(t); }                 // SPEC28 package 7b
+    else if (d.sheetFill) { pickSheetFile(); }
+    else if (d.sheetNoteClose) { S.sheetNote = null; var sn = document.getElementById('sheetnote'); if (sn) { sn.remove(); } var sl = app.querySelector('[data-sheet-fill]'); if (sl) { sl.focus({preventScroll: true}); } }
     else if (d.goto) { if (S.view !== 'input' && S.run) { reopenRun(S.run.id, d.goto); } else { goStep(stepOf(d.goto), d.goto); } }
-    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { alertBox('The report is not available.'); }); }
+    else if (d.report) { apiBlob('/api/runs/' + d.report + '/report.html').then(function (b) { window.open(URL.createObjectURL(new Blob([b], {type: 'text/html'})), '_blank', 'noopener'); }, function () { goneOr(d.report, function () { alertBox('The report is not available.'); }); }).catch(pageFailed); }
     else if (d.download) {
-      apiBlob('/api/runs/' + S.run.id + '/' + d.download).then(function (b) {
-        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (S.run.name || 'band').replace(/[^A-Za-z0-9_.-]+/g, '-') + '.' + d.download;
+      var dlRun = S.run;
+      apiBlob('/api/runs/' + dlRun.id + '/' + d.download).then(function (b) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (dlRun.name || 'band').replace(/[^A-Za-z0-9_.-]+/g, '-') + '.' + d.download;
         document.body.appendChild(a); a.click(); a.remove();
-      });
+      }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); }).catch(pageFailed);
     }
     else if (d.print) { window.print(); }
     else if (d.drawer !== undefined) {
-      S.drawer = d.drawer === '1'; refreshRuns();
-      if (!S.drawer) { var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+      if (d.drawer === '1') { S.drawer = true; refreshRuns(); } else { closeDrawer(); }
     }
     else if (d.trywhatif) { tryWhatIf(); }
+    else if (d.quit) { quitApp(t); }
+    else if (d.openFolder) { openFolder(d.openFolder, t); }
     else if (d.wstep) {
       var inp = document.getElementById('wi-' + d.wstep); var v = Number(inp.value) + Number(d.d);
       inp.value = Math.round(v * 1000) / 1000; S.whatif = S.whatif || {}; S.whatif[d.wstep] = Number(inp.value);
@@ -5130,7 +7689,7 @@ APP_JS = r''''use strict';
         if (isNum(r0.measured_roll_force_n) && !isNum(r0.friction_coefficient)) {
           S.answers.values.friction = clone(pv('friction')); S.answers.origins.friction = 'preset'; S.touched.friction = true; touch();
         }
-        render(); checkNow();
+        render(); checkNow().catch(pageFailed);
       }
     }
     else if (d.estRow !== undefined || d.estAll) {
@@ -5141,7 +7700,7 @@ APP_JS = r''''use strict';
         rs.forEach(function (row, i) {
           if ((d.estAll && !isNum(row.mean_flow_stress_pa)) || String(i) === d.estRow) { row.mean_flow_stress_pa = est.value_mpa; row.mean_flow_stress_estimated = true; }
         });
-        setVal('route', rs); render(); checkNow();
+        setVal('route', rs); render(); checkNow().catch(pageFailed);
       }
     }
     else if (d.bandAdd) { var nb = document.getElementById('bp-new'), nv = Number(nb.value); if (nb.value !== '' && isFinite(nv) && bandInRange(nv, nb)) { nb.value = ''; setBands(bandsList().concat([nv]), bandsList().length); } }
@@ -5162,6 +7721,11 @@ APP_JS = r''''use strict';
     else if (d.prov) { toggleProv(d.prov); }
     else if (d.provReset) { resetProv(d.provReset); }
     else if (d.jump) { e.preventDefault(); jumpTo(d.jump); }
+    else if (d.reload) { window.location.reload(); }
+    else if (d.runsRetry) { refreshRuns(); }
+    else if (d.delAsk) { askDelete(d.delAsk, t); }
+    else if (d.delKeep) { keepRun(); }
+    else if (d.delYes) { deleteRun(d.delYes, t); }
   });
 
   // package 4 (finding 6): the origin control. One press marks the value "measured"; the next
@@ -5196,6 +7760,7 @@ APP_JS = r''''use strict';
     var nav = S.nav, rev = S.rev;
     api('GET', '/api/runs/' + runId + '/reopen').then(function (r) {
       if (nav !== S.nav || rev !== S.rev) { return; }      // the person moved on meanwhile
+      if (r.status === 404) { goneOr(runId, function () { alertBox((r.data.error || {}).text || 'This run cannot be reopened.'); }); return; }
       if (r.status !== 200) { alertBox((r.data.error || {}).text || 'This run cannot be reopened.'); return; }
       touch(); S.ctx += 1;
       var ro = r.data, a = ro.answers || {};
@@ -5217,11 +7782,12 @@ APP_JS = r''''use strict';
       S.suggested = {}; S.check = null; S.errors = {}; S.generalError = null;
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
+      if (ro.display && ['pass', 'route', 'both'].indexOf(ro.display.setup_view) >= 0) { S.setupView = ro.display.setup_view; }   // SPEC28 package 9
       S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
       S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
-    });
+    }).catch(pageFailed);
   }
 
   function renderSummaryError(st) {
@@ -5230,7 +7796,19 @@ APP_JS = r''''use strict';
       '<p>' + esc(run.summary_error) + '</p><p class="screening-note">A screening result from a model that has not been compared with plant data, not a finding.</p>' +
       '<div class="takeaway">' + (run.report_available !== false ? '<button type="button" class="btn primary" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button>' +
-      '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+      logButton(run.summary_error) + '<button type="button" class="btn" data-back-input="1">Change the answers</button></div></section></div>';
+  }
+
+  // SPEC28 package 3 (L-APP-21): a stored run whose summary was made by another version of the
+  // app (another schema name, or a revision above SUMMARY_READS): no result view, the report and
+  // the files only
+  function renderUnreadable(st) {
+    var run = st.run;
+    S.summary = null;
+    app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2>This result cannot be shown on this page</h2>' +
+      '<p>This run was made by another version of the app. Its report and files are below.</p><p class="screening-note">A screening result from a model that has not been compared with plant data, not a finding.</p>' +
+      '<div class="takeaway">' + (run.report_available !== false ? '<button type="button" class="btn primary" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
+      '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button></div></section></div>';
   }
 
   document.addEventListener('change', function (e) {
@@ -5255,8 +7833,9 @@ APP_JS = r''''use strict';
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
-    else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow(); } }   // drawings follow the model
-    else if (d.bandpos !== undefined) { checkNow(); }
+    else if (t.id === 'sheetfile') { readSheetFile(t.files[0]); t.value = ''; }
+    else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow().catch(pageFailed); } }   // drawings follow the model
+    else if (d.bandpos !== undefined) { checkNow().catch(pageFailed); }
     else if (d.nozlevel !== undefined) {
       var x = Number(t.value);
       if (t.value !== '' && isFinite(x)) { sendEdit({op: 'set_level', index: Number(d.nozlevel), level: x}, '#nz-' + d.nozlevel); }
@@ -5370,10 +7949,12 @@ APP_JS = r''''use strict';
     } else if (t.id === 'bp-new' && e.key === 'Enter') {
       var nv = Number(t.value); if (t.value !== '' && isFinite(nv) && bandInRange(nv, t)) { t.value = ''; setBands(bandsList().concat([nv])); S.focusSel = '#bp-new'; }
       e.preventDefault();
+    } else if (e.key === 'Escape' && S.delAsk && t.closest && t.closest('.delask')) {
+      keepRun(); e.preventDefault();                     // SPEC28 4.7: Escape keeps the run
     } else if (e.key === 'Escape') {
       hideTip();
       // closing "Previous runs" puts focus back on the button that opened it
-      if (S.drawer) { S.drawer = false; renderDrawer(); var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); } }
+      if (S.drawer) { closeDrawer(); e.preventDefault(); }
     }
   });
   // interface review package 5 (E2, C2): each chart of a result is ONE tab stop; inside it the
@@ -5384,9 +7965,10 @@ APP_JS = r''''use strict';
   function chartStops(root) {
     root = root || app;
     var groups = Array.prototype.slice.call(root.querySelectorAll('.result svg')).filter(function (s) { return !s.parentElement.closest('svg') && !s.querySelector('.rv'); });
-    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody')));
+    // SPEC28 package 9: the cells of the whole route are one stop too (the arrow keys move)
+    groups = groups.concat(Array.prototype.slice.call(root.querySelectorAll('.result .passbody, .result .rmat')));
     groups.forEach(function (g) {
-      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : '.s2.mark[data-tip]'));
+      var it = Array.prototype.slice.call(g.querySelectorAll(g.tagName.toLowerCase() === 'svg' ? '[data-tip][tabindex]' : g.classList.contains('rmat') ? '.rcell[data-tip]' : '.s2.mark[data-tip]'));
       if (!it.length) { return; }
       g.setAttribute('data-cg', it.length);
       it.forEach(function (x, i) { x.classList.add('cg-i'); x.setAttribute('tabindex', i ? '-1' : '0'); });
@@ -5397,7 +7979,44 @@ APP_JS = r''''use strict';
         first.setAttribute('aria-label', (first.getAttribute('aria-label') || first.getAttribute('data-tip') || '') + ' (point 1 of ' + it.length + '; the arrow keys go to the others)');
       }
     });
+    hitAreas(root);
   }
+  // SPEC28 5.5: on a phone or a touch screen every focusable mark of a result's charts has a tap
+  // area of at least TAP_MIN px each way: an invisible rectangle in its group (the drawing does
+  // not change; a tap on it picks the nearest point, as a tap beside a point does). A mark drawn
+  // as one shape is put in a group first (the group takes its tab stop, tip and name). Marks in
+  // a closed fold get theirs when the fold opens.
+  var TAP_MIN = 34, TAP_MQ = '(max-width: 600px), (pointer: coarse)';
+  function tapWide() { return !!(window.matchMedia && window.matchMedia(TAP_MQ).matches); }
+  var MOVE_ATTR = /^(tabindex|role|aria-.*|data-.*)$/;
+  function hitAreas(root) {
+    if (!tapWide()) { return; }
+    var marks = Array.prototype.slice.call((root || app).querySelectorAll('svg [tabindex]'))
+      .filter(function (m) { return m.closest('.result') && !m.closest('[data-hit]') && m.tagName.toLowerCase() !== 'svg' && !m.classList.contains('rv'); });
+    marks.forEach(function (m) {
+      var box, ctm;
+      try { box = m.getBBox(); ctm = m.getScreenCTM(); } catch (err) { return; }
+      if (!ctm || (!box.width && !box.height)) { return; }          // not drawn (a closed fold)
+      var sx = Math.abs(ctm.a) || 1, sy = Math.abs(ctm.d) || 1;
+      if (box.width * sx >= TAP_MIN && box.height * sy >= TAP_MIN) { return; }
+      var g = m;
+      if (m.tagName.toLowerCase() !== 'g') {
+        g = document.createElementNS(m.namespaceURI, 'g');
+        Array.prototype.slice.call(m.attributes).forEach(function (at) {
+          if (MOVE_ATTR.test(at.name)) { g.setAttribute(at.name, at.value); m.removeAttribute(at.name); }
+        });
+        ['mark', 'cg-i'].forEach(function (c) { if (m.classList.contains(c)) { g.classList.add(c); m.classList.remove(c); } });
+        m.parentNode.insertBefore(g, m); g.appendChild(m);
+      }
+      var w = Math.max(box.width, TAP_MIN / sx), h = Math.max(box.height, TAP_MIN / sy);
+      var hit = document.createElementNS(m.namespaceURI, 'rect');
+      hit.setAttribute('class', 'hit'); hit.setAttribute('fill', 'transparent'); hit.setAttribute('stroke', 'none');
+      hit.setAttribute('x', (box.x + box.width / 2 - w / 2).toFixed(1)); hit.setAttribute('y', (box.y + box.height / 2 - h / 2).toFixed(1));
+      hit.setAttribute('width', w.toFixed(1)); hit.setAttribute('height', h.toFixed(1));
+      g.appendChild(hit); g.setAttribute('data-hit', '1');
+    });
+  }
+  document.addEventListener('toggle', function (e) { if (e.target.open && e.target.closest && e.target.closest('.result')) { hitAreas(e.target); } }, true);
   function cgMove(t, how) {
     var g = t.closest('[data-cg]'), items = cgItems(g);
     var k = items.indexOf(t), n = how === 'home' ? 0 : how === 'end' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, k + how));
@@ -5426,7 +8045,7 @@ APP_JS = r''''use strict';
     if (n < 0) { return; }
     e.preventDefault();
     var pass = tabs[n].getAttribute('data-pass');
-    S.setupPass = pass; rerenderResult();
+    pickPassTab(pass); rerenderResult();
     var nt = app.querySelector('.ptab[data-pass="' + pass.replace(/"/g, '\\"') + '"]'); if (nt) { nt.focus({preventScroll: true}); }
   });
   // the stop of a chart is the point last visited in it
@@ -5436,7 +8055,7 @@ APP_JS = r''''use strict';
   });
   document.addEventListener('pointerdown', function (e) {
     var svg = e.target.closest && e.target.closest('svg[data-cg]');
-    if (!svg || e.target.closest('.cg-i')) { return; }
+    if (!svg || (e.target.closest('.cg-i') && !e.target.classList.contains('hit'))) { return; }   // a tap on a tap area (5.5): the nearest point
     var best = null, bd = 30;
     cgItems(svg).forEach(function (x) {
       var r = x.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
@@ -5505,8 +8124,8 @@ APP_JS = r''''use strict';
           var info = r.data.preset; info.id = 'case_file';
           S.presetsExtra = S.presetsExtra.filter(function (p) { return p.id !== 'case_file'; }).concat([info]);
           setPreset('case_file'); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
-        });
-      });
+        }).catch(pageFailed);
+      }).catch(pageFailed);
     };
     reader.readAsText(file);
   }
@@ -5537,7 +8156,7 @@ APP_JS = r''''use strict';
       S.productInfo = 'Filled in ' + esc(r.data.label) + '. They are marked "suggested — confirm" until you change or confirm them.' +
         (cur.kind === 'mill' && cur.id !== kind + '_mill' ? ' This product is usually rolled on a ' + kind + ' mill: you may want the typical ' + kind + ' mill in step 3.' : '');
       scheduleCheck(); render();
-    });
+    }).catch(pageFailed);
   }
 
   function tryWhatIf() {
@@ -5563,8 +8182,9 @@ APP_JS = r''''use strict';
         qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
-    api('POST', '/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}).then(function (r) {
+    startCall('/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}, nav).then(function (r) {
       if (nav !== S.nav) { return; }                     // another run or view opened since
+      if (r.status === 404) { goneOr(baseRun.id, function () { S.whatifError = (r.data.error || {}).text; rerenderResult(); }); return; }
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
       var id = r.data.id;
       S.inlineRun = id;
@@ -5572,6 +8192,8 @@ APP_JS = r''''use strict';
       (function wait() {
         api('GET', '/api/runs/' + id).then(function (s) {
           if (nav !== S.nav) { if (S.inlineRun === id) { S.inlineRun = null; } return; }   // the what-if stays in "Previous runs"
+          if (s.status === 0) { if (sec) { sec.textContent = CONN_LINE; } setTimeout(wait, 2000); return; }   // SPEC28 4.1
+          if (s.status !== 200) { if (S.inlineRun === id) { S.inlineRun = null; } S.whatifError = (s.data.error || {}).text || 'The what-if did not finish.'; rerenderResult(); return; }
           watchUpdate(s.data.run, true);
           var st = s.data.run.status;
           if (st === 'queued' || st === 'running') { setTimeout(wait, 700); if (sec) { sec.textContent = 'Running the what-if… ' + Math.round(s.data.run.elapsed_s || 0) + ' s'; } return; }
@@ -5580,13 +8202,92 @@ APP_JS = r''''use strict';
           var after = s.data.summary;
           S.compare = {before: before, after: after, afterId: id, changes: words, diff: after.compared_with_base ? after.compared_with_base.text : ''};
           rerenderResult(); var c = app.querySelector('.compare'); if (c) { c.scrollIntoView({block: 'start'}); }
-        });
+        }).catch(pageFailed);
       })();
-    });
+    }).catch(pageFailed);
   }
 
-  function refreshRuns() {
-    api('GET', '/api/runs').then(function (r) { if (r.status === 200) { S.runs = r.data.runs; } renderDrawer(); var c = document.querySelector('#drawer button'); if (c && S.drawer) { c.focus(); } });
+  // SPEC28 4.2, 4.7: the list of "Previous runs" (the newest 100 and the total); a list that
+  // could not be read says so with a retry, never "No runs yet"
+  function refreshRuns(keepFocus) {
+    api('GET', '/api/runs').then(function (r) {
+      if (r.status === 200) { S.runs = r.data.runs; S.runsTotal = isNum(r.data.total) ? r.data.total : r.data.runs.length; S.runsBad = false; }
+      else {
+        S.runsBad = true;
+        if (r.status === 0) { whenBack('runs', function () { if (S.drawer) { refreshRuns(true); } }); }
+      }
+      var wasOpen = !!document.getElementById('drawer');
+      renderDrawer();          // SPEC28 5.3: opening it focuses the first run (renderDrawer)
+      if (S.drawer && wasOpen && !keepFocus) { var c = document.querySelector('#drawer [data-open-run]') || document.querySelector('#drawer button'); if (c) { c.focus(); } }
+    }).catch(pageFailed);
+  }
+  // SPEC28 5.3: Escape and "Close": the dialog closes and the focus goes back to "Previous runs"
+  function closeDrawer() {
+    if (!S.drawer && !document.getElementById('drawer')) { return; }
+    S.drawer = false; renderDrawer();
+    var ob = document.querySelector('[data-drawer="1"]'); if (ob) { ob.focus({preventScroll: true}); }
+  }
+  // SPEC28 4.7 (O11): delete one run, after a question on the page itself, no undo; never a run
+  // that waits or runs (the app refuses it as well). Asked in "Previous runs" (S.delAsk.where
+  // 'drawer') or under "Take it with you" on its result ('result')
+  function runName(id) {
+    var r = S.runs.filter(function (x) { return x.id === id; })[0] || (S.run && S.run.id === id ? S.run : null);
+    return r ? r.name || '' : '';
+  }
+  function delAskHtml(id) {
+    var a = S.delAsk;
+    if (!a || a.id !== id) { return ''; }
+    return '<div class="delask" role="group" aria-labelledby="delq-' + id + '"><p id="delq-' + id + '">Delete the run "' + esc(a.name) + '"? Its folder is removed from this computer. This cannot be undone.</p>' +
+      (a.error ? '<p class="err" role="alert">' + esc(a.error) + '</p>' : '') +
+      '<div class="askbtns"><button type="button" class="btn" data-del-keep="1">Keep it</button>' +
+      '<button type="button" class="btn danger" data-del-yes="' + id + '"' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? 'Deleting…' : 'Delete the run') + '</button></div></div>';
+  }
+  function paintDelAsk() {
+    if (!S.delAsk) { return; }
+    if (S.delAsk.where === 'drawer') { renderDrawer(); }
+    else { var slot = document.getElementById('delslot'); if (slot) { slot.innerHTML = delAskHtml(S.delAsk.id); } }
+  }
+  function askDelete(id, btn) {
+    S.delAsk = {id: id, name: runName(id), where: btn.closest('#drawer') ? 'drawer' : 'result', error: null, busy: false};
+    S.delDone = null;
+    if (S.delAsk.where === 'drawer') { renderDrawer(); } else {
+      var slot = document.getElementById('delslot'); if (slot) { slot.innerHTML = delAskHtml(id); }
+    }
+    var k = document.querySelector('.delask [data-del-keep]'); if (k) { k.focus({preventScroll: true}); k.closest('.delask').scrollIntoView({block: 'nearest'}); }
+  }
+  function keepRun() {
+    var a = S.delAsk; if (!a) { return; }
+    S.delAsk = null;
+    if (a.where === 'drawer') { renderDrawer(); } else { var slot = document.getElementById('delslot'); if (slot) { slot.innerHTML = ''; } }
+    var b = document.querySelector('[data-del-ask="' + a.id + '"]'); if (b) { b.focus({preventScroll: true}); }
+  }
+  function deleteRun(id, btn) {
+    var a = S.delAsk;
+    if (!a || a.id !== id || a.busy) { return; }
+    a.busy = true; a.error = null; paintDelAsk();
+    api('POST', '/api/runs/' + id + '/delete', {}).then(function (r) {
+      if (S.delAsk !== a) { return; }
+      a.busy = false;
+      if (r.status !== 200 && r.status !== 404) {
+        a.error = r.status === 0 ? 'The app does not answer, so the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted.';
+        paintDelAsk();
+        var y = document.querySelector('.delask [data-del-yes]'); if (y) { y.focus({preventScroll: true}); }
+        return;
+      }
+      // deleted now (200), or already (404: deleted in another window)
+      S.delAsk = null;
+      S.delDone = (r.status === 200 ? 'Deleted the run "' : 'The run "') + a.name + (r.status === 200 ? '".' : '" was already deleted.');
+      S.runs = S.runs.filter(function (x) { return x.id !== id; });
+      if (isNum(S.runsTotal) && S.runsTotal > 0) { S.runsTotal -= 1; }
+      if (S.active[id]) { delete S.active[id]; paintMark(); }
+      if (S.doneRun && S.doneRun.id === id) { clearDone(); }
+      var shown = S.view === 'run' && S.run && S.run.id === id;
+      if (a.where === 'result' || shown) { renderGone(true); }
+      if (S.drawer) {
+        renderDrawer(); refreshRuns(true);
+        var dn = document.getElementById('deldone'); if (dn) { dn.focus({preventScroll: true}); dn.scrollIntoView({block: 'nearest'}); }
+      }
+    }).catch(pageFailed);
   }
   // package 3 (finding 5): a starting point or worked example replaces answers only after asking
   // when the person gave any ("This replaces 3 answers you gave"); no question when none is lost
@@ -5598,7 +8299,7 @@ APP_JS = r''''use strict';
       if (!ok) { return; }
       setPreset(id); S.bannerSpot = S.view === 'input' && S.step === 'mill' ? 'mill' : null; render(); showLoaded();
       var s2 = document.getElementById('f-preset'); if (s2) { s2.focus({preventScroll: true}); }
-    });
+    }).catch(pageFailed);
   }
   // the "Loaded ..." notice where the person is looking: under the select, brought into view
   // when it is off the screen (finding 5, bug 11)
@@ -5620,13 +8321,13 @@ APP_JS = r''''use strict';
       goStep(stepIds()[0]);
       var bn = app.querySelector('.banner[role=status]');
       if (bn) { bn.setAttribute('tabindex', '-1'); bn.focus({preventScroll: true}); }
-    });
+    }).catch(pageFailed);
   }
   function newScreening(btn) {
     // finding 10: asked first when answers would be lost
     var n = givenCount('example');
     if (n) {
-      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } });
+      askFirst('Start a new screening? This clears ' + answersWord(n) + ' you gave.', 'Clear them', 'Keep my answers', btn).then(function (ok) { if (ok) { newScreeningNow(); } }).catch(pageFailed);
       return;
     }
     newScreeningNow();
@@ -5649,6 +8350,13 @@ APP_JS = r''''use strict';
   }
 
   document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
+  // SPEC28 5.4: the skip link (the first element of the page) puts the focus on the content; the
+  // address stays as it is (a "#app" in it would be one more history entry)
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.skip');
+    if (!a) { return; }
+    e.preventDefault(); app.focus();
+  });
   window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
@@ -5659,14 +8367,87 @@ APP_JS = r''''use strict';
     S.resizeT = setTimeout(function () { S.dwFix = null; if (S.view === 'input' || S.view === 'front') { render(); } else if (S.summary && S.run && S.run.status === 'done') { rerenderResult(); } }, 250);
   });
 
+  // ------------------------------------------------------------------ the installed program (SPEC28 package 7)
+  // 7.2: "Quit the app" (desktop mode only). With a run waiting or running it asks first; then
+  // POST /api/quit and the page says the app has stopped. A reply that never comes is taken as
+  // stopped too (the app may have gone before it answered).
+  var QUIT_ASK = 'A run is going. Quitting stops it; it will be listed as interrupted.';
+  function quitApp(btn) {
+    if (S.stopped || S.quitting) { return; }
+    S.quitting = true;
+    api('GET', '/api/runs').then(function (r) {
+      var going = Object.keys(S.active).length > 0 || (r.status === 200 && (r.data.runs || []).some(function (m) { return m.status === 'queued' || m.status === 'running'; }));
+      return going ? askFirst(QUIT_ASK, 'Quit the app', 'Keep it running', btn) : true;
+    }).then(function (ok) {
+      if (!ok) { S.quitting = false; return null; }
+      return api('POST', '/api/quit', {}).then(function (r) {
+        S.quitting = false;
+        if (r.status === 200 || r.status === 0) { renderStopped(r.status === 200 ? r.data.unfinished_runs : 0); }
+        else { alertBox((r.data.error || {}).text || 'The app could not be stopped.'); }
+      });
+    }).catch(function (err) { S.quitting = false; pageFailed(err); });
+  }
+  function renderStopped(unfinished) {
+    S.stopped = true;
+    stopPoll(); holdCheck();
+    if (watchT) { clearInterval(watchT); watchT = null; }
+    if (ALIVE.timer) { clearInterval(ALIVE.timer); ALIVE.timer = null; }
+    if (CONN.timer) { clearTimeout(CONN.timer); CONN.timer = null; }
+    CONN.down = false; CONN.then = {};
+    S.drawer = false; renderDrawer(); hideNote();
+    ['connbar', 'errbar'].forEach(function (id) { var n = document.getElementById(id); if (n) { n.remove(); } });
+    document.querySelectorAll('.topbar button, .topbar .runmark').forEach(function (n) { n.remove(); });
+    document.title = 'The app has stopped';
+    app.innerHTML = '<div class="wrap"><section class="card stopped" role="status"><h2 tabindex="-1" id="stopped-h">The app has stopped.</h2>' +
+      '<p>You can close this window.</p>' + (unfinished > 0 ? '<p class="small soft">The run that was going is listed as interrupted when you start the app again.</p>' : '') + '</section></div>';
+    var h = document.getElementById('stopped-h'); if (h) { h.focus({preventScroll: true}); }
+    window.scrollTo(0, 0);
+  }
+  // 7.8: "Open the runs folder", "Open the log folder": the app opens its own folder
+  function openFolder(which, btn) {
+    if (which !== 'runs' && which !== 'logs') { return; }
+    btn.disabled = true;
+    api('POST', '/api/open-folder', {which: which}).then(function (r) {
+      btn.disabled = false;
+      if (r.status === 200) { announce(which === 'runs' ? 'The runs folder was opened.' : 'The log folder was opened.'); }
+      else { alertBox((r.data.error || {}).text || 'The folder could not be opened.'); }
+    }).catch(pageFailed);
+  }
+  // 7.3: while this page is open it tells the app every 30 s (the app stops by itself after 15
+  // minutes without a page and without a run)
+  var ALIVE = {ms: 30000, timer: null};
+  function startAlive() {
+    if (ALIVE.timer) { return; }
+    ALIVE.timer = setInterval(function () { if (!S.stopped && !CONN.restarted) { api('POST', '/api/alive', {}).catch(pageFailed); } }, ALIVE.ms);
+  }
+  // 7.7: the version at the foot of every screen
+  function versionLine() {
+    var pkg = (M.engine || {}).package || '', d = M.desktop;
+    if (!d) { return pkg === 'source checkout' ? 'physicroll, source checkout' : 'physicroll ' + pkg; }
+    var b = d.build || {}, bits = [];
+    if (b.commit && b.commit !== 'unknown') { bits.push('build ' + String(b.commit).slice(0, 7)); }
+    if (b.build_date) { bits.push(String(b.build_date).slice(0, 10)); }
+    return 'Band Screening ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+  }
+
   // ------------------------------------------------------------------ start
   function topbar() {
     var bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
+      (M.desktop ? '<button type="button" class="btn quitbtn" data-quit="1">Quit the app</button>' : '') +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';
     document.body.insertBefore(bar, app);
+    var foot = document.createElement('footer');
+    foot.className = 'appfoot'; foot.textContent = versionLine();
+    document.body.insertBefore(foot, app.nextSibling);
+    if (M.desktop) { startAlive(); }
+    // SPEC28 4.1, 4.2: the connection bar (hidden while the app answers)
+    var conn = document.createElement('div');
+    conn.id = 'connbar'; conn.className = 'connbar'; conn.setAttribute('role', 'status'); conn.hidden = true;
+    document.body.insertBefore(conn, app);
+    paintConn();
     var note = document.createElement('div');
     note.id = 'donenote'; note.className = 'donenote'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
     note.addEventListener('click', function (e) { if (e.target.closest('[data-note-close]')) { hideNote(); var b = document.querySelector('[data-drawer="1"]'); if (b) { b.focus({preventScroll: true}); } } });
@@ -5705,12 +8486,12 @@ APP_JS = r''''use strict';
     ids.forEach(function (id) {
       var a = S.active[id];
       // the waiting view (and a what-if waiting on its result) ask for this run themselves
-      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy) { return; }
+      if ((S.view === 'run' && S.run && S.run.id === id && S.poll) || S.inlineRun === id || a.busy || CONN.down) { return; }
       a.busy = true;
       api('GET', '/api/runs/' + id).then(function (r) {
         if (S.active[id]) { S.active[id].busy = false; }
         if (r.status === 200) { watchUpdate(r.data.run); } else if (r.status === 404) { delete S.active[id]; paintMark(); }
-      });
+      }).catch(pageFailed);
     });
     paintMark();
   }
@@ -5728,13 +8509,14 @@ APP_JS = r''''use strict';
     if (!m) { return; }
     var list = Object.keys(S.active).map(function (k) { return S.active[k]; });
     var run = list.filter(function (a) { return a.status === 'running'; })[0], txt = '', cls = '';
-    if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
+    if (list.length && (CONN.down || CONN.restarted)) { txt = 'not answering'; cls = 'off'; }      // SPEC28 4.1
+    else if (run) { txt = 'running, ' + runSeconds(run.id) + ' s'; cls = 'on'; }
     else if (list.length) { txt = 'waiting'; cls = 'on'; }
     else if (S.doneRun) { txt = S.doneRun.ok ? 'done' : 'stopped'; cls = 'done'; }
     if (m.textContent !== txt) { m.textContent = txt; }
     m.className = 'runmark ' + cls; m.hidden = !txt;
     var e = document.getElementById('elapsed');
-    if (e && S.view === 'run' && S.run && S.active[S.run.id]) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
+    if (e && S.view === 'run' && S.run && S.active[S.run.id] && !CONN.down) { var sec = runSeconds(S.run.id) + ' s'; if (e.textContent !== sec) { e.textContent = sec; } }
   }
   function showNote() {
     var n = document.getElementById('donenote'), d = S.doneRun;
@@ -5757,9 +8539,10 @@ APP_JS = r''''use strict';
   // runs already going when the page opens (another tab, or before a reload)
   function watchInit() {
     api('GET', '/api/runs').then(function (r) {
+      if (r.status === 0) { whenBack('watch', watchInit); }
       if (r.status !== 200) { return; }
       (r.data.runs || []).forEach(function (m) { if (m.status === 'queued' || m.status === 'running') { watchUpdate(m); } });
-    });
+    }).catch(pageFailed);
   }
   // finding 10: after a reload the screen of the address, with the answers not yet run
   function restoreWords(info) {
@@ -5780,10 +8563,22 @@ APP_JS = r''''use strict';
         if (S.wayIn !== st.way) { S.wayIn = st.way; touch(); }
         scheduleCheck(); goStep(stepIds().indexOf(st.step) >= 0 ? st.step : stepIds()[0]);
       } else { renderFront(); }
-    });
+    }).catch(pageFailed);
     return true;
   }
-  api('GET', '/api/meta').then(function (r) {
+  // SPEC28 4.1: the questions read at start; while the app does not answer, the page says so
+  // and starts when it answers
+  function onMeta(fn) {
+    return api('GET', '/api/meta').then(function (r) {
+      if (r.status === 0) {
+        app.innerHTML = '<div class="wrap"><section class="card running" role="status"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div><h2>Starting</h2><p class="connline"><strong>' + CONN_LINE + '</strong></p></div></div></section></div>';
+        whenBack('start', function () { onMeta(fn); });
+        return;
+      }
+      fn(r);
+    }).catch(pageFailed);
+  }
+  onMeta(function (r) {
     if (r.status !== 200) { app.innerHTML = '<div class="wrap"><div class="card errorbox" role="alert"><p>' + esc((r.data.error || {}).text || 'The app could not start.') + '</p></div></div>'; return; }
     M = r.data;
     M.questions.forEach(function (q) { Q[q.id] = q; });
@@ -5792,6 +8587,8 @@ APP_JS = r''''use strict';
     setPreset('foil_mill');
     S.banner = null;
     watchInit();
+    var back = afterReload();                    // SPEC28 4.2: reopened after a restart of the app
+    if (back && back.drawer) { S.drawer = true; refreshRuns(); }
     if (startFromStore()) { return; }
     renderFront();
   });

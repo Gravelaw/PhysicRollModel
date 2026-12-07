@@ -282,7 +282,28 @@ FLAG_REGISTER = {
     'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL': ('L-SHAPE-27',),
     'SPRAY_ROWS_MODELLED': INFORMATIONAL,
     'OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON': ('L-FRIC-10', 'L-HEAT-16'),
+    # SPEC29 packages 18 and 19: block flags (written inside a result block, never into the
+    # top-level flag list) the app now translates; moved here from BLOCK_FLAG_REGISTER
+    'GAUGE_FLOOR_COVERED_WITH_MARK': ('L-THIN-01',),
+    'GAUGE_BELOW_FLOOR_REFUSED': ('L-THIN-01',),
+    'LAST_PASS_KIND_NEEDED_BELOW_8_UM': ('L-THIN-01',),
+    'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': ('L-THIN-03',),
+    'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': ('L-THIN-05',),
+    'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE': ('L-THIN-07',),
+    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS': ('L-MAT-04',),
+    'SPRAY_LAYOUT_ENTERED': INFORMATIONAL,
+    'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS': ('L-HEAT-19',),
+    'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE': ('L-COIL-09',),
+    'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES': ('L-COIL-09',),
+    'RADIAL_STACK_LAW_OTHER_GAUGE': ('L-COIL-09',),
 }
+
+# SPEC29 package 2 kept here the flags the engine writes inside a result block (the floor record
+# of ``thin_gauge``, the friction pair, the doubled-pass estimate and its rules, the spray
+# layout, the published stack law, an entered anneal) while the guided app did not translate
+# them. SPEC29 packages 18 and 19 gave each its words in ``band_plain.FLAGS`` and moved it into
+# ``FLAG_REGISTER`` above; a block flag the app does not translate yet goes here again.
+BLOCK_FLAG_REGISTER = {}
 
 # SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
 REGISTER_ID = re.compile(r'^\| (L-[A-Z]+(?:-[A-Z]+)?-\d{2}) \|', re.MULTILINE)
@@ -351,10 +372,21 @@ def render_discrepancies(result=None):
 
 def render_flag_index():
     from .band_plain import FLAGS
+    from .thin_gauge import (FLAGS as THIN_FLAGS, ONE_STRIP_FLAGS, THIN_PASS_FLAGS,
+                             DOUBLED_RULE_FLAGS)
+    from .spray_rows import LAYOUT_FLAGS
+    from .bite_tribology import ANNEAL_FLAGS
+    from .wound_roll import STACK_LAW_FLAGS
+    BLOCK_FLAGS = dict(THIN_FLAGS, **LAYOUT_FLAGS, **STACK_LAW_FLAGS, **THIN_PASS_FLAGS,
+                       **ONE_STRIP_FLAGS, **DOUBLED_RULE_FLAGS, **ANNEAL_FLAGS)
     L = ['| flag | what it says | register row |', '|---|---|---|']
-    for flag in sorted(FLAGS):
-        sentence = FLAGS[flag][0] if isinstance(FLAGS[flag], tuple) else FLAGS[flag]
-        ids = FLAG_REGISTER.get(flag)
+    for flag in sorted(set(FLAGS) | set(BLOCK_FLAG_REGISTER)):
+        if flag in FLAGS:
+            sentence = FLAGS[flag][0] if isinstance(FLAGS[flag], tuple) else FLAGS[flag]
+            ids = FLAG_REGISTER.get(flag)
+        else:
+            sentence = BLOCK_FLAGS[flag] + ' (engine sentence; not yet in the app)'
+            ids = BLOCK_FLAG_REGISTER[flag]
         where = ('not mapped' if ids is None else
                  INFORMATIONAL if ids == INFORMATIONAL else ', '.join(ids))
         L.append(f'| `{flag}` | {_cell(sentence)} | {where} |')

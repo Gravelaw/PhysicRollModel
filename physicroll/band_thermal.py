@@ -46,6 +46,62 @@ PREVIOUS_DEMO_SPRAY_HTC = 2000.0            # the battery demo's value before SP
 LINEARITY_TOLERANCE = 1e-3
 
 
+# ---------------------------------------------- published records beside the shares (SPEC29 p4)
+# L2 G-TH-05 [L2-YIN03 FT, text copy; the nozzle table damaged]: strip exit surface temperatures
+# across the width for three nozzle states on the pass of bite_tribology.
+# MEASURED_FOIL_PARTITION_RECORD. A reference record, shown in the guide (section 8); it is not
+# compared with width.local_state (that waits for the nozzle table, SPEC29 N.R7).
+CLOSED_ZONE_RECORD = {
+    'id': 'CLOSED_ZONE_RECORD',
+    'source': 'L2-YIN03', 'read_level': 'FT',
+    'read_note': 'text copy of the journal PDF; the nozzle table is damaged in the copy',
+    'same_pass_as': 'bite_tribology.MEASURED_FOIL_PARTITION_RECORD',
+    'pass': {'alloy': '3A21 (3003 type)', 'width_m': 1.010, 'entry_thickness_m': 85e-6,
+             'exit_thickness_m': 45e-6, 'speed_m_s': [5.0, 6.4]},
+    'measurement': ('strip exit surface temperature by infra-red at five points across the '
+                    '1010 mm width, three nozzle states, two coils each'),
+    'open_or_even_c': [[85.0, 87.0], [82.0, 83.0], [69.0, 70.0], [65.0, 67.0]],
+    'open_or_even_note': ('all zone nozzles open or evenly set: four coil levels, each flat '
+                          'within 2 K across the width (which coil and state each level belongs '
+                          'to is not given in the research note)'),
+    'closed_zone_c': [69.0, 71.0], 'beside_closed_zone_c': [61.0, 62.0],
+    'difference_k': [7.0, 10.0],
+    'reading': ('with the zone nozzles closed over one part of the width (state III) the strip '
+                'there leaves 7 to 10 K hotter than beside it, at 85 → 45 µm and 5 to 6 m/s'),
+    'lacks': ('which nozzles or rows were closed or open in each state (the table is damaged; '
+              'SPEC29 N.R7)', 'the five temperatures point by point',
+              'the roll surface temperature', 'the flatness or gauge that went with it'),
+    'use': ('reference only; not compared with width.local_state until the nozzle table is '
+            're-read (SPEC29 N.R7)')}
+
+
+def published_share_record():
+    """The ``published_record`` of a measured-share row of ``width.thermal_sensitivity``
+    (SPEC29 package 4): where the measured high and low come from, read in full since. The
+    row's own basis words are kept as they were (changing them is not additive)."""
+    from .bite_tribology import MEASURED_FOIL_PARTITION_RECORD as rec
+    p = rec['pass']
+    return {'record': 'bite_tribology.MEASURED_FOIL_PARTITION_RECORD',
+            'source': f"{rec['source']} {rec['read_level']}",
+            'same_source_as': sorted(rec['same_source_as']),
+            'strip_shares': list(rec['strip_shares']),
+            'pass': (f"{p['alloy']}, {p['width_m'] * 1e3:.0f} mm, "
+                     f"{p['entry_thickness_m'] * 1e6:.0f} → {p['exit_thickness_m'] * 1e6:.0f} µm, "
+                     f"{p['speed_m_s'][0]:.1f} to {p['speed_m_s'][1]:.1f} m/s, "
+                     f"{p['force_n'][0] / 1e3:.0f} to {p['force_n'][1] / 1e3:.0f} kN (kN "
+                     'inferred; the table header reads MN)'),
+            'reading': rec['reading'],
+            'note': ('the basis words of this row ("abstract only") are kept as they were; the '
+                     'full text has since been read (L-HEAT-02)')}
+
+
+def _with_record(row, basis):
+    """Add ``published_record`` to a measured-share row (SPEC29 package 4, added key)."""
+    if isinstance(basis, str) and basis.startswith('measured '):
+        row['published_record'] = published_share_record()
+    return row
+
+
 def share_to_fraction(share):
     """Strip share of the bite heat -> roll heat fraction per work roll, as the engine uses it:
     (1 - strip share) / 2 (two work rolls share the rest equally)."""
@@ -437,12 +493,12 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                 else:
                     ev_k = (None if ev_direct.get(k) is None
                             else _event_rows(ev_direct[k], 1.0))
-            row = {'strip_heat_share': share, 'share_basis': swhy,
+            row = _with_record({'strip_heat_share': share, 'share_basis': swhy,
                    'roll_heat_fraction_per_roll': share_to_fraction(share),
                    'spray_htc_w_m2k': htc, 'spray_basis': hwhy,
                    'thermal_crown_m': crown_k,
                    'largest_deviation_in_strip_m': largest_k,
-                   'events': ev_k}
+                   'events': ev_k}, swhy)
             if s_row is None:
                 row.update(status='NO_STEADY_STRIPE_ABOVE_THRESHOLD', stripe_peak_m=None,
                            stripe_threshold_m=bw.STRIPE_THRESHOLD_M,
@@ -519,8 +575,9 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
         'case_strip_heat_share': case_share, 'case_roll_heat_fraction_per_roll': case_frac,
         'case_spray_htc_w_m2k': case_htc,
         'share_conversion': 'roll heat fraction per work roll = (1 - strip share) / 2',
-        'shares': [{'strip_heat_share': s, 'roll_heat_fraction_per_roll': share_to_fraction(s),
-                    'basis': b} for s, b in shares],
+        'shares': [_with_record({'strip_heat_share': s,
+                                 'roll_heat_fraction_per_roll': share_to_fraction(s),
+                                 'basis': b}, b) for s, b in shares],
         'spray_coefficients': htc_info, 'rows': rows,
         'combinations_changing_a_state': changed,
         'steady_build_up': build,
@@ -951,6 +1008,106 @@ def spray_basis(w, prod):
     return out
 
 
+# ------------------------------------------- plausibility of the spray coefficient (SPEC29 p17)
+# Research step N.R2 (literature-reread-steps.md section 4; SPEC29 A1): the band 1 to 4.7 kW/m2K
+# is arithmetic on water flat jets on a rotating roll [SN4 FT, Table 3: the AVERAGE OVER 900 mm OF
+# ROLL SURFACE around one header] divided by the water-to-oil ratio 3 to 6 [SN16 FT; L2-YAM60 FT
+# supports it]: a mean over about 0.9 m of roll surface per header, NOT a value on the wetted
+# patch. On the directly sprayed patch published oil values are 4 to 14 kW/m2K [SN16 FT by
+# figure; L2-YAM60 FT by its correlation]. An entered coefficient is compared only after its basis
+# is stated, with each band only on a basis that band uses; nothing is marked "above" on a basis
+# the sources do not use. A reference: it changes no verdict, number or score, and it does not
+# replace a calibration on the mill.
+SPRAY_PLAUSIBILITY_BAND = (1000.0, 4700.0)   # W/m2K, mean over about 0.9 m of roll surface per header [derived from SN4 FT, SN16 FT, L2-YAM60 FT; SPEC29 N.R2]
+SPRAY_PATCH_BAND = (4000.0, 14000.0)         # W/m2K, on the directly sprayed patch [SN16 FT by figure; L2-YAM60 FT by correlation; SPEC29 N.R2]
+SPRAY_BAND_AVERAGING_LENGTH_M = 0.9          # the averaging length of SN4's Table 3 (+200 to -700 mm)
+SPRAY_BAND_LENGTH_TOLERANCE = 0.2            # [D, SPEC29: analyst choice] a roll circumference within 20 % of 0.9 m is taken as the band's averaging basis
+SPRAY_BAND_SOURCES = ('SN4 FT (water flat jets on a rotating roll, Table 3, the average over 900 '
+                      'mm of roll surface); SN16 FT (oil 3 to 6 times below water on a sprayed '
+                      'plate); L2-YAM60 FT (kerosene 3.4 to 3.7 times below water by its '
+                      'correlations); arithmetic [derived], SPEC29 N.R2')
+SPRAY_PATCH_SOURCES = ('SN16 FT (a low-viscosity aluminium rolling oil on a plate under a full '
+                       'cone, about 4 to 10 kW/m2K, read by eye from its figures); L2-YAM60 FT '
+                       '(a kerosene jet, 4 to 14 kW/m2K from its printed correlations at 11 to '
+                       '71 l/m2s) [SPEC29 N.R2]')
+SPRAY_BAND_INSIDE = 'INSIDE_REFERENCE_BAND'
+SPRAY_BAND_BELOW = 'BELOW_REFERENCE_BAND'
+SPRAY_BAND_ABOVE = 'ABOVE_REFERENCE_BAND'
+SPRAY_BAND_OTHER_LENGTH = 'NOT_COMPARED_OTHER_AVERAGING_LENGTH'
+SPRAY_BAND_NEEDS_ARC = 'NOT_COMPARED_NEEDS_THE_WETTED_ARC'
+SPRAY_BAND_WORDS = {SPRAY_BAND_INSIDE: 'inside the reference band',
+                    SPRAY_BAND_BELOW: 'below the reference band',
+                    SPRAY_BAND_ABOVE: 'above the reference band',
+                    SPRAY_BAND_OTHER_LENGTH: 'not compared: averaged over another length',
+                    SPRAY_BAND_NEEDS_ARC: 'not compared: needs the wetted arc'}
+SPRAY_BAND_NOT_CALIBRATION = ('A reference band, not a check of your mill: it does not replace a '
+                              'calibration of the coefficient on the mill (band_thermal.'
+                              'calibrate_spray_coefficient).')
+SPRAY_ARC_CAVEAT = ('the comparison through the wetted arc holds only if the arc entered is the '
+                    'roll surface the spray and its run-off cover, not the impact line')
+
+
+def _band_position(v, band):
+    lo, hi = band
+    return (SPRAY_BAND_BELOW if v < lo else SPRAY_BAND_ABOVE if v > hi else SPRAY_BAND_INSIDE)
+
+
+def spray_plausibility(w, work_roll_radius_m):
+    """``plausibility_band`` of the spray-coefficient finding (SPEC29 package 17, A1): the basis
+    of the entered coefficient stated first (a mean around the work roll, one header), then two
+    reference bands, each compared only on its own basis: the mean over about 0.9 m of roll
+    surface per header (1 to 4.7 kW/m2K) with the entered coefficient when the roll's
+    circumference is within 20 % of 0.9 m; the directly sprayed patch (4 to 14 kW/m2K) with the
+    footprint-equivalent coefficient when a wetted arc is entered. Reference only."""
+    h = w['spray_header']
+    v = h['spray_mean_htc_w_m2k']
+    circ = 2 * math.pi * work_roll_radius_m
+    ok_len = abs(circ / SPRAY_BAND_AVERAGING_LENGTH_M - 1) <= SPRAY_BAND_LENGTH_TOLERANCE + 1e-12
+    kw = lambda x: f'{x * 1e-3:.3g} kW/m²K'
+    lo, hi = SPRAY_PLAUSIBILITY_BAND
+    mean = {'id': 'mean_over_roll_surface_per_header', 'range_w_m2k': [lo, hi],
+            'basis': 'a mean over about 0.9 m of roll surface per header',
+            'sources': SPRAY_BAND_SOURCES, 'compared_value': 'entered coefficient',
+            'value_w_m2k': v, 'roll_circumference_m': circ}
+    if ok_len:
+        st = _band_position(v, SPRAY_PLAUSIBILITY_BAND)
+        mean.update(position=st, sentence=(
+            f'Your coefficient {kw(v)}, a mean around a roll of {circ:.2f} m circumference '
+            f'(within 20 % of the band\'s 0.9 m), against {kw(lo)} to {kw(hi)} as a mean over '
+            f'about 0.9 m of roll surface per header: {SPRAY_BAND_WORDS[st]}.'))
+    else:
+        mean.update(position=SPRAY_BAND_OTHER_LENGTH, sentence=(
+            f'The band {kw(lo)} to {kw(hi)} is a mean over about 0.9 m of roll surface per '
+            f'header; your coefficient {kw(v)} is a mean around a roll of {circ:.2f} m '
+            'circumference, another averaging length, so the two are not compared.'))
+    plo, phi = SPRAY_PATCH_BAND
+    patch = {'id': 'directly_sprayed_patch', 'range_w_m2k': [plo, phi],
+             'basis': 'on the directly sprayed patch (the impact area)',
+             'sources': SPRAY_PATCH_SOURCES,
+             'compared_value': 'footprint-equivalent coefficient inside the wetted arc'}
+    arc = w.get('spray_wetted_arc_rad')
+    if arc is None:
+        patch.update(position=SPRAY_BAND_NEEDS_ARC, value_w_m2k=None, sentence=(
+            f'On the directly sprayed patch published oil values are {kw(plo)} to {kw(phi)}; '
+            'your coefficient is an average around the roll and compares with them only '
+            'through the wetted arc (width_model.spray_wetted_arc_rad), which is not entered.'))
+    else:
+        fp = footprint_equivalent_htc(v, h['background_htc_w_m2k'], arc)
+        st = _band_position(fp, SPRAY_PATCH_BAND)
+        patch.update(position=st, value_w_m2k=fp, spray_wetted_arc_rad=arc, sentence=(
+            f'With the wetted arc of {math.degrees(arc):.3g} degrees your coefficient '
+            f'corresponds to {kw(fp)} inside the arc, against {kw(plo)} to {kw(phi)} published '
+            f'for oil on the directly sprayed patch: {SPRAY_BAND_WORDS[st]}; '
+            f'{SPRAY_ARC_CAVEAT}.'))
+    basis = ('Your coefficient is a mean around the work roll under one header (the model\'s '
+             'definition); each band below is compared only on its own basis.')
+    return {'entered_basis': SPRAY_VALUE_BASIS, 'entered_basis_sentence': basis,
+            'bands': [mean, patch], 'not_a_calibration': SPRAY_BAND_NOT_CALIBRATION,
+            'reference_only': True,
+            'sentence': ' '.join([basis, mean['sentence'], patch['sentence'],
+                                  SPRAY_BAND_NOT_CALIBRATION])}
+
+
 # --------------------------------------------------------------------------- SPEC17 A10
 FIRE_FLAG_STRIP = 'STRIP_EXIT_TEMPERATURE_AT_OR_ABOVE_OIL_FLASH_POINT'
 FIRE_FLAG_OIL = 'OIL_TEMPERATURE_AT_OR_ABOVE_OIL_FLASH_POINT'
@@ -1079,6 +1236,8 @@ def thermal_check(result, case):
             # simulated on an aluminium cold mill [PT-T18]: not foil-only, no sheet caveat
             f = bp.check_thermal(prod, spray_htc_w_m2k=htc)[0]
             f.update(spray_basis(w, prod))
+            # SPEC29 package 17 (added key): two reference bands, each on its own basis
+            f['plausibility_band'] = spray_plausibility(w, case['pass']['work_roll_radius_m'])
             spray_flag = True
             inputs.append(f)
         t_c = _k_to_c(w.get('coolant_temperature_k'))
@@ -1110,13 +1269,26 @@ def thermal_check(result, case):
     cov = (result.get('screens') or {}).get('spray_coverage') if isinstance(
         result.get('screens'), dict) else None
     ov = cov.get('overlap_fraction') if isinstance(cov, dict) else None
+    overlaps = [(ov, None)]
     # SPEC23 package 9: with spray rows the header-level overlap describes no row of the case
-    if ov is None and w is not None and w.get('spray_rows') is None:
+    if w is not None and w.get('spray_rows') is None:
         h = w['spray_header']
         from .band_width import _header      # SPEC22: the one footprint-width property
-        wf = _header(w).effective_footprint_width_m
-        ov = (wf - h['nozzle_pitch_m']) / wf if wf > 0 else None
-    if ov is not None:
+        hdr = _header(w)
+        if hdr.layout is not None:      # SPEC29 package 9: one row per block, the block named
+            # also when the spray screen gives an overlap: that one is the smallest over the
+            # nozzles and would hide a block above the published maximum
+            from .band_width import _block_pairs
+            overlaps = [((b['footprint_width_m'] - b['spacing_m']) / b['footprint_width_m'],
+                         b['block']) for b in _block_pairs(hdr)]
+        elif ov is not None:
+            pass
+        else:
+            wf = hdr.effective_footprint_width_m
+            overlaps = [((wf - h['nozzle_pitch_m']) / wf if wf > 0 else None, None)]
+    for ov, block in overlaps:
+        if ov is None:
+            continue
         o_rng, o_max = bp.SPRAY_OVERLAP.values[0], bp.SPRAY_OVERLAP.values[1]
         v = ('ABOVE_PUBLISHED_LIMIT' if ov > o_max.high + 1e-12 else
              'BELOW_PUBLISHED_RANGE' if ov < o_rng.low - 1e-12 else
@@ -1130,7 +1302,9 @@ def thermal_check(result, case):
                       'PT-T22; SN7; SN13]; the spray screen itself has no overlap threshold (it '
                       'only flags gaps between fans)'),
             'sources': list(bp.SPRAY_OVERLAP.sources),
-            'read_status': bp.SPRAY_OVERLAP.effective_read_status(), 'note': ''})
+            'read_status': bp.SPRAY_OVERLAP.effective_read_status(), 'note': '',
+            # SPEC29 package 9: the block of a header of mixed spacing (key only then)
+            **({'block': block} if block is not None else {})})
     # ---- outputs: strip exit temperature per pass (reused from thermal_sensitivity.per_pass)
     pc = result.get('product_check') if isinstance(result.get('product_check'), dict) else {}
     # final passes by row index (0 = the case pass, i >= 1 = schedule row i-1), never by
@@ -1142,9 +1316,18 @@ def thermal_check(result, case):
     heat = (result.get('process') or {}).get('heating') if isinstance(
         result.get('process'), dict) else None
     merged = {}
+    # SPEC29 package 11 (ruling B): a pass whose roll gap is a not-credible thin fallback is
+    # read as a pass without a pass-heating result, with the reason (shown, not used)
+    not_used = {x['label']: x['reason'] for x in ((result.get('foil_regime') or {}).get(
+        'thin_fallback_not_used') or []) if isinstance(result.get('foil_regime'), dict)}
+
+    def _nu(h, label):
+        if isinstance(h, dict) and label in not_used and not h.get('rejected'):
+            return dict(h, rejected=not_used[label])
+        return h
     if isinstance(heat, dict) and 'operating' in heat:
-        sched = list(heat.get('schedule') or [])
-        op = heat['operating']
+        sched = [_nu(x, x.get('label')) for x in heat.get('schedule') or []]
+        op = _nu(heat['operating'], 'case pass')
         # review of ad3f3dc: "the schedule lists the case pass" is the engine's pass identity
         # (band_width.is_case_pass on the case's schedule rows, by position), never exit gauge
         # and speed: a different pass at the same exit gauge and speed keeps the operating

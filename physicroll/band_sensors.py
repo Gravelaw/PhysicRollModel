@@ -2,9 +2,14 @@
 
 Status: ``SCREENING_RESULT_NOT_PLANT_VALIDATED``. Integration layer in the style of
 ``band_thermal.py``: it reads the case and finished result sections and never changes them;
-no hypothesis reads it (evidence-neutral). It builds the MEASUREMENT operator only. There is no
-flatness controller (actuator fitting, valve logic; gap G5, Phase 2): the tool does not predict
-what a control would have done with these readings.
+no hypothesis reads it (evidence-neutral). It builds the MEASUREMENT operator only and holds no
+flatness controller: this section does not predict what a control would have done with these
+readings. A spray-zone loop with the tool's own control law exists as a separate opt-in section
+(``flatness_control.py``, ``band_width.flatness_control_section``, ``width.flatness_control``;
+gap G5, SPEC19 packages 3 and 4); see ``NO_CONTROLLER``. The module also validates and reads the
+thickness gauge (``thickness_gauge_section``: what a gauge with a spot and a time constant keeps
+of each mark pitch; since SPEC29 package 15 the gauge's own noise, ``noise_m``, which only the
+set-up check reads) and the pass records (``validate_pass_records``).
 
 Zone geometry. ``edge_zone_count_per_side`` zones of ``edge_zone_width_m`` at each end, the
 rest ``zone_width_m``; edges ``e_0 = centre - sum(widths)/2``, ``e_{j+1} = e_j + w_j``. Zone
@@ -33,7 +38,7 @@ on rotors; spreading to neighbours; a band narrower than a zone is diluted; a ti
 loose pocket in one zone are missed. The vendor accuracy figure (0.5 I-units typical, SS-S29 VP)
 is never used as a default threshold.
 
-NOT modelled: roll wrap, measurement noise, calibration, temperature compensation, dynamics and
+NOT modelled for the shapemeter: roll wrap, measurement noise, calibration, temperature compensation, dynamics and
 filters, the evolution of the stress between bite and shapemeter [SS-S22 EX], the stress relief
 of a buckled band, any vendor edge rule, any controller.
 """
@@ -229,6 +234,10 @@ def validate_pass_records(records):
 
 GAUGE_REQUIRED = ('spot_length_m', 'time_constant_s', 'provenance')
 GAUGE_DEFAULTS = {'sample_interval_s': None, 'position_m': None, 'spot_width_m': None}
+# SPEC29 package 15: the gauge's own noise (two sigma, metres), optional and written to the
+# validated case only when entered; read only by the set-up check's measurement_noise
+GAUGE_OPTIONAL_ENTERED = ('noise_m',)
+GAUGE_NOISE_MAX_M = 1e-5
 
 
 def _rng(where, value, lo, hi, lo_open, text, allow_none=False):
@@ -242,7 +251,8 @@ def _rng(where, value, lo, hi, lo_open, text, allow_none=False):
 
 
 def validate_thickness_gauge(g):
-    bp.keys('measurement.thickness_gauge', g, GAUGE_REQUIRED, tuple(GAUGE_DEFAULTS))
+    bp.keys('measurement.thickness_gauge', g, GAUGE_REQUIRED,
+            tuple(GAUGE_DEFAULTS) + GAUGE_OPTIONAL_ENTERED)
     out = {'spot_length_m': _rng('spot_length_m', g['spot_length_m'], 0, 1, True, 'in (0, 1] m'),
            'time_constant_s': _rng('time_constant_s', g['time_constant_s'], 0, 10, False,
                                    'in [0, 10] s'),
@@ -257,6 +267,9 @@ def validate_thickness_gauge(g):
     if not isinstance(pv, str) or not pv.strip():
         raise ValueError('measurement.thickness_gauge.provenance must be a nonempty string')
     out['provenance'] = pv
+    if g.get('noise_m') is not None:      # SPEC29 package 15: kept only when entered (R3)
+        out['noise_m'] = _rng('noise_m', g['noise_m'], 0, GAUGE_NOISE_MAX_M, True,
+                              f'in (0, {GAUGE_NOISE_MAX_M:g}] m (two sigma) or null', True)
     return out
 
 
@@ -748,6 +761,9 @@ def nozzle_map(case, edges, zone_width_m):
             'zones_without_nozzle': [j for j, c in enumerate(counts) if c == 0],
             'nozzles_outside_the_zones': outside,
             'nozzle_pitch_m': lay['nozzle_pitch_m'],
+            # SPEC29 package 9: the nozzles are at their real positions; the pitch above is
+            # then the mean spacing (key only with a layout)
+            **({'nozzle_layout': lay['layout_words']} if 'layout_words' in lay else {}),
             'cooling_zone_pitch_m': pitch,
             'cooling_zone_pitch_to_zone_width': None if pitch is None else pitch / zone_width_m,
             'statement': NOZZLE_MAP_STATEMENT}, lay

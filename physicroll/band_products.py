@@ -12,7 +12,8 @@ household foil, heat-exchanger / litho / other strip). Source ids are prefixed s
 across the reports: ``BF-`` battery, ``PK-`` packaging, ``HX-`` heat exchanger and litho. The two
 product-requirements reports add ``PQF-`` (foil families) and ``PQS-`` (strip families), and
 cite ``P4-`` sources of the Phase 4 literature report; the gap report on heat, material and
-dynamics adds ``TM-LC18``. Their tags map FT -> full_text, EX -> excerpt, AB ->
+dynamics adds ``TM-LC18``; the two thin-foil notes add ``LG-`` and ``TF-`` (SPEC29 package 8:
+the two vendor-level products and the battery entry's one-side-bright note). Their tags map FT -> full_text, EX -> excerpt, AB ->
 abstract_or_snippet, VP -> vendor_or_trade_page, CIT -> abstract_or_snippet (seen only as a
 citation); a source printed with two tags takes the weaker. Each
 source carries the report's own read tag (``report_tag``) mapped onto one ``read_status``:
@@ -116,7 +117,7 @@ EVIDENCE_RATINGS = ('strong', 'medium', 'weak', 'vendor_level', 'not_rated')
 GRADES = ('standard', 'high_strength')
 BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
-SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-')
+SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-')
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -1795,6 +1796,42 @@ _SOURCE_LIST = (
        '428525796500748dea/Improvement_Thickness_Tolerances_3BDD017154EN_final.pdf', _VP,
        'VP; EX', 'two tags printed (VP in C-iii; EX in C-iv and its table): recorded at the '
        'weaker'),
+    # ---- SPEC29 package 8: the two thin-foil notes (LG- thin-foil-lowest-gauge.md, TF-
+    # thin-foil-4-to-8-micron.md); each tag as the note prints it, never upgraded
+    _S('LG-GB22642', 'GB/T 22642-2008, Aluminium foil for electronic and power capacitors (in '
+       'Chinese)', 'https://www.guifanku.com/935182.html', _EX, 'EX',
+       'scope and Tables 1 to 7, tables partly garbled in the copy read'),
+    _S('LG-CHAL', '"0.0045mm ultra-thin aluminum foil", a vendor page',
+       'https://www.chalcoaluminum.com/knowledge/ultra-thin-aluminum-foil-2505-lx/', _VP, 'VP'),
+    _S('LG-TMR', '"Aluminium foil for capacitor", a vendor page with a specification table',
+       'https://www.tmraluminum.com/market/aluminium-foil-for-capacitor/', _VP, 'VP'),
+    _S('LG-CNMN21', '"New progress in aluminium foil for lithium-ion batteries (3)" (2021-11-04), '
+       'a non-ferrous metals daily (in Chinese)', 'https://www.cnmn.com.cn/ShowNews1.aspx?id=431394',
+       _VP, 'VP', 'long extract'),
+    _S('LG-CN45B', 'CN application 202510876590 (published 2025-10-17), Production method of '
+       'ultra-thin 4.5 µm battery aluminium foil and use in a composite current collector',
+       'https://www.xjishu.com/zhuanli/23/202510876590.html', _EX, 'EX',
+       'long: background, the technical scheme with all five passes, effects'),
+    _S('LG-CN6L', 'CN 118045862 A (published 2024-05-17), Aluminium foil preparation method based '
+       'on six-layer rolling', 'https://exa.ai/library/legal/patent/6hpwb33fd12', _AB, 'AB'),
+    _S('LG-CBEA24', 'Report of a talk on battery foil market and technology (2024-11-19), a '
+       'battery industry site (in Chinese)', 'http://www.cbea.com/cbis2404/202411/817779.html',
+       _VP, 'VP'),
+    _S('TF-AMC', '"Capacitor and electronic foil", a producer\'s product sheet (2017 copy on a '
+       'distributor site)', 'https://www.daco.fi/wp-content/uploads/2017/07/INT-APKRE_PB_'
+       'CAPACITOR_ELECTRONIC_FOIL-lowres.pdf', _VP, 'VP', 'the sheet as returned'),
+    _S('TF-ASE', '"Aseptic packaging", a producer page (6 and 6.3 µm)',
+       'http://chinalcofoil.com/product/Aseptic-Packaging.html', _VP, 'VP'),
+    _S('TF-EP340', 'EP 3409462 B1, Laminated packaging material, packaging containers '
+       'manufactured therefrom', 'https://patents.google.com/patent/EP3409462B1/en', _EX, 'EX',
+       'background, paragraphs 0085 to 0088, 0124'),
+    _S('TF-STD25', '"8 µm double-side bright battery foil reaches volume production" '
+       '(2025-02-24), a national science daily, on a government portal (in Chinese)',
+       'https://www.ncsti.gov.cn/kjdt/kjrd/qtrd_kjrd/202502/t20250224_196577.html', _VP, 'VP',
+       'news; read in full'),
+    _S('TF-CBEA23', 'Report of a talk on the state and trend of battery foil production '
+       '(2023-11-30; in Chinese), a battery industry site',
+       'http://www.cbea.com/cbis2307/202311/612789.html', _VP, 'VP', 'long extract'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -2000,7 +2037,8 @@ STD_B479 = _i('ASTM B479-19', 'Annealed foil, ≥98 % Al, 6.4 µm to <150 µm; a
               'by B926 with no numeric limit (≥50 µm "virtually free").', 'PK-S12')
 STD_GBT3198 = _i('GB/T 3198-2020', 'Local thickness ±6 % (ordinary) or ±5 % (high precision) at '
                  '≤9 µm, ±5 % or ±4 % above; lot average ±5 / 4 / 3 %; pinhole limits per grade '
-                 '(third-party transcription).', 'PK-S14')
+                 '(Table 8 read as an extract of the standard from 4.0 to 20 µm, 4.0 to below '
+                 '6.0 µm by agreement; above 20 µm a third-party transcription).', 'PK-S14')
 STD_GBT22638 = _i('GB/T 22638', 'Test methods: .1 thickness, .2 pinholes, .3 stickiness, .4 '
                   'wetting tension, .5 wettability, .6 DC resistance, .7 heat-seal strength.',
                   'PK-S14')
@@ -3167,6 +3205,10 @@ BATTERY_COLLECTOR = Product(
         _s('The GB/T 33143 property table was partly garbled in the report\'s read; the '
            'minima are quoted as "about".', 'BF-S2'),
         CORRECTIONS[0],
+        # SPEC29 package 8: the one-side-bright (doubled) gauges of the thin-foil notes
+        _s('One-side-bright (doubled) collector foil: 6 µm [TF-CBEA23 VP]; 4.5 µm hard for a '
+           'laminated composite collector [LG-CN45B EX]; 4.0 µm from a six-sheet pack '
+           '[LG-CN6L AB].', 'TF-CBEA23 LG-CN45B LG-CN6L', topic='one_side_bright'),
     ),
     evidence=(_s('Gauge-by-gauge alloy and temper: see the battery grade table (minima strong; '
                  'usual choice medium to strong by band, vendor-level at >15–20 µm, weak above '
@@ -3655,6 +3697,88 @@ CIGARETTE = Product(
     standards=FOIL_STANDARDS,
     key_requirement=_s('Rm 45–95 MPa (1xxx), 50–105 MPa (8011); pinholes ≤500 per m².',
                        _ROW_CIG),
+)
+
+# ---- SPEC29 package 8: two vendor-level products from the two thin-foil notes (LG Part 1.1 and
+# 1.2; TF Part 1.2 and 1.4). Each value carries its source and read tag as the notes print them;
+# a number the notes mark as a reference (pinhole counts at 4 to 5 µm, section N of SPEC29) is a
+# statement here, never a limit. Appended at the end of the catalogue so that every earlier
+# product keeps its index.
+_ROW_PCAP = 'LG-GB22642'
+PLAIN_CAPACITOR = Product(
+    id='plain_capacitor_foil', name='Plain capacitor foil (film, paper and power capacitors)',
+    family='battery_electronics',
+    final_gauge_m=_r(4.5, 9.0, 'um', _ROW_PCAP, 'per sheet; GB/T 22642-2008, its tables partly '
+                     'garbled in the copy read'),
+    common_gauges=(_s('4.5 to 9.0 µm per sheet (GB/T 22642-2008; tables partly garbled in the '
+                      'copy read).', _ROW_PCAP),),
+    alloys=_items(('1235', '1145', '1070A'), 'Capacitor-foil alloy (GB/T 22642-2008).',
+                  _ROW_PCAP),
+    tempers=(_i('O', 'Temper of GB/T 22642-2008.', _ROW_PCAP),
+             _i('H18', 'Temper of GB/T 22642-2008; its strength is not entered (not legible in '
+                'the copy read).', _ROW_PCAP)),
+    rolled_mode='doubled',
+    mode_note=_s('Doubled: rolled one side bright [LG-TMR VP]; bright on the outside of the reel '
+                 'and matt on the inside [TF-AMC VP].', 'LG-TMR TF-AMC'),
+    thickness_tolerance=(_s('±6 % at 5 µm and below (GB/T 22642-2008).', _ROW_PCAP,
+                            _tol(6, '%', _ROW_PCAP, 'at 5 µm and below; tables partly garbled '
+                                 'in the copy read')),),
+    pinholes=(_s('Thousands per m² published, by agreement: a statement, no limit.',
+                 'LG-CNMN21 LG-CN45B'),),
+    other_requirements=(
+        _s('Elongation at 4.5 to 6 µm by agreement, "usually not less than 0.5 %" '
+           '(GB/T 22642-2008).', _ROW_PCAP),
+        _s('Width up to 1050 mm in the standard [LG-GB22642 EX]; 1000 to 1350 mm on vendor '
+           'pages [LG-CHAL VP].', 'LG-GB22642 LG-CHAL',
+           _max(1050, 'mm', 'LG-GB22642', 'width, GB/T 22642-2008'),
+           _r(1000, 1350, 'mm', 'LG-CHAL', 'width at 4.5 µm, vendor pages')),
+    ),
+    named_defects=FOIL_DEFECTS,
+    standards=(_i('GB/T 22642-2008', 'Aluminium foil for electronic and power capacitors: 4.5 '
+                  'to 9.0 µm; read as an extract, its tables partly garbled.', _ROW_PCAP),),
+    key_requirement=_s('4.5 to 9.0 µm per sheet; ±6 % at 5 µm and below; elongation and '
+                       'pinholes by agreement.', 'LG-GB22642 LG-CNMN21 LG-CN45B'),
+    caveats=(
+        _s('A different product from the etched electrolytic anode and cathode foils of this '
+           'catalogue: plain, unetched foil wound with film or paper.', 'TF-AMC'),
+        _s('The H18 strength of GB/T 22642-2008 is not entered: it is not legible in the copy '
+           'read.', _ROW_PCAP),
+    ),
+    evidence=(_s('Vendor-level entry: one product standard read as a partly garbled extract, '
+                 'vendor and producer pages, one patent.',
+                 'LG-GB22642 LG-CHAL LG-TMR TF-AMC LG-CNMN21 LG-CN45B', topic='vendor_level'),),
+)
+
+_ROW_ASEPTIC = 'TF-ASE'
+ASEPTIC_CARTON = Product(
+    id='aseptic_carton_foil', name='Aseptic carton foil (liquid food cartons)',
+    family='packaging_household',
+    final_gauge_m=_r(6, 6.3, 'um', _ROW_ASEPTIC, 'regular gauges 6 and 6.3 µm, one producer'),
+    common_gauges=(
+        _s('6 and 6.3 µm (one producer).', _ROW_ASEPTIC),
+        _s('"From 5 to 9 µm" in a patent, which calls 6.3 µm the conventional gauge.',
+           'TF-EP340', _r(5, 9, 'um', 'TF-EP340', 'the patent\'s span')),
+    ),
+    alloys=_items(('1235', '8079'), 'Aseptic-carton alloy.', _ROW_ASEPTIC),
+    tempers=(_i('O', 'Soft temper.', _ROW_ASEPTIC),),
+    strength=(_st(('1235', '8079'), 'O', '6 and 6.3 µm, one producer', _ROW_ASEPTIC,
+                  rm=('min', 75), a=('min', 1.5)),),
+    rolled_mode='doubled',
+    mode_note=_s('Doubled [derived from the gauge; the producer page and the patent do not say].',
+                 'TF-ASE TF-EP340'),
+    pinholes=(_s('At most 300 per m² at 6 µm and 150 per m² at 6.3 µm (one producer).',
+                 _ROW_ASEPTIC, _max(300, 'per_m2', _ROW_ASEPTIC, 'at 6 µm'),
+                 _max(150, 'per_m2', _ROW_ASEPTIC, 'at 6.3 µm')),),
+    other_requirements=(_s('Width 900 to 1500 mm (one producer).', _ROW_ASEPTIC,
+                           _r(900, 1500, 'mm', _ROW_ASEPTIC, 'width')),),
+    named_defects=FOIL_DEFECTS,
+    standards=FOIL_STANDARDS,
+    key_requirement=_s('Pinholes at most 300 per m² at 6 µm and 150 per m² at 6.3 µm; Rm at least '
+                       '75 MPa, elongation at least 1.5 %.', _ROW_ASEPTIC),
+    caveats=(_s('Inside converter foil by gauge; kept as its own product for its buyer (the '
+                'maker of the carton laminate) and its limits.', 'TF-ASE TF-EP340'),),
+    evidence=(_s('Vendor-level entry: one producer page and one patent.', 'TF-ASE TF-EP340',
+                 topic='vendor_level'),),
 )
 
 _ROW_DAIRY = 'PK-S20 PK-S33 PK-S22'
@@ -4203,6 +4327,9 @@ GENERAL_FOIL_ROLLING = (
     _s('Battery foil: pack rolling covers 5–20 µm; single rolling is feasible for 9–20 µm; the '
        'Mino finishing mill minimum is 1×12 µm or 2×6 µm.', 'BF-S18 BF-S25',
        topic='doubling_threshold'),
+    # SPEC29 package 8: a second statement beside the mill minimum (the first unchanged)
+    _s('Producers roll 8 µm single sheet [TF-STD25 VP, LG-CBEA24 VP]; the builders\' figure '
+       'is the mill\'s stated minimum.', 'TF-STD25 LG-CBEA24', topic='doubling_threshold'),
     _s('Last pass limited to about 600 m/min for lustre.', 'PK-S1',
        _pt(600, 'm/min', 'PK-S1', '"about"'), topic='speeds'),
     _s('600–1000 m/min schedule values.', 'PK-S2', _r(600, 1000, 'm/min', 'PK-S2'),
@@ -6069,6 +6196,83 @@ def _thick_collector_records(lines):
     return tuple(out)
 
 
+# SPEC29 package 8: the acceptance-limit records of the two vendor-level products. They are not
+# lines of the two product-requirements reports (``REJECT_MATRIX`` stays those reports' 152
+# lines, verbatim); the cells are written here from the thin-foil notes in the same form. A class
+# without a source reads "no published limit" and carries no number.
+SPEC29_REJECT_LINES = (
+    _ML('foil', ('plain_capacitor_foil',),
+        'Thickness',
+        '±6 % at 5 µm and below (GB/T 22642-2008)',
+        'rolling, doubled pass',
+        'speed and tension',
+        'EX',
+        'case pass only; doubled',
+        src='LG-GB22642', kind='two_sided', lim=(
+        _tol(6, '%', 'LG-GB22642', 'at 5 µm and below; GB/T 22642-2008, tables partly garbled '
+             'in the copy read'),),
+        note='the note read gives no tolerance above 5 µm'),
+    _ML('foil', ('plain_capacitor_foil',),
+        'Pinholes',
+        'thousands per m² published, by agreement',
+        'upstream; doubled pass',
+        'filtration; matt-side roughness; gauge',
+        'VP; EX',
+        'rule only; doubled',
+        src='LG-CNMN21 LG-CN45B', judged='by_agreement',
+        note='a statement, no limit: below 5000 per m² in production at 4.5 µm [LG-CNMN21 VP]; '
+             'at most 1000 per m² claimed for hard foil with a temper anneal [LG-CN45B EX]'),
+    _ML('foil', ('plain_capacitor_foil',),
+        'Elongation',
+        'at 4.5 to 6 µm by agreement, "usually not less than 0.5 %" (GB/T 22642-2008); the H18 '
+        'strength not legible',
+        'final anneal; gauge; grain',
+        'gauge',
+        'EX',
+        'not listed',
+        src='LG-GB22642', judged='by_agreement',
+        note='by agreement; the H18 strength of the standard is not entered, it is not '
+             'legible'),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Thickness',
+        'no published limit',
+        'rolling, doubled pass',
+        'speed and tension',
+        '',
+        'case pass only; doubled',
+        note='no thickness tolerance in the sources read (TF-ASE, TF-EP340)'),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Pinholes',
+        '≤ 300 per m² at 6 µm, ≤ 150 per m² at 6.3 µm (producer)',
+        'upstream; doubled pass',
+        'filtration; matt-side roughness; speed',
+        'VP',
+        'rule only; doubled',
+        src='TF-ASE', kind='maximum', judged='count_per_area', lim=(
+        _max(300, 'per_m2', 'TF-ASE', 'producer, 6 µm'),
+        _max(150, 'per_m2', 'TF-ASE', 'producer, 6.3 µm'))),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Strength and elongation',
+        'Rm ≥ 75 MPa, elongation ≥ 1.5 % (producer)',
+        'final anneal',
+        'none in rolling',
+        'VP',
+        'not listed (O temper)',
+        src='TF-ASE', kind='minimum', judged='test', lim=(
+        _min(75, 'MPa', 'TF-ASE', 'Rm, producer'),
+        _min(1.5, '%', 'TF-ASE', 'elongation, producer'))),
+    _ML('foil', ('aseptic_carton_foil',),
+        'Stickiness',
+        'unwinding length below 1.0 m (producer)',
+        'final anneal',
+        'oil',
+        'VP',
+        'nothing',
+        src='TF-ASE', kind='maximum', judged='test', lim=(
+        _max(1.0, 'm', 'TF-ASE', 'unwinding length, producer'),)),
+)
+
+
 def _reject_limits_by_product(lines):
     out = {}
     for line in lines:
@@ -6077,6 +6281,9 @@ def _reject_limits_by_product(lines):
         for pid in line['products']:
             out.setdefault(pid, []).append(_record(line))
     out['battery_thick_collector_foil'] = list(_thick_collector_records(lines))
+    for line in SPEC29_REJECT_LINES:
+        for pid in line['products']:
+            out.setdefault(pid, []).append(_record(line))
     return {k: tuple(v) for k, v in out.items()}
 
 
@@ -6096,6 +6303,14 @@ FINAL_PASS_DOUBLED_BY_PRODUCT = {
     'converter_foil': ('yes', _s('The final pass is doubled.', _ROW_CONV + ' PK-S2 PK-S3 '
                                  'PK-S16')),
     'cigarette_liner_foil': ('yes', _s('The final pass is doubled.', _ROW_CIG)),
+    'plain_capacitor_foil': ('yes', _s('The final pass is doubled: rolled one side bright '
+                                       '[LG-TMR VP], bright outside and matt inside [TF-AMC VP].',
+                                       'LG-TMR TF-AMC')),
+    # the brief's "doubled": the TF note derives it from the gauge (TF Part 1.2), the sources
+    # do not say; kept 'yes' as every catalogue product rolled 'doubled', with the derivation
+    'aseptic_carton_foil': ('yes', _s(
+        'The final pass is doubled [derived from the gauge, 6 to 6.3 µm per sheet; neither the '
+        'producer page nor the patent states it].', 'TF-ASE TF-EP340')),
     'battery_pouch_laminate_foil': ('inferred_yes', _s(
         'Supplied one-side-bright unless two-side-bright is ordered, which implies a doubled '
         'final pass; no source read states it.', 'BF-S29', status=_EX)),
@@ -6162,11 +6377,11 @@ _PRODUCT_LIST = tuple(_with_requirements(p) for p in (
     BATTERY_COLLECTOR, POUCH, THICK_COLLECTOR, CARBON_COATED_BASE, TAB_FOIL, CAP_HV, CAP_LV,
     CAP_CATHODE, BLISTER, COLD_FORM, STRIP_PACK, HOUSEHOLD, HOUSEHOLD_HD, CONVERTER, CIGARETTE,
     DAIRY, CONTAINER_WW, CONTAINER_SW, CONTAINER_RT, BRAZED_FIN, BRAZING_SHEET, HVAC_FIN, LITHO,
-    CAN_BODY, CAN_END, CLOSURE, TRANSFORMER))
+    CAN_BODY, CAN_END, CLOSURE, TRANSFORMER, PLAIN_CAPACITOR, ASEPTIC_CARTON))
 (BATTERY_COLLECTOR, POUCH, THICK_COLLECTOR, CARBON_COATED_BASE, TAB_FOIL, CAP_HV, CAP_LV,
  CAP_CATHODE, BLISTER, COLD_FORM, STRIP_PACK, HOUSEHOLD, HOUSEHOLD_HD, CONVERTER, CIGARETTE,
  DAIRY, CONTAINER_WW, CONTAINER_SW, CONTAINER_RT, BRAZED_FIN, BRAZING_SHEET, HVAC_FIN, LITHO,
- CAN_BODY, CAN_END, CLOSURE, TRANSFORMER) = _PRODUCT_LIST
+ CAN_BODY, CAN_END, CLOSURE, TRANSFORMER, PLAIN_CAPACITOR, ASEPTIC_CARTON) = _PRODUCT_LIST
 _PRODUCTS = {p.id: p for p in _PRODUCT_LIST}
 # The 15 statements of this catalogue that the two product-requirements reports contradict or
 # qualify (foil report Part 5 items 1 to 8; strip report "Where this reading qualifies the
@@ -7321,27 +7536,42 @@ def pinholes_per_m2(value, unit_as_stated):
     return None if value is None else value * PINHOLE_UNITS_PER_M2[unit_as_stated]
 
 
-def _pband(lo_um, hi_um, limits, *, label=None, high_exclusive=False):
+def _pband(lo_um, hi_um, limits, *, label=None, high_exclusive=False, by_agreement=False):
     """A gauge band (closed at both ends unless ``high_exclusive``: then open at its upper end,
-    as "below 15 µm"; ``lo_um`` None = no lower bound stated)."""
+    as "below 15 µm"; ``lo_um`` None = no lower bound stated). ``by_agreement``: the standard
+    gives the band and no number ("by agreement", SPEC29 package 2); its limits are None."""
     lab = label or (f'up to {hi_um:g} µm' if lo_um is None else f'{lo_um:.1f} µm'
                     if lo_um == hi_um else f'{lo_um:g}-{hi_um:g} µm')
     return {'low_m': None if lo_um is None else lo_um / 1e6, 'high_m': hi_um / 1e6,
-            'label': lab, 'limits_as_stated': tuple(limits), 'high_exclusive': high_exclusive}
+            'label': lab, 'limits_as_stated': tuple(limits), 'high_exclusive': high_exclusive,
+            'by_agreement': by_agreement}
 
 
 PINHOLE_LIMITS = (
     {'standard': 'GB/T 3198-2020',
      'scope': 'aluminium and aluminium-alloy foil (packaging and household foil)',
      'grades': PINHOLE_GRADES, 'unit_as_stated': 'per_m2',
-     'source': 'PK-S14', 'read_tag': 'V',
-     'read_note': ('the standard text was read as excerpts [F]; the pinhole table is a '
-                   'third-party transcription [V]: the standard itself was not seen for it'),
-     'bands': (_pband(6.0, 6.0, (500, 1000, 1500)), _pband(6.5, 7.0, (150, 300, 500)),
-               _pband(7.0, 9.0, (100, 150, 200)), _pband(9.0, 12.0, (20, 50, 100)),
-               _pband(20.0, 40.0, (0, 5, 10))),
-     'uncovered': ('below 6.0 µm', 'between 6.0 and 6.5 µm', 'between 12 and 20 µm (not in '
-                   'the transcription)', 'above 40 µm')},
+     'source': 'PK-S14', 'read_tag': 'EX',
+     # SPEC29 package 2: the bands from 4.0 to 20 µm from Table 8 of the standard's own text
+     # (the thin-foil note's TF-GB3198 EX, the same copy as PK-S14's first link); a band
+     # "above a to b" holds b and not a (here: the end shared by two bands is in the lower one)
+     'read_note': ('the bands from 4.0 to 20 µm are Table 8 of the standard\'s own text, read '
+                   'as an extract [TF-GB3198 EX in the thin-foil note; the same copy as '
+                   'PK-S14\'s first link]: 6.0 µm; above 6.0 to 6.5; above 6.5 to 7.0; above '
+                   '7.0 to 9.0; above 9.0 to 12; above 12 to 18; above 18 to 20 µm; 4.0 to '
+                   'below 6.0 µm by agreement (no number); the band 20-40 µm is from a '
+                   'third-party transcription [V], not seen in the extract'),
+     'bands': (_pband(4.0, 6.0, (None, None, None), label='4.0 to below 6.0 µm',
+                      high_exclusive=True, by_agreement=True),
+               _pband(6.0, 6.0, (500, 1000, 1500)),
+               _pband(6.0, 6.5, (400, 600, 1000), label='above 6.0 to 6.5 µm'),
+               _pband(6.5, 7.0, (150, 300, 500), label='above 6.5 to 7 µm'),
+               _pband(7.0, 9.0, (100, 150, 200), label='above 7 to 9 µm'),
+               _pband(9.0, 12.0, (20, 50, 100), label='above 9 to 12 µm'),
+               _pband(12.0, 18.0, (10, 30, 50), label='above 12 to 18 µm'),
+               _pband(18.0, 20.0, (3, 20, 30), label='above 18 to 20 µm'),
+               _pband(20.0, 40.0, (0, 5, 10), label='20-40 µm (transcription, V)')),
+     'uncovered': ('below 4.0 µm (the standard starts at 4.0 µm)', 'above 40 µm')},
     {'standard': 'GB/T 33143-2022',
      'scope': 'aluminium foil for lithium-ion batteries (collector foil)',
      'grades': PINHOLE_GRADES, 'unit_as_stated': 'per_m2',
@@ -7349,9 +7579,11 @@ PINHOLE_LIMITS = (
      'read_note': ('a draft English translation with tables, read as long excerpts (tables '
                    'partly garbled in the report\'s read); the ordinary grade at 15-20 µm was '
                    'not captured'),
-     'bands': (_pband(None, 10.0, (15, 20, 30)), _pband(10.0, 13.0, (6, 10, 15)),
+     # SPEC29 package 2: the first band starts at the standard's scope, 8 µm [BF-S1]
+     'bands': (_pband(8.0, 10.0, (15, 20, 30)), _pband(10.0, 13.0, (6, 10, 15)),
                _pband(13.0, 15.0, (3, 5, 10)), _pband(15.0, 20.0, (0, 3, None))),
-     'uncovered': ('above 20 µm (the standard stops at 20 µm)',)},
+     'uncovered': ('below 8 µm (the standard\'s scope starts at 8 µm [BF-S1])',
+                   'above 20 µm (the standard stops at 20 µm)')},
     {'standard': 'T/ZZB 2638-2022',
      'scope': 'battery collector foil (a group standard)',
      'grades': (PINHOLE_SINGLE,), 'unit_as_stated': 'per_m2',
@@ -7398,6 +7630,30 @@ PINHOLE_CONTEXT = (
        'the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, '
        'not used by the rule.', 'TM-LB15'),
 )
+# SPEC29 package 14 (A1, research step N.R8 done): what the full paper of TM-LB15 says, read as a
+# text copy (literature-reread-steps.md section 5): context for pouch foil of about 40 µm, never
+# a rule or a count for thin foil. The "55 to 83 µm" of an earlier digest is one inclusion of
+# 55 x 83 µm. Not in PINHOLE_CONTEXT, whose text and tag stay as they were.
+PINHOLE_POUCH_FOIL_CONTEXT = {
+    'source': 'TM-LB15', 'read_tag': 'FT, text copy',
+    'read_note': 'full text read as a text copy in research step N.R8 (SPEC29)',
+    'applies_to': 'battery pouch foil of about 40 µm (alloy 8021), not thin foil',
+    'text': ('On 40 µm pouch foil (alloy 8021) the same study saw holes started by a silica '
+             'particle of about 10 µm, a filter-aid particle of about 32 µm and melt inclusions '
+             'of 55 x 83 µm and 61 x 71 µm, while iron-bearing particles of 2 to 3 µm did not '
+             'perforate; one plant\'s counts fell from 70 to under 18 per 10 000 m² with a '
+             'second melt filter, then to under 1 per 10 000 m². These are counts for 40 µm '
+             'foil, not for thin foil.')}
+# a measured count at 6.35 µm, shown at a final gauge of 6 to 7 µm only [PK-S3 FT, read in full
+# in literature-second-pass.md]; a reference, not a limit and not a prediction
+PINHOLE_REFERENCE_COUNT = {
+    'source': 'PK-S3', 'read_tag': 'FT',
+    'read_note': 'read in full in the second literature pass (literature-second-pass.md)',
+    'gauge_m': 6.35e-6, 'shown_from_m': 6e-6, 'shown_to_m': 7e-6,
+    'count_per_m2': 1000.0,
+    'text': ('About 10 pinholes per dm² (1000 per m²) were counted on 6.35 µm foil of '
+             'twin-roll-cast alloy 8079, holes about 1 µm across: one measured route, a '
+             'reference, not a limit.')}
 
 _ONSET_CONDITION_LB6 = ('as-rolled 50 µm foil of an industrial route without intermediate '
                         'anneal (1050, 1200, 8079, 8021); the heating rate and time of the test '
@@ -7470,6 +7726,8 @@ def _validate_recipe_tables():
         for b in t['bands']:
             if len(b['limits_as_stated']) != len(t['grades']):
                 raise ValueError(f'{t["standard"]}: one limit per grade in every band')
+            if b['by_agreement'] and any(v is not None for v in b['limits_as_stated']):
+                raise ValueError(f'{t["standard"]}: a band by agreement has no number')
             if b['low_m'] is not None and b['low_m'] > b['high_m']:
                 raise ValueError(f'{t["standard"]}: band {b["label"]} is reversed')
             if not isinstance(b['high_exclusive'], bool):
@@ -7531,14 +7789,18 @@ def _recipe_md():
          'Bands are closed at both ends; a gauge on the end shared by two bands belongs to the '
          'LOWER band (for example 10 µm is in 8-10 µm of T/ZZB 2638) [D, SPEC23: analyst '
          'choice]. A band the standard states as "below" a gauge is open at that end (T/ZZB '
-         '1203-2019: 15 µm is in 15-16 µm). IS 16011:2012 and T/ZZB 1203-2019 are used only '
+         '1203-2019: 15 µm is in 15-16 µm). GB/T 3198-2020 states its bands as "above a to b", '
+         'so 6.5 µm is in "above 6.0 to 6.5 µm"; its band 4.0 to below 6.0 µm has no number '
+         '(by agreement). IS 16011:2012 and T/ZZB 1203-2019 are used only '
          'when entered as the pinhole standard of a case; no product selects them.', '',
          '| Standard | Gauge band | Ultra-high | High | Ordinary | Source | Read |',
          '|---|---|---|---|---|---|---|']
     for t in PINHOLE_LIMITS:
         for b in t['bands']:
             v = dict(zip(t['grades'], b['limits_as_stated']))
-            if PINHOLE_SINGLE in v:
+            if b['by_agreement']:
+                cells = ['by agreement (no number)'] * len(PINHOLE_GRADES)
+            elif PINHOLE_SINGLE in v:
                 cells = [f'{v[PINHOLE_SINGLE]:g} (one limit for every grade)', '', '']
             else:
                 cells = ['not captured' if v[g] is None else f'{v[g]:g}'
@@ -8541,3 +8803,92 @@ def estimated_flow_stress(product_id):
                 'basis': used[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}
     return {'product_id': product_id, 'value_pa': sigma, 'origin': 'assumed', 'read_tag': None,
             'sources': [], 'basis': assumed[0]['basis'], 'weakness': ESTIMATE_WEAKNESS}
+
+
+# ================================================ hardening references (SPEC29 package 6, L2 G-MAT-02)
+# Printed tables of one paper [L2-FAN22 FT: tables 1 to 5 and the discussion]: 1xxx battery-foil
+# alloys rolled to 13 µm. Published reference values; the law fitted to them below is
+# [derived in SPEC29] and offered by name (``hardening_preset``), NEVER a default (H2; L-MAT-04:
+# hardening parameters are never defaulted). No demo uses it (SPEC29 Departures, 3).
+FAN22_SOURCE = ('L2-FAN22 FT: Fang X., Ren J., Chen D., Cao C., He Y., Liu J. (2022) "Effect of '
+                'alloying elements and processing parameters on microstructure and properties of '
+                '1XXX aluminium alloys", Rare Metal Materials and Engineering 51(5):1565-1571, '
+                'printed tables')
+HARDENING_REFERENCES = (
+    {'id': 'fan22_1060_cu_three_anneal_gauges', 'source': 'L2-FAN22', 'read_level': 'FT',
+     'alloy': '1060 with 0.04 % Cu', 'final_gauge_m': 13e-6,
+     'anneal_gauges_m': [0.5e-3, 1.5e-3, 4.0e-3],
+     'thickness_strains': [3.65, 4.75, 5.73],
+     'strain_note': ('true thickness strain ln(anneal gauge / 13 µm), computed from the anneal '
+                     'gauges in the research note [computed]; the hardening laws of the tool '
+                     'take the von Mises equivalent strain, 2/sqrt(3) times this'),
+     'proof_stress_pa': [172e6, 183e6, 196e6],
+     'tensile_strength_pa': [186e6, 215e6, 223e6],
+     'test': 'tensile tests of the foil as rolled to 13 µm'},
+    {'id': 'fan22_ten_compositions_at_4_75', 'source': 'L2-FAN22', 'read_level': 'FT',
+     'alloy': 'ten 1060 and 1100 type compositions', 'final_gauge_m': 13e-6,
+     'anneal_gauges_m': [1.5e-3], 'thickness_strains': [4.75],
+     'strain_note': 'annealed at 1.5 mm, rolled to 13 µm [computed: ln(1.5 mm / 13 µm)]',
+     'proof_stress_range_pa': [169e6, 211e6],
+     'tensile_strength_range_pa': [193e6, 238e6],
+     'test': 'tensile tests of the foil as rolled to 13 µm',
+     'note': 'the ten values are in the paper\'s table; the research note gives the range'},
+)
+FAN22_COPPER_STATEMENT = ('Without copper the hardening rate of 1060 drops above a strain of '
+                          'about 2.5; with 0.04 to 0.08 % Cu it does not [L2-FAN22 FT].')
+EQUIVALENT_PER_THICKNESS_STRAIN = 2.0 / 3.0 ** 0.5     # von Mises, plane strain
+
+
+def _fan22_fit():
+    """Straight line through the three printed proof stresses against EQUIVALENT strain
+    (least squares) [derived in SPEC29]: (intercept Pa, slope Pa per unit equivalent strain,
+    residuals Pa, strains)."""
+    r = HARDENING_REFERENCES[0]
+    x = [EQUIVALENT_PER_THICKNESS_STRAIN * e for e in r['thickness_strains']]
+    y = r['proof_stress_pa']
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    slope = (sum((a - mx) * (b - my) for a, b in zip(x, y))
+             / sum((a - mx) ** 2 for a in x))
+    icpt = my - slope * mx
+    return icpt, slope, [b - (icpt + slope * a) for a, b in zip(x, y)], x
+
+
+_ICPT, _SLOPE, _RESID, _EQ = _fan22_fit()
+HARDENING_PRESETS = {
+    'battery_1xxx_cu_fan22': {
+        'law': 'voce',
+        # the three points fix a straight line only: initial = saturation stress (no Voce
+        # transient), so the characteristic strain has no effect [derived in SPEC29]
+        'initial_stress_pa': _ICPT, 'saturation_stress_pa': _ICPT,
+        'characteristic_strain': 1.0, 'stage_iv_slope_pa': _SLOPE,
+        'provenance': ('named preset battery_1xxx_cu_fan22: a straight line fitted here to the '
+                       'three printed proof stresses of 1060 with 0.04 % Cu rolled to 13 µm '
+                       '[L2-FAN22 FT; fit derived in SPEC29]; offered by name, never a default'),
+        'fit': {'points': 'proof stress 172 / 183 / 196 MPa at thickness strains 3.65 / 4.75 / '
+                          '5.73 (equivalent strains ' + ' / '.join(f'{e:.3g}' for e in _EQ)
+                          + ')',
+                'residuals_pa': _RESID,
+                'largest_residual_pa': max(abs(v) for v in _RESID),
+                'equivalent_strain_range': [_EQ[0], _EQ[-1]],
+                'thickness_strain_range': [3.65, 5.73]},
+        'sentence': ('Fitted here to three printed points of one alloy (1060 with 0.04 % Cu, '
+                     'proof stress after rolling to 13 µm) over equivalent strains 4.2 to 6.6 '
+                     '(thickness strains 3.6 to 5.7); a tensile fit, which over-predicts the '
+                     'rolling flow stress beyond about 0.3 strain (L-MAT-04); outside that range '
+                     'and for other alloys it is not supported. ' + FAN22_COPPER_STATEMENT)}}
+
+
+def hardening_preset(name, *, prior_equivalent_strain, reference_thickness_m,
+                     use_computed_flow_stress=False):
+    """A ``hardening`` case section from a named preset (``HARDENING_PRESETS``) and the case's
+    own three entries. Offered by name only: no case gets a preset unless it is asked for."""
+    if name not in HARDENING_PRESETS:
+        raise ValueError(f'unknown hardening preset {name!r}; known: {sorted(HARDENING_PRESETS)}')
+    p = HARDENING_PRESETS[name]
+    keys = ('law', 'initial_stress_pa', 'saturation_stress_pa', 'characteristic_strain',
+            'stage_iv_slope_pa', 'provenance')
+    out = {k: p[k] for k in keys}
+    out.update(prior_equivalent_strain=prior_equivalent_strain,
+               reference_thickness_m=reference_thickness_m,
+               use_computed_flow_stress=use_computed_flow_stress)
+    return out

@@ -300,6 +300,10 @@ HARDENING_LAW_KEYS = {
              'stage_iv_slope_pa'),
     'tome_voce': ('saturation_scale_pa', 'stage_iv_slope_pa', 'initial_hardening_rate_pa')}
 HARDENING_OPTIONAL = ('rate_temperature',)        # SPEC18 package 8 (B1), null by default
+# SPEC29 package 16: anneal steps of the route, written to the validated case only when entered
+HARDENING_OPTIONAL_ENTERED = ('anneals',)
+ANNEAL_KEYS = ('after_exit_thickness_m', 'kind', 'flow_stress_drop_fraction', 'provenance')
+MAX_ANNEALS = 10
 RATE_TEMPERATURE_KEYS = ('rate_sensitivity', 'reference_strain_rate_per_s',
                          'temperature_coefficient_per_k', 'reference_temperature_k',
                          'rate_sensitivity_slope_per_k', 'provenance', 'use_rate_temperature')
@@ -489,7 +493,8 @@ def validate_hardening(h, material):
     if not isinstance(h, dict) or h.get('law') not in HARDENING_LAW_KEYS:
         raise ValueError("hardening.law must be 'power', 'voce' or 'tome_voce'")
     law_keys = HARDENING_LAW_KEYS[h['law']]
-    keys('hardening', h, HARDENING_COMMON + law_keys, HARDENING_OPTIONAL)
+    keys('hardening', h, HARDENING_COMMON + law_keys,
+         HARDENING_OPTIONAL + HARDENING_OPTIONAL_ENTERED)
     prov = h['provenance']
     if not isinstance(prov, str) or not prov.strip():
         raise ValueError('hardening.provenance must be a nonempty string')
@@ -509,7 +514,80 @@ def validate_hardening(h, material):
     rt = h.get('rate_temperature')
     out['rate_temperature'] = (None if rt is None else
                                validate_rate_temperature(rt, out['use_computed_flow_stress']))
+    if h.get('anneals') is not None:      # SPEC29 package 16 (R3: only when entered)
+        out['anneals'] = validate_anneals(h['anneals'])
     return out
+
+
+def validate_anneals(v):
+    """``hardening.anneals`` (SPEC29 package 16): 1 to 10 anneal steps, each
+    ``{after_exit_thickness_m, kind, flow_stress_drop_fraction, provenance}``; ``kind``
+    'full' (the strain restarts at zero after that gauge; no drop fraction) or 'partial'
+    (``flow_stress_drop_fraction`` in (0, 1), entered: there is no default drop)."""
+    if not isinstance(v, list) or not 1 <= len(v) <= MAX_ANNEALS:
+        raise ValueError(f'hardening.anneals must be a list of 1 to {MAX_ANNEALS} anneal '
+                         'steps or null')
+    out, seen = [], set()
+    for i, a in enumerate(v):
+        w = f'hardening.anneals[{i}]'
+        keys(w, a, ('after_exit_thickness_m', 'kind', 'provenance'),
+             ('flow_stress_drop_fraction',))
+        g = num(f'{w}.after_exit_thickness_m', a['after_exit_thickness_m'], positive=True)
+        if not g < 0.1:
+            raise ValueError(f'{w}.after_exit_thickness_m must be below 0.1 m')
+        if g in seen:
+            raise ValueError(f'{w}: two anneals after the same gauge')
+        seen.add(g)
+        kind = a['kind']
+        if kind not in bt.ANNEAL_KINDS:
+            raise ValueError(f"{w}.kind must be 'full' or 'partial'")
+        d = a.get('flow_stress_drop_fraction')
+        if kind == 'full':
+            if d is not None:
+                raise ValueError(f'{w}: a full anneal takes no flow_stress_drop_fraction '
+                                 '(the strain restarts at zero)')
+        else:
+            d = num(f'{w}.flow_stress_drop_fraction', d, positive=True)
+            if not d < 1:
+                raise ValueError(f'{w}.flow_stress_drop_fraction must be in (0, 1)')
+        p = a['provenance']
+        if not isinstance(p, str) or not p.strip():
+            raise ValueError(f'{w}.provenance must be a nonempty string')
+        out.append({'after_exit_thickness_m': g, 'kind': kind,
+                    'flow_stress_drop_fraction': d, 'provenance': p})
+    return out
+
+
+# SPEC29 package 16: published anneal steps and strengths of thin routes, shown with entered
+# anneals as references, never used in a computation [TF Part 3.1, LG Part 4.3; read levels
+# as the notes give them]
+ANNEAL_REFERENCES = (
+    {'source': 'LG-CN45B', 'read_level': 'EX',
+     'text': 'a temper anneal at 120 °C for 15 h at 9 µm before a hard doubled pass '
+             '2 x 9 -> 2 x 4.5 µm lowers the strength from 200 to 180 MPa'},
+    {'source': 'TF-CN1048', 'read_level': 'EX',
+     'text': 'an anneal at 170 to 190 °C before the doubled pass (14 + 11.8) -> (6 + 5) µm'},
+    {'source': 'TF-CN1207', 'read_level': 'EX',
+     'text': 'an anneal at 210 °C for 12 to 16 h at 30 µm, after roughing, before the '
+             'passes 30 -> 13.8 -> 8 µm of two-side-bright battery foil'},
+    {'source': 'TF-CN1207, TF-GNE25', 'read_level': 'EX, VP',
+     'text': 'thin hard battery foil as a product has a strength of at least 260 to 280 MPa: '
+             'an upper end for the flow stress of its last pass'})
+ANNEAL_REFERENCES_USE = 'references shown beside entered anneals; not used in any number'
+
+
+def schedule_gauges(ref, h0, h1, anneals=None):
+    """The gauges of ``schedule_flow_stress`` for a pass h0 -> h1 from the law's reference
+    gauge ``ref`` (``ref >= h0``), with the anneal gauges between the reference and the pass
+    entry inserted (SPEC29 package 16), so that an anneal there acts between passes."""
+    gauges = [ref, h0, h1] if ref > h0 * (1 + 1e-9) else [h0, h1]
+    if not anneals:
+        return gauges
+    tol = bt.ANNEAL_GAUGE_REL_TOL
+    mid = sorted({a['after_exit_thickness_m'] for a in anneals
+                  if h0 * (1 + tol) < a['after_exit_thickness_m'] < ref * (1 - tol)},
+                 reverse=True)
+    return ([ref] + mid + [h0, h1]) if mid else gauges
 
 
 def hardening_law(h, material):
@@ -727,10 +805,15 @@ def flow_stress_section(case, hardening):
             if ref < h0 * (1 - 1e-9):
                 raise ValueError(f'reference_thickness_m {ref:g} m is below the pass entry '
                                  f'thickness {h0:g} m')
-            gauges = [ref, h0, h1] if ref > h0 * (1 + 1e-9) else [h0, h1]
+            anneals = hardening.get('anneals')
+            gauges = schedule_gauges(ref, h0, h1, anneals)
             res = bt.schedule_flow_stress(gauges, law,
                                           prior_equivalent_strain=hardening[
-                                              'prior_equivalent_strain'])
+                                              'prior_equivalent_strain'],
+                                          anneals=anneals)
+            if anneals:           # SPEC29 package 16: per row only with anneals
+                row['anneals_applied'] = [a for a in res['anneals']
+                                          if a.get('status') == 'APPLIED']
             last = res['passes'][-1]
             for f in res['flags']:
                 if f not in flags:
@@ -757,8 +840,15 @@ def flow_stress_section(case, hardening):
     if rt is not None:
         out['rate_temperature'] = dict(
             rt, basis=RATE_TEMPERATURE_BASIS, consumers=RATE_TEMPERATURE_CONSUMERS,
-            applied=rt['use_rate_temperature'], note=RATE_TEMPERATURE_NOTE)
+            applied=rt['use_rate_temperature'], note=RATE_TEMPERATURE_NOTE,
+            # SPEC29 package 6 (added key, only with an entered factor): reference only
+            published_rate_bounds=published_rate_bounds(rows))
     out['alloy_group_context'] = alloy_group_context(case)
+    if hardening.get('anneals'):      # SPEC29 package 16: keys only with entered anneals
+        out['anneals'] = {'entered': [dict(a) for a in hardening['anneals']],
+                          'basis': bt.ANNEAL_BASIS,
+                          'references': [dict(r) for r in ANNEAL_REFERENCES],
+                          'references_use': ANNEAL_REFERENCES_USE}
     return out
 
 
@@ -811,6 +901,62 @@ RATE_TEMPERATURE_CONSUMERS = [
     {'consumer': 'the bite temperature of the factor itself', 'uses_factor': False,
      'how_shown': 'w_pl from the unfactored flow stress (bite_temperature_k in each row)'}]
 
+
+# ------------------------------------------- published bounds of the rate term (SPEC29 package 6)
+# L2 G-MAT-01. Reference only: shown beside the entered factor (rate_temperature), never used.
+# Each published form on its own reference rate, as the source gives it. L2-TAN09's relative
+# rate gradient (1100-H14, 3003-H24, to 1e3 /s) was read off a figure (Fig. 11a) by eye in the
+# research note: it is listed, not entered as a value, until it is read from the paper.
+PUBLISHED_RATE_TERMS = (
+    {'id': 'L2-WAN97 1060', 'source': 'L2-WAN97', 'read_level': 'FT',
+     'form': '(rate / 10 /s)^a1', 'parameter': 'a1', 'value': 0.0173,
+     'reference_rate_per_s': 10.0, 'material': '1060 foil stock',
+     'tested': 'cam-plastometer tests; test range and temper not stated',
+     'note': 'text copy of the journal PDF; one table header damaged (the fourth column is not '
+             'used)'},
+    {'id': 'L2-WAN97 1100', 'source': 'L2-WAN97', 'read_level': 'FT',
+     'form': '(rate / 10 /s)^a1', 'parameter': 'a1', 'value': 0.0309,
+     'reference_rate_per_s': 10.0, 'material': '1100 foil stock',
+     'tested': 'cam-plastometer tests; test range and temper not stated',
+     'note': 'text copy of the journal PDF; one table header damaged (the fourth column is not '
+             'used)'},
+    {'id': 'TM-LB1', 'source': 'TM-LB1', 'read_level': 'EX',
+     'form': '(rate / 1e-2 /s)^m', 'parameter': 'm', 'value': 0.027,
+     'reference_rate_per_s': 1e-2, 'material': '16 µm 1235-H18 foil',
+     'tested': '1e-5 to 1e-2 /s', 'note': 'the value the guide cites (L-MAT-01)'},
+    {'id': 'L2-TAN09', 'source': 'L2-TAN09', 'read_level': 'FT',
+     'form': '1 + C ln(rate / 1e-2 /s)', 'parameter': 'C', 'value': None,
+     'reference_rate_per_s': 1e-2, 'material': 'half-hard 1100 (1100-H14) and 3003-H24',
+     'tested': 'tensile tests from 1e-2 to 1e3 /s',
+     'note': ('not entered as a value: the research note read C off Fig. 11a by eye (about '
+              '0.004 to 0.008, a much smaller sensitivity than the other two); to be read from '
+              'the paper before use')})
+PUBLISHED_RATE_SENTENCE = ('Reference only, the entered factor is the one used: the published '
+                           'rate terms disagree (a1 0.017 to 0.031 from a plastometer law for '
+                           'foil stock, m 0.027 on 1235-H18 foil below 1e-2 /s, and a much '
+                           'smaller one read by eye off a figure for half-hard 1100 and 3003, not '
+                           'entered); none tested H18 foil between 1e3 and 1e4 /s.')
+
+
+def published_rate_factors(strain_rate_per_s):
+    """The factor on flow stress of each published rate term at one strain rate (None where the
+    term is not entered as a value). Reference only."""
+    rate = num('strain_rate_per_s', strain_rate_per_s, positive=True)
+    return [{'id': t['id'], 'factor': (None if t['value'] is None else
+                                       (rate / t['reference_rate_per_s']) ** t['value'])}
+            for t in PUBLISHED_RATE_TERMS]
+
+
+def published_rate_bounds(rows):
+    """``published_rate_bounds`` of the rate-temperature block: the published terms and, per
+    pass row with a strain rate, their factors (reference only)."""
+    passes = [{'label': r['label'], 'strain_rate_per_s': r['strain_rate_per_s'],
+               'factors': published_rate_factors(r['strain_rate_per_s'])}
+              for r in rows if r.get('strain_rate_per_s')]
+    return {'terms': [dict(t) for t in PUBLISHED_RATE_TERMS], 'passes': passes,
+            'sentence': PUBLISHED_RATE_SENTENCE,
+            'basis': ('reference only (SPEC29 package 6): each term on its own reference rate, as '
+                      'published; the entered rate_temperature factor is the one used')}
 
 def _rate_temperature_row(case, src, row, rt, flags):
     """Strain rate, bite temperature and factor of one pass row (SPEC18 package 8)."""
@@ -1164,7 +1310,7 @@ def friction_power_per_width(case, src, bite, cells, roll_e, roll_nu, state=None
             diss = state['extra']['slip_dissipation_both_interfaces_over_roll_speed_n']
             slip = bite.forward_slip_fraction
         else:
-            from .halfspace_bite import solve_half_space_bite   # local: optional model
+            from .halfspace_bite import engine_nominal, solve_half_space_bite   # local
             r = solve_half_space_bite(
                 h0, h1, width, radius, src['mean_flow_stress_pa'],
                 src['friction_coefficient'], src['entry_tension_pa'], src['exit_tension_pa'],
@@ -1172,8 +1318,8 @@ def friction_power_per_width(case, src, bite, cells, roll_e, roll_nu, state=None
                 strip_plane_strain_modulus_pa=(case['material']['youngs_modulus_pa']
                                                / (1 - ALUMINIUM_NU ** 2)),
                 shear_cap_factor=case['model_options'].get('shear_cap_factor', 1.0))
-            diss, slip = (r['slip_dissipation_both_interfaces_over_roll_speed_n'],
-                          r['forward_slip_fraction'])
+            diss, slip = (engine_nominal(r['slip_dissipation_both_interfaces_over_roll_speed_n']),
+                          engine_nominal(r['forward_slip_fraction']))
         return (diss * (u / (1 + slip)) / width,
                 'reduced half-space slip dissipation x roll surface speed / width')
     if is_mattress(bite):

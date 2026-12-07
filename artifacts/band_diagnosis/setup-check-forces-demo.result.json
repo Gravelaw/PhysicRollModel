@@ -39,6 +39,33 @@
   "case_bite_credibility": {
     "basis": "applied only to extended-domain mattress bites (exit gauge below 20 um); the 0.9-2.3 kN/mm range is the one reported for battery-foil passes [V S3, S4; conversion D]",
     "force_per_width_n_m": 1958333.2733761587,
+    "force_records": {
+      "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+      "count": 1,
+      "force_per_width_n_m": 1958333.2733761587,
+      "gauge_class": "13_to_20_um",
+      "gauge_class_words": "13 to 20 \u00b5m",
+      "kind": "single_sheet",
+      "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+      "mill_capacity": null,
+      "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+      "other_kinds_in_class": {
+        "doubled": 1,
+        "four_sheets": 1
+      },
+      "per_barrel_lower_bounds": [],
+      "position": "INSIDE_PRINTED_RECORDS",
+      "records": [
+        "TF-CN1207-before-last"
+      ],
+      "sentence": "Against the published force records: 1.96 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+      "span_n_m": [
+        1437500.0,
+        2916666.666666667
+      ],
+      "strip_exit_gauge_m": 1.8e-05,
+      "with_printed_width": 0
+    },
     "mark": "FORCE_INSIDE_REPORTED_RANGE_UNVALIDATED",
     "ratio_to_reported_range": null
   },
@@ -2700,23 +2727,79 @@
         {
           "bite_credibility": "FORCE_INSIDE_REPORTED_RANGE_UNVALIDATED",
           "bite_force_ratio_to_reported_range": null,
+          "bite_source": {
+            "source": "DEFAULT_FOIL_MODEL",
+            "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+          },
           "exit_thickness_m": 1.8e-05,
           "extended_domain_flags": [
             "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN"
           ],
           "force_per_width_within_reported_range": true,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 1,
+            "force_per_width_n_m": 1958333.2733761587,
+            "gauge_class": "13_to_20_um",
+            "gauge_class_words": "13 to 20 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 1,
+              "four_sheets": 1
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "INSIDE_PRINTED_RECORDS",
+            "records": [
+              "TF-CN1207-before-last"
+            ],
+            "sentence": "Against the published force records: 1.96 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+            "span_n_m": [
+              1437500.0,
+              2916666.666666667
+            ],
+            "strip_exit_gauge_m": 1.8e-05,
+            "with_printed_width": 0
+          },
           "label": "F2 0.030->0.018 mm (plant pass 2, final)",
           "separating_force_per_width_n_m": 1958333.2733761587
         },
         {
           "bite_credibility": "FORCE_OUTSIDE_REPORTED_RANGE",
           "bite_force_ratio_to_reported_range": 2.690327579643028,
+          "bite_source": {
+            "source": "DEFAULT_FOIL_MODEL",
+            "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+          },
           "exit_thickness_m": 1.2e-05,
           "extended_domain_flags": [
             "REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN",
             "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN"
           ],
           "force_per_width_within_reported_range": false,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 0,
+            "force_per_width_n_m": 6187753.433178965,
+            "gauge_class": "10_to_13_um",
+            "gauge_class_words": "10 to 13 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 4
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "NO_RECORD_FOR_THIS_CLASS",
+            "records": [],
+            "sentence": "Against the published force records: 6.19 kN/mm: no printed record of single-sheet passes with a strip exit of 10 to 13 \u00b5m; in the same class 4 records of doubled passes, not compared.",
+            "span_n_m": null,
+            "strip_exit_gauge_m": 1.2e-05,
+            "with_printed_width": 0
+          },
           "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",
           "separating_force_per_width_n_m": 6187753.433178965
         }
@@ -2727,6 +2810,42 @@
     "flags": [
       "CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED"
     ],
+    "gauge_floor": {
+      "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+      "bite_source": {
+        "source": "DEFAULT_FOIL_MODEL",
+        "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+      },
+      "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+      "flag": null,
+      "gauge_per_sheet_m": 1.8e-05,
+      "kind": "single_sheet",
+      "kind_from": "material.final_pass_doubled",
+      "level": "build",
+      "level_words": "built to",
+      "pass": "case pass",
+      "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+      "sources": [
+        "TF-STD25 VP",
+        "TF-SMM25b VP",
+        "LG-CBEA24 VP",
+        "TF-CN1207 EX",
+        "LG-CN45B EX"
+      ],
+      "stone_minimum_context": {
+        "exit_below_printed_minimum": true,
+        "exit_thickness_m": 1.8e-05,
+        "form": "h_min = 1.5441 C0 f R K, C0 = 16 (1 - nu^2) / (pi E) of the steel roll (the roll term only), K = 1.15 x flow stress, f friction, R work-roll radius: Stone's formula with Hitchcock's constant, h_min = 3.58 f D K / E [R3-PLOS14 FT, eq. 1; the constant 1.5441 verified as the minimum of (e^m - 1)/m^2, SPEC29 N.R3]",
+        "friction_coefficient": 0.03340266507236323,
+        "printed_minimum_less_mean_tension_m": 2.5662501577203676e-05,
+        "printed_minimum_m": 3.180920854180336e-05,
+        "sentence": "Stone's minimum gauge as printed: 31.8 \u00b5m at friction 0.0334027 (25.7 \u00b5m less the mean tension); the pass exits at 18 \u00b5m. Stone's minimum gauge in its printed form is context, not a floor: on the battery-foil demo's inputs it gives 20 to 29 \u00b5m (the coded and the printed form at friction 0.03), above the gauges routes already make, the known gap between the formula and foil practice. The floors are the tool's scope; this number moves none of them.",
+        "source": "R3-PLOS14 FT (Tang et al. 2014, PLoS ONE 9(9) e106637), eq. (1); SPEC29 N.R3",
+        "use": "context, not a floor",
+        "work_roll_radius_m": 0.135
+      },
+      "strip_gauge_m": 1.8e-05
+    },
     "implications": [
       "Trade sources state that in closed gap the load is no longer a gauge actuator, that more screw-down only bends the rolls and changes flatness and that the gauge is set by tension, speed and lubrication [V S8, S16, S17]; that is the limit of a long, hard kiss, not the rule: P3-MAS83 Fig. 18 [FT] shows the load still moving the thickness at closed gap. How much of a load step reaches the strip depends on the kiss; width_model.roll_stack computes it for an entered mill.",
       "The lever table (critical chatter speed against friction, reduction, tensions, span, damping) and the gauge-control section assume an OPEN roll gap; read them as open-gap reasoning, not as foil-mill predictions.",
@@ -2842,6 +2961,10 @@
     "schedule_bites": [
       {
         "bite_model": "hitchcock",
+        "bite_source": {
+          "source": "SHEET_GAUGE_MODEL",
+          "text": "The roll gap comes from the sheet-gauge model (slab with Hitchcock flattening)."
+        },
         "exit_thickness_m": 0.000135,
         "label": "S1 0.260->0.135 mm (assumed stock route)",
         "rejected": null,
@@ -2849,6 +2972,10 @@
       },
       {
         "bite_model": "hitchcock",
+        "bite_source": {
+          "source": "SHEET_GAUGE_MODEL",
+          "text": "The roll gap comes from the sheet-gauge model (slab with Hitchcock flattening)."
+        },
         "exit_thickness_m": 8.5e-05,
         "label": "S2 0.135->0.085 mm (assumed stock route)",
         "rejected": null,
@@ -2856,6 +2983,10 @@
       },
       {
         "bite_model": "hitchcock",
+        "bite_source": {
+          "source": "SHEET_GAUGE_MODEL",
+          "text": "The roll gap comes from the sheet-gauge model (slab with Hitchcock flattening)."
+        },
         "exit_thickness_m": 5e-05,
         "label": "S3 0.085->0.050 mm (assumed stock route)",
         "rejected": null,
@@ -2863,6 +2994,10 @@
       },
       {
         "bite_model": "experimental_mattress",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
         "exit_thickness_m": 3e-05,
         "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
         "rejected": null,
@@ -2870,6 +3005,10 @@
       },
       {
         "bite_model": "experimental_mattress",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
         "exit_thickness_m": 1.8e-05,
         "extended_domain_flags": [
           "EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN"
@@ -2881,6 +3020,10 @@
       },
       {
         "bite_model": "experimental_mattress",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
         "exit_thickness_m": 2.5e-05,
         "label": "ALT1 0.050->0.025 mm (thinnest product, alternative first pass; 25 um assumed)",
         "rejected": null,
@@ -2888,6 +3031,10 @@
       },
       {
         "bite_model": "experimental_mattress",
+        "bite_source": {
+          "source": "DEFAULT_FOIL_MODEL",
+          "text": "The roll gap comes from the default foil model (the experimental mattress model); not validated."
+        },
         "exit_thickness_m": 1.2e-05,
         "extended_domain_flags": [
           "REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN",
@@ -14626,7 +14773,7 @@
       "Rule checks only: no softening, recovery or pinhole model; nothing here changes a pass, an evidence item or a hypothesis score.",
       "Softening: onset temperatures and the battery-foil 90 C statement only, with no kinetics; the onsets come from heating tests, not from a coil cooling down (a rough guide, not a limit); a temperature below an onset is not shown to be safe.",
       "Pinholes: the acceptance limit the product must meet at the final gauge, by standard and grade; the tool does not predict pinholes, and no stock, alloy cleanliness or oil filtration enters (none is published).",
-      "The GB/T 3198-2020 pinhole table is a third-party transcription [PK-S14 V]; the GB/T 33143-2022 table is a draft English translation read as excerpts [BF-S2 EX]."
+      "The GB/T 3198-2020 pinhole table up to 20 \u00b5m is Table 8 of the standard's own text, read as an extract [PK-S14 EX] (4.0 to below 6.0 \u00b5m by agreement, no number); its 20-40 \u00b5m band is a third-party transcription [V], not seen in the extract; the GB/T 33143-2022 table is a draft English translation read as excerpts [BF-S2 EX]."
     ],
     "missing": [
       "Missing in every source: a time-temperature limit per alloy for a coil. Only the battery-foil 90 \u00b0C statement has a time scale, and its figures were not seen. The check compares temperatures only; it has no softening or recovery kinetics.",
@@ -14635,6 +14782,33 @@
     "not_supplied": false,
     "note": "Rule checks against published limits: no model, no score; neither rule touches an evidence item or a hypothesis.",
     "pinholes": {
+      "context": {
+        "items": [
+          {
+            "read_status": "excerpt",
+            "sources": [
+              "TM-LB15"
+            ],
+            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
+            "topic": "",
+            "use": "context only, not used by the rule",
+            "values": []
+          },
+          {
+            "applies_to": "battery pouch foil of about 40 \u00b5m (alloy 8021), not thin foil",
+            "read_note": "full text read as a text copy in research step N.R8 (SPEC29)",
+            "read_status": "FT, text copy",
+            "sources": [
+              "TM-LB15"
+            ],
+            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
+            "topic": "pouch_foil",
+            "use": "context only, not used by the rule"
+          }
+        ],
+        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
+        "use": "context only, not used by the rule"
+      },
       "final_gauge": {
         "basis": "smallest exit gauge of the pass list",
         "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",
@@ -14706,6 +14880,7 @@
           "source": "BF-S2",
           "standard": "GB/T 33143-2022",
           "uncovered": [
+            "below 8 \u00b5m (the standard's scope starts at 8 \u00b5m [BF-S1])",
             "above 20 \u00b5m (the standard stops at 20 \u00b5m)"
           ]
         },
@@ -14792,7 +14967,14 @@
         "status": "BELOW_PUBLISHED_SOFTENING_ONSET",
         "temper": "H18"
       },
-      "status": "CHECKED"
+      "status": "CHECKED",
+      "storage_softening": {
+        "applies_to": "products of band_products.THERMAL_COLLECTOR_PRODUCTS",
+        "basis": "context, not a limit (printed table of one paper, two alloys)",
+        "read_tag": "FT",
+        "sentence": "A hard 1xxx foil rolled to very large strain loses 3 to 5 % of its proof stress in 4 to 16 days at room temperature [L2-FAN22 FT: 1060 with 0.04 % Cu at strain 5.7, 196 \u2192 186 MPa in 4 days; 1100 with 0.26 % Si at strain 5.5, 218 \u2192 211 MPa in 16 days]: a strength measured days after rolling can be that much below the as-rolled value.",
+        "source": "L2-FAN22"
+      }
     },
     "status": "RULE_CHECK_AGAINST_PUBLISHED_LIMITS_NOT_A_MODEL"
   },
@@ -15041,6 +15223,33 @@
         "exit_tension_pa": 42000000.0,
         "exit_thickness_m": 1.8e-05,
         "extended_domain_note": "roll bite from the extended domain (EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN): the critical speeds of this row are open-gap screening numbers, not predictions",
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 1,
+          "force_per_width_n_m": 1958333.2733761587,
+          "gauge_class": "13_to_20_um",
+          "gauge_class_words": "13 to 20 \u00b5m",
+          "kind": "single_sheet",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": null,
+          "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+          "other_kinds_in_class": {
+            "doubled": 1,
+            "four_sheets": 1
+          },
+          "per_barrel_lower_bounds": [],
+          "position": "INSIDE_PRINTED_RECORDS",
+          "records": [
+            "TF-CN1207-before-last"
+          ],
+          "sentence": "Against the published force records: 1.96 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+          "span_n_m": [
+            1437500.0,
+            2916666.666666667
+          ],
+          "strip_exit_gauge_m": 1.8e-05,
+          "with_printed_width": 0
+        },
         "forward_slip_fraction": 0.34288738422133624,
         "friction_coefficient": 0.03340266507236323,
         "label": "F2 0.030->0.018 mm (plant pass 2, final)",
@@ -15145,6 +15354,27 @@
         "exit_tension_pa": 42000000.0,
         "exit_thickness_m": 1.2e-05,
         "extended_domain_note": "roll bite from the extended domain (REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN, EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN): the critical speeds of this row are open-gap screening numbers, not predictions",
+        "force_records": {
+          "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+          "count": 0,
+          "force_per_width_n_m": 6187753.433178965,
+          "gauge_class": "10_to_13_um",
+          "gauge_class_words": "10 to 13 \u00b5m",
+          "kind": "single_sheet",
+          "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+          "mill_capacity": null,
+          "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+          "other_kinds_in_class": {
+            "doubled": 4
+          },
+          "per_barrel_lower_bounds": [],
+          "position": "NO_RECORD_FOR_THIS_CLASS",
+          "records": [],
+          "sentence": "Against the published force records: 6.19 kN/mm: no printed record of single-sheet passes with a strip exit of 10 to 13 \u00b5m; in the same class 4 records of doubled passes, not compared.",
+          "span_n_m": null,
+          "strip_exit_gauge_m": 1.2e-05,
+          "with_printed_width": 0
+        },
         "forward_slip_fraction": 0.42185542006403387,
         "friction_coefficient": 0.03,
         "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",
@@ -18040,6 +18270,26 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 0.000135,
+              "kind": "single_sheet",
+              "kind_from": "not the last pass of the route",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "S1 0.260->0.135 mm (assumed stock route)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 0.000135
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
@@ -19312,6 +19562,26 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 8.5e-05,
+              "kind": "single_sheet",
+              "kind_from": "not the last pass of the route",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "S2 0.135->0.085 mm (assumed stock route)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 8.5e-05
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
@@ -20561,6 +20831,26 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 5e-05,
+              "kind": "single_sheet",
+              "kind_from": "not the last pass of the route",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "S3 0.085->0.050 mm (assumed stock route)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 5e-05
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
@@ -22867,6 +23157,26 @@
               "status": "SAME_STATUS_AT_BOTH_ENDS",
               "upper_friction": 0.03094501855006687
             },
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 3e-05,
+              "kind": "single_sheet",
+              "kind_from": "not the last pass of the route",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 3e-05
+            },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
@@ -23874,6 +24184,21 @@
               -0.0373919728677108,
               -0.005020534627812517
             ],
+            "measurement_noise": {
+              "added_to_budget": false,
+              "band_fraction": 0.03,
+              "band_m": 5.4e-07,
+              "basis": "SPEC29 package 15: the gauge's noise against the tolerance band of the last checked pass; not added to the budget (the budget is the strip's variation, the noise is the reading's)",
+              "doubled_last_pass": false,
+              "exit_thickness_m": 1.8e-05,
+              "noise_fraction_of_gauge": 0.005555555555555555,
+              "noise_m": 1e-07,
+              "origin": "vendor_reference",
+              "sentence": "A foil-mill gauge's noise (a vendor's stated figure, not your gauge's), \u00b10.1 \u00b5m at two sigma, is 0.56 % of 18 \u00b5m; against the tolerance band of \u00b13 % of the gauge (\u00b10.54 \u00b5m) the gauge's noise uses 19 % of the band. It is the reading's noise, not the strip's variation, and is not added to the gauge budget. [TF-IMS VP]",
+              "share_of_band": 0.18518518518518517,
+              "source": "TF-IMS VP: a foil-mill X-ray gauge supplier's page, statistical noise 0.1 % at 10 ms, \"not better than \u00b10.10 \u00b5m\" (two sigma); another states a repeatability of \u00b10.05 % of the thickness or \u00b10.1 \u00b5m [LG-GAU VP]",
+              "two_sigma": true
+            },
             "name": "Thickness",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Thickness against the tolerance",
@@ -25554,6 +25879,33 @@
               "foil_regime.extended_bite_domain.passes[].bite_credibility"
             ],
             "estimates": null,
+            "force_records": {
+              "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+              "count": 1,
+              "force_per_width_n_m": 1958333.2733761587,
+              "gauge_class": "13_to_20_um",
+              "gauge_class_words": "13 to 20 \u00b5m",
+              "kind": "single_sheet",
+              "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+              "mill_capacity": null,
+              "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+              "other_kinds_in_class": {
+                "doubled": 1,
+                "four_sheets": 1
+              },
+              "per_barrel_lower_bounds": [],
+              "position": "INSIDE_PRINTED_RECORDS",
+              "records": [
+                "TF-CN1207-before-last"
+              ],
+              "sentence": "Against the published force records: 1.96 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+              "span_n_m": [
+                1437500.0,
+                2916666.666666667
+              ],
+              "strip_exit_gauge_m": 1.8e-05,
+              "with_printed_width": 0
+            },
             "friction_range": {
               "ends": [
                 {
@@ -25609,6 +25961,26 @@
               "margin_words": "at 0.0283: within the limit; at 0.0334: within the limit",
               "status": "SAME_STATUS_AT_BOTH_ENDS",
               "upper_friction": 0.03340266507236323
+            },
+            "gauge_floor": {
+              "basis": "the owner's scope decision on the floors of LG Part 5.1 (thin-foil-lowest-gauge.md), SPEC29; a rule of what the tool solves, marks and refuses, not a physical limit",
+              "evidence": "producers' statements of volume (VP); two patent set-ups (EX); no standard read below 8 \u00b5m; no measured pass",
+              "flag": null,
+              "gauge_per_sheet_m": 1.8e-05,
+              "kind": "single_sheet",
+              "kind_from": "material.final_pass_doubled",
+              "level": "build",
+              "level_words": "built to",
+              "pass": "F2 0.030->0.018 mm (plant pass 2, final)",
+              "sentence": "Single sheet of 8 \u00b5m and above: inside the floors the tool is built to; 8 \u00b5m two-side-bright foil is reported in volume production by a few producers and two patents print set-ups ending at 8 and 9 \u00b5m; no measured pass [TF-STD25 VP, TF-SMM25b VP, LG-CBEA24 VP, TF-CN1207 EX, LG-CN45B EX].",
+              "sources": [
+                "TF-STD25 VP",
+                "TF-SMM25b VP",
+                "LG-CBEA24 VP",
+                "TF-CN1207 EX",
+                "LG-CN45B EX"
+              ],
+              "strip_gauge_m": 1.8e-05
             },
             "group": "pass_and_mill",
             "judged_by": "not_stated",
@@ -27732,6 +28104,42 @@
         "basis_comparable_source": "SN14 FT (= PT-T18); docs/research/band-screening-2026-11/spray-nozzles.md, section 3 (c)",
         "item": "spray_heat_transfer_coefficient",
         "note": "wider published values: 4.65\u20135.5 kW/m\u00b2K in a cold-mill model example (coolant not named) [PT-T20]; about 5\u201313 kW/m\u00b2K computed from a plate test [PT-T19]",
+        "plausibility_band": {
+          "bands": [
+            {
+              "basis": "a mean over about 0.9 m of roll surface per header",
+              "compared_value": "entered coefficient",
+              "id": "mean_over_roll_surface_per_header",
+              "position": "INSIDE_REFERENCE_BAND",
+              "range_w_m2k": [
+                1000.0,
+                4700.0
+              ],
+              "roll_circumference_m": 0.8482300164692442,
+              "sentence": "Your coefficient 3.4 kW/m\u00b2K, a mean around a roll of 0.85 m circumference (within 20 % of the band's 0.9 m), against 1 kW/m\u00b2K to 4.7 kW/m\u00b2K as a mean over about 0.9 m of roll surface per header: inside the reference band.",
+              "sources": "SN4 FT (water flat jets on a rotating roll, Table 3, the average over 900 mm of roll surface); SN16 FT (oil 3 to 6 times below water on a sprayed plate); L2-YAM60 FT (kerosene 3.4 to 3.7 times below water by its correlations); arithmetic [derived], SPEC29 N.R2",
+              "value_w_m2k": 3400.0
+            },
+            {
+              "basis": "on the directly sprayed patch (the impact area)",
+              "compared_value": "footprint-equivalent coefficient inside the wetted arc",
+              "id": "directly_sprayed_patch",
+              "position": "NOT_COMPARED_NEEDS_THE_WETTED_ARC",
+              "range_w_m2k": [
+                4000.0,
+                14000.0
+              ],
+              "sentence": "On the directly sprayed patch published oil values are 4 kW/m\u00b2K to 14 kW/m\u00b2K; your coefficient is an average around the roll and compares with them only through the wetted arc (width_model.spray_wetted_arc_rad), which is not entered.",
+              "sources": "SN16 FT (a low-viscosity aluminium rolling oil on a plate under a full cone, about 4 to 10 kW/m2K, read by eye from its figures); L2-YAM60 FT (a kerosene jet, 4 to 14 kW/m2K from its printed correlations at 11 to 71 l/m2s) [SPEC29 N.R2]",
+              "value_w_m2k": null
+            }
+          ],
+          "entered_basis": "circumferential mean under a healthy header (model definition, roll_thermal.py)",
+          "entered_basis_sentence": "Your coefficient is a mean around the work roll under one header (the model's definition); each band below is compared only on its own basis.",
+          "not_a_calibration": "A reference band, not a check of your mill: it does not replace a calibration of the coefficient on the mill (band_thermal.calibrate_spray_coefficient).",
+          "reference_only": true,
+          "sentence": "Your coefficient is a mean around the work roll under one header (the model's definition); each band below is compared only on its own basis. Your coefficient 3.4 kW/m\u00b2K, a mean around a roll of 0.85 m circumference (within 20 % of the band's 0.9 m), against 1 kW/m\u00b2K to 4.7 kW/m\u00b2K as a mean over about 0.9 m of roll surface per header: inside the reference band. On the directly sprayed patch published oil values are 4 kW/m\u00b2K to 14 kW/m\u00b2K; your coefficient is an average around the roll and compares with them only through the wetted arc (width_model.spray_wetted_arc_rad), which is not entered. A reference band, not a check of your mill: it does not replace a calibration of the coefficient on the mill (band_thermal.calibrate_spray_coefficient)."
+        },
         "published_basis": "jet zone: the published kerosene value is the CFD average over the roll-wall patch of one cooling zone with two nozzles [SN14 FT, garbled mirror; = PT-T18]",
         "published_high": 4300.0,
         "published_low": 2500.0,
@@ -34381,6 +34789,33 @@
           "exit_tension_pa": 42000000.0,
           "exit_thickness_m": 1.8e-05,
           "feedback_i_units": 1.2720866435590623,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 1,
+            "force_per_width_n_m": 1958333.2733761587,
+            "gauge_class": "13_to_20_um",
+            "gauge_class_words": "13 to 20 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 1,
+              "four_sheets": 1
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "INSIDE_PRINTED_RECORDS",
+            "records": [
+              "TF-CN1207-before-last"
+            ],
+            "sentence": "Against the published force records: 1.96 kN/mm: inside the printed records of single-sheet passes with a strip exit of 13 to 20 \u00b5m (1 record, 0 with a printed width; 1.44 to 2.92 kN/mm per strip width); in the same class 1 record of doubled passes, 1 record of passes of four sheets, not compared.",
+            "span_n_m": [
+              1437500.0,
+              2916666.666666667
+            ],
+            "strip_exit_gauge_m": 1.8e-05,
+            "with_printed_width": 0
+          },
           "friction_coefficient": 0.03340266507236323,
           "kernel_feedback_ratio_to_pointwise": 0.14330361235909383,
           "label": "F2 0.030->0.018 mm (plant pass 2, final)",
@@ -34500,6 +34935,27 @@
           "exit_tension_pa": 42000000.0,
           "exit_thickness_m": 1.2e-05,
           "feedback_i_units": 0.14444214311091225,
+          "force_records": {
+            "basis": "reference only (SPEC29 package 3): the records sit beside the credibility mark, whose 0.9 to 2.3 kN/mm range and gate are unchanged; no record changes a number, a mark or a status",
+            "count": 0,
+            "force_per_width_n_m": 6187753.433178965,
+            "gauge_class": "10_to_13_um",
+            "gauge_class_words": "10 to 13 \u00b5m",
+            "kind": "single_sheet",
+            "load_cell_note": "printed forces are load-cell totals; with the rolls touching beside the strip part of the load passes roll to roll (L-BITE-15): force per strip width is an upper bound on the strip's share",
+            "mill_capacity": null,
+            "mill_capacity_note": "a mill force limit is entered (mill_limits.max_separating_force_n): it is the limit, so the capacity reference is not shown",
+            "other_kinds_in_class": {
+              "doubled": 4
+            },
+            "per_barrel_lower_bounds": [],
+            "position": "NO_RECORD_FOR_THIS_CLASS",
+            "records": [],
+            "sentence": "Against the published force records: 6.19 kN/mm: no printed record of single-sheet passes with a strip exit of 10 to 13 \u00b5m; in the same class 4 records of doubled passes, not compared.",
+            "span_n_m": null,
+            "strip_exit_gauge_m": 1.2e-05,
+            "with_printed_width": 0
+          },
           "friction_coefficient": 0.03,
           "kernel_feedback_ratio_to_pointwise": null,
           "label": "ALT2 0.025->0.012 mm (thinnest product, alternative final pass)",

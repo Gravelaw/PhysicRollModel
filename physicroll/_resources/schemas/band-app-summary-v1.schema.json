@@ -1,0 +1,1128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/physicroll/band-app-summary-v1.schema.json",
+  "title": "Band app plain summary (physicroll.band_plain.v1)",
+  "description": "The summary.json of a finished run (band_plain.plain_summary or setup_summary, plus the keys the run store adds), as GET /api/runs/<id> returns it under \"summary\". A set-up summary carries \"way_in\": \"setup\"; a cause-finding summary has no \"way_in\". Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run. Revision 2 (SPEC28 package 8): typed values, ids and complete chart descriptions, added keys only: pass_id on every pass and pass point; num on each set-up row (SI numbers the row's words show, a key absent where the row has none); setup_view.route_matrix and closest_by_pass; ids and num in the windows and moves; sort on a cause; asks_for_input on a note; pass_id, limit_id, share and worst_share in the limits grid; id, columns and items on the along-coil tables; values and the plant window on the recipe cells; pass ids and numbers on the proposed passes; and every chart (a card's chart_description beside its chart, pass_view_charts.gauge and .temperature, the along-coil charts, the proposed-passes chart) completed with chart_id, kind, x_kind, axes, series, references, description and text_alternative. Revision 3 (SPEC28 package 9): room_share in the numbers of \"How far each setting can go\" (setup_sensitivity_view.windows[].settings[].num.room_share, the smallest of its rows, and .rows[].directions[].num.room_share: the room the bar draws as a share of the range searched in that direction, 1 where no margin is used up in the range), for the sort by room; along_coil_view.recipe_states.friction_ends (id, end, words of each friction end a cell line is named by), for the friction-end switch. Revision 4 (SPEC28 package 10): chart_points of the two tail tables of along_coil_view (chart_ids: the tail chart of each friction end; x: per row, the entry tension in % of its run value, the point of that chart the row is), so a row and its chart point mark each other. Also revision 4, in the chart descriptions of the result pages (open objects): zoom_hint (the words of the Start and End presets) and, on the crown and bending charts, zoom_presets; tip on each phase of the time charts; toggle_with on a series that goes on and off with another (a linear estimate with its response); key_notes (key lines in words with their mark) on the tail charts and on the charts of \"Thinner or thicker\". Revision 5 (SPEC29 packages 18 and 19): thin gauges and the doubled pass. spray_bands at the top level (both ways in, null or absent without it): the reference bands of the entered spray coefficient, the basis of the entered value first (basis, line, bands with basis, range, position, kind and num, note). In the set-up view (open objects): thin on each set-up row (the model row: the floor and roll-gap line, the force records line, the fold \"At two friction values\" as pair, details; null on other rows), noise on each set-up row (the gauge-noise line of the thickness row of the last checked pass; null on other rows), thin_apart and noise_apart on each pass (the same lines where their row is folded into \"cannot say\"), and setup_view.doubled_part (the doubled pass, estimated as one strip of twice the gauge: its lines, its table of estimates against the entered limits, its rule rows; null without a doubled last pass). In setup_recipe_view: doubled_row (the doubled pass after the proposal, an estimate, with the reduction used) and pinholes (the bands by agreement, and the context the pinhole rule does not use). Every number of these is a typed value in num (SI), made in Python.",
+  "x-schema-revision": 5,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "status_words",
+    "case_name",
+    "synthetic",
+    "headline",
+    "flags_plain",
+    "notes_screen",
+    "limitations",
+    "pass",
+    "product",
+    "roll_gap_failed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "physicroll.band_plain.v1"
+    },
+    "schema_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Absent in a summary stored before SPEC28 package 3: revision 1."
+    },
+    "status": {
+      "type": "string"
+    },
+    "status_words": {
+      "type": "string"
+    },
+    "case_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "synthetic": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "headline": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "flags_plain": {
+      "type": "array"
+    },
+    "notes_screen": {
+      "type": "object"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pass": {
+      "type": "object",
+      "required": [
+        "entry_thickness_m",
+        "exit_thickness_m",
+        "width_m",
+        "exit_speed_m_s"
+      ],
+      "properties": {
+        "entry_thickness_m": {
+          "type": "number"
+        },
+        "exit_thickness_m": {
+          "type": "number"
+        },
+        "width_m": {
+          "type": "number"
+        },
+        "exit_speed_m_s": {
+          "type": "number"
+        }
+      }
+    },
+    "product": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "roll_gap_failed": {
+      "type": "boolean"
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "left_out",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "left_out": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "description": "Added by the run store: the depth of the run."
+    },
+    "sensitivity_offer": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Added by the run store on the set-up path."
+    },
+    "compared_with_base": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Added by the run store for a variant on the cause-finding path."
+    },
+    "family": {
+      "type": "object"
+    },
+    "causes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "score",
+          "standing",
+          "leading"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "standing": {
+            "type": "string"
+          },
+          "leading": {
+            "type": "boolean"
+          },
+          "sort": {
+            "type": "object",
+            "required": [
+              "score",
+              "standing",
+              "open_questions"
+            ],
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "standing": {
+                "type": "number"
+              },
+              "open_questions": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "shortlist_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "other_family_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "score_scale": {
+      "type": "object"
+    },
+    "next_checks": {
+      "type": "array"
+    },
+    "trust": {
+      "type": "object",
+      "required": [
+        "level"
+      ],
+      "properties": {
+        "level": {
+          "type": "string"
+        }
+      }
+    },
+    "ask_first": {
+      "type": "object"
+    },
+    "not_assessable": {
+      "type": "array"
+    },
+    "engine_limitations": {
+      "type": "array"
+    },
+    "addon_cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "chart_description": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/chart"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "addon_more": {
+      "type": "object"
+    },
+    "addon_sections": {
+      "type": "array"
+    },
+    "strip_view": {
+      "$ref": "#/$defs/view"
+    },
+    "along_view": {
+      "$ref": "#/$defs/view"
+    },
+    "gauge_view": {
+      "$ref": "#/$defs/view"
+    },
+    "temperature_view": {
+      "$ref": "#/$defs/view"
+    },
+    "shapemeter_view": {
+      "$ref": "#/$defs/view"
+    },
+    "temperature_flatness_view": {
+      "$ref": "#/$defs/view"
+    },
+    "friction_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_profile_view": {
+      "$ref": "#/$defs/view"
+    },
+    "gauge_sensor_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_gap_model_view": {
+      "$ref": "#/$defs/view"
+    },
+    "friction_records_view": {
+      "$ref": "#/$defs/view"
+    },
+    "route_friction_view": {
+      "$ref": "#/$defs/view"
+    },
+    "heat_share_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_surface_view": {
+      "$ref": "#/$defs/view"
+    },
+    "flow_stress_view": {
+      "$ref": "#/$defs/view"
+    },
+    "control_loop_view": {
+      "$ref": "#/$defs/view"
+    },
+    "step_test_view": {
+      "$ref": "#/$defs/view"
+    },
+    "hot_stripe_view": {
+      "$ref": "#/$defs/view"
+    },
+    "feedback_check_view": {
+      "$ref": "#/$defs/view"
+    },
+    "waves_view": {
+      "$ref": "#/$defs/view"
+    },
+    "coil_view": {
+      "$ref": "#/$defs/view"
+    },
+    "alignment_view": {
+      "$ref": "#/$defs/view"
+    },
+    "gauge_loop_view": {
+      "$ref": "#/$defs/view"
+    },
+    "mill_limits_view": {
+      "$ref": "#/$defs/view"
+    },
+    "roll_stack_view": {
+      "$ref": "#/$defs/view"
+    },
+    "recipe_view": {
+      "$ref": "#/$defs/view"
+    },
+    "way_in": {
+      "const": "setup"
+    },
+    "setup_view": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/view"
+        },
+        {
+          "properties": {
+            "route_matrix": {
+              "$ref": "#/$defs/route_matrix"
+            },
+            "closest_by_pass": {
+              "type": "object"
+            },
+            "passes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pass_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/setup_row"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "setup_sensitivity_view": {
+      "$ref": "#/$defs/view"
+    },
+    "along_coil_view": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/view"
+        },
+        {
+          "properties": {
+            "passes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pass_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "charts": {
+                    "type": "object",
+                    "properties": {
+                      "timeline": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "$ref": "#/$defs/chart"
+                          }
+                        ]
+                      },
+                      "crown": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/chart"
+                        }
+                      },
+                      "tail": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/chart"
+                        }
+                      }
+                    }
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "blocks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "table": {
+                                "$ref": "#/$defs/ac_table"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "setup_recipe_view": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/view"
+        },
+        {
+          "properties": {
+            "chart": {
+              "$ref": "#/$defs/chart"
+            }
+          }
+        }
+      ]
+    },
+    "pass_view_charts": {
+      "type": "object",
+      "required": [
+        "gauge",
+        "temperature"
+      ],
+      "properties": {
+        "gauge": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/chart"
+          }
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/chart"
+            }
+          ]
+        }
+      },
+      "description": "SPEC28 package 8 (cause-finding path): the charts of \"Thinner or thicker\" (one per quantity of gauge_view) and of temperature_view, as chart descriptions."
+    },
+    "spray_bands": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "SPEC29 package 18 (revision 5): the reference bands of the entered spray coefficient; null without them."
+    }
+  },
+  "if": {
+    "required": [
+      "way_in"
+    ]
+  },
+  "then": {
+    "required": [
+      "way_in",
+      "setup_view",
+      "setup_sensitivity_view",
+      "along_coil_view",
+      "setup_recipe_view"
+    ]
+  },
+  "else": {
+    "required": [
+      "addon_cards",
+      "addon_more",
+      "addon_sections",
+      "alignment_view",
+      "along_view",
+      "ask_first",
+      "causes",
+      "coil_view",
+      "control_loop_view",
+      "engine_limitations",
+      "family",
+      "feedback_check_view",
+      "flow_stress_view",
+      "friction_records_view",
+      "friction_view",
+      "gauge_loop_view",
+      "gauge_sensor_view",
+      "gauge_view",
+      "heat_share_view",
+      "hot_stripe_view",
+      "mill_limits_view",
+      "next_checks",
+      "not_assessable",
+      "other_family_ids",
+      "recipe_view",
+      "roll_gap_model_view",
+      "roll_profile_view",
+      "roll_stack_view",
+      "roll_surface_view",
+      "route_friction_view",
+      "score_scale",
+      "shapemeter_view",
+      "shortlist_ids",
+      "step_test_view",
+      "strip_view",
+      "temperature_flatness_view",
+      "temperature_view",
+      "trust",
+      "waves_view"
+    ]
+  },
+  "$defs": {
+    "view": {
+      "type": "object",
+      "required": [
+        "available"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "num": {
+      "type": "object",
+      "description": "SI numbers a set-up row's words show; an absent key: the row has none.",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "margin": {
+          "type": "number"
+        },
+        "share_lo": {
+          "type": "number"
+        },
+        "share_hi": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "limit_unit": {
+          "type": "string"
+        },
+        "margin_unit": {
+          "type": "string"
+        },
+        "value_range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "limit_range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "margin_range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "setup_row": {
+      "type": "object",
+      "required": [
+        "id",
+        "num"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pass_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "num": {
+          "$ref": "#/$defs/num"
+        }
+      }
+    },
+    "axis": {
+      "type": "object",
+      "required": [
+        "title",
+        "unit",
+        "unit_label",
+        "log",
+        "min",
+        "max"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "log": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": [
+            "number",
+            "string",
+            "null"
+          ]
+        },
+        "y": {
+          "type": [
+            "number",
+            "string",
+            "null"
+          ]
+        },
+        "tip": {
+          "type": "string"
+        },
+        "pass_id": {
+          "type": "string"
+        }
+      }
+    },
+    "mark": {
+      "type": "object",
+      "required": [
+        "id",
+        "shape",
+        "fill",
+        "dash",
+        "colour"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string"
+        },
+        "fill": {
+          "type": "string"
+        },
+        "dash": {
+          "type": "string"
+        },
+        "colour": {
+          "enum": [
+            "blue",
+            "orange",
+            "purple",
+            "neutral",
+            "ink",
+            "soft",
+            "more",
+            "less",
+            "free",
+            "ac-line",
+            "out",
+            "red"
+          ]
+        }
+      }
+    },
+    "series": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "mark",
+        "step"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "mark": {
+          "$ref": "#/$defs/mark"
+        },
+        "step": {
+          "type": [
+            "boolean",
+            "string"
+          ]
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "points_from": {
+          "type": "array"
+        },
+        "line": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "line_from": {
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "points"
+          ]
+        },
+        {
+          "required": [
+            "points_from"
+          ]
+        }
+      ]
+    },
+    "text_alternative": {
+      "type": "object",
+      "required": [
+        "lead",
+        "from_points",
+        "lines",
+        "from_card"
+      ],
+      "properties": {
+        "lead": {
+          "type": "string"
+        },
+        "from_points": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "from_card": {
+          "type": "boolean"
+        }
+      }
+    },
+    "chart": {
+      "type": "object",
+      "required": [
+        "chart_id",
+        "id",
+        "kind",
+        "x_kind",
+        "x_axis",
+        "y_axis",
+        "series",
+        "references",
+        "description",
+        "text_alternative"
+      ],
+      "properties": {
+        "chart_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "card",
+            "along_coil",
+            "recipe",
+            "pass_view"
+          ]
+        },
+        "x_kind": {
+          "enum": [
+            "pass",
+            "time",
+            "width",
+            "speed",
+            "value"
+          ]
+        },
+        "x_axis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/axis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "y_axis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/axis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/series"
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "text_alternative": {
+          "$ref": "#/$defs/text_alternative"
+        }
+      }
+    },
+    "ac_table": {
+      "type": "object",
+      "required": [
+        "head",
+        "rows"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "unit"
+            ]
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "cells"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "number"
+                        },
+                        "unit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "chart_points": {
+          "type": "object",
+          "description": "The chart points the rows are: chart_id and series (row i is point i of that series; the crown tables) or chart_ids by friction end and x per row (the tail tables, revision 4).",
+          "properties": {
+            "chart_id": {
+              "type": "string"
+            },
+            "series": {
+              "type": "string"
+            },
+            "chart_ids": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "x": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "dependentRequired": {
+        "id": [
+          "columns",
+          "items"
+        ]
+      }
+    },
+    "route_matrix": {
+      "type": "object",
+      "required": [
+        "rows",
+        "columns",
+        "cells"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "group"
+            ]
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "pass_id"
+            ]
+          }
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "share_lo": {
+                      "type": "number"
+                    },
+                    "share_hi": {
+                      "type": "number"
+                    },
+                    "class_id": {
+                      "type": "string"
+                    },
+                    "pass_id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "oneOf": [
+                    {
+                      "required": [
+                        "class_id",
+                        "pass_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

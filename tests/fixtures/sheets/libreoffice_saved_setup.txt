@@ -1,0 +1,2 @@
+libreoffice_saved_setup.xlsx: written by band_sheet.to_xlsx with values filled in by make_fixtures.py, then opened and saved by
+LibreOffice 24.2.7.2 420(Build:2) (soffice --headless --calc --convert-to xlsx).

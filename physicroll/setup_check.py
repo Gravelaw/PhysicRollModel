@@ -54,6 +54,7 @@ import math
 import multiprocessing
 import os
 import re
+import warnings
 from concurrent.futures import ProcessPoolExecutor
 
 from . import band_process as bproc
@@ -64,11 +65,12 @@ from . import recipe_rules
 from . import reject_register as rr
 from . import setup_targets as stg
 from . import strip_shape as ss
+from . import thin_gauge
 
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
-        'sensitivity', 'along_coil', 'provenance', 'recipe')
+        'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs')
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -222,6 +224,9 @@ def validate(section, case):
     if section.get('recipe') is not None:
         from . import recipe_search
         out['recipe'] = recipe_search.validate(section['recipe'], case)
+    # SPEC29 package 14: the inputs of the doubled-pass rules, kept only when entered (R3)
+    if section.get('doubled_inputs') is not None:
+        out['doubled_inputs'] = thin_gauge.validate_doubled_inputs(section['doubled_inputs'])
     return out
 
 
@@ -544,7 +549,23 @@ def _unit(u):
     return _UNIT_OF.get(u, u)
 
 
+def thin_not_used(ctx, p):
+    """SPEC29 package 11 (ruling B): the reason when this pass's roll gap is a not-credible
+    thin fallback (``foil_regime.thin_fallback_not_used`` of the result read), else None."""
+    items = _get(ctx.result, 'foil_regime', 'thin_fallback_not_used') or []
+    labels = {p['label']} | ({'case pass'} if p.get('is_case_pass') else set())
+    return next((x['reason'] for x in items if isinstance(x, dict) and x.get('label') in labels),
+                None)
+
+
+_ROLL_GAP_MILL_IDS = ('mill_force', 'mill_torque', 'mill_power')
+
+
 def _fill_mill(ctx, row, p):
+    why = thin_not_used(ctx, p) if row['class_id'] in _ROLL_GAP_MILL_IDS else None
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'the roll-gap model gave no usable result for this pass',
+                               why)
     ml = ctx.result.get('mill_limits')
     if not _usable(ml):
         row.update(status='LIMIT_NOT_ENTERED', _why='no mill data sheet entered')
@@ -605,6 +626,10 @@ _OTHER_PRODUCT = ('the tool looked up this limit for the product entered under W
 
 # ---- chatter
 def _fill_chatter(ctx, row, p):
+    why = thin_not_used(ctx, p)
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'the roll-gap model gave no usable result for this pass, '
+                                    'so there is no critical speed', why)
     u = p['src']['exit_speed_m_s']
     est = []
     if p['row_index'] == 0:
@@ -721,6 +746,10 @@ def _fill_skidding(ctx, row, p):
 
 # ---- temperatures
 def _fill_softening(ctx, row, p):
+    why = thin_not_used(ctx, p)
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'no strip exit temperature was computed for this pass',
+                               why)
     tc = ctx.result.get('thermal_check')
     if not _usable(tc):
         return _not_assessable(row, 'the process temperature check did not run')
@@ -766,6 +795,10 @@ def _fill_softening(ctx, row, p):
 
 
 def _fill_fire(ctx, row, p):
+    why = thin_not_used(ctx, p)
+    if why:          # SPEC29 package 11 (ruling B): shown, not used
+        return _not_assessable(row, 'no strip exit temperature was computed for this pass',
+                               why)
     tc = ctx.result.get('thermal_check')
     fl = (tc or {}).get('fire_limits') if isinstance(tc, dict) else None
     if not isinstance(fl, dict) or fl.get('not_supplied'):
@@ -830,7 +863,62 @@ def _fill_model_domain(ctx, row, p):
     row['limit_source'] = _source('the range of the roll-gap models', (), 'V',
                                   '0.9 to 2.3 kN/mm reported for battery-foil passes [V S3, '
                                   'S4] for foil-model bites below 20 µm')
+    # SPEC29 package 2 (added key): the gauge floor of this pass (thin_gauge.FLOORS); the
+    # row's status and reason are unchanged
+    row['gauge_floor'] = pass_floor(ctx, p)
+    # SPEC29 package 3 (added key): the published force records beside the credibility mark,
+    # as the engine wrote them for this pass (only where the pass carries a mark); reference
+    # only, the row's status and reason are unchanged
+    if mr['bite_credibility']:
+        fr = pass_force_records(ctx, p)
+        if fr is not None:
+            row['force_records'] = fr
+    # SPEC29 package 11 (added key, a pass with a strip exit below 12 µm only): the pass at the
+    # friction pair of its temper and at its own friction, as the engine wrote it; reference
+    # only, the row's status and reason are unchanged and no other row reads it (O3)
+    tp = pass_thin_friction_pair(ctx, p)
+    if tp is not None:
+        row['thin_pass_friction_pair'] = tp
     return row
+
+
+def pass_thin_friction_pair(ctx, p):
+    """The engine's ``foil_regime.thin_pass_friction_pair`` entry of a checked pass (by label;
+    the pass under study also as 'case pass'); None where the engine wrote none."""
+    blocks = _get(ctx.result, 'foil_regime', 'thin_pass_friction_pair', 'passes')
+    tp = _by_label(blocks, p)
+    if tp is None and p['row_index'] == 0:
+        tp = next((x for x in blocks or [] if isinstance(x, dict)
+                   and x.get('is_case_pass')), None)
+    return copy.deepcopy(tp) if isinstance(tp, dict) else None
+
+
+def pass_force_records(ctx, p):
+    """The engine's ``force_records`` of a checked pass (``thin_gauge.force_records_view``):
+    the case pass from ``case_bite_credibility``, a schedule pass from its extended-domain
+    entry or its per-pass row; None where the engine wrote none."""
+    if p['row_index'] == 0:
+        fr = _get(ctx.result, 'case_bite_credibility', 'force_records')
+    else:
+        ebd = _by_label(_get(ctx.result, 'foil_regime', 'extended_bite_domain', 'passes'), p)
+        sw = _by_label(_get(ctx.result, 'schedule_sweep', 'rows'), p)
+        fr = (ebd or {}).get('force_records') or (sw or {}).get('force_records')
+    return copy.deepcopy(fr) if isinstance(fr, dict) else None
+
+
+def pass_floor(ctx, p):
+    """The floor record of a checked pass (``thin_gauge.record``): the last checked pass
+    takes the kind of last pass (``reject_register.last_pass_doubled``); every other pass, and
+    every pass of a route whose doubled last pass is not checked, is a single sheet."""
+    word = getattr(ctx, 'doubled', None)
+    if word == 'yes':
+        kind, src = 'single_sheet', 'a pass before the doubled last pass'
+    elif _is_last(ctx, p):
+        kind = thin_gauge.kind_from_word(word)
+        src = getattr(ctx, 'doubled_from', None) or 'not entered'
+    else:
+        kind, src = 'single_sheet', 'not the last pass of the route'
+    return thin_gauge.record(p['src']['exit_thickness_m'], kind, src, p['label'])
 
 
 # ---- the pass under study: roll stack, shape, troughs, coil
@@ -855,6 +943,19 @@ def _levels(ctx):
 
 _LEVEL_NAMES = {'pointwise': 'pointwise level of the roll model',
                 'kernel': 'kernel level of the roll model'}
+# issue 65: with the strip off the barrel centre the roll stack solves only its full-length model
+# (level status FULL_LENGTH_ONLY, band_roll_stack.OFF_CENTRE_REASON); the rows read from the
+# symmetric half model are not computed. The table does not read the full-length state.
+OFF_CENTRE_LEVEL = 'FULL_LENGTH_ONLY'
+OFF_CENTRE_ROW_REASON = ('the strip does not run on the barrel centre, so the symmetric roll '
+                         'model is not solved and this row is not computed; the full-length roll '
+                         'model\'s result is shown in its own card')
+
+
+def _off_centre(lv):
+    """True when every level read is the full-length model only (a strip off the centre)."""
+    return bool(lv) and all(isinstance(v, dict) and v.get('status') == OFF_CENTRE_LEVEL
+                            for v in lv.values())
 _LEVELS_OF = 'the two tension-feedback levels of the roll model (pointwise and kernel)'
 
 
@@ -888,7 +989,8 @@ def _fill_profile(ctx, row, p):
             'value': _get(v, 'base', 'crown_25_mm_m')} for k, v in lv.items()]
     est = [e for e in est if e['value'] is not None]
     if not est:
-        return _not_assessable(row, 'the roll stack gave no profile for this pass')
+        return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                               'the roll stack gave no profile for this pass')
     row.update(value=min(e['value'] for e in est), value_unit='m', status='NO_PUBLISHED_LIMIT',
                estimates=est if len(est) > 1 else None, estimates_of=_LEVELS_OF,
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
@@ -930,7 +1032,9 @@ def _fill_bending(ctx, row, p):
                            'short': _bending_beyond_short(b)})
         else:
             missing.append({'name': _LEVEL_NAMES[k], 'status': b.get('status'),
-                            'words': _bending_missing_words(b)})
+                            'words': (OFF_CENTRE_ROW_REASON
+                                      if v.get('status') == OFF_CENTRE_LEVEL
+                                      else _bending_missing_words(b))})
     if missing:
         # SPEC24 package 7: which estimate has no value and why (a state of Part B reads it)
         row['estimates_without_value'] = missing
@@ -1007,7 +1111,8 @@ def _fill_kiss(ctx, row, p):
             est.append({'name': _LEVEL_NAMES[k], 'value': used, 'limit': None, 'margin': None,
                         'margin_fraction': None, 'within': kiss == 0, 'kiss_force_n': kiss})
     if not est:
-        return _not_assessable(row, 'the roll stack gave no roll-contact state for this pass')
+        return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                               'the roll stack gave no roll-contact state for this pass')
     row.update(judge(est, 'minimum'))
     lims = [e['limit'] for e in est if e.get('limit') is not None]
     row.update(value=used, value_unit='N per chock', limit_kind='minimum',
@@ -1049,7 +1154,8 @@ def _fill_edge(ctx, row, p):
         return _not_assessable(row, 'the strip edge would be slack (it would carry no tension), '
                                     'which the linear roll model cannot describe')
     if not est:
-        return _not_assessable(row, 'no edge tension was computed')
+        return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                               'no edge tension was computed')
     row.update(value=max(e['value'] for e in est), value_unit='Pa',
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
                estimates_of=_LEVELS_OF, quantity='tension at the strip edge above the body')
@@ -1880,6 +1986,16 @@ def _fill_thickness(ctx, row, p):
     return row
 
 
+def _measurement_noise(ctx, row, p):
+    """``measurement_noise`` of the thickness row of the last checked pass (SPEC29 package
+    15): the entered or the vendor's noise against the compared tolerance band; the row's
+    status, value and sentence are unchanged and nothing is added to the budget."""
+    band = row.get('limit') if row.get('limit_unit') == 'fraction' else None
+    gauge = (ctx.case.get('measurement') or {}).get('thickness_gauge')
+    return stg.measurement_noise(gauge, p['src']['exit_thickness_m'], band,
+                                 doubled=ctx.doubled == 'yes')
+
+
 def _gauge_value_words(ctx, est, vals):
     names = _estimate_names(ctx)
     if len(est) == 1:
@@ -2179,7 +2295,8 @@ def _flatness_values(ctx, p):
                   'bending_for_flat_n_per_chock': (bf.get('bending_n_per_chock')
                                                    if bf.get('status') == 'FOUND' else None)}
     if not out:
-        return None, ('the roll stack gave no low-order profile for this pass'
+        return None, ((OFF_CENTRE_ROW_REASON if _off_centre(lv) else
+                       'the roll stack gave no low-order profile for this pass')
                       + ('; ' + '; '.join(bad.values()) if bad else ''))
     return out, ('' if stripes is not None else 'the steady heat stripes were not computed, so '
                  'only the low-order shape is counted')
@@ -2613,7 +2730,10 @@ def run_jobs(fn, items, workers):
         ctx = multiprocessing.get_context('spawn')
         with ProcessPoolExecutor(max_workers=min(workers, len(items)), mp_context=ctx) as ex:
             return list(ex.map(fn, items))
-    except Exception:                       # noqa: BLE001 (no pool: the same jobs here)
+    except Exception as exc:                # noqa: BLE001 (no pool: the same jobs here)
+        # SPEC28 O7: say so (as band_survey._parallel_rows does); the result is the same
+        warnings.warn(f'setup_check.run_jobs: process pool failed ({exc!r}); the jobs ran in '
+                      'this process', RuntimeWarning, stacklevel=2)
         return [fn(x) for x in items]
 
 
@@ -3434,6 +3554,9 @@ def _pass_row(ctx, reg, p, doubled):
     try:
         if t == 'NEW_GAUGE':                         # SPEC24 package 6
             _fill_thickness(ctx, row, p)
+            if _is_last(ctx, p):
+                # SPEC29 package 15 (added key): the gauge's noise beside the budget
+                row['measurement_noise'] = _measurement_noise(ctx, row, p)
         elif t in ('NEW_FLAT_I', 'FLAT_OTHER'):
             _fill_flatness(ctx, row, p)
         elif cid in GAUGE_BUDGET_IDS:
@@ -3471,6 +3594,8 @@ def _sub_ctx(ctx, p):
     e = ctx.states[p['label']]
     sub = _Ctx(e['_sub'], e['_state'], [dict(p, is_case_pass=True)])
     sub.sub, sub.checked, sub.product_id = True, ctx.checked, ctx.product_id
+    sub.doubled = getattr(ctx, 'doubled', None)
+    sub.doubled_from = getattr(ctx, 'doubled_from', None)
     sub.model_ranges = ctx.model_ranges
     sub.not_carried = {x['input']: x['what'] for x in _not_carried(ctx.case)}
     return sub
@@ -3618,6 +3743,7 @@ def section(case, result, gauge_forces=None, back_out=None):
                                          for e in ctx.states.values()) else 'case_pass_only')
     # SPEC24 package 6: the gauge budget over the route (each pass from its own state)
     ctx.sc, ctx.doubled, ctx.gauge_forces, ctx.loops = sc, doubled, gauge_forces, {}
+    ctx.doubled_from = doubled_from
     ctx.flat_passes, ctx.flat_classes = [], None
     ctx.gauge = gauge_block(ctx, sc)
     ctx.gauge_by_label = {e['label']: e for e in ctx.gauge['passes']}
@@ -3722,8 +3848,112 @@ def section(case, result, gauge_forces=None, back_out=None):
            # SPEC27 package 2: the recipe, last and in its own guard (L6); package 3: with the
            # rows of the check, for the check of a proposed route
            'recipe': recipe_block(case, result, passes, checked, out_passes, along_coil, ctx)}
+    if doubled == 'yes' and passes:
+        # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
+        # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
+        out['doubled_pass'] = doubled_pass_block(case, passes[-1], doubled_from)
     json.dumps(out, allow_nan=False)
     return out
+
+
+# SPEC29 package 12: the doubled pass of the set-up check, an estimate
+DOUBLED_ESTIMATE_STATUSES = ('ESTIMATE_WITHIN_ENTERED_LIMIT', 'ESTIMATE_ABOVE_ENTERED_LIMIT',
+                             'ESTIMATE_LIMIT_NOT_ENTERED', 'ESTIMATE_NOT_AVAILABLE',
+                             'ESTIMATE_NOT_CREDIBLE_NOT_USED')
+DOUBLED_ESTIMATE_WORDS = {
+    'ESTIMATE_NOT_CREDIBLE_NOT_USED': 'not credible: not used',
+    'ESTIMATE_WITHIN_ENTERED_LIMIT': 'estimate within the entered limit',
+    'ESTIMATE_ABOVE_ENTERED_LIMIT': 'estimate above the entered limit',
+    'ESTIMATE_LIMIT_NOT_ENTERED': 'estimate; no limit entered',
+    'ESTIMATE_NOT_AVAILABLE': 'no estimate'}
+DOUBLED_NOT_BUILT = (
+    'troughs per sheet: they need the lateral stress of the spans of the doubled pass, which '
+    'the route check does not form for a pass it does not check',
+    'the gauge tolerance per sheet: the gauge budget needs the force derivatives of a solved '
+    'pass, and the pack is an estimate')
+DOUBLED_BLOCK_SENTENCE = ('Not the headline and not counted: the route is checked up to the pass '
+                          'before the doubled pass, and the doubled pass is shown here only as '
+                          'an estimate (one strip of twice the gauge).')
+
+
+def _doubled_limit_row(quantity, words, value, unit, limit, source, not_used=None):
+    row = {'quantity': quantity, 'name': words, 'value': value, 'unit': unit,
+           'limit': limit, 'limit_kind': 'maximum',
+           'limit_source': source if limit is not None else None}
+    if not_used:     # ruling B: a not-credible thin fallback is never compared with a limit
+        row.update(status='ESTIMATE_NOT_CREDIBLE_NOT_USED',
+                   status_words=DOUBLED_ESTIMATE_WORDS['ESTIMATE_NOT_CREDIBLE_NOT_USED'],
+                   reason=not_used)
+        return row
+    if value is None:
+        st = 'ESTIMATE_NOT_AVAILABLE'
+    elif limit is None:
+        st = 'ESTIMATE_LIMIT_NOT_ENTERED'
+    else:
+        m, f, fs, _ = margin_of(value, limit, 'maximum')
+        row.update(margin=m, margin_fraction=f, margin_fraction_status=fs)
+        st = ('ESTIMATE_WITHIN_ENTERED_LIMIT' if m >= 0 else 'ESTIMATE_ABOVE_ENTERED_LIMIT')
+    row.update(status=st, status_words=DOUBLED_ESTIMATE_WORDS[st])
+    return row
+
+
+def doubled_pass_block(case, last, doubled_from):
+    """``setup_check.doubled_pass`` (SPEC29 package 12): the doubled last pass of the route
+    (``last``, gauges per sheet) as one strip of twice the gauge (``thin_gauge.one_strip``):
+    force, torque and roll power against the entered mill limits with their margins, each row
+    an ESTIMATE status; per-sheet rows that need no roll gap (the floor of the doubled pass,
+    the wrinkle rule, the pinhole tables at the sheet's gauge). Not the headline, not in the
+    counts; an error is the block's FAILED status (L6)."""
+    try:
+        inputs = (case.get('setup_check') or {}).get('doubled_inputs')
+        sheets = (inputs or {}).get('sheets') or 2
+        est = thin_gauge.one_strip(case, last['src'], 'doubled', label=last['label'],
+                                   kind_from=doubled_from or 'not entered', sheets=sheets)
+        lim = case.get('mill_limits') or {}
+        src_words = 'the mill limits you entered (mill_limits)'
+        nu = est.get('not_used_reason')
+        rows = [_doubled_limit_row('separating_force_n', 'roll force', est.get('force_n'), 'N',
+                                   lim.get('max_separating_force_n'), src_words, nu),
+                _doubled_limit_row('torque_per_work_roll_nm', 'torque per work roll',
+                                   est.get('torque_per_work_roll_nm'), 'N m',
+                                   lim.get('max_torque_per_work_roll_nm'), src_words, nu),
+                _doubled_limit_row('roll_mechanical_power_w', 'roll power',
+                                   est.get('roll_mechanical_power_w'), 'W',
+                                   lim.get('max_roll_mechanical_power_w'), src_words, nu)]
+        h1 = last['src']['exit_thickness_m']
+        e_strip = case['material']['youngs_modulus_pa']
+        per_sheet = [{
+            'item': 'floor', 'gauge_per_sheet_m': h1, 'record': est['floor'],
+            'sentence': est['floor']['sentence']}, {
+            'item': 'wrinkle_rule', 'gauge_per_sheet_m': h1,
+            'wrinkle_onset_i_units': 1e5 * last['src']['exit_tension_pa'] / e_strip,
+            'sentence': ('Wrinkle rule of thumb per sheet: residual compression above '
+                         f'{1e5 * last["src"]["exit_tension_pa"] / e_strip:.3g} I-units at the '
+                         'exit tension wrinkles a sheet [V S27; D]; the tension of each sheet '
+                         'is the pack\'s tension as a stress (the split between the sheets is '
+                         'not modelled).')}]
+        stds, st_status, basis = recipe_rules.standards_for(case, None)
+        rules = thin_gauge.doubled_rules(last['src'], case['material'].get('temper'), inputs)
+        tables = {t['standard']: t for t in bpr.PINHOLE_LIMITS}
+        pin = []
+        for sname in stds:
+            band, prow = recipe_rules.pinhole_lookup(tables[sname], h1)
+            pin.append({'standard': sname, 'band': None if band is None else band['label'],
+                        'rows': prow})
+        per_sheet.append({'item': 'pinholes', 'gauge_per_sheet_m': h1, 'status': st_status,
+                          'standard_basis': basis, 'standards': pin})
+        return {'status': est['status'], 'not_supplied': False, 'label': last['label'],
+                'last_pass_doubled_from': doubled_from, 'estimate': est,
+                'limit_rows': rows, 'per_sheet_rows': per_sheet,
+                'not_built': list(DOUBLED_NOT_BUILT),
+                # SPEC29 package 14: published practice of the doubled pass, marks only (O20)
+                'rules': rules,
+                'headline': False, 'counted': False,
+                'flags': [thin_gauge.ESTIMATE_FLAG] + rules['flags'],
+                'sentence': DOUBLED_BLOCK_SENTENCE + ' ' + est['sentence']}
+    except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+        return {'status': 'FAILED', 'not_supplied': False,
+                'error': f'doubled_pass: {type(exc).__name__}: {exc}'}
 
 
 def recipe_block(case, result, passes, checked, out_passes=None, along_coil=None, ctx=None):
@@ -3855,6 +4085,7 @@ def rows_from_states(mctx, items):
     g.checked = local
     g.local_states = {lp['label']: st for lp, (_, _, st, _) in zip(local, items)}
     g.product_id, g.sc, g.doubled, g.loops = mctx.product_id, mctx.sc, mctx.doubled, {}
+    g.doubled_from = getattr(mctx, 'doubled_from', None)
     g.gauge_forces = None
     labels = [p['label'] for p in mctx.checked]
     i = labels.index(local[0]['label'])
@@ -3872,6 +4103,7 @@ def rows_from_states(mctx, items):
         pc = _Ctx(sub, state, [sp])
         pc.checked, pc.last_label = mctx.checked, mctx.last_label
         pc.product_id, pc.sc, pc.doubled = mctx.product_id, mctx.sc, mctx.doubled
+        pc.doubled_from = getattr(mctx, 'doubled_from', None)
         pc.per_pass, pc.case_scope = 'all', 'this_pass'
         pc.states = {sp['label']: {'label': sp['label'], 'status': 'CASE_PASS'}}
         pc.model_ranges = {sp['label']: model_range(pc, sp)}

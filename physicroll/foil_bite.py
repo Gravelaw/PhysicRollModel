@@ -582,6 +582,13 @@ def _converged(h0, h1, radius, y, mu, tb, tf, e_star, kp_fixed, cells, end_zones
 
 
 def _stone(mu, radius, y, tb, tf, e_roll):
+    # SPEC29 package 3 (comment only): the printed form is h_min = 3.58 mu D (1.15 sigma_s -
+    # sigma_p) / E [TF-REN20 EX, TF-WAN21 EX], sigma_s the yield strength and sigma_p the
+    # tension; the coded form below (written from memory, TF Part 6) takes the flow stress less
+    # the mean tension without the factor 1.15, so it is about 15 % lower at the scenario's
+    # inputs [TF Part 6, run: context]. The flag
+    # BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY still uses the coded value: switching to the
+    # printed form would move flags in committed results (SPEC29 O7).
     return 3.58 * mu * 2 * radius * (y - (tb + tf) / 2) / e_roll
 
 

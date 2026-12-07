@@ -52,6 +52,7 @@ import sys
 from pathlib import Path
 
 from . import band_diagnosis as bd
+from . import thin_gauge
 from . import band_products as bp
 from . import band_survey_mills
 from . import band_width as bw
@@ -644,6 +645,25 @@ def load_overrides(path):
     return validate_overrides(raw, f'overrides file {path.name}')
 
 
+def one_strip_estimate(mill, row, sigma, width):
+    """SPEC29 package 12: a doubled survey row's pass (gauges per sheet) as one strip of twice
+    the gauge on the row's mill (``thin_gauge.one_strip``); an estimate; its error is its own
+    status, never the row's."""
+    try:
+        case = mill.case_for(row, sigma, width)
+        est = thin_gauge.one_strip(case, row, 'doubled', label=row['label'],
+                                   kind_from='the survey pass (rolled doubled)')
+    except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
+        return {'status': 'FAILED', 'error': f'one_strip_estimate: {exc}'}
+    keep = ('status', 'flag', 'sheets', 'strip_entry_thickness_m', 'strip_exit_thickness_m',
+            'model', 'bite_source', 'force_per_width_n_m', 'forward_slip_fraction', 'marks',
+            'bite_credibility', 'not_used', 'not_used_reason',
+            'refused', 'force_records', 'leaves_out', 'sentence', 'basis')
+    out = {k: est[k] for k in keep if k in est}
+    out['floor'] = {k: est['floor'][k] for k in ('level', 'level_words', 'sentence')}
+    return out
+
+
 def survey_row(p, mills, index, override=None, override_source='overrides file'):
     sp = survey_pass(p)
     h0, h1, dbl = sp['entry_thickness_m'], sp['exit_thickness_m'], sp['doubled']
@@ -748,15 +768,18 @@ def survey_row(p, mills, index, override=None, override_source='overrides file')
                    bite_note=f'rejected by the mill: {exc}')
         return out
     out.update(bf)
+    row = {'label': out['label'], 'entry_thickness_m': h0, 'exit_thickness_m': h1,
+           'mean_flow_stress_pa': sigma, 'friction_coefficient': mu,
+           'entry_tension_pa': t_in, 'exit_tension_pa': t_out, 'exit_speed_m_s': u}
     if dbl:
         out['bite_status'] = 'DOUBLED_PASS_NOT_MODELLED'
         out['bite_note'] = (f'{DOUBLED_NOT_MODELLED}: the tool has no model of two sheets in '
                             'one bite; bite-free thresholds are per sheet')
         out['flags'].append('DOUBLED_FINAL_PASS_NOT_MODELLED')
+        # SPEC29 package 12 (added key): the pack as one strip of twice the gauge, an estimate
+        # beside "not modelled"; no ranking, count or status reads it
+        out['one_strip_estimate'] = one_strip_estimate(mill, row, sigma, width)
         return out
-    row = {'label': out['label'], 'entry_thickness_m': h0, 'exit_thickness_m': h1,
-           'mean_flow_stress_pa': sigma, 'friction_coefficient': mu,
-           'entry_tension_pa': t_in, 'exit_tension_pa': t_out, 'exit_speed_m_s': u}
     case = mill.case_for(row, sigma, width)
     cache = mill.cache if width is None else bd._BiteCache(case)
     sw = bd._schedule_rows(case, cache, mill.stand, mill.spans, mill.beta)['rows'][0]
@@ -1668,6 +1691,39 @@ def _mill_line(m):
     return txt + '</li>'
 
 
+def _doubled_lines(rows):
+    """SPEC29 package 12: one line per doubled row, the pack estimated as one strip of twice
+    the gauge (an estimate, beside "doubled pass not modelled")."""
+    items = []
+    for r in rows:
+        e = r.get('one_strip_estimate')
+        if not r['doubled'] or not isinstance(e, dict):
+            continue
+        if e.get('force_per_width_n_m') is not None:
+            what = (f'{_f(e["force_per_width_n_m"], 1e-6)} kN/mm as one strip of '
+                    f'{_f(e["strip_entry_thickness_m"], 1e6)} → '
+                    f'{_f(e["strip_exit_thickness_m"], 1e6)} µm, forward slip '
+                    f'{_f(e["forward_slip_fraction"], 1.0, 2)}, from the '
+                    + ('second foil model' if e.get('model') == 'reduced_half_space'
+                       else 'default foil model' if e.get('model') == 'experimental_mattress'
+                       else 'sheet-gauge model')
+                    + f'; {thin_gauge.POSITION_WORDS[e["force_records"]["position"]]} of '
+                    'doubled passes'
+                    + ('; outside the 0.9 to 2.3 kN/mm reported for battery-foil passes (a '
+                       'range for battery foil only)'
+                       if e.get('bite_credibility') == bd.CREDIBILITY_OUTSIDE else ''))
+        else:
+            what = 'no estimate: ' + str(e.get('refused') or e.get('error') or e.get('status'))
+        items.append(f'<li>{_e(r["label"])}: {_e(what)}.</li>')
+    if not items:
+        return ''
+    return ('<h3>The doubled pass, estimated as one strip of twice the gauge</h3>'
+            f'<p class="note">{_e(thin_gauge.ESTIMATE_SENTENCE)} '
+            f'{_e(thin_gauge.LEAVES_OUT_SENTENCE)} The table above keeps "doubled pass not '
+            'modelled"; nothing ranks or counts these numbers.</p><ul>' + ''.join(items)
+            + '</ul>')
+
+
 def render_survey_report(result):
     r = result
     rows = r['rows']
@@ -1698,7 +1754,7 @@ def render_survey_report(result):
         'and, for a doubled pass, per sheet. The stripe column gives the linear-feedback '
         'I-units of the 1 µm stripe and the stripe heights at which it buckles in the mill and '
         'after tension release. The table scrolls sideways on a narrow screen.</p>'
-        + _table(head, _table_rows(rows), 'survey') + '</section>',
+        + _table(head, _table_rows(rows), 'survey') + _doubled_lines(rows) + '</section>',
         '<section><h2>Rankings per mechanism</h2><p class="note">Each ranking uses only rows '
         'that carry the quantity; a not-credible bite is never ranked with credible ones; the '
         'excluded rows are listed with the reason. Rankings across the two mills compare model '

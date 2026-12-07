@@ -1,0 +1,2959 @@
+{
+ "G-RG-01": {
+  "gap": "G-RG-01",
+  "raw_results": 577,
+  "unique": 451,
+  "on_subject_by_score": 103,
+  "share_on_subject": 0.228,
+  "per_db": {
+   "openalex_kw": 12,
+   "openalex_full": 125,
+   "crossref": 80,
+   "arxiv": 0,
+   "jstage": 49,
+   "osti": 30,
+   "hal": 4,
+   "doaj": 13,
+   "zenodo": 50,
+   "figshare": 2,
+   "datacite": 3,
+   "openalex_citing": 124,
+   "openalex_refs": 85,
+   "openalex_citing_step2": 47
+  },
+  "seeds_resolved": [
+   "W2071181086",
+   "W2087386745",
+   "W2052207210",
+   "W2072340107",
+   "W1966359523",
+   "W3140674581"
+  ],
+  "seconds": 2.7,
+  "calls": {
+   "api.openalex.org": {
+    "network": 0,
+    "cache": 37,
+    "errors": 0
+   },
+   "api.crossref.org": {
+    "network": 2,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 0,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 0,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 0,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 2,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 2,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 0,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 0,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 0,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-02": {
+  "gap": "G-RG-02",
+  "raw_results": 494,
+  "unique": 444,
+  "on_subject_by_score": 94,
+  "share_on_subject": 0.212,
+  "per_db": {
+   "openalex_kw": 1,
+   "openalex_full": 102,
+   "crossref": 40,
+   "arxiv": 1,
+   "jstage": 58,
+   "osti": 15,
+   "hal": 3,
+   "doaj": 2,
+   "zenodo": 50,
+   "figshare": 12,
+   "datacite": 3,
+   "openalex_citing": 167,
+   "openalex_refs": 40,
+   "seed_not_in_openalex": 2,
+   "openalex_citing_step2": 45
+  },
+  "seeds_resolved": [
+   "W2042314145",
+   "W2071181086"
+  ],
+  "seconds": 18.8,
+  "calls": {
+   "api.openalex.org": {
+    "network": 20,
+    "cache": 41,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 3,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 1,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 4,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 4,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-03": {
+  "gap": "G-RG-03",
+  "raw_results": 295,
+  "unique": 283,
+  "on_subject_by_score": 123,
+  "share_on_subject": 0.435,
+  "per_db": {
+   "openalex_kw": 1,
+   "openalex_full": 75,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 2,
+   "doaj": 1,
+   "openalex_citing": 62,
+   "openalex_refs": 54,
+   "openalex_citing_step2": 53
+  },
+  "seeds_resolved": [
+   "W2052207210",
+   "W2027641934",
+   "W2087386745"
+  ],
+  "seconds": 11.5,
+  "calls": {
+   "api.openalex.org": {
+    "network": 33,
+    "cache": 48,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 4,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 3,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 6,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 6,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 2,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-04": {
+  "gap": "G-RG-04",
+  "raw_results": 331,
+  "unique": 377,
+  "on_subject_by_score": 65,
+  "share_on_subject": 0.172,
+  "per_db": {
+   "openalex_kw": 9,
+   "openalex_full": 100,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 2,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0,
+   "zenodo": 25,
+   "figshare": 1,
+   "datacite": 0,
+   "openalex_citing": 113,
+   "openalex_refs": 11,
+   "openalex_citing_step2": 66
+  },
+  "seeds_resolved": [
+   "W2026310093"
+  ],
+  "seconds": 11.8,
+  "calls": {
+   "api.openalex.org": {
+    "network": 54,
+    "cache": 48,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 5,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 3,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 5,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 6,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 8,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 8,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 3,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 3,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 3,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-05": {
+  "gap": "G-RG-05",
+  "raw_results": 221,
+  "unique": 216,
+  "on_subject_by_score": 69,
+  "share_on_subject": 0.319,
+  "per_db": {
+   "openalex_kw": 1,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 9,
+   "osti": 30,
+   "hal": 16,
+   "doaj": 18,
+   "zenodo": 25,
+   "figshare": 6,
+   "datacite": 1
+  },
+  "seeds_resolved": [],
+  "seconds": 7.8,
+  "calls": {
+   "api.openalex.org": {
+    "network": 62,
+    "cache": 48,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 6,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 3,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 6,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 10,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 10,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-06": {
+  "gap": "G-RG-06",
+  "raw_results": 186,
+  "unique": 174,
+  "on_subject_by_score": 45,
+  "share_on_subject": 0.259,
+  "per_db": {
+   "openalex_kw": 6,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 3,
+   "osti": 30,
+   "hal": 15,
+   "doaj": 17
+  },
+  "seeds_resolved": [],
+  "seconds": 5.7,
+  "calls": {
+   "api.openalex.org": {
+    "network": 70,
+    "cache": 48,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 7,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 3,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 7,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 10,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 12,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 12,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-07": {
+  "gap": "G-RG-07",
+  "raw_results": 337,
+  "unique": 303,
+  "on_subject_by_score": 53,
+  "share_on_subject": 0.175,
+  "per_db": {
+   "openalex_kw": 60,
+   "openalex_full": 75,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0,
+   "openalex_citing": 48,
+   "openalex_refs": 54,
+   "openalex_citing_step2": 0
+  },
+  "seeds_resolved": [
+   "W2759642952",
+   "W3049548247"
+  ],
+  "seconds": 7.5,
+  "calls": {
+   "api.openalex.org": {
+    "network": 85,
+    "cache": 48,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 8,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 12,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 14,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 14,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-08": {
+  "gap": "G-RG-08",
+  "raw_results": 237,
+  "unique": 225,
+  "on_subject_by_score": 23,
+  "share_on_subject": 0.102,
+  "per_db": {
+   "openalex_kw": 12,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 1,
+   "doaj": 1,
+   "openalex_citing": 35,
+   "openalex_refs": 13,
+   "openalex_citing_step2": 11
+  },
+  "seeds_resolved": [
+   "W2028304389",
+   "W2077697668",
+   "W2155628149"
+  ],
+  "seconds": 8.8,
+  "calls": {
+   "api.openalex.org": {
+    "network": 102,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 9,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 10,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 14,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 16,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 16,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-RG-09": {
+  "gap": "G-RG-09",
+  "raw_results": 174,
+  "unique": 165,
+  "on_subject_by_score": 26,
+  "share_on_subject": 0.158,
+  "per_db": {
+   "openalex_kw": 2,
+   "openalex_full": 100,
+   "crossref": 40,
+   "osti": 30,
+   "hal": 1,
+   "doaj": 1
+  },
+  "seeds_resolved": [],
+  "seconds": 4.8,
+  "calls": {
+   "api.openalex.org": {
+    "network": 110,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 10,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 10,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 16,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 18,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 18,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 4,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-MAT-01": {
+  "gap": "G-MAT-01",
+  "raw_results": 384,
+  "unique": 357,
+  "on_subject_by_score": 45,
+  "share_on_subject": 0.126,
+  "per_db": {
+   "openalex_kw": 65,
+   "openalex_full": 150,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 30,
+   "osti": 16,
+   "hal": 10,
+   "doaj": 11,
+   "zenodo": 50,
+   "figshare": 10,
+   "datacite": 2
+  },
+  "seeds_resolved": [],
+  "seconds": 15.5,
+  "calls": {
+   "api.openalex.org": {
+    "network": 126,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 11,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 5,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 18,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 20,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 20,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 6,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 6,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 6,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-MAT-02": {
+  "gap": "G-MAT-02",
+  "raw_results": 297,
+  "unique": 269,
+  "on_subject_by_score": 38,
+  "share_on_subject": 0.141,
+  "per_db": {
+   "openalex_kw": 52,
+   "openalex_full": 79,
+   "crossref": 40,
+   "jstage": 31,
+   "osti": 15,
+   "hal": 15,
+   "doaj": 15,
+   "zenodo": 50,
+   "figshare": 0,
+   "datacite": 0
+  },
+  "seeds_resolved": [],
+  "seconds": 13.7,
+  "calls": {
+   "api.openalex.org": {
+    "network": 141,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 12,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 5,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 13,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 20,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 22,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 22,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-MAT-03": {
+  "gap": "G-MAT-03",
+  "raw_results": 215,
+  "unique": 204,
+  "on_subject_by_score": 14,
+  "share_on_subject": 0.069,
+  "per_db": {
+   "openalex_kw": 50,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 19,
+   "hal": 0,
+   "doaj": 1
+  },
+  "seeds_resolved": [],
+  "seconds": 5.6,
+  "calls": {
+   "api.openalex.org": {
+    "network": 149,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 13,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 5,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 14,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 24,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 24,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-MAT-04": {
+  "gap": "G-MAT-04",
+  "raw_results": 230,
+  "unique": 216,
+  "on_subject_by_score": 18,
+  "share_on_subject": 0.083,
+  "per_db": {
+   "openalex_kw": 50,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 14,
+   "osti": 30,
+   "hal": 6,
+   "doaj": 15
+  },
+  "seeds_resolved": [],
+  "seconds": 4.9,
+  "calls": {
+   "api.openalex.org": {
+    "network": 157,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 14,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 5,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 24,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 26,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 26,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-MAT-05": {
+  "gap": "G-MAT-05",
+  "raw_results": 282,
+  "unique": 279,
+  "on_subject_by_score": 6,
+  "share_on_subject": 0.022,
+  "per_db": {
+   "openalex_kw": 2,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 3,
+   "doaj": 2,
+   "zenodo": 25,
+   "figshare": 1,
+   "datacite": 0,
+   "openalex_citing": 40,
+   "openalex_refs": 34
+  },
+  "seeds_resolved": [
+   "W2045884277"
+  ],
+  "seconds": 13.2,
+  "calls": {
+   "api.openalex.org": {
+    "network": 168,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 15,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 5,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 16,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 26,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 28,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 28,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-TH-01": {
+  "gap": "G-TH-01",
+  "raw_results": 368,
+  "unique": 341,
+  "on_subject_by_score": 127,
+  "share_on_subject": 0.372,
+  "per_db": {
+   "openalex_kw": 7,
+   "openalex_full": 125,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 49,
+   "osti": 30,
+   "hal": 15,
+   "doaj": 16,
+   "zenodo": 50,
+   "figshare": 28,
+   "datacite": 1,
+   "openalex_citing": 4,
+   "openalex_refs": 3
+  },
+  "seeds_resolved": [
+   "W2037006109",
+   "W6960452280"
+  ],
+  "seconds": 16.9,
+  "calls": {
+   "api.openalex.org": {
+    "network": 189,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 16,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 6,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 18,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 28,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 30,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 30,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-TH-02": {
+  "gap": "G-TH-02",
+  "raw_results": 308,
+  "unique": 274,
+  "on_subject_by_score": 18,
+  "share_on_subject": 0.066,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 100,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 25,
+   "osti": 30,
+   "hal": 1,
+   "doaj": 5,
+   "zenodo": 50,
+   "figshare": 26,
+   "datacite": 30,
+   "openalex_citing": 0,
+   "openalex_refs": 1
+  },
+  "seeds_resolved": [
+   "W2312802007"
+  ],
+  "seconds": 17.7,
+  "calls": {
+   "api.openalex.org": {
+    "network": 206,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 17,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 7,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 20,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 30,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 32,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 32,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 13,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 13,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 13,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-TH-03": {
+  "gap": "G-TH-03",
+  "raw_results": 206,
+  "unique": 192,
+  "on_subject_by_score": 59,
+  "share_on_subject": 0.307,
+  "per_db": {
+   "openalex_kw": 1,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 15,
+   "doaj": 15
+  },
+  "seeds_resolved": [],
+  "seconds": 5.3,
+  "calls": {
+   "api.openalex.org": {
+    "network": 214,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 18,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 7,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 21,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 32,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 34,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 34,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 13,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 13,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 13,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-TH-04": {
+  "gap": "G-TH-04",
+  "raw_results": 254,
+  "unique": 206,
+  "on_subject_by_score": 78,
+  "share_on_subject": 0.379,
+  "per_db": {
+   "openalex_kw": 29,
+   "openalex_full": 75,
+   "crossref": 40,
+   "arxiv": 2,
+   "osti": 30,
+   "hal": 11,
+   "doaj": 30,
+   "zenodo": 25,
+   "figshare": 6,
+   "datacite": 6
+  },
+  "seeds_resolved": [],
+  "seconds": 8.2,
+  "calls": {
+   "api.openalex.org": {
+    "network": 221,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 19,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 21,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 34,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 36,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 36,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 14,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 14,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 14,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-TH-05": {
+  "gap": "G-TH-05",
+  "raw_results": 215,
+  "unique": 213,
+  "on_subject_by_score": 52,
+  "share_on_subject": 0.244,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 50,
+   "crossref": 40,
+   "jstage": 18,
+   "osti": 30,
+   "hal": 13,
+   "doaj": 15,
+   "zenodo": 25,
+   "figshare": 24,
+   "datacite": 0
+  },
+  "seeds_resolved": [],
+  "seconds": 8.9,
+  "calls": {
+   "api.openalex.org": {
+    "network": 227,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 20,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 36,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 38,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 38,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-TH-06": {
+  "gap": "G-TH-06",
+  "raw_results": 137,
+  "unique": 133,
+  "on_subject_by_score": 9,
+  "share_on_subject": 0.068,
+  "per_db": {
+   "openalex_kw": 1,
+   "openalex_full": 50,
+   "crossref": 40,
+   "osti": 15,
+   "hal": 15,
+   "doaj": 16
+  },
+  "seeds_resolved": [],
+  "seconds": 5.8,
+  "calls": {
+   "api.openalex.org": {
+    "network": 233,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 21,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 8,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 38,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 40,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 40,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SH-01": {
+  "gap": "G-SH-01",
+  "raw_results": 328,
+  "unique": 329,
+  "on_subject_by_score": 61,
+  "share_on_subject": 0.185,
+  "per_db": {
+   "openalex_kw": 1,
+   "openalex_full": 100,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 2,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0,
+   "zenodo": 50,
+   "figshare": 29,
+   "datacite": 42,
+   "openalex_citing": 26,
+   "openalex_refs": 8,
+   "openalex_citing_step2": 27
+  },
+  "seeds_resolved": [
+   "W2036145911"
+  ],
+  "seconds": 17.1,
+  "calls": {
+   "api.openalex.org": {
+    "network": 251,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 22,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 24,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 40,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 42,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 42,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SH-02": {
+  "gap": "G-SH-02",
+  "raw_results": 237,
+  "unique": 323,
+  "on_subject_by_score": 118,
+  "share_on_subject": 0.365,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 3,
+   "doaj": 0,
+   "openalex_citing": 37,
+   "openalex_refs": 22,
+   "openalex_citing_step2": 103
+  },
+  "seeds_resolved": [
+   "W4379233066",
+   "W2143154798"
+  ],
+  "seconds": 8.6,
+  "calls": {
+   "api.openalex.org": {
+    "network": 268,
+    "cache": 49,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 23,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 25,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 42,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 44,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 44,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SH-03": {
+  "gap": "G-SH-03",
+  "raw_results": 203,
+  "unique": 184,
+  "on_subject_by_score": 10,
+  "share_on_subject": 0.054,
+  "per_db": {
+   "openalex_kw": 6,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0,
+   "openalex_citing": 9,
+   "openalex_refs": 13
+  },
+  "seeds_resolved": [
+   "W2155628149"
+  ],
+  "seconds": 5.3,
+  "calls": {
+   "api.openalex.org": {
+    "network": 276,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 24,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 26,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 44,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 46,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 46,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SH-04": {
+  "gap": "G-SH-04",
+  "raw_results": 149,
+  "unique": 129,
+  "on_subject_by_score": 32,
+  "share_on_subject": 0.248,
+  "per_db": {
+   "openalex_kw": 4,
+   "openalex_full": 50,
+   "crossref": 40,
+   "jstage": 21,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 4
+  },
+  "seeds_resolved": [],
+  "seconds": 4.5,
+  "calls": {
+   "api.openalex.org": {
+    "network": 281,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 25,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 27,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 46,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 48,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 48,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SH-05": {
+  "gap": "G-SH-05",
+  "raw_results": 144,
+  "unique": 141,
+  "on_subject_by_score": 12,
+  "share_on_subject": 0.085,
+  "per_db": {
+   "openalex_kw": 2,
+   "openalex_full": 50,
+   "crossref": 40,
+   "jstage": 21,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 1
+  },
+  "seeds_resolved": [],
+  "seconds": 5.6,
+  "calls": {
+   "api.openalex.org": {
+    "network": 286,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 26,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 28,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 48,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 50,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 50,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 17,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SH-06": {
+  "gap": "G-SH-06",
+  "raw_results": 262,
+  "unique": 257,
+  "on_subject_by_score": 64,
+  "share_on_subject": 0.249,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 87,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 1,
+   "zenodo": 50,
+   "figshare": 24,
+   "datacite": 0
+  },
+  "seeds_resolved": [],
+  "seconds": 11.2,
+  "calls": {
+   "api.openalex.org": {
+    "network": 297,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 27,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 9,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 29,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 50,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 52,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 52,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 19,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 19,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 19,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-DY-01": {
+  "gap": "G-DY-01",
+  "raw_results": 279,
+  "unique": 275,
+  "on_subject_by_score": 102,
+  "share_on_subject": 0.371,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 81,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 36,
+   "osti": 19,
+   "hal": 0,
+   "doaj": 0,
+   "zenodo": 50,
+   "figshare": 2,
+   "datacite": 2,
+   "openalex_citing": 28,
+   "openalex_refs": 21,
+   "openalex_citing_step2": 64
+  },
+  "seeds_resolved": [
+   "W2086969716"
+  ],
+  "seconds": 19.1,
+  "calls": {
+   "api.openalex.org": {
+    "network": 317,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 28,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 10,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 31,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 52,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 54,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 54,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 21,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 21,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 21,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-DY-02": {
+  "gap": "G-DY-02",
+  "raw_results": 197,
+  "unique": 190,
+  "on_subject_by_score": 17,
+  "share_on_subject": 0.089,
+  "per_db": {
+   "openalex_kw": 7,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 15,
+   "hal": 0,
+   "doaj": 1,
+   "zenodo": 25,
+   "figshare": 4,
+   "datacite": 0
+  },
+  "seeds_resolved": [],
+  "seconds": 14.1,
+  "calls": {
+   "api.openalex.org": {
+    "network": 325,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 29,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 10,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 32,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 54,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 56,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 56,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-DY-03": {
+  "gap": "G-DY-03",
+  "raw_results": 155,
+  "unique": 148,
+  "on_subject_by_score": 16,
+  "share_on_subject": 0.108,
+  "per_db": {
+   "openalex_kw": 17,
+   "openalex_full": 50,
+   "crossref": 40,
+   "jstage": 18,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0
+  },
+  "seeds_resolved": [],
+  "seconds": 4.7,
+  "calls": {
+   "api.openalex.org": {
+    "network": 331,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 30,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 10,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 33,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 56,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 58,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 58,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-DY-04": {
+  "gap": "G-DY-04",
+  "raw_results": 116,
+  "unique": 116,
+  "on_subject_by_score": 6,
+  "share_on_subject": 0.052,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 25,
+   "crossref": 40,
+   "jstage": 6,
+   "osti": 15,
+   "hal": 15,
+   "doaj": 15
+  },
+  "seeds_resolved": [],
+  "seconds": 3.1,
+  "calls": {
+   "api.openalex.org": {
+    "network": 335,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 31,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 10,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 34,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 57,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 59,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 59,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 22,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SF-01": {
+  "gap": "G-SF-01",
+  "raw_results": 234,
+  "unique": 207,
+  "on_subject_by_score": 20,
+  "share_on_subject": 0.097,
+  "per_db": {
+   "openalex_kw": 22,
+   "openalex_full": 75,
+   "crossref": 40,
+   "arxiv": 0,
+   "jstage": 47,
+   "osti": 0,
+   "hal": 0,
+   "doaj": 0,
+   "zenodo": 25,
+   "figshare": 1,
+   "datacite": 0,
+   "openalex_citing": 1,
+   "openalex_refs": 23,
+   "openalex_citing_step2": 0
+  },
+  "seeds_resolved": [
+   "W4409505481"
+  ],
+  "seconds": 12.3,
+  "calls": {
+   "api.openalex.org": {
+    "network": 351,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 32,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 36,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 59,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 61,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 61,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SF-02": {
+  "gap": "G-SF-02",
+  "raw_results": 155,
+  "unique": 132,
+  "on_subject_by_score": 18,
+  "share_on_subject": 0.136,
+  "per_db": {
+   "openalex_kw": 6,
+   "openalex_full": 64,
+   "crossref": 40,
+   "jstage": 15,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0
+  },
+  "seeds_resolved": [],
+  "seconds": 6.5,
+  "calls": {
+   "api.openalex.org": {
+    "network": 359,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 33,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 37,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 61,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 63,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 63,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SF-03": {
+  "gap": "G-SF-03",
+  "raw_results": 284,
+  "unique": 252,
+  "on_subject_by_score": 36,
+  "share_on_subject": 0.143,
+  "per_db": {
+   "openalex_kw": 8,
+   "openalex_full": 97,
+   "crossref": 80,
+   "jstage": 60,
+   "osti": 30,
+   "hal": 4,
+   "doaj": 5
+  },
+  "seeds_resolved": [],
+  "seconds": 13.2,
+  "calls": {
+   "api.openalex.org": {
+    "network": 371,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 35,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 39,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 63,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 65,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 65,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SF-04": {
+  "gap": "G-SF-04",
+  "raw_results": 178,
+  "unique": 170,
+  "on_subject_by_score": 27,
+  "share_on_subject": 0.159,
+  "per_db": {
+   "openalex_kw": 3,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 30,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0
+  },
+  "seeds_resolved": [],
+  "seconds": 5.6,
+  "calls": {
+   "api.openalex.org": {
+    "network": 379,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 36,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 40,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 65,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 67,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 67,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-SF-05": {
+  "gap": "G-SF-05",
+  "raw_results": 135,
+  "unique": 132,
+  "on_subject_by_score": 6,
+  "share_on_subject": 0.045,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 75,
+   "crossref": 40,
+   "jstage": 4,
+   "osti": 15,
+   "hal": 0,
+   "doaj": 1
+  },
+  "seeds_resolved": [],
+  "seconds": 5.1,
+  "calls": {
+   "api.openalex.org": {
+    "network": 387,
+    "cache": 52,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 37,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 41,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 67,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 69,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 69,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-MC-01": {
+  "gap": "G-MC-01",
+  "raw_results": 146,
+  "unique": 142,
+  "on_subject_by_score": 7,
+  "share_on_subject": 0.049,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 50,
+   "crossref": 40,
+   "jstage": 25,
+   "osti": 30,
+   "hal": 0,
+   "doaj": 0,
+   "openalex_citing": 0,
+   "openalex_refs": 1
+  },
+  "seeds_resolved": [
+   "W2312802007"
+  ],
+  "seconds": 4.7,
+  "calls": {
+   "api.openalex.org": {
+    "network": 393,
+    "cache": 55,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 38,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 11,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 42,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 69,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 71,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 71,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 23,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-MC-02": {
+  "gap": "G-MC-02",
+  "raw_results": 208,
+  "unique": 198,
+  "on_subject_by_score": 24,
+  "share_on_subject": 0.121,
+  "per_db": {
+   "openalex_kw": 0,
+   "openalex_full": 75,
+   "crossref": 40,
+   "arxiv": 1,
+   "jstage": 36,
+   "osti": 15,
+   "hal": 0,
+   "doaj": 0,
+   "zenodo": 25,
+   "figshare": 14,
+   "datacite": 2
+  },
+  "seeds_resolved": [],
+  "seconds": 10.3,
+  "calls": {
+   "api.openalex.org": {
+    "network": 403,
+    "cache": 55,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 39,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 12,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 44,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 71,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 73,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 73,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 24,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 24,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.datacite.org": {
+    "network": 24,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-OD-01": {
+  "gap": "G-OD-01",
+  "raw_results": 976,
+  "unique": 744,
+  "on_subject_by_score": 144,
+  "share_on_subject": 0.194,
+  "per_db": {
+   "openalex_kw": 2,
+   "openalex_full": 75,
+   "crossref": 40,
+   "arxiv": 4,
+   "osti": 30,
+   "hal": 2,
+   "doaj": 7,
+   "zenodo": 352,
+   "figshare": 277,
+   "datacite": 187,
+   "openalex_citing": 0,
+   "openalex_refs": 0
+  },
+  "seeds_resolved": [
+   "W6967407425",
+   "W4393640218"
+  ],
+  "seconds": 60.9,
+  "calls": {
+   "api.openalex.org": {
+    "network": 415,
+    "cache": 55,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 40,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 14,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 44,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 73,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 75,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 75,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 40,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 39,
+    "cache": 2,
+    "errors": 1
+   },
+   "api.datacite.org": {
+    "network": 40,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-OD-02": {
+  "gap": "G-OD-02",
+  "raw_results": 602,
+  "unique": 540,
+  "on_subject_by_score": 140,
+  "share_on_subject": 0.259,
+  "per_db": {
+   "openalex_kw": 11,
+   "openalex_full": 75,
+   "crossref": 40,
+   "arxiv": 1,
+   "osti": 15,
+   "hal": 1,
+   "doaj": 1,
+   "zenodo": 200,
+   "figshare": 153,
+   "datacite": 105
+  },
+  "seeds_resolved": [],
+  "seconds": 40.0,
+  "calls": {
+   "api.openalex.org": {
+    "network": 421,
+    "cache": 55,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 41,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 44,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 75,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 77,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 77,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 49,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 48,
+    "cache": 2,
+    "errors": 1
+   },
+   "api.datacite.org": {
+    "network": 49,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ },
+ "G-OD-03": {
+  "gap": "G-OD-03",
+  "raw_results": 526,
+  "unique": 502,
+  "on_subject_by_score": 194,
+  "share_on_subject": 0.386,
+  "per_db": {
+   "openalex_kw": 3,
+   "openalex_full": 50,
+   "osti": 15,
+   "hal": 4,
+   "doaj": 14,
+   "zenodo": 225,
+   "figshare": 124,
+   "datacite": 91
+  },
+  "seeds_resolved": [],
+  "seconds": 34.2,
+  "calls": {
+   "api.openalex.org": {
+    "network": 425,
+    "cache": 55,
+    "errors": 2
+   },
+   "api.crossref.org": {
+    "network": 41,
+    "cache": 0,
+    "errors": 0
+   },
+   "export.arxiv.org": {
+    "network": 15,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.jstage.jst.go.jp": {
+    "network": 44,
+    "cache": 2,
+    "errors": 0
+   },
+   "www.osti.gov": {
+    "network": 77,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.archives-ouvertes.fr": {
+    "network": 79,
+    "cache": 0,
+    "errors": 0
+   },
+   "doaj.org": {
+    "network": 79,
+    "cache": 0,
+    "errors": 0
+   },
+   "zenodo.org": {
+    "network": 58,
+    "cache": 2,
+    "errors": 0
+   },
+   "api.figshare.com": {
+    "network": 57,
+    "cache": 2,
+    "errors": 1
+   },
+   "api.datacite.org": {
+    "network": 58,
+    "cache": 2,
+    "errors": 0
+   }
+  }
+ }
+}

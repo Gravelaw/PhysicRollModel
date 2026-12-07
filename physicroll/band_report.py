@@ -595,6 +595,9 @@ SOURCE_NAMES = {'steady_stripes': 'steady model stripe (peak)',
                 'event_stripe_peaks': 'cooling-zone event stripe peak',
                 'incoming_ridges': 'incoming ridge',
                 'two_tone': 'two-tone edge of a previous (narrower) strip'}
+# SPEC29 package 9: the spacing check of a header of mixed spacing (band_width.real_spacing_match)
+MIXED_SPACING_STATUSES = ('MATCHES_REAL_NOZZLE_DISTANCE', 'DOES_NOT_MATCH_REAL_NOZZLE_DISTANCE',
+                          'NOT_COMPARABLE_MIXED_SPACING')
 PITCH_NAMES = {'nozzle_pitch_m': 'nozzle pitch', 'cooling_zone_pitch_m': 'cooling-zone pitch',
                'grinding_feed_pitch_m': 'grinding feed pitch',
                'trough_wavelength_entry_span_m': 'trough wavelength, entry span',
@@ -1248,6 +1251,22 @@ def _match_tables(pos):
             pname = PITCH_NAMES.get(name, name.replace('_', ' '))
             if not isinstance(m, dict):
                 continue
+            if m.get('status') in MIXED_SPACING_STATUSES:      # SPEC29 package 9
+                if m['status'] == 'NOT_COMPARABLE_MIXED_SPACING':
+                    notes.append('The nozzles are not all the same distance apart: a band '
+                                 'spacing alone is not compared with them (enter the band '
+                                 'positions to compare each gap with the real nozzles).')
+                    continue
+                cells = []
+                for g in m.get('gaps') or []:
+                    txt = (f'real nozzle distance {_mm2(g.get("real_nozzle_distance_m"), 4)} '
+                           f'(Δ {_mm2(g.get("difference_m"), 2)})')
+                    cells.append(f'<span class="match">{_e(txt)}</span>' if g.get('matches')
+                                 else f'<span class="miss">no ({_e(txt)})</span>')
+                cells += [''] * (len(gaps) - len(cells))
+                rows.append([_e('nozzle positions (not all the same distance apart)'),
+                             'real distances'] + cells[:len(gaps)] + [_txt(m.get('status'))])
+                continue
             if 'gaps' not in m:
                 if str(m.get('status', '')).startswith('NOT_COMPARABLE'):
                     notes.append(f'The {_e(pname)} ({_mm2(m.get("candidate_pitch_m"), 4)}) is '
@@ -1460,6 +1479,7 @@ def _width_section(r):
         body += ('<h3>Steady stripes</h3>' + _stripe_table(w) + _ripple_line(w))
         body += _edge_falloff_block(ts)                          # SPEC23 package 8
         body += _spray_rows_block(ts)                            # SPEC23 package 9
+        body += _spray_layout_block(ts)                          # SPEC29 package 9
         body += _width_coupling_block(w)
         body += _lateral_flow_block(w)
     pos = w.get('positions')
@@ -1761,7 +1781,10 @@ def _spray_rows_block(ts):
             'yes' if r.get('stays_on_when_zone_closes') else 'no',
             _num_or(r.get('coolant_temperature_k'), 4, 'K')
             + (' (own)' if r.get('coolant_temperature_entered') else ' (case coolant)'),
-            _e(str(r.get('nozzle_count'))) + ' at ' + _mm2(r.get('nozzle_pitch_m')),
+            (_e(str(r.get('layout_words'))) if r.get('layout_words')     # SPEC29 package 9
+             else _e(str(r.get('nozzle_count'))) + ' at ' + _mm2(r.get('nozzle_pitch_m')))
+            + (f' ({_e(SIDE_WORDS.get(r.get("side"), str(r.get("side"))))})'
+               if r.get('side') else ''),
             _num_or(r.get('mean_weight_over_strip'), 3) + ' / '
             + _num_or(r.get('healthy_mean_weight_over_strip'), 3),
             _num_or(r.get('heat_out_w'), 4, 'W')])
@@ -1778,6 +1801,44 @@ def _spray_rows_block(ts):
             + _table(['row', 'role', 'share of the flow', 'switched by the zone valves',
                       'stays on when a zone closes', 'coolant', 'nozzles',
                       'mean weight over the strip (actual / healthy)', 'heat removed'], rows))
+
+
+SIDE_WORDS = {'entry': 'entry side', 'exit': 'exit side'}
+
+
+def _spray_layout_block(ts):
+    """SPEC29 package 9: a header whose nozzles are not all the same distance apart (nothing
+    without an entered layout)."""
+    sl = ts.get('spray_layout') if isinstance(ts, dict) else None
+    if not isinstance(sl, dict) or sl.get('status') != 'ENTERED':
+        return ''
+    parts = []
+    h = sl.get('header')
+    if isinstance(h, dict):
+        parts.append(
+            'The nozzles of the header are not all the same distance apart: '
+            + _e(str(h.get('words'))) + f' (covered length {_mm2(h.get("covered_length_m"), 4)}, '
+            f'mean spacing {_mm2(h.get("mean_spacing_m"), 4)}, smallest '
+            f'{_mm2(h.get("smallest_spacing_m"), 4)}). The cooling follows the real positions: '
+            'with equal nozzles a block at a finer spacing gets more coolant per metre of barrel '
+            'than a coarser one.')
+        bl = [b for b in h.get('mean_healthy_weight_by_block') or []
+              if _ok(b.get('mean_healthy_weight'))]
+        if bl:
+            parts.append('Mean healthy weight in each block (1 is the header mean): '
+                         + '; '.join(f'{_e(b["block"])}: {_f(b["mean_healthy_weight"], digits=3)}'
+                                     for b in bl) + '.')
+    for r in sl.get('rows') or []:
+        if isinstance(r.get('layout'), dict):
+            parts.append(f'Row {_e(str(r.get("index")))}: ' + _e(str(r['layout'].get('words')))
+                         + '.')
+    sides = ([f'header: {SIDE_WORDS.get(sl["side"], sl["side"])}'] if sl.get('side') else []) + [
+        f'row {r.get("index")}: {SIDE_WORDS.get(r["side"], r["side"])}'
+        for r in sl.get('rows') or [] if r.get('side')]
+    if sides:
+        parts.append('Side of the roll sprayed from (recorded, not modelled): '
+                     + _e(', '.join(sides)) + '.')
+    return '<h3>Nozzle layout of the header</h3><p>' + ' '.join(parts) + '</p>'
 
 
 EDGE_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT': 'tight, above the limit',
@@ -4018,6 +4079,7 @@ def _foil_block(r):
             + (f'<p class="warn"><strong>Extended roll-bite domain.</strong> '
                f'{_e(_get(fr, "extended_bite_domain", "text"))}</p>'
                if _get(fr, 'extended_bite_domain', 'text') else '')
+            + _force_records_lines(fr)
             + (f'<p class="warn"><strong>Below the roll-bite model floor.</strong> '
                f'{_e(_get(fr, "below_bite_model_floor", "text"))}</p>'
                if _get(fr, 'below_bite_model_floor', 'text') else '')
@@ -4028,6 +4090,19 @@ def _foil_block(r):
             f'<p><strong>Ask the plant.</strong> {_e(pq.get("text") or "")}</p>'
             '<p class="note">Flags: ' + _e(', '.join(fr.get('flags') or [])) + '. '
             + _e(' '.join(fr.get('limitations') or [])) + '</p></div>')
+
+
+def _force_records_lines(fr):
+    """SPEC29 package 3: one sentence per extended-domain pass the report marks not credible,
+    against the published force records of its gauge class (reference only; after the mark)."""
+    out = []
+    for x in _get(fr, 'extended_bite_domain', 'passes') or []:
+        rec = x.get('force_records') if isinstance(x, dict) else None
+        if x.get('bite_credibility') == NOT_CREDIBLE and isinstance(rec, dict):
+            out.append(f'<p class="note">{_e(x.get("label") or "")}: '
+                       f'{_e(rec.get("sentence") or "")} (Reference only; the mark above is '
+                       'unchanged.)</p>')
+    return ''.join(out)
 
 
 # ------------------------------------------------------------------------------ product check
@@ -4203,6 +4278,7 @@ RC_WORDS = {
     'LIMIT_FOUND': 'limit found',
     'GAUGE_NOT_COVERED_BY_TABLE': 'NO PUBLISHED LIMIT AT THIS GAUGE',
     'GRADE_NOT_CAPTURED_IN_SOURCE': 'not captured in the source',
+    'BY_AGREEMENT_NO_NUMBER': 'by agreement (no number)',          # SPEC29 package 2
     'CHECKED': 'checked', 'NOT_ASSESSABLE': 'not assessable',
     'NO_TABLE_FOR_PRODUCT': 'no table for this product',
     'NO_PRODUCT_ENTERED': 'no product entered'}
@@ -4234,6 +4310,10 @@ def _recipe_block(r):
         rows.append([_e(f'{x["group"]} [{x["source"]}; {x["read_tag"]}]'),
                      _e(RC_WORDS.get(x.get('status'), '')), _e(x.get('sentence') or '')])
     out.append(_table(('row', 'status', 'what it means'), rows, 'wrapall'))
+    st = sf.get('storage_softening')
+    if isinstance(st, dict):                    # SPEC29 package 6: context, not a limit
+        out.append(f'<p class="note">In storage (context, not a limit): '
+                   f'{_e(st.get("sentence") or "")}</p>')
     pn = rc.get('pinholes') or {}
     out.append('<h3>Pinhole acceptance limit at the final gauge</h3>')
     out.append(f'<p>{_e(pn.get("sentence") or "")} '
@@ -4250,6 +4330,9 @@ def _recipe_block(r):
     if prow:
         out.append(_table(('standard', 'grade', 'gauge band', 'maximum per m²', 'status',
                            'source', 'what it means'), prow, 'wrapall'))
+    ctx = pn.get('context')
+    if isinstance(ctx, dict) and ctx.get('sentence'):     # SPEC29 package 14: context only
+        out.append(f'<p class="note">{_e(ctx["sentence"])}</p>')
     out.append('<h3>What the sources do not give</h3>')
     out.append(_ul([_e(t) for t in rc.get('missing') or []]))
     flags = rc.get('flags') or []
@@ -4644,6 +4727,15 @@ def _sc_budget(sc, row, label):
             + ('<p class="sub">The disturbances:</p>' + _ul(dist) if dist else ''))
 
 
+def _sc_noise(row):
+    """SPEC29 package 15: the gauge's noise beside the budget of the thickness row of the
+    last checked pass ('' elsewhere)."""
+    mn = row.get('measurement_noise')
+    if not isinstance(mn, dict) or not mn.get('sentence'):
+        return ''
+    return f'<p class="note">{_e(mn["sentence"])}</p>'
+
+
 def _sc_prov(row, names):
     """The provenance line: where the values come from, the engine paths and the internal
     names of the roll model's estimates (the only place those appear)."""
@@ -4680,7 +4772,7 @@ def _sc_row_details(row, sc, label, names):
             f'{_e(sc_plain(e["row"].get("sentence") or "", names))}</p>'
             for e in fr['ends'] if e.get('row'))
     body = (f'<p>{_e(sc_plain(row.get("sentence") or "", names))}</p>' + ends
-            + _sc_estimates(row, names) + _sc_budget(sc, row, label) + src
+            + _sc_estimates(row, names) + _sc_budget(sc, row, label) + _sc_noise(row) + src
             + _sc_prov(row, names))
     return f'<details class="more"><summary>details</summary>{body}</details>'
 
@@ -4994,7 +5086,61 @@ def _setup_check_block(r):
                   if sc.get('provenance') else '') + '</details>')
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
+    out.append(_doubled_pass_part(sc.get('doubled_pass')))
     return ''.join(out) + '</section>'
+
+
+def _doubled_estimate_line(e):
+    """One sentence of a doubled-pass estimate (``thin_gauge.one_strip``)."""
+    if not isinstance(e, dict):
+        return ''
+    if e.get('status') == 'FAILED':
+        return 'No estimate: ' + str(e.get('error'))
+    return str(e.get('sentence') or '')
+
+
+def _doubled_pass_part(d):
+    """SPEC29 package 12: "The doubled pass, estimated as one strip of twice the gauge" ('' when
+    the set-up check has no doubled last pass). An estimate: not the headline, not counted."""
+    if not isinstance(d, dict):
+        return ''
+    head = ('<details class="acd"><summary>The doubled pass, estimated as one strip of twice '
+            'the gauge</summary>')
+    if d.get('status') == 'FAILED':
+        return head + _state_p('The estimate: ' + str(d.get('error'))) + '</details>'
+
+    def val(v, unit):
+        return '-' if v is None else f'{v:.4g} {unit}'
+    rows = ''.join(f'<tr><td>{_e(x["name"])}</td><td>{_e(val(x["value"], x["unit"]))}</td>'
+                   f'<td>{_e(val(x["limit"], x["unit"]))}</td>'
+                   f'<td>{_e(x["status_words"])}</td></tr>'
+                   for x in d.get('limit_rows') or [])
+    sheet = [_e(x['sentence']) for x in d.get('per_sheet_rows') or [] if x.get('sentence')]
+    for x in d.get('per_sheet_rows') or []:
+        if x.get('item') == 'pinholes':
+            for st in x.get('standards') or []:
+                for pr in st.get('rows') or []:
+                    if pr.get('sentence'):
+                        sheet.append(_e(pr['sentence']))
+    return (head + f'<p class="warn">{_e(d.get("sentence") or "")}</p>'
+            + ('<table><tr><th>quantity</th><th>estimate</th><th>entered limit</th>'
+               '<th>status</th></tr>' + rows + '</table>' if rows else '')
+            + ('<p>Per sheet, without a roll gap:</p>' + _ul(sheet) if sheet else '')
+            + ('<p class="note">Not built here: ' + _e('; '.join(d.get('not_built') or []))
+               + '.</p>' if d.get('not_built') else '')
+            + _doubled_rules_part(d.get('rules'))
+            + '</details>')
+
+
+def _doubled_rules_part(rules):
+    """SPEC29 package 14: the rule rows of the doubled pass (published practice; marks, never
+    blocks); '' without them."""
+    if not isinstance(rules, dict) or not rules.get('rows'):
+        return ''
+    rows = [[_e(x.get('name') or ''), _e(x.get('status_words') or ''),
+             _e(x.get('sentence') or '')] for x in rules['rows']]
+    return ('<p>Published practice of the doubled pass (rules that mark and never block):</p>'
+            + _table(('rule', 'status', 'what it means'), rows, 'wrapall'))
 
 
 # ============================================================================== along the coil
@@ -7037,6 +7183,11 @@ def _recipe_part(sc):
         for _, st in _rc_items(states, order):       # in the order of the passes
             out.append(_rc_states(st))
     out.append(_rc_comparison(block.get('comparison')))
+    dp = block.get('doubled_pass')
+    if isinstance(dp, dict) and isinstance(dp.get('estimate'), dict):
+        # SPEC29 package 12: the doubled pass after the proposal, an estimate
+        out.append('<p class="warn"><strong>The doubled pass, estimated as one strip of twice '
+                   'the gauge:</strong> ' + _e(_doubled_estimate_line(dp['estimate'])) + '</p>')
     how = _ul([_e(t) for t in (block.get('sentences') or [])
                + (record.get('sentences') or [])])
     how += _ul([_e(t) for t in block.get('limitations') or []])
@@ -7680,6 +7831,9 @@ def _thermal_block(r):
                      f'{_f(sp["footprint_equivalent_w_m2k"], 1e-3, 4)} kW/m²K inside the jet '
                      'zone')
         out.append(f'<p class="note">{_e(line)}.</p>')
+        pb = sp.get('plausibility_band')       # SPEC29 package 17: reference bands
+        if isinstance(pb, dict) and pb.get('sentence'):
+            out.append(f'<p class="note">{_e(pb["sentence"])}</p>')
     lim = tc.get('coil_limits_c') or {}
     out.append('<h3>Modelled outputs against the literature</h3>')
     if tc.get('battery_coil_limits_apply'):

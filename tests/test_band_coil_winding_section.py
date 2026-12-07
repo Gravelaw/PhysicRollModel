@@ -22,7 +22,8 @@ class Section(unittest.TestCase):
         cw = self.on['width']['coil_winding']
         self.assertEqual(cw['status'], bw.CW_STATUS)
         self.assertIn('linear coil criterion', cw['used_by_the_evidence'])
-        self.assertIn('no measured value for oily aluminium foil', cw['stack_sentence'])
+        # SPEC29 package 5: an entered law now reads "a law you entered" (one law is published)
+        self.assertIn('a law you entered', cw['stack_sentence'])
         srcs = [b['source'] for b in cw['beside_linear_criterion']]
         self.assertIn('incoming ridge', srcs)
         for b in cw['beside_linear_criterion']:

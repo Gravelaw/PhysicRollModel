@@ -525,3 +525,62 @@ def gauge_loop(fgc, thickness_gauge, exit_speed_m_s, frequency_hz):
     return {'stable': lp['stable'], 'stability_status': lp['stability_status'],
             'magnitude': row['magnitude'], 'amplifies': row['amplifies'],
             'frequency_hz': frequency_hz, 'crossover_rad_s': lp['crossover_rad_s']}
+
+
+# ===================================================== gauge measurement noise (SPEC29 package 15)
+# The thickness gauge's own noise beside the gauge budget: the budget is the strip's variation,
+# the noise is the reading's, so the noise is NEVER added to the budget's sum or root-sum-square.
+# Entered (``measurement.thickness_gauge.noise_m``, two sigma) or, without an input, one foil-mill
+# gauge supplier's stated figure as a reference row (SPEC29 O17) [TF-IMS VP; TF Part 3.7, LG Part
+# 3.5]: "statistical noise 0.1 % at 10 ms, not better than ±0.10 µm (2 sigma)".
+GAUGE_NOISE_REFERENCE_M = 0.10e-6
+GAUGE_NOISE_REFERENCE_SOURCE = ('TF-IMS VP: a foil-mill X-ray gauge supplier\'s page, '
+                                'statistical noise 0.1 % at 10 ms, "not better than ±0.10 µm" '
+                                '(two sigma); another states a repeatability of ±0.05 % of the '
+                                'thickness or ±0.1 µm [LG-GAU VP]')
+GAUGE_NOISE_REFERENCE_WORDS = 'a vendor\'s stated figure, not your gauge\'s'
+NOISE_BASIS = ('SPEC29 package 15: the gauge\'s noise against the tolerance band of the last '
+               'checked pass; not added to the budget (the budget is the strip\'s variation, the '
+               'noise is the reading\'s)')
+NOISE_DOUBLED = ('The last pass is doubled: there the gauge reads the two sheets together, so the '
+                 'tolerance per sheet is judged by weight (weighing is the referee method for '
+                 'the average thickness) [LG Part 3.5; TF-GB3198 EX].')
+
+
+def measurement_noise(gauge, exit_thickness_m, band_fraction=None, doubled=False):
+    """The ``measurement_noise`` record of the thickness row of the last checked pass (SPEC29
+    package 15): the gauge's noise (entered ``noise_m`` of ``gauge``, the validated
+    ``measurement.thickness_gauge`` or None, else the vendor reference), as a share of the gauge
+    and, where a tolerance band (a share of the gauge, plus or minus) is compared, as a share of
+    that band. ``doubled``: the last pass of the route is doubled (the reading is of the pack).
+    Reference only: no status, no flag, nothing added to the budget."""
+    entered = (gauge or {}).get('noise_m')
+    noise = entered if entered is not None else GAUGE_NOISE_REFERENCE_M
+    origin = 'entered' if entered is not None else 'vendor_reference'
+    h = exit_thickness_m
+    out = {'noise_m': noise, 'origin': origin, 'two_sigma': True,
+           'source': ('entered (measurement.thickness_gauge.noise_m), under the gauge\'s '
+                      'provenance' if entered is not None else GAUGE_NOISE_REFERENCE_SOURCE),
+           'exit_thickness_m': h, 'noise_fraction_of_gauge': noise / h,
+           'band_fraction': band_fraction, 'band_m': None, 'share_of_band': None,
+           'added_to_budget': False, 'doubled_last_pass': bool(doubled), 'basis': NOISE_BASIS}
+    um = lambda x: f'{x * 1e6:.3g} µm'
+    who = ('Your gauge\'s noise' if entered is not None else
+           'A foil-mill gauge\'s noise (' + GAUGE_NOISE_REFERENCE_WORDS + ')')
+    s = (f'{who}, ±{um(noise)} at two sigma, is {noise / h * 100:.2g} % of {um(h)}')
+    if band_fraction:
+        band = band_fraction * h
+        share = noise / band
+        out.update(band_m=band, share_of_band=share)
+        s += (f'; against the tolerance band of ±{band_fraction * 100:.3g} % of the gauge '
+              f'(±{um(band)}) the gauge\'s noise uses {share * 100:.0f} % of the band')
+    else:
+        s += '; no tolerance band is compared on this pass, so no share of a band is given'
+    s += ('. It is the reading\'s noise, not the strip\'s variation, and is not added to the '
+          'gauge budget.')
+    if entered is None:
+        s += ' [TF-IMS VP]'
+    if doubled:
+        s += ' ' + NOISE_DOUBLED
+    out['sentence'] = s
+    return out

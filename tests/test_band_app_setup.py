@@ -28,12 +28,15 @@ VERDICT = re.compile(r'\b(pass(es|ed)? the|fails?|failed|ok|safe|will be rejecte
                      re.I)
 STATEMENT = 'A margin from a screening model compared with a literature limit; not a verdict on ' \
             'the product.'
-# the causes path as it was before the front screen (HEAD f351c7a): steps and question counts
+# the causes path as it was before the front screen (HEAD f351c7a): steps and question counts;
+# issue 65 added one question, the mill stiffness of the gap-mode choice "With a mill stiffness I
+# enter" (shown only with that choice), to "Your mill" and the group "Gauge control and coil
+# run-out": 223 -> 224 mill questions and 139 -> 140 group questions
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 223}
+CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 224}
 CAUSES_ASK_FIRST = 29
-CAUSES_GROUP_QUESTIONS = 139
+CAUSES_GROUP_QUESTIONS = 140
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
              'reason', 'details', 'items', 'statement', 'scope_sentence', 'doubled_sentence',
              'rule', 'doubled_words', 'words', 'how', 'note', 'amount', 'ends_it', 'end_words',
@@ -639,7 +642,8 @@ class SensitivityViewTest(unittest.TestCase):
                          {'no link in the model'})
         js = assets.APP_JS
         win = js[js.index('function windowsCard('):js.index('function renderSetupResult(')]
-        self.assertLess(win.index('frictionBox(st)'), win.index('p.settings.map'))
+        # SPEC28 package 9: the settings are drawn by windowsBlock (with the table tools)
+        self.assertLess(win.index('frictionBox(st)'), win.index('h += windowsBlock(sv, p, w);'))
 
     def test_plan_and_offer(self):
         r = demo()
@@ -779,11 +783,21 @@ class ReviewPageFixesTest(unittest.TestCase):
         # bugs 4 and 5: no text inside the hatched band; the passes by exit gauge in µm; the
         # temperature chart drawn at its own width on a phone; the limit in the legend
         self.assertNotIn("'not credible' : p.outside_model_range", js)
-        self.assertIn("'Hatched pass: ' + HATCH_WORDS[k]", js)
-        self.assertIn("exit gauge of each pass, µm; thinner →", js)
-        temp = js[js.index('function tempSvg(tv)'):js.index('function tempSvg(tv)') + 600]
-        self.assertIn('return gb - ga || a.i - b.i;', temp)          # thick to thin, stable
-        self.assertIn("var w = narrow ? Math.max(300, drawW()) : 640, fs = 13;", js)
+        # SPEC28 package 10 (10.6): the charts are the adapter's; the hatch words, the axis
+        # wording and the order of the passes are made in Python (the chart descriptions), the
+        # drawn order and the hatch reason in the tooltip and the list are checked in the browser
+        # (tests_browser/test_charts.py, test_recipe_steps_and_hatch_reasons); the phone width
+        # by the no-overflow checks there
+        import inspect
+        self.assertIn("'Hatched pass: ' + HATCH_WORDS[k]", inspect.getsource(bpl.gauge_charts))
+        self.assertIn("exit gauge of each pass, µm; thinner →",
+                      inspect.getsource(bpl.temperature_chart))
+        rows = [{'label': lab, 'pass_id': lab, 'exit_thickness_m': g, 'value_c': 50.0,
+                 'is_final_pass': False} for lab, g in (('A1', 50e-6), ('A2', 85e-6),
+                                                        ('A3', 50e-6), ('A4', None))]
+        tc = bpl.temperature_chart({'available': True, 'rows': rows, 'caveat': ''})
+        self.assertEqual([c['pass_id'] for c in tc['x_axis']['categories']],
+                         ['A2', 'A1', 'A3', 'A4'])                   # thick to thin, stable
         self.assertIn('.fig .legend svg', css)
         # bug 9: no file name and no source id in the page's own words
         self.assertNotIn('limitations.md', js)

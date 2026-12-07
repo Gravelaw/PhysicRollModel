@@ -209,7 +209,11 @@ class Inputs(unittest.TestCase):
         self.bad(f'{w}[1].blocked_nozzle_indices: nozzle index 8 out of range (row 1 has 8',
                  [TWO[0], dict(TWO[1], blocked_nozzle_indices=[8])])
         self.bad('1 to 4 rows', [{'role': 'basic', 'flow_share': 0.2}] * 5)
-        self.bad('unknown keys', [dict(TWO[0], side='entry'), TWO[1]])
+        # SPEC29 package 9 made `side` a key of a row (recorded, not modelled); the arc a row
+        # sprays stays unknown
+        self.bad('unknown keys', [dict(TWO[0], arc_rad=0.5), TWO[1]])
+        self.bad(f'{w}[0].side must be "entry", "exit" or null', [dict(TWO[0], side='top'),
+                                                                   TWO[1]])
         self.bad('refer to the single-row header', blocked_nozzle_indices=[2])
         c = _case(TWO, events=False)
         v = bd.validate_case(c)['width_model']['spray_rows']

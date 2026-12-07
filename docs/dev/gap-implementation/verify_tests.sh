@@ -1,6 +1,8 @@
 #!/bin/bash
-# Run the band test modules in six parallel groups plus the smoke script; print one line each.
-# Every tests/test_band_*.py module must be named in a group (the older v1 modules are left to CI).
+# Run the band test modules in seven parallel groups plus the smoke script; print one line each.
+# Every tests/test_band_*, test_setup_*, test_reject_*, test_coil_*, test_along_coil*,
+# test_recipe_*, test_thin_*, test_spray_layout* and test_literature_* module must be named in a
+# group (tests/test_setup_check.py checks it); the older v1 modules are left to CI.
 # Usage (from the repository root): verify_tests.sh [extra test modules...]
 S=/tmp/claude-0/-home-user-PhysicRollModel/2f99237c-57ca-5a74-a3d6-b1fb23e86cf7/scratchpad/vt
 mkdir -p "$S"
@@ -23,16 +25,16 @@ python -m unittest tests.test_band_lengthwise tests.test_band_diagnosis \
   tests.test_band_stack_couplings tests.test_roll_ends tests.test_band_setup_path \
   tests.test_reject_limits tests.test_reject_register tests.test_setup_check_passes \
   tests.test_band_report_setup tests.test_along_coil tests.test_band_report_along_coil tests.test_band_report_recipe tests.test_setup_check_forces_range > "$S/c.txt" 2>&1 &
-python -m unittest tests.test_band_survey tests.test_band_app tests.test_band_app_drawing \
+python -m unittest tests.test_band_survey tests.test_band_app tests.test_band_app_assets tests.test_band_app_drawing \
   tests.test_band_app_reopen tests.test_band_lengthwise_events tests.test_band_foil_demo \
   tests.test_band_plain_phase1 tests.test_band_local_sources tests.test_band_grinding \
-  tests.test_band_step_test_demos tests.test_limitations_register tests.test_band_plain_phase2 tests.test_band_demo_no_failures tests.test_band_edge_inputs tests.test_band_local_changes tests.test_band_coil_lane_invariance tests.test_band_supply_flow tests.test_model_cross_checks tests.test_foil_gauge_margins tests.test_spray_rows tests.test_band_app_phase3a tests.test_band_app_setup tests.test_band_app_along_coil tests.test_band_app_route_force tests.test_band_app_recipe tests.test_band_thermal_independent_sources tests.test_band_thermal_sources_checks tests.test_band_thermal_sensitivity_review tests.test_band_plain_answers "$@" > "$S/d.txt" 2>&1 &
+  tests.test_band_step_test_demos tests.test_limitations_register tests.test_band_plain_phase2 tests.test_band_demo_no_failures tests.test_band_edge_inputs tests.test_band_local_changes tests.test_band_coil_lane_invariance tests.test_band_supply_flow tests.test_model_cross_checks tests.test_foil_gauge_margins tests.test_spray_rows tests.test_band_app_phase3a tests.test_band_app_setup tests.test_band_app_along_coil tests.test_band_app_route_force tests.test_band_app_recipe tests.test_band_thermal_independent_sources tests.test_band_thermal_sources_checks tests.test_band_thermal_sensitivity_review tests.test_band_plain_answers tests.test_band_desktop tests.test_band_app_schema tests.test_band_app_runs tests.test_band_app_client_error tests.test_band_sheet tests.test_band_app_sheet tests.test_band_app_typed tests.test_band_app_view_pref tests.test_band_app_charts tests.test_band_app_thin tests.test_band_app_spray tests.test_band_app_gap_modulus "$@" > "$S/d.txt" 2>&1 &
 python -m unittest tests.test_band_absent_inputs tests.test_band_sensors \
   tests.test_band_sensors_gauge tests.test_band_strip_temperature \
   tests.test_band_friction_stripes tests.test_band_roll_profile tests.test_halfspace_bite \
   tests.test_halfspace_bite_cases tests.test_halfspace_bite_branch \
   tests.test_halfspace_bite_sensitivity tests.test_halfspace_bite_modes \
-  tests.test_band_halfspace tests.test_band_halfspace_default \
+  tests.test_band_halfspace tests.test_band_halfspace_default tests.test_band_halfspace_digits \
   tests.test_asperity_contact tests.test_band_friction_identification \
   tests.test_band_rate_temperature tests.test_band_heat_partition tests.test_roll_skin \
   tests.test_band_spray_calibration \
@@ -45,7 +47,8 @@ python -m unittest tests.test_band_event_position tests.test_band_material_selec
   tests.test_band_thermal_buildup tests.test_band_thermal_case_identity tests.test_band_thermal_rows \
   tests.test_band_thermal_sensitivity tests.test_mill_dynamics \
   tests.test_band_stack_operating_state tests.test_setup_check tests.test_setup_check_targets \
-  tests.test_setup_check_sensitivity tests.test_setup_check_speed tests.test_speed_law tests.test_setup_check_forces tests.test_route_friction_closure > "$S/f.txt" 2>&1 &
+  tests.test_setup_check_sensitivity tests.test_setup_check_speed tests.test_speed_law tests.test_setup_check_forces tests.test_route_friction_closure tests.test_setup_check_off_centre > "$S/f.txt" 2>&1 &
+(python -m unittest tests.test_thin_floors tests.test_thin_force_records tests.test_literature_records tests.test_literature_material tests.test_spray_layout tests.test_spray_layout_typical tests.test_spray_layout_blocks_checked tests.test_literature_stack_law tests.test_thin_roll_gap tests.test_thin_roll_gap_not_used tests.test_thin_doubled tests.test_thin_below_8 tests.test_thin_doubled_rules tests.test_thin_gauge_noise tests.test_thin_anneal tests.test_literature_spray_band tests.test_literature_wan97 > "$S/g.txt" 2>&1; echo "group g (SPEC29): $(tail -n 3 "$S/g.txt" | tr '\n' ' ')") &
 wait
 for f in a b c d e f; do echo "group $f: $(tail -n 3 "$S/$f.txt" | tr '\n' ' ')"; grep -h "^FAIL:\|^ERROR:" "$S/$f.txt"; done
 python scripts/smoke.py > "$S/smoke.txt" 2>&1; echo "smoke exit $?"

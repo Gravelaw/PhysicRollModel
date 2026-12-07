@@ -1,0 +1,441 @@
+Output of the check scripts of idealisations-against-real-mills.md (2026-12-07).
+Python 3.12; repository head 126db83; quick profile; nothing written into the repository.
+
+##### 1. python3 docs/dev/gap-implementation/prototypes/idealisations-audit/ia_runs.py --work <dir>
+#####    (22 engine runs, at most three at once; printed here from the stored summaries with --report)
+
+=== Engine runs of the idealisations audit (quick profile)
+runs present: ac_base (24.0 s, setup), ac_modulus_m30 (24.0 s, setup), ac_entry_temp_p20 (23.6 s, setup), ac_radius_125 (24.4 s, setup), ac_camber_p20 (23.0 s, setup), ac_offcentre_10 (20.8 s, setup), ac_wedge_1pct (31.2 s, setup), ac_rough_010 (23.6 s, setup), ac_visc_p20 (23.2 s, setup), ac_steady_start (27.1 s, setup), ac_flow_gradient (23.8 s, setup), ac_bur_070 (21.8 s, setup), ac_full_trigger (28.9 s, setup), ac_flow_gradient_full (30.1 s, setup), rh_base (15.1 s, diagnosis), rh_both_rolls (17.7 s, diagnosis), rh_flow_spread (15.5 s, diagnosis), rh_obs_shift_15 (14.7 s, diagnosis), rh_bur_other (14.9 s, diagnosis), rh_bur_same (14.9 s, diagnosis), tc_base (9.3 s, diagnosis), tc_modulus_m30 (8.9 s, diagnosis)
+
+--- R0. Base of the set-up runs: the along-coil worked example, route F1 and F2, set-up path
+    F2 30 -> 18 um, 1.2 m wide, 10 m/s: force 1843 kN, forward slip 0.3079, strip modulus 3.01e+11 N/m, mill modulus 2.308e+09 N/m
+    strip exit temperature 339.21 K (rise 26.06 K)
+    healthy roll growth on the radius: mean over the strip 10.35 um, thermal crown 5.304 um
+    stack pointwise: kiss 511 kN (21.7 % of the screw load), kiss stiffness 1.397e+11 N/m, bending for flat 303.2 kN per chock, bending influence per kN per chock: {"centre_gauge_m": -2.3259193596577956e-09, "crown_25_mm_m": -3.002979307515014e-11, "kiss_force_n": -2569.8231881411807, "order2_i_units": -0.1573138488083231}
+    stack kernel: kiss 517.4 kN (21.8 % of the screw load), kiss stiffness 1.399e+11 N/m, bending for flat 306.1 kN per chock, bending influence per kN per chock: {"centre_gauge_m": -2.3186028235614687e-09, "crown_25_mm_m": -2.3191483871791475e-10, "kiss_force_n": -2571.1193801703166, "order2_i_units": -1.215364565805362}
+    F2 gauge elasticities: {"gap_open": {"entry_tension": -0.04283241922124785, "entry_thickness": 0.600939083843609, "exit_speed": -0.4507389099700645, "exit_tension": -0.14456445153617348, "flow_stress": 0.9170685335672459, "friction": 0.7288462426492567}, "rolls_touch": {"entry_tension": -0.029326427887728237, "entry_thickness": 0.4114499490730293, "exit_speed": -0.3086111496796567, "exit_tension": -0.09898014261593377, "flow_stress": 0.6278969226287143, "friction": 0.4990252048544549}, "rolls_touch_other": {"entry_tension": -0.02931373274474581, "entry_thickness": 0.411271836145209, "exit_speed": -0.3084775547295267, "exit_tension": -0.09893729501554616, "flow_stress": 0.6276251117814639, "friction": 0.4988091813976701}}
+    F2 thickness budget (sum): {"gap_open": 0.05012858793544496, "rolls_touch": 0.028268022326872852, "rolls_touch_other": 0.02820340632975759}
+    F2 flatness row, pointwise level: 71.66 I-units at the bending in use
+    F2 flatness row, kernel level: 560.1 I-units at the bending in use
+    row F2 thickness: {"estimates": [{"name": "with the gap open", "rss": 0.032497524692716856, "value": 0.05256557329407041}, {"name": "with the work rolls touching outside the strip", "rss": 0.019648996778345633, "value": 0.030705007685498303}], "limit": 0.03, "margin_fraction": -0.7521857764690137, "reason": "", "status": "OUTSIDE_FOR_EVERY_ESTIMATE", "value": 0.05256557329407041}
+    row F2 mill_force: {"limit": 5970000.0, "margin_fraction": 0.69124675457876, "reason": "", "status": "WITHIN_LIMIT", "value": 1843256.8751648034}
+    row F2 mill_power: {"limit": 650000.0, "margin_fraction": 0.9056659596110277, "reason": "", "status": "WITHIN_LIMIT", "value": 61317.12625283206}
+    row F2 bending_range: {"estimates": [{"margin_fraction": 0.24212349185966872, "name": "pointwise level of the roll model", "value": 303150.6032561325}, {"margin_fraction": 0.23473080181404554, "name": "kernel level of the roll model", "value": 306107.6792743818}], "limit": [-250000.0, 400000.0], "margin_fraction": 0.23473080181404554, "reason": "", "status": "WITHIN_FOR_EVERY_ESTIMATE", "value": 303150.6032561325}
+    row F2 roll_kiss: {"estimates": [{"margin_fraction": -1.0, "name": "pointwise level of the roll model", "value": 0.0}, {"margin_fraction": -1.0, "name": "kernel level of the roll model", "value": 0.0}], "limit": 247016.5314204495, "margin_fraction": -1.0, "reason": "", "status": "OUTSIDE_FOR_EVERY_ESTIMATE", "value": 0.0}
+    row F2 fire: {"limit": null, "margin_fraction": null, "reason": "", "status": "LIMIT_NOT_ENTERED", "value": 339.2128101302047}
+    row F2 reel_tension_exit: {"limit": 1875.0, "margin_fraction": -0.51616, "reason": "", "status": "OUTSIDE_LIMIT", "value": 907.2}
+    row F2 skidding: {"limit": 0.005, "margin_fraction": 60.57331583771674, "reason": "", "status": "WITHIN_LIMIT", "value": 0.30786657918858373}
+    row F2 herringbone: {"limit": 0.4, "margin_fraction": 0.0, "reason": "", "status": "WITHIN_LIMIT", "value": 0.4}
+    speed states, friction held:
+      u 0.3 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+      u 1 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+      u 2 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+      u 4 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+      u 6 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+      u 8 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+      u 10 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+    speed states, the tool's unfitted friction law:
+      u 0.3 m/s: BITE_REFUSED; friction 0.05367; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 1 m/s: BITE_REFUSED; friction 0.05168; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 2 m/s: BITE_REFUSED; friction 0.04891; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 4 m/s: COMPUTED; friction 0.04367; force 5379 kN; strip exit 329.95 K; gauge at held screw 26 % (gap open), 19.6 % (rolls touch); screw move for held gauge -1532 um
+      u 6 m/s: COMPUTED; friction 0.03879; force 3494 kN; strip exit 334.13 K; gauge at held screw 18.1 % (gap open), 13.2 % (rolls touch); screw move for held gauge -715.4 um
+      u 8 m/s: COMPUTED; friction 0.03424; force 2494 kN; strip exit 337.18 K; gauge at held screw 9.46 % (gap open), 6.69 % (rolls touch); screw move for held gauge -282.1 um
+      u 10 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+    crown along the coil (friction held): {"crown_at_run_end_m": 5.30428175036162e-06, "crown_at_start_m": 0.0, "largest_crown_m": 5.30428175036162e-06, "steady_crown_at_run_heat_m": 5.3043233103515e-06}
+    bending for a flat strip along the coil, pointwise, cold start:
+      t 0 s (threading): crown 0 um; bending for flat 354.7 kN per chock (WITHIN_RANGE); kiss 649.4 kN
+      t 40 s (threading): crown 0.03223 um; bending for flat 354.4 kN per chock (WITHIN_RANGE); kiss 648.3 kN
+      t 60 s (tension_on): crown 0.04222 um; bending for flat 354.3 kN per chock (WITHIN_RANGE); kiss 648 kN
+      t 79.4 s (ramp_up): crown 0.4003 um; bending for flat 350.6 kN per chock (WITHIN_RANGE); kiss 634.8 kN
+      t 109.4 s (steady): crown 1.094 um; bending for flat 343.5 kN per chock (WITHIN_RANGE); kiss 611.1 kN
+      t 169.4 s (steady): crown 1.949 um; bending for flat 335.2 kN per chock (WITHIN_RANGE); kiss 585.4 kN
+      t 259.4 s (steady): crown 2.78 um; bending for flat 327.1 kN per chock (WITHIN_RANGE); kiss 562.9 kN
+      t 379.4 s (steady): crown 3.516 um; bending for flat 319.9 kN per chock (WITHIN_RANGE); kiss 544.9 kN
+      t 559.4 s (steady): crown 4.217 um; bending for flat 313.2 kN per chock (WITHIN_RANGE); kiss 529.6 kN
+      t 919.4 s (steady): crown 4.903 um; bending for flat 306.8 kN per chock (WITHIN_RANGE); kiss 516.8 kN
+      t 4025 s (steady): crown 5.304 um; bending for flat 303.2 kN per chock (WITHIN_RANGE); kiss 511 kN
+      t 4045 s (deceleration): crown 4.956 um; bending for flat 306.7 kN per chock (WITHIN_RANGE); kiss 523.6 kN
+      t 4075 s (tailout): crown 4.272 um; bending for flat 313.5 kN per chock (WITHIN_RANGE); kiss 546.7 kN
+      t 4095 s (tailout): crown 3.945 um; bending for flat 316.7 kN per chock (WITHIN_RANGE); kiss 556.8 kN
+
+--- R0a. A uniform growth of the rolls at a held screw position [computed from R0]
+    dh = dS M/(M + Q) with the gap open, dS M/(M + K + Q) with the work rolls touching; dS the closing of the unloaded gap
+    steady growth of both work rolls above the coolant temperature (2 x 10.35 um): gap closes 20.7 um; gauge -0.158 um = 0.875 % (gap open), -0.108 um = 0.599 % (rolls touch); screw load +47.5 kN
+    both work rolls 3 K warmer (alpha 1.17e-5 /K, R 0.135 m): gap closes 9.477 um; gauge -0.0721 um = 0.401 % (gap open), -0.0494 um = 0.274 % (rolls touch); screw load +21.8 kN
+    work and backup rolls 3 K warmer, housing unchanged (stack height 2 x (0.75 + 0.27) m): gap closes 71.6 um; gauge -0.545 um = 3.03 % (gap open), -0.373 um = 2.07 % (rolls touch); screw load +164 kN
+
+--- R0b. A force error of the stack (chock and jack friction, 1 to 5 % of the sensed force [ID-FAP84]) [computed from R0]
+    1 % of the screw load = 23.6 kN: gauge 0.432 % (gap open), 0.296 % (rolls touch); as a screw position 10.2 um
+    2 % of the screw load = 47.1 kN: gauge 0.863 % (gap open), 0.591 % (rolls touch); as a screw position 20.4 um
+    5 % of the screw load = 118 kN: gauge 2.16 % (gap open), 1.48 % (rolls touch); as a screw position 51.1 um
+
+--- R0c. A tension error and the gauge, through the elasticities of R0 [computed]
+    1 % of the set tension: gauge 0.0428 % (entry), 0.145 % (exit) with the gap open; 0.0293 % and 0.099 % with the rolls touching
+    2 % of the set tension: gauge 0.0857 % (entry), 0.289 % (exit) with the gap open; 0.0587 % and 0.198 % with the rolls touching
+    3 % of the set tension: gauge 0.128 % (entry), 0.434 % (exit) with the gap open; 0.088 % and 0.297 % with the rolls touching
+    5 % of the set tension: gauge 0.214 % (entry), 0.723 % (exit) with the gap open; 0.147 % and 0.495 % with the rolls touching
+    10 % of the set tension: gauge 0.428 % (entry), 1.45 % (exit) with the gap open; 0.293 % and 0.99 % with the rolls touching
+
+--- R0d. A bending error and the flatness, through the bending influence of R0 [computed]
+    pointwise: 2 % of the bending for a flat strip (6.06 kN per chock) moves the order-2 flatness by 0.954 I-units
+    pointwise: 5 % of the bending for a flat strip (15.2 kN per chock) moves the order-2 flatness by 2.38 I-units
+    kernel: 2 % of the bending for a flat strip (6.12 kN per chock) moves the order-2 flatness by 7.44 I-units
+    kernel: 5 % of the bending for a flat strip (15.3 kN per chock) moves the order-2 flatness by 18.6 I-units
+
+--- R0e. The next pass on a coil that has not cooled [computed from R0: the tool's own coil cooling estimate of the F2 coil, applied as fractions to the F1 coil]
+    F2 coil wound at 339.21 K, surroundings 298.15 K; published limits carried by the tool: {"entering_final_pass": 348.15, "leaving_final_pass": 353.15, "elongation_decay_above": 363.15}
+    F1 leaves its pass at 333.43 K; the case enters F2 at 313.15 K; F2 heats the strip by 26.06 K
+    after 1 h: coil mean 336.46 K (hottest 338.53 K), 93.3 % of its excess left; the F1 coil would enter F2 at 331.07 K (+17.9 K against the entered value) and leave at 357.13 K
+    after 4 h: coil mean 329.56 K (hottest 333.45 K), 76.5 % of its excess left; the F1 coil would enter F2 at 325.14 K (+12 K against the entered value) and leave at 351.2 K
+    after 24 h: coil mean 306.69 K (hottest 307.85 K), 20.8 % of its excess left; the F1 coil would enter F2 at 305.49 K (-7.66 K against the entered value) and leave at 331.55 K
+
+--- R1. Mill modulus 30 % lower (a softer stand at foil loads, or a narrower strip than the calibration)
+    mill modulus: 2.308 -> 1.615 GN/m (-30.0 %)
+    F2 gauge elasticity to entry_thickness [gap_open]: 0.6009 -> 0.6023  (+0.2 %)
+    F2 gauge elasticity to flow_stress [gap_open]: 0.9171 -> 0.9192  (+0.2 %)
+    F2 gauge elasticity to friction [gap_open]: 0.7288 -> 0.7305  (+0.2 %)
+    F2 gauge elasticity to entry_tension [gap_open]: -0.04283 -> -0.04293  (+0.2 %)
+    F2 gauge elasticity to exit_tension [gap_open]: -0.1446 -> -0.1449  (+0.2 %)
+    F2 gauge elasticity to exit_speed [gap_open]: -0.4507 -> -0.4518  (+0.2 %)
+    F2 gauge elasticity to entry_thickness [rolls_touch]: 0.4114 -> 0.4121  (+0.2 %)
+    F2 gauge elasticity to flow_stress [rolls_touch]: 0.6279 -> 0.6289  (+0.2 %)
+    F2 gauge elasticity to friction [rolls_touch]: 0.499 -> 0.4998  (+0.2 %)
+    F2 gauge elasticity to entry_tension [rolls_touch]: -0.02933 -> -0.02937  (+0.2 %)
+    F2 gauge elasticity to exit_tension [rolls_touch]: -0.09898 -> -0.09914  (+0.2 %)
+    F2 gauge elasticity to exit_speed [rolls_touch]: -0.3086 -> -0.3091  (+0.2 %)
+    F2 thickness budget, sum [gap_open]: 5.013 -> 5.049 % of gauge (+0.7 %)
+    F2 thickness budget, sum [rolls_touch]: 2.827 -> 2.84 % of gauge (+0.5 %)
+    F2 thickness budget, rss [gap_open]: 3.006 -> 3.027 % of gauge (+0.7 %)
+    F2 thickness budget, rss [rolls_touch]: 1.721 -> 1.728 % of gauge (+0.4 %)
+    F2 thickness row: 5.257 -> 5.292 % of gauge (+0.7 %); margin -75.2 -> -76.4 % of the limit; OUTSIDE_FOR_EVERY_ESTIMATE -> OUTSIDE_FOR_EVERY_ESTIMATE
+    F2 thickness [with the gap open]: 5.257 -> 5.292 % of gauge (+0.7 %)
+    F2 thickness [with the work rolls touching outside the strip]: 3.071 -> 3.084 % of gauge (+0.4 %)
+    speed states, unfitted law, softer stand:
+      u 0.3 m/s: BITE_REFUSED; friction 0.05367; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 1 m/s: BITE_REFUSED; friction 0.05168; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 2 m/s: BITE_REFUSED; friction 0.04891; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 4 m/s: COMPUTED; friction 0.04367; force 5379 kN; strip exit 329.95 K; gauge at held screw 26 % (gap open), 19.6 % (rolls touch); screw move for held gauge -2189 um
+      u 6 m/s: COMPUTED; friction 0.03879; force 3494 kN; strip exit 334.13 K; gauge at held screw 18.1 % (gap open), 13.2 % (rolls touch); screw move for held gauge -1022 um
+      u 8 m/s: COMPUTED; friction 0.03424; force 2494 kN; strip exit 337.18 K; gauge at held screw 9.48 % (gap open), 6.7 % (rolls touch); screw move for held gauge -403 um
+      u 10 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+    pointwise: kiss force: 511 -> 511 kN (+0.0 %)
+    pointwise: screw load: 2356 -> 2356 kN (+0.0 %)
+    pointwise: crown (centre minus 25 mm from the edge): 0.01789 -> 0.01789 um (+0.0 %)
+    pointwise: order-2 flatness at the bending in use: 157.2 -> 157.2 I-units (+0.0 %)
+    pointwise: bending for a flat strip: 303.2 -> 299.9 kN per chock [FOUND -> FOUND] (-1.1 %)
+
+--- R2. The coil comes in 20 K warmer (strip entry 313 -> 333 K)
+    F2 strip exit temperature: 339.21 -> 359.21 K (+5.9 %)
+    F2 fire / coil temperature row: 339.21 -> 359.21 K (+5.9 %); margin none -> none % of the limit; LIMIT_NOT_ENTERED -> LIMIT_NOT_ENTERED
+    F1 fire / coil temperature row: 333.43 -> 353.43 K (+6.0 %); margin none -> none % of the limit; LIMIT_NOT_ENTERED -> LIMIT_NOT_ENTERED
+    F2 force: 1843 -> 1843 kN (+0.0 %)
+    F2 film ratio: 0.3557 -> 0.3557  (+0.0 %)
+    F2 thickness row: 5.257 -> 5.257 % of gauge (+0.0 %); margin -75.2 -> -75.2 % of the limit; OUTSIDE_FOR_EVERY_ESTIMATE -> OUTSIDE_FOR_EVERY_ESTIMATE
+
+--- R3. Work rolls of 250 mm in place of 270 mm (the same pair late in its life)
+    F2 force: 1843 -> 1569 kN (-14.9 %)
+    F2 forward slip: 0.3079 -> 0.29  (-5.8 %)
+    F2 strip exit temperature: 339.21 -> 338.55 K (-0.2 %)
+    F2 mill force row: 1843 -> 1569 kN (-14.9 %); margin 69.1 -> 73.7 % of the limit; WITHIN_LIMIT -> WITHIN_LIMIT
+    F2 mill power row: 61.32 -> 59.74 kW (-2.6 %); margin 90.6 -> 90.8 % of the limit; WITHIN_LIMIT -> WITHIN_LIMIT
+    F1 mill force row: 1150 -> 1018 kN (-11.5 %); margin 80.7 -> 82.9 % of the limit; WITHIN_LIMIT -> WITHIN_LIMIT
+    F2 gauge elasticity to entry_thickness [gap_open]: 0.6009 -> 0.6264  (+4.2 %)
+    F2 gauge elasticity to flow_stress [gap_open]: 0.9171 -> 0.8962  (-2.3 %)
+    F2 gauge elasticity to friction [gap_open]: 0.7288 -> 0.7193  (-1.3 %)
+    F2 gauge elasticity to entry_tension [gap_open]: -0.04283 -> -0.04668  (+9.0 %)
+    F2 gauge elasticity to exit_tension [gap_open]: -0.1446 -> -0.1369  (-5.3 %)
+    F2 gauge elasticity to exit_speed [gap_open]: -0.4507 -> -0.437  (-3.1 %)
+    F2 gauge elasticity to entry_thickness [rolls_touch]: 0.4114 -> 0.4297  (+4.4 %)
+    F2 gauge elasticity to flow_stress [rolls_touch]: 0.6279 -> 0.6149  (-2.1 %)
+    F2 gauge elasticity to friction [rolls_touch]: 0.499 -> 0.4935  (-1.1 %)
+    F2 gauge elasticity to entry_tension [rolls_touch]: -0.02933 -> -0.03203  (+9.2 %)
+    F2 gauge elasticity to exit_tension [rolls_touch]: -0.09898 -> -0.09395  (-5.1 %)
+    F2 gauge elasticity to exit_speed [rolls_touch]: -0.3086 -> -0.2998  (-2.9 %)
+    F2 thickness budget, sum [gap_open]: 5.013 -> 5.158 % of gauge (+2.9 %)
+    F2 thickness budget, sum [rolls_touch]: 2.827 -> 2.997 % of gauge (+6.0 %)
+    F2 thickness budget, rss [gap_open]: 3.006 -> 3.096 % of gauge (+3.0 %)
+    F2 thickness budget, rss [rolls_touch]: 1.721 -> 1.808 % of gauge (+5.1 %)
+    pointwise: kiss force: 511 -> 404.7 kN (-20.8 %)
+    pointwise: screw load: 2356 -> 1975 kN (-16.2 %)
+    pointwise: crown (centre minus 25 mm from the edge): 0.01789 -> 0.02017 um (+12.7 %)
+    pointwise: order-2 flatness at the bending in use: 157.2 -> 176.8 I-units (+12.5 %)
+    pointwise: bending for a flat strip: 303.2 -> 265 kN per chock [FOUND -> FOUND] (-12.6 %)
+
+--- R4. Work rolls ground with 20 um of camber on the radius (the demo rolls are flat)
+    pointwise: kiss force: 511 -> 341.6 kN (-33.1 %)
+    pointwise: screw load: 2356 -> 2186 kN (-7.2 %)
+    pointwise: crown (centre minus 25 mm from the edge): 0.01789 -> 0.01032 um (-42.3 %)
+    pointwise: order-2 flatness at the bending in use: 157.2 -> 92.12 I-units (-41.4 %)
+    pointwise: bending for a flat strip: 303.2 -> 190 kN per chock [FOUND -> FOUND] (-37.3 %)
+    kernel: kiss force: 517.4 -> 345.2 kN (-33.3 %)
+    kernel: screw load: 2376 -> 2197 kN (-7.5 %)
+    kernel: crown (centre minus 25 mm from the edge): 0.1395 -> 0.08042 um (-42.3 %)
+    kernel: order-2 flatness at the bending in use: 1229 -> 719.2 I-units (-41.5 %)
+    kernel: bending for a flat strip: 306.1 -> 191.7 kN per chock [FOUND -> FOUND] (-37.4 %)
+    F2 bending row: 303.2 -> 190 kN per chock (-37.3 %); margin 23.5 -> 52.1 % of the limit; WITHIN_FOR_EVERY_ESTIMATE -> WITHIN_FOR_EVERY_ESTIMATE
+    F2 roll kiss row: 0 -> 0 kN per chock; margin -100 -> -100 % of the limit; OUTSIDE_FOR_EVERY_ESTIMATE -> OUTSIDE_FOR_EVERY_ESTIMATE
+    F2 flatness row, pointwise level: 71.66 -> 41.99 I-units (-41.4 %)
+    F2 flatness row, kernel level: 560.1 -> 327.8 I-units (-41.5 %)
+    F2 gauge elasticity to entry_thickness [gap_open]: 0.6009 -> 0.6009  (+0.0 %)
+    F2 gauge elasticity to flow_stress [gap_open]: 0.9171 -> 0.9171  (+0.0 %)
+    F2 gauge elasticity to friction [gap_open]: 0.7288 -> 0.7288  (+0.0 %)
+    F2 gauge elasticity to entry_tension [gap_open]: -0.04283 -> -0.04283  (+0.0 %)
+    F2 gauge elasticity to exit_tension [gap_open]: -0.1446 -> -0.1446  (+0.0 %)
+    F2 gauge elasticity to exit_speed [gap_open]: -0.4507 -> -0.4507  (+0.0 %)
+    F2 gauge elasticity to entry_thickness [rolls_touch]: 0.4114 -> 0.4164  (+1.2 %)
+    F2 gauge elasticity to flow_stress [rolls_touch]: 0.6279 -> 0.6355  (+1.2 %)
+    F2 gauge elasticity to friction [rolls_touch]: 0.499 -> 0.5051  (+1.2 %)
+    F2 gauge elasticity to entry_tension [rolls_touch]: -0.02933 -> -0.02968  (+1.2 %)
+    F2 gauge elasticity to exit_tension [rolls_touch]: -0.09898 -> -0.1002  (+1.2 %)
+    F2 gauge elasticity to exit_speed [rolls_touch]: -0.3086 -> -0.3124  (+1.2 %)
+    F2 thickness budget, sum [gap_open]: 5.013 -> 5.013 % of gauge (+0.0 %)
+    F2 thickness budget, sum [rolls_touch]: 2.827 -> 3.474 % of gauge (+22.9 %)
+    F2 thickness budget, rss [gap_open]: 3.006 -> 3.006 % of gauge (+0.0 %)
+    F2 thickness budget, rss [rolls_touch]: 1.721 -> 2.083 % of gauge (+21.0 %)
+
+--- R5. The strip runs 10 mm off the mill centre
+    full-length stack, pointwise: kiss 287.3 kN near, 250 kN far; screw load 1221 / 1221 kN; exit wedge -0.0005961 um; edge I-units near 68.6, far 71.95; tilt for a level strip 6.399 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -0.6829 I-units, the exit wedge by 8.503e-05 um and the kiss force by 552.4 N near and -495.7 N far (screw positions held).
+    full-length stack, kernel: kiss 290.6 kN near, 253 kN far; screw load 1231 / 1231 kN; exit wedge -0.004678 um; edge I-units near 534.9, far 561.2; tilt for a level strip 6.505 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -5.311 I-units, the exit wedge by 0.0006583 um and the kiss force by 553.3 N near and -496.6 N far (screw positions held).
+    F2 flatness row, pointwise level: 71.66 -> none I-units
+    F2 flatness row, kernel level: 560.1 -> none I-units
+    F2 bending row: 303.2 -> none kN per chock; margin 23.5 -> none % of the limit; WITHIN_FOR_EVERY_ESTIMATE -> NOT_ASSESSABLE
+    F2 roll kiss row: 0 -> none kN per chock; margin -100 -> none % of the limit; OUTSIDE_FOR_EVERY_ESTIMATE -> NOT_ASSESSABLE
+    reason given for F2 flatness: the roll stack gave no low-order profile for this pass
+    reason given for F2 bending_range: no bending in the range the roll model searches gives a flat strip
+    reason given for F2 roll_kiss: the roll stack gave no roll-contact state for this pass
+
+--- R6. The incoming strip has a wedge of 1 % of its gauge (0.3 um)
+    full-length stack, pointwise: kiss 270.1 kN near, 269.8 kN far; screw load 1222 / 1222 kN; exit wedge 0.1746 um; edge I-units near 66.86, far 68.89; tilt for a level strip 3.702 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -0.6826 I-units, the exit wedge by 8.496e-05 um and the kiss force by 525 N near and -524.2 N far (screw positions held).
+    full-length stack, kernel: kiss 273.2 kN near, 272.9 kN far; screw load 1232 / 1232 kN; exit wedge 0.1718 um; edge I-units near 521.5, far 537.2; tilt for a level strip 3.682 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -5.309 I-units, the exit wedge by 0.0006576 um and the kiss force by 525.9 N near and -525.1 N far (screw positions held).
+    F2 flatness row, pointwise level: 71.66 -> 71.66 I-units (+0.0 %)
+    F2 flatness row, kernel level: 560.1 -> 560.1 I-units (+0.0 %)
+    F2 bending row: 303.2 -> 303.2 kN per chock (+0.0 %); margin 23.5 -> 23.5 % of the limit; WITHIN_FOR_EVERY_ESTIMATE -> WITHIN_FOR_EVERY_ESTIMATE
+    F2 roll kiss row: 0 -> 0 kN per chock; margin -100 -> -100 % of the limit; OUTSIDE_FOR_EVERY_ESTIMATE -> OUTSIDE_FOR_EVERY_ESTIMATE
+    reason given for F2 flatness: 
+    reason given for F2 bending_range: 
+    reason given for F2 roll_kiss: 
+
+--- R7. Work-roll roughness Rq 0.15 -> 0.10 um (polished in the campaign)
+    F2 film ratio: 0.3557 -> 0.3977  (+11.8 %)
+    F2 film thickness: 88.93 -> 88.93 nm (+0.0 %)
+    F2 friction of the unfitted law at run speed: 0.06545 -> 0.06309  (-3.6 %)
+    F2 friction slope with speed of the budget: -0.001855 -> -0.001974  (+6.4 %)
+    F2 force (friction entered, held): 1843 -> 1843 kN (+0.0 %)
+    F2 herringbone row: 0.4 -> 0.4  (+0.0 %); margin 0 -> 0 % of the limit; WITHIN_LIMIT -> WITHIN_LIMIT
+    F2 thickness row: 5.257 -> 5.257 % of gauge (+0.0 %); margin -75.2 -> -75.2 % of the limit; OUTSIDE_FOR_EVERY_ESTIMATE -> OUTSIDE_FOR_EVERY_ESTIMATE
+    speed states, unfitted law, after the change:
+      u 0.3 m/s: BITE_REFUSED; friction 0.05594; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 1 m/s: BITE_REFUSED; friction 0.05371; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 2 m/s: BITE_REFUSED; friction 0.05064; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 4 m/s: COMPUTED; friction 0.04485; force 6112 kN; strip exit 329.45 K; gauge at held screw 27.7 % (gap open), 21.1 % (rolls touch); screw move for held gauge -1850 um
+      u 6 m/s: COMPUTED; friction 0.0395; force 3698 kN; strip exit 334.01 K; gauge at held screw 19.3 % (gap open), 14.2 % (rolls touch); screw move for held gauge -803.6 um
+      u 8 m/s: COMPUTED; friction 0.03456; force 2553 kN; strip exit 337.21 K; gauge at held screw 10.1 % (gap open), 7.17 % (rolls touch); screw move for held gauge -307.5 um
+      u 10 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+
+--- R8. Oil viscosity 20 % higher (tramp oil)
+    F2 film ratio: 0.3557 -> 0.4269  (+20.0 %)
+    F2 film thickness: 88.93 -> 106.7 nm (+20.0 %)
+    F2 friction of the unfitted law at run speed: 0.06545 -> 0.06151  (-6.0 %)
+    F2 friction slope with speed of the budget: -0.001855 -> -0.002047  (+10.3 %)
+    F2 force (friction entered, held): 1843 -> 1843 kN (+0.0 %)
+    F2 herringbone row: 0.4 -> 0.4  (+0.0 %); margin 0 -> 0 % of the limit; WITHIN_LIMIT -> WITHIN_LIMIT
+    F2 thickness row: 5.257 -> 5.257 % of gauge (+0.0 %); margin -75.2 -> -75.2 % of the limit; OUTSIDE_FOR_EVERY_ESTIMATE -> OUTSIDE_FOR_EVERY_ESTIMATE
+    speed states, unfitted law, after the change:
+      u 0.3 m/s: BITE_REFUSED; friction 0.05745; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 1 m/s: BITE_REFUSED; friction 0.05506; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 2 m/s: BITE_REFUSED; friction 0.05178; force none kN; strip exit none K; gauge at held screw none % (gap open), none % (rolls touch); screw move for held gauge none um
+      u 4 m/s: COMPUTED; friction 0.04562; force 6703 kN; strip exit 328.25 K; gauge at held screw 28.8 % (gap open), 22.1 % (rolls touch); screw move for held gauge -2106 um
+      u 6 m/s: COMPUTED; friction 0.03996; force 3839 kN; strip exit 333.23 K; gauge at held screw 20.1 % (gap open), 14.8 % (rolls touch); screw move for held gauge -865 um
+      u 8 m/s: COMPUTED; friction 0.03477; force 2591 kN; strip exit 336.84 K; gauge at held screw 10.5 % (gap open), 7.48 % (rolls touch); screw move for held gauge -324.2 um
+      u 10 m/s: COMPUTED; friction 0.03; force 1843 kN; strip exit 339.21 K; gauge at held screw 0 % (gap open), 0 % (rolls touch); screw move for held gauge 0 um
+
+--- R9. The coil starts on rolls already at their run temperature (the next coil of a campaign) in place of cold rolls
+    crown along the coil: {"crown_at_run_end_m": 5.30428175036162e-06, "crown_at_start_m": 0.0, "largest_crown_m": 5.30428175036162e-06, "steady_crown_at_run_heat_m": 5.3043233103515e-06} -> {"crown_at_run_end_m": 5.304315229540462e-06, "crown_at_start_m": 5.3043233103515e-06, "largest_crown_m": 5.3043233103515e-06, "steady_crown_at_run_heat_m": 5.3043233103515e-06}
+    bending for a flat strip along the coil, pointwise, warm start:
+      t 0 s (threading): crown 5.304 um; bending for flat 303.2 kN per chock (WITHIN_RANGE); kiss 511 kN
+      t 5 s (threading): crown 5.098 um; bending for flat 305.3 kN per chock (WITHIN_RANGE); kiss 518.6 kN
+      t 15 s (threading): crown 4.792 um; bending for flat 308.4 kN per chock (WITHIN_RANGE); kiss 529.5 kN
+      t 25 s (threading): crown 4.556 um; bending for flat 310.7 kN per chock (WITHIN_RANGE); kiss 537.5 kN
+      t 35 s (threading): crown 4.354 um; bending for flat 312.7 kN per chock (WITHIN_RANGE); kiss 544.1 kN
+      t 40 s (threading): crown 4.262 um; bending for flat 313.6 kN per chock (WITHIN_RANGE); kiss 547 kN
+      t 55 s (tension_on): crown 4.015 um; bending for flat 316 kN per chock (WITHIN_RANGE); kiss 554.7 kN
+      t 60 s (tension_on): crown 3.939 um; bending for flat 316.8 kN per chock (WITHIN_RANGE); kiss 557 kN
+      t 79.4 s (ramp_up): crown 4.025 um; bending for flat 315.8 kN per chock (WITHIN_RANGE); kiss 552.1 kN
+      t 109.4 s (steady): crown 4.36 um; bending for flat 312.3 kN per chock (WITHIN_RANGE); kiss 538.9 kN
+      t 169.4 s (steady): crown 4.648 um; bending for flat 309.5 kN per chock (WITHIN_RANGE); kiss 528.8 kN
+      t 259.4 s (steady): crown 4.852 um; bending for flat 307.5 kN per chock (WITHIN_RANGE); kiss 522.2 kN
+      t 439.4 s (steady): crown 5.046 um; bending for flat 305.6 kN per chock (WITHIN_RANGE); kiss 516.5 kN
+      t 859.4 s (steady): crown 5.223 um; bending for flat 303.9 kN per chock (WITHIN_RANGE); kiss 512.4 kN
+      t 4025 s (steady): crown 5.304 um; bending for flat 303.2 kN per chock (WITHIN_RANGE); kiss 511 kN
+      t 4040 s (deceleration): crown 5.083 um; bending for flat 305.4 kN per chock (WITHIN_RANGE); kiss 519.1 kN
+      t 4045 s (deceleration): crown 4.956 um; bending for flat 306.7 kN per chock (WITHIN_RANGE); kiss 523.6 kN
+      t 4055 s (tailout): crown 4.685 um; bending for flat 309.4 kN per chock (WITHIN_RANGE); kiss 533.1 kN
+      t 4065 s (tailout): crown 4.463 um; bending for flat 311.7 kN per chock (WITHIN_RANGE); kiss 540.5 kN
+      t 4075 s (tailout): crown 4.272 um; bending for flat 313.5 kN per chock (WITHIN_RANGE); kiss 546.7 kN
+      t 4090 s (tailout): crown 4.021 um; bending for flat 316 kN per chock (WITHIN_RANGE); kiss 554.5 kN
+      t 4095 s (tailout): crown 3.945 um; bending for flat 316.7 kN per chock (WITHIN_RANGE); kiss 556.8 kN
+
+--- R10. Header fed from one end: nozzle flow 1.10 at nozzle 1 falling to 0.90 at nozzle 28 (all nozzles "healthy")
+    healthy thermal crown: 5.304 -> 5.272 um (-0.6 %)
+    healthy radius growth 30 mm inside the near strip edge: 7.908 -> 7.373 um (-6.8 %)
+    healthy radius growth 30 mm inside the far strip edge: 7.908 -> 8.528 um (+7.8 %)
+    far minus near growth 30 mm inside the edges (one roll, radius): -4.574e-14 -> 1.156 um; on the gap of two rolls with the same header 2.312 um
+    stripes found (count): 0 -> 0 
+    pointwise: kiss force: 511 -> 510.8 kN (-0.0 %)
+    pointwise: screw load: 2356 -> 2356 kN (-0.0 %)
+    pointwise: crown (centre minus 25 mm from the edge): 0.01789 -> 0.01793 um (+0.2 %)
+    pointwise: order-2 flatness at the bending in use: 157.2 -> 157.5 I-units (+0.2 %)
+    pointwise: bending for a flat strip: 303.2 -> 303.4 kN per chock [FOUND -> FOUND] (+0.1 %)
+    kernel: kiss force: 517.4 -> 517.2 kN (-0.0 %)
+    kernel: screw load: 2376 -> 2376 kN (-0.0 %)
+    kernel: crown (centre minus 25 mm from the edge): 0.1395 -> 0.1397 um (+0.2 %)
+    kernel: order-2 flatness at the bending in use: 1229 -> 1231 I-units (+0.2 %)
+    kernel: bending for a flat strip: 306.1 -> 306.3 kN per chock [FOUND -> FOUND] (+0.1 %)
+    F2 flatness row, pointwise level: 71.66 -> 71.81 I-units (+0.2 %)
+    F2 flatness row, kernel level: 560.1 -> 561.3 I-units (+0.2 %)
+
+--- R10b. The same header through the full-length roll model (made to apply by a tilt of 0.001 um); first line: the symmetric header
+    full-length stack, pointwise: kiss 269.9 kN near, 269.9 kN far; screw load 1222 / 1222 kN; exit wedge 8.495e-08 um; edge I-units near 67.87, far 67.87; tilt for a level strip 1.225e-09 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -0.6826 I-units, the exit wedge by 8.494e-05 um and the kiss force by 524.9 N near and -524.2 N far (screw positions held).
+    full-length stack, kernel: kiss 273 kN near, 273 kN far; screw load 1232 / 1232 kN; exit wedge 6.576e-07 um; edge I-units near 529.3, far 529.3; tilt for a level strip -2.166e-10 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -5.309 I-units, the exit wedge by 0.0006576 um and the kiss force by 525.9 N near and -525.1 N far (screw positions held).
+    full-length stack, pointwise: kiss 272.7 kN near, 267 kN far; screw load 1222 / 1222 kN; exit wedge -0.0001402 um; edge I-units near 67.55, far 68.33; tilt for a level strip 6.118 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -0.6826 I-units, the exit wedge by 8.494e-05 um and the kiss force by 525.3 N near and -523.8 N far (screw positions held).
+    full-length stack, kernel: kiss 275.8 kN near, 270.1 kN far; screw load 1232 / 1232 kN; exit wedge -0.001096 um; edge I-units near 526.7, far 532.9; tilt for a level strip 6.136 um (FOUND); From the entered tilt, per um of screw position difference the order-1 (tilt) flatness moves by -5.309 I-units, the exit wedge by 0.0006576 um and the kiss force by 526.2 N near and -524.8 N far (screw positions held).
+
+--- R11. Backup rolls of 700 mm in place of 750 mm (ground down)
+    pointwise: kiss force: 511 -> 597.9 kN (+17.0 %)
+    pointwise: screw load: 2356 -> 2444 kN (+3.7 %)
+    pointwise: crown (centre minus 25 mm from the edge): 0.01789 -> 0.02222 um (+24.2 %)
+    pointwise: order-2 flatness at the bending in use: 157.2 -> 194.9 I-units (+24.0 %)
+    pointwise: bending for a flat strip: 303.2 -> 363 kN per chock [FOUND -> FOUND] (+19.7 %)
+    kernel: kiss force: 517.4 -> 607 kN (+17.3 %)
+    kernel: screw load: 2376 -> 2469 kN (+3.9 %)
+    kernel: crown (centre minus 25 mm from the edge): 0.1395 -> 0.1735 um (+24.4 %)
+    kernel: order-2 flatness at the bending in use: 1229 -> 1527 I-units (+24.3 %)
+    kernel: bending for a flat strip: 306.1 -> 367.4 kN per chock [FOUND -> FOUND] (+20.0 %)
+    F2 bending row: 303.2 -> 363 kN per chock (+19.7 %); margin 23.5 -> 8.15 % of the limit; WITHIN_FOR_EVERY_ESTIMATE -> WITHIN_FOR_EVERY_ESTIMATE
+
+--- R12. Base of the diagnosis runs: the realistic-header worked example (50 -> 30 um, one nozzle at 0.45 of its flow, one zone closed for 20 s)
+    leading: ['nozzle_thermal_stripe', 'cooling_zone_switching_transient', 'profile_flatness_mismatch']
+    stripe: 6.562 um on the radius, 777.4 I-units with feedback (MANIFEST_BUCKLE_BANDS); nozzle-pattern ripple 0.3865 um peak to peak, 2.677 I-units (LATENT_BANDS_UNDER_TENSION)
+    position tolerance 13 mm; matches {"blocked_or_low_level_nozzles": "SOME_OBSERVED_POSITIONS_MATCHED", "event_nozzles": "SOME_OBSERVED_POSITIONS_MATCHED", "steady_stripes": "SOME_OBSERVED_POSITIONS_MATCHED"}
+
+--- R13. The same weak nozzle on both work rolls (rolls_carrying_stripe 2)
+    stripe on the radius (one roll): 6.562 -> 6.562 um (+0.0 %)
+    stripe flatness with feedback: 777.4 -> 6573 I-units (+745.4 %)
+    stripe flatness, linear feedback: 60.97 -> 123 I-units (+101.8 %)
+    score nozzle_thermal_stripe: 18 (CONSISTENT_LEADING) -> 18 (CONSISTENT_LEADING)
+    score cooling_zone_switching_transient: 16 (CONSISTENT) -> 13 (CONSISTENT)
+    score profile_flatness_mismatch: 5 (CONSISTENT) -> 5 (CONSISTENT)
+    score tension_troughs_or_creases: 4 (CONSISTENT) -> 4 (CONSISTENT)
+    score roll_surface_band: -6 (CONTRADICTED) -> -6 (CONTRADICTED)
+
+--- R14. Every nozzle within +-10 % of its nominal flow (a fixed draw), all counted healthy
+    nozzle-pattern ripple, peak to peak on the radius: 0.3865 -> 0.4849 um (+25.5 %)
+    ripple flatness with feedback: 2.677 -> 2.97 I-units (+11.0 %)
+    ripple status: LATENT_BANDS_UNDER_TENSION -> LATENT_BANDS_UNDER_TENSION
+    planted stripe on the radius: 6.562 -> 6.625 um (+1.0 %)
+    planted stripe flatness with feedback: 777.4 -> 786.1 I-units (+1.1 %)
+    healthy thermal crown: 9.376 -> 9.365 um (-0.1 %)
+    score nozzle_thermal_stripe: 18 (CONSISTENT_LEADING) -> 18 (CONSISTENT_LEADING)
+    score cooling_zone_switching_transient: 16 (CONSISTENT) -> 16 (CONSISTENT)
+    score profile_flatness_mismatch: 5 (CONSISTENT) -> 5 (CONSISTENT)
+    score tension_troughs_or_creases: 4 (CONSISTENT) -> 4 (CONSISTENT)
+    score roll_surface_band: -6 (CONTRADICTED) -> -6 (CONTRADICTED)
+
+--- R15. Band positions entered 15 mm off (read from a strip edge while the strip ran 15 mm off centre)
+    matches: {"blocked_or_low_level_nozzles": "SOME_OBSERVED_POSITIONS_MATCHED", "event_nozzles": "SOME_OBSERVED_POSITIONS_MATCHED", "steady_stripes": "SOME_OBSERVED_POSITIONS_MATCHED"} -> {"blocked_or_low_level_nozzles": "NO_OBSERVED_POSITIONS_MATCHED", "event_nozzles": "NO_OBSERVED_POSITIONS_MATCHED", "steady_stripes": "SOME_OBSERVED_POSITIONS_MATCHED"}
+    score nozzle_thermal_stripe: 18 (CONSISTENT_LEADING) -> 18 (CONSISTENT_LEADING)
+    score cooling_zone_switching_transient: 16 (CONSISTENT) -> 16 (CONSISTENT)
+    score profile_flatness_mismatch: 5 (CONSISTENT) -> 5 (CONSISTENT)
+    score tension_troughs_or_creases: 4 (CONSISTENT) -> 4 (CONSISTENT)
+    score roll_surface_band: -6 (CONTRADICTED) -> -6 (CONTRADICTED)
+    leading: ['nozzle_thermal_stripe', 'cooling_zone_switching_transient', 'profile_flatness_mismatch'] -> ['nozzle_thermal_stripe', 'cooling_zone_switching_transient', 'profile_flatness_mismatch']
+
+--- R16. Marks once per revolution of a 0.72 m backup roll; the tool is given one backup-roll diameter
+    with 0.75 m entered (the other roll): pitch check CONTRADICTS (2691 mm at 10 m/s (n = 1 (best single count for all pitches), mismatch 4.17%); 2691 mm at 13 m/s (n = 1 (best single count for all pitches), mismatch 4.17%)); score backup_roll_borne_marks 3 (CONSISTENT_LEADING); leading ['backup_roll_borne_marks', 'coil_or_mandrel_locked_marks', 'order_locked_drive_or_bearing_excitation']
+    with 0.72 m entered (the marked roll): pitch check SUPPORTS (2691 mm at 10 m/s (n = 1 (best single count for all pitches), mismatch 0.00%); 2691 mm at 13 m/s (n = 1 (best single count for all pitches), mismatch 0.00%)); score backup_roll_borne_marks 8 (CONSISTENT_LEADING); leading ['backup_roll_borne_marks', 'coil_or_mandrel_locked_marks', 'order_locked_drive_or_bearing_excitation']
+
+--- R17. Chatter worked example (300 -> 210 um), mill modulus 30 % lower through the housing spring
+    mill modulus: 5.185 -> 3.63 GN/m (-30.0 %)
+    third-octave candidate: 188.5 -> 172.9 Hz (-8.3 %)
+    fifth-octave candidate: 621.1 -> 620.5 Hz (-0.1 %)
+    critical speed with bite damping: 13.27 -> 11.52 m/s (-13.2 %)
+    critical speed without bite damping: 4.83 -> 3.374 m/s (-30.1 %)
+    onset frequency: 189.1 -> 173.3 Hz (-8.3 %)
+    score third_octave_self_excited_chatter: 18 (CONSISTENT_LEADING) -> 18 (CONSISTENT_LEADING)
+    score fifth_octave_roll_stack_resonance: -2 (CONTRADICTED) -> -2 (CONTRADICTED)
+    score backup_roll_borne_marks: -15 (CONTRADICTED) -> -15 (CONTRADICTED)
+    score work_roll_borne_marks: -13 (CONTRADICTED) -> -13 (CONTRADICTED)
+    leading: ['third_octave_self_excited_chatter', 'herringbone_lubricant_film_breakdown', 'coil_or_mandrel_locked_marks'] -> ['third_octave_self_excited_chatter', 'herringbone_lubricant_film_breakdown', 'coil_or_mandrel_locked_marks']
+
+##### 2. python3 docs/dev/gap-implementation/prototypes/idealisations-audit/ia_checks.py
+
+=== 1. Rolls the strip has to turn: inertia in a ramp  [ID-SHE07 eq. 13; ID-LYN17 eq. 5]
+dT = (J / R^2) a; a thin shell has J/R^2 = its mass, a solid roll half its mass
+ramp 0.5 m/s2 (the worked example); set tensions 1368 N entry, 907 N exit [R0]
+  steel shell, 250 mm, wall 10 mm, face 1.5 m [assumed]: J/R^2 = 82.0 kg; dT = 41.0 N = 4.5 % of the exit tension, 3.0 % of the entry tension
+      gauge through the exit-tension elasticity: 0.65 % (gap open), 0.45 % (rolls touch)
+  aluminium shell, 250 mm, wall 8 mm, face 1.5 m [assumed]: J/R^2 = 23.1 kg; dT = 11.6 N = 1.3 % of the exit tension, 0.8 % of the entry tension
+      gauge through the exit-tension elasticity: 0.18 % (gap open), 0.13 % (rolls touch)
+  solid steel roll, 200 mm, face 1.5 m [assumed: a solid flatness roll]: J/R^2 = 185.0 kg; dT = 92.5 N = 10.2 % of the exit tension, 6.8 % of the entry tension
+      gauge through the exit-tension elasticity: 1.47 % (gap open), 1.01 % (rolls touch)
+  for scale: the coil's own inertia error of the rewind without compensation in the stored result is 1107 N; the listing band the tool uses with compensation is 3 % = 27 N
+
+=== 2. Tension made from reel torque at foil tension  [ID-GIL VP; ID-ZHD11 AB]
+  coil radius 0.15 m: tension torque at the reel shaft 136 N m; a loss torque of 10 N m not compensated is 7.3 % of the tension
+  coil radius 0.30 m: tension torque at the reel shaft 272 N m; a loss torque of 10 N m not compensated is 3.7 % of the tension
+  coil radius 0.45 m: tension torque at the reel shaft 408 N m; a loss torque of 10 N m not compensated is 2.4 % of the tension
+  published accuracy of a foil-mill tension control after friction and inertia tests, 1 %: gauge 0.14 % (exit, gap open), 0.043 % (entry, gap open)
+  published accuracy of a foil-mill tension control after friction and inertia tests, 2 %: gauge 0.29 % (exit, gap open), 0.086 % (entry, gap open)
+
+=== 3. Rolling oil on the strip under the thickness gauge  [ID-NIST FT tables]
+  aluminium-equivalent thickness of 1 um of oil (both faces together):
+    X-ray at 10 keV: 0.0236 um of aluminium = 0.13 % at 18 um, 0.26 % at 9 um, 0.39 % at 6 um
+    X-ray at 15 keV: 0.0278 um of aluminium = 0.15 % at 18 um, 0.31 % at 9 um, 0.46 % at 6 um
+    X-ray at 20 keV: 0.0372 um of aluminium = 0.21 % at 18 um, 0.41 % at 9 um, 0.62 % at 6 um
+    a gauge that reads mass per area (isotope, weighing): 0.296 um of aluminium = 1.6 % at 18 um, 3.3 % at 9 um, 4.9 % at 6 um
+  alloy: 0.1 % of zinc or copper changes an X-ray reading by 1 % [ID-ABB14 EX]; air temperature in the gap +30 K: about 0.15 % [ID-ZIP10 EX]
+
+=== 4. Force on one zone of a flatness roll at foil tension  [ID-IHIS EX eq. 2, 4]
+  F = 2 sigma w h sin(wrap/2); per I-unit dF = 2 x 1e-5 E w h sin(wrap/2)
+    18 um, zone 52 mm, wrap 10 deg, 42 MPa: F = 6.85 N; 1 I-unit = 0.114 N
+    18 um, zone 52 mm, wrap 20 deg, 42 MPa: F = 13.65 N; 1 I-unit = 0.228 N
+    18 um, zone 26 mm, wrap 10 deg, 42 MPa: F = 3.43 N; 1 I-unit = 0.057 N
+    18 um, zone 26 mm, wrap 20 deg, 42 MPa: F = 6.83 N; 1 I-unit = 0.114 N
+    9 um, zone 52 mm, wrap 10 deg, 42 MPa: F = 3.43 N; 1 I-unit = 0.057 N
+    9 um, zone 52 mm, wrap 20 deg, 42 MPa: F = 6.83 N; 1 I-unit = 0.114 N
+    9 um, zone 26 mm, wrap 10 deg, 42 MPa: F = 1.71 N; 1 I-unit = 0.029 N
+    9 um, zone 26 mm, wrap 20 deg, 42 MPa: F = 3.41 N; 1 I-unit = 0.057 N
+    6 um, zone 52 mm, wrap 10 deg, 42 MPa: F = 2.28 N; 1 I-unit = 0.038 N
+    6 um, zone 52 mm, wrap 20 deg, 42 MPa: F = 4.55 N; 1 I-unit = 0.076 N
+    6 um, zone 26 mm, wrap 10 deg, 42 MPa: F = 1.14 N; 1 I-unit = 0.019 N
+    6 um, zone 26 mm, wrap 20 deg, 42 MPa: F = 2.28 N; 1 I-unit = 0.038 N
+  published: 0.02 to 0.03 N dynamically measurable per zone, range from 3 N, wrap at least 10 degrees (a low-force roll) [ID-ABBR VP]; "smaller than 0.1 N" (air-bearing rotors) [ID-IHIS EX]
+
+=== 5. Coil length when the laps do not touch  [computed from the worked example]
+  the coil timeline takes L = pi (R^2 - r^2) / H; with a gap g between laps the coil holds L H / (H + g)
+    gauge 30 um, gap 0.5 um: packing 0.9836; length and run time -1.6 %
+    gauge 18 um, gap 0.5 um: packing 0.9730; length and run time -2.7 %
+    gauge 6 um, gap 0.5 um: packing 0.9231; length and run time -7.7 %
+    gauge 18 um, gap 1.0 um: packing 0.9474; length and run time -5.3 %
+  0.5 um is the oil gap of the worked example's own coil temperature input [assumed there]
+
+=== 6. Top and bottom rolls that differ
+  work-roll pair, diameters 50 um apart [RG5 EX] on 270 mm: surface speeds 0.0185 % apart on one pinion stand; mark spacing 0.0185 % apart (the rule's tolerance is 3 %)
+  work rolls 2 K apart in mean temperature: diameters 6.3 um apart
+  backup rolls 750 and 720 mm: mark spacings 4.17 % apart (tolerance 3 %)
+  backup rolls 750 and 727.5 mm: mark spacings 3.09 % apart (tolerance 3 %)
+  backup rolls 750 and 740 mm: mark spacings 1.35 % apart (tolerance 3 %)
+
+=== 7. A spray header fed from one end  [ID-BJ VP worked example; nozzle law Q ~ sqrt(p)]
+  pressure at the far nozzle 3 % lower: flow -1.5 %
+  pressure at the far nozzle 10 % lower: flow -5.1 %
+  pressure at the far nozzle 20 % lower: flow -10.6 %
+  pressure at the far nozzle 36 % lower: flow -20.0 %
+  new nozzles: flow within 5 % of nominal; replaced at +10 % [ID-TJ VP; ID-LEA VP]
+
+=== 8. Mill modulus against strip width  [ID-COO83 EX: 15 to 25 % from widest to narrowest]
+  modulus x 0.85: gauge per unit of screw move 0.00761 -> 0.00648 (-14.9 %); 1/(M + Q) changes by +0.11 %
+  modulus x 0.75: gauge per unit of screw move 0.00761 -> 0.00572 (-24.9 %); 1/(M + Q) changes by +0.19 %
+  modulus x 0.7: gauge per unit of screw move 0.00761 -> 0.00534 (-29.8 %); 1/(M + Q) changes by +0.23 %
+  the strip in the roll gap is about 130 times stiffer than the stand [R0]: the stand modulus sets how far the screw must move, not how the gauge answers a disturbance

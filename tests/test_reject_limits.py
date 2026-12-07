@@ -91,11 +91,14 @@ class MatrixTests(unittest.TestCase):
         # seven collector-foil classes the thick collector foil takes "as collector foil"
         self.assertEqual([m['name'] for m in bp.REJECT_MATRIX if m['no_class']],
                          ['All classes', 'Any'])
-        self.assertEqual(bp.reject_limit_count(), 171 - 2 + 7)
+        # plus the seven records of the two SPEC29 vendor-level products (package 8), which are
+        # not lines of the two reports
+        self.assertEqual(len(bp.SPEC29_REJECT_LINES), 7)
+        self.assertEqual(bp.reject_limit_count(), 171 - 2 + 7 + 7)
 
     def test_count_per_product(self):
         named = collections.Counter()
-        for m in bp.REJECT_MATRIX:
+        for m in bp.REJECT_MATRIX + bp.SPEC29_REJECT_LINES:
             if not m['no_class']:
                 named.update(m['products'])
         for p in bp.products():
@@ -110,7 +113,8 @@ class MatrixTests(unittest.TestCase):
         for p in bp.products():
             if p.id == 'battery_thick_collector_foil':
                 continue
-            lines = [m for m in bp.REJECT_MATRIX if p.id in m['products'] and not m['no_class']]
+            lines = [m for m in bp.REJECT_MATRIX + bp.SPEC29_REJECT_LINES
+                     if p.id in m['products'] and not m['no_class']]
             self.assertEqual([(r.name, r.limit_text, r.arises_note, r.drivers, r.tool_today,
                                r.report_read) for r in p.reject_limits],
                              [(m['name'], m['limit_text'], m['arises_note'], m['drivers'],
@@ -276,7 +280,9 @@ class ProductFactTests(unittest.TestCase):
                 'capacitor_anode_foil_low_voltage': 'no', 'battery_tab_foil': 'no',
                 'battery_thick_collector_foil': 'not_published',
                 'battery_carbon_coated_base_foil': 'not_published',
-                'capacitor_cathode_foil': 'not_published'}
+                'capacitor_cathode_foil': 'not_published',
+                # SPEC29 package 8
+                'plain_capacitor_foil': 'yes', 'aseptic_carton_foil': 'yes'}
         for p in bp.products():
             got = p.final_pass_doubled
             if p.id in want:
@@ -337,7 +343,7 @@ class SourceAndOutputTests(unittest.TestCase):
     def test_json_and_check(self):
         d = bp.catalogue_dict()
         json.dumps(d, allow_nan=False)
-        self.assertEqual(d['acceptance_limits']['records'], 176)
+        self.assertEqual(d['acceptance_limits']['records'], 183)    # 176 + 7 (SPEC29 p8)
         self.assertEqual(d['acceptance_limits']['matrix_lines'], 152)
         self.assertEqual(len(d['corrections']), 15)
         rec = d['products'][0]['reject_limits'][0]
@@ -354,10 +360,10 @@ class SourceAndOutputTests(unittest.TestCase):
 
     def test_guide_rows_are_plain(self):
         text = bp.render_reference_markdown()
-        self.assertEqual(text.count('### What the product is rejected on'), 27)
+        self.assertEqual(text.count('### What the product is rejected on'), 29)  # SPEC29 p8
         self.assertIn('## Corrections from the product-requirements reading', text)
         blocks = re.findall(r'### What the product is rejected on\n(.*?)\n###', text, re.S)
-        self.assertEqual(len(blocks), 27)
+        self.assertEqual(len(blocks), 29)
         body = '\n'.join(blocks)
         self.assertNotRegex(body, r'\b(None|null|nan|inf)\b|n/a')
         self.assertIn('- Final pass doubled: probably (inferred; no source states it).', body)

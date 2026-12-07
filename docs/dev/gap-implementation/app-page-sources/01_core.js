@@ -24,6 +24,68 @@
   };
   var app = document.getElementById('app');
 
+  // ------------------------------------------------------------------ a script error (SPEC28 package 5)
+  // 5.1: an error the page did not catch (window "error", "unhandledrejection", and the shared
+  // .catch at the end of every request chain) shows one bar: "Part of this page failed to
+  // draw…", and is sent to the app (POST /api/client-error: the error's own words and where it
+  // happened, never an answer; at most 4 KiB). The app writes it to its log (desktop mode) or to
+  // the window it was started from. A page in an error loop sends at most ERR_SENT_MAX reports,
+  // each different message once; the app has a cap of its own.
+  var ERR_SENT_MAX = 10, ERR_BYTES_MAX = 4096;
+  var ERR = {sent: 0, seen: {}};
+  function errText(x, n) { return String(x === null || x === undefined ? '' : x).slice(0, n); }
+  function reportError(kind, err, where) {
+    try {
+      var e = err && typeof err === 'object' ? err : {message: err};
+      var msg = errText(e.message || e.name || 'unknown error', 300);
+      var key = kind + '|' + msg + '|' + (where && where.part || '');
+      if (ERR.sent >= ERR_SENT_MAX || ERR.seen[key]) { return; }
+      ERR.seen[key] = true; ERR.sent += 1;
+      var b = {kind: kind, message: msg, view: S && S.view ? S.view : 'start'};
+      if (where && where.part) { b.part = errText(where.part, 120); }
+      if (where && where.source) { b.source = errText(String(where.source).replace(/^.*\//, ''), 80); }
+      if (where && isFinite(where.line)) { b.line = Number(where.line); }
+      if (where && isFinite(where.column)) { b.column = Number(where.column); }
+      if (e.stack) { b.stack = errText(String(e.stack).split('\n').slice(0, 8).join('\n'), 1500); }
+      var text = JSON.stringify(b);
+      if (text.length > ERR_BYTES_MAX - 100) { delete b.stack; text = JSON.stringify(b); }
+      fetch('/api/client-error', {method: 'POST', headers: {'X-Band-App-Token': TOKEN, 'Content-Type': 'application/json'}, body: text})
+        .then(function (r) { return r.text(); }).then(function () { /* sent */ }, function () { /* the app does not answer: nothing more to do */ });
+      if (window.console && console.error) { console.error('band app page: ' + kind + ': ' + msg); }
+    } catch (ignore) { /* reporting never fails the page */ }
+  }
+  var ERR_BAR = '<p><span><strong>Part of this page failed to draw.</strong> Your answers and runs are safe. Reload the page.</span>' +
+    '<button type="button" class="btn primary" data-reload="1">Reload the page</button></p>';
+  function showErrBar() {
+    var b = document.getElementById('errbar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'errbar'; b.className = 'errbar'; b.setAttribute('role', 'alert');
+      document.body.insertBefore(b, app);
+    }
+    if (b.innerHTML !== ERR_BAR) { b.innerHTML = ERR_BAR; }
+    errBarHeight();
+  }
+  // the result's own sticky bar stays below the error bar (both stay at the top)
+  function errBarHeight() {
+    var b = document.getElementById('errbar');
+    if (b) { document.body.classList.add('has-errbar'); document.documentElement.style.setProperty('--errbar-h', b.offsetHeight + 'px'); }
+  }
+  window.addEventListener('resize', errBarHeight);
+  // the shared end of every request chain (and the window's own error events)
+  function pageFailed(err, where) { reportError(where && where.kind || 'error', err, where); showErrBar(); }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target !== window) { return; }          // a file that did not load, not a script error
+    pageFailed(e.error || e.message, {kind: 'error', source: e.filename, line: e.lineno, column: e.colno});
+  });
+  window.addEventListener('unhandledrejection', function (e) { pageFailed(e.reason, {kind: 'rejection'}); });
+  // 5.2: one part of a result (a card, an add-on card) that fails to draw is a small card in
+  // its place; the rest of the result is drawn as it is
+  function partFailed(title, err) {
+    reportError('part', err, {part: title});
+    return '<section class="card partfail" role="note"><p>This part could not be drawn: <strong>' + esc(title) + '</strong>. The full report has it.</p></section>';
+  }
+  function drawPart(title, fn) { try { return fn(); } catch (err) { return partFailed(title, err); } }
+
   // ------------------------------------------------------------------ helpers
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -52,18 +114,141 @@
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function el(sel) { return app.querySelector(sel); }
 
+  // SPEC28 package 3: the summaries this page reads: schema name -> the highest revision it was
+  // written for (band_plain.SCHEMA and SCHEMA_REVISION; tests/test_band_app_schema.py keeps them
+  // equal). A summary stored without "schema_revision" is revision 1. Any other summary (another
+  // name, a higher revision) is not drawn: its run opens with its report and files only.
+  // Revision 2 (SPEC28 package 8) only adds keys, so revision 1 and unversioned summaries open
+  // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
+  // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
+  // chart points of the tail tables (a row and its point mark each other only where it has them).
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 5};
+  function summaryReadable(sum) {
+    if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
+    var rev = sum.schema_revision === undefined ? 1 : sum.schema_revision;
+    return typeof rev === 'number' && rev % 1 === 0 && rev >= 1 && rev <= SUMMARY_READS[sum.schema];
+  }
+
   function api(method, path, body) {
     var opt = {method: method, headers: {'X-Band-App-Token': TOKEN}};
     if (body !== undefined) {
       opt.headers['Content-Type'] = 'application/json';
       opt.body = JSON.stringify(body);
     }
+    // SPEC28 4.6 (O20): a time limit on every request; a request given up is "no answer"
+    var ctl = window.AbortController ? new AbortController() : null, timer = null;
+    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, limitFor(method, path)); }
     return fetch(path, opt).then(function (r) {
       return r.json().then(function (d) { return {status: r.status, data: d}; },
-                          function () { return {status: r.status, data: {}}; });
+                          function () { if (ctl && ctl.signal.aborted) { throw new Error('time limit'); } return {status: r.status, data: {}}; });
+    }).then(function (res) {
+      if (timer) { clearTimeout(timer); }
+      // SPEC28 4.2: the app was restarted (a new session token): the page reloads itself once
+      if (res.status === 403 && res.data && res.data.error && res.data.error.code === 'token') { return tokenRefused(); }
+      connBack();
+      return res;
     }, function () {
-      return {status: 0, data: {error: {text: 'The app does not answer. Is it still running? ' +
-        'Start it again and reload this page.'}}};
+      if (timer) { clearTimeout(timer); }
+      connLost();
+      return {status: 0, data: {error: {text: NO_ANSWER_TEXT}}};
+    });
+  }
+  // ------------------------------------------------------------------ the connection (SPEC28 package 4)
+  // time limits (O20): 60 s for the questions read at start, 15 s for each look at a run, 20 s
+  // for everything else (checks, edits, starts, lists, files)
+  var LIMIT_MS = {meta: 60000, poll: 15000, other: 20000};
+  function limitFor(method, path) {
+    if (path === '/api/meta') { return LIMIT_MS.meta; }
+    if (method === 'GET' && /^\/api\/runs\/[0-9a-f]{32}$/.test(path)) { return LIMIT_MS.poll; }
+    return LIMIT_MS.other;
+  }
+  var NO_ANSWER_TEXT = 'The app does not answer. This page tries again by itself.';
+  // 4.1: while the app does not answer, a bar says so and the page asks again after 1, 2, 4 and
+  // 8 s, then every 15 s, without end; what waited for it goes on when it answers
+  var CONN = {down: false, restarted: false, tries: 0, timer: null, probing: false, then: {}};
+  function retryDelay(n) { return [1000, 2000, 4000, 8000][n] || 15000; }
+  function connLost() {
+    if (S.stopped) { return; }                // SPEC28 7.2: the app was quit from this page
+    if (!CONN.down) { CONN.down = true; CONN.tries = 0; paintConn(); paintMark(); }
+    if (!CONN.timer && !CONN.probing) { CONN.timer = setTimeout(probe, retryDelay(CONN.tries)); }
+  }
+  function probe() {
+    CONN.timer = null; CONN.probing = true; CONN.tries += 1;
+    api('GET', '/api/runs?limit=1').then(function (r) { CONN.probing = false; if (r.status === 0) { connLost(); } }).catch(pageFailed);
+  }
+  function connBack() {
+    if (!CONN.down) { return; }
+    CONN.down = false; CONN.tries = 0;
+    if (CONN.timer) { clearTimeout(CONN.timer); CONN.timer = null; }
+    paintConn(); paintMark();
+    var then = CONN.then; CONN.then = {};
+    Object.keys(then).forEach(function (k) { then[k](); });
+  }
+  // what to do when the app answers again (one task per name: the last one asked for)
+  function whenBack(name, fn) { CONN.then[name] = fn; }
+  function paintConn() {
+    var b = document.getElementById('connbar');
+    if (!b) { return; }
+    var html = CONN.restarted === 'reloading' ? '<p><span><strong>The app was restarted.</strong> Reloading this page…</span></p>' :
+      CONN.restarted ? '<p><span><strong>The app was restarted.</strong> Reload this page to go on.</span><button type="button" class="btn primary" data-reload="1">Reload the page</button></p>' :
+      CONN.down ? '<p><span><strong>The app does not answer.</strong> Trying again…</span><span class="small">If you closed the app, start it again. Your answers stay on this page.</span></p>' : '';
+    if (b.innerHTML !== html) { b.innerHTML = html; }
+    // a view that says it in its own line (a run being opened or waited for) shows no bar
+    var own = document.getElementById('run-conn');
+    b.hidden = !html || (!CONN.restarted && !!own && !own.hidden);
+  }
+  // 4.2: a refused session token means the app was restarted. The unsent answers are saved and,
+  // after a moment that says so, the page reloads once (the drawer opens again if it was open); a
+  // second refusal within 10 s of that reload asks the person to reload (no loop)
+  // the mark of that reload is kept with the unsent answers (ssGet, ssSet: session storage,
+  // this tab only; without it the page asks instead of reloading)
+  function reloadMark() {
+    var m = ssGet();
+    return m && m.reloaded && isNum(m.reloaded.at) ? m.reloaded : null;
+  }
+  function tokenRefused() {
+    if (!CONN.reloading && !S.stopped) {
+      CONN.reloading = true;
+      var last = reloadMark(), kept = false;
+      if (!last || Date.now() - last.at > 10000) {
+        if (persistTimer) { clearTimeout(persistTimer); }
+        persistNow();
+        var mark = {at: Date.now(), drawer: !!S.drawer}, saved = ssGet() || {};
+        saved.reloaded = mark; ssSet(saved);
+        var back = reloadMark(); kept = !!back && back.at === mark.at;
+      }
+      CONN.down = false; CONN.restarted = kept ? 'reloading' : true; paintConn(); paintMark();
+      if (kept) { setTimeout(function () { window.location.reload(); }, 400); }
+    }
+    return new Promise(function () { /* the page reloads or asks to: this reply is not used */ });
+  }
+  // after a reload made by a refused token: the drawer opens again if it was open
+  function afterReload() {
+    var m = reloadMark();
+    return m && Date.now() - m.at < 10000 ? m : null;
+  }
+  // 4.3: the id of one start, sent again unchanged when the start is retried
+  function requestId() {
+    var a = new Uint8Array(12), out = '';
+    try { window.crypto.getRandomValues(a); } catch (err) { for (var j = 0; j < a.length; j++) { a[j] = Math.floor(Math.random() * 256); } }
+    for (var i = 0; i < a.length; i++) { out += ('0' + a[i].toString(16)).slice(-2); }
+    return out;
+  }
+  // a start (a run, a what-if, an update, a rerun, the second step): one id; sent again with the
+  // same id while it gets no answer and the person stays where they pressed it (the app starts it
+  // once); onWait(true) while it waits for the app, onWait(false) when it answers
+  function startCall(path, b, nav, onWait) {
+    b.request_id = requestId();
+    var n = 0;
+    return new Promise(function (resolve) {
+      (function send() {
+        api('POST', path, b).then(function (r) {
+          if (r.status !== 0 || nav !== S.nav) { if (onWait && n) { onWait(false); } resolve(r); return; }
+          if (onWait) { onWait(true); }
+          setTimeout(send, retryDelay(n++));
+        }).catch(pageFailed);
+      })();
     });
   }
   // ------------------------------------------------------------------ unsent answers (package 3)
@@ -97,10 +282,12 @@
     // saved as such; which of them were set that way, and the flow-stress estimate's mark as it
     // is (true, false or not set: each draws differently), are kept with them
     var pfe = S.answers.pass_flow_stress_estimated;
-    ssSet({v: 1, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+    var before = ssGet();                 // SPEC28 4.2: the mark of a reload made by a restart stays
+    ssSet({v: 1, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
-      flow_estimated: pfe === true || pfe === false ? pfe : null});
+      flow_estimated: pfe === true || pfe === false ? pfe : null,
+      setup_view: S.setupView || null});        // SPEC28 package 9: a display choice, kept with the unsent answers
   }
   // a stored answer is put back only in a shape the question takes; the server then checks the
   // whole as it checks typing, and an answer it refuses is dropped, not applied
@@ -152,6 +339,7 @@
       S.answers.own_mill = saved.own_mill === true;
       if (saved.flow_estimated === true || saved.flow_estimated === false) { S.answers.pass_flow_stress_estimated = saved.flow_estimated; }
       if (saved.profile === 'quick' || saved.profile === 'detailed') { S.profile = saved.profile; }
+      if (['pass', 'route', 'both'].indexOf(saved.setup_view) >= 0) { S.setupView = saved.setup_view; }
       if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
       touch();
       return dropRefused(ids, info, 0);
@@ -162,6 +350,9 @@
     // nothing restored to test (no answer of the person's in the store): no check is sent; the
     // screen the address opens checks its own inputs (a step), or needs none (a run)
     if (!ids.length) { info.restored = 0; return Promise.resolve(info); }
+    // SPEC28 4.5: on the set-up path without a product the app refuses every check: the restored
+    // answers are checked with the first check, when a product is chosen
+    if (checkHeld()) { info.restored = ids.filter(function (k) { return !(S.dependent && S.dependent[k]); }).length; return Promise.resolve(info); }
     return api('POST', '/api/case/check', body()).then(function (r) {
       var q = r.status === 400 && r.data.error ? r.data.error.question : null;
       if (q && ids.indexOf(q) >= 0 && n < 40) {
@@ -256,10 +447,13 @@
   function answersWord(n) { return n + ' answer' + (n === 1 ? '' : 's'); }
 
   function apiBlob(path) {
-    return fetch(path, {headers: {'X-Band-App-Token': TOKEN}}).then(function (r) {
+    // SPEC28 4.6: a file of a run has the time limit of the other requests
+    var ctl = window.AbortController ? new AbortController() : null, timer = null, opt = {headers: {'X-Band-App-Token': TOKEN}};
+    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, LIMIT_MS.other); }
+    return fetch(path, opt).then(function (r) {
       if (!r.ok) { throw new Error('not available'); }
       return r.blob();
-    });
+    }).then(function (b) { if (timer) { clearTimeout(timer); } return b; }, function (err) { if (timer) { clearTimeout(timer); } throw err; });
   }
 
   // ------------------------------------------------------------------ answers
@@ -303,6 +497,7 @@
     S.touched[id] = true;
     if (S.dependent) { delete S.dependent[id]; }        // answered by the person now
     delete S.suggested[id];
+    if (S.typicalFill && !opts.typical) { delete S.typicalFill[id]; }   // SPEC29 package 19: typed, the person's own
     // SPEC26 review: a flow stress typed on the pass question is the person's own (the
     // estimate's mark taken from a route row goes)
     if (id === 'flow_stress' && !opts.fromEstimate) {
@@ -419,18 +614,28 @@
   // use the check; going back to the answers sends it (holdCheck, resumeCheck)
   function timedCheck() {
     if (S.view === 'run') { checkTimer = null; S.checkHeld = true; return; }
-    runCheck();
+    runCheck().catch(pageFailed);
   }
   function holdCheck() { if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; S.checkHeld = true; } }
   function resumeCheck() { if (S.checkHeld) { S.checkHeld = false; scheduleCheck(); } }
   // the one gate for /api/case/check and /api/case/edit replies: true = apply it
   function accept(rev) { return rev === S.rev; }
+  // SPEC28 4.5: on the set-up path the check waits until a product is chosen (the app would
+  // refuse it for the product alone); the page shows the quiet "required" state it showed when
+  // the refusal came back, and the first check goes when a product is chosen
+  function checkHeld() { return isSetup() && !val('product'); }
   function runCheck() {
     if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; }
+    if (checkHeld()) {
+      takeCheck({status: 400, data: {error: {text: M.setup_words.product_required, question: 'product', step: 'rolling'}}});
+      return Promise.resolve();
+    }
     var rev = S.rev;
     return api('POST', '/api/case/check', body()).then(function (r) {
       if (!accept(rev)) { return runCheck(); }          // older inputs: dropped whole, check again
       takeCheck(r);
+      // SPEC28 4.1: no answer: checked again when the app answers
+      if (r.status === 0) { whenBack('check', function () { if (S.view === 'input') { scheduleCheck(); } else { S.checkHeld = true; } }); }
     });
   }
   function checkNow() { updateSide(); return runCheck(); }
@@ -469,6 +674,7 @@
         return runCheck();
       });
     });
+    S.editChain.catch(pageFailed);        // SPEC28 5.1: the chain's end (settle() waits on it too)
     return S.editChain;
   }
   function takeCheck(r) {
@@ -515,6 +721,7 @@
       nodes[i].innerHTML = name.indexOf('addon:') === 0 ? addonStatusHtml(name.slice(6)) : name.indexOf('addonclear:') === 0 ? addonClearHtml(name.slice(11)) : name.indexOf('routepass:') === 0 ? routePassHtml(Number(name.slice(10))) : name === 'addoncount' ? addonCountHtml() : VIEWS[name]();
     }
     S.drawnKey = drawnState();
+    ecSweep();                            // SPEC28 package 10: charts whose box was drawn again
     if (keep) {
       var n = document.getElementById(keep.id);
       if (n) {

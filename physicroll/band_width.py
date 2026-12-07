@@ -108,6 +108,10 @@ ROLL_KEYS = ('barrel_length_m', 'conductivity_w_mk', 'density_kg_m3', 'specific_
 HEADER_KEYS = ('nozzle_pitch_m', 'standoff_m', 'spray_angle_rad', 'offset_angle_rad',
                'spray_mean_htc_w_m2k', 'background_htc_w_m2k')
 HEADER_OPTIONAL = ('footprint_profile', 'footprint_width_m', 'htc_flow_exponent')   # SPEC22
+# SPEC29 package 9: the header's nozzle positions or blocks, its side; ``layout`` is derived at
+# validation (a validated case read again carries it)
+HEADER_LAYOUT_KEYS = ('nozzle_positions_m', 'footprint_widths_m', 'flow_factors', 'blocks',
+                      'first_nozzle_position_m', 'side', 'layout')
 VENDOR_OVERLAP_MAX_WIDTH_OVER_PITCH = 1.5   # 1.1 to 1.5 nozzle pitches [SN2; SN7; SN13]
 FP_FLAG_STAND_IN = 'FOOTPRINT_PROFILE_STAND_IN'
 FP_FLAG_EXPONENT = 'SPRAY_FLOW_EXPONENT_APPLIED'
@@ -619,11 +623,14 @@ def validate_width_model(w, pass_):
                          f'{rt.EXPANSION_CONSTRAINTS}')
     roll['expansion_constraint'] = w['roll']['expansion_constraint']
     out['roll'] = roll
-    keys('width_model.spray_header', w['spray_header'], HEADER_KEYS, HEADER_OPTIONAL)
-    out['spray_header'] = {k: num(f'width_model.spray_header.{k}', w['spray_header'][k])
-                           for k in HEADER_KEYS}
-    # SPEC22: optional header keys, kept in the validated case only when given
+    # SPEC29 package 9: with nozzle positions or blocks the pitch is derived (the mean spacing)
     hs = w['spray_header']
+    with_layout = srw.has_layout(hs)
+    req = tuple(k for k in HEADER_KEYS if not (with_layout and k == 'nozzle_pitch_m'))
+    keys('width_model.spray_header', hs, req, HEADER_OPTIONAL + HEADER_LAYOUT_KEYS
+         + (('nozzle_pitch_m',) if with_layout else ()))
+    out['spray_header'] = {k: num(f'width_model.spray_header.{k}', hs[k]) for k in req}
+    # SPEC22: optional header keys, kept in the validated case only when given
     if hs.get('footprint_profile') is not None:
         if hs['footprint_profile'] not in rt.FOOTPRINT_PROFILES:
             raise ValueError('width_model.spray_header.footprint_profile must be "tophat" or '
@@ -641,6 +648,7 @@ def validate_width_model(w, pass_):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.5 <= v <= 1.0:
             raise ValueError('width_model.spray_header.htc_flow_exponent must be in [0.5, 1.0]')
         out['spray_header']['htc_flow_exponent'] = float(v)
+    _validate_header_layout(hs, out['spray_header'], roll['barrel_length_m'])
     out['coolant_temperature_k'] = num('width_model.coolant_temperature_k',
                                        w['coolant_temperature_k'])
     for k in ('strip_centre_m', 'roll_heat_fraction_per_roll', 'bite_heat_per_width_w_m',
@@ -735,7 +743,10 @@ def validate_width_model(w, pass_):
             raise ValueError('width_model.coil.outer_radius_m must exceed inner_radius_m')
     else:
         out['coil'] = None
-    out['coil_winding'] = validate_coil_winding(w.get('coil_winding'), out.get('coil'))
+    out['coil_winding'] = validate_coil_winding(
+        w.get('coil_winding'), out.get('coil'),
+        exit_thickness_m=(pass_ or {}).get('exit_thickness_m') if isinstance(pass_, dict)
+        else None)
     out['coil_thermal'] = validate_coil_thermal(w.get('coil_thermal'), out['coil_winding'])
     if out['coil_thermal'] is not None and out.get('coil') is None:
         raise ValueError('width_model.coil_thermal needs width_model.coil')
@@ -971,6 +982,26 @@ def _roll(w, radius):
         poisson_ratio=r['poisson_ratio'])
 
 
+def _validate_header_layout(hs, out, barrel_length_m):
+    """SPEC29 package 9: the header's nozzle positions or blocks and its side, written into
+    the validated header ``out`` only when entered: the entered keys, ``layout`` (derived) and
+    ``nozzle_pitch_m`` = the mean spacing (display only)."""
+    where = 'width_model.spray_header'
+    if hs.get('first_nozzle_position_m') is not None and hs.get('blocks') is None:
+        raise ValueError(f'{where}.first_nozzle_position_m goes with blocks (an equal header is '
+                         'centred on the barrel; a row of width_model.spray_rows takes its own)')
+    got = srw.validate_layout(where, hs, barrel_length_m, out)
+    if got is not None:
+        entered, lay = got
+        srw.check_entered_pitch(where, hs, lay)
+        out.update(entered)
+        out['nozzle_pitch_m'] = lay['mean_spacing_m']
+        out['layout'] = lay
+    side = srw.validate_side(where, hs.get('side'))
+    if side is not None:
+        out['side'] = side
+
+
 def _header(w):
     h = w['spray_header']
     return rt.SprayHeader(nozzle_pitch_m=h['nozzle_pitch_m'], standoff_m=h['standoff_m'],
@@ -982,12 +1013,40 @@ def _header(w):
 
 
 def header_options(h):
-    """The SPEC22 header options of a validated ``spray_header`` dict (only those given)."""
-    return {k: h[k] for k in HEADER_OPTIONAL if h.get(k) is not None}
+    """The SPEC22 header options of a validated ``spray_header`` dict (only those given);
+    SPEC29 package 9: the layout object where one is entered."""
+    out = {k: h[k] for k in HEADER_OPTIONAL if h.get(k) is not None}
+    if h.get('layout') is not None:
+        out['layout'] = srw.layout_object(h['layout'])
+    return out
+
+
+def _block_pairs(header):
+    """SPEC29 package 9: per block (or run of equal gaps of entered positions) of a header with
+    a layout, its words, its spacing and the footprint width of its nozzles over that spacing
+    (the largest in the block)."""
+    lay = header.layout
+    widths = header.nozzle_footprint_widths_m(len(lay.positions_m))
+    out = []
+    for first, last, spacing, words in lay.groups:
+        w = max(widths[first:last + 1])
+        out.append({'block': words, 'spacing_m': spacing, 'footprint_width_m': w,
+                    'footprint_width_over_spacing': w / spacing})
+    return out
 
 
 def header_description(header):
-    """The footprint keys reported with the thermal section and the spray layout."""
+    """The footprint keys reported with the thermal section and the spray layout. SPEC29
+    package 9: with a layout the ratio is the largest footprint over spacing of its blocks (the
+    mean spacing would hide a block), and the blocks are listed."""
+    if header.layout is not None:
+        blocks = _block_pairs(header)
+        return {'footprint_profile': header.footprint_profile,
+                'footprint_width_source': header.footprint_width_source,
+                'footprint_width_over_pitch': max(b['footprint_width_over_spacing']
+                                                  for b in blocks),
+                'footprint_width_over_spacing_by_block': blocks,
+                'htc_flow_exponent': header.htc_flow_exponent}
     return {'footprint_profile': header.footprint_profile,
             'footprint_width_source': header.footprint_width_source,
             'footprint_width_over_pitch': header.effective_footprint_width_m
@@ -1001,10 +1060,24 @@ def header_flags(header):
         flags.append(FP_FLAG_STAND_IN)
     if header.htc_flow_exponent != 1.0:
         flags.append(FP_FLAG_EXPONENT)
+    if header.layout is not None:     # SPEC29 package 9: per block
+        if any(b['footprint_width_over_spacing'] > VENDOR_OVERLAP_MAX_WIDTH_OVER_PITCH
+               for b in _block_pairs(header)):
+            flags.append(FP_FLAG_WIDE)
+        return flags
     if header.effective_footprint_width_m / header.nozzle_pitch_m > \
             VENDOR_OVERLAP_MAX_WIDTH_OVER_PITCH:
         flags.append(FP_FLAG_WIDE)
     return flags
+
+
+def wide_blocks(header):
+    """SPEC29 package 9: the blocks whose fans overlap more than makers recommend (named in
+    the note beside FP_FLAG_WIDE); empty without a layout."""
+    if header.layout is None:
+        return []
+    return [b['block'] for b in _block_pairs(header)
+            if b['footprint_width_over_spacing'] > VENDOR_OVERLAP_MAX_WIDTH_OVER_PITCH]
 
 
 # ============================================================================= helpers
@@ -1039,6 +1112,26 @@ def _runs(z, values, threshold):
                     'width_at_half_peak_m': (z[b] - z[a]) + (z[1] - z[0]),
                     'sign': 'HOT_HIGH' if sgn else 'COLD_LOW'})
         i = j + 1
+    return out
+
+
+def _moving_average_local(z, values, windows):
+    """SPEC29 package 9: ``_moving_average`` with its own window at each sample (the local
+    nozzle spacing of a header of mixed spacing)."""
+    dz = z[1] - z[0]
+    n = len(values)
+    out = []
+    for i in range(n):
+        half = windows[i] / 2 / dz
+        reach = int(math.ceil(half + 0.5))
+        acc = wsum = 0.0
+        for k in range(-reach, reach + 1):
+            wt = max(0.0, min(k + 0.5, half) - max(k - 0.5, -half))
+            j = i + k
+            if wt > 0 and 0 <= j < n:
+                acc += wt * values[j]
+                wsum += wt
+        out.append(acc / wsum)
     return out
 
 
@@ -1596,6 +1689,8 @@ class _Thermal:
         # width_model.spray_rows every call and number is the single-row one
         self.spray_rows = w.get('spray_rows')
         self.rows_layout = self.rows = self.oil_choice = None
+        # SPEC29 package 9: a header (or row) entered by nozzle positions or blocks
+        self.layout_entered = header_layout_entered(w)
         if self.spray_rows is not None:
             self._init_rows(w)
             return
@@ -1667,6 +1762,20 @@ class _Thermal:
                             row_nozzle_indices=list(e['nozzle_indices'])))
         return out
 
+    def nozzle_spacings(self):
+        """SPEC29 package 9: per flat nozzle the spacing it sits at (the pitch of an equal
+        header or row; the length a nozzle of a layout owns)."""
+        if self.rows is None:
+            return self.header.local_spacings_m(self.count)
+        lay = self.rows_layout
+        return [v for h, n in zip(lay['headers'], lay['counts']) for v in h.local_spacings_m(n)]
+
+    def spacing_at(self, x):
+        """The spacing of the nozzle nearest ``x`` (SPEC29 package 9)."""
+        sp = self.nozzle_spacings()
+        j = min(range(self.count), key=lambda k: abs(self.positions[k] - x))
+        return sp[j]
+
     def segment(self, levels, duration=1.0):
         return rt.ThermalSegment(duration_s=duration, bite_heat_per_width_w_m=self.bite_heat,
                                  roll_heat_fraction_per_roll=self.fraction,
@@ -1700,7 +1809,14 @@ def spray_layout(case):
             'strip_width_m': th.width, 'strip_start_m': th.centre - th.width / 2,
             'strip_end_m': th.centre + th.width / 2, **header_description(th.header),
             # SPEC23 package 9: the rows for the drawing (absent for a single-row header)
-            **({'rows': srw.layout_rows(th.spray_rows, th)} if th.rows is not None else {})}
+            **({'rows': srw.layout_rows(th.spray_rows, th)} if th.rows is not None else {}),
+            # SPEC29 package 9: the blocks in words ("18 at 26 mm, 22 at 35 mm") and the side,
+            # only when entered
+            **({'layout_words': th.w['spray_header']['layout']['words'],
+                'layout_form': th.w['spray_header']['layout']['form']}
+               if (th.w['spray_header'].get('layout') is not None) else {}),
+            **({'side': th.w['spray_header']['side']}
+               if th.w['spray_header'].get('side') is not None else {})}
 
 
 def _steady_section(th, sp):
@@ -1718,10 +1834,15 @@ def _steady_section(th, sp):
         s['nearest_nozzle_level'] = th.levels[j]
     # nozzle-pattern ripple of the healthy header over the strip interior
     pitch = th.header.nozzle_pitch_m
-    ma = _moving_average(z, healthy['radius_growth_m'], pitch)
-    ripple = [g - m if (a0 + pitch <= x <= a1 - pitch) else 0.0
-              for x, g, m in zip(z, healthy['radius_growth_m'], ma)]
-    inner = [r for x, r in zip(z, ripple) if a0 + pitch <= x <= a1 - pitch]
+    if th.layout_entered:       # SPEC29 package 9: the window is the local spacing
+        win = [th.spacing_at(x) for x in z]
+        ma = _moving_average_local(z, healthy['radius_growth_m'], win)
+        keep = [a0 + v <= x <= a1 - v for x, v in zip(z, win)]
+    else:
+        ma = _moving_average(z, healthy['radius_growth_m'], pitch)
+        keep = [a0 + pitch <= x <= a1 - pitch for x in z]
+    ripple = [g - m if k else 0.0 for k, g, m in zip(keep, healthy['radius_growth_m'], ma)]
+    inner = [r for k, r in zip(keep, ripple) if k]
     out = {
         'status': actual['status'], 'z_m': z,
         'radius_growth_m': actual['radius_growth_m'],
@@ -1764,6 +1885,17 @@ def _steady_section(th, sp):
         notes.append(FP_EXPONENT_NOTE)
     if notes:
         out['footprint_notes'] = notes
+    # SPEC29 package 9: the layout as entered (only when one is entered)
+    if th.layout_entered:
+        out['nozzle_pattern_ripple']['window_rule'] = (
+            'the moving-average window is the local nozzle spacing at each sample (a header of '
+            'mixed spacing); window_m is the mean spacing')
+    if th.layout_entered or side_entered(th.w):
+        out['spray_layout'] = layout_block(th.w, th)
+        wb = wide_blocks(th.header)
+        if wb:
+            out['footprint_notes'] = list(out.get('footprint_notes') or []) + [
+                'blocks wider than vendor practice: ' + '; '.join(wb)]
     # SPEC23 package 8: the fall-off beyond the strip edges (always; its own FAILED status, L6)
     try:
         out['edge_falloff'] = rt.edge_falloff(actual, th.roll, th.centre, th.width,
@@ -3048,7 +3180,8 @@ def roll_profile_section(case, w, sp, shape_reason, z, th, thermal_steady, bite=
     # observed positions: information only
     obs = case['observation']
     if obs['band_positions_across_width_m']:
-        tol, tbasis = position_tolerance(obs, w['spray_header']['nozzle_pitch_m'])
+        tol, tbasis = position_tolerance(obs, w['spray_header']['nozzle_pitch_m'],
+                                         layout_spacing(w)[0])
         peaks = [b['peak_position_m'] for b in lv['levels']['with_feedback']['bands']]
         out['position_match'] = {
             'tolerance_m': tol, 'tolerance_basis': tbasis,
@@ -3061,7 +3194,8 @@ def roll_profile_section(case, w, sp, shape_reason, z, th, thermal_steady, bite=
     if lv['levels']['with_feedback']['bands']:
         flags.append(RP_FLAG_BAND)
     # SPEC20 part 3: the bands with de-trending orders 2 and 4 (always computed)
-    tol, tbasis = position_tolerance(obs, w['spray_header']['nozzle_pitch_m'])
+    tol, tbasis = position_tolerance(obs, w['spray_header']['nozzle_pitch_m'],
+                                     layout_spacing(w)[0])
     runs = {}
     for order in DETREND_ORDERS_COMPARED:
         runs[order] = ((loc, dev, lv) if order == s['detrend_order']
@@ -3213,12 +3347,133 @@ def _span_generators(case, w, name, h, length, tension, row, obs):
                 'value is shown beside it'}
 
 
-def position_tolerance(obs, nozzle_pitch):
+def position_tolerance(obs, nozzle_pitch, smallest_spacing=None):
+    """SPEC29 package 9: ``smallest_spacing`` (a header of mixed spacing) replaces the pitch:
+    a quarter of the smallest spacing [D, SPEC29: analyst choice, O11]."""
     if obs['band_width_m'] is not None:
         return obs['band_width_m'] / 2, 'half the observed band width'
+    if smallest_spacing is not None:
+        return smallest_spacing / 4, ('one quarter of the smallest nozzle spacing (the nozzles '
+                                      'are not all the same distance apart)')
     if nozzle_pitch is not None:
         return nozzle_pitch / 4, 'one quarter of the nozzle pitch'
     return POSITION_TOLERANCE_DEFAULT_M, '10 mm default (no band width or nozzle pitch)'
+
+
+# ============================================================================= SPEC29 package 9
+MIXED_SPACING_MATCH = 'MATCHES_REAL_NOZZLE_DISTANCE'
+MIXED_SPACING_NO_MATCH = 'DOES_NOT_MATCH_REAL_NOZZLE_DISTANCE'
+MIXED_SPACING_NOT_COMPARABLE = 'NOT_COMPARABLE_MIXED_SPACING'
+MIXED_SPACING_BASIS = ('each observed gap (between neighbouring observed band positions) against '
+                       'the distance between the real nozzles nearest its two ends, within the '
+                       'position tolerance; a band spacing alone is not comparable with nozzles '
+                       'that are not all the same distance apart [D, SPEC29: analyst choice, '
+                       'O13]')
+
+
+def header_layout_entered(w):
+    """True when the width model's header or one of its rows enters nozzle positions or
+    blocks (SPEC29 package 9)."""
+    if w is None:
+        return False
+    if (w.get('spray_header') or {}).get('layout') is not None:
+        return True
+    sr = w.get('spray_rows')
+    return sr is not None and any(r.get('layout') is not None for r in sr['rows'])
+
+
+def side_entered(w):
+    """True when the header or a row records the side of the roll (SPEC29 package 9)."""
+    if (w.get('spray_header') or {}).get('side') is not None:
+        return True
+    sr = w.get('spray_rows')
+    return sr is not None and any(r.get('side') is not None for r in sr['rows'])
+
+
+def layout_spacing(w):
+    """(smallest spacing, nozzle positions) of a width model whose header or rows enter a
+    layout; (None, None) otherwise. With rows: the smallest spacing over the rows (an equal
+    row by its pitch) and the positions of every row, merged."""
+    if not header_layout_entered(w):
+        return None, None
+    length = w['roll']['barrel_length_m']
+    sr = w.get('spray_rows')
+    hdrs = [_header(w)] if sr is None else [srw.row_header(r, w['spray_header'])
+                                             for r in sr['rows']]
+    smallest, xs = None, set()
+    for h in hdrs:
+        pos = h.nozzle_positions(length)
+        if h.layout is not None and len(pos) > 1:
+            sp = min(b - a for a, b in zip(pos, pos[1:]))
+        else:
+            sp = h.nozzle_pitch_m
+        smallest = sp if smallest is None else min(smallest, sp)
+        xs |= set(pos)
+    return smallest, sorted(xs)
+
+
+def real_spacing_match(obs_positions, nozzle_positions, tol):
+    """Each gap between neighbouring observed positions against the distance between the
+    nozzles nearest its two ends (SPEC29 package 9, ``MIXED_SPACING_BASIS``)."""
+    pos = sorted(set(obs_positions))
+    rows = []
+    for a, b in zip(pos, pos[1:]):
+        ia = min(range(len(nozzle_positions)), key=lambda k: abs(nozzle_positions[k] - a))
+        ib = min(range(len(nozzle_positions)), key=lambda k: abs(nozzle_positions[k] - b))
+        real = nozzle_positions[ib] - nozzle_positions[ia]
+        ok = ia != ib and abs((b - a) - real) <= tol
+        rows.append({'gap_m': b - a, 'from_m': a, 'to_m': b, 'nozzle_indices': [ia, ib],
+                     'real_nozzle_distance_m': real, 'difference_m': (b - a) - real,
+                     'matches': ok})
+    return {'status': MIXED_SPACING_MATCH if rows and all(r['matches'] for r in rows)
+            else MIXED_SPACING_NO_MATCH, 'tolerance_m': tol, 'gaps': rows,
+            'basis': MIXED_SPACING_BASIS}
+
+
+def _layout_words(lay):
+    return {k: lay[k] for k in ('form', 'words', 'nozzle_count', 'covered_length_m',
+                                'mean_spacing_m', 'smallest_spacing_m', 'largest_spacing_m',
+                                'blocks', 'spacing_runs', 'positions_m', 'footprint_widths_m',
+                                'flow_factors')}
+
+
+def layout_block(w, th):
+    """``width.thermal_steady.spray_layout``: the header's (and rows') layout as entered, the
+    normalisation, the side where entered, the mean healthy weight over each block of the
+    header, the flag. Only when a layout is entered (SPEC29 package 9)."""
+    h = w['spray_header']
+    out = {'status': 'ENTERED', 'header': None, 'rows': [],
+           'normalisation': srw.LAYOUT_NORMALISATION,
+           'side': h.get('side'), 'side_note': srw.LAYOUT_SIDE_NOTE,
+           'flags': [srw.LAYOUT_FLAG] if header_layout_entered(w) else []}
+    if h.get('layout') is not None:
+        lay = h['layout']
+        out['header'] = _layout_words(lay)
+        if th.rows is None:     # the mean healthy weight over each block's covered span
+            z = [(j + 0.5) * 0.0005 for j in range(int(round(th.length / 0.0005)))]
+            wt = th.header.weight_profile(z, None)
+            blocks = []
+            for first, last, spacing, words in th.header.layout.groups:
+                lo = th.positions[first] - spacing / 2
+                hi = th.positions[last] + spacing / 2
+                vals = [v for x, v in zip(z, wt) if lo + spacing <= x <= hi - spacing]
+                blocks.append({'block': words, 'spacing_m': spacing,
+                               'interior_start_m': lo + spacing, 'interior_end_m': hi - spacing,
+                               'mean_healthy_weight': (math.fsum(vals) / len(vals)
+                                                       if vals else None)})
+            out['header']['mean_healthy_weight_by_block'] = blocks
+            out['header']['mean_healthy_weight_over_covered_length'] = (
+                math.fsum(wt) * 0.0005 / lay['covered_length_m'])
+            out['header']['mean_weight_basis'] = (
+                'the healthy weight integrated over the barrel (0.5 mm cells) over the covered '
+                'length: 1 when every footprint lies on the barrel; per block the mean over its '
+                'span less one spacing at each end')
+    for r, row in enumerate((w.get('spray_rows') or {}).get('rows') or []):
+        if row.get('layout') is not None or row.get('side') is not None:
+            out['rows'].append({'index': r, 'side': row.get('side'),
+                                **({'layout': _layout_words(row['layout'])}
+                                   if row.get('layout') is not None else {})})
+    return out
 
 
 def observed_gaps(obs):
@@ -3239,7 +3494,8 @@ def _positions(case, w, obs, steady, events, ridges, troughs, two_tone, grinding
     inputs (``th``), the steady stripes are then empty."""
     pos = obs['band_positions_across_width_m']
     pitch = w['spray_header']['nozzle_pitch_m']
-    tol, basis = position_tolerance(obs, pitch)
+    smallest, lay_pos = layout_spacing(w)       # SPEC29 package 9 (None without a layout)
+    tol, basis = position_tolerance(obs, pitch, smallest)
     th_pos = th.positions
     low = [th_pos[i] for i, lv in enumerate(th.levels) if lv < 1.0]
     predicted = {
@@ -3273,8 +3529,22 @@ def _positions(case, w, obs, steady, events, ridges, troughs, two_tone, grinding
         for name, p in pitches.items():
             if p is None:
                 continue
+            if name == 'nozzle_pitch_m' and lay_pos is not None:
+                out['spacing_matches'][name] = mixed_spacing_match(pos, lay_pos, tol)
+                continue
             out['spacing_matches'][name] = spacing_match(gaps, p)
+    if lay_pos is not None:     # SPEC29 package 9 (keys only with a layout)
+        out['nozzle_spacing_rule'] = MIXED_SPACING_BASIS
+        out['flags'] = [srw.LAYOUT_SPACING_FLAG]
     return out
+
+
+def mixed_spacing_match(obs_positions, nozzle_positions, tol):
+    """The nozzle-pitch spacing check of a header of mixed spacing (SPEC29 package 9): the
+    real nozzle distances where band positions are observed, else not comparable."""
+    if len(set(obs_positions)) >= 2:
+        return real_spacing_match(obs_positions, nozzle_positions, tol)
+    return {'status': MIXED_SPACING_NOT_COMPARABLE, 'basis': MIXED_SPACING_BASIS}
 
 
 MAX_SPACING_MULTIPLE = 8.5     # strip_shape.match_spacing caps the multiple at 8
@@ -4003,11 +4273,20 @@ FC_LIMITATIONS = (
     'The valve events predicted here do not enter width.thermal_events or any evidence item.')
 
 
+# SPEC29 package 9: zones of a header of mixed spacing without entered groups [D, SPEC29: analyst
+# choice, O12]; grouping by count assumes one spacing
+FC_LAYOUT_ZONES = ('one nozzle per zone: the nozzles are not all the same distance apart, so '
+                   'zones are not grouped by count (enter control_zone_nozzles for the plant\'s '
+                   'zones)')
+
+
 def _fc_groups(fc, th, w):
     if getattr(th, 'rows', None) is not None:     # SPEC23 package 9: zone-controlled rows only
         return _fc_row_groups(fc, th, w)
     if fc['control_zone_nozzles'] is not None:
         return [list(g) for g in fc['control_zone_nozzles']], 'entered'
+    if getattr(th, 'layout_entered', False):     # SPEC29 package 9 (O12)
+        return [[i] for i in range(th.count)], FC_LAYOUT_ZONES
     pitch = w.get('cooling_zone_pitch_m')
     per = max(1, int(round(pitch / th.header.nozzle_pitch_m))) if pitch else 1
     groups = [list(range(k, min(k + per, th.count))) for k in range(0, th.count, per)]
@@ -4024,8 +4303,12 @@ def _fc_row_groups(fc, th, w):
     lay = th.rows_layout
     if fc['control_zone_nozzles'] is not None:
         return _fc_flat_groups(fc['control_zone_nozzles'], lay), 'entered'
-    pitch = w.get('cooling_zone_pitch_m')
     zc = [r for r, row in enumerate(th.spray_rows['rows']) if row['zone_controlled']]
+    if getattr(th, 'layout_entered', False):     # SPEC29 package 9 (O12)
+        return ([[i] for r in zc for i in range(lay['offsets'][r],
+                                                  lay['offsets'][r] + lay['counts'][r])],
+                FC_LAYOUT_ZONES + '; the zone-controlled rows only')
+    pitch = w.get('cooling_zone_pitch_m')
     per = {r: (max(1, int(round(pitch / lay['headers'][r].nozzle_pitch_m))) if pitch else 1)
            for r in zc}
     nz = max((-(-lay['counts'][r] // per[r]) for r in zc), default=0)
@@ -4363,9 +4646,12 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
             return {}
         lay = th.rows_layout
         xs = [th.positions[i] for i in g]
+        # SPEC29 package 9: the reach is the row's own spacing at each nozzle (its pitch for an
+        # equal row, unchanged)
+        sp = th.nozzle_spacings()
         other = [r for r, row in enumerate(th.spray_rows['rows']) if not row['zone_controlled']
-                 and any(th.levels[j] > 0 and min(xs) - lay['headers'][r].nozzle_pitch_m
-                         <= th.positions[j] <= max(xs) + lay['headers'][r].nozzle_pitch_m
+                 and any(th.levels[j] > 0 and min(xs) - sp[j]
+                         <= th.positions[j] <= max(xs) + sp[j]
                          for j in range(lay['offsets'][r], lay['offsets'][r] + lay['counts'][r]))]
         if not other:
             return {}
@@ -5058,10 +5344,28 @@ CW_MAX_RADII = 60
 CW_USED_BY_EVIDENCE = ('the present linear coil criterion (strip_shape.coil_ridge_buildup with '
                        'its compaction factor): the coil verdicts, the ridge hypothesis and every '
                        'score use it; this section is reported beside it and changes none')
-CW_STACK_SENTENCE = ('The stack stiffness was entered; no measured value for oily aluminium foil '
-                     'was found. With a stiffer or softer stack the answer changes: for one lane '
-                     '0.1 um thicker the coil takes up between about 0.02 and 0.77 of laps x '
-                     'thickness difference (see the guide, section 7.15).')
+CW_STACK_SENTENCE = ('The stack stiffness is a law you entered; one published law exists, for '
+                     '13 µm oily 8079 foil on loading (0.4 to 3.8 MPa) [L2-OND20 FT]. With a '
+                     'stiffer or softer stack the answer changes: for one lane 0.1 um thicker '
+                     'the coil takes up between about 0.02 and 0.77 of laps x thickness '
+                     'difference (see the guide, section 7.15).')
+# SPEC29 package 5: the one published stack law (wound_roll.PUBLISHED_STACK_LAWS), the default
+# only for a strip of 9 to 20 µm and a coil whose peak pressure lies in the law's measured range
+CW_PUBLISHED_SENTENCE = (
+    'The stack stiffness is the one published stack law for wound aluminium foil: E_r = 76.5 '
+    '(P + 0.50 MPa), measured on 13 µm oily 8079 foil on loading from 0.4 to 3.8 MPa [L2-OND20 '
+    'FT, figure digitised by script; relative rms 2.9 %]. One measured law, one gauge: thinner '
+    'foil is softer and has no law; a thicker stack of the same foil is 7 to 16 % softer; '
+    'unloading is 2.4 to 6.4 times stiffer and is not modelled. With a stiffer or softer stack '
+    'the answer changes (see the guide, section 7.15).')
+CW_LAW_ORIGIN_WORDS = {
+    'default': ('the default: no radial_law was entered and the strip exit is in the law\'s '
+                'gauge band of 9 to 20 µm'),
+    'entered_by_name': 'chosen by name in width_model.coil_winding.radial_law',
+    'entered': 'entered in width_model.coil_winding.radial_law'}
+CW_BELOW_RANGE_WORDS = ('laps near the outer surface carry less than the lowest measured '
+                        'pressure (0.4 MPa) in every coil; there the law is extrapolated to its '
+                        'intercept K2 x K1 (38 MPa)')
 CW_LIMITATIONS = (
     'Those of the single-lane model: elastic laps apart from the plastic strain of the '
     'allocation; plane model per lane (no axial stress); no interlayer slip; stack law supplied; '
@@ -5076,9 +5380,13 @@ CW_LIMITATIONS = (
 )
 
 
-def validate_coil_winding(cw, coil):
-    """``width_model.coil_winding`` (SPEC19 package 10): None, or the validated dict. The radial
-    stack law is REQUIRED (no default; the message says what to measure)."""
+def validate_coil_winding(cw, coil, exit_thickness_m=None):
+    """``width_model.coil_winding`` (SPEC19 package 10): None, or the validated dict. Without a
+    ``radial_law`` the one published stack law is the default (SPEC29 package 5) only for a
+    strip exit of 9 to 20 µm (``wound_roll.PUBLISHED_LAW_GAUGE_BAND_M``): ``radial_law`` stays
+    None here and the section applies the law and checks its pressure range. At any other
+    gauge ``radial_law`` is required (the message says what to measure and that the published
+    law may be chosen by name)."""
     from . import wound_roll as wr
     if cw is None:
         return None
@@ -5088,10 +5396,19 @@ def validate_coil_winding(cw, coil):
     keys(where, cw, (), CW_KEYS)
     if coil is None:
         raise ValueError(f'{where} needs width_model.coil')
-    try:
-        law = wr.validate_radial_law(cw.get('radial_law'))
-    except ValueError as exc:
-        raise ValueError(f'{where}.radial_law: {exc}') from None
+    lo_g, hi_g = wr.PUBLISHED_LAW_GAUGE_BAND_M
+    if cw.get('radial_law') is None and exit_thickness_m is not None and \
+            lo_g - 1e-12 <= exit_thickness_m <= hi_g + 1e-12:
+        law = None          # the published law, as the default (applied in the section)
+    else:
+        try:
+            law = wr.validate_radial_law(cw.get('radial_law'))
+        except ValueError as exc:
+            gauge = ('' if exit_thickness_m is None else
+                     f' (the published stack law is the default only for a strip exit of 9 to '
+                     f'20 µm; this pass ends at {exit_thickness_m * 1e6:.3g} µm, so the law is '
+                     'used here only if you choose it by name)')
+            raise ValueError(f'{where}.radial_law: {exc}{gauge}') from None
     prov = cw.get('provenance')
     if not isinstance(prov, str) or not prov.strip():
         raise ValueError(f'{where}.provenance must be a nonempty text')
@@ -5205,6 +5522,12 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
     cw = w.get('coil_winding')
     if cw is None:
         return not_supplied('width_model.coil_winding is null or absent')
+    # SPEC29 package 5: the stack law used, and where it came from
+    if cw['radial_law'] is None:
+        law, law_origin = {'kind': 'published', 'name': wr.OND20_LAW}, 'default'
+    else:
+        law = cw['radial_law']
+        law_origin = 'entered_by_name' if law['kind'] == 'published' else 'entered'
     mode = _cw_air_mode(cw)
     if mode == 'both' and _air is None:
         lo = coil_winding_section(case, w, shape, centre, width, _air='none')
@@ -5214,6 +5537,9 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         lo['air_cases'] = {'none': dict(_cw_summary(lo), words=CW_BOUND_WORDS['none']),
                            'entrained_film': dict(_cw_summary(hi),
                                                   words=CW_BOUND_WORDS['entrained_film'])}
+        if hi.get('status') != CW_STATUS:       # SPEC29 package 5: e.g. the default law withdrawn
+            lo['air_cases']['entrained_film'].update(status=hi.get('status'),
+                                                     reason=hi.get('reason'))
         lo['air_cases_note'] = ('the main result above is the bound "' + CW_BOUND_WORDS['none']
                                 + '"; ' + CW_NARROW)
         for f in hi.get('flags') or []:
@@ -5294,14 +5620,16 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         thicknesses_m=[x['thickness_m'] for x in lanes], widths_m=[x['width_m'] for x in lanes],
         length_excess=[x['_e'] for x in lanes], winding_tension_pa=tw,
         hoop_modulus_pa=E, poisson_ratio=wr_poisson(), yield_stress_pa=sy,
-        radial_law=cw['radial_law'], core_stiffness_pa=cw['core_stiffness_pa'],
+        radial_law=law, core_stiffness_pa=cw['core_stiffness_pa'],
         layers=cw['layers'], air_gap_m=cw['air_gap_m'], tension_taper=taper,
         allocation_radius=cw['allocation_radius'], air_gap_of=gap_of)
     for x in lanes:
         x.pop('_e')
-    flags = [CW_FLAG_BESIDE, CW_FLAG_STACK]
-    base = {'provenance': cw['provenance'], 'radial_law': cw['radial_law'],
-            'used_by_the_evidence': CW_USED_BY_EVIDENCE, 'stack_sentence': CW_STACK_SENTENCE,
+    published = law['kind'] == 'published'
+    flags = [CW_FLAG_BESIDE, wr.FLAG_STACK_PUBLISHED if published else CW_FLAG_STACK]
+    base = {'provenance': cw['provenance'], 'radial_law': law,
+            'used_by_the_evidence': CW_USED_BY_EVIDENCE,
+            'stack_sentence': CW_PUBLISHED_SENTENCE if published else CW_STACK_SENTENCE,
             'lanes': lanes, 'lane_profile_basis': basis,
             'laps_per_layer': res['laps_per_layer'], 'layers': cw['layers'],
             'layers_requested': res['layers_requested'], 'layers_used': res['layers_used'],
@@ -5312,6 +5640,18 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         return dict(base, status='SOLVE_FAILED', reason=res.get('reason'),
                     layers_wound=res['layers_wound'], flags=flags)
     wl = res['lanes']
+    if published:
+        stack_law = _cw_stack_law(law, law_origin, wl, h0)
+        if law_origin == 'default' and stack_law['outside_measured_pressures']:
+            # never applied silently outside its range (SPEC29 A1): the default is withdrawn
+            return dict(not_assessable(
+                'width_model.coil_winding has no radial_law and the one published stack law '
+                'is the default only inside its measured pressures (0.4 to 3.8 MPa); this coil '
+                f'reaches a peak pressure of {stack_law["peak_pressure_pa"] / 1e6:.3g} MPa. '
+                'Choose the law by name to use it outside that range, or enter another '
+                '(a press test on a stack of 50 to 200 laps of the oily foil gives K1 and K2).'),
+                stack_law=stack_law, flags=[CW_FLAG_BESIDE])
+        flags += stack_law['flags']
     nl = res['laps_per_layer']
     nlayers = len(wl[0].wound_on)
     pick = sorted({int(round(k * (nlayers - 1) / (CW_MAX_RADII - 1)))
@@ -5365,7 +5705,7 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         thicknesses_m=[x['thickness_m'] for x in lanes], widths_m=[x['width_m'] for x in lanes],
         length_excess=[1e-5 * x['length_excess_i_units'] for x in lanes],
         winding_tension_pa=tw, hoop_modulus_pa=E,
-        poisson_ratio=wr_poisson(), yield_stress_pa=sy, radial_law=cw['radial_law'],
+        poisson_ratio=wr_poisson(), yield_stress_pa=sy, radial_law=law,
         core_stiffness_pa=cw['core_stiffness_pa'], layers=cw['layers'],
         air_gap_m=cw['air_gap_m'], tension_taper=taper, allocation_radius=other,
         air_gap_of=gap_of)
@@ -5501,10 +5841,52 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         _cw_deflector(case, w, cw, h0, u_exit, visc, extra)
     except SECTION_ERRORS as exc:
         extra['deflector_roll'] = failed('deflector_roll', exc)
+    if published:
+        extra['stack_law'] = stack_law
     return dict(base, status=CW_STATUS, radius_m=mean_r, wound_on_tension_pa=wound,
                 hoop_stress_pa=hoop, pressure_pa=press, plastic_strain=plast,
                 per_lane=per_lane, after_unwinding=after, beside_linear_criterion=beside,
                 allocation_sensitivity=allocation_sensitivity, **extra, flags=flags)
+
+
+def _cw_stack_law(law, origin, wound_lanes, exit_thickness_m):
+    """SPEC29 package 5: the published stack law as used, with the pressures the coil reaches
+    against the law's measured range and the gauge against its band. The peak pressure decides
+    "outside" (the outermost laps of every coil are below the range; their share is given)."""
+    from . import wound_roll as wr
+    rec = wr.published_law_record(law['name'])
+    lo, hi = rec['pressure_range_pa']
+    peak = max(max(-v for v in ln.radial_stress) for ln in wound_lanes)
+    below = total = 0.0
+    for ln in wound_lanes:
+        for k in range(len(ln.wound_on)):
+            length = 0.5 * (ln.r[k] + ln.r[k + 1])
+            p = -0.5 * (ln.radial_stress[k] + ln.radial_stress[k + 1])
+            total += length
+            below += length if p < lo else 0.0
+    g_lo, g_hi = wr.PUBLISHED_LAW_GAUGE_BAND_M
+    outside = peak > hi or peak < lo
+    other_gauge = not g_lo - 1e-12 <= exit_thickness_m <= g_hi + 1e-12
+    flags = []
+    if outside:
+        flags.append(wr.FLAG_STACK_OUTSIDE_PRESSURES)
+    if other_gauge:
+        flags.append(wr.FLAG_STACK_OTHER_GAUGE)
+    words = [f'Stack law: {rec["name"]} ({CW_LAW_ORIGIN_WORDS[origin]}); {rec["mark"]}.',
+             f'Peak pressure in the coil {peak / 1e6:.3g} MPa '
+             + ('(inside' if not outside else '(outside') + ' the measured 0.4 to 3.8 MPa); '
+             f'{below / total:.0%} of the wound length lies below 0.4 MPa ({CW_BELOW_RANGE_WORDS}).']
+    if other_gauge:
+        words.append(f'The strip is {exit_thickness_m * 1e6:.3g} µm, outside the 9 to 20 µm '
+                     'band around the measured 13 µm: ' + rec['other_gauges'] + '.')
+    return {'law': rec, 'origin': origin, 'origin_words': CW_LAW_ORIGIN_WORDS[origin],
+            'gauge_band_m': list(wr.PUBLISHED_LAW_GAUGE_BAND_M),
+            'strip_exit_gauge_m': exit_thickness_m, 'other_gauge': other_gauge,
+            'peak_pressure_pa': peak, 'outside_measured_pressures': outside,
+            'wound_length_share_below_range': below / total,
+            'flags': flags, 'flag_sentences': {f: wr.STACK_LAW_FLAGS[f]
+                                               for f in [wr.FLAG_STACK_PUBLISHED] + flags},
+            'sentence': ' '.join(words)}
 
 
 def _cw_air_entrainment(coil, h0, u_exit, visc, with_nip):
@@ -7098,7 +7480,9 @@ class Facts:
                  coolant['nozzle_pitch_m'] if coolant is not None else None)
         self.nozzle_pitch = pitch
         self.zone_pitch = w['cooling_zone_pitch_m'] if w is not None else None
-        self.tol, self.tol_basis = position_tolerance(obs, pitch)
+        # SPEC29 package 9: a header of mixed spacing compares gaps with the real nozzles
+        smallest, self.layout_positions = layout_spacing(w)
+        self.tol, self.tol_basis = position_tolerance(obs, pitch, smallest)
         self.gaps, self.spacing, self.gap_basis = observed_gaps(obs)
         self.header_known = False
         self.l1_predicted, self.l1_source = [], None
@@ -7234,6 +7618,8 @@ def _tension_release_rules(facts, states, label, not_assessable=None):
 
 
 def _spacing_multiple(facts, pitch, criterion, weight, pitch_name):
+    if pitch_name == 'nozzle pitch' and getattr(facts, 'layout_positions', None) is not None:
+        return _mixed_spacing_ev(facts, criterion, weight)
     if facts.gaps is None:
         return ev(criterion, 'spacing not observed', f'integer multiple of the {pitch_name}',
                   'NOT_OBSERVED')
@@ -7247,6 +7633,26 @@ def _spacing_multiple(facts, pitch, criterion, weight, pitch_name):
                   f'integer multiple of the {pitch_name}', 'SUPPORTS', weight)
     return ev(criterion, obs_txt + f'; {m["status"]}', f'integer multiple of the {pitch_name}',
               'NEUTRAL')
+
+
+def _mixed_spacing_ev(facts, criterion, weight):
+    """SPEC29 package 9: the spacing rule on a header of mixed spacing. Observed positions:
+    each gap against the real nozzle distance (SUPPORTS with the rule's weight when every gap
+    matches, else NEUTRAL); a band spacing alone: NEUTRAL, not comparable (O13)."""
+    exp = 'gaps equal to real nozzle distances (nozzles not all the same distance apart)'
+    if facts.gaps is None:
+        return ev(criterion, 'spacing not observed', exp, 'NOT_OBSERVED')
+    if len(set(facts.positions)) < 2:
+        return ev(criterion, f'gaps {_fmt_pos(facts.gaps)} ({facts.gap_basis}); '
+                  f'{MIXED_SPACING_NOT_COMPARABLE}: a spacing alone is not comparable to one '
+                  'nozzle spacing', exp, 'NEUTRAL')
+    m = real_spacing_match(facts.positions, facts.layout_positions, facts.tol)
+    real = ', '.join(f'{g["real_nozzle_distance_m"]:.4g}' for g in m['gaps'])
+    obs_txt = (f'gaps {_fmt_pos([g["gap_m"] for g in m["gaps"]])} (between observed positions); '
+               f'real nozzle distances {real} m')
+    if m['status'] == MIXED_SPACING_MATCH:
+        return ev(criterion, obs_txt + f'; {MIXED_SPACING_MATCH}', exp, 'SUPPORTS', weight)
+    return ev(criterion, obs_txt + f'; {m["status"]}', exp, 'NEUTRAL')
 
 
 def _fmt_intervals(stripes):

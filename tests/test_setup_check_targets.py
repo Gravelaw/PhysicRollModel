@@ -261,7 +261,7 @@ class ClassTests(unittest.TestCase):
                          ['in_mill'])
 
     def test_products_with_a_gauge_row_and_a_flatness_comparison(self):
-        """Register level: which of the 27 products get a thickness row, a flatness row with
+        """Register level: which of the 29 products get a thickness row, a flatness row with
         an I-unit limit and a flatness row "in another unit" (the hand-back counts)."""
         gauge = [p.id for p in bpr.products()
                  if any(c['kind'] in ('relative', 'absolute') for c in
@@ -271,7 +271,11 @@ class ClassTests(unittest.TestCase):
                          for c in stg.flatness_classes(p.id))]
         other = [p.id for p in bpr.products() if stg.flatness_classes(p.id) and p.id not in
                  flat_i]
-        self.assertEqual(len(gauge), 25)
+        # 25 of the first 27; SPEC29 package 8 adds plain capacitor foil (its ±6 % at 5 µm and
+        # below); aseptic carton foil has no published thickness limit
+        self.assertEqual(len(gauge), 26)
+        self.assertIn('plain_capacitor_foil', gauge)
+        self.assertNotIn('aseptic_carton_foil', gauge)
         self.assertEqual(sorted(flat_i), ['can_body_stock', 'hvac_fin_stock', 'litho_sheet',
                                           'pharma_blister_lidding'])
         self.assertEqual(sorted(other), ['battery_carbon_coated_base_foil',
